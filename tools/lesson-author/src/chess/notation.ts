@@ -7,6 +7,30 @@ import type { Color } from './types'
 const PT_TO_EN: Record<string, string> = { R: 'K', D: 'Q', T: 'R', B: 'B', C: 'N' }
 const EN_TO_PT: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' }
 
+export const LANGUAGES = ['pt', 'en', 'es'] as const
+export type Language = (typeof LANGUAGES)[number]
+
+// Authors (and the verifier) always work in Portuguese notation; the comments of an English
+// or Spanish course get their move tokens rewritten only when the PGN is written.
+const PT_TO: Record<Language, Record<string, string>> = {
+  pt: { R: 'R', D: 'D', T: 'T', B: 'B', C: 'C' },
+  en: PT_TO_EN,
+  es: { R: 'R', D: 'D', T: 'T', B: 'A', C: 'C' },
+}
+
+// Same shape as the verifier's move token: a piece letter, optional disambiguation,
+// optional capture, a square and an optional promotion, not glued to a word.
+const PT_PIECE_MOVE = /(?<![\w-])([RDTBC])([a-h]?[1-8]?x?[a-h][1-8])(?:=([DTBC]))?(?![\w-])/g
+const PT_PROMOTION = /(?<![\w-])([a-h](?:x[a-h])?[18])=([DTBC])(?![\w-])/g
+
+export function localizeNotation(text: string, language: Language): string {
+  if (language === 'pt') return text
+  const map = PT_TO[language]
+  return text
+    .replace(PT_PIECE_MOVE, (_, piece: string, rest: string, promo?: string) => `${map[piece]}${rest}${promo ? `=${map[promo]}` : ''}`)
+    .replace(PT_PROMOTION, (_, move: string, promo: string) => `${move}=${map[promo]}`)
+}
+
 export function sanToPt(san: string): string {
   const piece = /^[KQRBN]/.test(san) ? EN_TO_PT[san[0]] + san.slice(1) : san
   return piece.replace(/=([QRBN])/, (_, p: string) => `=${EN_TO_PT[p]}`)
