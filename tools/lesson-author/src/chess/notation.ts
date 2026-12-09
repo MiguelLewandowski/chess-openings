@@ -31,6 +31,18 @@ export function localizeNotation(text: string, language: Language): string {
     .replace(PT_PROMOTION, (_, move: string, promo: string) => `${move}=${map[promo]}`)
 }
 
+const AFTER: Record<Language, string> = { pt: 'após', en: 'after', es: 'tras' }
+
+// A card is attached to its lesson by the "<lesson> | Crítica: ..." / "| Armadilha: ..."
+// title (packages/domain IngestStudy), so the prefix stays; the words after it are shown to
+// the student and follow the course language.
+export function localizeCardTitle(title: string, language: Language): string {
+  if (language === 'pt') return title
+  const m = title.match(/^(.* \| (?:Crítica|Armadilha): )(.*)$/)
+  if (!m) return title
+  return m[1] + localizeNotation(m[2].replace(/^após\b/, AFTER[language]), language)
+}
+
 export function sanToPt(san: string): string {
   const piece = /^[KQRBN]/.test(san) ? EN_TO_PT[san[0]] + san.slice(1) : san
   return piece.replace(/=([QRBN])/, (_, p: string) => `=${EN_TO_PT[p]}`)

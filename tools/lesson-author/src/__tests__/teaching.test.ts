@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readRepertoireText, RepertoireSyntaxError } from '../pgn/lines'
-import { localizeNotation } from '../chess/notation'
+import { localizeCardTitle, localizeNotation } from '../chess/notation'
 import { LEVELS, renderTeaching, themesForLevel } from '../author/teaching'
 import { renderAuthorInstructions, renderReviewerInstructions } from '../agent'
 
@@ -77,6 +77,19 @@ describe('renderTeaching', () => {
     const teaching = renderTeaching({ level: 2, language: 'pt', themesText: '' })
     expect(renderAuthorInstructions('', teaching)).toContain(LEVELS[2].name)
     expect(renderReviewerInstructions(teaching)).toContain(LEVELS[2].name)
+  })
+})
+
+describe('localizeCardTitle', () => {
+  it('should keep the importer prefix and translate the rest of a card title', () => {
+    expect(localizeCardTitle('Advance Variation | Crítica: após 5.Cf3', 'en')).toBe('Advance Variation | Crítica: after 5.Nf3')
+    expect(localizeCardTitle('Variante del Avance | Crítica: após 6.Bd3', 'es')).toBe('Variante del Avance | Crítica: tras 6.Ad3')
+    expect(localizeCardTitle('Advance Variation | Armadilha: 6.Bb5?', 'en')).toBe('Advance Variation | Armadilha: 6.Bb5?')
+  })
+
+  it('should leave a lesson title and a Portuguese course alone', () => {
+    expect(localizeCardTitle('Advance Variation', 'en')).toBe('Advance Variation')
+    expect(localizeCardTitle('Variante do Avanço | Crítica: após 5.Cf3', 'pt')).toBe('Variante do Avanço | Crítica: após 5.Cf3')
   })
 })
 

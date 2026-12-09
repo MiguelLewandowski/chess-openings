@@ -8,7 +8,7 @@ import { UsageTracker, type Effort } from './author/claude'
 import { processChapterWithAgent, renderAuthorInstructions, renderReviewerInstructions, type AgentStatus } from './agent'
 import { processChapter, type ChapterReport } from './pipeline'
 import { readRepertoireText } from './pgn/lines'
-import { localizeNotation, type Language } from './chess/notation'
+import { localizeCardTitle, localizeNotation, type Language } from './chess/notation'
 import { LEVELS, renderTeaching } from './author/teaching'
 import { loadPgnSource, readChapters } from './pgn/read'
 import { writePgn, type ChapterOutput } from './pgn/write'
@@ -203,6 +203,7 @@ function localizeOutput(output: ChapterOutput, language: Language): ChapterOutpu
   const local = (text: string | undefined) => (text === undefined ? undefined : localizeNotation(text, language))
   return {
     ...output,
+    title: localizeCardTitle(output.title, language),
     notes: new Map([...output.notes].map(([id, note]) => [id, { ...note, text: localizeNotation(note.text, language) }])),
     preComment: local(output.preComment),
     // "Plano:" is added by buildOutputs; Spanish and English both say "Plan:".

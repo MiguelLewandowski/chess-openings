@@ -72,7 +72,7 @@ a diagonal do rei preto se abre; só fazer com as peças prontas.
 
 ## Rotas do cavalo da ala do rei (nível 4)
 Com o peão em e5, o cavalo de g8 não vai a f6. As rotas típicas são e7-f5 ou e7-g6 (para
-pressionar d4 e e5) e h6-f5. Em f5 o cavalo ataca o d4; as brancas só o expulsam com g4, que enfraquece o próprio roque.
+pressionar d4 e e5) e h6-f5. Em f5 o cavalo ataca o d4 e é difícil de expulsar sem enfraquecer a ala do rei branca.
 
 ## Finais e o bispo de casas claras (nível 5)
 No final, o bispo de c8 atrás dos próprios peões em casas claras (e6, d5) é uma peça fraca.
