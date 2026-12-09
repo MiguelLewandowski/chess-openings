@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Flame, Zap, ChevronRight, CheckCircle2, Clock } from 'lucide-react';
 import type { DueReview } from '@/lib/api-client';
 import { CARD_KIND_LABEL } from '@/components/chess/LessonCards';
+import { MoveText } from '@/components/chess/MoveText';
 
 interface DueTodayProps {
     reviews: DueReview[];
@@ -94,7 +95,7 @@ export default function DueToday({ reviews, streak, xp }: DueTodayProps) {
                                         {review.exercise.lesson.opening.name}
                                     </p>
                                     <p className="text-[12px] text-ink-500 truncate">
-                                        Lição {review.exercise.lesson.order}: {review.exercise.lesson.title}
+                                        Lição {review.exercise.lesson.order}: <MoveText text={review.exercise.lesson.title} />
                                         {review.exercise.cardKind && ` · ${CARD_KIND_LABEL[review.exercise.cardKind]}`}
                                     </p>
                                 </div>

@@ -9,6 +9,7 @@ import { isStyleArchetype, type StyleArchetype } from "@/lib/archetypes";
 import { percent, styleTagLabel } from "@/lib/profile";
 import { pathsLabel } from "@/lib/opening-paths";
 import { cn } from "@/lib/cn";
+import { MoveText } from "@/components/chess/MoveText";
 
 // The archetype lives in localStorage, which exists only in the browser. Reading it through
 // useSyncExternalStore lets the server render `null` and the client render the stored value
@@ -105,7 +106,7 @@ export default function OpeningCard({
 
             <div className="relative z-10 flex-1">
                 <p className="text-ink-500 text-[13px] leading-relaxed line-clamp-2 mb-5">
-                    {opening.description || "Sem descrição disponível."}
+                    {opening.description ? <MoveText text={opening.description} /> : "Sem descrição disponível."}
                 </p>
                 {hasPaths && (
                     <p className="flex items-start gap-1.5 text-[12px] text-ink-500 mb-5">
