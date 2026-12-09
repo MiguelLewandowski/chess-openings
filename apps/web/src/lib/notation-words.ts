@@ -96,6 +96,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 // Rewrites every move found in free text. A bare square ("controla d5", "o e4") stays as it is:
 // without a move number it reads as a square, not a move.
 export function toWords(text: string): string {
+  let whiteMoveEnd: number | null = null
   return text.replace(
     MOVE_IN_TEXT,
     (match: string, number: string | undefined, dots: string | undefined, ellipsis: string | undefined, san: string, offset: number) => {
@@ -105,8 +106,11 @@ export function toWords(text: string): string {
       const prefixed = Boolean(number || ellipsis)
       const isPiece = Boolean(move.piece)
       const isBarePawnMove = !move.castle && !isPiece && !move.capture && !move.promotion
+      // "3.d3 d5": right after a numbered White move, a bare square is Black's reply.
+      const answersWhiteMove = whiteMoveEnd !== null && /^\s+$/.test(text.slice(whiteMoveEnd, offset))
+      whiteMoveEnd = dots === '.' ? offset + match.length : null
 
-      if (!prefixed && isBarePawnMove) return match
+      if (!prefixed && isBarePawnMove && !answersWhiteMove) return match
 
       // "o Cf3": the piece standing on f3, not the move to it.
       const word = previousWord(before)

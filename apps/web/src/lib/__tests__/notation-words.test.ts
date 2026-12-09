@@ -37,6 +37,21 @@ describe('toWords', () => {
     )
   })
 
+  it("reads Black's pawn reply right after a numbered White move as a move", () => {
+    expect(toWords('2...Cf6 3.d3 d5')).toBe('2... cavalo para f6 3. peão para d3 peão para d5')
+    expect(toWords('Depois de 1.e4 e5 2.Cf3 o jogo segue.')).toBe(
+      'Depois de 1. peão para e4 peão para e5 2. cavalo para f3 o jogo segue.',
+    )
+    // Only directly after the White move: a square later in the sentence is still a square.
+    expect(toWords('Com 4.d4 o peão controla e5.')).toBe('Com 4. peão para d4 o peão controla e5.')
+  })
+
+  it('reads the card titles, keeping the question mark of a trap', () => {
+    expect(toWords('após 4...Bg4')).toBe('após 4... bispo para g4')
+    expect(toWords('3...Bxf2+?')).toBe('3... bispo toma em f2, com xeque?')
+    expect(toWords('3...Cf6?')).toBe('3... cavalo para f6?')
+  })
+
   it('capitalizes a move that opens the text or a sentence', () => {
     expect(toWords('Cf3 protege o peão.')).toBe('Cavalo para f3 protege o peão.')
     expect(toWords('Fim da linha. O-O deixa o rei seguro.')).toBe('Fim da linha. Roque pequeno deixa o rei seguro.')
