@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanToPortuguese, sanToWords, toWords } from '@/lib/notation-words'
+import { lineToPortuguese, sanToPortuguese, sanToWords, toWords } from '@/lib/notation-words'
 
 describe('toWords', () => {
   it.each([
@@ -109,6 +109,20 @@ describe('sanToPortuguese', () => {
     ['e4', 'e4'],
   ])('translates %s to %s', (english, portuguese) => {
     expect(sanToPortuguese(english)).toBe(portuguese)
+  })
+})
+
+describe('lineToPortuguese', () => {
+  it('translates every move of a numbered line in English SAN', () => {
+    expect(lineToPortuguese('1.c4 Nf6 2.g3 g6')).toBe('1.c4 Cf6 2.g3 g6')
+    expect(lineToPortuguese('1.d4 Kg8 2.d5 Kh8')).toBe('1.d4 Rg8 2.d5 Rh8')
+    expect(lineToPortuguese('1...Nf6 2.Qxd8+')).toBe('1...Cf6 2.Dxd8+')
+  })
+
+  it('reads out in words once translated', () => {
+    expect(toWords(lineToPortuguese('1.e4 e5 2.Bc4 Bc5'))).toBe(
+      '1. peão para e4 peão para e5 2. bispo para c4 bispo para c5',
+    )
   })
 })
 

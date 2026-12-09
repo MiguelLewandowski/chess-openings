@@ -23,6 +23,7 @@ import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Badge, Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
+import { lineToPortuguese } from '@/lib/notation-words'
 
 const STREAK_HINT: Record<StreakStatus, { text: string; className: string }> = {
   none: { text: 'Conclua um exercício para começar sua sequência.', className: 'text-ink-500' },
@@ -181,7 +182,9 @@ function OpeningCard({ opening }: { opening: OpeningProgress }) {
           <div className="min-w-0">
             <p className="font-display font-bold text-[16px] tracking-tight text-ink-900 truncate">{opening.name}</p>
             {opening.firstMoves && (
-              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">{opening.firstMoves}</p>
+              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">
+                <MoveText text={lineToPortuguese(opening.firstMoves)} />
+              </p>
             )}
           </div>
           {tag && (

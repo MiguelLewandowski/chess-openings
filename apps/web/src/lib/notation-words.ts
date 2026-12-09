@@ -141,3 +141,12 @@ export function sanToPortuguese(san: string): string {
     .replace(/^[KQRBN]/, (letter) => ENGLISH_TO_PORTUGUESE[letter])
     .replace(/=([QRBN])/, (_, letter: string) => `=${ENGLISH_TO_PORTUGUESE[letter]}`)
 }
+
+// A line made only of moves in English SAN ("1.c4 Nf6 2.g3"), as the API builds it from the
+// stored moves. Only for such lines: free text in Portuguese would have its "R" (rei) changed.
+export function lineToPortuguese(line: string): string {
+  return line
+    .split(/(\s+)/)
+    .map((token) => token.replace(/^(\d+\.(?:\.\.)?)?(.+)$/, (_, number: string | undefined, san: string) => `${number ?? ''}${sanToPortuguese(san)}`))
+    .join('')
+}
