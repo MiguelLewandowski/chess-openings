@@ -30,6 +30,27 @@ export function sideToMove(fen: string): SparringColor {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white'
 }
 
+export interface MoveRow {
+  number: number
+  white: string | null
+  black: string | null
+}
+
+// The game's moves paired by move number, counting from the starting position's own counter, so
+// a game started at move 7 begins at 7 (with an empty white slot if Black moves first).
+export function moveRows(moves: string[], startFen: string): MoveRow[] {
+  const firstMoveNumber = Number(startFen.split(' ')[5]) || 1
+  const offset = sideToMove(startFen) === 'black' ? 1 : 0
+  const rows: MoveRow[] = []
+  moves.forEach((move, i) => {
+    const ply = i + offset
+    if (ply % 2 === 0) rows.push({ number: firstMoveNumber + ply / 2, white: move, black: null })
+    else if (rows.length === 0) rows.push({ number: firstMoveNumber, white: null, black: move })
+    else rows[rows.length - 1].black = move
+  })
+  return rows
+}
+
 export type SparringOutcome =
   | { result: 'win' | 'loss'; reason: 'checkmate' }
   | { result: 'draw'; reason: 'stalemate' | 'repetition' | 'insufficient' | 'fifty-moves' }

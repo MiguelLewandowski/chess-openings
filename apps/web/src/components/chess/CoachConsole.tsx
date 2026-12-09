@@ -23,6 +23,8 @@ import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { cn } from '@/lib/cn'
 import { gameCopy } from '@/lib/coach-message'
 import { formatNextReview } from '@/lib/profile'
+import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { NotationToggle } from './NotationToggle'
 
 function computeProgress(moves: ExerciseMove[], currentNodeId: string | null, status: GameStatus): number {
   if (status === 'completed') return 100
@@ -71,6 +73,7 @@ export default function CoachConsole({
 }: CoachConsoleProps) {
   const { comment, status, mode, playNextMove, playPreviousMove, exerciseMoves, currentNodeId, restartExercise } =
     useGameStore()
+  const notation = useNotationStyle()
 
   useOpponentReveal()
 
@@ -128,13 +131,16 @@ export default function CoachConsole({
           </div>
         )}
 
+        <NotationToggle className="mb-2 self-end" />
         <div
           className={cn(
             'flex-1 rounded-[10px] p-5 transition-colors duration-300 border',
             status === 'error' ? 'bg-danger-soft border-[#E0483D]/20' : 'bg-surface-sunken border-border-subtle',
           )}
         >
-          <p className={cn('text-[15px] leading-relaxed', status === 'error' ? 'text-danger' : 'text-ink-700')}>{comment}</p>
+          <p className={cn('text-[15px] leading-relaxed', status === 'error' ? 'text-danger' : 'text-ink-700')}>
+            {formatMoves(comment, notation)}
+          </p>
         </div>
 
         {watching ? (
@@ -333,6 +339,7 @@ function PracticeResult({
   const mistakes = useGameStore((s) => s.mistakes)
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const passed = !completion || completion.quality >= 3
+  const notation = useNotationStyle()
 
   return (
     <Card
@@ -375,7 +382,9 @@ function PracticeResult({
         )}
 
         {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
-        {comment && comment !== gameCopy.lessonCompleted && <p className="text-ink-600 text-[15px] leading-relaxed max-w-md">{comment}</p>}
+        {comment && comment !== gameCopy.lessonCompleted && (
+          <p className="text-ink-600 text-[15px] leading-relaxed max-w-md">{formatMoves(comment, notation)}</p>
+        )}
 
         <div className="pt-2 w-full flex flex-col sm:flex-row flex-wrap gap-2 justify-center">
           <Button variant="secondary" onClick={onRestart}>
