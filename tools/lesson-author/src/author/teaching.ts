@@ -74,6 +74,7 @@ export const LEVELS: Record<number, LevelProfile> = {
       'Comentários curtos e de alta densidade, como numa revista de xadrez: cada frase traz uma informação que o aluno forte ainda não sabe.',
       'Use todos os temas da lista quando a posição pedir: profilaxia, troca do bispo ruim, rupturas alternativas, casas fracas que ficam para o final.',
       'Não explique o óbvio (desenvolver, rocar). Concentre-se no que separa este lance das alternativas que aparecem nas linhas do dossiê, sem comentar variantes que o curso não joga.',
+      'Estatística (porcentagem de partidas, quantos mestres jogam) no máximo uma vez por lição, e só quando ensina algo (ex.: "um erro comum na faixa de clube"). Nunca abra um comentário com número: o espaço é das ideias.',
       'O "plan" tem 3 a 4 frases: planos concretos dos dois lados e as consequências de longo prazo da estrutura.',
     ],
   },
