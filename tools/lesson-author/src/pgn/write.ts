@@ -37,19 +37,25 @@ function writeChapter(chapter: ChapterOutput): string {
 
   const tokens: string[] = []
   if (chapter.preComment) tokens.push(comment(chapter.preComment))
-  if (chapter.roots.length > 0) tokens.push(...writeSequence(chapter.roots, true, chapter.notes))
-  if (chapter.trailingComment) tokens.push(comment(chapter.trailingComment))
+  if (chapter.roots.length > 0) tokens.push(...writeSequence(chapter.roots, true, chapter.notes, chapter.trailingComment))
+  else if (chapter.trailingComment) tokens.push(comment(chapter.trailingComment))
   tokens.push('*')
 
   return `${headers.map(([k, v]) => `[${k} "${v.replace(/"/g, "'")}"]`).join('\n')}\n\n${wrap(tokens.join(' '))}`
 }
 
-function writeSequence(siblings: LineNode[], forceNumber: boolean, notes: Map<string, NoteOutput>): string[] {
+// The trailing comment goes right after the last main-line move, before its variations:
+// @mliebelt/pgn-parser (used by the app's importer) reads a comment after a closing
+// parenthesis at the end of a game as the start of a new, empty game.
+function writeSequence(siblings: LineNode[], forceNumber: boolean, notes: Map<string, NoteOutput>, trailingComment?: string): string[] {
   const [main, ...variations] = siblings
   const tokens = [moveText(main, forceNumber)]
   const note = notes.get(main.id)
-  const hasComment = Boolean(note && (note.text || note.arrows.length || note.highlights.length))
-  if (hasComment) tokens.push(noteComment(note!))
+  const hasNote = Boolean(note && (note.text || note.arrows.length || note.highlights.length))
+  if (hasNote) tokens.push(noteComment(note!))
+  const isLast = main.children.length === 0
+  if (isLast && trailingComment) tokens.push(comment(trailingComment))
+  const hasComment = hasNote || (isLast && Boolean(trailingComment))
 
   for (const variation of variations) {
     tokens.push(`(${writeSequence([variation], true, notes).join(' ')})`)
@@ -57,7 +63,7 @@ function writeSequence(siblings: LineNode[], forceNumber: boolean, notes: Map<st
 
   if (main.children.length > 0) {
     // After a comment or a variation, a Black move needs its number again ("5... Nf6").
-    tokens.push(...writeSequence(main.children, hasComment || variations.length > 0, notes))
+    tokens.push(...writeSequence(main.children, hasComment || variations.length > 0, notes, trailingComment))
   }
   return tokens
 }
