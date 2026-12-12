@@ -17,6 +17,8 @@ export interface PipelineDeps {
   explorerAvailable: boolean
   claude: { client: Anthropic; config: ClaudeConfig; usage: UsageTracker } | null // null = dry run
   styleExamples: string
+  // Level, themes and language of the course (author/teaching.ts); '' = the generic author.
+  teaching?: string
   cardOptions: CardOptions
   fixRounds: number
   review: boolean
@@ -111,8 +113,10 @@ export async function processChapter(chapter: Chapter, deps: PipelineDeps): Prom
   const system = deps.styleExamples
     ? `${AUTHOR_SYSTEM_PROMPT}\n\nExemplos de comentários do próprio autor (siga o estilo e o nível de detalhe):\n${deps.styleExamples}`
     : AUTHOR_SYSTEM_PROMPT
+  const authorSystem = deps.teaching ? `${system}\n\n${deps.teaching}` : system
+  const reviewerSystem = deps.teaching ? `${REVIEWER_SYSTEM_PROMPT}\n\n${deps.teaching}` : REVIEWER_SYSTEM_PROMPT
 
-  const conversation = new ChapterConversation(client, config, system, dossier, usage)
+  const conversation = new ChapterConversation(client, config, authorSystem, dossier, usage)
   log(`  escrevendo com ${config.model}...`)
   let annotation = await conversation.write()
   let issues = verifyAnnotation(annotation, verifyCtx)
@@ -136,7 +140,7 @@ export async function processChapter(chapter: Chapter, deps: PipelineDeps): Prom
     // last review only marks what is still wrong.
     for (let cycle = 1; ; cycle++) {
       log(`  revisão independente ${cycle} com ${config.reviewModel}...`)
-      const review = await reviewChapter(client, config, REVIEWER_SYSTEM_PROMPT, dossier, annotation, usage)
+      const review = await reviewChapter(client, config, reviewerSystem, dossier, annotation, usage)
       report.review = review.issues
       const errors = review.issues.filter((i) => i.severity === 'error').length
       log(`  revisão ${cycle}: ${errors} erro(s), ${review.issues.length - errors} aviso(s)`)
