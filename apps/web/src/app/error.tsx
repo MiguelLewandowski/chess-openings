@@ -5,7 +5,6 @@
 // with no way back.
 
 import { useEffect } from 'react'
-import { AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { Button, EmptyState, buttonClasses } from '@/components/ui'
 
@@ -23,14 +22,13 @@ export default function Error({
   return (
     <div className="flex-1 min-h-[60vh] flex items-center justify-center px-4">
       <EmptyState
-        icon={<AlertTriangle size={32} />}
-        title="Algo deu errado"
-        description="Não conseguimos carregar esta página. Pode ser uma instabilidade temporária na conexão com o servidor."
+        title="A página não carregou"
+        description="Os dados não chegaram do servidor. Tente de novo; se continuar, volte daqui a alguns minutos."
         action={
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button onClick={reset}>Tentar novamente</Button>
             <Link href="/profile" className={buttonClasses({ variant: 'secondary' })}>
-              Voltar ao início
+              Ir para o perfil
             </Link>
           </div>
         }

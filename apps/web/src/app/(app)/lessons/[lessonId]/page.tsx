@@ -102,12 +102,14 @@ export default async function LessonPage({
                         <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">
                             {titleParts.name}
                         </h1>
-                        <p className="text-[12px] text-ink-500 font-medium truncate">
+                        <p className="text-[13px] text-ink-600 truncate">
                             {lesson.opening.name}
                             {titleParts.moves && (
                                 <>
-                                    <span aria-hidden> · </span>
-                                    <MoveText text={titleParts.moves} />
+                                    {", "}
+                                    <span className="moves italic">
+                                        <MoveText text={titleParts.moves} />
+                                    </span>
                                 </>
                             )}
                         </p>
