@@ -3,7 +3,6 @@ import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { ValidationPipe } from '@nestjs/common'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
-import { WsAdapter } from '@nestjs/platform-ws'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { AppModule } from './app.module'
 import { HttpExceptionFilter } from './common/filters/http-exception.filter'
@@ -21,9 +20,6 @@ async function bootstrap() {
   // this, the rate limiter would key all clients to one bucket and lock everyone out at
   // the same time.
   app.set('trust proxy', 1)
-
-  // Use the native `ws` adapter for WebSocket gateways (see LiveGateway).
-  app.useWebSocketAdapter(new WsAdapter(app))
 
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))
