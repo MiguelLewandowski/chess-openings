@@ -114,7 +114,7 @@ export const GLOSSARY_PT: GlossaryTerm[] = [
     term: 'estrutura Carlsbad',
     forms: ['estrutura carlsbad', 'estrutura de carlsbad', 'carlsbad'],
     definition:
-      'Estrutura da Variante da Troca do Gambito da Dama: as brancas têm d4 e e3 sem o peão c, e as pretas têm c6 e d5 sem o peão e. O plano clássico das brancas é o ataque da minoria.',
+      'Um lado tem o peão d sem o peão c; o outro tem os peões c e d, sem o peão e (c6 e d5 contra d4 no Gambito da Dama, ou c3 e d4 contra d5 na Caro-Kann das Trocas). O plano típico de quem está sem o peão c é o ataque da minoria.',
   },
   {
     id: 'central-pawn',
