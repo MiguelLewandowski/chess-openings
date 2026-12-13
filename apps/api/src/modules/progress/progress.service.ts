@@ -7,10 +7,10 @@ import {
   MATURE_INTERVAL_DAYS,
   activePaths,
   currentStreak,
-  formatMoveList,
   lessonTrack,
   levelFromXp,
   mainLine,
+  openingFirstMoves,
   type ContinueLesson,
   type ExerciseCompletion,
   type LineNode,
@@ -133,6 +133,7 @@ export class ProgressService {
           name: true,
           slug: true,
           styleTags: true,
+          isTutorial: true,
           lessons: {
             select: {
               id: true,
@@ -190,10 +191,10 @@ export class ProgressService {
       .sort((a, b) => a.getTime() - b.getTime())
 
     const openingProgress = openings.map((opening) => {
-      const firstPractice = opening.lessons[0]?.exercises[0]
-      const firstMoves = firstPractice
-        ? formatMoveList(mainLine(firstPractice.moves).slice(0, OPENING_PREVIEW_PLIES).map((m) => m.san), firstPractice.initialFen)
-        : ''
+      const firstMoves = openingFirstMoves(
+        { isTutorial: opening.isTutorial, practice: opening.lessons[0]?.exercises[0] },
+        OPENING_PREVIEW_PLIES,
+      )
 
       return {
         id: opening.id,
