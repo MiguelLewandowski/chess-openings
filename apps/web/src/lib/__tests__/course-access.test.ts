@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { CourseAccessView, LessonSummary } from '@chess-openings/domain'
-import { lockedCourseFrom, paywalledLessonIds, redeemErrorText } from '../course-access'
+import { lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
+import { messagesFor } from '@/i18n/messages'
 
 const lessons: LessonSummary[] = [1, 2, 3, 4].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
 const course = (access: CourseAccessView) => ({ access, lessons })
@@ -31,19 +32,44 @@ describe('lockedCourseFrom', () => {
   })
 })
 
-describe('redeemErrorText', () => {
-  it('explains each refusal in plain words', () => {
-    expect(redeemErrorText(404, { code: 'ACCESS_CODE_INVALID' })).toMatch(/não encontrado/)
-    expect(redeemErrorText(410, { code: 'ACCESS_CODE_EXPIRED' })).toMatch(/venceu/)
-    expect(redeemErrorText(409, { code: 'ACCESS_CODE_EXHAUSTED' })).toMatch(/já foi usado/)
-    expect(redeemErrorText(403, { code: 'GUEST_CANNOT_REDEEM' })).toMatch(/crie uma conta/i)
+describe('redeemErrorCode', () => {
+  it('names each refusal by the code the API sent', () => {
+    expect(redeemErrorCode(404, { code: 'ACCESS_CODE_INVALID' })).toBe('ACCESS_CODE_INVALID')
+    expect(redeemErrorCode(410, { code: 'ACCESS_CODE_EXPIRED' })).toBe('ACCESS_CODE_EXPIRED')
+    expect(redeemErrorCode(409, { code: 'ACCESS_CODE_EXHAUSTED' })).toBe('ACCESS_CODE_EXHAUSTED')
+    expect(redeemErrorCode(403, { code: 'GUEST_CANNOT_REDEEM' })).toBe('GUEST_CANNOT_REDEEM')
   })
 
   it('asks to wait after too many attempts', () => {
-    expect(redeemErrorText(429, null)).toMatch(/Espere um minuto/)
+    expect(redeemErrorCode(429, null)).toBe('TOO_MANY')
   })
 
   it('treats text the API refused as a code it did not find', () => {
-    expect(redeemErrorText(400, { message: ['code must be shorter'] })).toMatch(/não encontrado/)
+    expect(redeemErrorCode(400, { message: ['code must be shorter'] })).toBe('ACCESS_CODE_INVALID')
+  })
+
+  it('falls back to a generic refusal for anything else', () => {
+    expect(redeemErrorCode(500, { code: 'SOMETHING_NEW' })).toBe('UNKNOWN')
+  })
+
+  it('has a text for every code in the three languages', () => {
+    for (const locale of ['pt', 'en', 'es'] as const) {
+      const errors = messagesFor(locale).access.errors
+      for (const code of ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'GUEST_CANNOT_REDEEM', 'TOO_MANY', 'UNKNOWN'] as const) {
+        expect(errors[code].length, `${locale} ${code}`).toBeGreaterThan(5)
+      }
+    }
+  })
+})
+
+describe('unlockSample', () => {
+  const pt = messagesFor('pt').access.unlock
+  const en = messagesFor('en').access.unlock
+
+  it('says how many lessons are free and how many open with the full course', () => {
+    expect(unlockSample(pt, 2, 15)).toBe('As 2 primeiras lições são grátis. As outras 13 abrem com o curso completo.')
+    expect(unlockSample(pt, 1, 15)).toBe('A primeira lição é grátis. As outras 14 abrem com o curso completo.')
+    expect(unlockSample(pt, 0, 15)).toBe('As lições deste curso abrem com o curso completo.')
+    expect(unlockSample(en, 2, 15)).toBe('The first 2 lessons are free. The other 13 open with the full course.')
   })
 })

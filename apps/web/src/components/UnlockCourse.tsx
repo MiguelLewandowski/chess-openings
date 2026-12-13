@@ -6,9 +6,8 @@ import { useRouter } from 'next/navigation'
 import { Loader2, Lock } from 'lucide-react'
 import { buttonClasses } from '@/components/ui'
 import { redeemAccessCode } from '@/app/actions/access.actions'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
-
-const { unlock } = COURSE_ACCESS_COPY
+import { useI18n } from '@/i18n/client'
+import { format } from '@/i18n/format'
 
 interface UnlockCourseProps {
   // What the student sees under the title (the free sample, or why this lesson is closed).
@@ -22,6 +21,7 @@ interface UnlockCourseProps {
 // The block a paid course shows to whoever does not have it. Only the code for now; the
 // in-app checkout will add its button here.
 export function UnlockCourse({ description, canRedeem, className }: UnlockCourseProps) {
+  const { unlock } = useI18n().t.access
   const router = useRouter()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -37,7 +37,7 @@ export function UnlockCourse({ description, canRedeem, className }: UnlockCourse
         setError(result.error)
         return
       }
-      setDone(unlock.done(result.courseName))
+      setDone(format(unlock.done, { course: result.courseName }))
       router.refresh()
     })
   }

@@ -4,9 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { ACCESS_MODES, isGuestEmail, type AccessMode } from '@chess-openings/domain'
 import { apiClient, type AccessCodeRow } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
+import { getI18n } from '@/i18n/server'
 
-const { errors, admin } = COURSE_ACCESS_COPY
+const accessText = async () => (await getI18n()).t.access
 
 export type RedeemOutcome =
   | { ok: true; course: string; courseName: string }
@@ -15,12 +15,13 @@ export type RedeemOutcome =
 // The student types (or the link brings) a code. A guest is sent to create an account: the API
 // refuses guests, since the access would be lost with the guest cookie.
 export async function redeemAccessCode(code: string): Promise<RedeemOutcome> {
+  const { errors } = await accessText()
   if (!code.trim()) return { ok: false, error: errors.EMPTY }
   const session = await getSession()
   if (!session || isGuestEmail(session.email)) return { ok: false, error: errors.GUEST_CANNOT_REDEEM, needsAccount: true }
 
   const result = await apiClient.access.redeem(code, session.apiToken)
-  if (!result.ok) return { ok: false, error: result.error }
+  if (!result.ok) return { ok: false, error: errors[result.code] }
   revalidatePath('/openings', 'layout')
   return { ok: true, course: result.course, courseName: result.courseName }
 }
@@ -40,6 +41,7 @@ export async function generateAccessCodes(input: {
   validDays: number | null
   note: string
 }): Promise<{ ok: true; codes: string[] } | { ok: false; error: string }> {
+  const { admin } = await accessText()
   const token = await adminToken()
   if (!token) return { ok: false, error: admin.failed }
   const expiresAt = input.validDays ? new Date(Date.now() + input.validDays * 24 * 60 * 60 * 1000).toISOString() : undefined
@@ -63,6 +65,7 @@ export async function listAccessCodes(course: string): Promise<AccessCodeRow[]> 
 }
 
 export async function setCourseAccessMode(course: string, mode: AccessMode, freeLessonCount: number): Promise<AdminResult> {
+  const { admin } = await accessText()
   const token = await adminToken()
   if (!token || !ACCESS_MODES.includes(mode)) return { ok: false, error: admin.failed }
   try {
@@ -76,6 +79,7 @@ export async function setCourseAccessMode(course: string, mode: AccessMode, free
 }
 
 export async function changeCourseAccess(action: 'grant' | 'revoke', email: string, course: string): Promise<AdminResult> {
+  const { admin } = await accessText()
   const token = await adminToken()
   if (!token) return { ok: false, error: admin.failed }
   try {

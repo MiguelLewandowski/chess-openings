@@ -28,8 +28,7 @@ import type { Messages } from "@/i18n/messages";
 import { OpeningHeader } from "./OpeningHeader";
 import { PathBar, PathChoice } from "./PathChoice";
 import { UnlockCourse } from "@/components/UnlockCourse";
-import { paywalledLessonIds } from "@/lib/course-access";
-import { COURSE_ACCESS_COPY } from "@/lib/course-access-copy";
+import { paywalledLessonIds, unlockSample } from "@/lib/course-access";
 import { courseName } from "@/lib/course-name";
 
 // The most a lesson can pay: a perfect practice run. XP depends on how each run goes, so the
@@ -78,12 +77,24 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
     return <PathChoice opening={opening} token={session?.apiToken ?? null} />;
   }
   const { t, locale } = await getI18n();
-  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} locale={locale} t={t.openings.track} />;
+  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} locale={locale} t={t.openings.track} unlock={t.access.unlock} />;
 }
 
 // The trail comes from the API already grouped by branch, with each lesson's state for the
 // logged-in student (or nothing done without one).
-function OpeningTrack({ opening, canRedeem, locale, t }: { opening: OpeningDetail; canRedeem: boolean; locale: Locale; t: T }) {
+function OpeningTrack({
+  opening,
+  canRedeem,
+  locale,
+  t,
+  unlock,
+}: {
+  opening: OpeningDetail;
+  canRedeem: boolean;
+  locale: Locale;
+  t: T;
+  unlock: Messages["access"]["unlock"];
+}) {
   const { branches, nextLessonId } = opening.track;
   const paywalled = paywalledLessonIds(opening);
   const trackLessons = branches.flatMap((branch) => branch.lessons);
@@ -128,7 +139,7 @@ function OpeningTrack({ opening, canRedeem, locale, t }: { opening: OpeningDetai
             {paywalled.size > 0 && (
               <UnlockCourse
                 className="mt-6"
-                description={COURSE_ACCESS_COPY.unlock.sample(total - paywalled.size, total)}
+                description={unlockSample(unlock, total - paywalled.size, total)}
                 canRedeem={canRedeem}
               />
             )}
@@ -390,7 +401,7 @@ function TrackStep({
         <div aria-disabled className="flex items-start gap-3 px-1 py-3">
           {body}
           <span className="sr-only">
-            {state === "paywalled" ? COURSE_ACCESS_COPY.lockedLesson.srLocked : t.locked}
+            {state === "paywalled" ? t.paywalled : t.locked}
           </span>
         </div>
       ) : (

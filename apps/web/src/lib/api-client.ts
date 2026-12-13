@@ -15,7 +15,7 @@ import type {
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
-import { lockedCourseFrom, redeemErrorText, type LockedCourse } from './course-access'
+import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 
 export interface ApiUser {
   id: string
@@ -115,7 +115,7 @@ async function openLesson(id: string, token: string): Promise<LessonOutcome | nu
   throw new Error(`API error ${res.status}: ${await res.text().catch(() => '')}`)
 }
 
-export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; error: string }
+export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; code: RedeemErrorCode }
 
 async function redeemCode(code: string, token: string): Promise<RedeemResult> {
   const headers = new Headers(await visitorHeaders())
@@ -125,7 +125,7 @@ async function redeemCode(code: string, token: string): Promise<RedeemResult> {
   const body = (await res.json().catch(() => null)) as { course?: string; courseName?: string } | null
   if (res.ok && body?.course) return { ok: true, course: body.course, courseName: body.courseName ?? body.course }
   if (res.status >= 500) throw new Error(`API error ${res.status}`)
-  return { ok: false, error: redeemErrorText(res.status, body) }
+  return { ok: false, code: redeemErrorCode(res.status, body) }
 }
 
 export interface AccessCodeRow {

@@ -7,9 +7,9 @@ import type { AccessMode } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { changeCourseAccess, generateAccessCodes, setCourseAccessMode } from '@/app/actions/access.actions'
 import { accessCodesCsv, type CsvAccessCode } from '@/lib/access-codes-csv'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
+import { useI18n } from '@/i18n/client'
+import { plural } from '@/i18n/format'
 
-const { admin } = COURSE_ACCESS_COPY
 
 const inputClass =
   'h-10 w-full rounded-[8px] border border-border-default bg-surface-app px-3 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent'
@@ -25,6 +25,7 @@ function Feedback({ message }: { message: { ok: boolean; text: string } | null }
 }
 
 export function AccessModeForm({ course, mode, freeLessonCount }: { course: string; mode: AccessMode; freeLessonCount: number }) {
+  const { admin } = useI18n().t.access
   const router = useRouter()
   const [selected, setSelected] = useState<AccessMode>(mode)
   const [free, setFree] = useState(String(freeLessonCount))
@@ -84,6 +85,7 @@ function downloadCsv(codes: readonly CsvAccessCode[], fileName: string) {
 }
 
 export function CodesCsvButton({ codes, fileName }: { codes: readonly CsvAccessCode[]; fileName: string }) {
+  const { admin } = useI18n().t.access
   return (
     <Button type="button" variant="secondary" size="sm" onClick={() => downloadCsv(codes, fileName)}>
       <Download className="h-4 w-4" aria-hidden />
@@ -93,6 +95,8 @@ export function CodesCsvButton({ codes, fileName }: { codes: readonly CsvAccessC
 }
 
 export function GenerateCodesForm({ course }: { course: string }) {
+  const { t, locale } = useI18n()
+  const { admin } = t.access
   const router = useRouter()
   const [count, setCount] = useState('100')
   const [maxUses, setMaxUses] = useState('1')
@@ -115,7 +119,7 @@ export function GenerateCodesForm({ course }: { course: string }) {
             return
           }
           setBatch(result.codes.map((code) => ({ code, maxUses: uses, usedCount: 0, expiresAt: null, note: note || null })))
-          setMessage({ ok: true, text: admin.generated(result.codes.length) })
+          setMessage({ ok: true, text: plural(locale, result.codes.length, admin.generated) })
           router.refresh()
         })
       }}
@@ -150,6 +154,7 @@ export function GenerateCodesForm({ course }: { course: string }) {
 }
 
 export function CourseAccessForm({ course }: { course: string }) {
+  const { admin } = useI18n().t.access
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, startTransition] = useTransition()
