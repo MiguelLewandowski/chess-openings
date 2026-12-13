@@ -6,7 +6,7 @@ import type { Messages } from '@/i18n/messages'
 export function DiagnosisHeader({ signedIn, text }: { signedIn: boolean; text: Messages['diagnosis']['page'] }) {
   return (
     <header className="border-b border-border-subtle bg-surface-card/90 backdrop-blur-md sticky top-0 z-10">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-[1120px] mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 no-underline" aria-label={text.home}>
           <BrandLogo className="h-8 sm:h-9 max-[479px]:hidden" />
           <BrandSymbol className="h-9 w-9 min-[480px]:hidden" />

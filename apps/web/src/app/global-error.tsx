@@ -7,16 +7,15 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { errors } from '@/i18n/messages/errors'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_TAG, isLocale, type Locale } from '@/i18n/locales'
-import { negotiateLocale } from '@/i18n/negotiate'
 
 // Without the root layout there is no I18nProvider: the language comes from the cookie the
-// proxy saved, or from the browser.
+// proxy saved, or Portuguese, as the rest of the app (never the browser language).
 function browserLocale(): Locale {
   const saved = document.cookie
     .split('; ')
     .find((pair) => pair.startsWith(`${LOCALE_COOKIE}=`))
     ?.split('=')[1]
-  return isLocale(saved) ? saved : negotiateLocale(navigator.languages.join(','))
+  return isLocale(saved) ? saved : DEFAULT_LOCALE
 }
 
 const subscribe = () => () => {}

@@ -16,6 +16,7 @@ export function GuestEntryButton({
   variant = 'secondary',
   next,
   className,
+  buttonClassName,
 }: {
   // The plain "enter as a guest" of the interface language when absent.
   label?: string;
@@ -24,6 +25,8 @@ export function GuestEntryButton({
   // Where to land after entering; the catalog when absent.
   next?: string;
   className?: string;
+  // Extra classes for the button itself (className styles the wrapper).
+  buttonClassName?: string;
 }) {
   const { t } = useI18n();
   const [error, setError] = useState('');
@@ -43,7 +46,7 @@ export function GuestEntryButton({
         type="button"
         onClick={enterAsGuest}
         disabled={isPending}
-        className={buttonClasses({ variant, size })}
+        className={buttonClasses({ variant, size, className: buttonClassName })}
       >
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (label ?? t.auth.guest.enter)}
       </button>

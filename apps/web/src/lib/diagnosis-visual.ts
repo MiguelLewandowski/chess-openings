@@ -2,7 +2,7 @@ import type { GamePlatform, OpeningDiagnosis, OpeningStat, PieceColor } from '@c
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
-import { openingTitle, openingWith, percent } from './diagnosis'
+import { bandCrossesZero, openingTitle, openingWith, percent } from './diagnosis'
 
 type DiagnosisText = Messages['diagnosis']
 
@@ -28,7 +28,17 @@ export function pointsText(points: number, t: DiagnosisText, locale: Locale, { s
 // The 95% margin of the score, as points over all the games of the opening.
 export const marginPoints = (stat: Pick<OpeningStat, 'marginOfError' | 'games'>) => stat.marginOfError * stat.games
 
-const CONFIDENCE = { high: 'confidenceHigh', moderate: 'confidenceModerate', low: 'confidenceLow' } as const
+/** What the drawn 95% band says: wholly below zero, wholly above, or still compatible with chance. */
+export function marginVerdict(stat: Pick<OpeningStat, 'pointsDiff' | 'marginOfError' | 'games'>): 'below' | 'above' | 'chance' {
+  if (bandCrossesZero(stat)) return 'chance'
+  return stat.pointsDiff < 0 ? 'below' : 'above'
+}
+
+function verdictSentence(stat: OpeningStat, t: DiagnosisText, locale: Locale): string {
+  const verdict = marginVerdict(stat)
+  if (verdict === 'chance') return format(t.visual.verdictChance, { games: plural(locale, stat.games, t.sentences.games) })
+  return verdict === 'below' ? t.visual.verdictBelow : t.visual.verdictAbove
+}
 
 export interface Highlight {
   kind: 'weakness' | 'strength' | 'none'
@@ -58,7 +68,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, l
         opening: openingWith(weakness.family, weakness.color, t.sentences, locale),
       }),
       detail: statDetail(weakness, t, locale),
-      confidence: t.visual[CONFIDENCE[weakness.confidence]],
+      confidence: verdictSentence(weakness, t, locale),
       stat: weakness,
     }
   }
@@ -72,7 +82,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, l
         points: pointsText(strength.pointsDiff, t, locale),
       }),
       detail: statDetail(strength, t, locale),
-      confidence: t.visual[CONFIDENCE[strength.confidence]],
+      confidence: verdictSentence(strength, t, locale),
       stat: strength,
     }
   }
@@ -88,7 +98,7 @@ export interface ChartRow {
   diff: number
   low: number
   high: number
-  // 'chance' when the gap fits in luck: drawn neutral, never as a finding.
+  // 'chance' when the 95% band crosses zero: drawn neutral, never as a finding.
   tone: 'below' | 'above' | 'chance'
 }
 
@@ -115,7 +125,7 @@ export function chartGroups(openings: OpeningStat[], t: DiagnosisText, locale: L
             diff: o.pointsDiff,
             low: o.pointsDiff - margin,
             high: o.pointsDiff + margin,
-            tone: o.confidence === 'low' ? 'chance' : o.pointsDiff < 0 ? 'below' : 'above',
+            tone: marginVerdict(o),
           }
         })
         .sort((a, b) => a.diff - b.diff),

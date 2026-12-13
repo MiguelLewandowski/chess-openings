@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import {
   MATURE_INTERVAL_DAYS,
   PRACTICE_PENALTY,
-  languageFirst,
   practiceQuality,
   type OpeningSummary,
   type PracticeAttempt,
@@ -13,14 +12,16 @@ import { getSession } from "@/lib/session";
 import { formatDayList, reviewSchedule, reviewsToMaster } from "@/lib/review-schedule";
 import { lessonTitleParts } from "@/lib/lesson-title";
 import DemoSection from "@/components/chess/DemoSection";
-import { BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
+import { Badge, BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
-import type { Messages } from "@/i18n/messages";
-import { sanToLanguage } from "@/lib/notation-words";
+import { messagesFor, type Messages } from "@/i18n/messages";
+import { splitByLanguage } from "@/lib/course-language";
+import { COURSE_LANGUAGE_BADGE } from "@/lib/course-cover";
+import { branchToLanguage, sanToLanguage } from "@/lib/notation-words";
 
 type HomeText = Messages["home"];
 
@@ -51,8 +52,9 @@ export default async function Home() {
   if (await getSession()) redirect("/profile");
 
   const { t, locale } = await getI18n();
-  // Courses in the visitor's language first; the others stay listed after them.
-  const openings = languageFirst(await publishedOpenings(), locale);
+  // Courses in the visitor's language; the others in a section of their own at the end, each
+  // written in its language (never mixed with the interface's).
+  const { own: openings, others } = splitByLanguage(await publishedOpenings(), locale);
   const [titleBefore, titleAfter] = t.home.hero.title.split("{move}");
 
   return (
@@ -113,7 +115,9 @@ export default async function Home() {
 
         <ScheduleSection example={firstLine(openings)} t={t.home} locale={locale} />
 
-        {openings.length > 0 && <CatalogSection openings={openings} t={t.home} locale={locale} />}
+        {openings.length + others.length > 0 && (
+          <CatalogSection openings={openings} others={others} otherLanguages={t.common.courseLanguage.otherLanguages} t={t.home} locale={locale} />
+        )}
       </main>
 
       <footer className="border-t border-border-subtle">
@@ -199,7 +203,19 @@ function ScheduleSection({ example, t, locale }: { example: string | null; t: Ho
 
 // The lessons published today, set like a book's table of contents: one opening per block,
 // its lessons grouped by the opponent's reply.
-function CatalogSection({ openings, t, locale }: { openings: OpeningSummary[]; t: HomeText; locale: Locale }) {
+function CatalogSection({
+  openings,
+  others,
+  otherLanguages,
+  t,
+  locale,
+}: {
+  openings: OpeningSummary[];
+  others: OpeningSummary[];
+  otherLanguages: string;
+  t: HomeText;
+  locale: Locale;
+}) {
   return (
     <section className="border-t border-border-subtle">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-20 sm:pb-28">
@@ -214,6 +230,17 @@ function CatalogSection({ openings, t, locale }: { openings: OpeningSummary[]; t
             <OpeningContents key={opening.id} opening={opening} t={t} locale={locale} />
           ))}
         </div>
+
+        {others.length > 0 && (
+          <div className={openings.length > 0 ? "mt-16 pt-10 border-t border-border-default" : "mt-12"}>
+            <h3 className="font-display font-semibold text-[24px] sm:text-[28px] text-ink-900">{otherLanguages}</h3>
+            <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14">
+              {others.map((opening) => (
+                <OpeningContents key={opening.id} opening={opening} t={messagesFor(opening.language).home} locale={opening.language} languageBadge />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-16 pt-8 border-t border-border-default flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
           <p className="font-display italic text-[22px] sm:text-[24px] leading-snug text-ink-900 flex-1">
@@ -271,13 +298,18 @@ function groupByBranch(opening: OpeningSummary): LessonGroup[] {
   return groups;
 }
 
-function OpeningContents({ opening, t, locale }: { opening: OpeningSummary; t: HomeText; locale: Locale }) {
+// `t` and `locale` are the course's language for a course in another one: its block reads in a
+// single language, title, counts and "Against" included.
+function OpeningContents({ opening, t, locale, languageBadge = false }: { opening: OpeningSummary; t: HomeText; locale: Locale; languageBadge?: boolean }) {
   const groups = groupByBranch(opening);
   const total = opening.lessons.length;
   const branched = groups.some((g) => g.branch !== null);
 
   return (
-    <article className={branched ? "lg:col-span-8" : "lg:col-span-4"}>
+    <article lang={opening.language} className={branched ? "lg:col-span-8" : "lg:col-span-4"}>
+      {languageBadge && (
+        <Badge className="mb-2">{COURSE_LANGUAGE_BADGE[opening.language]}</Badge>
+      )}
       <h3 className="font-display font-semibold text-[24px] leading-tight text-ink-900">{opening.name}</h3>
       <p className="text-[14px] text-ink-500 mt-0.5">
         {plural(locale, total, t.catalog.lessons)}
@@ -288,7 +320,7 @@ function OpeningContents({ opening, t, locale }: { opening: OpeningSummary; t: H
           <div key={group.branch ?? "all"}>
             {group.branch && (
               <h4 className="text-[17px] font-semibold text-ink-900 mb-1">
-                {t.catalog.against} <span className="moves">{group.branch}</span>
+                {t.catalog.against} <span className="moves">{branchToLanguage(group.branch, opening.language)}</span>
               </h4>
             )}
             <ol className="text-[15px] text-ink-700 leading-[1.7]">

@@ -20,6 +20,8 @@ export const common = defineMessages(
       menu: 'Menu',
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
+      collapseMenu: 'Recolher menu',
+      expandMenu: 'Expandir menu',
     },
     guest: {
       name: 'Visitante',
@@ -30,6 +32,11 @@ export const common = defineMessages(
     language: {
       label: 'Idioma',
       choose: 'Escolher o idioma',
+    },
+    // A course screen in another language than the interface says so on top, in the interface one.
+    courseLanguage: {
+      notice: { pt: 'Este curso é em português', en: 'Este curso é em inglês', es: 'Este curso é em espanhol' },
+      otherLanguages: 'Em outros idiomas',
     },
   },
   {
@@ -51,6 +58,8 @@ export const common = defineMessages(
         menu: 'Menu',
         openMenu: 'Open menu',
         closeMenu: 'Close menu',
+        collapseMenu: 'Collapse menu',
+        expandMenu: 'Expand menu',
       },
       guest: {
         name: 'Guest',
@@ -61,6 +70,10 @@ export const common = defineMessages(
       language: {
         label: 'Language',
         choose: 'Choose the language',
+      },
+      courseLanguage: {
+        notice: { pt: 'This course is in Portuguese', en: 'This course is in English', es: 'This course is in Spanish' },
+        otherLanguages: 'In other languages',
       },
     },
     es: {
@@ -81,6 +94,8 @@ export const common = defineMessages(
         menu: 'Menú',
         openMenu: 'Abrir menú',
         closeMenu: 'Cerrar menú',
+        collapseMenu: 'Contraer menú',
+        expandMenu: 'Expandir menú',
       },
       guest: {
         name: 'Invitado',
@@ -91,6 +106,10 @@ export const common = defineMessages(
       language: {
         label: 'Idioma',
         choose: 'Elegir el idioma',
+      },
+      courseLanguage: {
+        notice: { pt: 'Este curso es en portugués', en: 'Este curso es en inglés', es: 'Este curso es en español' },
+        otherLanguages: 'En otros idiomas',
       },
     },
   },

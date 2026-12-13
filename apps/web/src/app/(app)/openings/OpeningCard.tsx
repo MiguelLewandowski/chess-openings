@@ -32,6 +32,7 @@ export default function OpeningCard({
     promise,
     completedLessons,
     canDelete,
+    languageBadge = false,
 }: {
     opening: OpeningSummary;
     cover: CourseCover | null;
@@ -39,6 +40,9 @@ export default function OpeningCard({
     // Lessons done on this course (on the chosen path of a family); null when unknown.
     completedLessons: number | null;
     canDelete: boolean;
+    // On the "In other languages" shelf: the card says its language. Its texts already follow
+    // the course (the shelf sets it), so the card never mixes two languages.
+    languageBadge?: boolean;
 }) {
     const { t: messages, locale } = useI18n();
     const t = messages.openings;
@@ -76,7 +80,7 @@ export default function OpeningCard({
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                    {opening.language !== locale && <CourseLanguageBadge language={opening.language} className="mb-2 self-start" />}
+                    {languageBadge && <CourseLanguageBadge language={opening.language} className="mb-2 self-start" />}
                     <h2 lang={opening.language} className="font-display font-semibold text-[24px] leading-tight text-ink-900">
                         {courseName(opening.name)}
                     </h2>

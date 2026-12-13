@@ -27,7 +27,7 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
   if (query) redirect(localizedPath(diagnosisPath(query.platform, query.username), locale))
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink-900 font-body">
+    <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
       <DiagnosisHeader signedIn={session !== null} text={text} />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-20">

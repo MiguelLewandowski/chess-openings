@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roteiro e2e: um idioma por tela</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1c1b19;--muted:#5f5b54;--line:#e4e0d8;--accent:#0c7356}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#201f1d;--ink:#f1efe9;--muted:#aaa59b;--line:#34322e;--accent:#4fc29a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px}h1{font-size:24px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 8px}ol{margin:0;padding-left:20px}li{margin:4px 0}.esp{color:var(--muted);font-size:14px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--accent);font-weight:600}img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+</style></head><body><main>
+<h1>Um idioma por tela</h1>
+<p class="sub">Regra: nunca misturar idiomas na mesma tela ou linha. Marque Passou ou Falhou no PR. Provado local com Playwright headless (19 de 19 checagens), prints em 1280 e 390 px.</p>
+<section><h2>1. A raiz é sempre português</h2><ol>
+<li>Numa aba anônima com o navegador em inglês, abra <code>/</code>.</li>
+<li>Abra <code>/en</code>.</li></ol>
+<p class="esp">Esperado: <code>/</code> em português (o idioma do navegador não conta mais); <code>/en</code> em inglês, e as próximas páginas seguem em inglês (cookie). Só <code>/en</code>, <code>/es</code> e o seletor mudam o idioma.</p>
+<details><summary>Print</summary><img src="01-landing-pt-outros-idiomas-1280.png" alt="Landing em português com a seção Em outros idiomas"></details></section>
+<section><h2>2. Curso em português com a interface em inglês</h2><ol>
+<li>Em <code>/en</code>, entre e abra o curso "Caro-Kann, Variante das Trocas".</li>
+<li>Abra a primeira lição e toque em "Próximo lance".</li></ol>
+<p class="esp">Esperado: no topo, discreto, "This course is in Portuguese". Todo o resto da tela em português: "Contra 4...Cc6", "Começar lição", "0 de 9", "Veja a linha", "Por extenso", cartões de treino. O menu lateral continua em inglês.</p>
+<details><summary>Prints</summary><img src="03-curso-pt-interface-en-1280.png" alt="Trilha do curso em português com interface em inglês"><img src="03-curso-pt-interface-en-390.png" alt="O mesmo em 390 px"><img src="04-licao-pt-interface-en-1280.png" alt="Lição do curso em português com interface em inglês"></details></section>
+<section><h2>3. Curso em inglês com a interface em português</h2><ol>
+<li>Em <code>/pt</code>, abra "Caro-Kann, Exchange Variation" e uma lição.</li></ol>
+<p class="esp">Esperado: "Este curso é em inglês" no topo; "Against 4...Nc6" (com N, não C), "Start lesson", "Watch the line".</p>
+<details><summary>Prints</summary><img src="07-curso-en-interface-pt-390.png" alt="Trilha do curso em inglês, 390 px"><img src="08-licao-en-interface-pt-390.png" alt="Lição do curso em inglês, 390 px"></details></section>
+<section><h2>4. Interface em espanhol com curso em português</h2><ol><li>Em <code>/es</code>, abra o curso em português.</li></ol>
+<p class="esp">Esperado: "Este curso es en portugués" no topo; o curso inteiro em português.</p>
+<details><summary>Print</summary><img src="09-curso-pt-interface-es-1280.png" alt="Curso em português com interface em espanhol"></details></section>
+<section><h2>5. Galeria, perfil e landing separados</h2><ol>
+<li>Abra Aberturas, Perfil e a landing deslogado.</li></ol>
+<p class="esp">Esperado: os cursos do idioma da interface primeiro; os outros numa seção no fim, "Em outros idiomas" / "In other languages", com o selo do idioma e o cartão inteiro no idioma do curso ("15 lessons, as White"). O cartão "continuar" do perfil fala o idioma do curso.</p>
+<details><summary>Prints</summary><img src="02-galeria-en-1280.png" alt="Galeria com interface em inglês"><img src="05-perfil-en-1280.png" alt="Perfil com interface em inglês"></details></section>
+</main></body></html>

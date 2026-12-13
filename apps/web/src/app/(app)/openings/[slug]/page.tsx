@@ -30,6 +30,9 @@ import { PathBar, PathChoice } from "./PathChoice";
 import { UnlockCourse } from "@/components/UnlockCourse";
 import { paywalledLessonIds, unlockSample } from "@/lib/course-access";
 import { courseName } from "@/lib/course-name";
+import { courseScreen } from "@/lib/course-language";
+import { branchToLanguage } from "@/lib/notation-words";
+import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame";
 
 // The most a lesson can pay: a perfect practice run. XP depends on how each run goes, so the
 // track only promises the ceiling.
@@ -73,11 +76,25 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   const opening = await findOpening(slug, session?.apiToken);
   if (!opening) notFound();
 
-  if (openingView(opening, { switching: query.trocar !== undefined }) === "choose") {
-    return <PathChoice opening={opening} token={session?.apiToken ?? null} />;
-  }
-  const { t, locale } = await getI18n();
-  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} locale={locale} t={t.openings.track} unlock={t.access.unlock} />;
+  // The whole screen speaks the course language; the menu around it keeps the interface one.
+  const screen = courseScreen((await getI18n()).locale, opening.language);
+  const { t, locale } = screen;
+  return (
+    <CourseScreenFrame screen={screen}>
+      {openingView(opening, { switching: query.trocar !== undefined }) === "choose" ? (
+        <PathChoice opening={opening} token={session?.apiToken ?? null} locale={locale} t={t.openings} />
+      ) : (
+        <OpeningTrack
+          opening={opening}
+          canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")}
+          locale={locale}
+          t={t.openings.track}
+          openingsT={t.openings}
+          unlock={t.access.unlock}
+        />
+      )}
+    </CourseScreenFrame>
+  );
 }
 
 // The trail comes from the API already grouped by branch, with each lesson's state for the
@@ -87,12 +104,14 @@ function OpeningTrack({
   canRedeem,
   locale,
   t,
+  openingsT,
   unlock,
 }: {
   opening: OpeningDetail;
   canRedeem: boolean;
   locale: Locale;
   t: T;
+  openingsT: Messages["openings"];
   unlock: Messages["access"]["unlock"];
 }) {
   const { branches, nextLessonId } = opening.track;
@@ -119,7 +138,7 @@ function OpeningTrack({
       </OpeningHeader>
 
       <PageBody className="mx-auto w-full max-w-2xl">
-        {opening.paths.length > 1 && <PathBar opening={opening} />}
+        {opening.paths.length > 1 && <PathBar opening={opening} t={openingsT} />}
 
         {total === 0 ? (
           <EmptyState title={t.emptyTitle} description={t.emptyDescription} />
@@ -268,18 +287,20 @@ function BranchBlock({
   t: T;
 }) {
   const doneInBranch = branch.lessons.filter((lesson) => lesson.state === "DONE").length;
-  const title = branch.branch ? `${t.against} ${branch.branch}` : t.mainLine;
+  // The label comes in Portuguese notation: written in the course's letters, like the lessons.
+  const label = branch.branch ? branchToLanguage(branch.branch, language) : null;
+  const title = label ? `${t.against} ${label}` : t.mainLine;
   const complete = doneInBranch === branch.lessons.length;
 
   return (
     <section aria-label={title} className="mt-8 sm:mt-10">
       <div className="flex items-baseline justify-between gap-3 mb-4">
         <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900">
-          {branch.branch ? (
+          {label ? (
             <>
               {t.against}{" "}
               <span className="moves">
-                <MoveText text={branch.branch} language={language} />
+                <MoveText text={label} language={language} />
               </span>
             </>
           ) : (

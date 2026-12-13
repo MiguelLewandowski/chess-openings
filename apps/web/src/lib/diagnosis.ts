@@ -208,9 +208,16 @@ export function scoreSentence(stat: OpeningStat, t: DiagnosisSentences, locale: 
   })
 }
 
+// Whether the 95% band drawn around the gap stays on one side of zero. The z-score alone
+// (|z| ≥ 1) is a weaker bar: a band from −5,2 to +0,6 still holds "no difference at all".
+export function bandCrossesZero(stat: Pick<OpeningStat, 'pointsDiff' | 'marginOfError' | 'games'>): boolean {
+  const margin = stat.marginOfError * stat.games
+  return stat.pointsDiff - margin < 0 && stat.pointsDiff + margin > 0
+}
+
 export function marginSentence(stat: OpeningStat, t: DiagnosisSentences, locale: Locale): string {
   const margin = format(t.margin, { points: formatNumber(locale, Math.round(stat.marginOfError * 100)) })
-  return format(t[stat.confidence], { margin })
+  return format(bandCrossesZero(stat) ? t.low : t.high, { margin })
 }
 
 export function evaluationSentence(evaluation: { games: number; averageCp: number }, t: DiagnosisSentences, locale: Locale): string {

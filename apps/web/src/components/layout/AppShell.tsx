@@ -1,16 +1,33 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, Download, KeyRound, LogOut, Menu, UserRound, X, type LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  Download,
+  KeyRound,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserRound,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
-import { BrandLogo } from '@/components/ui'
+import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { useI18n } from '@/i18n/client'
 import { splitLocalePrefix } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
+import {
+  isSidebarShortcut,
+  readSidebarCollapsed,
+  setSidebarCollapsed,
+  subscribeSidebar,
+} from '@/lib/sidebar-preference'
 
 export interface ShellUser {
   name: string | null
@@ -45,11 +62,31 @@ function isActive(fullPathname: string, href: string): boolean {
   return pathname.startsWith(href)
 }
 
-function Logo() {
+function Logo({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <Link href="/profile" className="flex h-11 w-11 items-center justify-center rounded-[8px] no-underline">
+        <BrandSymbol className="h-8 w-8" />
+      </Link>
+    )
+  }
   return (
     <Link href="/profile" className="flex items-center gap-2.5 no-underline">
       <BrandLogo className="h-9" />
     </Link>
+  )
+}
+
+// The rail's label: shown beside the icon on hover or keyboard focus. The control carries the
+// same text as its aria-label, so this copy is hidden from screen readers.
+function RailTip({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-ink-900 px-2 py-1 text-[12px] font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
+    >
+      {children}
+    </span>
   )
 }
 
@@ -65,43 +102,151 @@ function GuestNotice() {
   )
 }
 
-function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }) {
+interface NavLinkProps {
+  item: NavItem
+  pathname: string
+  onNavigate: () => void
+  collapsed: boolean
+}
+
+function NavLink({ item, pathname, onNavigate, collapsed }: NavLinkProps) {
   const { t } = useI18n()
   const active = isActive(pathname, item.href)
   const Icon = item.icon
+  const label = t.common.nav[item.label]
 
   return (
     <Link
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? label : undefined}
       className={cn(
-        'flex items-center gap-3 px-2.5 py-2.5 rounded-[8px] text-[14px] transition-[background-color,color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.98]',
+        'group relative flex items-center rounded-[8px] text-[14px] transition-[background-color,color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.98]',
+        collapsed ? 'h-11 w-11 justify-center' : 'gap-3 px-2.5 py-2.5',
         active
           ? 'bg-accent-soft text-accent font-semibold'
           : 'text-ink-500 font-medium hover:bg-surface-sunken hover:text-ink-900',
       )}
     >
-      <Icon className="w-[18px] h-[18px] shrink-0" />
-      {t.common.nav[item.label]}
+      <Icon aria-hidden className="w-[18px] h-[18px] shrink-0" />
+      {collapsed ? <RailTip>{label}</RailTip> : label}
     </Link>
   )
 }
 
-function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathname: string; onNavigate: () => void }) {
+const SIDEBAR_ID = 'app-sidebar'
+
+function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { t } = useI18n()
+  const label = collapsed ? t.common.nav.expandMenu : t.common.nav.collapseMenu
+  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      aria-expanded={!collapsed}
+      aria-controls={SIDEBAR_ID}
+      aria-keyshortcuts="["
+      className="group relative h-11 w-11 shrink-0 rounded-[8px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
+    >
+      <Icon aria-hidden className="w-[18px] h-[18px]" />
+      <RailTip>
+        {label} <kbd className="ml-1 font-mono opacity-70">[</kbd>
+      </RailTip>
+    </button>
+  )
+}
+
+interface SidebarContentProps {
+  user: ShellUser
+  pathname: string
+  onNavigate: () => void
+  // Only the desktop sidebar collapses; the phone drawer always shows the full menu.
+  collapsed?: boolean
+  onToggle?: () => void
+}
+
+function SidebarContent({ user, pathname, onNavigate, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   // A guest's name is stored in Portuguese by the API; the menu names the guest in its language.
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
+  const initial = displayName.charAt(0).toUpperCase()
+
+  if (collapsed) {
+    return (
+      <div className="flex flex-col items-center h-full px-3.5 py-5">
+        <Logo compact />
+        {onToggle && (
+          <div className="pt-2 pb-3">
+            <CollapseToggle collapsed onToggle={onToggle} />
+          </div>
+        )}
+
+        <nav className="flex flex-col items-center gap-0.5" aria-label={t.common.nav.main}>
+          {NAV.map((item) => (
+            <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
+          ))}
+
+          {user.isAdmin && (
+            <>
+              <div role="separator" aria-label={t.common.nav.admin} className="my-3 h-px w-8 bg-border-subtle" />
+              {ADMIN_NAV.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
+              ))}
+            </>
+          )}
+        </nav>
+
+        <div className="flex-1" />
+
+        <div className="group relative mb-2">
+          <LanguageSwitcher compact />
+          <RailTip>{t.common.language.choose}</RailTip>
+        </div>
+
+        <div className="flex flex-col items-center gap-1 p-0.5 rounded-[10px] bg-surface-sunken">
+          <Link
+            href="/profile"
+            onClick={onNavigate}
+            aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
+            className="group relative h-11 w-11 rounded-[8px] flex items-center justify-center hover:bg-surface-card transition-colors"
+          >
+            <span
+              aria-hidden
+              className="w-9 h-9 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
+            >
+              {initial}
+            </span>
+            <RailTip>{displayName}</RailTip>
+          </Link>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              aria-label={t.common.nav.logout}
+              className="group relative h-11 w-11 rounded-[8px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-card transition-colors"
+            >
+              <LogOut aria-hidden className="w-4 h-4" />
+              <RailTip>{t.common.nav.logout}</RailTip>
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col h-full px-3.5 py-5">
-      <div className="px-2 pb-5">
+      <div className="flex items-center justify-between gap-2 pl-2 pb-5">
         <Logo />
+        {onToggle && <CollapseToggle collapsed={false} onToggle={onToggle} />}
       </div>
 
       <nav className="flex flex-col gap-0.5" aria-label={t.common.nav.main}>
         {NAV.map((item) => (
-          <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
+          <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
         ))}
 
         {user.isAdmin && (
@@ -110,7 +255,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
               {t.common.nav.admin}
             </p>
             {ADMIN_NAV.map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
+              <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
             ))}
           </>
         )}
@@ -131,7 +276,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
             aria-hidden
             className="w-9 h-9 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
           >
-            {displayName.charAt(0).toUpperCase()}
+            {initial}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-ink-900 truncate">{displayName}</p>
@@ -154,11 +299,39 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
   )
 }
 
-export default function AppShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
+interface AppShellProps {
+  user: ShellUser
+  // What the layout read from the sidebar cookie, so the first paint already has the right width.
+  initialCollapsed: boolean
+  children: React.ReactNode
+}
+
+const DESKTOP_QUERY = '(min-width: 1024px)'
+
+export default function AppShell({ user, initialCollapsed, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = () => setDrawerOpen(false)
+  const collapsed = useSyncExternalStore(
+    subscribeSidebar,
+    () => readSidebarCollapsed() ?? initialCollapsed,
+    () => initialCollapsed,
+  )
+  const toggleSidebar = () => setSidebarCollapsed(!collapsed)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null
+      const { key, ctrlKey, metaKey, altKey } = event
+      if (!isSidebarShortcut({ key, ctrlKey, metaKey, altKey, target })) return
+      if (!window.matchMedia(DESKTOP_QUERY).matches) return
+      event.preventDefault()
+      setSidebarCollapsed(!collapsed)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [collapsed])
 
   useEffect(() => {
     if (!drawerOpen) return
@@ -171,8 +344,25 @@ export default function AppShell({ user, children }: { user: ShellUser; children
 
   return (
     <div className="flex min-h-screen bg-surface-app text-ink-900 font-body">
-      <aside className="hidden lg:block w-(--sidebar-width) shrink-0 sticky top-0 h-screen border-r border-border-subtle bg-surface-card">
-        <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} />
+      {/* Only the width moves; the main column is flex-1, so it takes the space back in step. While
+          expanding, the full menu is already at its final width and the aside clips it, so the labels
+          are revealed instead of reflowing. The rail lets its labels spill out to the right. */}
+      <aside
+        id={SIDEBAR_ID}
+        className={cn(
+          'hidden lg:block shrink-0 sticky top-0 z-30 h-screen border-r border-border-subtle bg-surface-card transition-[width] duration-200 ease-(--ease-out) motion-reduce:transition-none',
+          collapsed ? 'w-18' : 'w-(--sidebar-width) overflow-hidden',
+        )}
+      >
+        <div className={cn('h-full', collapsed ? 'w-18' : 'w-(--sidebar-width)')}>
+          <SidebarContent
+            user={user}
+            pathname={pathname}
+            onNavigate={closeDrawer}
+            collapsed={collapsed}
+            onToggle={toggleSidebar}
+          />
+        </div>
       </aside>
 
       {drawerOpen && (
