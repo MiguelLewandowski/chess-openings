@@ -10,7 +10,7 @@ import { ChessComGamesSource } from '../src/infrastructure/services/chesscom-gam
 // Unlike the other suites, the rate limit is the subject here, so the guard is not stubbed.
 // /api/diagnosis allows 5 calls a minute per tracker.
 const LIMIT = 5
-const noGames: IGameHistorySource = { recentGames: async () => [] }
+const noGames: IGameHistorySource = { recentGames: async () => ({ games: [], complete: true }) }
 
 describe('Rate limit per visitor (e2e)', () => {
   let app: INestApplication

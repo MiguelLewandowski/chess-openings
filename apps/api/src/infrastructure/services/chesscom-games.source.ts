@@ -1,13 +1,21 @@
 import { Injectable } from '@nestjs/common'
 import {
+  GameSourceUnavailableError,
   PlayerNotFoundError,
+  type GameHistory,
   type GameHistoryQuery,
   type GameResult,
   type GameSpeed,
   type IGameHistorySource,
   type PlayedGame,
 } from '@chess-openings/domain'
-import { GAMES_CACHE_TTL_MS, MAX_PLIES_KEPT, PlatformClient, TtlCache } from './game-source-http'
+import {
+  GAMES_CACHE_TTL_MS,
+  MAX_PLIES_KEPT,
+  PARTIAL_GAMES_CACHE_TTL_MS,
+  PlatformClient,
+  TtlCache,
+} from './game-source-http'
 
 interface ChessComPlayer {
   username: string
@@ -38,36 +46,50 @@ const FAMILY_END = /^(Defense|Opening|Game|Gambit|Attack|System|Countergambit)$/
 
 /**
  * Chess.com Published-Data API: the monthly archives of a player, newest first, one request
- * at a time, until there are enough games.
+ * at a time, until there are enough games. Past the deadline, or when a later month fails,
+ * the months already read are the (partial) answer.
  */
 @Injectable()
 export class ChessComGamesSource implements IGameHistorySource {
   private readonly client = new PlatformClient('chesscom')
-  private readonly cache = new TtlCache<PlayedGame[]>(GAMES_CACHE_TTL_MS)
+  private readonly cache = new TtlCache<GameHistory>(GAMES_CACHE_TTL_MS)
 
-  async recentGames(query: GameHistoryQuery): Promise<PlayedGame[]> {
+  async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     // Chess.com redirects mixed-case names; lowercase goes straight to the data.
     const username = query.username.toLowerCase()
     const key = `${username}|${query.maxGames}|${[...query.speeds].sort().join(',')}`
     const cached = this.cache.get(key)
     if (cached) return cached
 
+    const startedAt = Date.now()
     const base = `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games`
     const archivesBody = await this.client.get(`${base}/archives`, 'application/json')
     if (archivesBody === null) throw new PlayerNotFoundError('chesscom', query.username)
 
     const archives = (JSON.parse(archivesBody) as { archives: string[] }).archives
     const games: PlayedGame[] = []
+    let complete = true
     for (const monthUrl of archives.slice(-MAX_MONTHS).reverse()) {
       if (games.length >= query.maxGames) break
-      const monthBody = await this.client.get(monthUrl, 'application/json')
+      if (games.length > 0 && Date.now() - startedAt >= this.client.deadlineMs) {
+        complete = false
+        break
+      }
+      let monthBody: string | null
+      try {
+        monthBody = await this.client.get(monthUrl, 'application/json')
+      } catch (error) {
+        if (!(error instanceof GameSourceUnavailableError) || games.length === 0) throw error
+        complete = false
+        break
+      }
       if (monthBody === null) continue
       games.push(...parseChessComMonth(monthBody, username, query.speeds))
     }
 
-    const recent = games.slice(0, query.maxGames)
-    this.cache.set(key, recent)
-    return recent
+    const history = { games: games.slice(0, query.maxGames), complete }
+    this.cache.set(key, history, complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    return history
   }
 }
 

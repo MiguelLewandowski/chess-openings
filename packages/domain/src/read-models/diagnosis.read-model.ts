@@ -73,6 +73,8 @@ export interface OpeningDiagnosis {
   username: string
   speeds: GameSpeed[]
   gamesAnalyzed: number
+  // The platform was too slow: the diagnosis uses only the games that arrived in time.
+  partial: boolean
   firstGameAt: string | null
   lastGameAt: string | null
   minGames: number

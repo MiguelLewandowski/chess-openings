@@ -1,11 +1,63 @@
 import { GameSourceUnavailableError, type GamePlatform } from '@chess-openings/domain'
+import { getGameSourceDeadlineMs } from '../../common/env'
 
 // Both platforms ask for an identifiable User-Agent. The app's name only: no personal contact.
 export const GAME_SOURCE_USER_AGENT = 'CasaPhilidor-diagnostico/0.1 (chess-openings)'
 
 const REQUEST_TIMEOUT_MS = 30_000
+// A streamed export must at least start answering within this time.
+const FIRST_BYTE_TIMEOUT_MS = 20_000
 // Lichess: "wait a full minute" after a 429. Chess.com gives no number; the same is safe.
 const RATE_LIMIT_COOLDOWN_MS = 60_000
+
+export interface LinesRead {
+  lines: string[]
+  // done: the body ended; deadline: cut by the deadline; error: the connection broke midway.
+  end: 'done' | 'deadline' | 'error'
+}
+
+/**
+ * Reads a newline-delimited body as it arrives, until it ends or `deadlineMs` pass. At the
+ * deadline the read is cancelled and the complete lines read so far come back: a slow export
+ * still yields what it managed to send. A line cut in half by the deadline is dropped.
+ */
+export async function readLinesUntil(body: ReadableStream<Uint8Array>, deadlineMs: number): Promise<LinesRead> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  const lines: string[] = []
+  let pending = ''
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<'deadline'>((resolve) => {
+    timer = setTimeout(() => resolve('deadline'), Math.max(0, deadlineMs))
+  })
+
+  const keep = (chunk: string) => {
+    pending += chunk
+    const parts = pending.split('\n')
+    pending = parts.pop() ?? ''
+    for (const part of parts) if (part.trim()) lines.push(part)
+  }
+
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.read(), deadline])
+      if (next === 'deadline') {
+        reader.cancel().catch(() => undefined)
+        return { lines, end: 'deadline' }
+      }
+      if (next.done) break
+      keep(decoder.decode(next.value, { stream: true }))
+    }
+  } catch {
+    return { lines, end: 'error' }
+  } finally {
+    clearTimeout(timer)
+  }
+
+  keep(decoder.decode())
+  if (pending.trim()) lines.push(pending)
+  return { lines, end: 'done' }
+}
 
 /**
  * HTTP access to one platform: one request at a time (both platforms ask for serial access),
@@ -19,17 +71,67 @@ export class PlatformClient {
   constructor(
     private readonly platform: GamePlatform,
     private readonly now: () => number = Date.now,
+    // How long a streamed export may take, counted from the request, before it is cut short.
+    readonly deadlineMs: number = getGameSourceDeadlineMs(),
   ) {}
 
   /** Runs `request` after the ones already queued. A 404 resolves as null. */
   get(url: string, accept: string): Promise<string | null> {
-    const run = this.queue.then(() => this.fetchText(url, accept))
+    return this.enqueue(() => this.fetchText(url, accept))
+  }
+
+  /**
+   * Streams a newline-delimited export after the requests already queued. Returns every line
+   * when the body ends within the deadline, and the lines read so far (complete: false) when
+   * it does not. Fails only when nothing at all arrived. A 404 resolves as null.
+   */
+  getLines(url: string, accept: string): Promise<{ lines: string[]; complete: boolean } | null> {
+    return this.enqueue(() => this.fetchLines(url, accept))
+  }
+
+  private enqueue<T>(request: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(request)
     // The queue must survive a failed request.
     this.queue = run.catch(() => undefined)
     return run
   }
 
   private async fetchText(url: string, accept: string): Promise<string | null> {
+    const response = await this.open(url, accept, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+    if (!response) return null
+    try {
+      return await response.text()
+    } catch {
+      throw new GameSourceUnavailableError(this.platform, 'timeout')
+    }
+  }
+
+  private async fetchLines(url: string, accept: string): Promise<{ lines: string[]; complete: boolean } | null> {
+    const startedAt = this.now()
+    // Only the wait for the first byte is aborted by this signal; the body has its own deadline.
+    const firstByte = new AbortController()
+    const timer = setTimeout(
+      () => firstByte.abort(new DOMException('first byte timeout', 'TimeoutError')),
+      FIRST_BYTE_TIMEOUT_MS,
+    )
+    let response: Response | null
+    try {
+      response = await this.open(url, accept, firstByte.signal)
+    } finally {
+      clearTimeout(timer)
+    }
+    if (!response) return null
+    if (!response.body) throw new GameSourceUnavailableError(this.platform, 'empty body')
+
+    const { lines, end } = await readLinesUntil(response.body, this.deadlineMs - (this.now() - startedAt))
+    if (lines.length === 0 && end !== 'done') {
+      throw new GameSourceUnavailableError(this.platform, end === 'deadline' ? 'timeout' : 'network error')
+    }
+    return { lines, complete: end === 'done' }
+  }
+
+  // The response once its status is good; null for a missing player. Throws on the rest.
+  private async open(url: string, accept: string, signal: AbortSignal): Promise<Response | null> {
     const waitMs = this.blockedUntil - this.now()
     if (waitMs > 0) {
       throw new GameSourceUnavailableError(this.platform, 'rate limited', Math.ceil(waitMs / 1000))
@@ -39,7 +141,7 @@ export class PlatformClient {
     try {
       response = await fetch(url, {
         headers: { Accept: accept, 'User-Agent': GAME_SOURCE_USER_AGENT },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal,
       })
     } catch (error) {
       const reason = error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'network error'
@@ -52,12 +154,7 @@ export class PlatformClient {
       throw new GameSourceUnavailableError(this.platform, 'rate limited', RATE_LIMIT_COOLDOWN_MS / 1000)
     }
     if (!response.ok) throw new GameSourceUnavailableError(this.platform, `HTTP ${response.status}`)
-
-    try {
-      return await response.text()
-    } catch {
-      throw new GameSourceUnavailableError(this.platform, 'timeout')
-    }
+    return response
   }
 }
 
@@ -81,19 +178,22 @@ export class TtlCache<T> {
     return entry.value
   }
 
-  set(key: string, value: T): void {
+  set(key: string, value: T, ttlMs: number = this.ttlMs): void {
     this.entries.delete(key)
     if (this.entries.size >= this.maxEntries) {
       const oldest = this.entries.keys().next().value
       if (oldest !== undefined) this.entries.delete(oldest)
     }
-    this.entries.set(key, { value, expiresAt: this.now() + this.ttlMs })
+    this.entries.set(key, { value, expiresAt: this.now() + ttlMs })
   }
 }
 
 // Public game data changes as the player keeps playing; ten minutes spares the platforms a
 // repeated diagnosis without showing a stale one for long.
 export const GAMES_CACHE_TTL_MS = 10 * 60_000
+// A partial answer (the platform was slow) is kept only long enough to spare a double click:
+// the next try after it may find the platform faster and read more games.
+export const PARTIAL_GAMES_CACHE_TTL_MS = 60_000
 
 // The opening is all the diagnosis reads; longer games are cut here.
 export const MAX_PLIES_KEPT = 40

@@ -1,12 +1,19 @@
 import { Injectable } from '@nestjs/common'
 import {
   PlayerNotFoundError,
+  type GameHistory,
   type GameHistoryQuery,
   type GameSpeed,
   type IGameHistorySource,
   type PlayedGame,
 } from '@chess-openings/domain'
-import { GAMES_CACHE_TTL_MS, MAX_PLIES_KEPT, PlatformClient, TtlCache } from './game-source-http'
+import {
+  GAMES_CACHE_TTL_MS,
+  MAX_PLIES_KEPT,
+  PARTIAL_GAMES_CACHE_TTL_MS,
+  PlatformClient,
+  TtlCache,
+} from './game-source-http'
 
 interface LichessPlayer {
   user?: { name: string; id: string }
@@ -38,13 +45,15 @@ const MATE_CP = 1000
 /**
  * Lichess game export (GET /api/games/user/{username}, NDJSON). Rated standard games of the
  * requested speeds, with the opening name and, for analysed games, the engine evaluations.
+ * The export is read as it streams: Lichess may send it slower than its documented 25 games a
+ * second, so when the deadline comes the diagnosis goes on with the games already received.
  */
 @Injectable()
 export class LichessGamesSource implements IGameHistorySource {
   private readonly client = new PlatformClient('lichess')
-  private readonly cache = new TtlCache<PlayedGame[]>(GAMES_CACHE_TTL_MS)
+  private readonly cache = new TtlCache<GameHistory>(GAMES_CACHE_TTL_MS)
 
-  async recentGames(query: GameHistoryQuery): Promise<PlayedGame[]> {
+  async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     const username = query.username.toLowerCase()
     const speeds = SPEEDS.filter((s) => query.speeds.includes(s))
     const key = `${username}|${query.maxGames}|${speeds.join(',')}`
@@ -59,22 +68,22 @@ export class LichessGamesSource implements IGameHistorySource {
       evals: 'true',
       moves: 'true',
     })
-    const body = await this.client.get(
+    const read = await this.client.getLines(
       `https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`,
       'application/x-ndjson',
     )
-    if (body === null) throw new PlayerNotFoundError('lichess', query.username)
+    if (read === null) throw new PlayerNotFoundError('lichess', query.username)
 
-    const games = parseLichessNdjson(body, username)
-    this.cache.set(key, games)
-    return games
+    const history = { games: parseLichessLines(read.lines, username), complete: read.complete }
+    this.cache.set(key, history, history.complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    return history
   }
 }
 
-export function parseLichessNdjson(body: string, username: string): PlayedGame[] {
+export function parseLichessLines(lines: string[], username: string): PlayedGame[] {
   const player = username.toLowerCase()
   const games: PlayedGame[] = []
-  for (const line of body.split('\n')) {
+  for (const line of lines) {
     if (!line.trim()) continue
     const game = toPlayedGame(JSON.parse(line) as LichessGame, player)
     if (game) games.push(game)
