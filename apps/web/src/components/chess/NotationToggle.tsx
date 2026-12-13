@@ -4,8 +4,8 @@ import { cn } from '@/lib/cn'
 import { setNotationStyle, useNotationStyle, type NotationStyle } from '@/lib/notation-preference'
 
 const OPTIONS: { value: NotationStyle; label: string; title: string }[] = [
-  { value: 'words', label: 'Por extenso', title: 'Lances escritos por extenso, como "cavalo para f3"' },
   { value: 'algebraic', label: 'Notação', title: 'Lances em notação algébrica, como "Cf3"' },
+  { value: 'words', label: 'Por extenso', title: 'Lances escritos por extenso, como "cavalo para f3"' },
 ]
 
 // Small segmented control for how moves are written. The choice is kept in the browser and
