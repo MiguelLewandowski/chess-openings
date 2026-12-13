@@ -111,7 +111,7 @@ export default function CoachConsole({
     <Card className="flex flex-col h-full overflow-hidden">
       <div className="px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 border-b border-border-subtle">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display font-bold tracking-tight text-ink-900 flex items-center gap-2 text-[15px]">
+          <h2 className="font-display font-semibold text-ink-900 flex items-center gap-2 text-[17px]">
             {watching ? (
               <Eye className="w-[18px] h-[18px] text-accent" aria-hidden />
             ) : (
@@ -406,7 +406,7 @@ function PracticeResult({
           {passed ? <Trophy className="w-7 h-7" aria-hidden /> : <RefreshCcw className="w-6 h-6" aria-hidden />}
         </div>
         <div className="min-w-0">
-          <h2 className="font-display font-extrabold text-[22px] sm:text-[24px] tracking-tight text-ink-900 leading-tight">
+          <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900 leading-tight">
             {resultTitle(completion, reviewable)}
           </h2>
           <p className="text-[13px] font-medium text-ink-500 mt-0.5">
@@ -420,7 +420,7 @@ function PracticeResult({
           <dl className={cn('mt-5 grid gap-2', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
             <div className="rounded-[10px] bg-reward-subtle border border-reward/25 px-4 py-3">
               <dt className="text-[12px] font-semibold text-warning-strong">Ganhou</dt>
-              <dd className="flex items-center gap-1.5 font-display font-extrabold text-[22px] text-reward-strong tabular-nums">
+              <dd className="flex items-center gap-1.5 font-display font-semibold text-[24px] text-reward-strong tabular-nums">
                 <Star className="w-4 h-4 fill-current" aria-hidden />+{completion.xpEarned} XP
               </dd>
             </div>
@@ -428,7 +428,7 @@ function PracticeResult({
             {completion.nextReview && (
               <div className="rounded-[10px] bg-surface-raised border border-border-default px-4 py-3">
                 <dt className="text-[12px] font-semibold text-ink-500">Volta para revisão</dt>
-                <dd className="font-display font-bold text-[18px] text-ink-900 mt-0.5">{formatNextReview(completion.nextReview)}</dd>
+                <dd className="font-display font-semibold text-[20px] text-ink-900 mt-0.5">{formatNextReview(completion.nextReview)}</dd>
               </div>
             )}
           </dl>

@@ -81,7 +81,7 @@ export default function DemoSection() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <div className="max-w-2xl mb-12">
           <p className="text-[12px] font-bold tracking-[0.14em] text-ink-400 uppercase mb-3">Experimente sem criar conta</p>
-          <h2 className="font-display font-extrabold text-[30px] sm:text-[40px] tracking-tight text-ink-900 leading-[1.1]">
+          <h2 className="font-display font-semibold text-[30px] sm:text-[40px] text-ink-900 leading-[1.1]">
             Os primeiros lances da Abertura do Bispo
           </h2>
           <p className="text-ink-500 mt-4 text-[16px] leading-relaxed">
@@ -117,7 +117,7 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
   return (
     <Card className="p-6 sm:p-8">
       <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-ink-400">Resultado</p>
-      <h3 className="font-display font-extrabold text-[26px] tracking-tight text-ink-900 mt-1">
+      <h3 className="font-display font-semibold text-[26px] text-ink-900 mt-1">
         {quality === 5 ? 'Perfeito' : passed ? 'Linha concluída' : 'Quase lá'}
       </h3>
       <p className="text-[14px] text-ink-500 mt-1">
@@ -129,7 +129,7 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
         {passed ? (
           <>
             <p className="text-[14px] text-ink-700">Com uma conta, mantendo esse desempenho, esta linha voltaria em:</p>
-            <p className="mt-2 font-display font-bold text-[18px] text-ink-900">{formatDayList(reviewSchedule(quality, 4))}</p>
+            <p className="mt-2 font-display font-semibold text-[20px] text-ink-900">{formatDayList(reviewSchedule(quality, 4))}</p>
           </>
         ) : (
           <p className="text-[14px] text-ink-700">

@@ -167,7 +167,7 @@ function TrackSummary({
     <Card className="p-5 sm:p-6 flex items-center gap-5">
       <ProgressRing value={percent(done, total)} done={done} total={total} allDone={allDone} />
       <div className="min-w-0">
-        <p className="font-display font-extrabold text-[20px] sm:text-[22px] tracking-tight text-ink-900 leading-tight">
+        <p className="font-display font-semibold text-[22px] sm:text-[24px] text-ink-900 leading-tight">
           {headline}
         </p>
         <p className="text-[14px] text-ink-500 leading-relaxed mt-1">{detail}</p>
@@ -202,7 +202,7 @@ function ProgressRing({ value, done, total, allDone }: { value: number; done: nu
           className={cn("transition-[stroke-dashoffset] duration-700", allDone ? "stroke-reward" : "stroke-success")}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-display font-extrabold text-[15px] text-ink-900">
+      <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-[17px] text-ink-900">
         {done}/{total}
       </span>
     </div>
@@ -210,8 +210,8 @@ function ProgressRing({ value, done, total, allDone }: { value: number; done: nu
 }
 
 const nodeStyles: Record<StepState, string> = {
-  done: "bg-success text-white",
-  current: "bg-accent text-white ring-[6px] ring-accent-soft",
+  done: "bg-success text-on-accent",
+  current: "bg-accent text-on-accent ring-[6px] ring-accent-soft",
   open: "bg-surface-card text-accent border-2 border-accent",
   locked: "bg-surface-card text-ink-300 border-2 border-border-default",
 };
@@ -235,7 +235,7 @@ function BranchBlock({
   return (
     <section aria-label={title} className="mt-8 sm:mt-10">
       <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-display font-extrabold text-[17px] sm:text-[18px] tracking-tight text-ink-900">
+        <h2 className="font-display font-semibold text-[19px] sm:text-[20px] text-ink-900">
           <MoveText text={title} />
         </h2>
         <Badge tone={complete ? "success" : "neutral"}>
@@ -303,7 +303,7 @@ function TrackStep({
       {eyebrow}
       <p
         className={cn(
-          "mt-1 font-display font-bold tracking-tight leading-snug",
+          "mt-1 font-display font-semibold leading-snug",
           state === "current" ? "text-[18px] sm:text-[19px] text-ink-900" : "text-[16px]",
           state === "locked" ? "text-ink-500" : "text-ink-900",
         )}
@@ -347,10 +347,10 @@ function TrackStep({
       {state === "current" ? (
         <Link
           href={href}
-          className="group block rounded-[14px] bg-surface-card border border-accent/30 shadow-md p-4 sm:p-5 transition-[box-shadow,border-color] duration-150 hover:shadow-lg hover:border-accent/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
+          className="group block rounded-[14px] bg-surface-card border border-accent/30 shadow-md p-4 sm:p-5 transition-[box-shadow,border-color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.99] hover:shadow-lg hover:border-accent/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
         >
           {body}
-          <span className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-[8px] bg-accent text-white font-semibold text-[14px] shadow-sm transition-colors group-hover:bg-accent-hover">
+          <span className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-[8px] bg-accent text-on-accent font-semibold text-[14px] shadow-sm transition-colors group-hover:bg-accent-hover">
             Começar lição
             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </span>
@@ -362,7 +362,7 @@ function TrackStep({
       ) : (
         <Link
           href={href}
-          className="group flex items-start gap-3 rounded-[12px] bg-surface-card border border-border-subtle px-4 py-3.5 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
+          className="group flex items-start gap-3 rounded-[12px] bg-surface-card border border-border-subtle px-4 py-3.5 transition-[border-color,transform] duration-150 ease-(--ease-out) hover:border-border-strong motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
         >
           {body}
           <span className="shrink-0 self-center inline-flex items-center gap-1 text-[13px] font-semibold text-ink-500 group-hover:text-ink-900 transition-colors">
@@ -390,13 +390,13 @@ function TrackGoal({ allDone, maxXp, tutorial }: { allDone: boolean; maxXp: numb
       <div
         className={cn(
           "w-12 h-12 rounded-full flex items-center justify-center",
-          allDone ? "bg-reward text-white ring-[6px] ring-reward-soft" : "bg-surface-sunken text-ink-300",
+          allDone ? "bg-reward text-on-reward ring-[6px] ring-reward-soft" : "bg-surface-sunken text-ink-300",
         )}
       >
         <Trophy className="w-5 h-5" />
       </div>
       <div>
-        <p className={cn("font-display font-bold text-[16px] tracking-tight", allDone ? "text-reward-strong" : "text-ink-400")}>
+        <p className={cn("font-display font-semibold text-[18px]", allDone ? "text-reward-strong" : "text-ink-400")}>
           {allDone ? (tutorial ? "Tutorial concluído!" : "Abertura dominada!") : tutorial ? "Conclua o tutorial" : "Domine a abertura"}
         </p>
         <p className="text-[13px] text-ink-400">{allDone

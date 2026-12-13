@@ -67,13 +67,13 @@ export default function OpeningCard({
             href={`/openings/${opening.slug}`}
             className={cn(
                 "group relative flex flex-col justify-between bg-surface-card border rounded-[12px] p-5 sm:p-6 shadow-sm overflow-hidden",
-                "transition-[box-shadow,border-color,transform] duration-200 hover:shadow-md hover:border-border-default motion-safe:hover:-translate-y-0.5",
+                "transition-[box-shadow,border-color,transform] duration-200 ease-(--ease-out) hover:shadow-md hover:border-border-default motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99] motion-safe:active:duration-100",
                 "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)",
                 isMatch ? "border-success/40" : "border-border-subtle",
             )}
         >
             {isMatch && (
-                <div className="absolute top-0 right-0 bg-success text-white text-[11px] font-bold px-3 py-1 rounded-bl-[10px] z-20">
+                <div className="absolute top-0 right-0 bg-success text-on-accent text-[11px] font-bold px-3 py-1 rounded-bl-[10px] z-20">
                     Combina com você
                 </div>
             )}
@@ -88,7 +88,7 @@ export default function OpeningCard({
                         )}
                     </div>
                     <div>
-                        <h2 className="font-display font-bold text-[17px] tracking-tight text-ink-900 group-hover:text-accent transition-colors">
+                        <h2 className="font-display font-semibold text-[19px] text-ink-900 group-hover:text-accent transition-colors">
                             {opening.name}
                         </h2>
                         {opening.styleTags && opening.styleTags.length > 0 && (

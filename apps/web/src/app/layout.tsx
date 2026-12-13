@@ -6,11 +6,12 @@ import "./globals.css";
 // Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
 // from Google during `next build` failed intermittently in CI. Each file is the official
 // Google Fonts variable font subset to latin + latin-ext (PT/ES accents).
-const archivo = localFont({
-  src: "../fonts/archivo/Archivo-latin-wght.woff2",
-  weight: "400 900",
+// Titles: EB Garamond, the face of the Casa Philidor wordmark (variable 400–800).
+const ebGaramond = localFont({
+  src: "../fonts/eb-garamond/EBGaramond-latin-wght.woff2",
+  weight: "400 800",
   style: "normal",
-  variable: "--font-archivo",
+  variable: "--font-eb-garamond",
   display: "swap",
 });
 
@@ -40,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`h-full ${archivo.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
+      className={`h-full ${ebGaramond.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-surface-app text-ink-900 antialiased font-body">
         {children}

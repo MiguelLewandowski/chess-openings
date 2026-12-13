@@ -6,9 +6,9 @@ export type BadgeTone = 'accent' | 'reward' | 'success' | 'danger' | 'warning' |
 const tones: Record<BadgeTone, string> = {
   accent:  'bg-accent-soft text-accent border-accent/20',
   reward:  'bg-reward-soft text-reward-strong border-reward/20',
-  success: 'bg-success-soft text-success border-[#2EA05D]/20',
-  danger:  'bg-danger-soft text-danger border-[#E0483D]/20',
-  warning: 'bg-warning-soft text-warning border-[#E8930F]/20',
+  success: 'bg-success-soft text-success-strong border-success/20',
+  danger:  'bg-danger-soft text-danger-strong border-danger/20',
+  warning: 'bg-warning-soft text-warning-strong border-warning/20',
   neutral: 'bg-surface-sunken text-ink-500 border-border-default',
 }
 

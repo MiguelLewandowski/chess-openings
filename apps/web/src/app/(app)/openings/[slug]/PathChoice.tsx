@@ -10,7 +10,7 @@ import { OpeningHeader } from "./OpeningHeader";
 import { ChoosePathButton } from "./ChoosePathButton";
 
 const cardClasses =
-  "group flex h-full w-full flex-col text-left rounded-[14px] bg-surface-card border p-5 sm:p-6 transition-[box-shadow,border-color] duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)";
+  "group flex h-full w-full flex-col text-left rounded-[14px] bg-surface-card border p-5 sm:p-6 transition-[box-shadow,border-color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)";
 
 // Where the student picks how to play a family: the same first moves, a different choice of
 // our own moves. Every path keeps its progress, so the screen shows how far each one went.
@@ -35,7 +35,7 @@ export async function PathChoice({ opening, token }: { opening: OpeningSummary; 
 
       <PageBody className="mx-auto w-full max-w-4xl">
         <div className="max-w-2xl">
-          <h2 className="font-display font-extrabold text-[22px] sm:text-[26px] tracking-tight text-ink-900 leading-tight">
+          <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900 leading-tight">
             {current ? "Quer seguir outro caminho?" : "Como você quer jogar esta abertura?"}
           </h2>
           <p className="mt-2 text-[14px] sm:text-[15px] text-ink-500 leading-relaxed">
@@ -76,7 +76,7 @@ function PathCardBody({ path, done, isCurrent }: { path: OpeningPathSummary; don
   return (
     <>
       <span className="flex items-center justify-between gap-3">
-        <span className="font-display font-bold text-[19px] tracking-tight text-ink-900">{OPENING_STYLE_LABELS[path.style]}</span>
+        <span className="font-display font-semibold text-[21px] text-ink-900">{OPENING_STYLE_LABELS[path.style]}</span>
         {isCurrent && (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border bg-accent-soft text-accent border-accent/20">
             <Check className="w-3 h-3" strokeWidth={3} aria-hidden />
@@ -117,7 +117,7 @@ export function PathBar({ opening }: { opening: OpeningSummary }) {
           <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">
             {isActive || isFamilyEntry ? "Seu caminho" : "Caminho"}
           </p>
-          <p className="font-display font-bold text-[16px] tracking-tight text-ink-900">{OPENING_STYLE_LABELS[style]}</p>
+          <p className="font-display font-semibold text-[18px] text-ink-900">{OPENING_STYLE_LABELS[style]}</p>
           <p className="text-[13px] text-ink-500 leading-relaxed">
             {isActive || isFamilyEntry
               ? STYLE_PITCH[style]

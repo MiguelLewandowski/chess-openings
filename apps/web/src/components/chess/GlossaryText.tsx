@@ -145,7 +145,7 @@ function GlossaryTerm({ termId, children }: { termId: string; children: string }
           if (event.currentTarget.matches(':focus-visible')) show()
         }}
         onBlur={close}
-        className="relative inline cursor-help rounded-[3px] p-0 m-0 bg-transparent border-0 font-[inherit] text-[length:inherit] leading-[inherit] text-inherit text-left underline decoration-dotted decoration-ink-400 decoration-[1.5px] underline-offset-[3px] hover:decoration-accent hover:bg-accent-subtle aria-expanded:decoration-accent aria-expanded:bg-accent-subtle pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-['']"
+        className="relative inline cursor-help rounded-[3px] p-0 m-0 bg-transparent border-0 font-[inherit] text-[length:inherit] leading-[inherit] text-inherit text-left underline decoration-dotted decoration-accent/55 decoration-[1.5px] underline-offset-[3px] transition-[background-color,text-decoration-color] duration-150 hover:decoration-accent hover:bg-accent-subtle aria-expanded:decoration-accent aria-expanded:bg-accent-subtle pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-['']"
       >
         {children}
       </button>
@@ -163,7 +163,7 @@ function GlossaryTerm({ termId, children }: { termId: string; children: string }
             style={position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: 'hidden' }}
             className="glossary-tip fixed z-50 block w-[min(18rem,calc(100vw-1rem))] rounded-[10px] border border-border-default bg-surface-card px-3.5 py-3 text-left shadow-lg"
           >
-            <span className="block font-display font-bold text-[13px] text-ink-900 first-letter:uppercase">{term.term}</span>
+            <span className="block font-display font-semibold text-[16px] leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
             <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation)}</span>
           </span>,
           document.body,
