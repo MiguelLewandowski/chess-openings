@@ -1,4 +1,3 @@
-import type { MoveSummary } from '@chess-openings/domain'
 import type { GameStatus, SessionMode } from '@/store/GameStore'
 import { sideToMove } from './sparring'
 
@@ -55,30 +54,10 @@ export function parseUciInfo(line: string, fen: string): { depth: number; evalua
   return { depth, evaluation: { kind: 'mate', winner, moves: Math.abs(value) } }
 }
 
-export type EvalBarTarget = {
-  // The position to evaluate: a move of the line, or null for the exercise's start.
-  nodeId: string | null
-  // False when the bar shows an earlier position than the board's.
-  current: boolean
-}
-
-// Which position the bar may evaluate. The demonstration shows every position. In practice
-// (lessons, reviews and cards) the evaluation of the position the student must answer would
-// give the answer away, so during their turn the bar keeps the position after their own last
-// move, and stays hidden (null) until they play one.
-export function evalBarTarget(
-  moves: MoveSummary[],
-  currentNodeId: string | null,
-  mode: SessionMode,
-  status: GameStatus,
-): EvalBarTarget | null {
-  if (mode === 'watch' || status === 'completed') return { nodeId: currentNodeId, current: true }
-
-  let node = moves.find((m) => m.id === currentNodeId)
-  while (node && node.isOpponentResponse) {
-    const parentId: string | null = node.parentId
-    node = moves.find((m) => m.id === parentId)
-  }
-  if (!node) return null
-  return { nodeId: node.id, current: node.id === currentNodeId }
+// Whether the lesson shows the evaluation bar. In practice (lessons, reviews and cards) the
+// student answers from memory: a bar that jumps after a wrong move, or that shows who is better
+// in the position to answer, would tell them before the coach does. So it only comes back once
+// the line is complete; the demonstration shows it on every move.
+export function showsEvalBar(mode: SessionMode, status: GameStatus): boolean {
+  return mode === 'watch' || status === 'completed'
 }

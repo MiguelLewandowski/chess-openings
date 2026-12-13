@@ -15,6 +15,7 @@ import { buttonClasses } from "@/components/ui";
 import { PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
 import OpeningCard, { DeleteOpeningButton } from "./OpeningCard";
 import UserProfile from "./UserProfile";
+import { courseName } from "@/lib/course-name";
 
 export const metadata: Metadata = { title: "Aberturas" };
 
@@ -154,7 +155,7 @@ function FeaturedCourse({ course, canDelete }: { course: Course; canDelete: bool
 
     return (
         <section
-            aria-label={`Em destaque: ${opening.name}`}
+            aria-label={`Em destaque: ${courseName(opening.name)}`}
             className="relative rounded-[18px] bg-surface-card border border-border-subtle shadow-md overflow-hidden grid grid-cols-1 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
         >
             <div className="bg-(--board-frame) p-5 sm:p-8 flex items-center justify-center">
@@ -162,7 +163,7 @@ function FeaturedCourse({ course, canDelete }: { course: Course; canDelete: bool
                     <MiniBoard
                         fen={cover.fen}
                         orientation={cover.player}
-                        label={`${opening.name}: posição depois de ${cover.moves}`}
+                        label={`${courseName(opening.name)}: posição depois de ${cover.moves}`}
                         className="w-full max-w-[420px] border-0"
                     />
                 ) : (
@@ -172,7 +173,7 @@ function FeaturedCourse({ course, canDelete }: { course: Course; canDelete: bool
 
             <div className="p-6 sm:p-10 flex flex-col">
                 <h2 className="font-display font-semibold text-[40px] sm:text-[54px] leading-[0.98] tracking-[-0.01em] text-ink-900">
-                    {opening.name}
+                    {courseName(opening.name)}
                 </h2>
                 {cover && (
                     <p className="moves italic text-[22px] sm:text-[26px] text-ink-600 mt-2">
@@ -197,7 +198,7 @@ function FeaturedCourse({ course, canDelete }: { course: Course; canDelete: bool
                         <div
                             className="h-1.5 w-full rounded-full bg-surface-sunken overflow-hidden"
                             role="progressbar"
-                            aria-label={`Progresso em ${opening.name}`}
+                            aria-label={`Progresso em ${courseName(opening.name)}`}
                             aria-valuenow={percent(done ?? 0, total)}
                             aria-valuemin={0}
                             aria-valuemax={100}

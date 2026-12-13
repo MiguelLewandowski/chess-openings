@@ -25,6 +25,7 @@ import { PathBar, PathChoice } from "./PathChoice";
 import { UnlockCourse } from "@/components/UnlockCourse";
 import { paywalledLessonIds } from "@/lib/course-access";
 import { COURSE_ACCESS_COPY } from "@/lib/course-access-copy";
+import { courseName } from "@/lib/course-name";
 
 // The most a lesson can pay: a perfect practice run. XP depends on how each run goes, so the
 // track only promises the ceiling.
@@ -55,7 +56,7 @@ interface OpeningPageProps {
 export async function generateMetadata({ params }: OpeningPageProps): Promise<Metadata> {
   const session = await getSession();
   const opening = await findOpening((await params).slug, session?.apiToken);
-  return { title: opening?.name ?? "Abertura" };
+  return { title: opening ? courseName(opening.name) : "Abertura" };
 }
 
 // A family with several paths shows the choice until the student picks one (and again on
@@ -90,7 +91,7 @@ function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedee
   return (
     <div className="flex-1">
       <OpeningHeader backHref="/openings" backLabel="Voltar à galeria" subtitle={tutorial ? "Tutorial" : "Trilha da abertura"}>
-        {opening.name}
+        {courseName(opening.name)}
       </OpeningHeader>
 
       <PageBody className="mx-auto w-full max-w-2xl">

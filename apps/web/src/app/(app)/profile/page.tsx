@@ -5,6 +5,7 @@ import { Flame } from 'lucide-react'
 import { isGuestEmail, practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
+import { loginPathFor } from '@/lib/safe-next-path'
 import { ARCHETYPES, isStyleArchetype } from '@/lib/archetypes'
 import {
   formatMemberSince,
@@ -25,6 +26,7 @@ import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
 import { lineToPortuguese } from '@/lib/notation-words'
 import { lessonTitleParts } from '@/lib/lesson-title'
+import { courseName } from '@/lib/course-name'
 
 const STREAK_HINT: Record<StreakStatus, { text: string; className: string }> = {
   none: { text: 'Conclua um exercício e a sequência começa.', className: 'text-ink-500' },
@@ -37,7 +39,7 @@ export const metadata: Metadata = { title: 'Perfil' }
 
 export default async function ProfilePage() {
   const session = await getSession()
-  if (!session) redirect('/login')
+  if (!session) redirect(loginPathFor('/profile'))
 
   const profile = await apiClient.progress.profile(session.apiToken)
   const displayName = profile.name || profile.email
@@ -116,7 +118,7 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
         <div className="min-w-0 flex-1">
           <h2 className="font-display font-semibold text-[30px] @3xl:text-[38px] leading-[1.05] text-ink-900">{parts.name}</h2>
           <p className="text-[15px] text-ink-600 mt-1.5">
-            {lesson.openingName}
+            {courseName(lesson.openingName)}
             {parts.moves && (
               <>
                 {', '}
@@ -128,8 +130,8 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
           </p>
           <p className="text-[15px] text-ink-600 leading-relaxed mt-3 max-w-md">
             {left > 0
-              ? `${left === 1 ? 'Falta 1 lição' : `Faltam ${left} lições`} na ${lesson.openingName}. Cada uma vale até ${practiceXp(5)} XP.`
-              : `Você fez todas as lições da ${lesson.openingName}. Agora são as revisões que fixam as linhas.`}
+              ? `${left === 1 ? 'Falta 1 lição' : `Faltam ${left} lições`} em ${courseName(lesson.openingName)}. Cada uma vale até ${practiceXp(5)} XP.`
+              : `Você fez todas as lições de ${courseName(lesson.openingName)}. Agora são as revisões que fixam as linhas.`}
           </p>
 
           <Link href={href} className={buttonClasses({ size: 'lg', className: 'mt-6 w-full @sm:w-auto' })}>
@@ -178,7 +180,7 @@ function OpeningRow({ opening }: { opening: OpeningProgress }) {
       >
         <span className="min-w-0">
           <span className="block font-display font-semibold text-[20px] text-ink-900 truncate group-hover:text-accent transition-colors">
-            {opening.name}
+            {courseName(opening.name)}
           </span>
           {opening.firstMoves && (
             <span className="block moves italic text-[16px] text-ink-600 truncate">
@@ -188,7 +190,7 @@ function OpeningRow({ opening }: { opening: OpeningProgress }) {
           {tag && <span className="block text-[13px] text-ink-500 mt-0.5">{styleTagLabel(tag)}</span>}
         </span>
         <span className="block">
-          <ProgressBar value={value} barClassName={done ? 'bg-reward' : 'bg-accent'} label={`Progresso em ${opening.name}`} />
+          <ProgressBar value={value} barClassName={done ? 'bg-reward' : 'bg-accent'} label={`Progresso em ${courseName(opening.name)}`} />
           <span className="block mt-1.5 text-[13px] text-ink-600">
             {done
               ? 'Todas as lições feitas'

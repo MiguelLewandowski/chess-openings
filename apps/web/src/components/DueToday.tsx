@@ -5,6 +5,7 @@ import { CARD_KIND_LABEL } from '@/components/chess/LessonCards';
 import { MoveText } from '@/components/chess/MoveText';
 import { lessonTitleParts } from '@/lib/lesson-title';
 import { buttonClasses } from '@/components/ui';
+import { courseName } from '@/lib/course-name';
 
 const VISIBLE = 3;
 
@@ -60,7 +61,7 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
                                         <MoveText text={name} />
                                         {kind && <span className="font-normal text-ink-600">, {kind}</span>}
                                     </span>
-                                    <span className="block text-[13px] text-ink-600 truncate">{lesson.opening.name}</span>
+                                    <span className="block text-[13px] text-ink-600 truncate">{courseName(lesson.opening.name)}</span>
                                 </span>
                                 <span className="flex items-center gap-2 shrink-0 text-[13px] text-ink-600">
                                     {daysOverdue > 0 && (daysOverdue === 1 ? 'venceu ontem' : `venceu há ${daysOverdue} dias`)}

@@ -13,6 +13,7 @@ const TERMS: GlossaryTerm[] = [
   { id: 'kingside-castling', term: 'roque pequeno', forms: ['roque pequeno'], definition: 'def' },
   { id: 'development', term: 'desenvolvimento', forms: ['desenvolvimento', 'desenvolvemos'], definition: 'def' },
   { id: 'trade', term: 'troca', forms: ['troca'], blockers: ['em troca'], definition: 'def' },
+  { id: 'plan', term: 'plano', forms: ['plano', 'planos'], definition: 'def' },
   { id: 'x-ray', term: 'raio-X', forms: ['raio-x', 'raio x'], definition: 'def' },
 ]
 
@@ -94,5 +95,24 @@ describe('segmentByGlossary', () => {
     expect(run('Ataca o Be3 e o c3 ao mesmo tempo.')).toBe('Ataca o Be3 e o c3 ao mesmo tempo.')
     expect(run('Ao mesmo tempo, ganhamos um tempo.')).toBe('Ao mesmo tempo, ganhamos um [tempo|tempo].')
     expect(run('Em troca, ganham o par de bispos.')).toBe('Em troca, ganham o par de bispos.')
+  })
+
+  it('leaves a section label at the start of the comment as plain text', () => {
+    // "Plano:" names the section; it is not the word being explained.
+    expect(run('Plano: rocar e levar a torre ao centro.')).toBe('Plano: [rocar|castling] e levar a torre ao [centro|center].')
+    expect(run('Troca: as brancas ficam com o par.')).toBe('Troca: as brancas ficam com o par.')
+    expect(run('  Plano:  o roque vem depois.')).toBe('  Plano:  o [roque|castling] vem depois.')
+  })
+
+  it('still marks the same word as a term later in the comment', () => {
+    expect(run('Plano: nosso plano é rocar.')).toBe('Plano: nosso [plano|plan] é [rocar|castling].')
+  })
+
+  it('marks a term followed by a colon when it is not the first word', () => {
+    expect(run('O que importa aqui é o centro: e5 cai.')).toBe('O que importa aqui é o [centro|center]: e5 cai.')
+  })
+
+  it('treats a label after a line break as a label too', () => {
+    expect(run('Abrimos o jogo.\nPlano: rocar.')).toBe('Abrimos o jogo.\nPlano: [rocar|castling].')
   })
 })

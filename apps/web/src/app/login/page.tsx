@@ -17,7 +17,8 @@ function validatePassword(password: string) {
   return password.length > 0 ? '' : 'A senha é obrigatória.';
 }
 
-// `next` (e.g. /resgatar/CODE) is where to go once signed in; only an inside path survives.
+// `next` is the page that sent the visitor here (a course opened by link, or /resgatar/CODE);
+// only an inside path survives, and both ways in go back to it.
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNextPath(use(searchParams).next, '');
   // Coming to redeem a paid course: a guest account would lose it, so no guest button here.
@@ -121,7 +122,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
           </button>
         </form>
 
-        {!redeeming && <GuestButton />}
+        {!redeeming && <GuestButton next={next || undefined} />}
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Não tem uma conta?{' '}

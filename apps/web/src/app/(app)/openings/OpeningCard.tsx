@@ -11,6 +11,7 @@ import { sideLabel, type CourseCover } from "@/lib/course-cover";
 import { cn } from "@/lib/cn";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { MoveText } from "@/components/chess/MoveText";
+import { courseName } from "@/lib/course-name";
 
 // The archetype lives in localStorage, which exists only in the browser. Reading it through
 // useSyncExternalStore lets the server render `null` and the client render the stored value
@@ -61,7 +62,7 @@ export default function OpeningCard({
                         <MiniBoard
                             fen={cover.fen}
                             orientation={cover.player}
-                            label={`${opening.name}: posição depois de ${cover.moves}`}
+                            label={`${courseName(opening.name)}: posição depois de ${cover.moves}`}
                             className="w-full max-w-[260px] mx-auto shadow-none border-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-(--ease-out) motion-safe:group-hover:scale-[1.02]"
                         />
                     ) : (
@@ -70,7 +71,7 @@ export default function OpeningCard({
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                    <h2 className="font-display font-semibold text-[24px] leading-tight text-ink-900">{opening.name}</h2>
+                    <h2 className="font-display font-semibold text-[24px] leading-tight text-ink-900">{courseName(opening.name)}</h2>
                     {cover && (
                         <p className="moves italic text-[17px] text-ink-600 mt-0.5">
                             <MoveText text={cover.moves} />
@@ -87,7 +88,7 @@ export default function OpeningCard({
                             <div
                                 className="h-1 w-full rounded-full bg-surface-sunken overflow-hidden mb-2.5"
                                 role="progressbar"
-                                aria-label={`Progresso em ${opening.name}`}
+                                aria-label={`Progresso em ${courseName(opening.name)}`}
                                 aria-valuenow={percent(done, total)}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
