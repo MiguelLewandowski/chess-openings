@@ -32,6 +32,7 @@ model User {
   progress          UserProgress[]
   openingChoices    UserOpeningChoice[]
   courseAccesses    CourseAccess[]
+  courseRequests    CourseRequest[]
   accessCodes       AccessCode[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
@@ -89,6 +90,25 @@ model CourseAccess {
 
   @@unique([userId, course])
   @@index([course])
+}
+
+// "Quero este curso": pedido feito no diagnóstico para um ponto fraco sem curso no catálogo.
+// Um por pessoa (conta ou visitante), família, cor e dia: clique duplo não infla o ranking.
+model CourseRequest {
+  id        String   @id @default(cuid())
+  family    String   // como a plataforma escreve, sem a variante depois da vírgula
+  familyKey String   // normalizada: junta "Queen's Gambit" (Lichess) e "Queens Gambit" (Chess.com)
+  color     String   // 'white' | 'black': a cor do jogador
+  platform  String   // 'lichess' | 'chesscom'
+  language  String   // idioma da interface: 'pt' | 'en' | 'es'
+  userId    String?  // logado: para avisar quando o curso sair
+  requester String   // "user:<id>" ou "visitor:<hash do IP>" (nunca o IP cru)
+  day       String   // YYYY-MM-DD em UTC
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([requester, familyKey, color, day])
+  @@index([familyKey, color])
 }
 
 // Código de resgate que o criador entrega a quem comprou no checkout dele.

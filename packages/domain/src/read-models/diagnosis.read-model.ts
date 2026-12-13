@@ -63,9 +63,26 @@ export interface CourseRecommendation {
   deviation: CourseDeviation | null
 }
 
+// Why a course of another opening still helps (see COURSE_KINSHIPS in DiagnoseOpenings):
+// reversed-carlsbad = the Carlsbad pawn structure of the exchange Queen's Gambit Declined,
+// which the Caro-Kann Exchange reaches with the colors reversed; caro-slav = the Caro-Kann
+// sets up the Slav's pawns (c6 and d5) against 1.e4.
+export type CourseKinship = 'reversed-carlsbad' | 'caro-slav'
+
+// A course of another opening that shares something real and explainable with this one.
+export interface RelatedCourse {
+  slug: string
+  name: string
+  family: string | null
+  style: OpeningStyle | null
+  kinship: CourseKinship
+}
+
 export interface OpeningWeakness extends OpeningStat {
   // null = the catalog has no course for this opening yet.
   course: CourseRecommendation | null
+  // Only without a course of its own, and only for a true kinship; null otherwise.
+  relatedCourse: RelatedCourse | null
 }
 
 export interface OpeningDiagnosis {
@@ -84,4 +101,16 @@ export interface OpeningDiagnosis {
   weaknesses: OpeningWeakness[]
   // Up to three openings above the expected score by more than chance, the best first.
   strengths: OpeningStat[]
+}
+
+// Admin ranking of the "I want this course" requests, one row per family and color.
+export interface CourseRequestRanking {
+  // The most common spelling of the family among the requests.
+  family: string
+  color: PieceColor
+  total: number
+  last30Days: number
+  // Distinct signed-in players waiting for the course (they can be told when it is out).
+  signedInPlayers: number
+  lastRequestedAt: string
 }

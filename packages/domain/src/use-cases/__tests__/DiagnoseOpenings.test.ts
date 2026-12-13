@@ -325,3 +325,115 @@ describe('DiagnoseOpenings', () => {
     expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], strengths: [], firstGameAt: null, lastGameAt: null })
   })
 })
+
+describe('DiagnoseOpenings — related course (no course for the opening itself)', () => {
+  // Queen's Gambit Declined, Exchange Variation: 4.cxd5 exd5, the Carlsbad structure.
+  const QGD_EXCHANGE = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'cxd5', 'exd5', 'Bg5', 'c6']
+  const QGD_ORTHODOX = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O']
+  // Tarrasch: the same exchange, but Black's c-pawn is on c5 (an isolated pawn, not Carlsbad).
+  const TARRASCH = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'c5', 'cxd5', 'exd5', 'Nf3', 'Nc6']
+  const SLAV = ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4', 'a4', 'Bf5']
+  const caroKannExchange: CatalogCourse = {
+    slug: 'caro-kann-trocas-equilibrado',
+    name: 'Caro-Kann, Variante das Trocas',
+    family: 'caro-kann-trocas',
+    style: 'BALANCED',
+    studentColor: 'white',
+    lines: [
+      ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nc6', 'c3', 'Nf6', 'Bf4', 'e6'],
+      ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nf6', 'c3', 'Bg4'],
+    ],
+  }
+  const caroKannForBlack: CatalogCourse = {
+    slug: 'caro-kann-pretas',
+    name: 'Defesa Caro-Kann',
+    family: null,
+    style: null,
+    studentColor: 'black',
+    lines: [
+      ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5'],
+      ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5'],
+    ],
+  }
+
+  it('suggests the Caro-Kann Exchange (White) for a Queen\'s Gambit Declined with the exchange played with Black: the same structure, colors reversed', async () => {
+    const games = times(16, () => game("Queen's Gambit Declined", 'black', 'loss', QGD_EXCHANGE))
+
+    const [weak] = (await diagnose(games, [sicilianCourse, caroKannExchange])).weaknesses
+
+    expect(weak.course).toBeNull()
+    expect(weak.relatedCourse).toEqual({
+      slug: 'caro-kann-trocas-equilibrado',
+      name: 'Caro-Kann, Variante das Trocas',
+      family: 'caro-kann-trocas',
+      style: 'BALANCED',
+      kinship: 'reversed-carlsbad',
+    })
+  })
+
+  it('reads the family as Chess.com writes it too ("Queens Gambit")', async () => {
+    const games = times(16, () => game('Queens Gambit', 'black', 'loss', QGD_EXCHANGE))
+
+    const [weak] = (await diagnose(games, [caroKannExchange], 'chesscom')).weaknesses
+
+    expect(weak.relatedCourse?.kinship).toBe('reversed-carlsbad')
+  })
+
+  it('does not suggest it when most games never reach the Carlsbad structure', async () => {
+    const games = [
+      ...times(5, () => game("Queen's Gambit Declined", 'black', 'loss', QGD_EXCHANGE)),
+      ...times(11, () => game("Queen's Gambit Declined", 'black', 'loss', QGD_ORTHODOX)),
+    ]
+
+    const [weak] = (await diagnose(games, [caroKannExchange])).weaknesses
+
+    expect(weak.relatedCourse).toBeNull()
+  })
+
+  it('does not take the Tarrasch (c5 instead of c6) for a Carlsbad', async () => {
+    const games = times(16, () => game("Queen's Gambit Declined", 'black', 'loss', TARRASCH))
+
+    const [weak] = (await diagnose(games, [caroKannExchange])).weaknesses
+
+    expect(weak.relatedCourse).toBeNull()
+  })
+
+  it('does not suggest a related course for the wrong side of the structure', async () => {
+    // With White in the exchange QGD the player has the d4-e3 side: the Caro-Kann Exchange
+    // course teaches the c3-d4 side, so it is not the same structure for this player.
+    const games = times(16, () => game("Queen's Gambit Declined", 'white', 'loss', QGD_EXCHANGE))
+
+    const [weak] = (await diagnose(games, [caroKannExchange])).weaknesses
+
+    expect(weak.relatedCourse).toBeNull()
+  })
+
+  it('suggests a Caro-Kann for Black to a Slav player, and only when the catalog has one', async () => {
+    const games = times(16, () => game('Slav Defense', 'black', 'loss', SLAV))
+
+    const [without] = (await diagnose(games, [caroKannExchange])).weaknesses
+    const [withIt] = (await diagnose(games, [caroKannExchange, caroKannForBlack])).weaknesses
+
+    expect(without.relatedCourse).toBeNull()
+    expect(withIt.relatedCourse).toMatchObject({ slug: 'caro-kann-pretas', kinship: 'caro-slav' })
+  })
+
+  it('suggests nothing for an opening without a true relative (the English Opening)', async () => {
+    const english = ['c4', 'e5', 'Nc3', 'Nf6', 'g3', 'd5', 'cxd5', 'Nxd5']
+    const games = times(16, () => game('English Opening', 'white', 'loss', english))
+
+    const [weak] = (await diagnose(games, [sicilianCourse, caroKannExchange, caroKannForBlack])).weaknesses
+
+    expect(weak.course).toBeNull()
+    expect(weak.relatedCourse).toBeNull()
+  })
+
+  it('does not look for a relative when the opening has its own course', async () => {
+    const games = times(16, () => game('Sicilian Defense', 'black', 'loss', SICILIAN))
+
+    const [weak] = (await diagnose(games, [sicilianCourse, caroKannExchange])).weaknesses
+
+    expect(weak.course).not.toBeNull()
+    expect(weak.relatedCourse).toBeNull()
+  })
+})

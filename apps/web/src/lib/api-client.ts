@@ -1,5 +1,6 @@
 import type {
   AccessMode,
+  CourseRequestRanking,
   ExerciseCompletion,
   GamePlatform,
   Language,
@@ -10,6 +11,7 @@ import type {
   OpeningDetail,
   OpeningStyle,
   OpeningSummary,
+  PieceColor,
   PracticeAttempt,
   UserProfile,
 } from '@chess-openings/domain'
@@ -209,7 +211,13 @@ export const apiClient = {
   access: {
     redeem: redeemCode,
   },
+  courseRequests: {
+    // A signed-in player's token keeps their account on the request, to tell them when it is out.
+    create: (input: { family: string; color: PieceColor; platform: GamePlatform; language: Language }, token?: string) =>
+      apiFetch<{ created: boolean }>('/course-requests', { method: 'POST', body: JSON.stringify(input), token }),
+  },
   admin: {
+    courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
       input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },
       token: string,
