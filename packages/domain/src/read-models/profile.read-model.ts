@@ -1,3 +1,5 @@
+import type { Language } from '../entities/Language'
+
 // Read model for the profile screen: the gamification state the platform persists (XP,
 // streak, study style) plus aggregates of the user's SM-2 progress. Dates are ISO strings
 // because this shape crosses HTTP.
@@ -12,6 +14,8 @@ export interface OpeningProgress {
   // Opening moves of the first lesson's practice line, e.g. "1.c4 e5 2.Nc3". Empty when the
   // opening has no practice line, and for a tutorial (see openingFirstMoves).
   firstMoves: string
+  // The language the course is written in (its moves are shown in that notation).
+  language: Language
   completedLessons: number
   totalLessons: number
 }
@@ -33,6 +37,7 @@ export interface ContinueLesson {
   lessonTitle: string
   openingName: string
   openingSlug: string
+  openingLanguage: Language
   // Position at the end of the lesson's practice line.
   fen: string
   // Whether the user already attempted any exercise of this lesson.

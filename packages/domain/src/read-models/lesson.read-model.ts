@@ -1,3 +1,4 @@
+import type { Language } from '../entities/Language'
 import type { LessonSummary } from './opening.read-model'
 
 export interface MoveSummary {
@@ -35,6 +36,8 @@ export interface LessonDetail {
     slug: string
     // A tutorial's lessons are never brought back for review.
     isTutorial: boolean
+    // The language the course is written in: its comments, notation and glossary.
+    language: Language
     // With their branches, so the next lesson can be the next one of the same branch.
     lessons: LessonSummary[]
   }
