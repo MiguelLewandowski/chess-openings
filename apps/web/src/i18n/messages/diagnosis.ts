@@ -235,7 +235,7 @@ export const diagnosis = defineMessages(
         metaDescription: 'In which openings {username} scores less (and more) than the ratings predicted, from the public games on {platform}.',
         cardFallback: 'In which openings does {username} lose points?',
         cardDetail: '{games} · you scored {score} of the points, the ratings predicted {expected} · margin of error: {margin} either way',
-        cardGames: '{count} games analysed',
+        cardGames: '{count} games analyzed',
         cardBelow: 'points below expectation',
         cardBand: 'light band: margin of error',
         cardAbove: 'above',
