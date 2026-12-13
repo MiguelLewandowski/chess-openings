@@ -45,7 +45,7 @@
 {
   "id": "2026-12-13-diagnostico-parcial",
   "titulo": "Diagnóstico com o Lichess lento: usa as partidas que chegaram, em vez de dar erro",
-  "pr": "",
+  "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/25",
   "ambiente": "Local (API na 3101 com GAME_SOURCE_DEADLINE_MS=4000 para forçar o parcial; web na 3100) ou produção depois do deploy",
   "geradoEm": "13/12/2026",
   "oQueMudou": "Quando o Lichess manda as partidas devagar, o diagnóstico para de ler em 25 s e usa as que já chegaram, com um aviso honesto acima do resultado. Antes, a página dava 'O Lichess não respondeu agora'. O cálculo do diagnóstico e o visual da página não mudaram.",
