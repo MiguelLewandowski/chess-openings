@@ -2,7 +2,8 @@ import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/co
 import { JwtService } from '@nestjs/jwt'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import * as bcrypt from 'bcryptjs'
-import { currentStreak } from '@chess-openings/domain'
+import { randomBytes, randomUUID } from 'crypto'
+import { currentStreak, GUEST_NAME, guestEmail } from '@chess-openings/domain'
 import type { RegisterDto } from './dto/register.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { AuthResponseDto, UserDto } from './dto/auth-response.dto'
@@ -43,6 +44,18 @@ export class AuthService {
 
     const valid = await bcrypt.compare(dto.password, user.password)
     if (!valid) throw new UnauthorizedException('Invalid credentials.')
+
+    return this.buildAuthResponse(user)
+  }
+
+  // A throwaway student account for someone who wants to try the app before signing up.
+  // The password is random and never returned, so the account is reachable only through the
+  // token handed back here: losing the session cookie means losing the guest's progress.
+  async createGuest(): Promise<AuthResponseDto> {
+    const hashed = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+    const user = await this.prisma.user.create({
+      data: { email: guestEmail(randomUUID()), password: hashed, name: GUEST_NAME },
+    })
 
     return this.buildAuthResponse(user)
   }

@@ -60,6 +60,20 @@ export async function loginAction(formData: FormData) {
   redirect('/profile');
 }
 
+export async function guestAction() {
+  try {
+    await startSession(await apiClient.auth.guest());
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('API error 429')) {
+      return { error: 'Muitas visitas seguidas. Tente de novo em um minuto.' };
+    }
+    console.error('Guest error:', error);
+    return { error: 'Não foi possível entrar como visitante.' };
+  }
+
+  redirect('/openings');
+}
+
 export async function logoutAction() {
   await logout();
   redirect('/login');

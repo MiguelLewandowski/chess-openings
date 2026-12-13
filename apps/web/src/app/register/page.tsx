@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { registerAction } from '@/app/actions/auth.actions';
 import { Loader2, UserPlus } from 'lucide-react';
 import { BrandLogo } from '@/components/ui';
+import GuestButton from '@/components/GuestButton';
 
 function validateName(name: string) {
   return name.trim().length > 0 ? '' : 'O nome é obrigatório.';
@@ -129,6 +130,8 @@ export default function RegisterPage() {
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Criar conta <UserPlus className="w-4 h-4" /></>}
           </button>
         </form>
+
+        <GuestButton />
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Já tem uma conta?{' '}

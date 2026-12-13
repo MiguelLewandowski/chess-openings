@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { loginAction } from '@/app/actions/auth.actions';
 import { Loader2, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/ui';
+import GuestButton from '@/components/GuestButton';
 
 function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Informe um e-mail válido.';
@@ -108,6 +109,8 @@ export default function LoginPage() {
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Entrar <ArrowRight className="w-4 h-4" /></>}
           </button>
         </form>
+
+        <GuestButton />
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Não tem uma conta?{' '}

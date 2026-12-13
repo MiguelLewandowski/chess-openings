@@ -127,6 +127,7 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       }),
+    guest: () => apiFetch<AuthResponse>('/auth/guest', { method: 'POST' }),
     updateProfile: (styleArchetype: string, token: string) =>
       apiFetch<ApiUser>('/auth/profile', {
         method: 'PATCH',
