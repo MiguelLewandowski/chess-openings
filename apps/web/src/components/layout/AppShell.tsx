@@ -7,6 +7,7 @@ import {
   BookOpen,
   Download,
   KeyRound,
+  ListOrdered,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -52,6 +53,7 @@ const NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin/import', label: 'importStudy', icon: Download },
   { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
+  { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
 ]
 
 // Lessons are reached from the openings catalog, so they keep "Aberturas" highlighted. The

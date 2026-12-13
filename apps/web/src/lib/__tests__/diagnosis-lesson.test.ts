@@ -25,6 +25,7 @@ const ERIC_FRENCH: OpeningWeakness = {
   evaluation: null,
   typicalLine: ['e4', 'e6', 'd4', 'd5'],
   ecos: ['C00'],
+  relatedCourse: null,
   course: {
     slug: 'defesa-francesa-equilibrado',
     name: 'Defesa Francesa — Equilibrado',

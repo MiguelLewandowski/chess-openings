@@ -5,14 +5,17 @@ import type {
   PieceColor,
   PlayedGame,
 } from '../services/IGameHistorySource'
+import { openingFamilyKey } from '../entities/CourseRequest'
 import type {
   CatalogCourse,
   CourseDeviation,
+  CourseKinship,
   CourseRecommendation,
   DiagnosisConfidence,
   OpeningDiagnosis,
   OpeningStat,
   OpeningWeakness,
+  RelatedCourse,
 } from '../read-models/diagnosis.read-model'
 
 // Below this many games an opening is listed but never called a weakness: 2 losses say
@@ -71,7 +74,11 @@ export class DiagnoseOpenings {
       .filter(({ stat }) => stat.games >= minGames && stat.pointsDiff < 0 && stat.zScore <= WEAKNESS_Z)
       .sort((a, b) => a.stat.pointsDiff - b.stat.pointsDiff)
       .slice(0, MAX_WEAKNESSES)
-      .map(({ group, stat }) => ({ ...stat, course: recommendCourse(group.games, input.catalog) }))
+      .map(({ group, stat }) => {
+        const course = recommendCourse(group.games, input.catalog)
+        const relatedCourse = course ? null : findRelatedCourse(group.games, input.catalog)
+        return { ...stat, course, relatedCourse }
+      })
 
     const strengths = stats
       .filter((stat) => stat.games >= minGames && stat.pointsDiff > 0 && stat.zScore >= STRENGTH_Z)
@@ -282,4 +289,91 @@ function mostCommonDeviation(games: PlayedGame[], lines: string[][], color: Piec
   }
 
   return [...found.values()].sort((a, b) => b.games - a.games)[0] ?? null
+}
+
+// --- Related courses -------------------------------------------------------------------------
+
+// A move that must (or must not) appear early in the player's games for the kinship to hold.
+interface StructureMove {
+  san: string
+  by: PieceColor
+}
+
+interface CourseKinshipRule {
+  kinship: CourseKinship
+  // Normalized family keys (openingFamilyKey), as Lichess and Chess.com name the opening.
+  families: string[]
+  playerColor: PieceColor
+  // Most of the games must show the structure: every `requires` move and no `excludes` move
+  // within the first STRUCTURE_PLIES.
+  requires: StructureMove[]
+  excludes: StructureMove[]
+  // The related course: its student's color and the moves all its lines start with.
+  course: { studentColor: PieceColor; start: string[] }
+}
+
+const STRUCTURE_PLIES = 20
+const CARO_KANN_EXCHANGE = ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5']
+// White takes on d5 and Black takes back with the e-pawn, the c-pawn still at home: Carlsbad.
+const CARLSBAD: Pick<CourseKinshipRule, 'requires' | 'excludes'> = {
+  requires: [
+    { san: 'cxd5', by: 'white' },
+    { san: 'exd5', by: 'black' },
+  ],
+  excludes: [{ san: 'c5', by: 'black' }],
+}
+
+// Few and true on purpose: a relative is suggested only when a chess book would say the same.
+// - The exchange Queen's Gambit Declined (Carlsbad: White d4+e3 against Black c6+d5) is the
+//   Caro-Kann Exchange (White c3+d4 against Black d5+e6) with the colors reversed: Black in
+//   the QGD has the pawns White has in the Caro-Kann Exchange, and the other way round.
+// - The Caro-Kann is "the Slav against 1.e4": the same c6 and d5 pawns for Black.
+const COURSE_KINSHIPS: CourseKinshipRule[] = [
+  {
+    kinship: 'reversed-carlsbad',
+    families: ['queens gambit declined', 'queens gambit'],
+    playerColor: 'black',
+    ...CARLSBAD,
+    course: { studentColor: 'white', start: CARO_KANN_EXCHANGE },
+  },
+  {
+    kinship: 'reversed-carlsbad',
+    families: ['queens gambit declined', 'queens gambit'],
+    playerColor: 'white',
+    ...CARLSBAD,
+    course: { studentColor: 'black', start: CARO_KANN_EXCHANGE },
+  },
+  {
+    kinship: 'caro-slav',
+    families: ['slav defense'],
+    playerColor: 'black',
+    requires: [],
+    excludes: [],
+    course: { studentColor: 'black', start: ['e4', 'c6'] },
+  },
+]
+
+function playedEarly(game: PlayedGame, move: StructureMove): boolean {
+  return game.moves.slice(0, STRUCTURE_PLIES).some((san, ply) => san === move.san && moverOf(ply) === move.by)
+}
+
+function findRelatedCourse(games: PlayedGame[], catalog: CatalogCourse[]): RelatedCourse | null {
+  const family = openingFamilyKey(games[0].opening.family)
+  const color = games[0].playerColor
+
+  for (const rule of COURSE_KINSHIPS) {
+    if (rule.playerColor !== color || !rule.families.includes(family)) continue
+    const showing = games.filter(
+      (g) => rule.requires.every((m) => playedEarly(g, m)) && !rule.excludes.some((m) => playedEarly(g, m)),
+    )
+    if (showing.length < games.length * MIN_COVERAGE) continue
+
+    const course = catalog.find(
+      (c) => c.studentColor === rule.course.studentColor && startsWith(commonPrefix(c.lines), rule.course.start),
+    )
+    if (course) {
+      return { slug: course.slug, name: course.name, family: course.family, style: course.style, kinship: rule.kinship }
+    }
+  }
+  return null
 }
