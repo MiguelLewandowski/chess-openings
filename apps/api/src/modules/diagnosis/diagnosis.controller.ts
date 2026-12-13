@@ -1,6 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common'
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
+import { Controller, Get, Query, UseGuards } from '@nestjs/common'
+import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { SkipThrottle, Throttle } from '@nestjs/throttler'
+import { WebServerGuard } from '../../common/web-server.guard'
 import { DiagnosisService } from './diagnosis.service'
 import { DiagnosisQueryDto } from './dto/diagnosis-query.dto'
 
@@ -25,5 +26,15 @@ export class DiagnosisController {
   @ApiResponse({ status: 503, description: 'The platform is rate limiting or did not answer.' })
   diagnose(@Query() query: DiagnosisQueryDto) {
     return this.diagnosisService.diagnose(query)
+  }
+
+  // For our web server only (share card, link preview): the diagnosis already computed, from
+  // memory. No call to the platforms, so it does not spend the visitor's limit.
+  @Get('cached')
+  @SkipThrottle()
+  @UseGuards(WebServerGuard)
+  @ApiExcludeEndpoint()
+  cached(@Query() query: DiagnosisQueryDto) {
+    return this.diagnosisService.cached(query)
   }
 }

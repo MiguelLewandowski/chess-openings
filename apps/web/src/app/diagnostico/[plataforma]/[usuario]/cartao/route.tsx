@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
-import { PLATFORM_LABEL, colorLabel, parseDiagnosisParams, withArticle } from '@/lib/diagnosis'
+import { PLATFORM_LABEL, openingWith, parseDiagnosisParams } from '@/lib/diagnosis'
 import { cardRows, chooseHighlight, diagnosisPath, formatPoints, marginPoints } from '@/lib/diagnosis-visual'
 import { BRAND_NAME, siteUrl } from '@/lib/site-metadata'
 import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
@@ -57,8 +57,10 @@ export async function GET(request: Request, { params }: { params: Params }) {
   if (!query) return new Response('Diagnóstico inválido', { status: 404 })
 
   const format = new URL(request.url).searchParams.get('formato') === 'retrato' ? FORMATS.retrato : FORMATS.link
-  const outcome = await apiClient.diagnosis.run(query.platform, query.username)
-  const diagnosis = outcome.ok && outcome.diagnosis.gamesAnalyzed > 0 ? outcome.diagnosis : null
+  // Only the diagnosis already computed: a card (or a preview robot) never spends a diagnosis.
+  // Without one in memory the card comes out generic.
+  const cached = await apiClient.diagnosis.cached(query.platform, query.username)
+  const diagnosis = cached && cached.gamesAnalyzed > 0 ? cached : null
   const link = `${host(request)}${diagnosisPath(query.platform, query.username)}`
 
   return new ImageResponse(
@@ -183,7 +185,7 @@ function Card({
       {strength && portrait && (
         <div style={{ display: 'flex', marginTop: 48, fontSize: small + 2, color: C.ink }}>
           {VISUAL_COPY.cardStrength(
-            `${withArticle(strength.family)} ${colorLabel(strength.color)}`,
+            openingWith(strength.family, strength.color),
             formatPoints(strength.pointsDiff, { signed: true }),
           )}
         </div>

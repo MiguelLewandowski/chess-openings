@@ -12,6 +12,11 @@ import {
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
 import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
+import {
+  GAMES_CACHE_TTL_MS,
+  PARTIAL_GAMES_CACHE_TTL_MS,
+  TtlCache,
+} from '../../infrastructure/services/game-source-http'
 import { DEFAULT_MAX_GAMES, type DiagnosisQueryDto } from './dto/diagnosis-query.dto'
 
 const PLATFORM_NAME = { lichess: 'Lichess', chesscom: 'Chess.com' } as const
@@ -29,6 +34,9 @@ interface MoveRow {
 @Injectable()
 export class DiagnosisService {
   private readonly diagnoseOpenings: DiagnoseOpenings
+  // The last diagnoses, for the share card and the link preview: they read what the visitor
+  // already computed instead of spending a diagnosis (and a call to the platform).
+  private readonly results = new TtlCache<OpeningDiagnosis>(GAMES_CACHE_TTL_MS)
 
   constructor(
     private readonly prisma: PrismaService,
@@ -41,13 +49,15 @@ export class DiagnosisService {
   async diagnose(query: DiagnosisQueryDto): Promise<OpeningDiagnosis> {
     const catalog = await this.catalog()
     try {
-      return await this.diagnoseOpenings.execute({
+      const diagnosis = await this.diagnoseOpenings.execute({
         platform: query.platform,
         username: query.username,
         maxGames: query.maxGames ?? DEFAULT_MAX_GAMES,
         speeds: query.speeds ?? [...GAME_SPEEDS],
         catalog,
       })
+      this.results.set(resultKey(query), diagnosis, diagnosis.partial ? PARTIAL_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
+      return diagnosis
     } catch (error) {
       if (error instanceof PlayerNotFoundError) {
         throw new NotFoundException(`Não encontramos "${query.username}" no ${PLATFORM_NAME[query.platform]}.`)
@@ -58,6 +68,13 @@ export class DiagnosisService {
       }
       throw error
     }
+  }
+
+  /** The diagnosis computed in the last minutes for the same query; 404 when there is none. */
+  cached(query: DiagnosisQueryDto): OpeningDiagnosis {
+    const diagnosis = this.results.get(resultKey(query))
+    if (!diagnosis) throw new NotFoundException('Nenhum diagnóstico recente para este usuário.')
+    return diagnosis
   }
 
   // Read side (CQRS-lite): the courses and every line their lessons teach from the initial
@@ -99,6 +116,11 @@ export class DiagnosisService {
     }
     return courses
   }
+}
+
+function resultKey(query: DiagnosisQueryDto): string {
+  const speeds = [...(query.speeds ?? GAME_SPEEDS)].sort().join(',')
+  return `${query.platform}|${query.username.toLowerCase()}|${query.maxGames ?? DEFAULT_MAX_GAMES}|${speeds}`
 }
 
 // Root-to-leaf paths of a lesson's move tree.
