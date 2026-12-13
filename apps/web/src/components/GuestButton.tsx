@@ -4,18 +4,23 @@ import { useState, useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
 import { guestAction } from '@/app/actions/auth.actions';
 import { buttonClasses } from '@/components/ui';
-import type { ButtonSize } from '@/components/ui';
+import type { ButtonSize, ButtonVariant } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
 // The bare "enter as a guest" button with its error line, for places that bring their own layout
 // (the landing page hero).
 export function GuestEntryButton({
-  label = 'Experimentar sem cadastro',
+  label = 'Entrar como visitante',
   size,
+  variant = 'secondary',
+  next,
   className,
 }: {
   label?: string;
   size?: ButtonSize;
+  variant?: ButtonVariant;
+  // Where to land after entering; the catalog when absent.
+  next?: string;
   className?: string;
 }) {
   const [error, setError] = useState('');
@@ -24,7 +29,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction();
+      const result = await guestAction(next);
       if (result?.error) setError(result.error);
     });
   };
@@ -35,7 +40,7 @@ export function GuestEntryButton({
         type="button"
         onClick={enterAsGuest}
         disabled={isPending}
-        className={buttonClasses({ variant: 'secondary', size })}
+        className={buttonClasses({ variant, size })}
       >
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : label}
       </button>

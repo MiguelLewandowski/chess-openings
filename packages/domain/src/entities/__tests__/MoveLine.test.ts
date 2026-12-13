@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatMoveList, mainLine } from '../MoveLine'
+import { formatMoveList, mainLine, openingFirstMoves } from '../MoveLine'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const node = (id: string, parentId: string | null, san: string) => ({ id, parentId, san, fen: `fen-${id}` })
@@ -32,5 +32,22 @@ describe('formatMoveList', () => {
 
   it('should default to move 1 with white to move when there is no FEN', () => {
     expect(formatMoveList(['e4'], null)).toBe('1.e4')
+  })
+})
+
+describe('openingFirstMoves', () => {
+  const line = [node('a', null, 'e4'), node('b', 'a', 'e5'), node('c', 'b', 'Nf3'), node('d', 'c', 'Nc6'), node('e', 'd', 'Bb5')]
+
+  it('should show the first plies of an opening practice line', () => {
+    expect(openingFirstMoves({ isTutorial: false, practice: { initialFen: null, moves: line } }, 4)).toBe('1.e4 e5 2.Nf3 Nc6')
+  })
+
+  it('should show nothing for a tutorial, whose lessons start from teaching positions', () => {
+    const rookDrill = { initialFen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1', moves: [node('a', null, 'd4'), node('b', 'a', 'Kg8')] }
+    expect(openingFirstMoves({ isTutorial: true, practice: rookDrill }, 4)).toBe('')
+  })
+
+  it('should show nothing when the opening has no practice line', () => {
+    expect(openingFirstMoves({ isTutorial: false, practice: undefined }, 4)).toBe('')
   })
 })

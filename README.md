@@ -167,7 +167,7 @@ configuração de cada serviço está em `apps/api/railway.json` e `apps/web/rai
 | Serviço | Variáveis |
 |---|---|
 | `api` | `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN` (URL do web), `GEMINI_API_KEY`, `PORT=3001` |
-| `web` | `API_URL` (URL da API + `/api`), `SESSION_SECRET` (igual ao da api), `PORT=3000` |
+| `web` | `API_URL` (URL pública da API + `/api`; a página Ao vivo deriva dela o `wss://.../live`), `SESSION_SECRET` (igual ao da api), `PORT=3000`; `LIVE_WS_URL` só se o `API_URL` for um endereço privado |
 
 - `NODE_ENV=production` já vem das imagens.
 - As migrations rodam sozinhas antes de cada deploy da API (`pnpm db:migrate`).

@@ -78,7 +78,7 @@ export default function EvalBar({ evaluation, orientation, hidden = false, stale
         )}
         <span
           className={cn(
-            'absolute inset-x-0 text-center font-mono text-[10px] font-bold tabular-nums leading-none',
+            'absolute inset-x-0 text-center font-mono text-[11px] font-bold tabular-nums leading-none',
             !shown ? 'top-1/2 -translate-y-1/2 text-ink-400' : labelAtStart ? 'bottom-1.5' : 'top-1.5',
             shown && (whiteAhead ? 'text-piece-black' : 'text-piece-white'),
           )}

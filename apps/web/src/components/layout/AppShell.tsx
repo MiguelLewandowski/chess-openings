@@ -94,7 +94,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
 
         {user.isAdmin && (
           <>
-            <p className="px-2.5 pt-5 pb-1.5 text-[10px] font-bold tracking-[0.12em] uppercase text-ink-400">
+            <p className="px-2.5 pt-5 pb-1.5 text-[13px] font-semibold text-ink-500">
               Administração
             </p>
             {ADMIN_NAV.map((item) => (

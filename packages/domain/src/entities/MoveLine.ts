@@ -38,3 +38,15 @@ export function formatMoveList(sans: string[], startFen: string | null): string 
   })
   return parts.join(' ')
 }
+
+// The move list on an opening card ("1.e4 e5 2.Nf3"): the first plies of its first practice
+// line. Empty for a tutorial, whose lessons start from teaching positions (a lone rook, a
+// king race), so their moves are drills and do not name an opening.
+export function openingFirstMoves(
+  opening: { isTutorial: boolean; practice: { initialFen: string | null; moves: LineNode[] } | undefined },
+  plies: number,
+): string {
+  const { isTutorial, practice } = opening
+  if (isTutorial || !practice) return ''
+  return formatMoveList(mainLine(practice.moves).slice(0, plies).map((m) => m.san), practice.initialFen)
+}

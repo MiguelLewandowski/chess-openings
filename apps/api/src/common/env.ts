@@ -34,3 +34,9 @@ export const getSessionSecret = (): string =>
 
 /** Browser origin allowed to call the API. Only `/blunder` calls it from the browser. */
 export const getWebOrigin = (): string => requireEnv('WEB_ORIGIN', 'http://localhost:3000')
+
+// Shared between the web server and the API: proves that a client IP header came from our own
+// web server (which reads it from the platform's proxy) and not from whoever called the API.
+export const CLIENT_IP_SECRET_DEV_FALLBACK = 'chess-dev-client-ip-secret'
+
+export const getClientIpSecret = (): string => requireEnv('CLIENT_IP_SECRET', CLIENT_IP_SECRET_DEV_FALLBACK)

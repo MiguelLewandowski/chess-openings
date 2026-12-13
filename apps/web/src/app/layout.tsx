@@ -6,11 +6,13 @@ import "./globals.css";
 // Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
 // from Google during `next build` failed intermittently in CI. Each file is the official
 // Google Fonts variable font subset to latin + latin-ext (PT/ES accents).
-// Titles: EB Garamond, the face of the Casa Philidor wordmark (variable 400–800).
+// Titles: EB Garamond, the face of the Casa Philidor wordmark (variable 400–800). The italic is
+// a real cut, not a slanted roman, and both keep the old-style figures (`onum`) for move numbers.
 const ebGaramond = localFont({
-  src: "../fonts/eb-garamond/EBGaramond-latin-wght.woff2",
-  weight: "400 800",
-  style: "normal",
+  src: [
+    { path: "../fonts/eb-garamond/EBGaramond-latin-wght.woff2", weight: "400 800", style: "normal" },
+    { path: "../fonts/eb-garamond/EBGaramond-Italic-latin-wght.woff2", weight: "400 800", style: "italic" },
+  ],
   variable: "--font-eb-garamond",
   display: "swap",
 });

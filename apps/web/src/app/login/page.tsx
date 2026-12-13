@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { loginAction } from '@/app/actions/auth.actions';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui';
 import GuestButton from '@/components/GuestButton';
 
@@ -55,8 +55,8 @@ export default function LoginPage() {
       </Link>
 
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
-        <h1 className="font-display font-semibold text-[26px] sm:text-[28px] text-ink-900 mb-1">Bem-vindo de volta</h1>
-        <p className="text-ink-500 text-[14px] mb-7">Entre na sua conta para continuar seu treino.</p>
+        <h1 className="font-display font-semibold text-[30px] sm:text-[32px] text-ink-900 mb-1">Entrar</h1>
+        <p className="text-ink-600 text-[15px] mb-7">Suas lições, revisões e sequência continuam onde você parou.</p>
 
         {error && (
           <div className="bg-danger-soft border border-danger/20 text-danger text-[13px] font-medium p-3.5 rounded-[8px] mb-5">
@@ -106,7 +106,7 @@ export default function LoginPage() {
             disabled={isLoading}
             className="w-full mt-2 h-10 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-on-accent rounded-[8px] text-[14px] font-semibold transition-[background-color,box-shadow,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Entrar <ArrowRight className="w-4 h-4" /></>}
+            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Entrar'}
           </button>
         </form>
 

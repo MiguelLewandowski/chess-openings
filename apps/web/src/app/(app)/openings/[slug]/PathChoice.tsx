@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Route } from "lucide-react";
+import { Check } from "lucide-react";
 import { OPENING_STYLE_LABELS, type OpeningPathSummary, type OpeningSummary } from "@chess-openings/domain";
 import { apiClient } from "@/lib/api-client";
 import { STYLE_PITCH } from "@/lib/opening-paths";
@@ -85,13 +85,12 @@ function PathCardBody({ path, done, isCurrent }: { path: OpeningPathSummary; don
         )}
       </span>
       <span className="mt-2 block flex-1 text-[14px] text-ink-500 leading-relaxed">{STYLE_PITCH[path.style]}</span>
-      <span className="mt-4 block text-[12px] font-medium text-ink-400">
+      <span className="mt-4 block text-[13px] text-ink-600">
         {total} {total === 1 ? "lição" : "lições"}
-        {done > 0 && ` · ${done} ${done === 1 ? "feita" : "feitas"}`}
+        {done > 0 && `, ${done} ${done === 1 ? "feita" : "feitas"}`}
       </span>
-      <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent">
+      <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent group-hover:underline underline-offset-4">
         {isCurrent ? "Continuar neste caminho" : "Seguir este caminho"}
-        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
     </>
   );
@@ -110,14 +109,10 @@ export function PathBar({ opening }: { opening: OpeningSummary }) {
   return (
     <Card elevation="flat" className="mb-4 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
       <div className="flex items-start gap-3 min-w-0 flex-1">
-        <span className="mt-0.5 w-9 h-9 shrink-0 rounded-full bg-accent-soft text-accent flex items-center justify-center" aria-hidden>
-          <Route className="w-4 h-4" />
-        </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">
-            {isActive || isFamilyEntry ? "Seu caminho" : "Caminho"}
+          <p className="font-display font-semibold text-[20px] text-ink-900">
+            {isActive || isFamilyEntry ? "Seu caminho" : "Caminho"}: {OPENING_STYLE_LABELS[style].toLowerCase()}
           </p>
-          <p className="font-display font-semibold text-[18px] text-ink-900">{OPENING_STYLE_LABELS[style]}</p>
           <p className="text-[13px] text-ink-500 leading-relaxed">
             {isActive || isFamilyEntry
               ? STYLE_PITCH[style]
