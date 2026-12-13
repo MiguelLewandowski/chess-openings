@@ -1,4 +1,5 @@
 import type {
+  AccessMode,
   ExerciseCompletion,
   GamePlatform,
   LessonDetail,
@@ -13,6 +14,7 @@ import type {
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
+import { lockedCourseFrom, redeemErrorText, type LockedCourse } from './course-access'
 
 export interface ApiUser {
   id: string
@@ -95,6 +97,47 @@ async function apiFetchNullable<T>(path: string, options: FetchOptions = {}): Pr
   }
 }
 
+// A paid lesson past the free sample comes back as a 403 naming the course, so the page can
+// offer to unlock it instead of showing an error.
+export type LessonOutcome = { status: 'ok'; lesson: LessonDetail } | { status: 'locked'; course: LockedCourse }
+
+async function openLesson(id: string, token: string): Promise<LessonOutcome | null> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(`${apiBase()}/lessons/${encodeURIComponent(id)}`, { cache: 'no-store', headers })
+  if (res.ok) return { status: 'ok', lesson: (await res.json()) as LessonDetail }
+  if (res.status === 404) return null
+  if (res.status === 403) {
+    const course = lockedCourseFrom(await res.json().catch(() => null))
+    if (course) return { status: 'locked', course }
+  }
+  throw new Error(`API error ${res.status}: ${await res.text().catch(() => '')}`)
+}
+
+export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; error: string }
+
+async function redeemCode(code: string, token: string): Promise<RedeemResult> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  headers.set('Content-Type', 'application/json')
+  const res = await fetch(`${apiBase()}/access/redeem`, { method: 'POST', cache: 'no-store', headers, body: JSON.stringify({ code }) })
+  const body = (await res.json().catch(() => null)) as { course?: string; courseName?: string } | null
+  if (res.ok && body?.course) return { ok: true, course: body.course, courseName: body.courseName ?? body.course }
+  if (res.status >= 500) throw new Error(`API error ${res.status}`)
+  return { ok: false, error: redeemErrorText(res.status, body) }
+}
+
+export interface AccessCodeRow {
+  code: string
+  course: string
+  maxUses: number
+  usedCount: number
+  expiresAt: string | null
+  note: string | null
+  createdAt: string
+  redeemedBy: string[]
+}
+
 // A diagnosis can fail for reasons the visitor should read (no such player, the platform is
 // throttling, too many diagnoses), so those come back as a message instead of an exception.
 export type DiagnosisOutcome =
@@ -148,7 +191,28 @@ export const apiClient = {
     },
   },
   lessons: {
-    findById: (id: string, token: string) => apiFetchNullable<LessonDetail>(`/lessons/${id}`, { token }),
+    open: openLesson,
+  },
+  access: {
+    redeem: redeemCode,
+  },
+  admin: {
+    generateCodes: (
+      input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },
+      token: string,
+    ) => apiFetch<{ code: string }[]>('/admin/access-codes', { method: 'POST', body: JSON.stringify(input), token }),
+    listCodes: (course: string, token: string) =>
+      apiFetch<AccessCodeRow[]>(`/admin/access-codes?${new URLSearchParams({ course }).toString()}`, { token }),
+    setMode: (course: string, mode: AccessMode, freeLessonCount: number, token: string) =>
+      apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/access`, {
+        method: 'PATCH',
+        body: JSON.stringify({ mode, freeLessonCount }),
+        token,
+      }),
+    grant: (email: string, course: string, token: string) =>
+      apiFetch<unknown>('/admin/course-access', { method: 'PUT', body: JSON.stringify({ email, course }), token }),
+    revoke: (email: string, course: string, token: string) =>
+      apiFetch<void>(`/admin/course-access?${new URLSearchParams({ email, course }).toString()}`, { method: 'DELETE', token }),
   },
   progress: {
     complete: (exerciseId: string, attempt: PracticeAttempt, token: string) =>

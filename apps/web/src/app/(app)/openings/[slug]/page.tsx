@@ -5,6 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  isGuestEmail,
   practiceXp,
   type LessonSummary,
   type OpeningDetail,
@@ -21,6 +22,9 @@ import { MoveText } from "@/components/chess/MoveText";
 import { openingView } from "@/lib/opening-paths";
 import { OpeningHeader } from "./OpeningHeader";
 import { PathBar, PathChoice } from "./PathChoice";
+import { UnlockCourse } from "@/components/UnlockCourse";
+import { paywalledLessonIds } from "@/lib/course-access";
+import { COURSE_ACCESS_COPY } from "@/lib/course-access-copy";
 
 // The most a lesson can pay: a perfect practice run. XP depends on how each run goes, so the
 // track only promises the ceiling.
@@ -28,10 +32,12 @@ const MAX_XP_PER_LESSON = practiceXp(5);
 
 // done: completed · current: the lesson the API suggests (nextLessonId) · open: unlocked but not
 // the suggested one (e.g. the first lesson of another branch) · locked: the lesson before it in
-// the branch is not done. Unlocking is the domain's rule: the page only maps the API's state.
-type StepState = "done" | "current" | "open" | "locked";
+// the branch is not done · paywalled: past the free sample of a paid course the student does not
+// have. Unlocking is the domain's rule: the page only maps the API's state.
+type StepState = "done" | "current" | "open" | "locked" | "paywalled";
 
-const stepStateOf = (lesson: TrackLesson, nextLessonId: string | null): StepState => {
+const stepStateOf = (lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>): StepState => {
+  if (paywalled.has(lesson.id)) return "paywalled";
   if (lesson.state === "DONE") return "done";
   if (lesson.state === "LOCKED") return "locked";
   return lesson.id === nextLessonId ? "current" : "open";
@@ -63,13 +69,14 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   if (openingView(opening, { switching: query.trocar !== undefined }) === "choose") {
     return <PathChoice opening={opening} token={session?.apiToken ?? null} />;
   }
-  return <OpeningTrack opening={opening} />;
+  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} />;
 }
 
 // The trail comes from the API already grouped by branch, with each lesson's state for the
 // logged-in student (or nothing done without one).
-function OpeningTrack({ opening }: { opening: OpeningDetail }) {
+function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedeem: boolean }) {
   const { branches, nextLessonId } = opening.track;
+  const paywalled = paywalledLessonIds(opening);
   const trackLessons = branches.flatMap((branch) => branch.lessons);
 
   const total = trackLessons.length;
@@ -105,6 +112,14 @@ function OpeningTrack({ opening }: { opening: OpeningDetail }) {
               branchCount={branches.length}
             />
 
+            {paywalled.size > 0 && (
+              <UnlockCourse
+                className="mt-6"
+                description={COURSE_ACCESS_COPY.unlock.sample(total - paywalled.size, total)}
+                canRedeem={canRedeem}
+              />
+            )}
+
             {branched ? (
               <>
                 {branches.map((branch) => (
@@ -112,6 +127,7 @@ function OpeningTrack({ opening }: { opening: OpeningDetail }) {
                     key={branch.branch ?? "main"}
                     branch={branch}
                     nextLessonId={nextLessonId}
+                    paywalled={paywalled}
                     openingName={opening.name}
                     tutorial={tutorial}
                   />
@@ -128,7 +144,7 @@ function OpeningTrack({ opening }: { opening: OpeningDetail }) {
                     lesson={lesson}
                     openingName={opening.name}
                     number={index + 1}
-                    state={stepStateOf(lesson, nextLessonId)}
+                    state={stepStateOf(lesson, nextLessonId, paywalled)}
                     tutorial={tutorial}
                   />
                 ))}
@@ -195,17 +211,20 @@ const nodeStyles: Record<StepState, string> = {
   current: "bg-accent text-on-accent ring-[6px] ring-accent-soft",
   open: "bg-surface-card text-accent border-2 border-accent",
   locked: "bg-surface-card text-ink-300 border-2 border-border-default",
+  paywalled: "bg-surface-sunken text-ink-500 border-2 border-border-default",
 };
 
 // One branch of the trail: the opponent's reply as the title, its lessons in sequence.
 function BranchBlock({
   branch,
   nextLessonId,
+  paywalled,
   openingName,
   tutorial,
 }: {
   branch: TrackBranch;
   nextLessonId: string | null;
+  paywalled: Set<string>;
   openingName: string;
   tutorial: boolean;
 }) {
@@ -239,7 +258,7 @@ function BranchBlock({
             lesson={lesson}
             openingName={openingName}
             number={index + 1}
-            state={stepStateOf(lesson, nextLessonId)}
+            state={stepStateOf(lesson, nextLessonId, paywalled)}
             tutorial={tutorial}
             last={index === branch.lessons.length - 1}
           />
@@ -279,7 +298,7 @@ function TrackStep({
         className={cn(
           "font-display font-semibold leading-snug",
           state === "current" ? "text-[22px] sm:text-[24px]" : "text-[19px]",
-          state === "locked" ? "text-ink-500" : "text-ink-900",
+          state === "locked" || state === "paywalled" ? "text-ink-500" : "text-ink-900",
         )}
       >
         <span className="sr-only">Lição {number}: </span>
@@ -290,10 +309,10 @@ function TrackStep({
         ) : (
           name
         )}
-        {isTrap && <span className={cn("ml-2 font-body font-semibold text-[13px]", state === "locked" ? "text-ink-500" : "text-warning-strong")}>armadilha</span>}
+        {isTrap && <span className={cn("ml-2 font-body font-semibold text-[13px]", state === "locked" || state === "paywalled" ? "text-ink-500" : "text-warning-strong")}>armadilha</span>}
       </p>
       {moves && (
-        <p className={cn("moves italic mt-0.5 text-[16px] leading-relaxed break-words", state === "locked" ? "text-ink-500" : "text-ink-600")}>
+        <p className={cn("moves italic mt-0.5 text-[16px] leading-relaxed break-words", state === "locked" || state === "paywalled" ? "text-ink-500" : "text-ink-600")}>
           <MoveText text={moves} />
         </p>
       )}
@@ -318,7 +337,7 @@ function TrackStep({
           nodeStyles[state],
         )}
       >
-        {state === "done" ? <Check className="w-5 h-5" strokeWidth={3} /> : state === "locked" ? <Lock className="w-4 h-4" /> : number}
+        {state === "done" ? <Check className="w-5 h-5" strokeWidth={3} /> : state === "locked" || state === "paywalled" ? <Lock className="w-4 h-4" /> : number}
       </div>
 
       {state === "current" ? (
@@ -332,10 +351,12 @@ function TrackStep({
             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
-      ) : state === "locked" ? (
+      ) : state === "locked" || state === "paywalled" ? (
         <div aria-disabled className="flex items-start gap-3 px-1 py-3">
           {body}
-          <span className="sr-only">bloqueada até a lição anterior</span>
+          <span className="sr-only">
+            {state === "paywalled" ? COURSE_ACCESS_COPY.lockedLesson.srLocked : "bloqueada até a lição anterior"}
+          </span>
         </div>
       ) : (
         <Link
