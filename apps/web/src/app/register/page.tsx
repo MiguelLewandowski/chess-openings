@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { registerAction } from '@/app/actions/auth.actions';
 import { Loader2, UserPlus } from 'lucide-react';
-import { BrandMark } from '@/components/ui';
+import { BrandLogo } from '@/components/ui';
 
 function validateName(name: string) {
   return name.trim().length > 0 ? '' : 'O nome é obrigatório.';
@@ -64,8 +64,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-surface-app flex flex-col items-center justify-center px-4 py-8 sm:p-6">
       <Link href="/" className="mb-8 flex items-center gap-2.5 no-underline hover:no-underline">
-        <BrandMark />
-        <span className="font-display font-extrabold text-[17px] tracking-tight text-ink-900">Chess Openings</span>
+        <BrandLogo className="h-10" />
       </Link>
 
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">

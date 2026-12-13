@@ -150,6 +150,9 @@
   --color-ink-100: #ECEDF0;
   --color-ink-50:  #F5F5F2;
 
+  /* Casa Philidor green: only the chosen square of the logo (kit-de-marca.md, one green per screen). */
+  --color-brand: #0F8460;
+
   --color-accent:       #2F7BF6;
   --color-accent-hover: #1E5FD0;
   --color-accent-soft:  #E3EDFD;
