@@ -39,6 +39,12 @@ verificador em código confere cada afirmação contra o dossiê.
 
 ## Como escrever bem (o que o verificador não mede)
 
+- **Nível, ideias típicas e idioma.** Se o `INSTRUCOES-AUTOR.md` tiver uma seção de nível
+  ("Nível N — ..."), ela define público, tamanho e vocabulário e vale acima das dicas abaixo
+  (que pensam num aluno de 1200 a 1800). A seção de ideias típicas é o conhecimento do
+  professor: ligue os lances a esses padrões. Com seção de idioma, escreva naquele idioma, mas
+  mantenha os lances e as claims em notação portuguesa.
+
 - **Concreto e tático.** Estas aberturas foram escolhidas por serem forçantes. Mostre a ameaça
   real do lance: que peça fica atacada, que casa fraca (f7, f2, h7), que xeque ou captura vem a
   seguir, sempre que isso aparecer nas linhas do dossiê (`engine.linhas`, `continuacao`,

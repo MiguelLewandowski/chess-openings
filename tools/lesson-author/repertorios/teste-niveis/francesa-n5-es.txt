@@ -1,0 +1,20 @@
+# Defensa Francesa — Nivel 5: Experto
+cor: pretas
+nivel: 5
+idioma: es
+temas: defesa-francesa
+
+// Teste de nível (2026-12-09): uma lição só, a mesma variante nos 5 níveis e nos 3 idiomas,
+// para comparar o tom. Lances tirados de defesa-francesa-equilibrado.txt (capítulo 4.c3).
+
+## Variante del Avance
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Cf3 Bd7 6.Bd3 cxd4 7.cxd4 Db6
+// 6.Bb5? — 24% dos jogadores de 1000–1599 jogam; depois dele, +1.63 para nós
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Cf3 Bd7 6.Bb5 Cxe5 7.Bxd7+ Cxd7 8.O-O Cgf6
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Cf3 Bd7 6.Be2 Cge7 7.O-O Cg6
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Be3 Db6
+// 7.b3? — 37% dos jogadores de 1000–1599 jogam; depois dele, +1.34 para nós
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Cf3 Bd7 6.Be3 Db6 7.b3 cxd4
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Bb5 Bd7 6.Bxc6 Bxc6 7.Cf3 Ce7
+// 6.Cf3? — 36% dos jogadores de 1000–1599 jogam; depois dele, +1.63 para nós
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Bb5 Bd7 6.Cf3 Cxe5 7.Bxd7+ Cxd7

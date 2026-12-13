@@ -32,6 +32,22 @@ describe('mineCriticalPositions', () => {
     expect(cards[0].roots[0].san).toBe('Bg2')
     expect(cards[0].roots[0].children[0].san).toBe('d5')
   })
+
+  it('should skip a position where masters play another move about as often as ours', () => {
+    const [chapter] = readChapters(ENGLISH_PGN)
+    const main = mainline(chapter).map((node) =>
+      dossierFor(node, {
+        explorerBefore: {
+          // Amateurs miss 3.Bg2, but masters split between Bg2 and Nc3: both are good, so
+          // a drill that marks Nc3 wrong would teach something false.
+          masters: node.san === 'Bg2' ? explorer([['Bg2', 550, 0.55], ['Nc3', 400, 0.4]]) : null,
+          amateurs: node.san === 'Bg2' ? explorer([['Nc3', 800, 0.8], ['Bg2', 200, 0.2]]) : explorer([[node.san, 900, 0.9]]),
+        },
+      }),
+    )
+
+    expect(mineCriticalPositions(chapter, main)).toHaveLength(0)
+  })
 })
 
 describe('mineTraps', () => {

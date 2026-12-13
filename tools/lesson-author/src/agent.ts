@@ -154,13 +154,14 @@ function renderProblems(status: AgentStatus, formatError: string | null, review:
 
 // The same rules the API author gets (one source of truth: author/prompt.ts), plus the file
 // format, so the agent's output is checked exactly like the model's.
-export function renderAuthorInstructions(styleExamples: string): string {
+export function renderAuthorInstructions(styleExamples: string, teaching = ''): string {
   return [
     '# Instruções do autor (geradas pelo lessons:generate --agente; não edite)',
     '',
     AUTHOR_SYSTEM_PROMPT,
     '',
     styleExamples ? `## Exemplos de comentários do próprio autor (siga o estilo e o nível de detalhe)\n\n${styleExamples}` : '',
+    teaching ? `${teaching}\n` : '',
     '## Formato do arquivo capNN.anotacao.json',
     '',
     'Um único objeto JSON (sem texto fora dele) que valide contra este JSON Schema:',
@@ -176,12 +177,18 @@ export function renderAuthorInstructions(styleExamples: string): string {
   ].join('\n')
 }
 
-export function renderReviewerInstructions(): string {
+// The reviewer also judges the level: a text that is right but pitched too high (or too
+// low) for its audience is what makes a lesson fail with real students.
+const REVIEWER_TEACHING_NOTE =
+  'Esta lição tem um público, um idioma e/ou temas definidos abaixo. Além do que já foi pedido, aponte como "warning" o comentário que fuja do nível (jargão sem explicação, frase longa ou ideia avançada demais num nível baixo; texto raso num nível alto) ou do idioma, e como "error" um tema típico afirmado que o tabuleiro do dossiê não mostra.'
+
+export function renderReviewerInstructions(teaching = ''): string {
   return [
     '# Instruções do revisor (geradas pelo lessons:generate --agente; não edite)',
     '',
     REVIEWER_SYSTEM_PROMPT,
     '',
+    teaching ? `${REVIEWER_TEACHING_NOTE}\n\n${teaching}\n` : '',
     '## Formato do arquivo capNN.revisao.json',
     '',
     '```json',

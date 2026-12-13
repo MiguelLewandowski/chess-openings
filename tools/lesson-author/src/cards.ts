@@ -28,6 +28,9 @@ export interface CardOptions {
   // moment where the student has to remember the repertoire.
   minCriticalPly: number
   minCriticalScore: number // 1 - share of amateurs who find the repertoire move
+  // A position where masters play another move this often has two good answers; a drill
+  // there would mark a good move wrong.
+  maxMasterAlternativeShare: number
   minMistakeShare: number
   minMistakeGames: number
   minTrapGainCp: number
@@ -40,6 +43,7 @@ export const DEFAULT_CARDS: CardOptions = {
   maxTraps: 2,
   minCriticalPly: 5,
   minCriticalScore: 0.5,
+  maxMasterAlternativeShare: 0.25,
   minMistakeShare: 0.05,
   minMistakeGames: 100,
   minTrapGainCp: 150,
@@ -58,6 +62,7 @@ export function mineCriticalPositions(chapter: Chapter, main: NodeDossier[], opt
       return { d, previous: previous!, share, score: 1 - share }
     })
     .filter((c) => c.score >= options.minCriticalScore)
+    .filter(({ d }) => !hasMasterAlternative(d, options.maxMasterAlternativeShare))
     .sort((a, b) => b.score - a.score)
     .slice(0, options.maxCritical)
 
@@ -75,6 +80,11 @@ export function mineCriticalPositions(chapter: Chapter, main: NodeDossier[], opt
       score,
     }
   })
+}
+
+function hasMasterAlternative(d: NodeDossier, maxShare: number): boolean {
+  const masters = d.explorerBefore.masters
+  return !!masters && masters.moves.some((m) => m.san !== d.node.san && m.share >= maxShare)
 }
 
 // Traps: an opponent move that amateurs play often and that the engine punishes. The card

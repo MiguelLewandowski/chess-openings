@@ -1,0 +1,11 @@
+# French Defense — Level 1: First steps
+cor: pretas
+nivel: 1
+idioma: en
+temas: defesa-francesa
+
+// Teste de nível (2026-12-09): uma lição só, a mesma variante nos 5 níveis e nos 3 idiomas,
+// para comparar o tom. Lances tirados de defesa-francesa-equilibrado.txt (capítulo 4.c3).
+
+## Advance Variation
+1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Cc6 5.Cf3 Bd7 6.Bd3 cxd4 7.cxd4 Db6
