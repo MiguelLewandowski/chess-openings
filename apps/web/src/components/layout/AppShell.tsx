@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, Download, LogOut, Menu, Radio, UserRound, X, type LucideIcon } from 'lucide-react'
+import { BookOpen, Download, LogOut, Menu, UserRound, X, type LucideIcon } from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo } from '@/components/ui'
@@ -24,7 +24,6 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/profile', label: 'Perfil', icon: UserRound },
   { href: '/openings', label: 'Aberturas', icon: BookOpen },
-  { href: '/live', label: 'Ao vivo', icon: Radio },
 ]
 
 const ADMIN_NAV: NavItem[] = [
