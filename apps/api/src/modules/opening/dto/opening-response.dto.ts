@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { ACCESS_MODES, OPENING_STYLES, type AccessMode, type LessonState, type OpeningStyle } from '@chess-openings/domain'
+import { ACCESS_MODES, LANGUAGES, OPENING_STYLES, type AccessMode, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
   @ApiProperty() id: string
@@ -69,6 +69,8 @@ export class OpeningResponseDto {
   @ApiProperty({ nullable: true }) description: string | null
   @ApiProperty({ type: [String] }) styleTags: string[]
   @ApiProperty({ description: 'Tutorial: listed like an opening, but its lessons are never reviewed.' }) isTutorial: boolean
+  @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in; its content is never translated.' })
+  language: Language
   @ApiProperty({ nullable: true, description: 'Slug of the family this opening is a path of; null for an opening without paths.', example: 'abertura-do-bispo' })
   family: string | null
 

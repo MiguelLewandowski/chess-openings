@@ -17,6 +17,7 @@ import {
   type OpeningPathSummary,
   type OpeningStyle,
   type OpeningSummary,
+  type Language,
 } from '@chess-openings/domain'
 
 const OPENING_SELECT = {
@@ -26,6 +27,7 @@ const OPENING_SELECT = {
   description: true,
   styleTags: true,
   isTutorial: true,
+  language: true,
   family: true,
   style: true,
   accessMode: true,
@@ -40,6 +42,7 @@ interface OpeningRow {
   description: string | null
   styleTags: string[]
   isTutorial: boolean
+  language: Language
   family: string | null
   style: OpeningStyle | null
   accessMode: AccessMode
