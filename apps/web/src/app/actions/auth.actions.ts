@@ -58,7 +58,7 @@ export async function loginAction(formData: FormData) {
     return { error: 'Não foi possível entrar.' };
   }
 
-  redirect('/profile');
+  redirect(safeNextPath(formData.get('next'), '/profile'));
 }
 
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
