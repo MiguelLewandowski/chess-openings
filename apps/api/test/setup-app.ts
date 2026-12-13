@@ -1,7 +1,6 @@
 import { ValidationPipe } from '@nestjs/common'
 import { Test, type TestingModuleBuilder } from '@nestjs/testing'
 import type { INestApplication } from '@nestjs/common'
-import { WsAdapter } from '@nestjs/platform-ws'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { AppModule } from '../src/app.module'
 import { PrismaService } from '../src/infrastructure/prisma.service'
@@ -26,7 +25,6 @@ export async function createTestApp(
   const moduleRef = await configure(Test.createTestingModule({ imports: [AppModule] })).compile()
 
   const app = moduleRef.createNestApplication()
-  app.useWebSocketAdapter(new WsAdapter(app))
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))
   await app.init()
