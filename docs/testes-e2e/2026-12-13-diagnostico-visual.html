@@ -41,23 +41,29 @@
 </head>
 <body>
 <main id="app"></main>
-<script id="dados" type="application/json">
-{
+<script id="dados" type="application/json">{
   "id": "2026-12-13-diagnostico-visual",
   "titulo": "Diagnóstico de aberturas mais visual, com link permanente e cartão para compartilhar",
   "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/28",
   "ambiente": "Local (web na 3100, API na 3101) ou develop depois do merge",
   "geradoEm": "13/12/2026",
-  "oQueMudou": "O resultado abre com o achado principal numa frase grande, um gráfico de pontos acima e abaixo do previsto (com a margem de erro), os pontos fracos com o lance onde a pessoa sai da linha, e os pontos fortes. Cada diagnóstico tem endereço próprio (/diagnostico/plataforma/usuario), cartão de imagem (retrato e link) e prévia de link. O cálculo do diagnóstico não mudou, só ganhou os pontos fortes.",
-  "foraDoEscopo": ["Tradução dos textos novos: estão juntos em lib/diagnosis-visual-copy.ts para o PR de idiomas", "Nomes de abertura que vêm sem tradução da plataforma (ex.: King's Indian Attack, with e6): já acontecia antes"],
+  "oQueMudou": "O resultado abre com o achado principal numa frase grande, um gráfico de pontos acima e abaixo do previsto (com a margem de erro), os pontos fracos com o lance onde a pessoa sai da linha, e os pontos fortes. Cada diagnóstico tem endereço próprio (/diagnostico/plataforma/usuario), cartão de imagem (retrato e link) e prévia de link. O cálculo do diagnóstico não mudou, só ganhou os pontos fortes. A abertura escolhida pelo adversário aparece como \"Contra a Defesa Francesa\".",
+  "foraDoEscopo": [
+    "Tradução dos textos novos: estão juntos em lib/diagnosis-visual-copy.ts para o PR de idiomas",
+    "Nomes de abertura que vêm sem tradução da plataforma (ex.: King's Indian Attack, with e6): já acontecia antes"
+  ],
   "fluxos": [
     {
       "nome": "Diagnóstico do Chess.com com boletim, gráfico e conserto",
       "tipo": "principal",
       "quem": "Visitante, sem login, em /diagnostico",
       "preCondicao": "Nenhuma",
-      "passos": ["Escolha \"Chess.com\"", "Digite gothamchess", "Clique em \"Ver meu diagnóstico\""],
-      "esperado": "O endereço vira /diagnostico/chesscom/gothamchess; no topo uma frase grande 'Você deixa X pontos na mesa com ...', o gráfico separado em brancas e pretas com a faixa clara da margem, os cartões de ponto fraco com tabuleiro e 'O conserto', e 'Onde você vai bem'.",
+      "passos": [
+        "Escolha \"Chess.com\"",
+        "Digite gothamchess",
+        "Clique em \"Ver meu diagnóstico\""
+      ],
+      "esperado": "O endereço vira /diagnostico/chesscom/gothamchess; no topo uma frase grande 'Você deixa X pontos na mesa com ...' (ou 'contra ...' quando a abertura é do adversário), o gráfico separado em brancas e pretas com a faixa clara da margem, os cartões de ponto fraco com tabuleiro e 'O conserto', e 'Onde você vai bem'.",
       "verificadoPeloAgente": "Playwright em 1280 e 390 px, claro e escuro: redirecionou para /diagnostico/chesscom/gothamchess e mostrou 'Você deixa 1,8 pontos na mesa com a Abertura Inglesa de brancas.'"
     },
     {
@@ -65,7 +71,10 @@
       "tipo": "principal",
       "quem": "Visitante no celular com o tema escuro",
       "preCondicao": "Nenhuma",
-      "passos": ["Abra /diagnostico/lichess/EricRosen", "Role a página inteira"],
+      "passos": [
+        "Abra /diagnostico/lichess/EricRosen",
+        "Role a página inteira"
+      ],
       "esperado": "Tudo legível no escuro, o gráfico cabe na largura da tela e nada fica cortado.",
       "verificadoPeloAgente": "Playwright em 390 px escuro e claro: 'Você deixa 2,3 pontos na mesa com a Defesa Francesa de pretas.' (prints na pasta ao lado)."
     },
@@ -74,16 +83,22 @@
       "tipo": "principal",
       "quem": "Visitante na página de um diagnóstico",
       "preCondicao": "Uma página de diagnóstico aberta",
-      "passos": ["Clique em \"Baixar imagem\"", "Abra a imagem baixada", "Clique em \"Copiar link\" e cole numa nova aba"],
+      "passos": [
+        "Clique em \"Baixar imagem\"",
+        "Abra a imagem baixada",
+        "Clique em \"Copiar link\" e cole numa nova aba"
+      ],
       "esperado": "Baixa uma imagem 1080x1350 com a frase, o gráfico, a marca Casa Philidor e o link; o botão vira 'Link copiado' e o link colado abre o mesmo diagnóstico.",
-      "verificadoPeloAgente": "Rota do cartão gerada para os dois usuários: PNG 1080x1350 e 1200x630, conferidos a olho. O clique em 'Copiar link' não foi testado."
+      "verificadoPeloAgente": "Depois de abrir a página, 12 pedidos seguidos do cartão saíram todos 200 e completos (sem cair no cartão genérico). PNGs 1080x1350 e 1200x630 conferidos a olho. O clique em \"Copiar link\" não foi testado."
     },
     {
       "nome": "Prévia do link ao compartilhar",
       "tipo": "regressao",
       "quem": "Quem cola o link num app de mensagem",
       "preCondicao": "Ambiente com endereço público (develop ou produção)",
-      "passos": ["Cole o link do diagnóstico no WhatsApp ou num validador de Open Graph"],
+      "passos": [
+        "Cole o link do diagnóstico no WhatsApp ou num validador de Open Graph"
+      ],
       "esperado": "A prévia mostra o cartão 1200x630 com a frase do achado e o título 'Diagnóstico de aberturas de <usuário>'.",
       "verificadoPeloAgente": "A meta og:image da página aponta para /diagnostico/<plataforma>/<usuario>/cartao?formato=link (localhost). A prévia num app real não foi testada."
     },
@@ -92,13 +107,16 @@
       "tipo": "negativo",
       "quem": "Visitante em /diagnostico",
       "preCondicao": "Nenhuma",
-      "passos": ["Escolha \"Lichess\"", "Digite zzninguemxyz123", "Clique em \"Ver meu diagnóstico\""],
+      "passos": [
+        "Escolha \"Lichess\"",
+        "Digite zzninguemxyz123",
+        "Clique em \"Ver meu diagnóstico\""
+      ],
       "esperado": "Cartão 'Usuário não encontrado', sem botões de compartilhar.",
       "verificadoPeloAgente": ""
     }
   ]
-}
-</script>
+}</script>
 <script>
 (function () {
   const d = JSON.parse(document.getElementById("dados").textContent);
