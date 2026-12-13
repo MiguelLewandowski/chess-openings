@@ -119,7 +119,7 @@ idioma: pt
 // 7...e6? — 27% dos jogadores de 1200–1799 jogam; depois dele, +7.07 para nós
 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Bd3 Cf6 5.c3 Bg4 6.Db3 Dd7 7.Bf4 e6 8.Bxb8
 
-## 4...Cf6 5.c3 e6: o roque antes de tudo
+## 4...Cf6 5.c3 e6: desenvolvimento rápido e roque
 // 4.8% das partidas passam por aqui
 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Bd3 Cf6 5.c3 e6 6.Cf3 Cc6 7.O-O Bd6 8.Bg5 O-O 9.Te1
 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Bd3 Cf6 5.c3 e6 6.Cf3 Bd6 7.O-O O-O 8.Te1
