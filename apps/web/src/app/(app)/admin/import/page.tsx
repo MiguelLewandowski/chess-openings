@@ -14,8 +14,8 @@ function validateUrl(val: string) {
   return '';
 }
 
-const inputClass = "w-full bg-surface-app border border-border-default rounded-[8px] px-4 py-2.5 text-[14px] text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all";
-const selectClass = "w-full bg-surface-app border border-border-default rounded-[8px] px-4 py-2.5 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all";
+const inputClass = "w-full bg-surface-app border border-border-default rounded-[8px] px-4 py-2.5 text-[14px] text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-[background-color,border-color,box-shadow] duration-150";
+const selectClass = "w-full bg-surface-app border border-border-default rounded-[8px] px-4 py-2.5 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-[background-color,border-color,box-shadow] duration-150";
 
 export default function ImportPage() {
   const [url, setUrl] = useState('');
@@ -206,7 +206,7 @@ export default function ImportPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full @2xl:w-auto @2xl:px-8 py-3.5 rounded-[8px] font-semibold text-[15px] transition-all flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full @2xl:w-auto @2xl:px-8 py-3.5 rounded-[8px] font-semibold text-[15px] transition-[background-color,border-color,box-shadow] duration-150 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-on-accent shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
@@ -223,8 +223,8 @@ export default function ImportPage() {
           {result && (
             <div className={`mt-8 p-5 rounded-[10px] border animate-in fade-in slide-in-from-bottom-2 ${
               result.success
-                ? 'bg-success-soft border-[#2EA05D]/20 text-success'
-                : 'bg-danger-soft border-[#E0483D]/20 text-danger'
+                ? 'bg-success-soft border-success/20 text-success'
+                : 'bg-danger-soft border-danger/20 text-danger'
             }`}>
               <p className="font-bold text-[16px]">
                 {result.success ? 'Sucesso!' : 'Ocorreu um erro'}

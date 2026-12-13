@@ -66,7 +66,7 @@ function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: stri
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-3 px-2.5 py-2 rounded-[8px] text-[14px] transition-colors',
+        'flex items-center gap-3 px-2.5 py-2.5 rounded-[8px] text-[14px] transition-[background-color,color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.98]',
         active
           ? 'bg-accent-soft text-accent font-semibold'
           : 'text-ink-500 font-medium hover:bg-surface-sunken hover:text-ink-900',
@@ -115,7 +115,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
         >
           <div
             aria-hidden
-            className="w-9 h-9 shrink-0 rounded-full bg-accent text-surface-card flex items-center justify-center font-display font-bold text-[15px]"
+            className="w-9 h-9 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
           >
             {displayName.charAt(0).toUpperCase()}
           </div>
@@ -162,8 +162,8 @@ export default function AppShell({ user, children }: { user: ShellUser; children
 
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink-900/40" onClick={closeDrawer} />
-          <aside id="app-drawer" className="absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
+          <div className="drawer-backdrop absolute inset-0 bg-scrim" onClick={closeDrawer} />
+          <aside id="app-drawer" className="drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
             <button
               type="button"
               onClick={closeDrawer}

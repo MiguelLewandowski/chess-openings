@@ -17,7 +17,7 @@ export function LessonCards({ lessonId, cards, activeId }: { lessonId: string; c
 
   return (
     <Card className="p-4 sm:p-5">
-      <p className="font-display font-bold text-[15px] text-ink-900">Cartões de treino</p>
+      <p className="font-display font-semibold text-[17px] text-ink-900">Cartões de treino</p>
       <p className="text-[12px] text-ink-500 mb-3">Momentos-chave desta lição, revisados no tempo certo.</p>
       <ul className="flex flex-col gap-1.5">
         {cards.map((card) => {

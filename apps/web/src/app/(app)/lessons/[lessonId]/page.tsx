@@ -69,7 +69,7 @@ export default async function LessonPage({
         return (
             <div className="flex-1 flex items-center justify-center p-8">
                 <div className="bg-surface-card border border-border-default rounded-[16px] p-8 max-w-md w-full text-center shadow-md">
-                    <h2 className="font-display font-bold text-[20px] tracking-tight text-ink-900 mb-2">Lição incompleta</h2>
+                    <h2 className="font-display font-semibold text-[22px] text-ink-900 mb-2">Lição incompleta</h2>
                     <p className="text-ink-500 text-[14px]">Esta lição ainda não tem exercícios configurados.</p>
                     <Link href={`/openings/${lesson.opening.slug}`} className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4">
                         <ChevronRight className="w-4 h-4 rotate-180" />
@@ -99,7 +99,7 @@ export default async function LessonPage({
                         <ChevronLeft className="w-5 h-5" aria-hidden />
                     </Link>
                     <div className="min-w-0">
-                        <h1 className="font-display font-extrabold text-[16px] sm:text-[19px] tracking-tight text-ink-900 truncate">
+                        <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">
                             {titleParts.name}
                         </h1>
                         <p className="text-[12px] text-ink-500 font-medium truncate">

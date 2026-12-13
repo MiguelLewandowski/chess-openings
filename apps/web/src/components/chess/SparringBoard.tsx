@@ -195,7 +195,7 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
     const title = outcome.result === 'win' ? 'Você venceu!' : outcome.result === 'loss' ? 'O Stockfish venceu' : 'Empate'
     return (
       <div>
-        <p className={cn('font-display font-bold text-[20px] tracking-tight', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
+        <p className={cn('font-display font-semibold text-[22px]', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
           {title}
         </p>
         <p className="text-[14px] text-ink-500 mt-0.5">{OUTCOME_COPY[outcome.reason]} Desfaça ou recomece para tentar outra ideia.</p>
@@ -209,7 +209,7 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
         <Cpu className={cn('w-5 h-5', phase === 'engine' && 'motion-safe:animate-pulse')} />
       </div>
       <div>
-        <p className="font-display font-bold text-[17px] tracking-tight text-ink-900">
+        <p className="font-display font-semibold text-[19px] text-ink-900">
           {phase === 'engine' ? 'Stockfish pensando…' : 'Sua vez'}
         </p>
         <p className="text-[13px] text-ink-500">Você joga de {player === 'white' ? 'brancas' : 'pretas'}, a partir da posição da lição.</p>

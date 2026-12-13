@@ -5,14 +5,14 @@ export type ButtonVariant = 'primary' | 'secondary' | 'success' | 'danger' | 'wa
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 const base =
-  'inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-[120ms] active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none rounded-[8px]'
+  'inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none rounded-[8px]'
 
 const variants: Record<ButtonVariant, string> = {
-  primary:   'bg-accent text-white hover:bg-accent-hover shadow-sm',
+  primary:   'bg-accent text-on-accent hover:bg-accent-hover shadow-sm',
   secondary: 'bg-surface-card text-ink-700 border border-border-default hover:border-border-strong hover:bg-surface-raised shadow-sm',
-  success:   'bg-success text-white hover:bg-[#21824A] shadow-sm',
-  danger:    'bg-danger text-white hover:bg-[#C53A30] shadow-sm',
-  warning:   'bg-warning text-ink-900 hover:bg-[#C77F0E] shadow-sm',
+  success:   'bg-success text-on-accent hover:bg-success-strong shadow-sm',
+  danger:    'bg-danger text-on-accent hover:bg-danger-strong shadow-sm',
+  warning:   'bg-reward text-on-reward hover:brightness-95 shadow-sm',
   ghost:     'bg-transparent text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
 }
 

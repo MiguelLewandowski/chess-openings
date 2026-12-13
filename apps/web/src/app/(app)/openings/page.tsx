@@ -60,7 +60,7 @@ export default async function OpeningsCatalogPage() {
                         <div className="w-16 h-16 bg-surface-sunken rounded-full flex items-center justify-center mb-5">
                             <BookOpen className="w-8 h-8 text-ink-400" />
                         </div>
-                        <h2 className="font-display font-bold text-[22px] tracking-tight text-ink-900 mb-2">Nenhuma abertura ainda</h2>
+                        <h2 className="font-display font-semibold text-[24px] text-ink-900 mb-2">Nenhuma abertura ainda</h2>
                         {isAdmin ? (
                             <>
                                 <p className="text-ink-500 max-w-md mb-2 leading-relaxed text-[14px]">

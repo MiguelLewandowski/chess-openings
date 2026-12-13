@@ -23,7 +23,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
 
   if (status === 'error') {
     return (
-      <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-danger bg-danger-soft px-3 py-1.5 rounded-full border border-[#E0483D]/20">
+      <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-danger bg-danger-soft px-3 py-1.5 rounded-full border border-danger/20">
         <XCircle className="w-4 h-4" />
         Lance incorreto
       </div>
@@ -31,7 +31,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
   }
 
   return (
-    <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-success bg-success-soft px-3 py-1.5 rounded-full border border-[#2EA05D]/20">
+    <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-success bg-success-soft px-3 py-1.5 rounded-full border border-success/20">
       <CheckCircle2 className="w-4 h-4" />
       Sua vez
     </div>
