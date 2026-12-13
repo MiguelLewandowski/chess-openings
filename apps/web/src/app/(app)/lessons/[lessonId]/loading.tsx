@@ -1,8 +1,11 @@
+import { getI18n } from '@/i18n/server'
+
 // The lesson's own shape while it loads: the board and the coach in their final places, so the
 // screen does not jump from a centered spinner to a two-column layout.
-export default function LessonLoading() {
+export default async function LessonLoading() {
+  const { t } = await getI18n()
   return (
-    <div className="flex-1" role="status" aria-label="Carregando a lição">
+    <div className="flex-1" role="status" aria-label={t.lesson.loading}>
       <div className="min-h-14 sm:min-h-16 border-b border-border-subtle bg-surface-card/90 px-4 sm:px-6 lg:px-8 2xl:px-10 flex items-center gap-3">
         <div className="w-9 h-9 rounded-full bg-surface-sunken" />
         <div className="space-y-1.5">
@@ -25,7 +28,7 @@ export default function LessonLoading() {
           </div>
         </div>
       </div>
-      <span className="sr-only">Carregando…</span>
+      <span className="sr-only">{t.lesson.loadingShort}</span>
     </div>
   )
 }

@@ -3,19 +3,24 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
+import type { Language } from '@chess-openings/domain'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { useCourseLanguage } from './CourseLanguage'
 
 // A lesson comment with its chess concepts marked. Each marked term is a button: hovering or
 // focusing it with the keyboard shows a small card with the definition; on a phone a tap opens
 // it and a tap elsewhere (or Esc) closes it. Only the first time a concept appears in a comment
-// is marked, so the text stays readable.
-export function GlossaryText({ text }: { text: string }) {
-  const segments = useMemo(() => glossarySegments(text, 'pt'), [text])
+// is marked, so the text stays readable. The glossary is the one of the text's language: by
+// default the course's on screen (its comments), or the interface's outside a course.
+export function GlossaryText({ text, language }: { text: string; language?: Language }) {
+  const courseLanguage = useCourseLanguage()
+  const textLanguage = language ?? courseLanguage
+  const segments = useMemo(() => glossarySegments(text, textLanguage), [text, textLanguage])
   return (
     <>
       {segments.map((segment, index) =>
         segment.kind === 'term' ? (
-          <GlossaryTerm key={index} termId={segment.termId}>
+          <GlossaryTerm key={index} termId={segment.termId} language={textLanguage}>
             {segment.text}
           </GlossaryTerm>
         ) : (
@@ -34,8 +39,8 @@ const HOVER_CLOSE_MS = 150
 
 const subscribeNothing = () => () => {}
 
-function GlossaryTerm({ termId, children }: { termId: string; children: string }) {
-  const term = glossaryTerm(termId, 'pt')
+function GlossaryTerm({ termId, language, children }: { termId: string; language: Language; children: string }) {
+  const term = glossaryTerm(termId, language)
   const notation = useNotationStyle()
   const tipId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -164,7 +169,7 @@ function GlossaryTerm({ termId, children }: { termId: string; children: string }
             className="glossary-tip fixed z-50 block w-[min(18rem,calc(100vw-1rem))] rounded-[10px] border border-border-default bg-surface-card px-3.5 py-3 text-left shadow-lg"
           >
             <span className="block font-display font-semibold text-[16px] leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
-            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation, 'pt')}</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation, language)}</span>
           </span>,
           document.body,
         )}
