@@ -1,6 +1,8 @@
 import type {
+  AccessMode,
   ExerciseCompletion,
   GamePlatform,
+  Language,
   LessonDetail,
   MoveSummary,
   OpeningDiagnosis,
@@ -13,6 +15,7 @@ import type {
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
+import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 
 export interface ApiUser {
   id: string
@@ -39,7 +42,7 @@ export interface DueReview {
       id: string
       title: string
       order: number
-      opening: { name: string; slug: string }
+      opening: { name: string; slug: string; language: Language }
     }
   }
 }
@@ -95,16 +98,53 @@ async function apiFetchNullable<T>(path: string, options: FetchOptions = {}): Pr
   }
 }
 
+// A paid lesson past the free sample comes back as a 403 naming the course, so the page can
+// offer to unlock it instead of showing an error.
+export type LessonOutcome = { status: 'ok'; lesson: LessonDetail } | { status: 'locked'; course: LockedCourse }
+
+async function openLesson(id: string, token: string): Promise<LessonOutcome | null> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(`${apiBase()}/lessons/${encodeURIComponent(id)}`, { cache: 'no-store', headers })
+  if (res.ok) return { status: 'ok', lesson: (await res.json()) as LessonDetail }
+  if (res.status === 404) return null
+  if (res.status === 403) {
+    const course = lockedCourseFrom(await res.json().catch(() => null))
+    if (course) return { status: 'locked', course }
+  }
+  throw new Error(`API error ${res.status}: ${await res.text().catch(() => '')}`)
+}
+
+export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; code: RedeemErrorCode }
+
+async function redeemCode(code: string, token: string): Promise<RedeemResult> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  headers.set('Content-Type', 'application/json')
+  const res = await fetch(`${apiBase()}/access/redeem`, { method: 'POST', cache: 'no-store', headers, body: JSON.stringify({ code }) })
+  const body = (await res.json().catch(() => null)) as { course?: string; courseName?: string } | null
+  if (res.ok && body?.course) return { ok: true, course: body.course, courseName: body.courseName ?? body.course }
+  if (res.status >= 500) throw new Error(`API error ${res.status}`)
+  return { ok: false, code: redeemErrorCode(res.status, body) }
+}
+
+export interface AccessCodeRow {
+  code: string
+  course: string
+  maxUses: number
+  usedCount: number
+  expiresAt: string | null
+  note: string | null
+  createdAt: string
+  redeemedBy: string[]
+}
+
 // A diagnosis can fail for reasons the visitor should read (no such player, the platform is
-// throttling, too many diagnoses), so those come back as a message instead of an exception.
+// throttling, too many diagnoses), so those come back as a failure the page explains. The API
+// sends a stable code, not a sentence: the page writes it in the visitor's language.
 export type DiagnosisOutcome =
   | { ok: true; diagnosis: OpeningDiagnosis }
-  | { ok: false; status: number; message: string }
-
-const DIAGNOSIS_FALLBACK: Record<number, string> = {
-  400: 'Confira o nome de usuário: só letras, números, "_" e "-".',
-  429: 'Muitos diagnósticos seguidos. Espere um minuto e tente de novo.',
-}
+  | { ok: false; status: number; code: string | null; retryAfterSeconds: number | null }
 
 async function runDiagnosis(platform: GamePlatform, username: string): Promise<DiagnosisOutcome> {
   const params = new URLSearchParams({ platform, username })
@@ -112,13 +152,28 @@ async function runDiagnosis(platform: GamePlatform, username: string): Promise<D
   if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
   if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
 
-  let message = DIAGNOSIS_FALLBACK[res.status] ?? 'Não foi possível fazer o diagnóstico agora.'
-  // The API writes the 404 and 503 messages in Portuguese for the visitor; 400 lists field errors.
-  if (res.status === 404 || res.status === 503) {
-    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
-    if (typeof body?.message === 'string') message = body.message
+  const body = (await res.json().catch(() => null)) as { code?: unknown; retryAfterSeconds?: unknown } | null
+  return {
+    ok: false,
+    status: res.status,
+    code: typeof body?.code === 'string' ? body.code : null,
+    retryAfterSeconds: typeof body?.retryAfterSeconds === 'number' ? body.retryAfterSeconds : null,
   }
-  return { ok: false, status: res.status, message }
+}
+
+// The diagnosis the visitor already ran, from the API's memory: the share card and the link
+// preview use it without spending the visitor's limit. null when there is none (or it failed).
+async function cachedDiagnosis(platform: GamePlatform, username: string): Promise<OpeningDiagnosis | null> {
+  const params = new URLSearchParams({ platform, username })
+  try {
+    const res = await fetch(`${apiBase()}/diagnosis/cached?${params.toString()}`, {
+      cache: 'no-store',
+      headers: { [CLIENT_IP_SECRET_HEADER]: clientIpSecret() },
+    })
+    return res.ok ? ((await res.json()) as OpeningDiagnosis) : null
+  } catch {
+    return null
+  }
 }
 
 export const apiClient = {
@@ -139,6 +194,7 @@ export const apiClient = {
   },
   diagnosis: {
     run: runDiagnosis,
+    cached: cachedDiagnosis,
   },
   puzzles: {
     list: (openingNames: string[], limit = 10, maxRating = 1800) => {
@@ -148,7 +204,28 @@ export const apiClient = {
     },
   },
   lessons: {
-    findById: (id: string, token: string) => apiFetchNullable<LessonDetail>(`/lessons/${id}`, { token }),
+    open: openLesson,
+  },
+  access: {
+    redeem: redeemCode,
+  },
+  admin: {
+    generateCodes: (
+      input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },
+      token: string,
+    ) => apiFetch<{ code: string }[]>('/admin/access-codes', { method: 'POST', body: JSON.stringify(input), token }),
+    listCodes: (course: string, token: string) =>
+      apiFetch<AccessCodeRow[]>(`/admin/access-codes?${new URLSearchParams({ course }).toString()}`, { token }),
+    setMode: (course: string, mode: AccessMode, freeLessonCount: number, token: string) =>
+      apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/access`, {
+        method: 'PATCH',
+        body: JSON.stringify({ mode, freeLessonCount }),
+        token,
+      }),
+    grant: (email: string, course: string, token: string) =>
+      apiFetch<unknown>('/admin/course-access', { method: 'PUT', body: JSON.stringify({ email, course }), token }),
+    revoke: (email: string, course: string, token: string) =>
+      apiFetch<void>(`/admin/course-access?${new URLSearchParams({ email, course }).toString()}`, { method: 'DELETE', token }),
   },
   progress: {
     complete: (exerciseId: string, attempt: PracticeAttempt, token: string) =>

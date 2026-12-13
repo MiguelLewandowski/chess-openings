@@ -204,6 +204,7 @@ function localizeOutput(output: ChapterOutput, language: Language): ChapterOutpu
   return {
     ...output,
     title: localizeCardTitle(output.title, language),
+    language,
     notes: new Map([...output.notes].map(([id, note]) => [id, { ...note, text: localizeNotation(note.text, language) }])),
     preComment: local(output.preComment),
     // "Plano:" is added by buildOutputs; Spanish and English both say "Plan:".

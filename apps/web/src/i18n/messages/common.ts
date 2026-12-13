@@ -1,0 +1,97 @@
+import { defineMessages } from '../define'
+
+// What every screen shares: the site name and preview, the app shell and the language switcher.
+export const common = defineMessages(
+  {
+    meta: {
+      title: 'Aberturas de xadrez que ficam na memória',
+      description:
+        'Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.',
+    },
+    nav: {
+      main: 'Navegação principal',
+      profile: 'Perfil',
+      openings: 'Aberturas',
+      admin: 'Administração',
+      importStudy: 'Importar estudo',
+      accessCodes: 'Códigos de acesso',
+      viewProfile: 'Ver perfil',
+      logout: 'Sair',
+      menu: 'Menu',
+      openMenu: 'Abrir menu',
+      closeMenu: 'Fechar menu',
+    },
+    guest: {
+      name: 'Visitante',
+      notice: 'Você está como visitante',
+      noticeDetail: ': o progresso fica só neste navegador',
+      createAccount: 'Criar conta',
+    },
+    language: {
+      label: 'Idioma',
+      choose: 'Escolher o idioma',
+    },
+  },
+  {
+    en: {
+      meta: {
+        title: 'Chess openings that stick',
+        description:
+          'See each line explained, play it from memory and review it on the right day: spaced repetition (SM-2) schedules every line by how well you did.',
+      },
+      nav: {
+        main: 'Main navigation',
+        profile: 'Profile',
+        openings: 'Openings',
+        admin: 'Admin',
+        importStudy: 'Import study',
+        accessCodes: 'Access codes',
+        viewProfile: 'View profile',
+        logout: 'Log out',
+        menu: 'Menu',
+        openMenu: 'Open menu',
+        closeMenu: 'Close menu',
+      },
+      guest: {
+        name: 'Guest',
+        notice: 'You are browsing as a guest',
+        noticeDetail: ': your progress stays in this browser only',
+        createAccount: 'Create account',
+      },
+      language: {
+        label: 'Language',
+        choose: 'Choose the language',
+      },
+    },
+    es: {
+      meta: {
+        title: 'Aperturas de ajedrez que no se olvidan',
+        description:
+          'Mira cada línea comentada, juégala de memoria y repásala el día justo: la repetición espaciada (SM-2) programa cada línea según cómo te fue.',
+      },
+      nav: {
+        main: 'Navegación principal',
+        profile: 'Perfil',
+        openings: 'Aperturas',
+        admin: 'Administración',
+        importStudy: 'Importar estudio',
+        accessCodes: 'Códigos de acceso',
+        viewProfile: 'Ver perfil',
+        logout: 'Salir',
+        menu: 'Menú',
+        openMenu: 'Abrir menú',
+        closeMenu: 'Cerrar menú',
+      },
+      guest: {
+        name: 'Invitado',
+        notice: 'Estás como invitado',
+        noticeDetail: ': tu progreso queda solo en este navegador',
+        createAccount: 'Crear cuenta',
+      },
+      language: {
+        label: 'Idioma',
+        choose: 'Elegir el idioma',
+      },
+    },
+  },
+)

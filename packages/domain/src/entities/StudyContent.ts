@@ -1,5 +1,6 @@
 import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
+import type { Language } from './Language'
 import type { OpeningStyle } from './OpeningStyle'
 
 export interface IngestMoveNode {
@@ -40,6 +41,8 @@ export interface IngestStudyData {
   openingSlug: string
   styleTags: string[]
   isTutorial: boolean
+  // The language the course is written in.
+  language: Language
   // Slug of the family this opening is a path of, and which path; both null for an opening
   // without paths.
   family: string | null

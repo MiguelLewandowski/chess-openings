@@ -1,3 +1,7 @@
+'use client'
+
+import { useI18n } from '@/i18n/client'
+import { format } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { formatEvaluation, whiteShare, type Evaluation } from '@/lib/eval-bar'
 
@@ -14,10 +18,11 @@ interface EvalBarProps {
 // The engine's evaluation as a white/black split: vertical beside the board on wider screens,
 // a thin horizontal strip above it on phones.
 export default function EvalBar({ evaluation, orientation, hidden = false, className }: EvalBarProps) {
+  const { t } = useI18n()
   const shown = evaluation !== null
   const share = shown ? whiteShare(evaluation) : 50
   const label = evaluation ? formatEvaluation(evaluation) : '…'
-  const description = evaluation ? `Avaliação do Stockfish: ${label}` : 'Calculando a avaliação'
+  const description = evaluation ? format(t.chess.evalBar.value, { value: label }) : t.chess.evalBar.computing
 
   const whiteFromStart = orientation === 'white'
   const whiteAhead = share >= 50

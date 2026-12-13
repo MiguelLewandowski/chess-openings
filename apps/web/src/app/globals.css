@@ -103,6 +103,13 @@
   --color-warning-soft:   #F9EACB;
   --color-warning-strong: #8F5C0C;
 
+  /* Diagnosis chart: points below / above the expected score, and a gap that fits in chance.
+     Pair checked with the dataviz validator (CVD ΔE 7.6: legal because the side of the zero
+     line and the signed label also carry it). */
+  --color-chart-below:  #BC3429;
+  --color-chart-above:  #0F8460;
+  --color-chart-chance: #B9AF9F;
+
   --color-border-subtle:  #EAE2D3;
   --color-border-default: #DED5C5;
   --color-border-strong:  #B9AF9F;
@@ -167,6 +174,9 @@
     --color-success-soft:   #13291F;
     --color-success-strong: #4CC79C;
     --color-danger:         #E5584C;
+    --color-chart-below:  #E5584C;
+    --color-chart-above:  #1FA57A;
+    --color-chart-chance: #5E584F;
     --color-danger-soft:    #2D1714;
     --color-danger-strong:  #F28B80;
     --color-warning:        #E8A13A;

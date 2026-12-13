@@ -82,4 +82,6 @@ export interface OpeningDiagnosis {
   openings: OpeningStat[]
   // Up to three openings below the expected score, the costliest first.
   weaknesses: OpeningWeakness[]
+  // Up to three openings above the expected score by more than chance, the best first.
+  strengths: OpeningStat[]
 }

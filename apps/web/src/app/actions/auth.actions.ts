@@ -4,6 +4,7 @@ import { createSession, getSession, logout } from '@/lib/session';
 import { apiClient, type AuthResponse } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
+import { getI18n } from '@/i18n/server';
 
 async function startSession({ token, user }: AuthResponse) {
   await createSession({
@@ -20,9 +21,10 @@ export async function registerAction(formData: FormData) {
   const name = formData.get('name') as string;
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
+  const { t } = await getI18n();
 
   if (!email || !password || !name) {
-    return { error: 'Preencha todos os campos.' };
+    return { error: t.auth.errors.fillAll };
   }
 
   try {
@@ -30,21 +32,23 @@ export async function registerAction(formData: FormData) {
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 409')) {
-      return { error: 'Este e-mail já está em uso.' };
+      return { error: t.auth.errors.emailTaken };
     }
     console.error('Register error:', error);
-    return { error: 'Não foi possível criar a conta.' };
+    return { error: t.auth.errors.registerFailed };
   }
 
-  redirect('/profile');
+  // Back to what the visitor was doing (e.g. redeeming a course code), if it came along.
+  redirect(safeNextPath(formData.get('next'), '/profile'));
 }
 
 export async function loginAction(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
+  const { t } = await getI18n();
 
   if (!email || !password) {
-    return { error: 'Informe e-mail e senha.' };
+    return { error: t.auth.errors.emailAndPassword };
   }
 
   try {
@@ -52,10 +56,10 @@ export async function loginAction(formData: FormData) {
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 401')) {
-      return { error: 'Credenciais inválidas.' };
+      return { error: t.auth.errors.invalidCredentials };
     }
     console.error('Login error:', error);
-    return { error: 'Não foi possível entrar.' };
+    return { error: t.auth.errors.loginFailed };
   }
 
   redirect(safeNextPath(formData.get('next'), '/profile'));
@@ -64,14 +68,15 @@ export async function loginAction(formData: FormData) {
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
 // diagnosis) instead of the catalog.
 export async function guestAction(next?: string) {
+  const { t } = await getI18n();
   try {
     await startSession(await apiClient.auth.guest());
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 429')) {
-      return { error: 'Muitas visitas seguidas. Tente de novo em um minuto.' };
+      return { error: t.auth.errors.tooManyGuests };
     }
     console.error('Guest error:', error);
-    return { error: 'Não foi possível entrar como visitante.' };
+    return { error: t.auth.errors.guestFailed };
   }
 
   redirect(safeNextPath(next));

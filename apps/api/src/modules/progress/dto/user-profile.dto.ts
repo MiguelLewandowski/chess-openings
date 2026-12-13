@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import type { ContinueLesson, LevelProgress, OpeningProgress, ReviewStats, UserProfile } from '@chess-openings/domain'
+import { LANGUAGES, type ContinueLesson, type Language, type LevelProgress, type OpeningProgress, type ReviewStats, type UserProfile } from '@chess-openings/domain'
 
 class OpeningProgressDto implements OpeningProgress {
   @ApiProperty() id: string
@@ -7,6 +7,7 @@ class OpeningProgressDto implements OpeningProgress {
   @ApiProperty() slug: string
   @ApiProperty({ type: [String] }) styleTags: string[]
   @ApiProperty({ example: '1.c4 e5 2.Nc3 Nf6', description: 'Opening moves of the first lesson.' }) firstMoves: string
+  @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in.' }) language: Language
   @ApiProperty() completedLessons: number
   @ApiProperty() totalLessons: number
 }
@@ -29,6 +30,7 @@ class ContinueLessonDto implements ContinueLesson {
   @ApiProperty() lessonTitle: string
   @ApiProperty() openingName: string
   @ApiProperty() openingSlug: string
+  @ApiProperty({ enum: LANGUAGES }) openingLanguage: Language
   @ApiProperty({ description: 'Position at the end of the lesson practice line.' }) fen: string
   @ApiProperty() hasProgress: boolean
   @ApiProperty() remainingLessons: number

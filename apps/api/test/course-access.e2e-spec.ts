@@ -1,0 +1,202 @@
+import request from 'supertest'
+import type { INestApplication } from '@nestjs/common'
+import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter'
+
+describe('Course access (e2e)', () => {
+  let ctx: TestContext
+  let app: INestApplication
+
+  beforeAll(async () => {
+    ctx = await createTestApp()
+    app = ctx.app
+    // The production error filter, so the 403 body is the one the web reads.
+    app.useGlobalFilters(new HttpExceptionFilter())
+  })
+
+  beforeEach(() => resetDatabase(ctx.prisma))
+
+  afterAll(() => app.close())
+
+  const http = () => app.getHttpServer()
+
+  async function tokenFor(email: string, role: 'STUDENT' | 'ADMIN' = 'STUDENT'): Promise<string> {
+    await request(http()).post('/api/auth/register').send({ email, password: 'securepass123', name: email })
+    if (role === 'ADMIN') await ctx.prisma.user.update({ where: { email }, data: { role } })
+    const login = await request(http()).post('/api/auth/login').send({ email, password: 'securepass123' })
+    return login.body.token
+  }
+
+  async function createCourse(slug: string, accessMode: 'FREE' | 'PAID', lessons = 4, family: string | null = null) {
+    const opening = await ctx.prisma.opening.create({
+      data: {
+        name: slug,
+        slug,
+        styleTags: [],
+        family,
+        style: family ? 'BALANCED' : null,
+        accessMode,
+        lessons: {
+          create: Array.from({ length: lessons }, (_, i) => ({
+            title: `Lição ${i + 1}`,
+            order: i + 1,
+            exercises: { create: { title: `Prática ${i + 1}`, type: 'PRACTICE' as const } },
+          })),
+        },
+      },
+      include: { lessons: { orderBy: { order: 'asc' } } },
+    })
+    return opening.lessons.map((lesson) => lesson.id)
+  }
+
+  const openLesson = (id: string, token: string) => request(http()).get(`/api/lessons/${id}`).set('Authorization', `Bearer ${token}`)
+
+  async function generate(adminToken: string, body: Record<string, unknown>) {
+    return request(http()).post('/api/admin/access-codes').set('Authorization', `Bearer ${adminToken}`).send(body)
+  }
+
+  const redeem = (code: string, token: string) =>
+    request(http()).post('/api/access/redeem').set('Authorization', `Bearer ${token}`).send({ code })
+
+  it('opens every lesson of a free course', async () => {
+    const lessons = await createCourse('abertura-do-bispo', 'FREE')
+    const token = await tokenFor('aluno@example.com')
+
+    for (const id of lessons) expect((await openLesson(id, token)).status).toBe(200)
+  })
+
+  it('opens only the free sample of a paid course, and says why the rest is locked', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'PAID')
+    const token = await tokenFor('aluno@example.com')
+
+    expect((await openLesson(lessons[0], token)).status).toBe(200)
+    expect((await openLesson(lessons[1], token)).status).toBe(200)
+    const locked = await openLesson(lessons[2], token)
+    expect(locked.status).toBe(403)
+    expect(locked.body).toMatchObject({ code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana', name: 'defesa-siciliana' } })
+  })
+
+  it('shows on the course page whether the student has the paid course', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const res = await request(http()).get('/api/openings/defesa-siciliana')
+    expect(res.body.access).toEqual({ mode: 'PAID', freeLessonCount: 2, granted: false })
+  })
+
+  it('opens the whole paid course after redeeming a code, without spending a second use', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const token = await tokenFor('aluno@example.com')
+
+    const batch = await generate(admin, { course: 'defesa-siciliana', count: 3, maxUses: 1, note: 'lote Gumroad do criador X' })
+    expect(batch.status).toBe(201)
+    expect(batch.body).toHaveLength(3)
+    const code: string = batch.body[0].code
+
+    const first = await redeem(code.toLowerCase().replace(/-/g, ' '), token)
+    expect(first.status).toBe(201)
+    expect(first.body).toMatchObject({ course: 'defesa-siciliana', courseName: 'defesa-siciliana', alreadyHadAccess: false })
+    expect((await redeem(code, token)).body.alreadyHadAccess).toBe(true)
+
+    for (const id of lessons) expect((await openLesson(id, token)).status).toBe(200)
+    const page = await request(http()).get('/api/openings/defesa-siciliana').set('Authorization', `Bearer ${token}`)
+    expect(page.body.access.granted).toBe(true)
+
+    const listed = await request(http()).get('/api/admin/access-codes?course=defesa-siciliana').set('Authorization', `Bearer ${admin}`)
+    const used = listed.body.find((c: { code: string }) => c.code === code)
+    expect(used).toMatchObject({ usedCount: 1, maxUses: 1, note: 'lote Gumroad do criador X', redeemedBy: ['aluno@example.com'] })
+  })
+
+  it('one code of a family opens every path of it', async () => {
+    const lessons = await createCourse('abertura-x-tatico', 'PAID', 3, 'abertura-x')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const token = await tokenFor('aluno@example.com')
+    const [{ code }] = (await generate(admin, { course: 'abertura-x', count: 1, maxUses: 1 })).body
+
+    expect((await redeem(code, token)).status).toBe(201)
+    expect((await openLesson(lessons[2], token)).status).toBe(200)
+  })
+
+  it('refuses an invalid, an exhausted and an expired code', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const first = await tokenFor('um@example.com')
+    const second = await tokenFor('dois@example.com')
+
+    const invalid = await redeem('ZZZZ-ZZZZ-ZZZZ', first)
+    expect(invalid.status).toBe(404)
+    expect(invalid.body.code).toBe('ACCESS_CODE_INVALID')
+
+    const [{ code: single }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 1 })).body
+    await redeem(single, first)
+    const exhausted = await redeem(single, second)
+    expect(exhausted.status).toBe(409)
+    expect(exhausted.body.code).toBe('ACCESS_CODE_EXHAUSTED')
+
+    const [{ code: old }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 5 })).body
+    await ctx.prisma.accessCode.update({ where: { code: old }, data: { expiresAt: new Date('2020-01-01') } })
+    const expired = await redeem(old, second)
+    expect(expired.status).toBe(410)
+    expect(expired.body.code).toBe('ACCESS_CODE_EXPIRED')
+  })
+
+  it('asks a guest to create an account before redeeming', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const guest = (await request(http()).post('/api/auth/guest')).body.token
+    const [{ code }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 1 })).body
+
+    const res = await redeem(code, guest)
+    expect(res.status).toBe(403)
+    expect(res.body.code).toBe('GUEST_CANNOT_REDEEM')
+    expect((await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount).toBe(0)
+  })
+
+  it('requires an account to redeem', async () => {
+    expect((await request(http()).post('/api/access/redeem').send({ code: 'ABCD-EFGH-JKMN' })).status).toBe(401)
+  })
+
+  it('lets an admin mark a course paid, grant and revoke it by e-mail', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'FREE')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const token = await tokenFor('aluno@example.com')
+    const auth = { Authorization: `Bearer ${admin}` }
+
+    const marked = await request(http()).patch('/api/admin/courses/defesa-siciliana/access').set(auth).send({ mode: 'PAID', freeLessonCount: 1 })
+    expect(marked.status).toBe(200)
+    expect((await openLesson(lessons[1], token)).status).toBe(403)
+
+    await request(http()).put('/api/admin/course-access').set(auth).send({ email: 'aluno@example.com', course: 'defesa-siciliana' }).expect(200)
+    expect((await openLesson(lessons[1], token)).status).toBe(200)
+
+    await request(http())
+      .delete('/api/admin/course-access')
+      .query({ email: 'aluno@example.com', course: 'defesa-siciliana' })
+      .set(auth)
+      .expect(204)
+    expect((await openLesson(lessons[1], token)).status).toBe(403)
+  })
+
+  it('lets an admin open any lesson, to review a paid course', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    expect((await openLesson(lessons[3], admin)).status).toBe(200)
+  })
+
+  it('keeps the admin routes away from students (403)', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const token = await tokenFor('aluno@example.com')
+    const auth = { Authorization: `Bearer ${token}` }
+
+    expect((await generate(token, { course: 'defesa-siciliana', count: 1, maxUses: 1 })).status).toBe(403)
+    expect((await request(http()).get('/api/admin/access-codes?course=defesa-siciliana').set(auth)).status).toBe(403)
+    expect((await request(http()).patch('/api/admin/courses/defesa-siciliana/access').set(auth).send({ mode: 'FREE' })).status).toBe(403)
+    expect((await request(http()).put('/api/admin/course-access').set(auth).send({ email: 'x@y.com', course: 'defesa-siciliana' })).status).toBe(403)
+  })
+
+  it('refuses a batch for a course that does not exist or out of bounds', async () => {
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    expect((await generate(admin, { course: 'nada', count: 1, maxUses: 1 })).status).toBe(404)
+    await createCourse('defesa-siciliana', 'PAID')
+    expect((await generate(admin, { course: 'defesa-siciliana', count: 5000, maxUses: 1 })).status).toBe(400)
+  })
+})

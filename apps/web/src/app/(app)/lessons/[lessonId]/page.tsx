@@ -12,22 +12,32 @@ import { notFound, redirect } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { PageBody, PageHeader } from "@/components/layout/Page"
-import { CARD_KIND_LABEL, LessonCards } from "@/components/chess/LessonCards"
+import { LessonCards } from "@/components/chess/LessonCards"
+import { CourseLanguageProvider } from "@/components/chess/CourseLanguage"
 import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
+import { isGuestEmail } from "@chess-openings/domain"
+import { UnlockCourse } from "@/components/UnlockCourse"
+import type { LockedCourse } from "@/lib/course-access"
+import { getI18n } from "@/i18n/server"
+import type { Messages } from "@/i18n/messages"
+import { format } from "@/i18n/format"
 import { loginPathFor } from "@/lib/safe-next-path"
 import { courseName } from "@/lib/course-name"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
-const findLesson = cache((id: string, token: string) => apiClient.lessons.findById(id, token))
+const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
 
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
     const session = await getSession()
     if (!session) return {}
-    const lesson = await findLesson((await params).lessonId, session.apiToken)
-    return { title: lesson ? lessonShortTitle(lesson.title, lesson.opening.name) : "Lição" }
+    const outcome = await findLesson((await params).lessonId, session.apiToken)
+    if (outcome?.status === 'locked') return { title: courseName(outcome.course.name) }
+    if (outcome) return { title: lessonShortTitle(outcome.lesson.title, outcome.lesson.opening.name) }
+    const { t } = await getI18n()
+    return { title: t.lesson.title }
 }
 
 export default async function LessonPage({
@@ -44,8 +54,12 @@ export default async function LessonPage({
     // Protected route: send anonymous users to login instead of a raw 404.
     if (!session) redirect(loginPathFor(`/lessons/${resolvedParams.lessonId}`))
 
-    const lesson = await findLesson(resolvedParams.lessonId, session.apiToken)
-    if (!lesson) notFound()
+    const outcome = await findLesson(resolvedParams.lessonId, session.apiToken)
+    if (!outcome) notFound()
+    // The API refused a paid lesson: offer to unlock the course instead of an error.
+    if (outcome.status === 'locked') return <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={(await getI18n()).t.access.lockedLesson} />
+    const { lesson } = outcome
+    const { t } = await getI18n()
 
     const theoryExercise = lesson.exercises.find(e => e.type === 'THEORY' && !e.cardKind)
     const practiceExercise = lesson.exercises.find(e => e.type === 'PRACTICE' && !e.cardKind)
@@ -63,19 +77,19 @@ export default async function LessonPage({
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     const next = isCard
         ? nextCard
-            ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: 'Próximo cartão' }
-            : { url: `/lessons/${lesson.id}`, label: 'Voltar à lição' }
-        : { url: nextLesson ? `/lessons/${nextLesson.id}` : `/openings/${lesson.opening.slug}`, label: 'Próxima lição' }
+            ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
+            : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
+        : { url: nextLesson ? `/lessons/${nextLesson.id}` : `/openings/${lesson.opening.slug}`, label: t.lesson.nextLesson }
 
     if (!selectedExercise) {
         return (
             <div className="flex-1 flex items-center justify-center p-8">
                 <div className="bg-surface-card border border-border-default rounded-[16px] p-8 max-w-md w-full text-center shadow-md">
-                    <h2 className="font-display font-semibold text-[22px] text-ink-900 mb-2">Lição incompleta</h2>
-                    <p className="text-ink-500 text-[14px]">Esta lição ainda não tem exercícios configurados.</p>
+                    <h2 className="font-display font-semibold text-[22px] text-ink-900 mb-2">{t.lesson.incomplete.title}</h2>
+                    <p className="text-ink-500 text-[14px]">{t.lesson.incomplete.body}</p>
                     <Link href={`/openings/${lesson.opening.slug}`} className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4">
                         <ChevronRight className="w-4 h-4 rotate-180" />
-                        Voltar à trilha
+                        {t.lesson.backToPath}
                     </Link>
                 </div>
             </div>
@@ -90,76 +104,107 @@ export default async function LessonPage({
     })
 
     return (
+        <CourseLanguageProvider language={lesson.opening.language}>
+            <div className="flex-1">
+                <PageHeader sticky={false}>
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <Link
+                            href={`/openings/${lesson.opening.slug}`}
+                            aria-label={format(t.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
+                            className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
+                        >
+                            <ChevronLeft className="w-5 h-5" aria-hidden />
+                        </Link>
+                        <div className="min-w-0">
+                            <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">
+                                {titleParts.name}
+                            </h1>
+                            <p className="text-[13px] text-ink-600 truncate">
+                                {courseName(lesson.opening.name)}
+                                {titleParts.moves && (
+                                    <>
+                                        {", "}
+                                        <span className="moves italic">
+                                            <MoveText text={titleParts.moves} />
+                                        </span>
+                                    </>
+                                )}
+                            </p>
+                        </div>
+                    </div>
+
+                    {isCard && selectedExercise.cardKind ? (
+                        <div className="flex items-center gap-2 shrink-0">
+                            <Badge tone={selectedExercise.cardKind === 'TRAP' ? 'danger' : 'reward'}>
+                                {t.chess.cardKind[selectedExercise.cardKind]}
+                            </Badge>
+                            <Link
+                                href={`/lessons/${lesson.id}`}
+                                className="hidden sm:inline text-[13px] font-semibold text-accent hover:underline underline-offset-4"
+                            >
+                                {t.lesson.backToLesson}
+                            </Link>
+                        </div>
+                    ) : null}
+                </PageHeader>
+
+                {/* Side by side once the page is wide enough for a useful board next to the coach.
+                    The board grows with the space but never past the visible height, so the whole
+                    position always fits on screen; on a phone the coach starts right below it. */}
+                <PageBody compact className="grid grid-cols-1 gap-4 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] @7xl:grid-cols-[minmax(0,1fr)_480px] @4xl:gap-8 @4xl:items-start">
+                    <div className="flex justify-center min-w-0">
+                        {/* The evaluation bar sits above the board on phones and beside it from sm up,
+                            taking its width from the board's, so the height limit still holds. */}
+                        <div className="w-full max-w-[calc(100dvh-12rem)] lg:max-w-[calc(100dvh-9rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
+                            <LessonEvalBar />
+                            <BoardFrame className="w-full sm:flex-1 min-w-0 aspect-square">
+                                <Board />
+                            </BoardFrame>
+                        </div>
+                    </div>
+
+                    <div className="min-w-0 @4xl:sticky @4xl:top-6 flex flex-col gap-4">
+                        {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
+                        <LessonSession
+                            key={selectedExercise.id}
+                            watch={watchExercise ? toSession(watchExercise) : null}
+                            practice={toSession(selectedExercise)}
+                            nextUrl={next.url}
+                            nextLabel={next.label}
+                            reviewable={!lesson.opening.isTutorial}
+                        />
+                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} />
+                    </div>
+                </PageBody>
+            </div>
+        </CourseLanguageProvider>
+    )
+}
+
+function LockedLesson({ course, canRedeem, t: lockedLesson }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson'] }) {
+    return (
         <div className="flex-1">
             <PageHeader sticky={false}>
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
-                        href={`/openings/${lesson.opening.slug}`}
-                        aria-label={`Voltar à trilha: ${courseName(lesson.opening.name)}`}
+                        href={`/openings/${course.slug}`}
+                        aria-label={`${lockedLesson.back}: ${courseName(course.name)}`}
                         className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" aria-hidden />
                     </Link>
-                    <div className="min-w-0">
-                        <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">
-                            {titleParts.name}
-                        </h1>
-                        <p className="text-[13px] text-ink-600 truncate">
-                            {courseName(lesson.opening.name)}
-                            {titleParts.moves && (
-                                <>
-                                    {", "}
-                                    <span className="moves italic">
-                                        <MoveText text={titleParts.moves} />
-                                    </span>
-                                </>
-                            )}
-                        </p>
-                    </div>
+                    <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">{courseName(course.name)}</h1>
                 </div>
-
-                {isCard && selectedExercise.cardKind ? (
-                    <div className="flex items-center gap-2 shrink-0">
-                        <Badge tone={selectedExercise.cardKind === 'TRAP' ? 'danger' : 'reward'}>
-                            {CARD_KIND_LABEL[selectedExercise.cardKind]}
-                        </Badge>
-                        <Link
-                            href={`/lessons/${lesson.id}`}
-                            className="hidden sm:inline text-[13px] font-semibold text-accent hover:underline underline-offset-4"
-                        >
-                            Voltar à lição
-                        </Link>
-                    </div>
-                ) : null}
             </PageHeader>
-
-            {/* Side by side once the page is wide enough for a useful board next to the coach.
-                The board grows with the space but never past the visible height, so the whole
-                position always fits on screen; on a phone the coach starts right below it. */}
-            <PageBody compact className="grid grid-cols-1 gap-4 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] @7xl:grid-cols-[minmax(0,1fr)_480px] @4xl:gap-8 @4xl:items-start">
-                <div className="flex justify-center min-w-0">
-                    {/* The evaluation bar sits above the board on phones and beside it from sm up,
-                        taking its width from the board's, so the height limit still holds. */}
-                    <div className="w-full max-w-[calc(100dvh-12rem)] lg:max-w-[calc(100dvh-9rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
-                        <LessonEvalBar />
-                        <BoardFrame className="w-full sm:flex-1 min-w-0 aspect-square">
-                            <Board />
-                        </BoardFrame>
-                    </div>
-                </div>
-
-                <div className="min-w-0 @4xl:sticky @4xl:top-6 flex flex-col gap-4">
-                    {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
-                    <LessonSession
-                        key={selectedExercise.id}
-                        watch={watchExercise ? toSession(watchExercise) : null}
-                        practice={toSession(selectedExercise)}
-                        nextUrl={next.url}
-                        nextLabel={next.label}
-                        reviewable={!lesson.opening.isTutorial}
-                    />
-                    <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} />
-                </div>
+            <PageBody className="mx-auto w-full max-w-2xl">
+                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} />
+                <Link
+                    href={`/openings/${course.slug}`}
+                    className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4"
+                >
+                    <ChevronLeft className="w-4 h-4" aria-hidden />
+                    {lockedLesson.back}
+                </Link>
             </PageBody>
         </div>
     )

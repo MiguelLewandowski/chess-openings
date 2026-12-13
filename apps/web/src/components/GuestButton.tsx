@@ -6,16 +6,18 @@ import { guestAction } from '@/app/actions/auth.actions';
 import { buttonClasses } from '@/components/ui';
 import type { ButtonSize, ButtonVariant } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { useI18n } from '@/i18n/client';
 
 // The bare "enter as a guest" button with its error line, for places that bring their own layout
 // (the landing page hero).
 export function GuestEntryButton({
-  label = 'Entrar como visitante',
+  label,
   size,
   variant = 'secondary',
   next,
   className,
 }: {
+  // The plain "enter as a guest" of the interface language when absent.
   label?: string;
   size?: ButtonSize;
   variant?: ButtonVariant;
@@ -23,6 +25,7 @@ export function GuestEntryButton({
   next?: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
 
@@ -42,7 +45,7 @@ export function GuestEntryButton({
         disabled={isPending}
         className={buttonClasses({ variant, size })}
       >
-        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : label}
+        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (label ?? t.auth.guest.enter)}
       </button>
       {error && (
         <p role="alert" className="mt-2 text-center text-[12px] text-danger font-medium">
@@ -55,16 +58,17 @@ export function GuestEntryButton({
 
 // Lets someone arriving from a shared link try the app before deciding to sign up.
 export default function GuestButton({ next }: { next?: string }) {
+  const { t } = useI18n();
   return (
     <div>
       <div className="flex items-center gap-3 my-5 text-[12px] text-ink-400" aria-hidden>
         <span className="h-px flex-1 bg-border-subtle" />
-        ou
+        {t.auth.guest.or}
         <span className="h-px flex-1 bg-border-subtle" />
       </div>
       <GuestEntryButton next={next} />
       <p className="mt-2 text-center text-[12px] text-ink-400">
-        Entra na hora, sem e-mail. O progresso fica só neste navegador.
+        {t.auth.guest.note}
       </p>
     </div>
   );

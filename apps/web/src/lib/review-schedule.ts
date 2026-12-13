@@ -1,4 +1,6 @@
 import { INITIAL_SM2_STATE, MATURE_INTERVAL_DAYS, applySM2 } from '@chess-openings/domain'
+import { format, formatNumber, plural, type PluralForms } from '@/i18n/format'
+import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 
 // The intervals (in days) a new line would get if every review scored `quality`. Runs the real
 // SM-2 from the domain, so what the landing page promises is what the app does.
@@ -19,12 +21,14 @@ export function reviewsToMaster(quality: number, limit = 20): number | null {
   return index < 0 ? null : index + 1
 }
 
-export function formatDays(days: number): string {
-  return days === 1 ? '1 dia' : `${days} dias`
+// `days` is the "{count} dia" / "{count} dias" pair of the interface language.
+export function formatDays(count: number, locale: Locale, days: PluralForms): string {
+  return plural(locale, count, days)
 }
 
 // "1, 6, 16 e 45 dias": a schedule as one short phrase, so it fits on a single line.
-export function formatDayList(days: number[]): string {
-  if (days.length === 1) return formatDays(days[0])
-  return `${days.slice(0, -1).join(', ')} e ${days[days.length - 1]} dias`
+export function formatDayList(list: number[], locale: Locale, days: PluralForms): string {
+  if (list.length === 1) return formatDays(list[0], locale, days)
+  const numbers = list.map((count) => formatNumber(locale, count))
+  return format(days.other, { count: new Intl.ListFormat(LOCALE_TAG[locale], { type: 'conjunction' }).format(numbers) })
 }

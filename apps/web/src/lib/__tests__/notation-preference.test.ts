@@ -17,7 +17,13 @@ describe('parseNotationStyle', () => {
 
 describe('formatMoves', () => {
   it('spells moves out for words and leaves the notation for algebraic', () => {
-    expect(formatMoves('Jogamos 2.Cf3.', 'words')).toBe('Jogamos 2. cavalo para f3.')
-    expect(formatMoves('Jogamos 2.Cf3.', 'algebraic')).toBe('Jogamos 2.Cf3.')
+    expect(formatMoves('Jogamos 2.Cf3.', 'words', 'pt')).toBe('Jogamos 2. cavalo para f3.')
+    expect(formatMoves('Jogamos 2.Cf3.', 'algebraic', 'pt')).toBe('Jogamos 2.Cf3.')
+  })
+
+  it('spells moves out in the language given', () => {
+    expect(formatMoves('We play 2.Nf3.', 'words', 'en')).toBe('We play 2. knight to f3.')
+    expect(formatMoves('Jugamos 2.Cf3.', 'words', 'es')).toBe('Jugamos 2. caballo a f3.')
+    expect(formatMoves('We play 2.Nf3.', 'algebraic', 'en')).toBe('We play 2.Nf3.')
   })
 })

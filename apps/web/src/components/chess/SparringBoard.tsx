@@ -10,13 +10,14 @@ import { ArrowLeft, RefreshCcw, Undo2 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
-import { SPARRING_LEVELS, moveRows, sideToMove, sparringOutcome, type SparringColor, type SparringLevel, type SparringOutcome } from '@/lib/sparring'
+import { SPARRING_LEVELS, moveRows, sideToMove, sparringOutcome, type SparringColor, type SparringLevel, type SparringOutcome, type PlayBackLink } from '@/lib/sparring'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import EvalBar from './EvalBar'
 import { NotationToggle } from './NotationToggle'
 import { useNotationStyle } from '@/lib/notation-preference'
-import { sanToPortuguese, sanToWords } from '@/lib/notation-words'
+import { sanToLanguage, sanToWords } from '@/lib/notation-words'
+import { useI18n } from '@/i18n/client'
 
 interface Ply {
   fen: string
@@ -29,16 +30,9 @@ type Phase = 'player' | 'engine' | 'over'
 // Deeper than in the lessons: here the bar is the live read of a real game.
 const SPARRING_EVAL_DEPTH = 16
 
-const OUTCOME_COPY: Record<SparringOutcome['reason'], string> = {
-  checkmate: 'Xeque-mate.',
-  stalemate: 'Afogamento: empate.',
-  repetition: 'Empate por repetição.',
-  insufficient: 'Empate: material insuficiente para dar mate.',
-  'fifty-moves': 'Empate pela regra dos 50 lances.',
-}
-
 // Free play against the in-browser Stockfish, starting from a position of a lesson. It keeps
 // its own state instead of the GameStore: there is no line to follow and nothing is scored.
+// Outside a course, its moves are written in the interface language.
 export default function SparringBoard({
   startFen,
   player,
@@ -47,13 +41,14 @@ export default function SparringBoard({
   startFen: string
   player: SparringColor
   // The page's way out: the lesson it came from, or the openings.
-  back: { href: string; label: string }
+  back: PlayBackLink
 }) {
   const [plies, setPlies] = useState<Ply[]>([{ fen: startFen, san: null, lastMove: null }])
   const [level, setLevel] = useState<SparringLevel>('medium')
   const boardRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
+  const { t } = useI18n()
 
   const fen = plies[plies.length - 1].fen
   const outcome = sparringOutcome(plies.map((p) => p.fen), player)
@@ -146,8 +141,8 @@ export default function SparringBoard({
           <StatusLine phase={phase} outcome={outcome} player={player} />
 
           <div>
-            <p className="text-[14px] font-semibold text-ink-700 mb-2">Força do Stockfish</p>
-            <div role="radiogroup" aria-label="Força do Stockfish" className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-surface-sunken">
+            <p className="text-[14px] font-semibold text-ink-700 mb-2">{t.chess.sparring.strength}</p>
+            <div role="radiogroup" aria-label={t.chess.sparring.strength} className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-surface-sunken">
               {(Object.keys(SPARRING_LEVELS) as SparringLevel[]).map((key) => (
                 <button
                   key={key}
@@ -159,7 +154,7 @@ export default function SparringBoard({
                     level === key ? 'bg-surface-card text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-900',
                   )}
                 >
-                  {SPARRING_LEVELS[key].label}
+                  {t.chess.sparring.levels[key]}
                 </button>
               ))}
             </div>
@@ -170,11 +165,11 @@ export default function SparringBoard({
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={undo} disabled={plies.length === 1}>
               <Undo2 className="w-4 h-4" />
-              Desfazer
+              {t.chess.sparring.undo}
             </Button>
             <Button variant="secondary" onClick={restart} disabled={plies.length === 1}>
               <RefreshCcw className="w-4 h-4" />
-              Recomeçar
+              {t.chess.sparring.restart}
             </Button>
           </div>
         </Card>
@@ -184,7 +179,7 @@ export default function SparringBoard({
           className="inline-flex items-center gap-2 self-start text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          {back.label}
+          {back.target === 'lesson' ? t.chess.sparring.backToLesson : t.chess.sparring.backToOpenings}
         </Link>
       </div>
     </div>
@@ -192,14 +187,16 @@ export default function SparringBoard({
 }
 
 function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: SparringOutcome | null; player: SparringColor }) {
+  const { t } = useI18n()
+  const m = t.chess.sparring
   if (outcome) {
-    const title = outcome.result === 'win' ? 'Você venceu!' : outcome.result === 'loss' ? 'O Stockfish venceu' : 'Empate'
+    const title = outcome.result === 'win' ? m.win : outcome.result === 'loss' ? m.loss : m.draw
     return (
       <div>
         <p className={cn('font-display font-semibold text-[22px]', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
           {title}
         </p>
-        <p className="text-[14px] text-ink-500 mt-0.5">{OUTCOME_COPY[outcome.reason]} Desfaça ou recomece para tentar outra ideia.</p>
+        <p className="text-[14px] text-ink-500 mt-0.5">{m.outcome[outcome.reason]} {m.tryAgain}</p>
       </div>
     )
   }
@@ -207,9 +204,9 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
   return (
     <div>
       <p className={cn('font-display font-semibold text-[22px] text-ink-900', phase === 'engine' && 'motion-safe:animate-pulse')}>
-        {phase === 'engine' ? 'O Stockfish está pensando…' : 'Sua vez'}
+        {phase === 'engine' ? m.thinking : m.yourTurn}
       </p>
-      <p className="text-[14px] text-ink-600">Você joga de {player === 'white' ? 'brancas' : 'pretas'}, a partir da posição da lição.</p>
+      <p className="text-[14px] text-ink-600">{player === 'white' ? m.playingWhite : m.playingBlack}</p>
     </div>
   )
 }
@@ -218,26 +215,27 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
 // Spelled out, each move number gets its own line, since the words are long.
 function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
   const notation = useNotationStyle()
+  const { t, locale } = useI18n()
   const rows = moveRows(
-    plies.slice(1).map((ply) => sanToPortuguese(ply.san ?? '')),
+    plies.slice(1).map((ply) => sanToLanguage(ply.san ?? '', locale)),
     startFen,
   )
 
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-[14px] font-semibold text-ink-700">Lances</p>
+        <p className="text-[14px] font-semibold text-ink-700">{t.chess.sparring.moves}</p>
         <NotationToggle />
       </div>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-ink-400">Nenhum lance ainda.</p>
+        <p className="text-[13px] text-ink-400">{t.chess.sparring.noMoves}</p>
       ) : notation === 'words' ? (
         <ol className="text-[13px] leading-relaxed text-ink-700 max-h-32 overflow-y-auto">
           {rows.map((row) => (
             <li key={row.number}>
               <span className="font-semibold text-ink-500">{row.number}.</span>{' '}
-              {row.white ? sanToWords(row.white) : '...'}
-              {row.black && `, ${sanToWords(row.black)}`}
+              {row.white ? sanToWords(row.white, locale) : '...'}
+              {row.black && `, ${sanToWords(row.black, locale)}`}
             </li>
           ))}
         </ol>

@@ -8,6 +8,11 @@ describe('courseName', () => {
     expect(courseName('Abertura do Bispo — Tático')).toBe('Abertura do Bispo')
   })
 
+  it('also takes off the style of a course written in English or Spanish', () => {
+    expect(courseName('Caro-Kann Defence — Tactical')).toBe('Caro-Kann Defence')
+    expect(courseName('Defensa Caro-Kann — Táctico')).toBe('Defensa Caro-Kann')
+  })
+
   it('keeps names that carry no style', () => {
     expect(courseName('Defesa Francesa')).toBe('Defesa Francesa')
     expect(courseName('Primeiros passos: o tabuleiro e as peças')).toBe('Primeiros passos: o tabuleiro e as peças')

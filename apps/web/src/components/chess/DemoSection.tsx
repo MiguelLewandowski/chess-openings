@@ -1,68 +1,78 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Eye, RefreshCcw } from 'lucide-react'
 import { practiceQuality, practiceXp } from '@chess-openings/domain'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { formatDayList, reviewSchedule } from '@/lib/review-schedule'
+import { useI18n } from '@/i18n/client'
+import { format, plural } from '@/i18n/format'
+import type { Messages } from '@/i18n/messages'
 import Board from './Board'
 import BoardFrame from './BoardFrame'
 import CoachConsole from './CoachConsole'
 
-// The start of the Abertura do Bispo, as the lesson in the catalog teaches it (same comments).
-const DEMO_LINE: ExerciseMove[] = [
-  {
-    id: 'd1', san: 'e4', parentId: null, isOpponentResponse: false,
-    fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
-    coachInsights: { comment: 'Abrimos com o peão do rei: ele ocupa o centro e controla d5 e f5.' },
-    visualMarkers: null,
-  },
-  {
-    id: 'd2', san: 'e5', parentId: 'd1', isOpponentResponse: true,
-    fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
-    coachInsights: { comment: 'As pretas respondem no mesmo espírito e disputam o centro.' },
-    visualMarkers: null,
-  },
-  {
-    id: 'd3', san: 'Bc4', parentId: 'd2', isOpponentResponse: false,
-    fen: 'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2',
-    coachInsights: { comment: 'A Abertura do Bispo: o bispo vai para a diagonal que mira f7, a casa que só o rei preto defende.' },
-    visualMarkers: { arrows: ['Gc4f7'], circles: ['Gf7'] },
-  },
-  {
-    id: 'd4', san: 'Nf6', parentId: 'd3', isOpponentResponse: true,
-    fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3',
-    coachInsights: { comment: 'As pretas desenvolvem o cavalo e já atacam o peão de e4, que está sem defesa.' },
-    visualMarkers: { arrows: ['Rf6e4'], circles: [] },
-  },
-  {
-    id: 'd5', san: 'd3', parentId: 'd4', isOpponentResponse: false,
-    fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/3P4/PPP2PPP/RNBQK1NR b KQkq - 0 3',
-    coachInsights: { comment: 'Defendemos e4 com um peão e mantemos o bispo apontado para f7.' },
-    visualMarkers: { arrows: ['Gd3e4'], circles: [] },
-  },
-]
+type DemoComments = Messages['home']['demo']['comments']
+
+// The start of the Bishop's Opening, as the lesson in the catalog teaches it. The demo is not a
+// course, so its comments are interface text, in the visitor's language.
+function demoLine(comments: DemoComments): ExerciseMove[] {
+  return [
+    {
+      id: 'd1', san: 'e4', parentId: null, isOpponentResponse: false,
+      fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+      coachInsights: { comment: comments.e4 },
+      visualMarkers: null,
+    },
+    {
+      id: 'd2', san: 'e5', parentId: 'd1', isOpponentResponse: true,
+      fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+      coachInsights: { comment: comments.e5 },
+      visualMarkers: null,
+    },
+    {
+      id: 'd3', san: 'Bc4', parentId: 'd2', isOpponentResponse: false,
+      fen: 'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2',
+      coachInsights: { comment: comments.bc4 },
+      visualMarkers: { arrows: ['Gc4f7'], circles: ['Gf7'] },
+    },
+    {
+      id: 'd4', san: 'Nf6', parentId: 'd3', isOpponentResponse: true,
+      fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3',
+      coachInsights: { comment: comments.nf6 },
+      visualMarkers: { arrows: ['Rf6e4'], circles: [] },
+    },
+    {
+      id: 'd5', san: 'd3', parentId: 'd4', isOpponentResponse: false,
+      fen: 'rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/3P4/PPP2PPP/RNBQK1NR b KQkq - 0 3',
+      coachInsights: { comment: comments.d3 },
+      visualMarkers: { arrows: ['Gd3e4'], circles: [] },
+    },
+  ]
+}
 
 // The practice replays the line without its comments, like the lessons do.
-const PRACTICE_LINE = DEMO_LINE.map((move) => ({ ...move, coachInsights: null, visualMarkers: null }))
+const withoutComments = (line: ExerciseMove[]) => line.map((move) => ({ ...move, coachInsights: null, visualMarkers: null }))
 
 // The lesson flow without an account, as the landing page's hero: the board on one side and, on
 // the other, the page's own words (`intro`), the coach and the way in (`actions`). The same
 // watch-then-practice a real lesson runs, and the same scoring rule at the end.
 export default function DemoSection({ intro, actions }: { intro: ReactNode; actions: ReactNode }) {
+  const { t } = useI18n()
   const [mode, setMode] = useState<SessionMode>('watch')
+  const line = useMemo(() => demoLine(t.home.demo.comments), [t])
   const setupExercise = useGameStore((s) => s.setupExercise)
   const status = useGameStore((s) => s.status)
   const ready = useGameStore((s) => s.exerciseId === `demo-${mode}` && s.mode === mode)
 
   useEffect(() => {
-    setupExercise(ChessWrapper.STARTING_FEN, mode === 'watch' ? DEMO_LINE : PRACTICE_LINE, {
+    setupExercise(ChessWrapper.STARTING_FEN, mode === 'watch' ? line : withoutComments(line), {
       exerciseId: `demo-${mode}`,
       mode,
     })
-  }, [mode, setupExercise])
+  }, [mode, line, setupExercise])
 
   const panel = !ready ? (
     <Card aria-busy className="h-64 animate-pulse bg-surface-sunken" />
@@ -71,7 +81,7 @@ export default function DemoSection({ intro, actions }: { intro: ReactNode; acti
   ) : (
     <CoachConsole
       nextLessonUrl="/register"
-      nextLabel="Criar conta"
+      nextLabel={t.home.demo.createAccount}
       onStartPractice={() => setMode('practice')}
       onRewatch={() => setMode('watch')}
     />
@@ -82,7 +92,7 @@ export default function DemoSection({ intro, actions }: { intro: ReactNode; acti
   return (
     <section
       id="demo"
-      aria-label="Uma lição de verdade: Abertura do Bispo"
+      aria-label={t.home.demo.label}
       className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-10 pb-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 lg:items-start"
     >
       <div className="lg:col-start-8 lg:col-span-5 lg:row-start-1">{intro}</div>
@@ -100,6 +110,8 @@ export default function DemoSection({ intro, actions }: { intro: ReactNode; acti
 }
 
 function DemoResult({ onRewatch }: { onRewatch: () => void }) {
+  const { t, locale } = useI18n()
+  const text = t.home.demo
   const mistakes = useGameStore((s) => s.mistakes)
   const pieceHints = useGameStore((s) => s.pieceHints)
   const revealedMoves = useGameStore((s) => s.revealedMoves)
@@ -109,36 +121,42 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
   const quality = practiceQuality({ mistakes, pieceHints, revealedMoves })
   const passed = quality >= 3
   const hints = pieceHints + revealedMoves
+  const [before, after] = text.wouldReturn.split('{days}')
 
   return (
     <Card className="rise-in p-5 sm:p-6">
       <h2 className="font-display font-semibold text-[26px] text-ink-900 leading-tight">
-        {quality === 5 ? 'Sem errar nenhum lance' : passed ? 'Linha concluída' : 'Ainda não ficou'}
+        {quality === 5 ? text.perfect : passed ? text.passed : text.failed}
       </h2>
       <p className="text-[14px] text-ink-500 mt-1">
-        {mistakes === 0 ? 'Nenhum erro' : mistakes === 1 ? '1 erro' : `${mistakes} erros`},{' '}
-        {hints === 0 ? 'nenhuma dica' : hints === 1 ? '1 dica' : `${hints} dicas`}: nota {quality} de 5, {practiceXp(quality)} XP.
+        {format(text.summary, {
+          mistakes: mistakes === 0 ? text.noMistakes : plural(locale, mistakes, text.mistakes),
+          hints: hints === 0 ? text.noHints : plural(locale, hints, text.hints),
+          quality,
+          xp: practiceXp(quality),
+        })}
       </p>
 
       <p className="mt-4 text-[15px] text-ink-700 leading-relaxed">
         {passed ? (
           <>
-            Com uma conta, jogando assim, esta linha voltaria daqui a{' '}
-            <span className="moves text-ink-900">{formatDayList(reviewSchedule(quality, 4))}</span>.
+            {before}
+            <span className="moves text-ink-900">{formatDayList(reviewSchedule(quality, 4), locale, t.home.schedule.days)}</span>
+            {after}
           </>
         ) : (
-          'Com uma conta, ela voltaria amanhã, e todos os dias, até a nota chegar a 3.'
+          text.wouldRepeat
         )}
       </p>
 
       <div className="mt-5 grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={restartExercise}>
           <RefreshCcw className="w-4 h-4" aria-hidden />
-          Tentar de novo
+          {text.tryAgain}
         </Button>
         <Button variant="secondary" onClick={onRewatch}>
           <Eye className="w-4 h-4" aria-hidden />
-          Rever a linha
+          {text.rewatch}
         </Button>
       </div>
     </Card>

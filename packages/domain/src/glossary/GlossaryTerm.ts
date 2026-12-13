@@ -1,6 +1,7 @@
-// The languages a glossary can be written in. Only Portuguese has content today; the others are
-// here so the ids and the shape do not change when they are translated.
-export type GlossaryLocale = 'pt' | 'es' | 'en'
+import type { Language } from '../entities/Language'
+
+// A glossary per course language, with the same ids in all of them.
+export type GlossaryLocale = Language
 
 // One chess concept explained in plain words, as a club coach would.
 export interface GlossaryTerm {

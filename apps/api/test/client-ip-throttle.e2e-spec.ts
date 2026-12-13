@@ -49,6 +49,33 @@ describe('Rate limit per visitor (e2e)', () => {
     expect((await diagnose({ [CLIENT_IP_HEADER]: '198.51.100.99' })).status).toBe(429)
   })
 
+  // The share card and the link preview read the diagnosis already computed: they must not
+  // spend the visitor's 5 diagnoses a minute, nor call the platforms.
+  const cached = (headers: Record<string, string> = {}, username = 'aluno') => {
+    const req = request(app.getHttpServer()).get(`/api/diagnosis/cached?platform=lichess&username=${username}`)
+    for (const [name, value] of Object.entries(headers)) req.set(name, value)
+    return req
+  }
+  const fromWebServer = () => ({ [CLIENT_IP_SECRET_HEADER]: getClientIpSecret() })
+
+  // Every card comes from the web server's own address, so even the baseline 120 a minute
+  // would be shared by all visitors: the cached read skips the limit altogether.
+  it('after one diagnosis, cached reads by the web server are never throttled (beyond the baseline 120)', async () => {
+    expect((await diagnose(fromVisitor('203.0.113.7'))).status).toBe(200)
+
+    const statuses: number[] = []
+    for (let i = 0; i < 125; i++) statuses.push((await cached(fromWebServer())).status)
+
+    expect(statuses.filter((status) => status !== 200)).toEqual([])
+    expect((await cached(fromWebServer())).body).toMatchObject({ platform: 'lichess', username: 'aluno', gamesAnalyzed: 0 })
+  })
+
+  it('the cached read is 404 when nothing was computed, and refused without the secret', async () => {
+    expect((await cached(fromWebServer(), 'ninguem')).status).toBe(404)
+    expect((await cached()).status).toBe(403)
+    expect((await cached({ [CLIENT_IP_SECRET_HEADER]: 'chute' })).status).toBe(403)
+  })
+
   it('a wrong secret is ignored too', async () => {
     for (let i = 0; i < LIMIT; i++) expect((await diagnose(fromVisitor(`198.51.100.${i}`, 'chute'))).status).toBe(200)
 

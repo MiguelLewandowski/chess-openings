@@ -1,3 +1,7 @@
+import type { Language } from '@chess-openings/domain'
+import { LOCALE_TAG, type Locale } from '@/i18n/locales'
+import { format } from '@/i18n/format'
+
 // What the catalog shows of a course on its cover, taken from the lessons themselves: the
 // position that defines the opening, the side the student plays and one sentence of what the
 // course covers. Nothing here is written by hand, so the cover cannot promise what the
@@ -18,6 +22,14 @@ export interface CoverLine {
 
 export type PlayerColor = 'white' | 'black'
 
+// The badge of a course in another language than the interface, written in the course's own
+// language so it reads the same to whoever speaks it.
+export const COURSE_LANGUAGE_BADGE: Record<Language, string> = {
+  pt: 'Em português',
+  en: 'In English',
+  es: 'En español',
+}
+
 export interface CourseCover {
   // The board on the cover: the position right before the opponent's choices split the course
   // into branches (after 1.e4 e6 for the French).
@@ -26,8 +38,6 @@ export interface CourseCover {
   moves: string
   player: PlayerColor
 }
-
-export const sideLabel = (player: PlayerColor): string => (player === 'white' ? 'de brancas' : 'de pretas')
 
 const sideOf = (fen: string): PlayerColor => (fen.split(' ')[1] === 'b' ? 'black' : 'white')
 
@@ -92,28 +102,43 @@ export interface PromiseLesson {
   branch: string | null
 }
 
-const join = (items: string[]): string =>
-  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
+// "a, b e c" / "a, b, and c" / "a, b y c": the list the way the language joins it.
+export function listText(locale: Locale, items: string[]): string {
+  return new Intl.ListFormat(LOCALE_TAG[locale], { type: 'conjunction' }).format(items)
+}
+
+export interface PromiseWords {
+  withWhite: string
+  withBlack: string
+  against: string
+  more: string
+}
 
 const MAX_NAMED = 3
 
 // One sentence of what the course teaches, from its lessons: the replies it answers and the
 // variations it names. "Com as pretas, contra 2.d4, 2.Cf3 e 2.e5. Variante da Troca, Variante
-// Winawer, Ataque Steinitz e mais 4."
-export function coursePromise(lessons: PromiseLesson[], player: PlayerColor | null): string | null {
+// Winawer, Ataque Steinitz e mais 4." The frame is in the interface language; the moves and
+// the variation names stay as the course writes them.
+export function coursePromise(
+  lessons: PromiseLesson[],
+  player: PlayerColor | null,
+  locale: Locale,
+  words: PromiseWords,
+): string | null {
   const branches = [...new Set(lessons.map((l) => l.branch).filter((b): b is string => Boolean(b)))]
   // Lessons named by their moves ("2.Cf3 d5 3.exd5") say nothing a reader can recognise.
   const names = [...new Set(lessons.map((l) => l.name.split(',')[0].trim()).filter((n) => n && !/^\d/.test(n)))]
 
-  const side = player === 'white' ? 'Com as brancas' : player === 'black' ? 'Com as pretas' : null
-  const against = branches.length > 0 ? `contra ${join(branches)}` : null
+  const side = player === 'white' ? words.withWhite : player === 'black' ? words.withBlack : null
+  const against = branches.length > 0 ? format(words.against, { list: listText(locale, branches) }) : null
   const first = [side, against].filter(Boolean).join(', ')
 
   let named: string | null = null
   if (names.length > 0) {
     const listed = names.slice(0, MAX_NAMED)
     const rest = names.length - listed.length
-    named = rest > 0 ? `${listed.join(', ')} e mais ${rest}` : join(listed)
+    named = listText(locale, rest > 0 ? [...listed, format(words.more, { count: rest })] : listed)
   }
 
   const sentences = [first, named].filter((s): s is string => Boolean(s))

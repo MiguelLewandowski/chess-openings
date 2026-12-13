@@ -1,19 +1,22 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { DueReview } from '@/lib/api-client';
-import { CARD_KIND_LABEL } from '@/components/chess/LessonCards';
 import { MoveText } from '@/components/chess/MoveText';
 import { lessonTitleParts } from '@/lib/lesson-title';
 import { buttonClasses } from '@/components/ui';
+import { getI18n } from '@/i18n/server';
+import { plural } from '@/i18n/format';
 import { courseName } from '@/lib/course-name';
 
 const VISIBLE = 3;
 
 // The reviews due today, above the catalog: the first few by name and the button that starts
 // with the oldest. Only rendered when there is something to review.
-export default function DueToday({ reviews }: { reviews: DueReview[] }) {
+export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
     const dueCount = reviews.length;
     if (dueCount === 0) return null;
+    const { t: messages, locale } = await getI18n();
+    const t = messages.openings.dueToday;
 
     const first = reviews[0];
     const visible = reviews.slice(0, VISIBLE);
@@ -29,17 +32,17 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 id="revisoes-hoje" className="font-display font-semibold text-[24px] text-ink-900 leading-tight">
-                        {dueCount === 1 ? '1 revisão para hoje' : `${dueCount} revisões para hoje`}
+                        {plural(locale, dueCount, t.title)}
                     </h2>
                     <p className="text-[14px] text-ink-600 mt-0.5">
-                        Cada uma é uma linha ou um cartão que você já estudou, de volta no dia marcado.
+                        {t.text}
                     </p>
                 </div>
                 <Link
                     href={`/lessons/${first.exercise.lesson.id}?exercise=${first.exercise.id}`}
                     className={buttonClasses({ variant: 'warning', size: 'lg', className: 'shrink-0' })}
                 >
-                    Começar a revisão
+                    {t.start}
                 </Link>
             </div>
 
@@ -48,7 +51,7 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
                     const daysOverdue = Math.max(0, Math.floor((now - new Date(review.nextReview).getTime()) / 86_400_000));
                     const lesson = review.exercise.lesson;
                     const { name } = lessonTitleParts(lesson.title, lesson.opening.name);
-                    const kind = review.exercise.cardKind ? CARD_KIND_LABEL[review.exercise.cardKind].toLowerCase() : null;
+                    const kind = review.exercise.cardKind ? messages.chess.cardKind[review.exercise.cardKind].toLowerCase() : null;
 
                     return (
                         <li key={review.exercise.id}>
@@ -58,13 +61,13 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
                             >
                                 <span className="min-w-0">
                                     <span className="block text-[15px] font-semibold group-hover:text-accent transition-colors">
-                                        <MoveText text={name} />
+                                        <MoveText text={name} language={lesson.opening.language} />
                                         {kind && <span className="font-normal text-ink-600">, {kind}</span>}
                                     </span>
                                     <span className="block text-[13px] text-ink-600 truncate">{courseName(lesson.opening.name)}</span>
                                 </span>
                                 <span className="flex items-center gap-2 shrink-0 text-[13px] text-ink-600">
-                                    {daysOverdue > 0 && (daysOverdue === 1 ? 'venceu ontem' : `venceu há ${daysOverdue} dias`)}
+                                    {daysOverdue > 0 && plural(locale, daysOverdue, t.overdue)}
                                     <ChevronRight className="w-4 h-4 text-ink-400 group-hover:text-accent transition-colors" aria-hidden />
                                 </span>
                             </Link>
@@ -74,7 +77,7 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
             </ul>
             {hidden > 0 && (
                 <p className="pt-3 border-t border-reward/20 text-[13px] text-ink-600">
-                    E mais {hidden} {hidden === 1 ? 'revisão' : 'revisões'} depois dessas.
+                    {plural(locale, hidden, t.more)}
                 </p>
             )}
         </section>

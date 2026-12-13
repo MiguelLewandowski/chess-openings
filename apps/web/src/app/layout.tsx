@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { siteMetadata } from "@/lib/site-metadata";
+import { getI18n, getPathname } from "@/i18n/server";
+import { I18nProvider } from "@/i18n/client";
+import { LOCALE_TAG } from "@/i18n/locales";
 import "./globals.css";
 
 // Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
@@ -33,20 +36,26 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = siteMetadata;
+export async function generateMetadata(): Promise<Metadata> {
+  const [{ locale, t }, pathname] = await Promise.all([getI18n(), getPathname()]);
+  return siteMetadata({ locale, pathname, meta: t.common.meta });
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, t } = await getI18n();
   return (
     <html
-      lang="pt-BR"
+      lang={LOCALE_TAG[locale]}
       className={`h-full ${ebGaramond.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-surface-app text-ink-900 antialiased font-body">
-        {children}
+        <I18nProvider locale={locale} messages={t}>
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );
