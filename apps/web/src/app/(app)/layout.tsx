@@ -1,10 +1,11 @@
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { isGuestEmail } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
 import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { PATHNAME_HEADER } from '@/lib/request-path'
+import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 
 // Every page here is per user, so none can be prerendered at build time. Declaring it keeps
 // `next build` from trying (and calling the API, whose address only exists at runtime).
@@ -16,8 +17,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession()
   if (!session) redirect(loginPathFor((await headers()).get(PATHNAME_HEADER)))
 
+  // The cookie lets the server draw the sidebar at the width the student left it, with no jump.
+  const sidebarCollapsed = parseSidebarCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value) ?? false
+
   return (
-    <AppShell user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}>
+    <AppShell
+      user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
+      initialCollapsed={sidebarCollapsed}
+    >
       {children}
     </AppShell>
   )
