@@ -23,6 +23,8 @@ export interface AnnotatedBoard {
   course: { from: string; to: string }
   pieceHref: (color: 'w' | 'b', role: string) => string
   coordFont?: string
+  // The share image has no font for text inside an SVG: it leaves the coordinates out.
+  coords?: boolean
 }
 
 const round = (n: number) => Math.round(n * 10) / 10
@@ -74,7 +76,7 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
   const [hx, hy] = center(board.played.from, s)
   out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.loss}" opacity="0.22"/>`
 
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; board.coords !== false && i < 8; i++) {
     out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${'abcdefgh'[i]}</text>`
     out += `<text x="4" y="${round(i * s + coord + 2)}" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnLight : c.coordOnDark}">${8 - i}</text>`
   }

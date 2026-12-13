@@ -46,11 +46,11 @@ export default async function DiagnosisPermanentPage({ params }: { params: Param
   const text = t.diagnosis
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink-900 font-body">
+    <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
       <DiagnosisHeader signedIn={session !== null} text={text.page} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-20">
-        <h1 className="text-[22px] sm:text-[26px] text-ink-700">{text.meta.title}</h1>
+      <main className="max-w-[1120px] mx-auto px-5 sm:px-6 pt-4 sm:pt-6 pb-20">
+        <h1 className="sr-only">{text.meta.title}</h1>
         <Suspense key={`${query.platform}:${query.username}`} fallback={<DiagnosisPending platform={query.platform} />}>
           <DiagnosisResult platform={query.platform} username={query.username} signedIn={session !== null} />
         </Suspense>
