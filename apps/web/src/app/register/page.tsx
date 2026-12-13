@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
+import { safeNextPath } from '@/lib/safe-next-path';
+import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy';
 import Link from 'next/link';
 import { registerAction } from '@/app/actions/auth.actions';
 import { Loader2 } from 'lucide-react';
@@ -19,7 +21,11 @@ function validatePassword(password: string) {
   return password.length >= 6 ? '' : 'A senha deve ter ao menos 6 caracteres.';
 }
 
-export default function RegisterPage() {
+// `next` (e.g. /resgatar/CODE) is where to go once signed in; only an inside path survives.
+export default function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNextPath(use(searchParams).next, '');
+  // Coming to redeem a paid course: a guest account would lose it, so no guest button here.
+  const redeeming = next.startsWith('/resgatar');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ name: '', email: '', password: '' });
@@ -78,7 +84,12 @@ export default function RegisterPage() {
           </div>
         )}
 
+        {redeeming && (
+          <p className="bg-accent-soft text-accent text-[14px] font-medium p-3.5 rounded-[8px] mb-5">{COURSE_ACCESS_COPY.redeem.registerHint}</p>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
+          {next && <input type="hidden" name="next" value={next} />}
           <div>
             <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">Nome</label>
             <input
@@ -131,11 +142,11 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <GuestButton />
+        {!redeeming && <GuestButton />}
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Já tem uma conta?{' '}
-          <Link href="/login" className="text-accent font-semibold hover:underline underline-offset-4">
+          <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-accent font-semibold hover:underline underline-offset-4">
             Entrar
           </Link>
         </p>
