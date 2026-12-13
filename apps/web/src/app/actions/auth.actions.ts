@@ -36,7 +36,8 @@ export async function registerAction(formData: FormData) {
     return { error: 'Não foi possível criar a conta.' };
   }
 
-  redirect('/profile');
+  // Back to what the visitor was doing (e.g. redeeming a course code), if it came along.
+  redirect(safeNextPath(formData.get('next'), '/profile'));
 }
 
 export async function loginAction(formData: FormData) {

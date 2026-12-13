@@ -35,7 +35,10 @@ async function loadCourse(opening: OpeningSummary, token: string | null): Promis
     const lessons = byOrder(opening.lessons);
     const first = lessons[0];
     const [detail, completed] = await Promise.all([
-        token && first ? apiClient.lessons.findById(first.id, token).catch(() => null) : null,
+        // A paid course with no free sample keeps its first lesson closed: no cover then.
+        token && first
+            ? apiClient.lessons.open(first.id, token).then((outcome) => (outcome?.status === "ok" ? outcome.lesson : null), () => null)
+            : null,
         token ? apiClient.progress.completedLessons(opening.id, token).catch(() => null) : null,
     ]);
 

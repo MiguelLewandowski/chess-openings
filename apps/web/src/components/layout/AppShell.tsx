@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, Download, LogOut, Menu, UserRound, X, type LucideIcon } from 'lucide-react'
+import { BookOpen, Download, KeyRound, LogOut, Menu, UserRound, X, type LucideIcon } from 'lucide-react'
+import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo } from '@/components/ui'
@@ -28,6 +29,7 @@ const NAV: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin/import', label: 'Importar estudo', icon: Download },
+  { href: '/admin/codigos', label: COURSE_ACCESS_COPY.admin.nav, icon: KeyRound },
 ]
 
 // Lessons are reached from the openings catalog, so they keep "Aberturas" highlighted.

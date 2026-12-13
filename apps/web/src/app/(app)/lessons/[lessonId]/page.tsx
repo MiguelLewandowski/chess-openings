@@ -17,17 +17,22 @@ import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
+import { isGuestEmail } from "@chess-openings/domain"
+import { UnlockCourse } from "@/components/UnlockCourse"
+import { COURSE_ACCESS_COPY } from "@/lib/course-access-copy"
+import type { LockedCourse } from "@/lib/course-access"
 import { loginPathFor } from "@/lib/safe-next-path"
 import { courseName } from "@/lib/course-name"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
-const findLesson = cache((id: string, token: string) => apiClient.lessons.findById(id, token))
+const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
 
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
     const session = await getSession()
     if (!session) return {}
-    const lesson = await findLesson((await params).lessonId, session.apiToken)
-    return { title: lesson ? lessonShortTitle(lesson.title, lesson.opening.name) : "Lição" }
+    const outcome = await findLesson((await params).lessonId, session.apiToken)
+    if (outcome?.status === 'locked') return { title: outcome.course.name }
+    return { title: outcome ? lessonShortTitle(outcome.lesson.title, outcome.lesson.opening.name) : "Lição" }
 }
 
 export default async function LessonPage({
@@ -44,8 +49,11 @@ export default async function LessonPage({
     // Protected route: send anonymous users to login instead of a raw 404.
     if (!session) redirect(loginPathFor(`/lessons/${resolvedParams.lessonId}`))
 
-    const lesson = await findLesson(resolvedParams.lessonId, session.apiToken)
-    if (!lesson) notFound()
+    const outcome = await findLesson(resolvedParams.lessonId, session.apiToken)
+    if (!outcome) notFound()
+    // The API refused a paid lesson: offer to unlock the course instead of an error.
+    if (outcome.status === 'locked') return <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} />
+    const { lesson } = outcome
 
     const theoryExercise = lesson.exercises.find(e => e.type === 'THEORY' && !e.cardKind)
     const practiceExercise = lesson.exercises.find(e => e.type === 'PRACTICE' && !e.cardKind)
@@ -160,6 +168,36 @@ export default async function LessonPage({
                     />
                     <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} />
                 </div>
+            </PageBody>
+        </div>
+    )
+}
+
+function LockedLesson({ course, canRedeem }: { course: LockedCourse; canRedeem: boolean }) {
+    const { lockedLesson } = COURSE_ACCESS_COPY
+    return (
+        <div className="flex-1">
+            <PageHeader sticky={false}>
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <Link
+                        href={`/openings/${course.slug}`}
+                        aria-label={`${lockedLesson.back}: ${course.name}`}
+                        className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
+                    >
+                        <ChevronLeft className="w-5 h-5" aria-hidden />
+                    </Link>
+                    <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">{course.name}</h1>
+                </div>
+            </PageHeader>
+            <PageBody className="mx-auto w-full max-w-2xl">
+                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} />
+                <Link
+                    href={`/openings/${course.slug}`}
+                    className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4"
+                >
+                    <ChevronLeft className="w-4 h-4" aria-hidden />
+                    {lockedLesson.back}
+                </Link>
             </PageBody>
         </div>
     )
