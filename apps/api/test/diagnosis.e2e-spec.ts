@@ -150,13 +150,16 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=ninguem')
 
     expect(res.status).toBe(404)
-    expect(res.body.message).toContain('ninguem')
+    // The web writes the sentence in the visitor's language; the API only names the case.
+    expect(res.body).toMatchObject({ statusCode: 404, code: 'PLAYER_NOT_FOUND', message: 'Player not found.' })
   })
 
-  it('503 when the platform is rate limiting', async () => {
+  it('503 when the platform is rate limiting, with the wait the platform asked for', async () => {
     const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=chesscom&username=aluno')
 
     expect(res.status).toBe(503)
+    expect(res.body).toMatchObject({ statusCode: 503, code: 'SOURCE_UNAVAILABLE', retryAfterSeconds: 60 })
+    expect(res.body.message).toEqual(expect.any(String))
   })
 
   it.each([
@@ -168,5 +171,11 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     const res = await request(app.getHttpServer()).get(`/api/diagnosis?${query}`)
 
     expect(res.status).toBe(400)
+  })
+
+  it('400 for a bad username says so in English, for the web to translate', async () => {
+    const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=a%20b')
+
+    expect(res.body.message).toEqual(['Invalid username.'])
   })
 })

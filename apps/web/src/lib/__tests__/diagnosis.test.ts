@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { OpeningStat } from '@chess-openings/domain'
+import { MESSAGE_AREAS } from '@/i18n/messages'
 import {
   courseHref,
   deviationSentence,
@@ -12,6 +13,10 @@ import {
   partialSentence,
   scoreSentence,
 } from '../diagnosis'
+
+const pt = MESSAGE_AREAS.diagnosis.pt.sentences
+const en = MESSAGE_AREAS.diagnosis.en.sentences
+const es = MESSAGE_AREAS.diagnosis.es.sentences
 
 const stat = (over: Partial<OpeningStat> = {}): OpeningStat => ({
   family: 'Sicilian Defense',
@@ -35,73 +40,125 @@ const stat = (over: Partial<OpeningStat> = {}): OpeningStat => ({
 
 describe('openingLabel', () => {
   it('translates the usual families, with their article', () => {
-    expect(openingLabel('Sicilian Defense')).toEqual({ name: 'Defesa Siciliana', article: 'a' })
-    expect(openingLabel("Queen's Gambit Declined")).toEqual({ name: 'Gambito da Dama Recusado', article: 'o' })
+    expect(openingLabel('Sicilian Defense', 'pt')).toEqual({ name: 'Defesa Siciliana', article: 'a' })
+    expect(openingLabel("Queen's Gambit Declined", 'pt')).toEqual({ name: 'Gambito da Dama Recusado', article: 'o' })
     // Chess.com writes the same families without the apostrophe.
-    expect(openingLabel('Queens Gambit Declined').name).toBe('Gambito da Dama Recusado')
-    expect(openingLabel('Caro Kann Defense').name).toBe('Defesa Caro-Kann')
-    expect(openingLabel('Caro-Kann Defense').name).toBe('Defesa Caro-Kann')
-    expect(openingLabel('Unknown').name).toBe('Abertura sem classificação')
+    expect(openingLabel('Queens Gambit Declined', 'pt').name).toBe('Gambito da Dama Recusado')
+    expect(openingLabel('Caro Kann Defense', 'pt').name).toBe('Defesa Caro-Kann')
+    expect(openingLabel('Caro-Kann Defense', 'pt').name).toBe('Defesa Caro-Kann')
+    expect(openingLabel('Unknown', 'pt').name).toBe('Abertura sem classificação')
+  })
+
+  it('uses the names of English and Spanish books', () => {
+    expect(openingLabel('Queens Gambit Declined', 'en')).toEqual({ name: "Queen's Gambit Declined", article: 'the' })
+    expect(openingLabel("Bishop's Opening", 'en').name).toBe("Bishop's Opening")
+    expect(openingLabel('Unknown', 'en')).toEqual({ name: 'Unclassified opening', article: 'an' })
+    expect(openingLabel('Sicilian Defense', 'es')).toEqual({ name: 'Defensa Siciliana', article: 'la' })
+    expect(openingLabel("Bishop's Opening", 'es').name).toBe('Apertura de Alfil')
+    expect(openingLabel("Queen's Gambit", 'es')).toEqual({ name: 'Gambito de Dama', article: 'el' })
   })
 
   it('keeps an unknown name as the platform wrote it', () => {
-    expect(openingLabel('Amar Opening')).toEqual({ name: 'Amar Opening', article: null })
+    expect(openingLabel('Amar Opening', 'pt')).toEqual({ name: 'Amar Opening', article: null })
+    expect(openingLabel('Amar Opening', 'es')).toEqual({ name: 'Amar Opening', article: null })
   })
 })
 
 describe('scoreSentence', () => {
   it('turns the numbers into one sentence a beginner reads', () => {
-    expect(scoreSentence(stat())).toBe(
+    expect(scoreSentence(stat(), pt, 'pt')).toBe(
       'Com a Defesa Siciliana de pretas, você fez 38% dos pontos em 41 partidas. Pelo rating dos adversários, o esperado era 50%.',
     )
   })
 
   it('handles a family without translation and a single game', () => {
-    expect(scoreSentence(stat({ family: 'Amar Opening', color: 'white', games: 1, score: 1, expectedScore: 0.5 }))).toBe(
+    expect(scoreSentence(stat({ family: 'Amar Opening', color: 'white', games: 1, score: 1, expectedScore: 0.5 }), pt, 'pt')).toBe(
       'Com Amar Opening de brancas, você fez 100% dos pontos em 1 partida. Pelo rating dos adversários, o esperado era 50%.',
+    )
+  })
+
+  it('says the same in English and Spanish', () => {
+    expect(scoreSentence(stat(), en, 'en')).toBe(
+      'With the Sicilian Defence as Black, you scored 38% of the points in 41 games. Going by your opponents’ ratings, you were expected to score 50%.',
+    )
+    expect(scoreSentence(stat({ family: 'Queens Gambit', color: 'white', games: 1 }), es, 'es')).toBe(
+      'Jugando el Gambito de Dama con blancas, sumaste 38% de los puntos en 1 partida. Según el rating de tus rivales, lo esperado era 50%.',
     )
   })
 })
 
 describe('marginSentence', () => {
   it('states how sure the diagnosis is, in percentage points', () => {
-    expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }))).toBe(
+    expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), pt, 'pt')).toBe(
       'A diferença é grande demais para ser só azar (margem de erro de 12 pontos percentuais).',
     )
-    expect(marginSentence(stat({ confidence: 'moderate', marginOfError: 0.15 }))).toBe(
+    expect(marginSentence(stat({ confidence: 'moderate', marginOfError: 0.15 }), pt, 'pt')).toBe(
       'É provável que não seja azar, mas a amostra ainda é pequena (margem de erro de 15 pontos percentuais).',
+    )
+    expect(marginSentence(stat({ confidence: 'low', marginOfError: 0.2 }), en, 'en')).toBe(
+      'The gap is within chance (margin of error of 20 percentage points).',
+    )
+    expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), es, 'es')).toBe(
+      'La diferencia es demasiado grande para ser solo mala suerte (margen de error de 12 puntos porcentuales).',
     )
   })
 })
 
 describe('evaluationSentence', () => {
   it('reads the engine average in pawns, from the player side', () => {
-    expect(evaluationSentence({ games: 9, averageCp: -85 })).toBe(
+    expect(evaluationSentence({ games: 9, averageCp: -85 }, pt, 'pt')).toBe(
       'Nas 9 partidas com análise da engine, você saiu do 10º lance com cerca de 0,9 peão a menos, em média.',
     )
-    expect(evaluationSentence({ games: 4, averageCp: 230 })).toBe(
+    expect(evaluationSentence({ games: 4, averageCp: 230 }, pt, 'pt')).toBe(
       'Nas 4 partidas com análise da engine, você saiu do 10º lance com cerca de 2,3 peões a mais, em média.',
     )
-    expect(evaluationSentence({ games: 3, averageCp: 10 })).toBe(
+    expect(evaluationSentence({ games: 3, averageCp: 10 }, pt, 'pt')).toBe(
       'Nas 3 partidas com análise da engine, você saiu do 10º lance com a posição equilibrada, em média.',
+    )
+  })
+
+  // es-419 writes decimals with a point, as in Mexico.
+  it('writes the number and the plural the way each language does', () => {
+    expect(evaluationSentence({ games: 9, averageCp: -85 }, en, 'en')).toBe(
+      'In the 9 games with engine analysis, you came out of move 10 about 0.9 pawns down, on average.',
+    )
+    expect(evaluationSentence({ games: 1, averageCp: 100 }, en, 'en')).toBe(
+      'In the one game with engine analysis, you came out of move 10 about 1.0 pawns up, on average.',
+    )
+    expect(evaluationSentence({ games: 4, averageCp: 230 }, es, 'es')).toBe(
+      'En las 4 partidas con análisis del motor, saliste de la jugada 10 con cerca de 2.3 peones de más, en promedio.',
+    )
+    expect(evaluationSentence({ games: 3, averageCp: -100 }, es, 'es')).toBe(
+      'En las 3 partidas con análisis del motor, saliste de la jugada 10 con cerca de 1.0 peón menos, en promedio.',
     )
   })
 })
 
 describe('numberedLine', () => {
-  it('numbers the moves and uses the Portuguese letters', () => {
-    expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'])).toBe('1.e4 c5 2.Cf3 d6 3.Bb5+')
+  it('numbers the moves with the letters of the interface language', () => {
+    expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'pt')).toBe('1.e4 c5 2.Cf3 d6 3.Bb5+')
+    expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'en')).toBe('1.e4 c5 2.Nf3 d6 3.Bb5+')
+    expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'es')).toBe('1.e4 c5 2.Cf3 d6 3.Ab5+')
   })
 })
 
 describe('deviationSentence', () => {
   it('says where the player left the course and what the course plays', () => {
     const line = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4']
-    expect(deviationSentence({ line, played: 'Nc6', courseMoves: ['Nf6'], games: 12 })).toBe(
+    expect(deviationSentence({ line, played: 'Nc6', courseMoves: ['Nf6'], games: 12 }, pt, 'pt')).toBe(
       'Em 12 partidas você saiu da linha do curso em 4...Cc6; o curso joga 4...Cf6.',
     )
-    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 1 })).toBe(
+    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 1 }, pt, 'pt')).toBe(
       'Em 1 partida você saiu da linha do curso em 2.Bc4; o curso joga 2.Cf3 ou 2.c3.',
+    )
+  })
+
+  it('in English and Spanish, with their letters', () => {
+    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 1 }, en, 'en')).toBe(
+      'In 1 game you left the course line at 2.Bc4; the course plays 2.Nf3 or 2.c3.',
+    )
+    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 2 }, es, 'es')).toBe(
+      'En 2 partidas saliste de la línea del curso en 2.Ac4; el curso juega 2.Cf3 o 2.c3.',
     )
   })
 })
@@ -138,18 +195,27 @@ describe('parseDiagnosisParams', () => {
 
 describe('partialSentence', () => {
   it('golden: 200 asked, 120 read in time on a slow Lichess', () => {
-    expect(partialSentence({ partial: true, gamesAnalyzed: 120, platform: 'lichess' })).toBe(
+    expect(partialSentence({ partial: true, gamesAnalyzed: 120, platform: 'lichess' }, pt, 'pt')).toBe(
       'Lemos 120 das suas últimas partidas: o Lichess estava lento. O diagnóstico usa essas.',
     )
   })
 
+  it('in English and Spanish', () => {
+    expect(partialSentence({ partial: true, gamesAnalyzed: 120, platform: 'lichess' }, en, 'en')).toBe(
+      'We read 120 of your latest games: Lichess was slow. The diagnosis uses those.',
+    )
+    expect(partialSentence({ partial: true, gamesAnalyzed: 1, platform: 'chesscom' }, es, 'es')).toBe(
+      'Leímos 1 de tus últimas partidas: Chess.com estaba lento. El diagnóstico usa esa.',
+    )
+  })
+
   it('names the platform and handles a single game', () => {
-    expect(partialSentence({ partial: true, gamesAnalyzed: 1, platform: 'chesscom' })).toBe(
+    expect(partialSentence({ partial: true, gamesAnalyzed: 1, platform: 'chesscom' }, pt, 'pt')).toBe(
       'Lemos 1 das suas últimas partidas: o Chess.com estava lento. O diagnóstico usa essa.',
     )
   })
 
   it('says nothing when every game arrived', () => {
-    expect(partialSentence({ partial: false, gamesAnalyzed: 200, platform: 'lichess' })).toBeNull()
+    expect(partialSentence({ partial: false, gamesAnalyzed: 200, platform: 'lichess' }, pt, 'pt')).toBeNull()
   })
 })

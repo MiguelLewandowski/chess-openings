@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import type { CourseDeviation, GamePlatform, OpeningDiagnosis, OpeningStat, OpeningWeakness } from '@chess-openings/domain'
-import { apiClient } from '@/lib/api-client'
+import { apiClient, type DiagnosisOutcome } from '@/lib/api-client'
 import {
   PLATFORM_LABEL,
   colorLabel,
@@ -12,27 +12,52 @@ import {
   marginSentence,
   numberedLine,
   openingLabel,
+  percent,
   partialSentence,
   scoreSentence,
 } from '@/lib/diagnosis'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { buttonClasses } from '@/components/ui'
 import { GuestEntryButton } from '@/components/GuestButton'
+import { getI18n } from '@/i18n/server'
+import { format, formatDate, formatNumber, plural } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
+import type { Messages } from '@/i18n/messages'
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
+type DiagnosisText = Messages['diagnosis']
 
-const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
 
-export function DiagnosisPending({ platform }: { platform: GamePlatform }) {
+export async function DiagnosisPending({ platform }: { platform: GamePlatform }) {
+  const { t } = await getI18n()
+  const text = t.diagnosis.pending
   return (
     <section className="mt-12 flex items-center gap-4 rounded-[14px] border border-border-subtle bg-surface-card p-6" aria-live="polite">
-      <div className="w-8 h-8 shrink-0 rounded-full border-[3px] border-border-default border-t-accent animate-spin" role="status" aria-label="Carregando" />
+      <div className="w-8 h-8 shrink-0 rounded-full border-[3px] border-border-default border-t-accent animate-spin" role="status" aria-label={text.loading} />
       <div>
-        <p className="font-medium text-ink-900">Buscando suas partidas no {PLATFORM_LABEL[platform]}…</p>
-        <p className="text-[14px] text-ink-500">Com 200 partidas, leva uns 15 segundos.</p>
+        <p className="font-medium text-ink-900">{format(text.fetching, { platform: PLATFORM_LABEL[platform] })}</p>
+        <p className="text-[14px] text-ink-500">{text.time}</p>
       </div>
     </section>
   )
+}
+
+// The API names the failure with a code; the sentence is written here, in the visitor's language.
+function failureMessage(
+  outcome: Extract<DiagnosisOutcome, { ok: false }>,
+  query: { platform: GamePlatform; username: string },
+  t: DiagnosisText['failure'],
+  locale: Locale,
+): string {
+  const platform = PLATFORM_LABEL[query.platform]
+  if (outcome.code === 'PLAYER_NOT_FOUND' || outcome.status === 404) return format(t.notFound, { username: query.username, platform })
+  if (outcome.code === 'SOURCE_UNAVAILABLE' || outcome.status === 503) {
+    const wait = outcome.retryAfterSeconds ? plural(locale, Math.ceil(outcome.retryAfterSeconds / 60), t.retryIn) : t.retrySoon
+    return `${format(t.unavailable, { platform })} ${wait}`
+  }
+  if (outcome.status === 400) return t.badRequest
+  if (outcome.status === 429) return t.tooMany
+  return t.generic
 }
 
 export default async function DiagnosisResult({
@@ -44,33 +69,41 @@ export default async function DiagnosisResult({
   username: string
   signedIn: boolean
 }) {
-  const outcome = await apiClient.diagnosis.run(platform, username)
+  const [outcome, { t, locale }] = await Promise.all([apiClient.diagnosis.run(platform, username), getI18n()])
 
   if (!outcome.ok) {
+    const text = t.diagnosis.failure
     return (
       <section className="mt-12 rounded-[14px] border border-border-default bg-surface-card p-6" role="alert">
         <p className="font-display font-semibold text-[22px] text-ink-900">
-          {outcome.status === 404 ? 'Usuário não encontrado' : 'Não deu para fazer o diagnóstico'}
+          {outcome.status === 404 ? text.notFoundTitle : text.failedTitle}
         </p>
-        <p className="mt-2 text-[15px] text-ink-500 leading-relaxed">{outcome.message}</p>
+        <p className="mt-2 text-[15px] text-ink-500 leading-relaxed">{failureMessage(outcome, { platform, username }, text, locale)}</p>
       </section>
     )
   }
 
-  return <Diagnosis diagnosis={outcome.diagnosis} signedIn={signedIn} />
+  return <Diagnosis diagnosis={outcome.diagnosis} signedIn={signedIn} t={t.diagnosis} locale={locale} />
 }
 
-function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signedIn: boolean }) {
+interface TextProps {
+  t: DiagnosisText
+  locale: Locale
+}
+
+function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagnosis; signedIn: boolean } & TextProps) {
   const { gamesAnalyzed, weaknesses, firstGameAt, lastGameAt } = diagnosis
   const where = PLATFORM_LABEL[diagnosis.platform]
-  const partial = partialSentence(diagnosis)
+  const r = t.result
+  const minGames = formatNumber(locale, diagnosis.minGames)
+  const partial = partialSentence(diagnosis, t.sentences, locale)
 
   if (gamesAnalyzed === 0) {
     return (
       <section className="mt-12 rounded-[14px] border border-border-default bg-surface-card p-6">
-        <p className="font-display font-semibold text-[22px] text-ink-900">Nenhuma partida para analisar</p>
+        <p className="font-display font-semibold text-[22px] text-ink-900">{r.noGamesTitle}</p>
         <p className="mt-2 text-[15px] text-ink-500 leading-relaxed">
-          Não achamos partidas valendo rating de blitz, rápidas ou clássicas de {diagnosis.username} no {where}.
+          {format(r.noGames, { username: diagnosis.username, platform: where })}
         </p>
       </section>
     )
@@ -79,13 +112,11 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
   return (
     <section className="mt-12 sm:mt-16" aria-labelledby="resultado">
       <p className="text-[14px] text-ink-500">
-        {gamesAnalyzed} {gamesAnalyzed === 1 ? 'partida analisada' : 'partidas analisadas'} de{' '}
-        <span className="font-semibold text-ink-700">{diagnosis.username}</span> no {where}
-        {firstGameAt && lastGameAt && (
-          <>
-            , de {dateFormat.format(new Date(firstGameAt))} a {dateFormat.format(new Date(lastGameAt))}
-          </>
-        )}
+        {plural(locale, gamesAnalyzed, r.analyzed)} <span className="font-semibold text-ink-700">{diagnosis.username}</span>{' '}
+        {format(r.onPlatform, { platform: where })}
+        {firstGameAt &&
+          lastGameAt &&
+          format(r.range, { from: formatDate(locale, firstGameAt, DATE), to: formatDate(locale, lastGameAt, DATE) })}
         .
       </p>
       {partial && (
@@ -94,97 +125,79 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         </p>
       )}
       <h2 id="resultado" className="font-display font-semibold text-[28px] sm:text-[36px] leading-[1.1] mt-2">
-        {weaknesses.length > 0 ? 'Onde você mais perde pontos' : 'Nenhuma abertura claramente abaixo do esperado'}
+        {weaknesses.length > 0 ? r.weakTitle : r.noneTitle}
       </h2>
 
       {weaknesses.length === 0 ? (
-        <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">
-          Em nenhuma abertura com pelo menos {diagnosis.minGames} partidas o seu resultado ficou abaixo do previsto pelo
-          rating por mais do que o acaso explica. A tabela abaixo mostra os números de cada uma.
-        </p>
+        <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">{format(r.none, { minGames })}</p>
       ) : (
         <ol className="mt-8 space-y-6">
           {weaknesses.map((weakness) => (
-            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} />
+            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
           ))}
         </ol>
       )}
 
       <details className="mt-10 rounded-[14px] border border-border-default bg-surface-card">
-        <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">
-          Todas as aberturas analisadas
-        </summary>
-        <OpeningsTable openings={diagnosis.openings} />
+        <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.allOpenings}</summary>
+        <OpeningsTable openings={diagnosis.openings} t={t} locale={locale} />
       </details>
 
       <details className="mt-4 rounded-[14px] border border-border-default bg-surface-card">
-        <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">Como calculamos</summary>
+        <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.howTitle}</summary>
         <div className="px-5 pb-5 space-y-3 text-[15px] text-ink-600 leading-relaxed max-w-3xl">
-          <p>
-            Para cada partida, a fórmula do rating Elo diz quantos pontos você deveria fazer contra aquele adversário: 50%
-            contra alguém do seu nível, uns 76% contra alguém 200 pontos abaixo, uns 24% contra alguém 200 acima. Somamos
-            isso por abertura e por cor e comparamos com o que você fez de verdade (vitória vale 1, empate meio).
-          </p>
-          <p>
-            Só vira ponto fraco a abertura com pelo menos {diagnosis.minGames} partidas e uma diferença maior do que o acaso
-            costuma produzir. A margem de erro mostra quanto o número ainda pode mudar com mais partidas.
-          </p>
-          <p>
-            O curso recomendado é o do catálogo cujas linhas começam com os mesmos lances que a maioria dessas partidas.
-            Usamos só dados públicos e não guardamos nada além de uns minutos de cache.
-          </p>
+          <p>{r.how1}</p>
+          <p>{format(r.how2, { minGames })}</p>
+          <p>{r.how3}</p>
         </div>
       </details>
     </section>
   )
 }
 
-function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn: boolean }) {
-  const { name } = openingLabel(weakness.family)
+function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeakness; signedIn: boolean } & TextProps) {
+  const { name } = openingLabel(weakness.family, locale)
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
+  const line = numberedLine(boardLine, locale)
 
   return (
     <li className="rounded-[16px] border border-border-default bg-surface-card shadow-sm overflow-hidden">
       <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6 md:gap-8">
         <div className="min-w-0">
           <h3 className="font-display font-semibold text-[26px] sm:text-[30px] leading-tight">
-            {name}, {colorLabel(weakness.color)}
+            {name}, {colorLabel(weakness.color, t.sentences)}
           </h3>
-          <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness)}</p>
+          <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness, t.sentences, locale)}</p>
 
-          <ScoreBars score={weakness.score} expected={weakness.expectedScore} />
+          <ScoreBars score={weakness.score} expected={weakness.expectedScore} t={t} locale={locale} />
 
-          <p className="mt-4 text-[14px] text-ink-500 leading-relaxed">{marginSentence(weakness)}</p>
+          <p className="mt-4 text-[14px] text-ink-500 leading-relaxed">{marginSentence(weakness, t.sentences, locale)}</p>
           {weakness.evaluation && (
-            <p className="mt-2 text-[14px] text-ink-500 leading-relaxed">{evaluationSentence(weakness.evaluation)}</p>
+            <p className="mt-2 text-[14px] text-ink-500 leading-relaxed">{evaluationSentence(weakness.evaluation, t.sentences, locale)}</p>
           )}
         </div>
 
         {boardLine.length > 0 && (
           <figure className="w-full max-w-[260px] md:max-w-none mx-auto md:mx-0">
-            <MiniBoard
-              fen={fenAfterMoves(boardLine)}
-              orientation={weakness.color}
-              label={`Posição depois de ${numberedLine(boardLine)}`}
-            />
+            <MiniBoard fen={fenAfterMoves(boardLine)} orientation={weakness.color} label={format(t.result.positionAfter, { line })} />
             <figcaption className="mt-2 text-[13px] text-ink-500 leading-snug">
-              {deviation ? 'Onde você sai da linha do curso: ' : 'Posição típica das suas partidas: '}
-              <span className="moves text-ink-800">{numberedLine(boardLine)}</span>
+              {deviation ? t.result.whereYouLeave : t.result.typicalPosition}
+              <span className="moves text-ink-800">{line}</span>
             </figcaption>
           </figure>
         )}
       </div>
 
-      <CourseBox weakness={weakness} signedIn={signedIn} />
+      <CourseBox weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
     </li>
   )
 }
 
-function ScoreBars({ score, expected }: { score: number; expected: number }) {
+function ScoreBars({ score, expected, t, locale }: { score: number; expected: number } & TextProps) {
   const rows = [
-    { label: 'Você fez', value: score, bar: 'bg-danger' },
-    { label: 'Esperado', value: expected, bar: 'bg-ink-700' },
+    { label: t.result.youScored, value: score, bar: 'bg-danger' },
+    { label: t.result.expected, value: expected, bar: 'bg-ink-700' },
   ]
   return (
     <dl className="mt-5 space-y-2.5 max-w-md">
@@ -194,83 +207,90 @@ function ScoreBars({ score, expected }: { score: number; expected: number }) {
           <div className="h-2.5 rounded-full bg-surface-sunken overflow-hidden">
             <div className={`h-full rounded-full ${row.bar}`} style={{ width: `${Math.max(2, row.value * 100)}%` }} />
           </div>
-          <dd className="font-display oldstyle-nums text-[19px] leading-none text-ink-900 text-right">{percent(row.value)}</dd>
+          <dd className="font-display oldstyle-nums text-[19px] leading-none text-ink-900 text-right">{percent(locale, row.value)}</dd>
         </div>
       ))}
     </dl>
   )
 }
 
-function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn: boolean }) {
+function CourseBox({ weakness, signedIn, t, locale }: { weakness: OpeningWeakness; signedIn: boolean } & TextProps) {
   const { course } = weakness
+  const r = t.result
   if (!course) {
     return (
-      <div className="border-t border-border-subtle bg-surface-raised px-5 sm:px-7 py-4 text-[14px] text-ink-500">
-        Ainda não temos curso para esta abertura.
-      </div>
+      <div className="border-t border-border-subtle bg-surface-raised px-5 sm:px-7 py-4 text-[14px] text-ink-500">{r.noCourse}</div>
     )
   }
 
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold text-accent">Curso recomendado</p>
+        <p className="text-[14px] font-semibold text-accent">{r.recommended}</p>
+        {/* The course name comes from the API in the course language. */}
         <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
-          As linhas do curso começam do mesmo jeito que {course.coveredGames} das suas {weakness.games} partidas nesta abertura.
-          {course.deviation && <> <Deviation deviation={course.deviation} /></>}
+          {format(r.coverage, { covered: formatNumber(locale, course.coveredGames), games: formatNumber(locale, weakness.games) })}
+          {course.deviation && <> <Deviation deviation={course.deviation} t={t} locale={locale} /></>}
         </p>
       </div>
       {signedIn ? (
         <Link href={courseHref(course)} className={buttonClasses({ className: 'shrink-0' })}>
-          Ver o curso
+          {r.seeCourse}
           <ArrowRight className="w-4 h-4" />
         </Link>
       ) : (
         // Without a session the course page would send the visitor to the login and lose the
         // click: enter as a guest and land on the course.
         <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
-          <GuestEntryButton label="Ver o curso" variant="primary" next={courseHref(course)} />
-          <p className="text-[12px] text-ink-500">Entra como visitante, sem cadastro.</p>
+          <GuestEntryButton label={r.seeCourse} variant="primary" next={courseHref(course)} />
+          <p className="text-[12px] text-ink-500">{r.asGuest}</p>
         </div>
       )}
     </div>
   )
 }
 
-function Deviation({ deviation }: { deviation: CourseDeviation }) {
-  const parts = deviationParts(deviation)
+// The sentence with its moves set apart like a chess book: the template is cut at each slot.
+function Deviation({ deviation, t, locale }: { deviation: CourseDeviation } & TextProps) {
+  const parts = deviationParts(deviation, t.sentences, locale)
+  const pieces = t.sentences.deviation.split(/(\{\w+\})/)
   return (
     <>
-      Em {parts.games} você saiu da linha do curso em <span className="moves">{parts.played}</span>; o curso joga{' '}
-      <span className="moves">{parts.course}</span>.
+      {pieces.map((piece, index) => {
+        if (piece === '{games}') return parts.games
+        if (piece === '{played}') return <span key={index} className="moves">{parts.played}</span>
+        if (piece === '{course}') return <span key={index} className="moves">{parts.course}</span>
+        return piece
+      })}
     </>
   )
 }
 
-function OpeningsTable({ openings }: { openings: OpeningStat[] }) {
+function OpeningsTable({ openings, t, locale }: { openings: OpeningStat[] } & TextProps) {
+  const r = t.result
   return (
     <div className="overflow-x-auto border-t border-border-subtle">
       <table className="w-full text-left text-[14px]">
         <thead className="bg-surface-sunken text-[13px] text-ink-600">
           <tr>
-            <th className="px-4 sm:px-5 py-3 font-semibold">Abertura</th>
-            <th className="px-3 py-3 font-semibold text-right">Partidas</th>
-            <th className="px-3 py-3 font-semibold text-right">Você</th>
-            <th className="px-4 sm:px-5 py-3 font-semibold text-right">Esperado</th>
+            <th className="px-4 sm:px-5 py-3 font-semibold">{r.tableOpening}</th>
+            <th className="px-3 py-3 font-semibold text-right">{r.tableGames}</th>
+            <th className="px-3 py-3 font-semibold text-right">{r.tableYou}</th>
+            <th className="px-4 sm:px-5 py-3 font-semibold text-right">{r.tableExpected}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border-subtle">
           {openings.map((o) => (
             <tr key={`${o.family}-${o.color}`}>
               <td className="px-4 sm:px-5 py-3 text-ink-900">
-                {openingLabel(o.family).name} <span className="text-ink-400">{colorLabel(o.color)}</span>
+                {openingLabel(o.family, locale).name} <span className="text-ink-400">{colorLabel(o.color, t.sentences)}</span>
               </td>
-              <td className="px-3 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{o.games}</td>
+              <td className="px-3 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{formatNumber(locale, o.games)}</td>
               <td className={`px-3 py-3 font-display oldstyle-nums text-[17px] text-right ${o.pointsDiff < 0 ? 'text-danger-strong' : 'text-success-strong'}`}>
-                {percent(o.score)}
+                {percent(locale, o.score)}
               </td>
-              <td className="px-4 sm:px-5 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{percent(o.expectedScore)}</td>
+              <td className="px-4 sm:px-5 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{percent(locale, o.expectedScore)}</td>
             </tr>
           ))}
         </tbody>

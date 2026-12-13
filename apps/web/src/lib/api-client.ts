@@ -2,6 +2,7 @@ import type {
   AccessMode,
   ExerciseCompletion,
   GamePlatform,
+  Language,
   LessonDetail,
   MoveSummary,
   OpeningDiagnosis,
@@ -41,7 +42,7 @@ export interface DueReview {
       id: string
       title: string
       order: number
-      opening: { name: string; slug: string }
+      opening: { name: string; slug: string; language: Language }
     }
   }
 }
@@ -139,15 +140,11 @@ export interface AccessCodeRow {
 }
 
 // A diagnosis can fail for reasons the visitor should read (no such player, the platform is
-// throttling, too many diagnoses), so those come back as a message instead of an exception.
+// throttling, too many diagnoses), so those come back as a failure the page explains. The API
+// sends a stable code, not a sentence: the page writes it in the visitor's language.
 export type DiagnosisOutcome =
   | { ok: true; diagnosis: OpeningDiagnosis }
-  | { ok: false; status: number; message: string }
-
-const DIAGNOSIS_FALLBACK: Record<number, string> = {
-  400: 'Confira o nome de usuário: só letras, números, "_" e "-".',
-  429: 'Muitos diagnósticos seguidos. Espere um minuto e tente de novo.',
-}
+  | { ok: false; status: number; code: string | null; retryAfterSeconds: number | null }
 
 async function runDiagnosis(platform: GamePlatform, username: string): Promise<DiagnosisOutcome> {
   const params = new URLSearchParams({ platform, username })
@@ -155,13 +152,13 @@ async function runDiagnosis(platform: GamePlatform, username: string): Promise<D
   if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
   if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
 
-  let message = DIAGNOSIS_FALLBACK[res.status] ?? 'Não foi possível fazer o diagnóstico agora.'
-  // The API writes the 404 and 503 messages in Portuguese for the visitor; 400 lists field errors.
-  if (res.status === 404 || res.status === 503) {
-    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
-    if (typeof body?.message === 'string') message = body.message
+  const body = (await res.json().catch(() => null)) as { code?: unknown; retryAfterSeconds?: unknown } | null
+  return {
+    ok: false,
+    status: res.status,
+    code: typeof body?.code === 'string' ? body.code : null,
+    retryAfterSeconds: typeof body?.retryAfterSeconds === 'number' ? body.retryAfterSeconds : null,
   }
-  return { ok: false, status: res.status, message }
 }
 
 export const apiClient = {

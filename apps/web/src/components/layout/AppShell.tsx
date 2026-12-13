@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { BookOpen, Download, KeyRound, LogOut, Menu, UserRound, X, type LucideIcon } from 'lucide-react'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo } from '@/components/ui'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { useI18n } from '@/i18n/client'
+import { splitLocalePrefix } from '@/i18n/negotiate'
+import type { Messages } from '@/i18n/messages'
 
 export interface ShellUser {
   name: string | null
@@ -16,24 +19,28 @@ export interface ShellUser {
   isGuest: boolean
 }
 
+type NavLabel = keyof Messages['common']['nav']
+
 interface NavItem {
   href: string
-  label: string
+  label: NavLabel
   icon: LucideIcon
 }
 
 const NAV: NavItem[] = [
-  { href: '/profile', label: 'Perfil', icon: UserRound },
-  { href: '/openings', label: 'Aberturas', icon: BookOpen },
+  { href: '/profile', label: 'profile', icon: UserRound },
+  { href: '/openings', label: 'openings', icon: BookOpen },
 ]
 
 const ADMIN_NAV: NavItem[] = [
-  { href: '/admin/import', label: 'Importar estudo', icon: Download },
-  { href: '/admin/codigos', label: COURSE_ACCESS_COPY.admin.nav, icon: KeyRound },
+  { href: '/admin/import', label: 'importStudy', icon: Download },
+  { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
 ]
 
-// Lessons are reached from the openings catalog, so they keep "Aberturas" highlighted.
-function isActive(pathname: string, href: string): boolean {
+// Lessons are reached from the openings catalog, so they keep "Aberturas" highlighted. The
+// address may carry the language prefix (/en/openings) when the visitor came from a link.
+function isActive(fullPathname: string, href: string): boolean {
+  const { pathname } = splitLocalePrefix(fullPathname)
   if (href === '/openings') return pathname.startsWith('/openings') || pathname.startsWith('/lessons')
   return pathname.startsWith(href)
 }
@@ -47,17 +54,19 @@ function Logo() {
 }
 
 function GuestNotice() {
+  const { t } = useI18n()
   return (
     <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-600">
-      Você está como visitante<span className="hidden sm:inline">: o progresso fica só neste navegador</span>.{' '}
+      {t.common.guest.notice}<span className="hidden sm:inline">{t.common.guest.noticeDetail}</span>.{' '}
       <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
-        Criar conta
+        {t.common.guest.createAccount}
       </Link>
     </p>
   )
 }
 
 function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }) {
+  const { t } = useI18n()
   const active = isActive(pathname, item.href)
   const Icon = item.icon
 
@@ -74,13 +83,15 @@ function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: stri
       )}
     >
       <Icon className="w-[18px] h-[18px] shrink-0" />
-      {item.label}
+      {t.common.nav[item.label]}
     </Link>
   )
 }
 
 function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathname: string; onNavigate: () => void }) {
-  const displayName = user.name || user.email
+  const { t } = useI18n()
+  // A guest's name is stored in Portuguese by the API; the menu names the guest in its language.
+  const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
   return (
     <div className="flex flex-col h-full px-3.5 py-5">
@@ -88,7 +99,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
         <Logo />
       </div>
 
-      <nav className="flex flex-col gap-0.5" aria-label="Navegação principal">
+      <nav className="flex flex-col gap-0.5" aria-label={t.common.nav.main}>
         {NAV.map((item) => (
           <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
         ))}
@@ -96,7 +107,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
         {user.isAdmin && (
           <>
             <p className="px-2.5 pt-5 pb-1.5 text-[13px] font-semibold text-ink-500">
-              Administração
+              {t.common.nav.admin}
             </p>
             {ADMIN_NAV.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
@@ -107,11 +118,13 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
 
       <div className="flex-1" />
 
+      <LanguageSwitcher className="self-start mb-2 ml-1" />
+
       <div className="flex items-center gap-1 p-1.5 rounded-[8px] bg-surface-sunken">
         <Link
           href="/profile"
           onClick={onNavigate}
-          title="Ver perfil"
+          title={t.common.nav.viewProfile}
           className="flex items-center gap-2.5 min-w-0 flex-1 p-1 rounded-[6px] hover:bg-surface-card transition-colors"
         >
           <div
@@ -129,8 +142,8 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
         <form action={logoutAction}>
           <button
             type="submit"
-            title="Sair"
-            aria-label="Sair"
+            title={t.common.nav.logout}
+            aria-label={t.common.nav.logout}
             className="w-8 h-8 shrink-0 rounded-[6px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-card transition-colors"
           >
             <LogOut className="w-4 h-4" />
@@ -142,6 +155,7 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
 }
 
 export default function AppShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
+  const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = () => setDrawerOpen(false)
@@ -162,13 +176,13 @@ export default function AppShell({ user, children }: { user: ShellUser; children
       </aside>
 
       {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t.common.nav.menu}>
           <div className="drawer-backdrop absolute inset-0 bg-scrim" onClick={closeDrawer} />
           <aside id="app-drawer" className="drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Fechar menu"
+              aria-label={t.common.nav.closeMenu}
               className="absolute top-4 right-3 w-8 h-8 rounded-[6px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-sunken"
             >
               <X className="w-5 h-5" />
@@ -184,7 +198,7 @@ export default function AppShell({ user, children }: { user: ShellUser; children
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            aria-label="Abrir menu"
+            aria-label={t.common.nav.openMenu}
             aria-expanded={drawerOpen}
             aria-controls="app-drawer"
             className="w-9 h-9 -ml-1.5 rounded-[8px] flex items-center justify-center text-ink-700 hover:bg-surface-sunken"

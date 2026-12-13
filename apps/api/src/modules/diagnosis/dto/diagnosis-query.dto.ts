@@ -12,7 +12,7 @@ export class DiagnosisQueryDto {
 
   // Both platforms use letters, digits, "_" and "-"; anything else would only reach their 404.
   @ApiProperty({ example: 'DrNykterstein', description: 'Public username on the platform.' })
-  @Matches(/^[A-Za-z0-9_-]{2,30}$/, { message: 'Nome de usuário inválido.' })
+  @Matches(/^[A-Za-z0-9_-]{2,30}$/, { message: 'Invalid username.' })
   username: string
 
   @ApiPropertyOptional({ minimum: 20, maximum: 300, default: DEFAULT_MAX_GAMES, description: 'How many recent games to read.' })
