@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { cache } from "react"
 import Board from "@/components/chess/Board"
+import BoardFrame from "@/components/chess/BoardFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import LessonEvalBar from "@/components/chess/LessonEvalBar"
 import { MoveText } from "@/components/chess/MoveText"
@@ -8,13 +9,14 @@ import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
 import { notFound, redirect } from "next/navigation"
-import { ChevronRight, GraduationCap } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { PageBody, PageHeader } from "@/components/layout/Page"
 import { CARD_KIND_LABEL, LessonCards } from "@/components/chess/LessonCards"
 import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
+import { lessonTitleParts } from "@/lib/lesson-title"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.findById(id, token))
@@ -53,6 +55,7 @@ export default async function LessonPage({
     const watchExercise = !requested && practiceExercise ? theoryExercise : undefined
     const isCard = Boolean(selectedExercise?.cardKind)
 
+    const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
     const nextLesson = nextLessonInBranch(lesson.opening.lessons, lesson.id)
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
@@ -86,31 +89,30 @@ export default async function LessonPage({
 
     return (
         <div className="flex-1">
-            <PageHeader>
-                <nav className="flex items-center gap-1.5 text-[13px] min-w-0" aria-label="Breadcrumb">
-                    <Link
-                        href="/openings"
-                        className="text-ink-500 hover:text-ink-900 transition-colors shrink-0 hidden md:inline font-medium"
-                    >
-                        Galeria
-                    </Link>
-                    <ChevronRight className="w-3.5 h-3.5 text-ink-300 shrink-0 hidden md:inline" />
+            <PageHeader sticky={false}>
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
-                        className="text-ink-500 hover:text-ink-900 transition-colors truncate max-w-28 sm:max-w-48 font-medium hidden sm:inline"
+                        aria-label={`Voltar à trilha: ${lesson.opening.name}`}
+                        className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
-                        {lesson.opening.name}
+                        <ChevronLeft className="w-5 h-5" aria-hidden />
                     </Link>
-                    <ChevronRight className="w-3.5 h-3.5 text-ink-300 shrink-0 hidden sm:inline" />
-                    <div className="flex items-center gap-2 min-w-0">
-                        <div className="bg-accent-soft p-1.5 rounded-[6px] text-accent shrink-0">
-                            <GraduationCap className="w-4 h-4" />
-                        </div>
-                        <h1 className="font-bold tracking-tight text-ink-900 truncate text-[14px]">
-                            <MoveText text={lessonShortTitle(lesson.title, lesson.opening.name)} />
+                    <div className="min-w-0">
+                        <h1 className="font-display font-extrabold text-[16px] sm:text-[19px] tracking-tight text-ink-900 truncate">
+                            {titleParts.name}
                         </h1>
+                        <p className="text-[12px] text-ink-500 font-medium truncate">
+                            {lesson.opening.name}
+                            {titleParts.moves && (
+                                <>
+                                    <span aria-hidden> · </span>
+                                    <MoveText text={titleParts.moves} />
+                                </>
+                            )}
+                        </p>
                     </div>
-                </nav>
+                </div>
 
                 {isCard && selectedExercise.cardKind ? (
                     <div className="flex items-center gap-2 shrink-0">
@@ -128,21 +130,21 @@ export default async function LessonPage({
             </PageHeader>
 
             {/* Side by side once the page is wide enough for a useful board next to the coach.
-                The board grows with the space but never past the visible height (the bars
-                above it add 56px below lg), so the whole position always fits on screen. */}
-            <PageBody className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] @7xl:grid-cols-[minmax(0,1fr)_480px] @4xl:gap-8 @4xl:items-start">
+                The board grows with the space but never past the visible height, so the whole
+                position always fits on screen; on a phone the coach starts right below it. */}
+            <PageBody compact className="grid grid-cols-1 gap-4 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] @7xl:grid-cols-[minmax(0,1fr)_480px] @4xl:gap-8 @4xl:items-start">
                 <div className="flex justify-center min-w-0">
                     {/* The evaluation bar sits above the board on phones and beside it from sm up,
                         taking its width from the board's, so the height limit still holds. */}
-                    <div className="w-full max-w-[calc(100dvh-13.5rem)] lg:max-w-[calc(100dvh-10rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
+                    <div className="w-full max-w-[calc(100dvh-12rem)] lg:max-w-[calc(100dvh-9rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
                         <LessonEvalBar />
-                        <div className="w-full sm:flex-1 min-w-0 aspect-square rounded-[16px] overflow-hidden ring-1 ring-border-default shadow-xl bg-surface-card">
+                        <BoardFrame className="w-full sm:flex-1 min-w-0 aspect-square">
                             <Board />
-                        </div>
+                        </BoardFrame>
                     </div>
                 </div>
 
-                <div className="min-w-0 @4xl:sticky @4xl:top-24 flex flex-col gap-4">
+                <div className="min-w-0 @4xl:sticky @4xl:top-6 flex flex-col gap-4">
                     {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                     <LessonSession
                         key={selectedExercise.id}
