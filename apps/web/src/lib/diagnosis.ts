@@ -133,6 +133,9 @@ const normalize = (name: string) => name.toLowerCase().replace(/['’]/g, '').re
 // The family without the variation some platforms append after a comma ("..., with e6").
 const familyOnly = (family: string) => family.split(',')[0].trim()
 
+/** The key of a family in the tables: lowercase, without apostrophes, hyphens or the variation. */
+export const familyKey = (family: string) => normalize(familyOnly(family))
+
 export function openingLabel(family: string, locale: Locale): { name: string; article: string | null } {
   const bare = familyOnly(family)
   const known = FAMILY_NAMES[normalize(bare)]

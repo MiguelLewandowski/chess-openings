@@ -21,3 +21,13 @@ export function footerLayout(left: string, right: string, available: number, fon
   const fits = Math.floor(available / (right.length * EM))
   return { stacked: true, rightSize: Math.max(MIN_SIZE, Math.min(fontSize, fits)) }
 }
+
+// Average advance of EB Garamond roman at weight 500, in ems, with room for the words that
+// do not fit at the end of a line.
+const TITLE_EM = 0.5
+
+/** The largest of `sizes` whose lines (estimated) fit the height left above the board. */
+export function titleSize(text: string, width: number, maxHeight: number, sizes: number[], lineHeight = 1.04): number {
+  const fits = (size: number) => Math.ceil((text.length * size * TITLE_EM) / width) * size * lineHeight <= maxHeight
+  return sizes.find(fits) ?? sizes[sizes.length - 1]
+}

@@ -3,9 +3,10 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
-import { PLATFORM_LABEL, colorLabel, fenAfterMoves, numberedLine, openingTitle, parseDiagnosisParams, percent } from '@/lib/diagnosis'
+import { PLATFORM_LABEL, colorLabel, numberedLine, openingTitle, openingWith, parseDiagnosisParams, percent } from '@/lib/diagnosis'
 import { chooseHighlight, diagnosisPath, formatPoints, marginPoints, pointsText } from '@/lib/diagnosis-visual'
-import { lessonOf, type Lesson } from '@/lib/diagnosis-lesson'
+import { lessonOf, moveLabel, type Lesson } from '@/lib/diagnosis-lesson'
+import { cardBoard } from '@/lib/card-board'
 import { annotatedBoardSvg } from '@/lib/annotated-board'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
@@ -13,7 +14,7 @@ import { localizedPath } from '@/i18n/negotiate'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { siteUrl } from '@/lib/site-metadata'
-import { footerLayout, shortLink, textWidth } from '@/lib/card-footer'
+import { footerLayout, shortLink, textWidth, titleSize } from '@/lib/card-footer'
 import { cardDiagnosis } from '@/lib/card-diagnosis'
 
 // The share card in direction A ("editorial lab"), drawn on the server: portrait for Instagram
@@ -26,6 +27,9 @@ const PORTRAIT_BOARD = 580
 const GENERIC_PORTRAIT_BOARD = 520
 const GENERIC_PORTRAIT_TOP = 430
 const NOTES_LEFT = 72 + PORTRAIT_BOARD + 30
+// The title stands between y=136 and the board at y=356: a long headline gets a smaller size.
+const TITLE_ROOM = 356 - 136 - 30
+const TITLE_SIZES = [76, 68, 64, 60, 56]
 
 const C = {
   paper: '#fbfbfa',
@@ -95,6 +99,32 @@ async function boardImage(diagram: Diagram, size: number): Promise<string> {
   return dataUri(svg)
 }
 
+// The board when there is no lesson (a strength, or no course to compare with): the position
+// the games of the headline's opening usually reach, with the player's own move in green when
+// the headline is a strength. The card keeps the same layout as the lesson's.
+interface Figure {
+  diagram: Diagram
+  ownMove: string | null
+  caption: string | null
+}
+
+function typicalFigure(diagnosis: OpeningDiagnosis, t: DiagnosisText, locale: Locale): Figure {
+  const highlight = chooseHighlight(diagnosis, t, locale)
+  const stat = highlight.stat ?? diagnosis.openings[0] ?? null
+  const board = cardBoard(stat, { markOwnMove: highlight.kind === 'strength' })
+  const caption =
+    stat && board.source === 'typical'
+      ? format(t.visual.cardCaptionTypical, { opening: openingWith(stat.family, stat.color, t.sentences, locale) })
+      : board.source === 'defining'
+        ? t.visual.cardCaptionDefining
+        : null
+  return {
+    diagram: { fen: board.fen, line: numberedLine(board.line, locale), course: board.ownMove ?? undefined },
+    ownMove: board.ownMove ? moveLabel(board.ownMove.ply, board.ownMove.san, locale, '') : null,
+    caption,
+  }
+}
+
 // The address printed on the card: host and path only ("app.example.com/diagnostico/...").
 function printedLink(request: Request, path: string): string {
   return shortLink((siteUrl() ?? new URL(request.url)).toString(), path)
@@ -121,16 +151,12 @@ export async function GET(request: Request, { params }: { params: Params }) {
 
   const lead = diagnosis?.weaknesses[0]
   const lesson = lead ? lessonOf(lead, t.diagnosis, locale) : null
-  const typicalLine = lead?.typicalLine ?? []
-  const diagram: Diagram | null = lesson
-    ? lesson
-    : typicalLine.length > 0
-      ? { fen: fenAfterMoves(typicalLine), line: numberedLine(typicalLine, locale) }
-      : null
+  const figure = diagnosis && !lesson ? typicalFigure(diagnosis, t.diagnosis, locale) : null
+  const diagram: Diagram | null = lesson ?? figure?.diagram ?? null
   const boardSize = portrait ? PORTRAIT_BOARD : 534
   const board = diagram ? await boardImage(diagram, boardSize) : null
   const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
-  const props: CardProps = { logo, diagnosis, lesson, board, boardLine: diagram?.line ?? null, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
+  const props: CardProps = { logo, diagnosis, lesson, board, figure, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
   const generic: GenericProps | null = diagnosis
     ? null
     : { logo, board: await boardImage({ fen: START_FEN, line: '' }, portrait ? GENERIC_PORTRAIT_BOARD : boardSize), username: query.username, platform: props.platform, link: homeLink, t: t.diagnosis }
@@ -155,7 +181,7 @@ interface CardProps {
   diagnosis: OpeningDiagnosis | null
   lesson: Lesson | null
   board: string | null
-  boardLine: string | null
+  figure: Figure | null
   username: string
   platform: string
   link: string
@@ -245,7 +271,7 @@ function footnotes(diagnosis: OpeningDiagnosis, skip: OpeningStat | null, limit:
     .slice(0, limit)
 }
 
-function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platform, link, t, locale }: CardProps) {
+function Portrait({ logo, diagnosis, lesson, board, figure, username, platform, link, t, locale }: CardProps) {
   const v = t.visual
   const highlight = diagnosis ? chooseHighlight(diagnosis, t, locale) : null
   const stat = (lesson && diagnosis?.weaknesses[0]) || highlight?.stat || null
@@ -260,7 +286,7 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
         <Logo src={logo} height={34} />
         <Who username={username} text={who} size={24} />
       </div>
-      <div style={{ position: 'absolute', left: 72, right: 72, top: 136, display: 'flex', fontSize: 76, fontWeight: 500, lineHeight: 1.04, letterSpacing: -1 }}>
+      <div style={{ position: 'absolute', left: 72, right: 72, top: 136, display: 'flex', fontSize: titleSize(title, 936, TITLE_ROOM, TITLE_SIZES), fontWeight: 500, lineHeight: 1.04, letterSpacing: -1 }}>
         {title}
       </div>
 
@@ -285,14 +311,26 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
         </>
       )}
 
-      {!lesson && board && boardLine && (
+      {!lesson && board && figure && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={board} width={PORTRAIT_BOARD} height={PORTRAIT_BOARD} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
           <div style={{ position: 'absolute', left: NOTES_LEFT, top: 356, width: 1008 - NOTES_LEFT, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', fontSize: 30, fontWeight: 600, paddingBottom: 22, marginBottom: 24, borderBottom: `1px solid ${C.rule}` }}>{boardLine}</div>
-            <div style={{ display: 'flex', fontSize: 23, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>{t.result.typicalPosition.replace(/:\s*$/, '.')}</div>
+            {figure.diagram.line && (
+              <div style={{ display: 'flex', fontSize: 30, fontWeight: 600, paddingBottom: 22, marginBottom: 30, borderBottom: `1px solid ${C.rule}` }}>{figure.diagram.line}</div>
+            )}
+            {figure.ownMove && (
+              <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
+                <span style={{ fontSize: 34, fontWeight: 600, color: C.green }}>{figure.ownMove}</span>
+                <span>{v.noteOwnMove}</span>
+              </div>
+            )}
           </div>
+          {figure.caption && (
+            <div style={{ position: 'absolute', left: NOTES_LEFT, top: 356 + PORTRAIT_BOARD - 70, width: 1008 - NOTES_LEFT, display: 'flex', fontSize: 21, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>
+              {figure.caption}
+            </div>
+          )}
         </>
       )}
 
