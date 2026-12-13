@@ -300,7 +300,7 @@ function NotationCard() {
   return (
     <Card className="p-5">
       <p className="font-display font-bold text-[16px] text-ink-900">Como ler os lances</p>
-      <p className="text-[12px] text-ink-500">Por extenso (&ldquo;cavalo para f3&rdquo;) ou em notação (&ldquo;Cf3&rdquo;)</p>
+      <p className="text-[12px] text-ink-500">Em notação (&ldquo;Cf3&rdquo;) ou por extenso (&ldquo;cavalo para f3&rdquo;)</p>
       <NotationToggle className="mt-4" />
     </Card>
   )

@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_NOTATION, formatMoves, parseNotationStyle } from '@/lib/notation-preference'
 
 describe('parseNotationStyle', () => {
-  it('defaults to words for a missing or unknown value', () => {
-    expect(DEFAULT_NOTATION).toBe('words')
-    expect(parseNotationStyle(null)).toBe('words')
-    expect(parseNotationStyle('')).toBe('words')
-    expect(parseNotationStyle('klingon')).toBe('words')
+  it('defaults to notation for a missing or unknown value', () => {
+    expect(DEFAULT_NOTATION).toBe('algebraic')
+    expect(parseNotationStyle(null)).toBe('algebraic')
+    expect(parseNotationStyle('')).toBe('algebraic')
+    expect(parseNotationStyle('klingon')).toBe('algebraic')
   })
 
-  it('keeps a stored choice', () => {
-    expect(parseNotationStyle('algebraic')).toBe('algebraic')
+  it('keeps a stored choice, including the old default the student picked on purpose', () => {
     expect(parseNotationStyle('words')).toBe('words')
+    expect(parseNotationStyle('algebraic')).toBe('algebraic')
   })
 })
 

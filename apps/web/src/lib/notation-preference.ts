@@ -4,7 +4,9 @@ import { toWords } from './notation-words'
 // How the student reads moves: spelled out ("cavalo para f3") or in notation ("Cf3").
 export type NotationStyle = 'words' | 'algebraic'
 
-export const DEFAULT_NOTATION: NotationStyle = 'words'
+// Notation by default. Only a value the student saved by clicking the toggle
+// overrides it, so whoever picked "Por extenso" keeps it.
+export const DEFAULT_NOTATION: NotationStyle = 'algebraic'
 
 const STORAGE_KEY = 'chess-openings:notation'
 // The `storage` event only reaches other tabs; this one tells the components of this tab.

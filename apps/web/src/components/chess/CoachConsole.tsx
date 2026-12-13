@@ -26,6 +26,7 @@ import { gameCopy } from '@/lib/coach-message'
 import { formatNextReview } from '@/lib/profile'
 import { practiceFeedback, type PracticeFeedback } from '@/lib/practice-feedback'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { GlossaryText } from './GlossaryText'
 import { NotationToggle } from './NotationToggle'
 
 function computeProgress(moves: ExerciseMove[], currentNodeId: string | null, status: GameStatus): number {
@@ -199,7 +200,7 @@ function FeedbackPanel({ comment, watching }: { comment: string; watching: boole
         </p>
       )}
       <p className={cn('text-[15px] leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-700')}>
-        {comment}
+        <GlossaryText text={comment} />
       </p>
     </div>
   )
@@ -442,7 +443,9 @@ function PracticeResult({
 
       {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
       {comment && comment !== gameCopy.lessonCompleted && (
-        <p className="mt-5 text-ink-700 text-[15px] leading-relaxed">{formatMoves(comment, notation)}</p>
+        <p className="mt-5 text-ink-700 text-[15px] leading-relaxed">
+          <GlossaryText text={formatMoves(comment, notation)} />
+        </p>
       )}
 
       <div className="mt-6 flex flex-col gap-2">
