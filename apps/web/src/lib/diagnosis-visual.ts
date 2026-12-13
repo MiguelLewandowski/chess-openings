@@ -1,5 +1,6 @@
 import type { GamePlatform, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
 import { colorLabel, openingLabel, withArticle } from './diagnosis'
+import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
 
@@ -92,7 +93,7 @@ export interface ChartGroup {
   rows: ChartRow[]
 }
 
-const GROUP_TITLE: Record<PieceColor, string> = { white: 'Com as brancas', black: 'Com as pretas' }
+const GROUP_TITLE: Record<PieceColor, string> = { white: VISUAL_COPY.groupWhite, black: VISUAL_COPY.groupBlack }
 
 /** Points above or below the expected, per opening, split by color, worst first. */
 export function chartGroups(openings: OpeningStat[]): { groups: ChartGroup[]; scaleMax: number } {
@@ -127,11 +128,17 @@ export const diagnosisPath = (platform: GamePlatform, username: string) =>
   `/diagnostico/${platform}/${encodeURIComponent(username)}`
 
 /** The rows the share card has room for: the largest gaps, worst first, named with their color. */
-export function cardRows(openings: OpeningStat[], limit: number): ChartRow[] {
+// The opening of the headline (`pin`) always makes it in.
+export function cardRows(
+  openings: OpeningStat[],
+  limit: number,
+  pin?: Pick<OpeningStat, 'family' | 'color'>,
+): ChartRow[] {
   const { groups } = chartGroups(openings)
+  const pinned = pin ? `${pin.family}-${pin.color}` : null
   return groups
     .flatMap((group) => group.rows.map((row) => ({ ...row, label: `${row.label} ${colorLabel(group.color)}` })))
-    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
+    .sort((a, b) => Number(b.key === pinned) - Number(a.key === pinned) || Math.abs(b.diff) - Math.abs(a.diff))
     .slice(0, limit)
     .sort((a, b) => a.diff - b.diff)
 }

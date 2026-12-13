@@ -140,6 +140,25 @@ describe('cardRows', () => {
 
     expect(rows.map((r) => r.label)).toEqual(['Defesa Francesa de pretas', 'Sistema Londres de brancas', 'Abertura Italiana de brancas'])
   })
+
+  it('always keeps the opening of the headline, even when others have larger gaps', () => {
+    const rows = cardRows(
+      [
+        stat({ family: 'Scandinavian Defense', color: 'black', pointsDiff: -1.8, confidence: 'low' }),
+        stat({ family: 'Trompowsky Attack', color: 'white', pointsDiff: 2.7 }),
+        stat({ family: 'Queens Pawn Game', color: 'white', pointsDiff: 2.2 }),
+        stat({ family: 'English Opening', color: 'white', pointsDiff: -1.8, confidence: 'moderate' }),
+      ],
+      3,
+      { family: 'English Opening', color: 'white' },
+    )
+
+    expect(rows.map((r) => r.label)).toEqual([
+      'Abertura Inglesa de brancas',
+      'Abertura do Peão da Dama de brancas',
+      'Ataque Trompowsky de brancas',
+    ])
+  })
 })
 
 describe('diagnosisPath', () => {

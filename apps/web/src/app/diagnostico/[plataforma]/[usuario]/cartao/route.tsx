@@ -6,11 +6,12 @@ import { apiClient } from '@/lib/api-client'
 import { PLATFORM_LABEL, colorLabel, parseDiagnosisParams, withArticle } from '@/lib/diagnosis'
 import { cardRows, chooseHighlight, diagnosisPath, formatPoints, marginPoints } from '@/lib/diagnosis-visual'
 import { BRAND_NAME, siteUrl } from '@/lib/site-metadata'
+import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 // The share card, drawn on the server: portrait for Instagram (1080x1350), landscape for link
 // previews (1200x630). Always the light palette: an image does not follow the viewer's theme.
 const FORMATS = {
-  retrato: { width: 1080, height: 1350, pad: 80, headline: 76, rows: 6 },
+  retrato: { width: 1080, height: 1350, pad: 80, headline: 66, rows: 5 },
   link: { width: 1200, height: 630, pad: 56, headline: 50, rows: 3 },
 } as const
 
@@ -85,7 +86,7 @@ function Card({
   format: (typeof FORMATS)[keyof typeof FORMATS]
 }) {
   const highlight = diagnosis ? chooseHighlight(diagnosis) : null
-  const rows = diagnosis ? cardRows(diagnosis.openings, format.rows) : []
+  const rows = diagnosis ? cardRows(diagnosis.openings, format.rows, highlight?.stat ?? undefined) : []
   const scaleMax = Math.max(2, ...rows.flatMap((r) => [Math.abs(r.low), Math.abs(r.high)]))
   const at = (points: number) => 50 + (Math.max(-scaleMax, Math.min(scaleMax, points)) / scaleMax) * 50
   const strength = diagnosis && highlight?.kind === 'weakness' ? diagnosis.strengths[0] : undefined
@@ -107,7 +108,7 @@ function Card({
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: small, color: C.inkSoft }}>
-        <span style={{ fontWeight: 600, color: C.green }}>Diagnóstico de aberturas</span>
+        <span style={{ fontWeight: 600, color: C.green }}>{VISUAL_COPY.pageTitle}</span>
         <span>
           {username} · {platform}
         </span>
@@ -120,10 +121,10 @@ function Card({
           fontFamily: 'Garamond',
           fontWeight: 600,
           fontSize: format.headline,
-          lineHeight: 1.08,
+          lineHeight: 1.15,
         }}
       >
-        {highlight ? highlight.sentence : `Em quais aberturas ${username} perde pontos?`}
+        {highlight ? highlight.sentence : VISUAL_COPY.cardFallback(username)}
       </div>
 
       {stat && (
@@ -172,24 +173,25 @@ function Card({
             </div>
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: small - 6, color: C.inkFaint }}>
-            <span>pontos abaixo do previsto</span>
-            <span>faixa clara: margem de erro</span>
-            <span>acima</span>
+            <span>{VISUAL_COPY.cardBelow}</span>
+            <span>{VISUAL_COPY.cardBand}</span>
+            <span>{VISUAL_COPY.cardAbove}</span>
           </div>
         </div>
       )}
 
       {strength && portrait && (
         <div style={{ display: 'flex', marginTop: 48, fontSize: small + 2, color: C.ink }}>
-          {`Ponto forte: ${withArticle(strength.family)} ${colorLabel(strength.color)}, ${formatPoints(strength.pointsDiff, {
-            signed: true,
-          })} pontos acima do previsto.`}
+          {VISUAL_COPY.cardStrength(
+            `${withArticle(strength.family)} ${colorLabel(strength.color)}`,
+            formatPoints(strength.pointsDiff, { signed: true }),
+          )}
         </div>
       )}
 
       <div style={{ display: 'flex', marginTop: 'auto', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <span style={{ fontSize: small - 2, color: C.inkFaint }}>
-          {diagnosis ? `${diagnosis.gamesAnalyzed} partidas públicas · só dados públicos` : 'Só dados públicos das partidas'}
+          {diagnosis ? VISUAL_COPY.cardGames(diagnosis.gamesAnalyzed) : VISUAL_COPY.publicDataOnly}
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
           <span style={{ fontFamily: 'Garamond', fontWeight: 600, fontSize: small + 4, color: C.green }}>{BRAND_NAME}</span>

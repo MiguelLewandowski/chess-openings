@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { buttonClasses } from '@/components/ui'
+import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 /** "Baixar imagem" (the portrait card, made on the server) and "Copiar link" (the permanent page). */
 export function ShareActions({ path, imageHref, fileName }: { path: string; imageHref: string; fileName: string }) {
@@ -19,13 +20,13 @@ export function ShareActions({ path, imageHref, fileName }: { path: string; imag
   return (
     <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-2.5">
       <a href={imageHref} download={fileName} className={buttonClasses({ variant: 'secondary', size: 'lg' })}>
-        Baixar imagem
+        {VISUAL_COPY.downloadImage}
       </a>
       <button type="button" onClick={copyLink} className={buttonClasses({ variant: 'secondary', size: 'lg' })}>
-        {copy === 'copied' ? 'Link copiado' : 'Copiar link'}
+        {copy === 'copied' ? VISUAL_COPY.linkCopied : VISUAL_COPY.copyLink}
       </button>
       <p className="text-[13px] text-ink-500 sm:ml-2" aria-live="polite">
-        {copy === 'failed' ? 'Não deu para copiar: use o endereço da barra do navegador.' : 'Só dados públicos das partidas.'}
+        {copy === 'failed' ? VISUAL_COPY.copyFailed : VISUAL_COPY.publicDataOnly}
       </p>
     </div>
   )

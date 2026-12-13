@@ -1,6 +1,7 @@
 import type { OpeningStat } from '@chess-openings/domain'
 import { cn } from '@/lib/cn'
 import { chartGroups, formatPoints, type ChartRow } from '@/lib/diagnosis-visual'
+import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 const TONE_BAR: Record<ChartRow['tone'], string> = {
   below: 'bg-chart-below',
@@ -26,11 +27,10 @@ export function PointsChart({ openings }: { openings: OpeningStat[] }) {
     <figure className="mt-10">
       <figcaption>
         <p className="font-display font-semibold text-[22px] sm:text-[26px] leading-tight text-ink-900">
-          Pontos a mais ou a menos do que o rating previa
+          {VISUAL_COPY.chartTitle}
         </p>
         <p className="mt-2 max-w-2xl text-[14px] text-ink-500 leading-relaxed">
-          A barra é a diferença em pontos (vitória vale 1, empate meio). A faixa clara atrás dela é a margem de erro: o
-          valor verdadeiro deve estar ali dentro. Em cinza, as aberturas em que a diferença ainda cabe no acaso.
+          {VISUAL_COPY.chartHelp}
         </p>
       </figcaption>
 
@@ -72,7 +72,7 @@ export function PointsChart({ openings }: { openings: OpeningStat[] }) {
             </ul>
             <div className="mt-2 flex justify-between text-[12px] text-ink-400 oldstyle-nums" aria-hidden="true">
               <span>{formatPoints(-scaleMax, { signed: true })}</span>
-              <span>abaixo · 0 · acima</span>
+              <span>{VISUAL_COPY.chartAxis}</span>
               <span>{formatPoints(scaleMax, { signed: true })}</span>
             </div>
           </section>

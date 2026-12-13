@@ -21,6 +21,7 @@ import {
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { buttonClasses } from '@/components/ui'
 import { GuestEntryButton } from '@/components/GuestButton'
+import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
 
@@ -100,7 +101,7 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         </p>
       )}
 
-      <h2 id="resultado" className="mt-6 max-w-3xl font-display font-semibold text-[32px] sm:text-[48px] leading-[1.08] text-ink-900 text-balance">
+      <h2 id="resultado" className="pt-6 max-w-3xl font-display font-semibold text-[32px] sm:text-[48px] leading-[1.08] text-ink-900 text-balance">
         {highlight.sentence}
       </h2>
       {highlight.detail && (
@@ -120,7 +121,7 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
 
       {weaknesses.length > 0 && (
         <>
-          <h3 className="mt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">Onde você mais perde pontos</h3>
+          <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{VISUAL_COPY.weaknessesTitle}</h3>
           <ol className="mt-6 space-y-6">
             {weaknesses.map((weakness) => (
               <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} />
@@ -131,7 +132,7 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
 
       {strengths.length > 0 && (
         <>
-          <h3 className="mt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">Onde você vai bem</h3>
+          <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{VISUAL_COPY.strengthsTitle}</h3>
           <ul className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             {strengths.map((strength) => (
               <StrengthCard key={`${strength.family}-${strength.color}`} strength={strength} />
@@ -178,7 +179,7 @@ function StrengthCard({ strength }: { strength: OpeningStat }) {
       </p>
       <p className="mt-2 text-[15px] text-ink-700 leading-relaxed">
         <span className="font-display oldstyle-nums text-[20px] text-ink-900">{formatPoints(strength.pointsDiff, { signed: true })}</span>{' '}
-        pontos acima do previsto em {strength.games} partidas.
+        {VISUAL_COPY.strengthPoints(strength.games)}
       </p>
       <ScoreBars score={strength.score} expected={strength.expectedScore} tone="above" />
       <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">{marginSentence(strength)}</p>
@@ -233,9 +234,9 @@ function DeviationMoves({ deviation }: { deviation: CourseDeviation }) {
   const parts = deviationParts(deviation)
   return (
     <span className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[14px]">
-      <span className="text-ink-500">Você joga</span>
+      <span className="text-ink-500">{VISUAL_COPY.youPlay}</span>
       <span className="moves text-chart-below font-semibold">{parts.played}</span>
-      <span className="text-ink-500">O curso joga</span>
+      <span className="text-ink-500">{VISUAL_COPY.courseplays}</span>
       <span className="moves text-accent font-semibold">{parts.course}</span>
     </span>
   )
@@ -274,7 +275,7 @@ function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold text-accent">O conserto</p>
+        <p className="text-[14px] font-semibold text-accent">{VISUAL_COPY.theFix}</p>
         <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
           As linhas do curso começam do mesmo jeito que {course.coveredGames} das suas {weakness.games} partidas nesta abertura.
