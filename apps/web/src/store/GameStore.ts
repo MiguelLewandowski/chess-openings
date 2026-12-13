@@ -1,5 +1,5 @@
 import { ChessWrapper } from '@/lib/chess'
-import { coachComment, gameCopy } from '@/lib/coach-message'
+import { coachComment, gameCopy, moveLabel } from '@/lib/coach-message'
 import type { ExerciseCompletion, MoveSummary } from '@chess-openings/domain'
 import { create } from 'zustand'
 
@@ -165,7 +165,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const san = result.moveDetails.san
     const expected = s.exerciseMoves.find((m) => m.san === san && m.parentId === s.currentNodeId)
     if (!expected) {
-      set({ status: 'error', comment: gameCopy.notTheory(san), mistakes: s.mistakes + 1 })
+      set({ status: 'error', comment: gameCopy.notTheory(moveLabel(san, result.newFen)), mistakes: s.mistakes + 1 })
       return false
     }
 
@@ -175,7 +175,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentNodeId: expected.id,
       status,
       hintLevel: 0,
-      comment: landingComment(status, expected, gameCopy.goodMove(san), gameCopy.lessonCompleted),
+      comment: landingComment(status, expected, gameCopy.goodMove(moveLabel(san, result.newFen)), gameCopy.lessonCompleted),
     })
     return true
   },
@@ -197,7 +197,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         pieceHints: s.pieceHints - 1,
         revealedMoves: s.revealedMoves + 1,
         status: 'idle',
-        comment: gameCopy.hintMove(next.san),
+        comment: gameCopy.hintMove(moveLabel(next.san, next.fen)),
       })
     }
   },
@@ -219,7 +219,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Só a demonstração avança sozinha; na prática o aluno precisa jogar (ou pedir dica).
     if (s.mode !== 'watch') return
     const status = nextStatus(s.exerciseMoves, next.id, s.mode)
-    const fallback = next.isOpponentResponse ? gameCopy.opponentMove(next.san) : gameCopy.lineMove(next.san)
+    const label = moveLabel(next.san, next.fen)
+    const fallback = next.isOpponentResponse ? gameCopy.opponentMove(label) : gameCopy.lineMove(label)
     set({
       fen: next.fen,
       currentNodeId: next.id,
@@ -240,7 +241,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       fen: next.fen,
       currentNodeId: next.id,
       status,
-      comment: landingComment(status, next, gameCopy.opponentPlayed(next.san), gameCopy.lessonCompleted),
+      comment: landingComment(status, next, gameCopy.opponentPlayed(moveLabel(next.san, next.fen)), gameCopy.lessonCompleted),
     })
   },
 
@@ -263,7 +264,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       fen: prev.fen,
       currentNodeId: prev.id,
-      comment: coachComment(prev) ?? gameCopy.previousMove(prev.san),
+      comment: coachComment(prev) ?? gameCopy.previousMove(moveLabel(prev.san, prev.fen)),
       status: 'idle',
     })
   },

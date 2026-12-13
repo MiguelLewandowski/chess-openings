@@ -17,6 +17,7 @@ import { PageBody } from "@/components/layout/Page";
 import { cn } from "@/lib/cn";
 import { percent } from "@/lib/profile";
 import { lessonTitleParts, type LessonKind } from "@/lib/lesson-title";
+import { MoveText } from "@/components/chess/MoveText";
 import { openingView } from "@/lib/opening-paths";
 import { OpeningHeader } from "./OpeningHeader";
 import { PathBar, PathChoice } from "./PathChoice";
@@ -234,7 +235,9 @@ function BranchBlock({
   return (
     <section aria-label={title} className="mt-8 sm:mt-10">
       <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-display font-extrabold text-[17px] sm:text-[18px] tracking-tight text-ink-900">{title}</h2>
+        <h2 className="font-display font-extrabold text-[17px] sm:text-[18px] tracking-tight text-ink-900">
+          <MoveText text={title} />
+        </h2>
         <Badge tone={complete ? "success" : "neutral"}>
           {doneInBranch}/{branch.lessons.length}
         </Badge>
@@ -309,7 +312,7 @@ function TrackStep({
       </p>
       {moves && (
         <p className={cn("mt-1.5 font-mono text-[12.5px] break-words", state === "locked" ? "text-ink-300" : "text-ink-500")}>
-          {moves}
+          <MoveText text={moves} />
         </p>
       )}
     </div>

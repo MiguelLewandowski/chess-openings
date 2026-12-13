@@ -18,9 +18,12 @@ import {
   type StreakStatus,
 } from '@/lib/profile'
 import { MiniBoard } from '@/components/chess/MiniBoard'
+import { MoveText } from '@/components/chess/MoveText'
+import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Badge, Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
+import { lineToPortuguese } from '@/lib/notation-words'
 
 const STREAK_HINT: Record<StreakStatus, { text: string; className: string }> = {
   none: { text: 'Conclua um exercício para começar sua sequência.', className: 'text-ink-500' },
@@ -58,6 +61,7 @@ export default async function ProfilePage() {
           <LevelCard profile={profile} />
           <StreakCard profile={profile} />
           <ReviewsCard reviews={profile.reviews} />
+          <NotationCard />
           <AccountCard profile={profile} displayName={displayName} />
         </aside>
 
@@ -115,7 +119,7 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
             {lesson.hasProgress ? 'Continue de onde parou' : 'Comece por aqui'}
           </p>
           <h2 className="font-display font-extrabold text-[20px] @lg:text-[24px] @3xl:text-[28px] leading-tight tracking-tight text-ink-900 mt-1.5">
-            {lesson.openingName} · {title}
+            {lesson.openingName} · <MoveText text={title} />
           </h2>
           <p className="text-[14px] text-ink-500 leading-relaxed mt-2 max-w-md">
             {lesson.remainingLessons > 0
@@ -178,7 +182,9 @@ function OpeningCard({ opening }: { opening: OpeningProgress }) {
           <div className="min-w-0">
             <p className="font-display font-bold text-[16px] tracking-tight text-ink-900 truncate">{opening.name}</p>
             {opening.firstMoves && (
-              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">{opening.firstMoves}</p>
+              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">
+                <MoveText text={lineToPortuguese(opening.firstMoves)} />
+              </p>
             )}
           </div>
           {tag && (
@@ -275,6 +281,16 @@ function StreakCard({ profile }: { profile: UserProfile }) {
       </ol>
 
       <p className={cn('text-[12px] leading-snug mt-4', hint.className)}>{hint.text}</p>
+    </Card>
+  )
+}
+
+function NotationCard() {
+  return (
+    <Card className="p-5">
+      <p className="font-display font-bold text-[16px] text-ink-900">Como ler os lances</p>
+      <p className="text-[12px] text-ink-500">Por extenso (&ldquo;cavalo para f3&rdquo;) ou em notação (&ldquo;Cf3&rdquo;)</p>
+      <NotationToggle className="mt-4" />
     </Card>
   )
 }

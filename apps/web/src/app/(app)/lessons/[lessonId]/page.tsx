@@ -3,6 +3,7 @@ import { cache } from "react"
 import Board from "@/components/chess/Board"
 import LessonSession from "@/components/chess/LessonSession"
 import LessonEvalBar from "@/components/chess/LessonEvalBar"
+import { MoveText } from "@/components/chess/MoveText"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
@@ -106,7 +107,7 @@ export default async function LessonPage({
                             <GraduationCap className="w-4 h-4" />
                         </div>
                         <h1 className="font-bold tracking-tight text-ink-900 truncate text-[14px]">
-                            {lessonShortTitle(lesson.title, lesson.opening.name)}
+                            <MoveText text={lessonShortTitle(lesson.title, lesson.opening.name)} />
                         </h1>
                     </div>
                 </nav>
