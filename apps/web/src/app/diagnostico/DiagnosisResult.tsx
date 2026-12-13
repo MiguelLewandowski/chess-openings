@@ -89,7 +89,7 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         .
       </p>
       {partial && (
-        <p className="mt-4 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
+        <p className="mt-4 mb-6 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
           {partial}
         </p>
       )}
