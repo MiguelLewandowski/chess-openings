@@ -18,9 +18,12 @@ import type {
 // Below this many games an opening is listed but never called a weakness: 2 losses say
 // nothing about an opening.
 export const DIAGNOSIS_MIN_GAMES = 8
-// A weakness must sit at least one standard deviation below the expected score.
+// A weakness must sit at least one standard deviation below the expected score; a strength
+// as far above it.
 const WEAKNESS_Z = -1
+const STRENGTH_Z = 1
 const MAX_WEAKNESSES = 3
+const MAX_STRENGTHS = 3
 const MAX_OPENINGS = 12
 // The typical line stops where fewer than half of the games still agree, or here.
 const TYPICAL_LINE_MAX_PLIES = 16
@@ -70,6 +73,11 @@ export class DiagnoseOpenings {
       .slice(0, MAX_WEAKNESSES)
       .map(({ group, stat }) => ({ ...stat, course: recommendCourse(group.games, input.catalog) }))
 
+    const strengths = stats
+      .filter((stat) => stat.games >= minGames && stat.pointsDiff > 0 && stat.zScore >= STRENGTH_Z)
+      .sort((a, b) => b.pointsDiff - a.pointsDiff)
+      .slice(0, MAX_STRENGTHS)
+
     const dates = games.map((g) => g.playedAt).sort()
 
     return {
@@ -83,6 +91,7 @@ export class DiagnoseOpenings {
       minGames,
       openings: stats.slice(0, MAX_OPENINGS),
       weaknesses,
+      strengths,
     }
   }
 }

@@ -299,9 +299,29 @@ describe('DiagnoseOpenings', () => {
     expect(result.partial).toBe(false)
   })
 
+  it('points out the openings clearly above the expected score as strengths, the best first', async () => {
+    const games = [
+      // 14 of 16 Italians with White against equals: far above the 50% expected.
+      ...times(14, () => game('Italian Game', 'white', 'win', ITALIAN)),
+      ...times(2, () => game('Italian Game', 'white', 'loss', ITALIAN)),
+      // 6 of 10 Frenches: above, but within chance.
+      ...times(6, () => game('French Defense', 'black', 'win', FRENCH)),
+      ...times(4, () => game('French Defense', 'black', 'loss', FRENCH)),
+      // Few games: never a strength.
+      ...times(5, () => game('Sicilian Defense', 'black', 'win', SICILIAN)),
+    ]
+
+    const { strengths, weaknesses } = await diagnose(games)
+
+    expect(weaknesses).toEqual([])
+    expect(strengths).toHaveLength(1)
+    expect(strengths[0]).toMatchObject({ family: 'Italian Game', color: 'white', games: 16 })
+    expect(strengths[0].pointsDiff).toBeCloseTo(6, 6)
+  })
+
   it('returns an empty diagnosis for a player without games', async () => {
     const result = await diagnose([])
 
-    expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], firstGameAt: null, lastGameAt: null })
+    expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], strengths: [], firstGameAt: null, lastGameAt: null })
   })
 })

@@ -4,14 +4,13 @@ import type { CourseDeviation, GamePlatform, OpeningDiagnosis, OpeningStat, Open
 import { apiClient, type DiagnosisOutcome } from '@/lib/api-client'
 import {
   PLATFORM_LABEL,
-  colorLabel,
   courseHref,
   deviationParts,
   evaluationSentence,
   fenAfterMoves,
   marginSentence,
   numberedLine,
-  openingLabel,
+  openingTitle,
   percent,
   partialSentence,
   scoreSentence,
@@ -20,6 +19,10 @@ import { MiniBoard } from '@/components/chess/MiniBoard'
 import { buttonClasses } from '@/components/ui'
 import { GuestEntryButton } from '@/components/GuestButton'
 import { getI18n } from '@/i18n/server'
+import { localizedPath } from '@/i18n/negotiate'
+import { chooseHighlight, diagnosisPath, pointsText } from '@/lib/diagnosis-visual'
+import { ShareActions } from './ShareActions'
+import { PointsChart } from './PointsChart'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -92,7 +95,7 @@ interface TextProps {
 }
 
 function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagnosis; signedIn: boolean } & TextProps) {
-  const { gamesAnalyzed, weaknesses, firstGameAt, lastGameAt } = diagnosis
+  const { gamesAnalyzed, weaknesses, strengths, firstGameAt, lastGameAt } = diagnosis
   const where = PLATFORM_LABEL[diagnosis.platform]
   const r = t.result
   const minGames = formatNumber(locale, diagnosis.minGames)
@@ -109,6 +112,9 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
     )
   }
 
+  const highlight = chooseHighlight(diagnosis, t, locale)
+  const path = diagnosisPath(diagnosis.platform, diagnosis.username)
+
   return (
     <section className="mt-12 sm:mt-16" aria-labelledby="resultado">
       <p className="text-[14px] text-ink-500">
@@ -120,25 +126,52 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
         .
       </p>
       {partial && (
-        <p className="mt-4 mb-6 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
+        <p className="mt-4 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
           {partial}
         </p>
       )}
-      <h2 id="resultado" className="font-display font-semibold text-[28px] sm:text-[36px] leading-[1.1] mt-2">
-        {weaknesses.length > 0 ? r.weakTitle : r.noneTitle}
+      <h2 id="resultado" className="pt-6 max-w-3xl font-display font-semibold text-[32px] sm:text-[48px] leading-[1.08] text-ink-900 text-balance">
+        {highlight.sentence}
       </h2>
+      {highlight.detail && (
+        <p className="mt-4 max-w-2xl text-[16px] sm:text-[17px] text-ink-700 leading-relaxed">
+          {highlight.detail} {highlight.confidence}
+        </p>
+      )}
+      {highlight.kind === 'none' && (
+        <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">{format(t.visual.noneChart, { minGames })}</p>
+      )}
+      <ShareActions
+        path={localizedPath(path, locale)}
+        imageHref={localizedPath(`${path}/cartao`, locale) + '?formato=retrato'}
+        fileName={`diagnostico-${diagnosis.username}.png`}
+      />
 
-      {weaknesses.length === 0 ? (
-        <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">{format(r.none, { minGames })}</p>
-      ) : (
-        <ol className="mt-8 space-y-6">
-          {weaknesses.map((weakness) => (
-            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
-          ))}
-        </ol>
+      <PointsChart openings={diagnosis.openings} t={t} locale={locale} />
+
+      {weaknesses.length > 0 && (
+        <>
+          <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{r.weakTitle}</h3>
+          <ol className="mt-6 space-y-6">
+            {weaknesses.map((weakness) => (
+              <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
+            ))}
+          </ol>
+        </>
       )}
 
-      <details className="mt-10 rounded-[14px] border border-border-default bg-surface-card">
+      {strengths.length > 0 && (
+        <>
+          <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{t.visual.strengthsTitle}</h3>
+          <ul className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {strengths.map((strength) => (
+              <StrengthCard key={`${strength.family}-${strength.color}`} strength={strength} t={t} locale={locale} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      <details className="mt-12 rounded-[14px] border border-border-default bg-surface-card">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.allOpenings}</summary>
         <OpeningsTable openings={diagnosis.openings} t={t} locale={locale} />
       </details>
@@ -156,7 +189,6 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
 }
 
 function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeakness; signedIn: boolean } & TextProps) {
-  const { name } = openingLabel(weakness.family, locale)
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
   const line = numberedLine(boardLine, locale)
@@ -166,11 +198,11 @@ function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeak
       <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6 md:gap-8">
         <div className="min-w-0">
           <h3 className="font-display font-semibold text-[26px] sm:text-[30px] leading-tight">
-            {name}, {colorLabel(weakness.color, t.sentences)}
+            {openingTitle(weakness.family, weakness.color, t.sentences, locale)}
           </h3>
           <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness, t.sentences, locale)}</p>
 
-          <ScoreBars score={weakness.score} expected={weakness.expectedScore} t={t} locale={locale} />
+          <ScoreBars score={weakness.score} expected={weakness.expectedScore} tone="below" t={t} locale={locale} />
 
           <p className="mt-4 text-[14px] text-ink-500 leading-relaxed">{marginSentence(weakness, t.sentences, locale)}</p>
           {weakness.evaluation && (
@@ -184,6 +216,7 @@ function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeak
             <figcaption className="mt-2 text-[13px] text-ink-500 leading-snug">
               {deviation ? t.result.whereYouLeave : t.result.typicalPosition}
               <span className="moves text-ink-800">{line}</span>
+              {deviation && <DeviationMoves deviation={deviation} t={t} locale={locale} />}
             </figcaption>
           </figure>
         )}
@@ -194,9 +227,39 @@ function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeak
   )
 }
 
-function ScoreBars({ score, expected, t, locale }: { score: number; expected: number } & TextProps) {
+function StrengthCard({ strength, t, locale }: { strength: OpeningStat } & TextProps) {
+  return (
+    <li className="rounded-[16px] border border-border-default bg-surface-card p-5 sm:p-6">
+      <p className="font-display font-semibold text-[22px] leading-tight text-ink-900">
+        {openingTitle(strength.family, strength.color, t.sentences, locale)}
+      </p>
+      <p className="mt-2 text-[15px] text-ink-700 leading-relaxed">
+        {format(t.visual.strengthPoints, {
+          points: pointsText(strength.pointsDiff, t, locale, { signed: true }),
+          games: plural(locale, strength.games, t.sentences.games),
+        })}
+      </p>
+      <ScoreBars score={strength.score} expected={strength.expectedScore} tone="above" t={t} locale={locale} />
+      <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">{marginSentence(strength, t.sentences, locale)}</p>
+    </li>
+  )
+}
+
+function DeviationMoves({ deviation, t, locale }: { deviation: CourseDeviation } & TextProps) {
+  const parts = deviationParts(deviation, t.sentences, locale)
+  return (
+    <span className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[14px]">
+      <span className="text-ink-500">{t.visual.youPlay}</span>
+      <span className="moves text-chart-below font-semibold">{parts.played}</span>
+      <span className="text-ink-500">{t.visual.coursePlays}</span>
+      <span className="moves text-accent font-semibold">{parts.course}</span>
+    </span>
+  )
+}
+
+function ScoreBars({ score, expected, tone, t, locale }: { score: number; expected: number; tone: 'below' | 'above' } & TextProps) {
   const rows = [
-    { label: t.result.youScored, value: score, bar: 'bg-danger' },
+    { label: t.result.youScored, value: score, bar: tone === 'below' ? 'bg-chart-below' : 'bg-chart-above' },
     { label: t.result.expected, value: expected, bar: 'bg-ink-700' },
   ]
   return (
@@ -226,7 +289,7 @@ function CourseBox({ weakness, signedIn, t, locale }: { weakness: OpeningWeaknes
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold text-accent">{r.recommended}</p>
+        <p className="text-[14px] font-semibold text-accent">{t.visual.theFix}</p>
         {/* The course name comes from the API in the course language. */}
         <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
@@ -284,7 +347,7 @@ function OpeningsTable({ openings, t, locale }: { openings: OpeningStat[] } & Te
           {openings.map((o) => (
             <tr key={`${o.family}-${o.color}`}>
               <td className="px-4 sm:px-5 py-3 text-ink-900">
-                {openingLabel(o.family, locale).name} <span className="text-ink-400">{colorLabel(o.color, t.sentences)}</span>
+                {openingTitle(o.family, o.color, t.sentences, locale)}
               </td>
               <td className="px-3 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{formatNumber(locale, o.games)}</td>
               <td className={`px-3 py-3 font-display oldstyle-nums text-[17px] text-right ${o.pointsDiff < 0 ? 'text-danger-strong' : 'text-success-strong'}`}>

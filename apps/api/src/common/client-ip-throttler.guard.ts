@@ -15,7 +15,7 @@ interface TrackedRequest {
   headers: Record<string, string | string[] | undefined>
 }
 
-function sameSecret(given: string, expected: string): boolean {
+export function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given)
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)

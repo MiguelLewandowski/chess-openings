@@ -161,6 +161,21 @@ async function runDiagnosis(platform: GamePlatform, username: string): Promise<D
   }
 }
 
+// The diagnosis the visitor already ran, from the API's memory: the share card and the link
+// preview use it without spending the visitor's limit. null when there is none (or it failed).
+async function cachedDiagnosis(platform: GamePlatform, username: string): Promise<OpeningDiagnosis | null> {
+  const params = new URLSearchParams({ platform, username })
+  try {
+    const res = await fetch(`${apiBase()}/diagnosis/cached?${params.toString()}`, {
+      cache: 'no-store',
+      headers: { [CLIENT_IP_SECRET_HEADER]: clientIpSecret() },
+    })
+    return res.ok ? ((await res.json()) as OpeningDiagnosis) : null
+  } catch {
+    return null
+  }
+}
+
 export const apiClient = {
   openings: {
     // The token is optional: with it, each family comes with the path the student chose.
@@ -179,6 +194,7 @@ export const apiClient = {
   },
   diagnosis: {
     run: runDiagnosis,
+    cached: cachedDiagnosis,
   },
   puzzles: {
     list: (openingNames: string[], limit = 10, maxRating = 1800) => {

@@ -5,6 +5,7 @@ import {
   type GamePlatform,
   type OpeningDiagnosis,
   type OpeningStat,
+  type PieceColor,
 } from '@chess-openings/domain'
 import { sanToLanguage } from './notation-words'
 import { format, formatNumber, plural } from '@/i18n/format'
@@ -102,19 +103,85 @@ const FAMILY_NAMES: Record<string, FamilyName> = {
     pt: pt('Ataque Nimzowitsch-Larsen', 'o'),
     en: en('Nimzo-Larsen Attack'),
     es: es('Ataque Nimzowitsch-Larsen', 'el'),
-  },
+  },  'nimzowitsch defense': { pt: pt('Defesa Nimzowitsch', 'a'), en: en('Nimzowitsch Defence'), es: es('Defensa Nimzowitsch', 'la') },
+  'two knights defense': { pt: pt('Defesa dos Dois Cavalos', 'a'), en: en('Two Knights Defence'), es: es('Defensa de los Dos Caballos', 'la') },
+  'tarrasch defense': { pt: pt('Defesa Tarrasch', 'a'), en: en('Tarrasch Defence'), es: es('Defensa Tarrasch', 'la') },
+  'bogo indian defense': { pt: pt('Defesa Bogo-Índia', 'a'), en: en('Bogo-Indian Defence'), es: es('Defensa Bogo-India', 'la') },
+  'east indian defense': { pt: pt('Defesa Índia Oriental', 'a'), en: en('East Indian Defence'), es: es('Defensa India Oriental', 'la') },
+  'english defense': { pt: pt('Defesa Inglesa', 'a'), en: en('English Defence'), es: es('Defensa Inglesa', 'la') },
+  'polish defense': { pt: pt('Defesa Polonesa', 'a'), en: en('Polish Defence'), es: es('Defensa Polaca', 'la') },
+  'rat defense': { pt: pt('Defesa Rato', 'a'), en: en('Rat Defence'), es: es('Defensa Rata', 'la') },
+  'st george defense': { pt: pt('Defesa São Jorge', 'a'), en: en('St. George Defence'), es: es('Defensa San Jorge', 'la') },
+  'horwitz defense': { pt: pt('Defesa Horwitz', 'a'), en: en('Horwitz Defence'), es: es('Defensa Horwitz', 'la') },
+  'elephant gambit': { pt: pt('Gambito Elefante', 'o'), en: en('Elephant Gambit'), es: es('Gambito Elefante', 'el') },
+  'latvian gambit': { pt: pt('Gambito Letão', 'o'), en: en('Latvian Gambit'), es: es('Gambito Letón', 'el') },
+  'albin countergambit': { pt: pt('Contragambito Albin', 'o'), en: en('Albin Countergambit'), es: es('Contragambito Albin', 'el') },
+  'falkbeer countergambit': { pt: pt('Contragambito Falkbeer', 'o'), en: en('Falkbeer Countergambit'), es: es('Contragambito Falkbeer', 'el') },
+  'giuoco piano': { pt: pt('Giuoco Piano', 'o'), en: en('Giuoco Piano'), es: es('Giuoco Piano', 'el') },
+  'grob opening': { pt: pt('Abertura Grob', 'a'), en: en('Grob Opening'), es: es('Apertura Grob', 'la') },
+  'van geet opening': { pt: pt('Abertura Van Geet', 'a'), en: en('Van Geet Opening'), es: es('Apertura Van Geet', 'la') },
+  'mieses opening': { pt: pt('Abertura Mieses', 'a'), en: en('Mieses Opening'), es: es('Apertura Mieses', 'la') },
+  'torre attack': { pt: pt('Ataque Torre', 'o'), en: en('Torre Attack'), es: es('Ataque Torre', 'el') },
+  'richter veresov attack': { pt: pt('Ataque Richter-Veresov', 'o'), en: en('Richter-Veresov Attack'), es: es('Ataque Richter-Veresov', 'el') },
+  'stonewall attack': { pt: pt('Ataque Stonewall', 'o'), en: en('Stonewall Attack'), es: es('Ataque Stonewall', 'el') },
+  'jobava london system': { pt: pt('Sistema Jobava-Londres', 'o'), en: en('Jobava London System'), es: es('Sistema Jobava-Londres', 'el') },
+  'rapport jobava system': { pt: pt('Sistema Rapport-Jobava', 'o'), en: en('Rapport-Jobava System'), es: es('Sistema Rapport-Jobava', 'el') },
 }
 
 const normalize = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim()
 
+// The family without the variation some platforms append after a comma ("..., with e6").
+const familyOnly = (family: string) => family.split(',')[0].trim()
+
 export function openingLabel(family: string, locale: Locale): { name: string; article: string | null } {
-  const known = FAMILY_NAMES[normalize(family)]
-  if (!known) return { name: family, article: null }
+  const bare = familyOnly(family)
+  const known = FAMILY_NAMES[normalize(bare)]
+  if (!known) return { name: bare, article: null }
   const [name, article] = known[locale]
   return { name, article }
 }
 
-const withArticle = (family: string, locale: Locale) => {
+// Gambits Black offers, and the ones whose name is Black's answer to White's.
+const BLACK_GAMBIT = /^Gambito (Englund|Elefante|Letão|Benko|da Dama (Recusado|Aceito))/
+
+/**
+ * Who chooses the opening: Black for a defence or a countergambit, White for an opening, an
+ * attack or a system; gambits one by one. Read from the Portuguese name of the table (the one
+ * the rules were written for), else from the platform's English words. null when the name
+ * does not tell ("Unknown").
+ */
+export function openingOwner(family: string): PieceColor | null {
+  const key = normalize(familyOnly(family))
+  if (key === 'unknown') return null
+  const name = FAMILY_NAMES[key]?.pt[0] ?? familyOnly(family)
+  if (/^(Defesa|Contragambito)\b/.test(name)) return 'black'
+  if (/^Gambito\b/.test(name)) return BLACK_GAMBIT.test(name) ? 'black' : 'white'
+  if (/^(Abertura|Ataque|Sistema|Giuoco)\b/.test(name)) return 'white'
+  if (/\b(Defen[cs]e|Countergambit)\b/i.test(name)) return 'black'
+  if (/\bGambit\b/i.test(name)) return /\b(Accepted|Declined)\b/i.test(name) ? 'black' : 'white'
+  if (/\b(Opening|Attack|System)\b/i.test(name)) return 'white'
+  return null
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** As a title: "Defesa Caro-Kann" (the player's own), "Contra a Defesa Francesa" (the opponent's). */
+export function openingTitle(family: string, color: PieceColor, t: DiagnosisSentences, locale: Locale): string {
+  const owner = openingOwner(family)
+  const { name } = openingLabel(family, locale)
+  if (owner === null) return `${name} ${colorLabel(color, t)}`
+  return owner === color ? name : format(t.titleAgainst, { opening: withArticle(family, locale) })
+}
+
+/** Inside a sentence: "com a Defesa Caro-Kann", "against the French Defence", "jugando la ...". */
+export function openingWith(family: string, color: PieceColor, t: DiagnosisSentences, locale: Locale): string {
+  const owner = openingOwner(family)
+  const opening = withArticle(family, locale)
+  if (owner === null) return format(t.ownColor, { opening, color: colorLabel(color, t) })
+  return format(owner === color ? t.own : t.against, { opening })
+}
+
+export const withArticle = (family: string, locale: Locale) => {
   const { name, article } = openingLabel(family, locale)
   return article ? `${article} ${name}` : name
 }
@@ -134,8 +201,7 @@ export function partialSentence(
 
 export function scoreSentence(stat: OpeningStat, t: DiagnosisSentences, locale: Locale): string {
   return format(t.score, {
-    opening: withArticle(stat.family, locale),
-    color: colorLabel(stat.color, t),
+    opening: capitalize(openingWith(stat.family, stat.color, t, locale)),
     score: percent(locale, stat.score),
     games: games(stat.games, t, locale),
     expected: percent(locale, stat.expectedScore),
