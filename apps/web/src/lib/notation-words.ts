@@ -260,3 +260,18 @@ export function lineToLanguage(line: string, language: Language): string {
     )
     .join('')
 }
+
+// R = rei, D = dama, T = torre, B = bispo, C = cavalo: the letters of the branch labels.
+const FROM_PORTUGUESE: Record<string, string> = { R: 'K', D: 'Q', T: 'R', B: 'B', C: 'N' }
+
+// A branch label ("4...Cc6", "2.Re2"), which the importer always writes in Portuguese notation
+// (domain LessonBranch), in the letters of the course: "4...Nc6" in English, "6...Ag4" in Spanish.
+export function branchToLanguage(label: string, language: Language): string {
+  if (language === 'pt') return label
+  const match = /^(\d+\.(?:\.\.)?)(.+)$/.exec(label.trim())
+  if (!match) return label
+  const san = match[2]
+    .replace(/^[RDTBC]/, (letter) => FROM_PORTUGUESE[letter])
+    .replace(/=([DTBC])/, (_, letter: string) => `=${FROM_PORTUGUESE[letter]}`)
+  return `${match[1]}${sanToLanguage(san, language)}`
+}

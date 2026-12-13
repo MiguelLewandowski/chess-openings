@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineToLanguage, sanToLanguage, sanToWords, toWords } from '@/lib/notation-words'
+import { branchToLanguage, lineToLanguage, sanToLanguage, sanToWords, toWords } from '@/lib/notation-words'
 
 describe('toWords (pt)', () => {
   it.each([
@@ -314,5 +314,25 @@ describe('sanToWords (en, es)', () => {
     expect(sanToWords('Queen', 'en')).toBe('Queen')
     expect(sanToWords('Cf3', 'en')).toBe('Cf3')
     expect(sanToWords('Bc4', 'es')).toBe('Bc4')
+  })
+})
+
+// The importer labels every branch in Portuguese notation ("4...Cc6"), whatever the course
+// language: an English course showed "Against 4...Cc6" next to "4...Nc6 5.c3".
+describe('branchToLanguage', () => {
+  it('writes the branch label in the letters of the course', () => {
+    expect(branchToLanguage('4...Cc6', 'en')).toBe('4...Nc6')
+    expect(branchToLanguage('6...Bg4', 'en')).toBe('6...Bg4')
+    expect(branchToLanguage('6...Bg4', 'es')).toBe('6...Ag4')
+    expect(branchToLanguage('2.Re2', 'en')).toBe('2.Ke2')
+    expect(branchToLanguage('2.Tb1', 'es')).toBe('2.Tb1')
+    expect(branchToLanguage('2.Dh5', 'en')).toBe('2.Qh5')
+    expect(branchToLanguage('2.a8=D+', 'en')).toBe('2.a8=Q+')
+  })
+
+  it('leaves a Portuguese course and pawn moves as they are', () => {
+    expect(branchToLanguage('4...Cc6', 'pt')).toBe('4...Cc6')
+    expect(branchToLanguage('2.d4', 'en')).toBe('2.d4')
+    expect(branchToLanguage('2.O-O', 'es')).toBe('2.O-O')
   })
 })
