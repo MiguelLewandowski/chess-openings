@@ -1,0 +1,121 @@
+import { Injectable } from '@nestjs/common'
+import {
+  PlayerNotFoundError,
+  type GameHistoryQuery,
+  type GameSpeed,
+  type IGameHistorySource,
+  type PlayedGame,
+} from '@chess-openings/domain'
+import { GAMES_CACHE_TTL_MS, MAX_PLIES_KEPT, PlatformClient, TtlCache } from './game-source-http'
+
+interface LichessPlayer {
+  user?: { name: string; id: string }
+  rating?: number
+}
+
+interface LichessGame {
+  id: string
+  rated: boolean
+  variant: string
+  speed: string
+  createdAt: number
+  status: string
+  players: { white: LichessPlayer; black: LichessPlayer }
+  winner?: 'white' | 'black'
+  opening?: { eco: string; name: string }
+  moves?: string
+  initialFen?: string
+  analysis?: Array<{ eval?: number; mate?: number }>
+}
+
+const SPEEDS: readonly GameSpeed[] = ['blitz', 'rapid', 'classical']
+// Games that never really started say nothing about the opening.
+const NOT_PLAYED = new Set(['created', 'started', 'aborted', 'noStart', 'unknownFinish'])
+// Eval after Black's 10th move: the analysis has one entry per ply, the first after 1.
+const EVAL_PLY_INDEX = 19
+const MATE_CP = 1000
+
+/**
+ * Lichess game export (GET /api/games/user/{username}, NDJSON). Rated standard games of the
+ * requested speeds, with the opening name and, for analysed games, the engine evaluations.
+ */
+@Injectable()
+export class LichessGamesSource implements IGameHistorySource {
+  private readonly client = new PlatformClient('lichess')
+  private readonly cache = new TtlCache<PlayedGame[]>(GAMES_CACHE_TTL_MS)
+
+  async recentGames(query: GameHistoryQuery): Promise<PlayedGame[]> {
+    const username = query.username.toLowerCase()
+    const speeds = SPEEDS.filter((s) => query.speeds.includes(s))
+    const key = `${username}|${query.maxGames}|${speeds.join(',')}`
+    const cached = this.cache.get(key)
+    if (cached) return cached
+
+    const params = new URLSearchParams({
+      max: String(query.maxGames),
+      perfType: speeds.join(','),
+      rated: 'true',
+      opening: 'true',
+      evals: 'true',
+      moves: 'true',
+    })
+    const body = await this.client.get(
+      `https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`,
+      'application/x-ndjson',
+    )
+    if (body === null) throw new PlayerNotFoundError('lichess', query.username)
+
+    const games = parseLichessNdjson(body, username)
+    this.cache.set(key, games)
+    return games
+  }
+}
+
+export function parseLichessNdjson(body: string, username: string): PlayedGame[] {
+  const player = username.toLowerCase()
+  const games: PlayedGame[] = []
+  for (const line of body.split('\n')) {
+    if (!line.trim()) continue
+    const game = toPlayedGame(JSON.parse(line) as LichessGame, player)
+    if (game) games.push(game)
+  }
+  return games
+}
+
+function toPlayedGame(raw: LichessGame, player: string): PlayedGame | null {
+  if (raw.variant !== 'standard' || raw.initialFen || NOT_PLAYED.has(raw.status)) return null
+  if (!SPEEDS.includes(raw.speed as GameSpeed) || !raw.moves || !raw.opening) return null
+
+  const color = raw.players.white.user?.id === player ? 'white' : raw.players.black.user?.id === player ? 'black' : null
+  if (!color) return null
+  const me = raw.players[color]
+  const opponent = raw.players[color === 'white' ? 'black' : 'white']
+  // Games against the computer have no opponent rating, so no expected score.
+  if (me.rating === undefined || opponent.rating === undefined) return null
+
+  return {
+    id: raw.id,
+    url: `https://lichess.org/${raw.id}`,
+    playedAt: new Date(raw.createdAt).toISOString(),
+    speed: raw.speed as GameSpeed,
+    playerColor: color,
+    playerRating: me.rating,
+    opponentRating: opponent.rating,
+    result: !raw.winner ? 'draw' : raw.winner === color ? 'win' : 'loss',
+    opening: {
+      family: raw.opening.name.split(':')[0].trim(),
+      name: raw.opening.name,
+      eco: raw.opening.eco ?? null,
+    },
+    moves: raw.moves.split(' ').slice(0, MAX_PLIES_KEPT),
+    evalCpAfterOpening: evalAt(raw.analysis, EVAL_PLY_INDEX),
+  }
+}
+
+function evalAt(analysis: LichessGame['analysis'], index: number): number | null {
+  const entry = analysis?.[index]
+  if (!entry) return null
+  if (entry.eval !== undefined) return entry.eval
+  if (entry.mate !== undefined) return entry.mate > 0 ? MATE_CP : -MATE_CP
+  return null
+}
