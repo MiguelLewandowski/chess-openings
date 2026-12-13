@@ -54,7 +54,7 @@ export function GuestEntryButton({
 }
 
 // Lets someone arriving from a shared link try the app before deciding to sign up.
-export default function GuestButton() {
+export default function GuestButton({ next }: { next?: string }) {
   return (
     <div>
       <div className="flex items-center gap-3 my-5 text-[12px] text-ink-400" aria-hidden>
@@ -62,7 +62,7 @@ export default function GuestButton() {
         ou
         <span className="h-px flex-1 bg-border-subtle" />
       </div>
-      <GuestEntryButton />
+      <GuestEntryButton next={next} />
       <p className="mt-2 text-center text-[12px] text-ink-400">
         Entra na hora, sem e-mail. O progresso fica só neste navegador.
       </p>

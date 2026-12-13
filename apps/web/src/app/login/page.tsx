@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { loginAction } from '@/app/actions/auth.actions';
 import { Loader2 } from 'lucide-react';
@@ -15,7 +15,13 @@ function validatePassword(password: string) {
   return password.length > 0 ? '' : 'A senha é obrigatória.';
 }
 
-export default function LoginPage() {
+export default function LoginPage({
+  searchParams,
+}: {
+  // `next` is the page that sent the visitor here (a course opened by link); both ways in go back to it.
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = use(searchParams);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
@@ -65,6 +71,7 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {next && <input type="hidden" name="next" value={next} />}
           <div>
             <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">E-mail</label>
             <input
@@ -110,7 +117,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <GuestButton />
+        <GuestButton next={next} />
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Não tem uma conta?{' '}

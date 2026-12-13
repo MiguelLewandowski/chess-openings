@@ -8,6 +8,7 @@ import { PageBody } from "@/components/layout/Page";
 import { cn } from "@/lib/cn";
 import { OpeningHeader } from "./OpeningHeader";
 import { ChoosePathButton } from "./ChoosePathButton";
+import { courseName } from "@/lib/course-name";
 
 const cardClasses =
   "group flex h-full w-full flex-col text-left rounded-[14px] bg-surface-card border p-5 sm:p-6 transition-[box-shadow,border-color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)";
@@ -30,7 +31,7 @@ export async function PathChoice({ opening, token }: { opening: OpeningSummary; 
         backLabel={current ? "Voltar à trilha" : "Voltar à galeria"}
         subtitle={current ? "Trocar caminho" : "Escolha seu caminho"}
       >
-        {opening.name}
+        {courseName(opening.name)}
       </OpeningHeader>
 
       <PageBody className="mx-auto w-full max-w-4xl">

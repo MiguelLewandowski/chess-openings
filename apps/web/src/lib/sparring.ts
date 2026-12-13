@@ -75,3 +75,12 @@ function isThreefold(history: string[]): boolean {
   const last = positionKey(history[history.length - 1])
   return history.filter((fen) => positionKey(fen) === last).length >= 3
 }
+
+// Where the "back" link of the free game goes: the lesson that opened it (`from`), or the
+// openings when the page was opened on its own. Only a lesson path: `from` ends up in a link,
+// and an arbitrary URL would make the page an open redirect.
+export function playBackLink(from: string | undefined): { href: string; label: string } {
+  return from && /^\/lessons\/[\w-]+$/.test(from)
+    ? { href: from, label: 'Voltar à lição' }
+    : { href: '/openings', label: 'Voltar às aberturas' }
+}

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MoveSummary } from '@chess-openings/domain'
-import { evalBarTarget, formatEvaluation, fromStoredCp, parseUciInfo, whiteShare, type Evaluation } from '@/lib/eval-bar'
+import { showsEvalBar, formatEvaluation, fromStoredCp, parseUciInfo, whiteShare, type Evaluation } from '@/lib/eval-bar'
 
 const cp = (value: number): Evaluation => ({ kind: 'cp', cp: value })
 const mate = (winner: 'white' | 'black', moves: number): Evaluation => ({ kind: 'mate', winner, moves })
@@ -94,40 +93,20 @@ describe('parseUciInfo', () => {
   })
 })
 
-describe('evalBarTarget', () => {
-  // 1.e4 (student) e5 (opponent) 2.Nf3 (student) Nc6 (opponent)
-  const move = (id: string, parentId: string | null, isOpponentResponse: boolean): MoveSummary => ({
-    id, parentId, isOpponentResponse, san: id, fen: `fen-${id}`, coachInsights: null, visualMarkers: null,
-  })
-  const LINE = [move('e4', null, false), move('e5', 'e4', true), move('Nf3', 'e5', false), move('Nc6', 'Nf3', true)]
-  // A Black repertoire: the opponent opens.
-  const BLACK_LINE = [move('e4', null, true), move('c5', 'e4', false)]
-
-  it('always shows the board’s position in the demonstration', () => {
-    expect(evalBarTarget(LINE, null, 'watch', 'idle')).toEqual({ nodeId: null, current: true })
-    expect(evalBarTarget(LINE, 'e5', 'watch', 'idle')).toEqual({ nodeId: 'e5', current: true })
-    expect(evalBarTarget(LINE, 'Nc6', 'watch', 'completed')).toEqual({ nodeId: 'Nc6', current: true })
+describe('showsEvalBar', () => {
+  it('shows the evaluation throughout the demonstration', () => {
+    expect(showsEvalBar('watch', 'idle')).toBe(true)
+    expect(showsEvalBar('watch', 'completed')).toBe(true)
   })
 
-  it('stays hidden in practice until the student plays a move', () => {
-    expect(evalBarTarget(LINE, null, 'practice', 'idle')).toBeNull()
-    expect(evalBarTarget(LINE, null, 'practice', 'error')).toBeNull()
-    expect(evalBarTarget(BLACK_LINE, null, 'practice', 'thinking')).toBeNull()
-    // The opponent's first move is on the board, the student's answer is not.
-    expect(evalBarTarget(BLACK_LINE, 'e4', 'practice', 'idle')).toBeNull()
+  it('hides it while the student practices: the bar would be a hint', () => {
+    expect(showsEvalBar('practice', 'idle')).toBe(false)
+    expect(showsEvalBar('practice', 'thinking')).toBe(false)
+    expect(showsEvalBar('practice', 'waiting')).toBe(false)
+    expect(showsEvalBar('practice', 'error')).toBe(false)
   })
 
-  it('shows the position right after the student’s move', () => {
-    expect(evalBarTarget(LINE, 'e4', 'practice', 'thinking')).toEqual({ nodeId: 'e4', current: true })
-  })
-
-  it('keeps the evaluation after the student’s last move while they look for the next one', () => {
-    // The opponent's reply would give the answer away (a blunder makes the bar jump).
-    expect(evalBarTarget(LINE, 'e5', 'practice', 'idle')).toEqual({ nodeId: 'e4', current: false })
-    expect(evalBarTarget(LINE, 'e5', 'practice', 'error')).toEqual({ nodeId: 'e4', current: false })
-  })
-
-  it('shows the final position once the line is complete', () => {
-    expect(evalBarTarget(LINE, 'Nc6', 'practice', 'completed')).toEqual({ nodeId: 'Nc6', current: true })
+  it('shows it again once the line is complete', () => {
+    expect(showsEvalBar('practice', 'completed')).toBe(true)
   })
 })

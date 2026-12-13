@@ -42,11 +42,12 @@ const OUTCOME_COPY: Record<SparringOutcome['reason'], string> = {
 export default function SparringBoard({
   startFen,
   player,
-  backHref,
+  back,
 }: {
   startFen: string
   player: SparringColor
-  backHref: string
+  // The page's way out: the lesson it came from, or the openings.
+  back: { href: string; label: string }
 }) {
   const [plies, setPlies] = useState<Ply[]>([{ fen: startFen, san: null, lastMove: null }])
   const [level, setLevel] = useState<SparringLevel>('medium')
@@ -179,11 +180,11 @@ export default function SparringBoard({
         </Card>
 
         <Link
-          href={backHref}
+          href={back.href}
           className="inline-flex items-center gap-2 self-start text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Voltar à lição
+          {back.label}
         </Link>
       </div>
     </div>
