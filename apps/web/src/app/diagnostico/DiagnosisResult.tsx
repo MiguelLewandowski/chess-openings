@@ -1,6 +1,13 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
-import type { CourseDeviation, GamePlatform, OpeningDiagnosis, OpeningStat, OpeningWeakness } from '@chess-openings/domain'
+import { ArrowRight, ExternalLink } from 'lucide-react'
+import type {
+  CourseDeviation,
+  GamePlatform,
+  OpeningDiagnosis,
+  OpeningStat,
+  OpeningWeakness,
+  RelatedCourse,
+} from '@chess-openings/domain'
 import { apiClient, type DiagnosisOutcome } from '@/lib/api-client'
 import {
   PLATFORM_LABEL,
@@ -22,6 +29,8 @@ import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { chooseHighlight, diagnosisPath, pointsText } from '@/lib/diagnosis-visual'
 import { ShareActions } from './ShareActions'
+import { CourseRequestButton } from './CourseRequestButton'
+import { lichessExplorerUrl } from '@/lib/lichess-explorer'
 import { PointsChart } from './PointsChart'
 import { DiagnosisHero, OpeningFootnotes } from './DiagnosisHero'
 import { lessonOf } from '@/lib/diagnosis-lesson'
@@ -184,7 +193,15 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
           <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{r.weakTitle}</h3>
           <ol className="mt-6 space-y-6">
             {cardWeaknesses.map((weakness) => (
-              <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
+              <WeaknessCard
+                key={`${weakness.family}-${weakness.color}`}
+                weakness={weakness}
+                platform={diagnosis.platform}
+                returnPath={path}
+                signedIn={signedIn}
+                t={t}
+                locale={locale}
+              />
             ))}
           </ol>
         </>
@@ -220,7 +237,15 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
   )
 }
 
-function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeakness; signedIn: boolean } & TextProps) {
+interface WeaknessProps {
+  weakness: OpeningWeakness
+  platform: GamePlatform
+  // This diagnosis, where a sign-up brings the visitor back to.
+  returnPath: string
+  signedIn: boolean
+}
+
+function WeaknessCard({ weakness, platform, returnPath, signedIn, t, locale }: WeaknessProps & TextProps) {
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
   const line = numberedLine(boardLine, locale)
@@ -254,7 +279,11 @@ function WeaknessCard({ weakness, signedIn, t, locale }: { weakness: OpeningWeak
         )}
       </div>
 
-      <CourseBox weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
+      {weakness.course ? (
+        <CourseBox weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
+      ) : (
+        <NoCourseBox weakness={weakness} platform={platform} returnPath={returnPath} signedIn={signedIn} t={t} locale={locale} />
+      )}
     </li>
   )
 }
@@ -309,14 +338,77 @@ function ScoreBars({ score, expected, tone, t, locale }: { score: number; expect
   )
 }
 
+function CourseLink({ href, label, signedIn, t }: { href: string; label: string; signedIn: boolean; t: DiagnosisText }) {
+  if (signedIn) {
+    return (
+      <Link href={href} className={buttonClasses({ className: 'shrink-0' })}>
+        {label}
+        <ArrowRight className="w-4 h-4" />
+      </Link>
+    )
+  }
+  // Without a session the course page would send the visitor to the login and lose the
+  // click: enter as a guest and land on the course.
+  return (
+    <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
+      <GuestEntryButton label={label} variant="primary" next={href} />
+      <p className="text-[12px] text-ink-500">{t.result.asGuest}</p>
+    </div>
+  )
+}
+
+// A weakness the catalog has no course for: the closest course when a true kinship exists,
+// the "I want this course" vote, and free help at the exact position on Lichess.
+function NoCourseBox({ weakness, platform, returnPath, signedIn, t }: WeaknessProps & TextProps) {
+  const n = t.noCourse
+  const related: RelatedCourse | null = weakness.relatedCourse
+  const explorerLine = weakness.typicalLine
+
+  return (
+    <div className="border-t border-border-subtle bg-surface-raised divide-y divide-border-subtle">
+      {related && (
+        <div className="bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold text-accent">{n.relatedLabel}</p>
+            {/* The course name comes from the API in the course language. */}
+            <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{related.name}</p>
+            <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">{n.kinship[related.kinship]}</p>
+          </div>
+          <CourseLink href={courseHref(related)} label={n.seeRelated} signedIn={signedIn} t={t} />
+        </div>
+      )}
+      <div className="px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-ink-900">{t.result.noCourse}</p>
+          {explorerLine.length > 0 && (
+            <a
+              href={lichessExplorerUrl(explorerLine, weakness.color)}
+              target="_blank"
+              rel="noopener"
+              className="mt-1.5 inline-flex items-center gap-1.5 text-[14px] text-accent font-medium underline underline-offset-4 hover:no-underline"
+            >
+              {n.explorer}
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden />
+              <span className="sr-only">{n.newTab}</span>
+            </a>
+          )}
+        </div>
+        <CourseRequestButton
+          family={weakness.family}
+          color={weakness.color}
+          platform={platform}
+          returnPath={returnPath}
+          primary={!related}
+        />
+      </div>
+    </div>
+  )
+}
+
 function CourseBox({ weakness, signedIn, t, locale }: { weakness: OpeningWeakness; signedIn: boolean } & TextProps) {
   const { course } = weakness
   const r = t.result
-  if (!course) {
-    return (
-      <div className="border-t border-border-subtle bg-surface-raised px-5 sm:px-7 py-4 text-[14px] text-ink-500">{r.noCourse}</div>
-    )
-  }
+  if (!course) return null
 
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -329,19 +421,7 @@ function CourseBox({ weakness, signedIn, t, locale }: { weakness: OpeningWeaknes
           {course.deviation && <> <Deviation deviation={course.deviation} t={t} locale={locale} /></>}
         </p>
       </div>
-      {signedIn ? (
-        <Link href={courseHref(course)} className={buttonClasses({ className: 'shrink-0' })}>
-          {r.seeCourse}
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      ) : (
-        // Without a session the course page would send the visitor to the login and lose the
-        // click: enter as a guest and land on the course.
-        <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
-          <GuestEntryButton label={r.seeCourse} variant="primary" next={courseHref(course)} />
-          <p className="text-[12px] text-ink-500">{r.asGuest}</p>
-        </div>
-      )}
+      <CourseLink href={courseHref(course)} label={r.seeCourse} signedIn={signedIn} t={t} />
     </div>
   )
 }

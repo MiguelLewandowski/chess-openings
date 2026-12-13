@@ -27,7 +27,7 @@ const stat = (over: Partial<OpeningStat> = {}): OpeningStat => ({
   ...over,
 })
 
-const weakness = (over: Partial<OpeningStat> = {}): OpeningWeakness => ({ ...stat(over), course: null })
+const weakness = (over: Partial<OpeningStat> = {}): OpeningWeakness => ({ ...stat(over), course: null, relatedCourse: null })
 
 const diagnosis = (over: Partial<OpeningDiagnosis> = {}): OpeningDiagnosis => ({
   platform: 'lichess',
