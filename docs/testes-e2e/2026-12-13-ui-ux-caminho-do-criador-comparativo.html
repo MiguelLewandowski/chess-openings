@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Philidor: antes e depois do polimento de UI</title>
+<style>
+:root { --paper:#fbfbfa; --surface:#fff; --surface-2:#f4f4f1; --line:#e4e3de; --ink:#16181d; --ink-2:#454951; --muted:#696d76; --accent:#0f8460; --accent-soft:#e4f1eb; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --paper:#121315; --surface:#18191c; --surface-2:#26282c; --line:#2a2c30; --ink:#ecedef; --ink-2:#b9bcc2; --muted:#8c9098; --accent:#1fa57a; --accent-soft:#15322a; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font: 400 1.0625rem/1.6 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 48px 20px 96px; }
+h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); font-weight:600; line-height:1.08; letter-spacing:-.025em; margin:0 0 12px; text-wrap: balance; }
+.lead { font-size: clamp(1.1rem, 1.05rem + .3vw, 1.3rem); color:var(--ink-2); max-width: 68ch; margin:0 0 8px; }
+.meta { color:var(--muted); font-size:.9375rem; margin:0 0 40px; }
+.passo { border-top:1px solid var(--line); padding: 32px 0; }
+h2 { font-size:1.25rem; font-weight:600; margin:0 0 6px; display:flex; align-items:center; gap:10px; }
+.n { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:.875rem; font-variant-numeric: tabular-nums; }
+.passo > p { color:var(--ink-2); max-width: 72ch; margin:0 0 16px; }
+.par { display:grid; gap:16px; grid-template-columns: 1fr 1fr; }
+.mob { max-width: 640px; }
+figure { margin:0; }
+figcaption { font-size:.8125rem; color:var(--muted); margin-bottom:6px; }
+figure:last-child figcaption { color:var(--accent); font-weight:600; }
+img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+details { margin-top:16px; }
+summary { cursor:pointer; color:var(--ink-2); font-size:.9375rem; padding:6px 0; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius:4px; }
+@media (max-width: 720px) { .par.desk { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>O caminho do criador, antes e depois</h1>
+<p class="lead">Mesmos passos, mesmos dados, mesma conta de visitante: da página inicial ao fim da primeira lição e ao perfil. Prints com Playwright headless no app local, em 1280 px e em 390 px.</p>
+<p class="meta">Branch feat/ui-ux-caminho-do-criador, 13/12/2026. O indicador "N" do Next nos prints "antes" é só do modo de desenvolvimento.</p>
+
+<section class="passo">
+  <h2><span class="n">1</span>Página inicial</h2>
+  <p>Sem mudança visual de propósito (logo e landing ficaram fora). Contraste do botão principal subiu: azul mais escuro, texto branco a 5,8:1.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-01-inicio.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-01-inicio.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-01-inicio.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-01-inicio.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">2</span>Galeria de aberturas</h2>
+  <p>Sai "Tudo em dia!" com 0 dias e 0 XP; entra "Comece pela primeira lição". Sai "Auto-imported"; entram os ramos da abertura. "Começar" sempre visível (no celular não existe hover).</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-03-galeria.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-03-galeria.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-03-galeria.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-03-galeria.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">3</span>Trilha da abertura</h2>
+  <p>O cartão da lição atual não fica mais todo sublinhado ao passar o mouse ou tocar. Lances em fonte de texto, não monoespaçada.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-04-trilha.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-04-trilha.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-04-trilha.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-04-trilha.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">4</span>Lição: demonstração</h2>
+  <p>Tabuleiro de nogueira (os tokens que só as miniaturas usavam), moldura e coordenadas legíveis. Título pelo nome da variante. Painel mais enxuto.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-06-licao-demonstracao-comentario.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-06-licao-demonstracao-comentario.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-06-licao-demonstracao-comentario.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-06-licao-demonstracao-comentario.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">5</span>Prática: início</h2>
+  <p>No celular a página volta ao topo ao entrar na prática: tabuleiro inteiro e a instrução na mesma tela.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-07-pratica-inicio.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-07-pratica-inicio.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details open><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-07-pratica-inicio.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-07-pratica-inicio.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">6</span>Prática: lance errado</h2>
+  <p>Antes: pílula "Lance incorreto" num ponto e texto em outro, fora da tela no celular. Depois: um só quadro "Não é esse lance" logo abaixo do tabuleiro, anel vermelho e tremida no tabuleiro.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-08-pratica-erro.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-08-pratica-erro.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details open><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-08-pratica-erro.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-08-pratica-erro.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">7</span>Prática: acerto</h2>
+  <p>Antes o acerto vinha com a pílula verde "Sua vez" (parecia elogio a toda hora). Depois: "Certo!" em verde só quando o lance anterior foi do aluno.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-10-pratica-acerto.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-10-pratica-acerto.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-10-pratica-acerto.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-10-pratica-acerto.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">8</span>Fim da lição</h2>
+  <p>XP e próxima revisão em dois blocos, "Próxima lição" como ação principal de largura total, "Refazer" e "Rever a linha" lado a lado. Entra com animação curta.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-11-fim-da-licao.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-11-fim-da-licao.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-11-fim-da-licao.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-11-fim-da-licao.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+
+<section class="passo">
+  <h2><span class="n">9</span>Perfil</h2>
+  <p>O título "Defesa Francesa · 2. peão para d4 peão para d5 3. peão para e5..." em 28 px virou "Variante do Avanço", com a linha menor embaixo.</p>
+  <div class="par desk"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/1280-12-perfil-depois.png" alt="antes em 1280 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/1280-12-perfil-depois.png" alt="depois em 1280 px" loading="lazy"></figure></div>
+  <details><summary>Celular (390 px)</summary><div class="par mob"><figure><figcaption>Antes</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/antes/390-12-perfil-depois.png" alt="antes em 390 px" loading="lazy"></figure><figure><figcaption>Depois</figcaption><img src="2026-12-13-ui-ux-caminho-do-criador/depois/390-12-perfil-depois.png" alt="depois em 390 px" loading="lazy"></figure></div></details>
+</section>
+</main>
+</body>
+</html>
