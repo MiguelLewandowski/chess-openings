@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
-import { ARCHETYPES, isStyleArchetype } from '@/lib/archetypes';
+import { isStyleArchetype } from '@/lib/archetypes';
+import { useI18n } from '@/i18n/client';
 
 export default function UserProfile({ sessionArchetype }: { sessionArchetype?: string | null }) {
+    const { t } = useI18n();
     const [archetype, setArchetype] = useState<string | null>(sessionArchetype || null);
     const [mounted, setMounted] = useState(false);
 
@@ -22,7 +24,7 @@ export default function UserProfile({ sessionArchetype }: { sessionArchetype?: s
 
     if (!mounted) return null;
 
-    const name = isStyleArchetype(archetype) ? ARCHETYPES[archetype].name : null;
+    const name = isStyleArchetype(archetype) ? t.profile.archetypes[archetype] : null;
 
     return (
         <div className="flex items-center gap-3">

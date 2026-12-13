@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import {
   isGuestEmail,
   practiceXp,
+  type Language,
   type LessonSummary,
   type OpeningDetail,
   type TrackBranch,
@@ -20,6 +21,10 @@ import { percent } from "@/lib/profile";
 import { lessonTitleParts } from "@/lib/lesson-title";
 import { MoveText } from "@/components/chess/MoveText";
 import { openingView } from "@/lib/opening-paths";
+import { getI18n } from "@/i18n/server";
+import { format, formatNumber, plural } from "@/i18n/format";
+import type { Locale } from "@/i18n/locales";
+import type { Messages } from "@/i18n/messages";
 import { OpeningHeader } from "./OpeningHeader";
 import { PathBar, PathChoice } from "./PathChoice";
 import { UnlockCourse } from "@/components/UnlockCourse";
@@ -36,6 +41,8 @@ const MAX_XP_PER_LESSON = practiceXp(5);
 // the branch is not done · paywalled: past the free sample of a paid course the student does not
 // have. Unlocking is the domain's rule: the page only maps the API's state.
 type StepState = "done" | "current" | "open" | "locked" | "paywalled";
+
+type T = Messages["openings"]["track"];
 
 const stepStateOf = (lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>): StepState => {
   if (paywalled.has(lesson.id)) return "paywalled";
@@ -54,9 +61,9 @@ interface OpeningPageProps {
 }
 
 export async function generateMetadata({ params }: OpeningPageProps): Promise<Metadata> {
-  const session = await getSession();
+  const [session, { t }] = await Promise.all([getSession(), getI18n()]);
   const opening = await findOpening((await params).slug, session?.apiToken);
-  return { title: opening ? courseName(opening.name) : "Abertura" };
+  return { title: opening ? courseName(opening.name) : t.openings.meta.openingFallback };
 }
 
 // A family with several paths shows the choice until the student picks one (and again on
@@ -70,12 +77,13 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   if (openingView(opening, { switching: query.trocar !== undefined }) === "choose") {
     return <PathChoice opening={opening} token={session?.apiToken ?? null} />;
   }
-  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} />;
+  const { t, locale } = await getI18n();
+  return <OpeningTrack opening={opening} canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")} locale={locale} t={t.openings.track} />;
 }
 
 // The trail comes from the API already grouped by branch, with each lesson's state for the
 // logged-in student (or nothing done without one).
-function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedeem: boolean }) {
+function OpeningTrack({ opening, canRedeem, locale, t }: { opening: OpeningDetail; canRedeem: boolean; locale: Locale; t: T }) {
   const { branches, nextLessonId } = opening.track;
   const paywalled = paywalledLessonIds(opening);
   const trackLessons = branches.flatMap((branch) => branch.lessons);
@@ -90,7 +98,12 @@ function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedee
 
   return (
     <div className="flex-1">
-      <OpeningHeader backHref="/openings" backLabel="Voltar à galeria" subtitle={tutorial ? "Tutorial" : "Trilha da abertura"}>
+      <OpeningHeader
+        backHref="/openings"
+        backLabel={t.backToCatalog}
+        subtitle={tutorial ? t.tutorial : t.subtitle}
+        language={opening.language}
+      >
         {courseName(opening.name)}
       </OpeningHeader>
 
@@ -98,10 +111,7 @@ function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedee
         {opening.paths.length > 1 && <PathBar opening={opening} />}
 
         {total === 0 ? (
-          <EmptyState
-            title="Nenhuma lição por aqui"
-            description="Esta abertura ainda não tem lições publicadas."
-          />
+          <EmptyState title={t.emptyTitle} description={t.emptyDescription} />
         ) : (
           <>
             <TrackSummary
@@ -111,6 +121,8 @@ function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedee
               tutorial={tutorial}
               branched={branched}
               branchCount={branches.length}
+              locale={locale}
+              t={t}
             />
 
             {paywalled.size > 0 && (
@@ -130,26 +142,31 @@ function OpeningTrack({ opening, canRedeem }: { opening: OpeningDetail; canRedee
                     nextLessonId={nextLessonId}
                     paywalled={paywalled}
                     openingName={opening.name}
+                    language={opening.language}
                     tutorial={tutorial}
+                    locale={locale}
+                    t={t}
                   />
                 ))}
-                <ol aria-label="Meta da trilha" className="mt-8">
-                  <TrackGoal allDone={allDone} maxXp={total * MAX_XP_PER_LESSON} tutorial={tutorial} />
+                <ol aria-label={t.goalList} className="mt-8">
+                  <TrackGoal allDone={allDone} maxXp={total * MAX_XP_PER_LESSON} tutorial={tutorial} locale={locale} t={t} />
                 </ol>
               </>
             ) : (
-              <ol aria-label="Lições" className="mt-8 sm:mt-10">
+              <ol aria-label={t.lessonList} className="mt-8 sm:mt-10">
                 {branches[0].lessons.map((lesson, index) => (
                   <TrackStep
                     key={lesson.id}
                     lesson={lesson}
                     openingName={opening.name}
+                    language={opening.language}
                     number={index + 1}
                     state={stepStateOf(lesson, nextLessonId, paywalled)}
                     tutorial={tutorial}
+                    t={t}
                   />
                 ))}
-                <TrackGoal allDone={allDone} maxXp={total * MAX_XP_PER_LESSON} tutorial={tutorial} />
+                <TrackGoal allDone={allDone} maxXp={total * MAX_XP_PER_LESSON} tutorial={tutorial} locale={locale} t={t} />
               </ol>
             )}
           </>
@@ -166,6 +183,8 @@ function TrackSummary({
   tutorial,
   branched,
   branchCount,
+  locale,
+  t,
 }: {
   done: number;
   total: number;
@@ -173,15 +192,17 @@ function TrackSummary({
   tutorial: boolean;
   branched: boolean;
   branchCount: number;
+  locale: Locale;
+  t: T;
 }) {
-  const lessons = `${total} ${total === 1 ? "lição" : "lições"}`;
+  const lessons = plural(locale, total, t.lessons);
   const text = allDone
     ? tutorial
-      ? "Tutorial feito: você já sabe como todas as peças se movem. Agora escolha uma abertura."
-      : `As ${lessons} estão feitas. Daqui em diante são as revisões que mantêm as linhas na memória.`
+      ? t.tutorialDone
+      : plural(locale, total, t.allDone)
     : branched
-      ? `${lessons} em ${branchCount} ramos, um para cada resposta do adversário. Dentro de um ramo, cada lição abre a próxima.`
-      : `${lessons}, em ordem: cada uma abre a próxima.`;
+      ? format(t.branched, { lessons, branches: plural(locale, branchCount, t.branches) })
+      : format(t.inOrder, { lessons });
 
   return (
     <div className="pb-2">
@@ -191,7 +212,7 @@ function TrackSummary({
           <div
             className="h-1.5 flex-1 max-w-xs rounded-full bg-surface-sunken overflow-hidden"
             role="progressbar"
-            aria-label="Progresso na trilha"
+            aria-label={t.progress}
             aria-valuenow={percent(done, total)}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -199,7 +220,7 @@ function TrackSummary({
             <div className="h-full rounded-full bg-success" style={{ width: `${percent(done, total)}%` }} />
           </div>
           <span className="text-[13px] text-ink-600">
-            {done} de {total} feitas
+            {format(t.doneOf, { done: formatNumber(locale, done), total: formatNumber(locale, total) })}
           </span>
         </div>
       )}
@@ -221,16 +242,22 @@ function BranchBlock({
   nextLessonId,
   paywalled,
   openingName,
+  language,
   tutorial,
+  locale,
+  t,
 }: {
   branch: TrackBranch;
   nextLessonId: string | null;
   paywalled: Set<string>;
   openingName: string;
+  language: Language;
   tutorial: boolean;
+  locale: Locale;
+  t: T;
 }) {
   const doneInBranch = branch.lessons.filter((lesson) => lesson.state === "DONE").length;
-  const title = branch.branch ? `Contra ${branch.branch}` : "Linha principal";
+  const title = branch.branch ? `${t.against} ${branch.branch}` : t.mainLine;
   const complete = doneInBranch === branch.lessons.length;
 
   return (
@@ -239,9 +266,9 @@ function BranchBlock({
         <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900">
           {branch.branch ? (
             <>
-              Contra{" "}
+              {t.against}{" "}
               <span className="moves">
-                <MoveText text={branch.branch} />
+                <MoveText text={branch.branch} language={language} />
               </span>
             </>
           ) : (
@@ -249,18 +276,20 @@ function BranchBlock({
           )}
         </h2>
         <span className={cn("text-[13px]", complete ? "text-success font-semibold" : "text-ink-500")}>
-          {doneInBranch} de {branch.lessons.length}
+          {format(t.branchDoneOf, { done: formatNumber(locale, doneInBranch), total: formatNumber(locale, branch.lessons.length) })}
         </span>
       </div>
-      <ol aria-label={`Lições: ${title}`}>
+      <ol aria-label={format(t.branchLessons, { title })}>
         {branch.lessons.map((lesson, index) => (
           <TrackStep
             key={lesson.id}
             lesson={lesson}
             openingName={openingName}
+            language={language}
             number={index + 1}
             state={stepStateOf(lesson, nextLessonId, paywalled)}
             tutorial={tutorial}
+            t={t}
             last={index === branch.lessons.length - 1}
           />
         ))}
@@ -272,17 +301,22 @@ function BranchBlock({
 function TrackStep({
   lesson,
   openingName,
+  language,
   number,
   state,
   tutorial,
+  t,
   last = false,
 }: {
   lesson: LessonSummary;
   openingName: string;
+  // The course's language: lesson names and moves are written in it.
+  language: Language;
   number: number;
   state: StepState;
   // A tutorial lesson is not a line or a trap: it only carries its number.
   tutorial: boolean;
+  t: T;
   // The last lesson of a branch has no segment below it: the branch ends there.
   last?: boolean;
 }) {
@@ -302,19 +336,19 @@ function TrackStep({
           state === "locked" || state === "paywalled" ? "text-ink-500" : "text-ink-900",
         )}
       >
-        <span className="sr-only">Lição {number}: </span>
+        <span className="sr-only">{format(t.lessonNumber, { number })}</span>
         {nameIsMoves ? (
           <span className="moves">
-            <MoveText text={name} />
+            <MoveText text={name} language={language} />
           </span>
         ) : (
           name
         )}
-        {isTrap && <span className={cn("ml-2 font-body font-semibold text-[13px]", state === "locked" || state === "paywalled" ? "text-ink-500" : "text-warning-strong")}>armadilha</span>}
+        {isTrap && <span className={cn("ml-2 font-body font-semibold text-[13px]", state === "locked" || state === "paywalled" ? "text-ink-500" : "text-warning-strong")}>{t.trap}</span>}
       </p>
       {moves && (
         <p className={cn("moves italic mt-0.5 text-[16px] leading-relaxed break-words", state === "locked" || state === "paywalled" ? "text-ink-500" : "text-ink-600")}>
-          <MoveText text={moves} />
+          <MoveText text={moves} language={language} />
         </p>
       )}
     </div>
@@ -348,7 +382,7 @@ function TrackStep({
         >
           {body}
           <span className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-[8px] bg-accent text-on-accent font-semibold text-[14px] shadow-sm transition-colors group-hover:bg-accent-hover">
-            Começar lição
+            {t.startLesson}
             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
@@ -356,7 +390,7 @@ function TrackStep({
         <div aria-disabled className="flex items-start gap-3 px-1 py-3">
           {body}
           <span className="sr-only">
-            {state === "paywalled" ? COURSE_ACCESS_COPY.lockedLesson.srLocked : "bloqueada até a lição anterior"}
+            {state === "paywalled" ? COURSE_ACCESS_COPY.lockedLesson.srLocked : t.locked}
           </span>
         </div>
       ) : (
@@ -369,11 +403,11 @@ function TrackStep({
             {state === "done" ? (
               <>
                 <RotateCcw className="w-3.5 h-3.5" />
-                Revisar
+                {t.review}
               </>
             ) : (
               <>
-                Abrir
+                {t.open}
                 <ChevronRight className="w-4 h-4" />
               </>
             )}
@@ -384,13 +418,11 @@ function TrackStep({
   );
 }
 
-function TrackGoal({ allDone, maxXp, tutorial }: { allDone: boolean; maxXp: number; tutorial: boolean }) {
+function TrackGoal({ allDone, maxXp, tutorial, locale, t }: { allDone: boolean; maxXp: number; tutorial: boolean; locale: Locale; t: T }) {
   if (allDone) return null;
   return (
     <li className="pl-16 sm:pl-[68px] pt-2 text-[14px] text-ink-600">
-      {tutorial
-        ? `O tutorial inteiro, sem erros, vale até ${maxXp} XP.`
-        : `A trilha inteira, sem erros, vale até ${maxXp} XP.`}
+      {format(tutorial ? t.goalTutorial : t.goal, { xp: formatNumber(locale, maxXp) })}
     </li>
   );
 }

@@ -4,8 +4,11 @@ import { home } from './home'
 import { auth } from './auth'
 import { diagnosis } from './diagnosis'
 import { errors } from './errors'
-import { chess } from './chess'
+import { openings } from './openings'
+import { profile } from './profile'
+import { admin } from './admin'
 import { lesson } from './lesson'
+import { chess } from './chess'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -14,8 +17,11 @@ const AREAS = {
   auth,
   diagnosis,
   errors,
-  chess,
+  openings,
+  profile,
+  admin,
   lesson,
+  chess,
 }
 
 type Areas = typeof AREAS
