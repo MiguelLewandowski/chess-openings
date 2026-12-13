@@ -13,10 +13,16 @@ import { localizedPath } from '@/i18n/negotiate'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { siteUrl } from '@/lib/site-metadata'
+import { footerLayout, shortLink } from '@/lib/card-footer'
 
 // The share card in direction A ("editorial lab"), drawn on the server: portrait for Instagram
 // (1080x1350), landscape for link previews (1200x630). Always the light palette of the kit: an
 // image does not follow the viewer's theme.
+// Portrait geometry. The board leaves room under the ruler for the footnotes and a footer
+// that may take two lines (a production address is long).
+const PORTRAIT_BOARD = 580
+const NOTES_LEFT = 72 + PORTRAIT_BOARD + 30
+
 const C = {
   paper: '#fbfbfa',
   ink: '#16181d',
@@ -83,8 +89,9 @@ async function boardImage(diagram: Diagram, size: number): Promise<string> {
   return dataUri(svg)
 }
 
-function host(request: Request): string {
-  return (siteUrl() ?? new URL(request.url)).host
+// The address printed on the card: host and path only ("app.example.com/diagnostico/...").
+function printedLink(request: Request, path: string): string {
+  return shortLink((siteUrl() ?? new URL(request.url)).toString(), path)
 }
 
 type Params = Promise<{ plataforma: string; usuario: string }>
@@ -101,7 +108,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
   const diagnosis = cached && cached.gamesAnalyzed > 0 ? cached : null
   // The card speaks the language of its link (the proxy sets it from /en/..., /es/...).
   const { t, locale } = await getI18n()
-  const link = `${host(request)}${localizedPath(diagnosisPath(query.platform, query.username), locale)}`
+  const link = printedLink(request, localizedPath(diagnosisPath(query.platform, query.username), locale))
 
   const lead = diagnosis?.weaknesses[0]
   const lesson = lead ? lessonOf(lead, t.diagnosis, locale) : null
@@ -111,7 +118,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
     : typicalLine.length > 0
       ? { fen: fenAfterMoves(typicalLine), line: numberedLine(typicalLine, locale) }
       : null
-  const board = diagram ? await boardImage(diagram, portrait ? 616 : 534) : null
+  const board = diagram ? await boardImage(diagram, portrait ? PORTRAIT_BOARD : 534) : null
   const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
   const props: CardProps = { logo, diagnosis, lesson, board, boardLine: diagram?.line ?? null, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
 
@@ -240,8 +247,8 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
       {lesson && board && counts && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={board} width={616} height={616} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
-          <div style={{ position: 'absolute', left: 718, top: 356, width: 290, display: 'flex', flexDirection: 'column' }}>
+          <img src={board} width={PORTRAIT_BOARD} height={PORTRAIT_BOARD} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
+          <div style={{ position: 'absolute', left: NOTES_LEFT, top: 356, width: 1008 - NOTES_LEFT, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', fontSize: 30, fontWeight: 600, paddingBottom: 22, marginBottom: 30, borderBottom: `1px solid ${C.rule}` }}>{lesson.line}</div>
             <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
               <span style={{ fontSize: 34, fontWeight: 600, color: C.loss }}>{lesson.played.label}</span>
@@ -252,7 +259,7 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
               <span>{lesson.noteCourse}</span>
             </div>
           </div>
-          <div style={{ position: 'absolute', left: 718, top: 900, width: 290, display: 'flex', fontSize: 21, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>
+          <div style={{ position: 'absolute', left: NOTES_LEFT, top: 356 + PORTRAIT_BOARD - 70, width: 1008 - NOTES_LEFT, display: 'flex', fontSize: 21, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>
             {`${v.cardCaption} ${lesson.sideToMove === 'white' ? v.toMoveWhite : v.toMoveBlack}`}
           </div>
         </>
@@ -261,8 +268,8 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
       {!lesson && board && boardLine && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={board} width={616} height={616} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
-          <div style={{ position: 'absolute', left: 718, top: 356, width: 290, display: 'flex', flexDirection: 'column' }}>
+          <img src={board} width={PORTRAIT_BOARD} height={PORTRAIT_BOARD} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
+          <div style={{ position: 'absolute', left: NOTES_LEFT, top: 356, width: 1008 - NOTES_LEFT, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', fontSize: 30, fontWeight: 600, paddingBottom: 22, marginBottom: 24, borderBottom: `1px solid ${C.rule}` }}>{boardLine}</div>
             <div style={{ display: 'flex', fontSize: 23, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>{t.result.typicalPosition.replace(/:\s*$/, '.')}</div>
           </div>
@@ -270,34 +277,54 @@ function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platfor
       )}
 
       {stat && (
-        <div style={{ position: 'absolute', left: 72, top: board ? 1000 : 420, display: 'flex' }}>
+        <div style={{ position: 'absolute', left: 72, top: board ? 356 + PORTRAIT_BOARD + 24 : 420, display: 'flex' }}>
           <Ruler stat={stat} width={936} compact={false} t={t} locale={locale} />
         </div>
       )}
 
-      {notes.length > 0 && (
-        <div style={{ position: 'absolute', left: 72, right: 72, top: board ? 1180 : 640, display: 'flex', flexWrap: 'wrap', borderTop: `1px solid ${C.rule}`, paddingTop: 16 }}>
-          {notes.map((o, i) => (
-            <div key={`${o.family}-${o.color}`} style={{ display: 'flex', width: '50%', fontSize: 21, lineHeight: 1.4, color: C.ink2 }}>
-              <span style={{ fontSize: 13, color: C.ink3, marginRight: 4 }}>{i + 1}</span>
-              {v.footnote.split(/(\{points\})/).map((piece, k) =>
-                piece === '{points}' ? (
-                  <span key={k} style={{ fontWeight: 600, color: o.pointsDiff < 0 ? C.loss : C.green }}>{formatPoints(o.pointsDiff, locale, { signed: true })}</span>
-                ) : (
-                  <span key={k}>
-                    {keepEdges(format(piece, { opening: openingTitle(o.family, o.color, t.sentences, locale), color: colorLabel(o.color, t.sentences), count: formatNumber(locale, o.games) }))}
-                  </span>
-                ),
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ position: 'absolute', left: 72, right: 72, bottom: 34, display: 'flex', justifyContent: 'space-between', fontSize: 22, fontStyle: 'italic', color: C.ink2 }}>
-        <span>{v.cardFootLeft}</span>
-        <span>{format(v.cardFootRight, { link })}</span>
+      {/* Footnotes and footer stand on the bottom edge as one column with a fixed gap, so a
+          footer that breaks in two lines pushes the notes up instead of running into them. */}
+      <div style={{ position: 'absolute', left: 72, right: 72, bottom: 34, display: 'flex', flexDirection: 'column' }}>
+        {notes.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', borderTop: `1px solid ${C.rule}`, paddingTop: 16, marginBottom: 28 }}>
+            {notes.map((o, i) => (
+              <div key={`${o.family}-${o.color}`} style={{ display: 'flex', width: '50%', paddingRight: 16, fontSize: 20, lineHeight: 1.4, color: C.ink2 }}>
+                <span style={{ fontSize: 13, color: C.ink3, marginRight: 4 }}>{i + 1}</span>
+                {v.footnote.split(/(\{points\})/).map((piece, k) =>
+                  piece === '{points}' ? (
+                    <span key={k} style={{ fontWeight: 600, color: o.pointsDiff < 0 ? C.loss : C.green }}>{formatPoints(o.pointsDiff, locale, { signed: true })}</span>
+                  ) : (
+                    <span key={k}>
+                      {keepEdges(format(piece, { opening: openingTitle(o.family, o.color, t.sentences, locale), color: colorLabel(o.color, t.sentences), count: formatNumber(locale, o.games) }))}
+                    </span>
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <Footer left={v.cardFootLeft} right={format(v.cardFootRight, { link })} width={936} />
       </div>
+    </div>
+  )
+}
+
+// One line when both texts fit; otherwise the link goes to a line of its own, smaller if needed.
+function Footer({ left, right, width }: { left: string; right: string; width: number }) {
+  const { stacked, rightSize } = footerLayout(left, right, width, 22)
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: stacked ? 'column' : 'row',
+        justifyContent: 'space-between',
+        alignItems: stacked ? 'flex-start' : 'baseline',
+        fontStyle: 'italic',
+        color: C.ink2,
+      }}
+    >
+      <span style={{ fontSize: 22 }}>{left}</span>
+      <span style={{ fontSize: rightSize, marginTop: stacked ? 4 : 0 }}>{right}</span>
     </div>
   )
 }
