@@ -5,7 +5,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["DATABASE_URL"],
+      // SITE_URL / RAILWAY_PUBLIC_DOMAIN: the absolute base of the link-preview image.
+      "env": ["DATABASE_URL", "SITE_URL", "RAILWAY_PUBLIC_DOMAIN"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {
