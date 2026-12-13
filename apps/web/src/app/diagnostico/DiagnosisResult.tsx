@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import type { GamePlatform, OpeningDiagnosis, OpeningStat, OpeningWeakness } from '@chess-openings/domain'
+import type { CourseDeviation, GamePlatform, OpeningDiagnosis, OpeningStat, OpeningWeakness } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import {
   PLATFORM_LABEL,
   colorLabel,
   courseHref,
-  deviationSentence,
+  deviationParts,
   evaluationSentence,
   fenAfterMoves,
   marginSentence,
@@ -136,7 +136,6 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
   const { name } = openingLabel(weakness.family)
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
-  const flipped = weakness.color === 'black'
 
   return (
     <li className="rounded-[16px] border border-border-default bg-surface-card shadow-sm overflow-hidden">
@@ -159,12 +158,12 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
           <figure className="w-full max-w-[260px] md:max-w-none mx-auto md:mx-0">
             <MiniBoard
               fen={fenAfterMoves(boardLine)}
-              flipped={flipped}
+              orientation={weakness.color}
               label={`Posição depois de ${numberedLine(boardLine)}`}
             />
             <figcaption className="mt-2 text-[13px] text-ink-500 leading-snug">
               {deviation ? 'Onde você sai da linha do curso: ' : 'Posição típica das suas partidas: '}
-              <span className="font-display oldstyle-nums text-[15px] text-ink-800">{numberedLine(boardLine)}</span>
+              <span className="moves text-ink-800">{numberedLine(boardLine)}</span>
             </figcaption>
           </figure>
         )}
@@ -212,7 +211,7 @@ function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn
         <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
           As linhas do curso começam do mesmo jeito que {course.coveredGames} das suas {weakness.games} partidas nesta abertura.
-          {course.deviation && <> {deviationSentence(course.deviation)}</>}
+          {course.deviation && <> <Deviation deviation={course.deviation} /></>}
         </p>
       </div>
       {signedIn ? (
@@ -229,6 +228,16 @@ function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn
         </div>
       )}
     </div>
+  )
+}
+
+function Deviation({ deviation }: { deviation: CourseDeviation }) {
+  const parts = deviationParts(deviation)
+  return (
+    <>
+      Em {parts.games} você saiu da linha do curso em <span className="moves">{parts.played}</span>; o curso joga{' '}
+      <span className="moves">{parts.course}</span>.
+    </>
   )
 }
 

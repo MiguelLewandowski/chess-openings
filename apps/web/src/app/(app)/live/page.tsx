@@ -36,7 +36,7 @@ export default function LivePage() {
               <li key={channel}>
                 <Card className="h-full flex items-center justify-between gap-3 px-5 py-4">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-accent uppercase tracking-wide truncate">{channel}</p>
+                    <p className="text-[13px] font-semibold text-accent truncate first-letter:uppercase">{channel}</p>
                     <p className="text-[15px] font-semibold text-ink-900 truncate">
                       {game.user.title ? `${game.user.title} ` : ''}
                       {game.user.name}

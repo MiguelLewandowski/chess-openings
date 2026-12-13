@@ -1,14 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ArrowRight, Eye, RefreshCcw } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Eye, RefreshCcw } from 'lucide-react'
 import { practiceQuality, practiceXp } from '@chess-openings/domain'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
-import { Button, buttonClasses, Card } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { formatDayList, reviewSchedule } from '@/lib/review-schedule'
 import Board from './Board'
+import BoardFrame from './BoardFrame'
 import CoachConsole from './CoachConsole'
 
 // The start of the Abertura do Bispo, as the lesson in the catalog teaches it (same comments).
@@ -48,9 +48,10 @@ const DEMO_LINE: ExerciseMove[] = [
 // The practice replays the line without its comments, like the lessons do.
 const PRACTICE_LINE = DEMO_LINE.map((move) => ({ ...move, coachInsights: null, visualMarkers: null }))
 
-// The lesson flow without an account: watch the line, play it from memory, and see what the
-// spaced repetition would do with the result.
-export default function DemoSection() {
+// The lesson flow without an account, as the landing page's hero: the board on one side and, on
+// the other, the page's own words (`intro`), the coach and the way in (`actions`). The same
+// watch-then-practice a real lesson runs, and the same scoring rule at the end.
+export default function DemoSection({ intro, actions }: { intro: ReactNode; actions: ReactNode }) {
   const [mode, setMode] = useState<SessionMode>('watch')
   const setupExercise = useGameStore((s) => s.setupExercise)
   const status = useGameStore((s) => s.status)
@@ -64,7 +65,7 @@ export default function DemoSection() {
   }, [mode, setupExercise])
 
   const panel = !ready ? (
-    <Card aria-busy className="h-72 animate-pulse bg-surface-sunken" />
+    <Card aria-busy className="h-64 animate-pulse bg-surface-sunken" />
   ) : mode === 'practice' && status === 'completed' ? (
     <DemoResult onRewatch={() => setMode('watch')} />
   ) : (
@@ -76,28 +77,23 @@ export default function DemoSection() {
     />
   )
 
+  // Phone: words, board, coach, actions. From lg the board takes the left and the words sit
+  // above the coach on the right, so the first screen is the lesson itself.
   return (
-    <section id="demo" className="scroll-mt-20 border-t border-border-subtle">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-        <div className="max-w-2xl mb-12">
-          <p className="text-[12px] font-bold tracking-[0.14em] text-ink-400 uppercase mb-3">Experimente sem criar conta</p>
-          <h2 className="font-display font-semibold text-[30px] sm:text-[40px] text-ink-900 leading-[1.1]">
-            Os primeiros lances da Abertura do Bispo
-          </h2>
-          <p className="text-ink-500 mt-4 text-[16px] leading-relaxed">
-            Veja a linha com a explicação de cada lance e depois jogue-a de memória. É exatamente assim que cada lição
-            funciona.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-7">
-            <div className="w-full max-w-[560px] mx-auto aspect-square rounded-[16px] overflow-hidden ring-1 ring-border-default shadow-lg bg-surface-card">
-              <Board />
-            </div>
-          </div>
-          <div className="lg:col-span-5">{panel}</div>
-        </div>
+    <section
+      id="demo"
+      aria-label="Uma lição de verdade: Abertura do Bispo"
+      className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-10 pb-16 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 lg:items-start"
+    >
+      <div className="lg:col-start-8 lg:col-span-5 lg:row-start-1">{intro}</div>
+      <div className="lg:col-start-1 lg:col-span-7 lg:row-start-1 lg:row-span-2">
+        <BoardFrame className="w-full max-w-[600px] lg:max-w-[min(600px,calc(100dvh-8.5rem))] mx-auto aspect-square">
+          <Board />
+        </BoardFrame>
+      </div>
+      <div className="lg:col-start-8 lg:col-span-5 lg:row-start-2 flex flex-col gap-5">
+        {panel}
+        {actions}
       </div>
     </section>
   )
@@ -115,45 +111,35 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
   const hints = pieceHints + revealedMoves
 
   return (
-    <Card className="p-6 sm:p-8">
-      <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-ink-400">Resultado</p>
-      <h3 className="font-display font-semibold text-[26px] text-ink-900 mt-1">
-        {quality === 5 ? 'Perfeito' : passed ? 'Linha concluída' : 'Quase lá'}
-      </h3>
+    <Card className="rise-in p-5 sm:p-6">
+      <h2 className="font-display font-semibold text-[26px] text-ink-900 leading-tight">
+        {quality === 5 ? 'Sem errar nenhum lance' : passed ? 'Linha concluída' : 'Ainda não ficou'}
+      </h2>
       <p className="text-[14px] text-ink-500 mt-1">
-        {mistakes} {mistakes === 1 ? 'erro' : 'erros'} · {hints} {hints === 1 ? 'dica' : 'dicas'} · nota {quality} de 5 ·{' '}
-        {practiceXp(quality)} XP
+        {mistakes === 0 ? 'Nenhum erro' : mistakes === 1 ? '1 erro' : `${mistakes} erros`},{' '}
+        {hints === 0 ? 'nenhuma dica' : hints === 1 ? '1 dica' : `${hints} dicas`}: nota {quality} de 5, {practiceXp(quality)} XP.
       </p>
 
-      <div className="mt-6 rounded-[10px] border border-border-subtle bg-surface-sunken p-4">
+      <p className="mt-4 text-[15px] text-ink-700 leading-relaxed">
         {passed ? (
           <>
-            <p className="text-[14px] text-ink-700">Com uma conta, mantendo esse desempenho, esta linha voltaria em:</p>
-            <p className="mt-2 font-display font-semibold text-[20px] text-ink-900">{formatDayList(reviewSchedule(quality, 4))}</p>
+            Com uma conta, jogando assim, esta linha voltaria daqui a{' '}
+            <span className="moves text-ink-900">{formatDayList(reviewSchedule(quality, 4))}</span>.
           </>
         ) : (
-          <p className="text-[14px] text-ink-700">
-            Como você precisou de bastante ajuda, a linha voltaria amanhã, e continuaria voltando todo dia até você
-            acertá-la.
-          </p>
+          'Com uma conta, ela voltaria amanhã, e todos os dias, até a nota chegar a 3.'
         )}
-      </div>
+      </p>
 
-      <div className="mt-6 flex flex-col gap-2">
-        <Link href="/register" className={buttonClasses({ className: 'w-full' })}>
-          Criar conta grátis
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={restartExercise}>
-            <RefreshCcw className="w-4 h-4" />
-            Tentar de novo
-          </Button>
-          <Button variant="secondary" onClick={onRewatch}>
-            <Eye className="w-4 h-4" />
-            Rever a linha
-          </Button>
-        </div>
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <Button variant="secondary" onClick={restartExercise}>
+          <RefreshCcw className="w-4 h-4" aria-hidden />
+          Tentar de novo
+        </Button>
+        <Button variant="secondary" onClick={onRewatch}>
+          <Eye className="w-4 h-4" aria-hidden />
+          Rever a linha
+        </Button>
       </div>
     </Card>
   )

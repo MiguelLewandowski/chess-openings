@@ -236,10 +236,18 @@ p { text-wrap-style: pretty; }
   border-radius: var(--radius-sm);
 }
 
-.notation {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+/* Moves and move numbers set like a chess book: Garamond with old-style figures, a touch larger
+   than the sans around them (Garamond's x-height is smaller). Monospace stays for the engine's
+   numbers only. */
+@layer components {
+  /* In the components layer so a text-[…] utility on the same element still sets the size. */
+  .moves {
+    font-family: var(--font-display);
+    font-variant-numeric: oldstyle-nums proportional-nums;
+    font-size: 1.1em;
+    letter-spacing: 0;
+  }
+  :is(h1, h2, h3, h4) .moves { font-size: 1em; }
 }
 
 /* ─── Board: the walnut of the design system ───────────────────────
@@ -261,17 +269,23 @@ cg-board square.oc.move-dest {
 }
 cg-board square.move-dest:hover { background: var(--move-to); }
 .cg-wrap { touch-action: none; }
+/* MiniBoard: one chessground piece per grid square, filling it. */
+.mini-piece { position: absolute; inset: 0; }
+.mini-piece piece { width: 100%; height: 100%; }
 
 .cg-wrap coords { font-family: var(--font-body); font-weight: 700; font-size: clamp(9px, 1.6cqi, 12px); }
 .cg-wrap coords.files coord { text-transform: lowercase; }
+/* Full opacity and a darker/lighter ink than the squares themselves, so the coordinates pass
+   AA: frame brown on the light squares (7.0:1), piece white on the dark ones (4.8:1). */
+.cg-wrap coords { opacity: 1; }
 .orientation-white .ranks :nth-child(odd),
 .orientation-white .files :nth-child(even),
 .orientation-black .ranks :nth-child(even),
-.orientation-black .files :nth-child(odd) { color: var(--board-light); }
+.orientation-black .files :nth-child(odd) { color: var(--piece-white); }
 .orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(odd),
 .orientation-black .ranks :nth-child(odd),
-.orientation-black .files :nth-child(even) { color: var(--board-dark); }
+.orientation-black .files :nth-child(even) { color: var(--board-frame); }
 
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {

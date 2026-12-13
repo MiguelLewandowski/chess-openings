@@ -126,10 +126,19 @@ export function numberedLine(moves: string[]): string {
     .join(' ')
 }
 
-export function deviationSentence(deviation: CourseDeviation): string {
+// The pieces of the deviation sentence, so the page can set the moves like a chess book.
+export function deviationParts(deviation: CourseDeviation): { games: string; played: string; course: string } {
   const ply = deviation.line.length
-  const course = deviation.courseMoves.map((san) => numberedMove(ply, san)).join(' ou ')
-  return `Em ${games(deviation.games)} você saiu da linha do curso em ${numberedMove(ply, deviation.played)}; o curso joga ${course}.`
+  return {
+    games: games(deviation.games),
+    played: numberedMove(ply, deviation.played),
+    course: deviation.courseMoves.map((san) => numberedMove(ply, san)).join(' ou '),
+  }
+}
+
+export function deviationSentence(deviation: CourseDeviation): string {
+  const parts = deviationParts(deviation)
+  return `Em ${parts.games} você saiu da linha do curso em ${parts.played}; o curso joga ${parts.course}.`
 }
 
 export function fenAfterMoves(moves: string[]): string {
