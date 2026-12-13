@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { courseCover, coursePromise, numberMoves, pliesBeforeBranch, type CoverMove } from '../course-cover'
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+// A line as the API sends it: each move points at the one before.
+function line(sans: [string, string, boolean][]): CoverMove[] {
+  return sans.map(([san, fen, isOpponentResponse], i) => ({
+    id: `m${i}`,
+    san,
+    fen,
+    parentId: i === 0 ? null : `m${i - 1}`,
+    isOpponentResponse,
+  }))
+}
+
+const FRENCH = line([
+  ['e4', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', true],
+  ['e6', 'rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', false],
+  ['d4', 'rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2', true],
+  ['d5', 'rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3', false],
+])
+
+const BISHOP = line([
+  ['e4', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', false],
+  ['e5', 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', true],
+  ['Bc4', 'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2', false],
+  ['Cc6', 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3', true],
+])
+
+describe('pliesBeforeBranch', () => {
+  it('counts the half-moves before a white or a black reply', () => {
+    expect(pliesBeforeBranch('2.d4')).toBe(2)
+    expect(pliesBeforeBranch('2...Cc6')).toBe(3)
+    expect(pliesBeforeBranch('1.e4')).toBe(0)
+  })
+
+  it('gives up on a label without a move number', () => {
+    expect(pliesBeforeBranch('Linha principal')).toBeNull()
+  })
+})
+
+describe('numberMoves', () => {
+  it('numbers from the starting position', () => {
+    expect(numberMoves(START, ['e4', 'e6', 'd4'])).toBe('1.e4 e6 2.d4')
+  })
+
+  it('starts with an ellipsis when Black moves first', () => {
+    expect(numberMoves('8/8/8/8/8/8/8/8 b - - 0 7', ['Dxg4', 'Txg4'])).toBe('7...Dxg4 8.Txg4')
+  })
+})
+
+describe('courseCover', () => {
+  it('shows the French right before White chooses the branch, from Black', () => {
+    expect(courseCover({ initialFen: START, moves: FRENCH }, '2.d4')).toEqual({
+      fen: FRENCH[1].fen,
+      moves: '1.e4 e6',
+      player: 'black',
+    })
+  })
+
+  it('shows the Bishop opening after 2.Bc4 when Black is the one who branches', () => {
+    expect(courseCover({ initialFen: START, moves: BISHOP }, '2...Cc6')).toEqual({
+      fen: BISHOP[2].fen,
+      moves: '1.e4 e5 2.Bc4',
+      player: 'white',
+    })
+  })
+
+  it('falls back to two moves each without a branch', () => {
+    expect(courseCover({ initialFen: START, moves: FRENCH }, null)?.moves).toBe('1.e4 e6 2.d4 d5')
+  })
+
+  it('has no cover for a line the student never plays', () => {
+    const watchOnly = FRENCH.map((move) => ({ ...move, isOpponentResponse: true }))
+    expect(courseCover({ initialFen: START, moves: watchOnly }, '2.d4')).toBeNull()
+  })
+})
+
+describe('coursePromise', () => {
+  it('names the side, the replies and the variations of the lessons', () => {
+    const lessons = [
+      { name: 'Variante da Troca', branch: '2.d4' },
+      { name: 'Variante do Avanço', branch: '2.d4' },
+      { name: 'Variante do Avanço, Sistema Nimzowitsch', branch: '2.d4' },
+      { name: '2.Cf3 d5 3.exd5 exd5 4.Cc3', branch: '2.Cf3' },
+      { name: 'Variante Winawer', branch: '2.d4' },
+      { name: 'Ataque Steinitz', branch: '2.e5' },
+    ]
+    expect(coursePromise(lessons, 'black')).toBe(
+      'Com as pretas, contra 2.d4, 2.Cf3 e 2.e5. Variante da Troca, Variante do Avanço, Variante Winawer e mais 1.',
+    )
+  })
+
+  it('says nothing when the lessons have neither names nor branches', () => {
+    expect(coursePromise([{ name: '1.e4 e5', branch: null }], null)).toBeNull()
+  })
+})
