@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BookOpen, Brain, CalendarClock, Check, Clock, Flame, Play, Sparkles, Star, Trophy } from 'lucide-react'
-import { practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { isGuestEmail, practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { ARCHETYPES, isStyleArchetype } from '@/lib/archetypes'
@@ -361,7 +361,9 @@ function AccountCard({ profile, displayName }: { profile: UserProfile; displayNa
         </div>
         <div className="min-w-0">
           <p className="font-semibold text-[14px] text-ink-900 truncate">{displayName}</p>
-          {profile.name && <p className="text-[12px] text-ink-500 truncate">{profile.email}</p>}
+          {profile.name && !isGuestEmail(profile.email) && (
+            <p className="text-[12px] text-ink-500 truncate">{profile.email}</p>
+          )}
         </div>
       </div>
 
