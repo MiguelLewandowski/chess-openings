@@ -45,6 +45,17 @@ export default function LessonSession({
     setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode })
   }, [mode, exercise, setupExercise])
 
+  // Changing stage happens from buttons below the board. On a phone the board is then scrolled
+  // out of view, and the student would play blind: bring the page back to the top, where the
+  // board and the coach's first lines fit on one screen.
+  const goTo = (next: SessionMode) => {
+    setMode(next)
+    if (window.scrollY > 0) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
+    }
+  }
+
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && s.mode === mode)
@@ -60,8 +71,8 @@ export default function LessonSession({
         nextLabel={nextLabel}
         tracksProgress
         reviewable={reviewable}
-        onStartPractice={watch ? () => setMode('practice') : undefined}
-        onRewatch={watch ? () => setMode('watch') : undefined}
+        onStartPractice={watch ? () => goTo('practice') : undefined}
+        onRewatch={watch ? () => goTo('watch') : undefined}
       />
     </>
   )

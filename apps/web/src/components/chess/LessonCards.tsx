@@ -3,6 +3,7 @@ import { Crosshair, Swords, ChevronRight } from 'lucide-react'
 import type { ExerciseSummary } from '@chess-openings/domain'
 import { Card } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { MoveText } from './MoveText'
 
 export const CARD_KIND_LABEL = {
   CRITICAL: 'Posição crítica',
@@ -16,7 +17,7 @@ export function LessonCards({ lessonId, cards, activeId }: { lessonId: string; c
 
   return (
     <Card className="p-4 sm:p-5">
-      <p className="font-display font-bold text-[15px] text-ink-900">Cartões de treino</p>
+      <p className="font-display font-semibold text-[17px] text-ink-900">Cartões de treino</p>
       <p className="text-[12px] text-ink-500 mb-3">Momentos-chave desta lição, revisados no tempo certo.</p>
       <ul className="flex flex-col gap-1.5">
         {cards.map((card) => {
@@ -45,7 +46,7 @@ export function LessonCards({ lessonId, cards, activeId }: { lessonId: string; c
                     {card.cardKind ? CARD_KIND_LABEL[card.cardKind] : ''}
                   </span>
                   <span className={cn('block text-[13px] font-semibold truncate', active ? 'text-accent' : 'text-ink-900')}>
-                    {card.title.replace(/^(Crítica|Armadilha):\s*/i, '')}
+                    <MoveText text={card.title.replace(/^(Crítica|Armadilha):\s*/i, '')} />
                   </span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-ink-300 shrink-0" />

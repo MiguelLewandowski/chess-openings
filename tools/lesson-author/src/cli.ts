@@ -8,6 +8,8 @@ import { UsageTracker, type Effort } from './author/claude'
 import { processChapterWithAgent, renderAuthorInstructions, renderReviewerInstructions, type AgentStatus } from './agent'
 import { processChapter, type ChapterReport } from './pipeline'
 import { readRepertoireText } from './pgn/lines'
+import { localizeCardTitle, localizeNotation, type Language } from './chess/notation'
+import { LEVELS, renderTeaching } from './author/teaching'
 import { loadPgnSource, readChapters } from './pgn/read'
 import { writePgn, type ChapterOutput } from './pgn/write'
 import { renderReport } from './report'
@@ -32,6 +34,8 @@ Opções:
   --max-traps <n>           cartões de armadilha por capítulo (padrão: 2)
   --stockfish <caminho>     executável do Stockfish (ou STOCKFISH_PATH)
   --depth <n>               profundidade do Stockfish (padrão: 20)
+  (nível, idioma e temas vêm do cabeçalho do .txt: "nivel: 1-5", "idioma: pt|en|es",
+   "temas: <slug>" de tools/lesson-author/temas/; o nível define os cartões por padrão)
   --style <arquivo.md>      exemplos de estilo (padrão: tools/lesson-author/style/exemplos.md)
   --dry-run                 faz tudo menos chamar a IA: dossiês, cartões e estimativa de custo
   --agente <pasta>          sem API da Anthropic: grava o dossiê de cada capítulo na pasta,
@@ -54,8 +58,8 @@ async function main(): Promise<void> {
       'fix-rounds': { type: 'string', default: '2' },
       'no-review': { type: 'boolean', default: false },
       'review-fix-rounds': { type: 'string', default: '1' },
-      'max-critical': { type: 'string', default: String(DEFAULT_CARDS.maxCritical) },
-      'max-traps': { type: 'string', default: String(DEFAULT_CARDS.maxTraps) },
+      'max-critical': { type: 'string' },
+      'max-traps': { type: 'string' },
       stockfish: { type: 'string' },
       depth: { type: 'string', default: '20' },
       style: { type: 'string' },
@@ -84,9 +88,15 @@ async function main(): Promise<void> {
   const source = /lichess\.org/.test(values.source) ? values.source : path.resolve(userCwd, values.source)
   log(`Lendo ${source}...`)
   // A .txt is a repertoire typed as plain lines (see pgn/lines.ts); anything else is PGN.
-  const allChapters = source.toLowerCase().endsWith('.txt')
-    ? readRepertoireText(await readFile(source, 'utf8')).chapters
-    : readChapters(await loadPgnSource(source, lichessToken))
+  const repertoire = source.toLowerCase().endsWith('.txt') ? readRepertoireText(await readFile(source, 'utf8')) : null
+  const allChapters = repertoire ? repertoire.chapters : readChapters(await loadPgnSource(source, lichessToken))
+  const language: Language = repertoire?.language ?? 'pt'
+  const level = repertoire?.level
+  const themesText = repertoire?.themes
+    ? await readFile(path.join(packageDir, 'temas', `${repertoire.themes}.md`), 'utf8')
+    : ''
+  const teaching = renderTeaching({ level, language, themesText })
+  if (teaching) log(`Nível ${level ?? '-'}, idioma ${language}, temas ${repertoire?.themes ?? '-'}`)
   const wanted = values.chapters?.split(',').map((n) => Number(n.trim()) - 1)
   const chapters = wanted ? allChapters.filter((c) => wanted.includes(c.index)) : allChapters
   if (chapters.length === 0) throw new Error('Nenhum capítulo encontrado.')
@@ -107,7 +117,13 @@ async function main(): Promise<void> {
           usage,
         },
     styleExamples,
-    cardOptions: { ...DEFAULT_CARDS, maxCritical: Number(values['max-critical']), maxTraps: Number(values['max-traps']) },
+    teaching,
+    // A level sets how many cards a lesson gets, unless the command line says otherwise.
+    cardOptions: {
+      ...DEFAULT_CARDS,
+      maxCritical: Number(values['max-critical'] ?? (level ? LEVELS[level].maxCritical : DEFAULT_CARDS.maxCritical)),
+      maxTraps: Number(values['max-traps'] ?? (level ? LEVELS[level].maxTraps : DEFAULT_CARDS.maxTraps)),
+    },
     fixRounds: Number(values['fix-rounds']),
     review: !values['no-review'],
     reviewFixRounds: Number(values['review-fix-rounds']),
@@ -123,8 +139,8 @@ async function main(): Promise<void> {
   await mkdir(path.dirname(outPath), { recursive: true })
   if (agentDir) {
     await mkdir(agentDir, { recursive: true })
-    await writeFile(path.join(agentDir, 'INSTRUCOES-AUTOR.md'), renderAuthorInstructions(styleExamples))
-    await writeFile(path.join(agentDir, 'INSTRUCOES-REVISOR.md'), renderReviewerInstructions())
+    await writeFile(path.join(agentDir, 'INSTRUCOES-AUTOR.md'), renderAuthorInstructions(styleExamples, teaching))
+    await writeFile(path.join(agentDir, 'INSTRUCOES-REVISOR.md'), renderReviewerInstructions(teaching))
   }
   const statuses: AgentStatus[] = []
 
@@ -146,7 +162,7 @@ async function main(): Promise<void> {
       dossiers[chapter.title] = JSON.parse(result.dossier)
       // Saved after every chapter: if a later one fails (e.g. out of API credits), what was
       // already paid for is kept.
-      await writeFile(outPath, writePgn(outputs))
+      await writeFile(outPath, writePgn(outputs.map((o) => localizeOutput(o, language))))
     }
   } finally {
     await engine.close()
@@ -178,6 +194,21 @@ async function main(): Promise<void> {
     log(`${ready}/${statuses.length} prontos. Detalhes em ${path.join(agentDir, 'capNN.problemas.md')}`)
   }
   log(`\nPGN: ${outPath}\nRelatório: ${reportPath}\nDossiê (o que a IA recebe): ${dossierPath}`)
+}
+
+// Authors write moves in Portuguese notation (that is what the verifier reads); an English or
+// Spanish course gets the piece letters swapped only here, on the way to the PGN.
+function localizeOutput(output: ChapterOutput, language: Language): ChapterOutput {
+  if (language === 'pt') return output
+  const local = (text: string | undefined) => (text === undefined ? undefined : localizeNotation(text, language))
+  return {
+    ...output,
+    title: localizeCardTitle(output.title, language),
+    notes: new Map([...output.notes].map(([id, note]) => [id, { ...note, text: localizeNotation(note.text, language) }])),
+    preComment: local(output.preComment),
+    // "Plano:" is added by buildOutputs; Spanish and English both say "Plan:".
+    trailingComment: local(output.trailingComment)?.replace(/^Plano:/, 'Plan:'),
+  }
 }
 
 function slug(text: string): string {

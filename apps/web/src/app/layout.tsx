@@ -1,37 +1,37 @@
 import type { Metadata } from "next";
-import { Archivo, Public_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import { siteMetadata } from "@/lib/site-metadata";
 import "./globals.css";
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800", "900"],
-  variable: "--font-archivo",
+// Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
+// from Google during `next build` failed intermittently in CI. Each file is the official
+// Google Fonts variable font subset to latin + latin-ext (PT/ES accents).
+// Titles: EB Garamond, the face of the Casa Philidor wordmark (variable 400–800).
+const ebGaramond = localFont({
+  src: "../fonts/eb-garamond/EBGaramond-latin-wght.woff2",
+  weight: "400 800",
+  style: "normal",
+  variable: "--font-eb-garamond",
   display: "swap",
 });
 
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const publicSans = localFont({
+  src: "../fonts/public-sans/PublicSans-latin-wght.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-public-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono/JetBrainsMono-latin-wght.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  // Pages that set their own title show "<page> · Chess Openings" in the tab.
-  title: {
-    default: "Chess Openings · Aberturas de xadrez que ficam na memória",
-    template: "%s · Chess Openings",
-  },
-  description:
-    "Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.",
-};
+export const metadata: Metadata = siteMetadata;
 
 export default function RootLayout({
   children,
@@ -41,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`h-full ${archivo.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
+      className={`h-full ${ebGaramond.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-surface-app text-ink-900 antialiased font-body">
         {children}

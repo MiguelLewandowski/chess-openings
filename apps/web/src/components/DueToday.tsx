@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { Flame, Zap, ChevronRight, CheckCircle2, Clock } from 'lucide-react';
+import { Flame, Zap, ChevronRight, CheckCircle2, Clock, Compass } from 'lucide-react';
 import type { DueReview } from '@/lib/api-client';
 import { CARD_KIND_LABEL } from '@/components/chess/LessonCards';
+import { MoveText } from '@/components/chess/MoveText';
 
 interface DueTodayProps {
     reviews: DueReview[];
@@ -21,20 +22,37 @@ export default function DueToday({ reviews, streak, xp }: DueTodayProps) {
             </div>
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-soft border border-accent/20 rounded-lg">
                 <Zap className="w-4 h-4 text-accent" />
-                <span className="text-[13px] font-bold text-accent">{xp} XP</span>
+                <span className="text-[13px] font-bold text-accent tabular-nums">{xp} XP</span>
             </div>
         </div>
     );
 
+    // A first visit has nothing to review and nothing earned: "all caught up" would be untrue.
+    if (dueCount === 0 && xp === 0) {
+        return (
+            <div className="mb-6 sm:mb-8 bg-surface-card border border-border-subtle rounded-[12px] p-4 sm:p-5 flex items-start gap-3 shadow-sm">
+                <div className="w-10 h-10 shrink-0 bg-accent-soft rounded-full flex items-center justify-center">
+                    <Compass className="w-5 h-5 text-accent" aria-hidden />
+                </div>
+                <div>
+                    <p className="font-display font-semibold text-ink-900 text-[18px]">Comece pela primeira lição</p>
+                    <p className="text-ink-500 text-[14px] mt-0.5 leading-relaxed max-w-2xl">
+                        Escolha uma abertura. Cada lição mostra a linha comentada e depois pede que você a jogue de memória.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     if (dueCount === 0) {
         return (
-            <div className="mb-6 sm:mb-8 bg-success-soft border border-[#2EA05D]/20 rounded-[12px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="mb-6 sm:mb-8 bg-success-soft border border-success/20 rounded-[12px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#2EA05D]/10 rounded-full flex items-center justify-center">
+                    <div className="w-10 h-10 bg-success/10 rounded-full flex items-center justify-center">
                         <CheckCircle2 className="w-5 h-5 text-success" />
                     </div>
                     <div>
-                        <p className="font-bold text-success text-[14px]">Tudo em dia!</p>
+                        <p className="font-bold text-success-strong text-[14px]">Tudo em dia!</p>
                         <p className="text-ink-500 text-[12px] mt-0.5">Nenhuma revisão pendente. Volte amanhã para manter sua sequência.</p>
                     </div>
                 </div>
@@ -94,7 +112,7 @@ export default function DueToday({ reviews, streak, xp }: DueTodayProps) {
                                         {review.exercise.lesson.opening.name}
                                     </p>
                                     <p className="text-[12px] text-ink-500 truncate">
-                                        Lição {review.exercise.lesson.order}: {review.exercise.lesson.title}
+                                        Lição {review.exercise.lesson.order}: <MoveText text={review.exercise.lesson.title} />
                                         {review.exercise.cardKind && ` · ${CARD_KIND_LABEL[review.exercise.cardKind]}`}
                                     </p>
                                 </div>
@@ -121,7 +139,7 @@ export default function DueToday({ reviews, streak, xp }: DueTodayProps) {
             <div className="px-5 py-4 border-t border-border-subtle bg-surface-sunken">
                 <Link
                     href={`/lessons/${firstReview.exercise.lesson.id}?exercise=${firstReview.exercise.id}`}
-                    className="flex items-center justify-center gap-2 w-full py-3 bg-reward hover:bg-reward-strong text-ink-900 rounded-[8px] text-[14px] font-bold transition-all active:scale-[0.98] shadow-sm"
+                    className="flex items-center justify-center gap-2 w-full py-3 bg-reward hover:brightness-95 text-on-reward rounded-[8px] text-[14px] font-bold transition-[filter,box-shadow,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97] shadow-sm"
                 >
                     <Zap className="w-4 h-4" />
                     Iniciar sessão de revisão

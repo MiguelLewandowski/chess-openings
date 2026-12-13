@@ -129,7 +129,7 @@ describe('requestHint', () => {
 
     store().requestHint()
     // The reveal replaces the piece hint that led to it: it costs 2, not 1 + 2.
-    expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1, comment: gameCopy.hintMove('e4') })
+    expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1, comment: gameCopy.hintMove('1.e4') })
 
     store().requestHint()
     expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1 })
@@ -205,7 +205,7 @@ describe('demonstration', () => {
 
     store().playNextMove()
     expect(store().currentNodeId).toBe('m2')
-    expect(store().comment).toBe(gameCopy.opponentMove('e5'))
+    expect(store().comment).toBe(gameCopy.opponentMove('1...e5'))
 
     store().playNextMove()
     expect(store().currentNodeId).toBe('m3')

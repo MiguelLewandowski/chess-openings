@@ -50,6 +50,43 @@ describe('AuthController (e2e)', () => {
     expect(res.status).toBe(401)
   })
 
+  describe('POST /api/auth/guest', () => {
+    it('→ 201 + token for a new "Visitante" student, usable on /auth/me', async () => {
+      const res = await request(app.getHttpServer()).post('/api/auth/guest')
+
+      expect(res.status).toBe(201)
+      expect(res.body.token).toEqual(expect.any(String))
+      expect(res.body.user).toMatchObject({ name: 'Visitante', role: 'STUDENT', xp: 0, streak: 0 })
+      expect(res.body.user.email).toMatch(/^visitante-.+@visitante\.invalid$/)
+
+      const me = await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${res.body.token}`)
+      expect(me.status).toBe(200)
+      expect(me.body.id).toBe(res.body.user.id)
+    })
+
+    it('two calls → two different accounts', async () => {
+      const first = await request(app.getHttpServer()).post('/api/auth/guest')
+      const second = await request(app.getHttpServer()).post('/api/auth/guest')
+
+      expect(first.body.user.id).not.toBe(second.body.user.id)
+      expect(first.body.user.email).not.toBe(second.body.user.email)
+      expect(await ctx.prisma.user.count()).toBe(2)
+    })
+
+    it('stores a hashed random password, so nobody can log in as the guest', async () => {
+      const res = await request(app.getHttpServer()).post('/api/auth/guest')
+      const stored = await ctx.prisma.user.findUniqueOrThrow({ where: { id: res.body.user.id } })
+
+      expect(stored.password).toMatch(/^\$2[aby]\$/)
+      const login = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: res.body.user.email, password: '' })
+      expect(login.status).not.toBe(200)
+    })
+  })
+
   it('GET /api/auth/me without token → 401', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/me')
     expect(res.status).toBe(401)

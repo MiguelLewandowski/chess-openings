@@ -1,11 +1,14 @@
 import { Chess } from 'chess.js'
-import { moveNumberOf, sanFromPt } from '../chess/notation'
+import { LANGUAGES, moveNumberOf, sanFromPt, type Language } from '../chess/notation'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/types'
 
 // A repertoire typed as plain lines, the way a player knows it by heart:
 //
 //   # Abertura do Bispo              <- study (opening) name
 //   cor: brancas                     <- side the student plays
+//   nivel: 1                         <- optional: complexity level 1-5 (author/teaching.ts)
+//   idioma: pt                       <- optional: language of the comments (pt, en, es)
+//   temas: defesa-francesa           <- optional: typical ideas, tools/lesson-author/temas/<slug>.md
 //
 //   ## Berlinense: 3...c6            <- a chapter (becomes a lesson)
 //   1.e4 e5 2.Bc4 Cf6 3.d3 c6 4.Cf3 d5 5.Bb3 {comentário opcional}
@@ -20,11 +23,17 @@ export class RepertoireSyntaxError extends Error {}
 export interface Repertoire {
   studyName: string | undefined
   chapters: Chapter[]
+  level?: number
+  language: Language
+  themes?: string
 }
 
 export function readRepertoireText(text: string): Repertoire {
   let studyName: string | undefined
   let color: Color = 'w'
+  let level: number | undefined
+  let language: Language = 'pt'
+  let themes: string | undefined
   const chapters: { title: string; lines: { number: number; text: string }[] }[] = []
 
   text.split(/\r?\n/).forEach((raw, i) => {
@@ -37,6 +46,12 @@ export function readRepertoireText(text: string): Repertoire {
       studyName = line.slice(2).trim()
     } else if (/^(cor|color)\s*:/i.test(line)) {
       color = parseColor(line.split(':')[1], number)
+    } else if (/^(nivel|nível|level)\s*:/i.test(line)) {
+      level = parseLevel(line.split(':')[1], number)
+    } else if (/^(idioma|language)\s*:/i.test(line)) {
+      language = parseLanguage(line.split(':')[1], number)
+    } else if (/^(temas|themes)\s*:/i.test(line)) {
+      themes = line.split(':')[1].trim() || undefined
     } else {
       if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: lances antes do primeiro capítulo (## título)`)
       chapters[chapters.length - 1].lines.push({ number, text: line })
@@ -47,7 +62,22 @@ export function readRepertoireText(text: string): Repertoire {
   return {
     studyName,
     chapters: chapters.map((c, index) => buildChapter(c.title, c.lines, color, index, studyName)),
+    level,
+    language,
+    themes,
   }
+}
+
+function parseLevel(value: string, lineNumber: number): number {
+  const n = Number(value.trim())
+  if (Number.isInteger(n) && n >= 1 && n <= 5) return n
+  throw new RepertoireSyntaxError(`linha ${lineNumber}: nível "${value.trim()}" inválido (use de 1 a 5)`)
+}
+
+function parseLanguage(value: string, lineNumber: number): Language {
+  const v = value.trim().toLowerCase()
+  if ((LANGUAGES as readonly string[]).includes(v)) return v as Language
+  throw new RepertoireSyntaxError(`linha ${lineNumber}: idioma "${value.trim()}" inválido (use ${LANGUAGES.join(', ')})`)
 }
 
 function parseColor(value: string, lineNumber: number): Color {

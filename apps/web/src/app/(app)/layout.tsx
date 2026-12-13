@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { isGuestEmail } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
 import AppShell from '@/components/layout/AppShell'
 
@@ -13,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!session) redirect('/login')
 
   return (
-    <AppShell user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN' }}>
+    <AppShell user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}>
       {children}
     </AppShell>
   )

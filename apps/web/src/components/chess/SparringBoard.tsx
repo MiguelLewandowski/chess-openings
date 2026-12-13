@@ -10,10 +10,13 @@ import { ArrowLeft, Cpu, RefreshCcw, Undo2 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
-import { SPARRING_LEVELS, sideToMove, sparringOutcome, type SparringColor, type SparringLevel, type SparringOutcome } from '@/lib/sparring'
+import { SPARRING_LEVELS, moveRows, sideToMove, sparringOutcome, type SparringColor, type SparringLevel, type SparringOutcome } from '@/lib/sparring'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import EvalBar from './EvalBar'
+import { NotationToggle } from './NotationToggle'
+import { useNotationStyle } from '@/lib/notation-preference'
+import { sanToPortuguese, sanToWords } from '@/lib/notation-words'
 
 interface Ply {
   fen: string
@@ -192,7 +195,7 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
     const title = outcome.result === 'win' ? 'Você venceu!' : outcome.result === 'loss' ? 'O Stockfish venceu' : 'Empate'
     return (
       <div>
-        <p className={cn('font-display font-bold text-[20px] tracking-tight', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
+        <p className={cn('font-display font-semibold text-[22px]', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
           {title}
         </p>
         <p className="text-[14px] text-ink-500 mt-0.5">{OUTCOME_COPY[outcome.reason]} Desfaça ou recomece para tentar outra ideia.</p>
@@ -206,7 +209,7 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
         <Cpu className={cn('w-5 h-5', phase === 'engine' && 'motion-safe:animate-pulse')} />
       </div>
       <div>
-        <p className="font-display font-bold text-[17px] tracking-tight text-ink-900">
+        <p className="font-display font-semibold text-[19px] text-ink-900">
           {phase === 'engine' ? 'Stockfish pensando…' : 'Sua vez'}
         </p>
         <p className="text-[13px] text-ink-500">Você joga de {player === 'white' ? 'brancas' : 'pretas'}, a partir da posição da lição.</p>
@@ -216,25 +219,39 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
 }
 
 // Numbers follow the position's own move counter, so a game started at move 7 reads "7.Dxg4".
+// Spelled out, each move number gets its own line, since the words are long.
 function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
-  const played = plies.slice(1)
-  if (played.length === 0) {
-    return <p className="text-[13px] text-ink-400">Nenhum lance ainda.</p>
-  }
-
-  const firstMoveNumber = Number(startFen.split(' ')[5]) || 1
-  const blackStarts = sideToMove(startFen) === 'black'
-  const parts = played.map((ply, i) => {
-    const ply0 = i + (blackStarts ? 1 : 0)
-    const number = firstMoveNumber + Math.floor(ply0 / 2)
-    const isWhite = ply0 % 2 === 0
-    const prefix = isWhite ? `${number}.` : i === 0 ? `${number}...` : ''
-    return `${prefix}${ply.san}`
-  })
+  const notation = useNotationStyle()
+  const rows = moveRows(
+    plies.slice(1).map((ply) => sanToPortuguese(ply.san ?? '')),
+    startFen,
+  )
 
   return (
-    <p className="font-mono text-[13px] leading-relaxed text-ink-700 break-words max-h-32 overflow-y-auto">
-      {parts.join(' ')}
-    </p>
+    <div>
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">Lances</p>
+        <NotationToggle />
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-[13px] text-ink-400">Nenhum lance ainda.</p>
+      ) : notation === 'words' ? (
+        <ol className="text-[13px] leading-relaxed text-ink-700 max-h-32 overflow-y-auto">
+          {rows.map((row) => (
+            <li key={row.number}>
+              <span className="font-semibold text-ink-500">{row.number}.</span>{' '}
+              {row.white ? sanToWords(row.white) : '...'}
+              {row.black && ` · ${sanToWords(row.black)}`}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="font-mono text-[13px] leading-relaxed text-ink-700 break-words max-h-32 overflow-y-auto">
+          {rows
+            .map((row) => (row.white ? `${row.number}.${row.white}${row.black ? ` ${row.black}` : ''}` : `${row.number}...${row.black}`))
+            .join(' ')}
+        </p>
+      )}
+    </div>
   )
 }

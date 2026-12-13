@@ -7,11 +7,25 @@ import { cn } from '@/lib/cn'
 const GUTTER = 'px-4 sm:px-6 lg:px-8 2xl:px-10'
 
 // Sticky bar at the top of a page. Below `lg` the shell shows its own 56px menu bar, so the
-// header sticks right under it.
-export function PageHeader({ children, className }: { children: ReactNode; className?: string }) {
+// header sticks right under it. `sticky={false}` is for screens that need the height more than
+// the bar (the lesson: on a phone two stacked bars hid the top of the board while playing).
+export function PageHeader({
+  children,
+  className,
+  sticky = true,
+}: {
+  children: ReactNode
+  className?: string
+  sticky?: boolean
+}) {
   return (
-    <header className="sticky top-14 lg:top-0 z-20 border-b border-border-subtle bg-surface-card/90 backdrop-blur-md">
-      <div className={cn(GUTTER, 'min-h-16 py-2.5 flex items-center justify-between gap-3 sm:gap-4', className)}>
+    <header
+      className={cn(
+        'z-20 border-b border-border-subtle bg-surface-card/90 backdrop-blur-md',
+        sticky ? 'sticky top-14 lg:top-0' : 'relative',
+      )}
+    >
+      <div className={cn(GUTTER, 'min-h-14 sm:min-h-16 py-2 sm:py-2.5 flex items-center justify-between gap-3 sm:gap-4', className)}>
         {children}
       </div>
     </header>
@@ -22,9 +36,9 @@ export function PageHeader({ children, className }: { children: ReactNode; class
 // (the sidebar and side columns take part of the viewport) via @-variants. `className` goes
 // on an inner element: a container query never matches the container itself, so @-variants
 // placed on <main> would silently never apply.
-export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+export function PageBody({ children, className, compact = false }: { children: ReactNode; className?: string; compact?: boolean }) {
   return (
-    <main className={cn(GUTTER, '@container py-6 sm:py-8')}>
+    <main className={cn(GUTTER, '@container', compact ? 'py-3 sm:py-6' : 'py-6 sm:py-8')}>
       <div className={className}>{children}</div>
     </main>
   )
@@ -33,10 +47,10 @@ export function PageBody({ children, className }: { children: ReactNode; classNa
 export function PageTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <h1 className="font-display font-extrabold text-[17px] sm:text-[19px] tracking-tight text-ink-900 truncate">
+      <h1 className="font-display font-semibold text-[19px] sm:text-[21px] text-ink-900 truncate">
         {children}
       </h1>
-      {subtitle && <p className="text-[12px] text-ink-400 font-medium truncate">{subtitle}</p>}
+      {subtitle && <p className="text-[12px] text-ink-500 font-medium truncate">{subtitle}</p>}
     </div>
   )
 }

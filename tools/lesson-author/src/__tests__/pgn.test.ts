@@ -54,6 +54,41 @@ describe('writePgn', () => {
     expect(pgn).toContain('{Plano: jogar b4.}')
   })
 
+  // Case from the Evans Gambit sample: the last main-line move (10...Nf6) has an
+  // alternative (10...d6), and a comment written after the closing parenthesis makes the
+  // PGN reader open an empty extra game, which the app's importer rejects.
+  it('should keep the plan inside the chapter when the last main-line move has a variation', () => {
+    const source = `[Event "Gambito Evans"]
+[Orientation "white"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O dxc3 8. Qb3 Qe7
+9. Nxc3 Bxc3 10. Qxc3 Nf6 (10... d6) *
+`
+    const [chapter] = readChapters(source)
+    const nodes = mainline(chapter)
+    const last = nodes[nodes.length - 1]
+    const variation = allNodes(chapter.roots).find((n) => n.san === 'd6' && !n.mainline)!
+    const notes = new Map([
+      [last.id, { text: 'O lance certo.', arrows: ['Rf6e4'], highlights: [] }],
+      [variation.id, { text: 'Esse é o erro.', arrows: [], highlights: ['Rg7'] }],
+    ])
+    const trapFen = 'r1b1k1nr/ppp1qppp/2np4/8/2B1P3/2Q2N2/P4PPP/R1B2RK1 w kq - 0 11'
+    const trap = readChapters(`[Event "Armadilha"]\n[SetUp "1"]\n[FEN "${trapFen}"]\n\n11. Qxg7 Qf6 12. Bxf7+ *\n`)[0]
+
+    const pgn = writePgn([
+      { title: 'Gambito Evans Aceito', studentColor: 'w', initialFen: STARTING_FEN, roots: chapter.roots, notes, trailingComment: 'Plano: 11.Ba3 e depois e5.' },
+      { title: 'Armadilha: 10...d6?', studentColor: 'w', initialFen: trapFen, roots: trap.roots, notes: new Map(), preComment: 'O que a gente joga?' },
+    ])
+
+    const back = readChapters(pgn)
+    expect(back.map((c) => c.title)).toEqual(['Gambito Evans Aceito', 'Armadilha: 10...d6?'])
+    expect(back.every((c) => c.roots.length > 0)).toBe(true)
+    expect(mainline(back[0]).map((n) => n.san)).toEqual(nodes.map((n) => n.san))
+    expect(allNodes(back[0].roots).some((n) => n.san === 'd6' && !n.mainline)).toBe(true)
+    expect(mainline(back[0]).at(-1)?.authorComment).toContain('Plano: 11.Ba3 e depois e5.')
+    expect(pgn).not.toMatch(/\)\s*\{Plano/)
+  })
+
   it('should write the setup headers for a chapter that starts mid-game', () => {
     const fen = 'rnbqkbnr/pppp1ppp/8/4p3/2P5/8/PP1PPPPP/RNBQKBNR w KQkq - 0 2'
     const pgn = writePgn([{ title: 'Cartão', studentColor: 'w', initialFen: fen, roots: [], notes: new Map(), preComment: 'O que jogar?' }])

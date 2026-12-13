@@ -37,6 +37,16 @@ export class AuthController {
     return this.authService.login(dto)
   }
 
+  // Each call writes a User row, so it gets the same tight limit as register.
+  @Post('guest')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @ApiOperation({ summary: 'Create a throwaway guest student account and sign it in' })
+  @ApiResponse({ status: 201, description: 'Returns a JWT token and the guest user.', type: AuthResponseDto })
+  @ApiResponse({ status: 429, description: 'Too many guest accounts from this address.' })
+  guest() {
+    return this.authService.createGuest()
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

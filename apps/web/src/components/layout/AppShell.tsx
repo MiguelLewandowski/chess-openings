@@ -6,12 +6,13 @@ import { usePathname } from 'next/navigation'
 import { BookOpen, Download, LogOut, Menu, Radio, UserRound, X, type LucideIcon } from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
-import { BrandMark } from '@/components/ui'
+import { BrandLogo } from '@/components/ui'
 
 export interface ShellUser {
   name: string | null
   email: string
   isAdmin: boolean
+  isGuest: boolean
 }
 
 interface NavItem {
@@ -39,14 +40,19 @@ function isActive(pathname: string, href: string): boolean {
 function Logo() {
   return (
     <Link href="/profile" className="flex items-center gap-2.5 no-underline">
-      <BrandMark />
-      <span className="font-display font-extrabold text-[17px] tracking-tight text-ink-900 leading-none">
-        Chess Openings
-        <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-400 mt-1">
-          Aprenda jogando
-        </span>
-      </span>
+      <BrandLogo className="h-9" />
     </Link>
+  )
+}
+
+function GuestNotice() {
+  return (
+    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-600">
+      Você está como visitante<span className="hidden sm:inline">: o progresso fica só neste navegador</span>.{' '}
+      <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
+        Criar conta
+      </Link>
+    </p>
   )
 }
 
@@ -60,7 +66,7 @@ function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: stri
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-3 px-2.5 py-2 rounded-[8px] text-[14px] transition-colors',
+        'flex items-center gap-3 px-2.5 py-2.5 rounded-[8px] text-[14px] transition-[background-color,color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.98]',
         active
           ? 'bg-accent-soft text-accent font-semibold'
           : 'text-ink-500 font-medium hover:bg-surface-sunken hover:text-ink-900',
@@ -109,13 +115,14 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
         >
           <div
             aria-hidden
-            className="w-9 h-9 shrink-0 rounded-full bg-accent text-surface-card flex items-center justify-center font-display font-bold text-[15px]"
+            className="w-9 h-9 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
           >
             {displayName.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-ink-900 truncate">{displayName}</p>
-            {user.name && <p className="text-[12px] text-ink-500 truncate">{user.email}</p>}
+            {/* A guest's e-mail is synthetic; showing it would only confuse. */}
+            {user.name && !user.isGuest && <p className="text-[12px] text-ink-500 truncate">{user.email}</p>}
           </div>
         </Link>
         <form action={logoutAction}>
@@ -155,8 +162,8 @@ export default function AppShell({ user, children }: { user: ShellUser; children
 
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-ink-900/40" onClick={closeDrawer} />
-          <aside id="app-drawer" className="absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
+          <div className="drawer-backdrop absolute inset-0 bg-scrim" onClick={closeDrawer} />
+          <aside id="app-drawer" className="drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
             <button
               type="button"
               onClick={closeDrawer}
@@ -185,6 +192,8 @@ export default function AppShell({ user, children }: { user: ShellUser; children
           </button>
           <Logo />
         </header>
+
+        {user.isGuest && <GuestNotice />}
 
         {children}
       </div>

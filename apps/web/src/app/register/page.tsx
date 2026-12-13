@@ -4,7 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { registerAction } from '@/app/actions/auth.actions';
 import { Loader2, UserPlus } from 'lucide-react';
-import { BrandMark } from '@/components/ui';
+import { BrandLogo } from '@/components/ui';
+import GuestButton from '@/components/GuestButton';
 
 function validateName(name: string) {
   return name.trim().length > 0 ? '' : 'O nome é obrigatório.';
@@ -57,23 +58,22 @@ export default function RegisterPage() {
   };
 
   const inputClass = (hasError: boolean) =>
-    `w-full bg-surface-app border rounded-[8px] px-4 h-10 text-[14px] text-ink-900 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all ${
+    `w-full bg-surface-app border rounded-[8px] px-4 h-10 text-[14px] text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-[background-color,border-color,box-shadow] duration-150 ${
       hasError ? 'border-danger' : 'border-border-default'
     }`
 
   return (
     <div className="min-h-screen bg-surface-app flex flex-col items-center justify-center px-4 py-8 sm:p-6">
       <Link href="/" className="mb-8 flex items-center gap-2.5 no-underline hover:no-underline">
-        <BrandMark />
-        <span className="font-display font-extrabold text-[17px] tracking-tight text-ink-900">Chess Openings</span>
+        <BrandLogo className="h-10" />
       </Link>
 
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
-        <h1 className="font-display font-extrabold text-[24px] sm:text-[28px] tracking-tight text-ink-900 mb-1">Criar conta</h1>
+        <h1 className="font-display font-semibold text-[26px] sm:text-[28px] text-ink-900 mb-1">Criar conta</h1>
         <p className="text-ink-500 text-[14px] mb-7">Junte-se ao Mestre Gambito e eleve o nível das suas aberturas.</p>
 
         {error && (
-          <div className="bg-danger-soft border border-[#E0483D]/20 text-danger text-[13px] font-medium p-3.5 rounded-[8px] mb-5">
+          <div className="bg-danger-soft border border-danger/20 text-danger text-[13px] font-medium p-3.5 rounded-[8px] mb-5">
             {error}
           </div>
         )}
@@ -125,11 +125,13 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-2 h-10 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white rounded-[8px] text-[14px] font-semibold transition-all active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full mt-2 h-10 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-on-accent rounded-[8px] text-[14px] font-semibold transition-[background-color,box-shadow,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Criar conta <UserPlus className="w-4 h-4" /></>}
           </button>
         </form>
+
+        <GuestButton />
 
         <p className="text-center mt-6 text-ink-500 text-[13px]">
           Já tem uma conta?{' '}

@@ -1,48 +1,34 @@
-/* As fontes são carregadas via next/font/google no layout.tsx, que expõe as
-   variáveis --font-archivo / --font-public-sans / --font-jetbrains-mono. */
+/* As fontes são servidas do próprio repo (src/fonts, woff2 variáveis com licença OFL) via
+   next/font/local no layout.tsx, que expõe as variáveis --font-eb-garamond / --font-public-sans /
+   --font-jetbrains-mono. Nada é buscado no Google durante o build. */
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.brown.css";
 @import "chessground/assets/chessground.cburnett.css";
 
-/* ─── Design tokens ─────────────────────────────────────────────── */
+/* ─── Design tokens ─────────────────────────────────────────────────
+   Casa Philidor: the green of the logo's C on warm paper, next to a walnut board.
+   The Tailwind theme below holds the light values; the dark block at the end of this section
+   overrides the same --color-* variables, so every utility (bg-surface-card, text-accent…)
+   follows the system theme without a `dark:` variant anywhere. Contrast pairs are listed in
+   the PR (all text pairs at least 4.5:1 in both themes). */
 :root {
-  /* Neutrals — warm ink + paper */
-  --ink-900: #14161A;
-  --ink-800: #24272E;
-  --ink-700: #383C46;
-  --ink-600: #4C515D;
-  --ink-500: #646A78;
-  --ink-400: #8B91A0;
-  --ink-300: #B9BEC9;
-  --ink-200: #DDE0E6;
-  --ink-100: #ECEDF0;
-  --ink-50:  #F5F5F2;
+  color-scheme: light;
 
-  --paper-0:   #FFFFFF;
-  --paper-50:  #FDFCFA;
-  --paper-100: #F4F1EB;
-  --paper-200: #ECE7DD;
+  /* Brand green scale. 600 is the C of the logo on light backgrounds, 500 the C on dark ones.
+     Text and filled buttons use 700 on light paper: 600 stays under 4.5:1 on the cream. */
+  --green-50:  #EEF6F1;
+  --green-100: #DCEDE4;
+  --green-200: #B5DBC8;
+  --green-300: #7FC6A6;
+  --green-400: #34B98D;
+  --green-500: #1FA57A;
+  --green-600: #0F8460;
+  --green-700: #0C7052;
+  --green-800: #095A42;
+  --green-900: #073F2F;
 
-  /* Brand blue — progress / accent */
-  --blue-700: #154AAE;
-  --blue-600: #1E5FD0;
-  --blue-500: #2F7BF6;
-  --blue-400: #5E97F8;
-  --blue-300: #9CC0FB;
-  --blue-100: #E3EDFD;
-  --blue-50:  #F1F7FE;
-
-  /* Reward gold — XP, streaks, badges */
-  --gold-700: #9A6510;
-  --gold-600: #C77F0E;
-  --gold-500: #F5A623;
-  --gold-400: #F8BC55;
-  --gold-300: #FBD38C;
-  --gold-100: #FDEBCB;
-  --gold-50:  #FEF6E7;
-
-  /* Board — walnut */
+  /* Board: walnut */
   --board-light: #EAD9BC;
   --board-dark:  #946540;
   --board-frame: #5C3E27;
@@ -50,126 +36,78 @@
   --piece-white-edge: rgba(20,16,10,.55);
   --piece-black:      #25201A;
   --piece-black-edge: rgba(255,255,255,.14);
-  --move-from:   rgba(47,123,246,.30);
-  --move-to:     rgba(47,123,246,.40);
-  --move-good:   rgba(46,160,93,.45);
-  --move-bad:    rgba(224,72,61,.42);
+  --move-from:   rgba(15,132,96,.38);
+  --move-to:     rgba(15,132,96,.46);
+  --move-last:   rgba(245,166,35,.34);
 
-  /* Semantic */
-  --green-600: #21824A;
-  --green-500: #2EA05D;
-  --green-100: #E1F2E8;
-  --red-600:   #C53A30;
-  --red-500:   #E0483D;
-  --red-100:   #FBE5E3;
-  --amber-500: #E8930F;
-  --amber-100: #FBEBCF;
-
-  /* Aliases */
-  --text-primary:   var(--ink-900);
-  --text-secondary: var(--ink-500);
-  --text-muted:     var(--ink-400);
-  --text-disabled:  var(--ink-300);
-  --text-link:      var(--blue-600);
-  --text-on-accent: #FFFFFF;
-  --text-on-reward: #3A2708;
-
-  --surface-app:    var(--paper-100);
-  --surface-card:   var(--paper-0);
-  --surface-raised: var(--paper-50);
-  --surface-sunken: var(--paper-200);
-  --surface-inverse: var(--ink-900);
-
-  --border-subtle:  var(--ink-100);
-  --border-default: var(--ink-200);
-  --border-strong:  var(--ink-300);
-
-  --accent:        var(--blue-500);
-  --accent-hover:  var(--blue-600);
-  --accent-soft:   var(--blue-100);
-  --accent-subtle: var(--blue-50);
-
-  --reward:        var(--gold-500);
-  --reward-strong: var(--gold-600);
-  --reward-soft:   var(--gold-100);
-  --reward-subtle: var(--gold-50);
-
-  --success:      var(--green-500);
-  --success-soft: var(--green-100);
-  --danger:       var(--red-500);
-  --danger-soft:  var(--red-100);
-  --warning:      var(--amber-500);
-  --warning-soft: var(--amber-100);
-
-  --focus-ring: rgba(47,123,246,.45);
-
-  --font-display: var(--font-archivo), system-ui, sans-serif;
-  --font-body:    var(--font-public-sans), system-ui, sans-serif;
-  --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
-
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 999px;
-
-  --shadow-sm:    0 1px 2px rgba(20,22,26,.06), 0 1px 3px rgba(20,22,26,.04);
-  --shadow-md:    0 2px 6px rgba(20,22,26,.08), 0 1px 3px rgba(20,22,26,.04);
-  --shadow-lg:    0 4px 16px rgba(20,22,26,.10), 0 2px 6px rgba(20,22,26,.06);
-  --shadow-board: 0 8px 28px rgba(20,22,26,.18), 0 2px 8px rgba(20,22,26,.10);
+  --focus-ring: rgba(12,112,82,.40);
+  --shadow-board: 0 8px 28px rgba(48,32,16,.22), 0 2px 8px rgba(48,32,16,.12);
   --shadow-focus: 0 0 0 3px var(--focus-ring);
 
   --dur-fast:   120ms;
-  --dur-normal: 200ms;
-  --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-normal: 180ms;
+  --ease-out:   cubic-bezier(0.23, 1, 0.32, 1);
 
   --sidebar-width: 248px;
   --topbar-height: 64px;
 }
 
-/* ─── Tailwind v4 theme mapping ─────────────────────────────────── */
+/* ─── Tailwind v4 theme ─────────────────────────────────────────── */
 @theme {
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
   --font-body:    var(--font-public-sans), system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  --color-surface-app:    #F4F1EB;
-  --color-surface-card:   #FFFFFF;
-  --color-surface-raised: #FDFCFA;
-  --color-surface-sunken: #ECE7DD;
-  --color-surface-inverse: #14161A;
+  /* Paper: warm cream, a step lighter than the board's light squares so the board reads as
+     an object on the page. */
+  --color-surface-app:    #F6F0E4;
+  --color-surface-card:   #FFFCF6;
+  --color-surface-raised: #FBF7EF;
+  --color-surface-sunken: #EEE6D6;
+  --color-surface-inverse: #1A1814;
 
-  --color-ink-900: #14161A;
-  --color-ink-800: #24272E;
-  --color-ink-700: #383C46;
-  --color-ink-600: #4C515D;
-  --color-ink-500: #646A78;
-  --color-ink-400: #8B91A0;
-  --color-ink-300: #B9BEC9;
-  --color-ink-200: #DDE0E6;
-  --color-ink-100: #ECEDF0;
-  --color-ink-50:  #F5F5F2;
+  /* Ink: warm grays (they carried a blue cast that fought the paper). */
+  --color-ink-900: #1A1814;
+  --color-ink-800: #2A2621;
+  --color-ink-700: #3D3831;
+  --color-ink-600: #524C43;
+  --color-ink-500: #655E53;
+  --color-ink-400: #6B6458;
+  --color-ink-300: #B9AF9F;
+  --color-ink-200: #DED5C5;
+  --color-ink-100: #EAE2D3;
+  --color-ink-50:  #F4EFE6;
 
-  --color-accent:       #2F7BF6;
-  --color-accent-hover: #1E5FD0;
-  --color-accent-soft:  #E3EDFD;
-  --color-accent-subtle: #F1F7FE;
+  --color-brand: #0F8460;
 
-  --color-reward:       #F5A623;
-  --color-reward-strong: #C77F0E;
-  --color-reward-soft:  #FDEBCB;
+  --color-accent:        #0C7052;
+  --color-accent-hover:  #095A42;
+  --color-accent-soft:   #DCEDE4;
+  --color-accent-subtle: #EEF6F1;
+  /* Text on any saturated fill (accent, success, danger buttons). */
+  --color-on-accent:     #FFFFFF;
+
+  --color-reward:        #F5A623;
+  --color-reward-strong: #8C5A0D;
+  --color-reward-soft:   #FBE8C4;
   --color-reward-subtle: #FEF6E7;
+  --color-on-reward:     #3A2708;
 
-  --color-success:      #2EA05D;
-  --color-success-soft: #E1F2E8;
-  --color-danger:       #E0483D;
-  --color-danger-soft:  #FBE5E3;
-  --color-warning:      #E8930F;
-  --color-warning-soft: #FBEBCF;
+  --color-success:        #0E7555;
+  --color-success-soft:   #DFEFE6;
+  --color-success-strong: #0A5E44;
+  --color-danger:         #BC3429;
+  --color-danger-soft:    #F8E3DF;
+  --color-danger-strong:  #9E2A21;
+  --color-warning:        #C27A0B;
+  --color-warning-soft:   #F9EACB;
+  --color-warning-strong: #8F5C0C;
 
-  --color-border-subtle:  #ECEDF0;
-  --color-border-default: #DDE0E6;
-  --color-border-strong:  #B9BEC9;
+  --color-border-subtle:  #EAE2D3;
+  --color-border-default: #DED5C5;
+  --color-border-strong:  #B9AF9F;
+  /* Behind the phone menu: always a dimming layer, in both themes. */
+  --color-scrim: rgba(26,24,20,.45);
 
   /* The two sides of the evaluation bar: the pieces' own colors. */
   --color-piece-white: #FBFAF6;
@@ -179,6 +117,77 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+
+  /* Shadows tinted with the walnut brown instead of a cold gray. */
+  --shadow-sm: 0 1px 2px rgba(48,32,16,.07), 0 1px 3px rgba(48,32,16,.05);
+  --shadow-md: 0 2px 6px rgba(48,32,16,.09), 0 1px 3px rgba(48,32,16,.05);
+  --shadow-lg: 0 6px 18px rgba(48,32,16,.11), 0 2px 6px rgba(48,32,16,.06);
+  --shadow-xl: 0 16px 40px rgba(48,32,16,.16), 0 4px 12px rgba(48,32,16,.08);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Dark: a lamp-lit study rather than a black screen. Green lifts to the logo's dark-mode C;
+   text on filled buttons turns dark, since white stays under 4.5:1 on that green. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-surface-app:    #161411;
+    --color-surface-card:   #1F1C18;
+    --color-surface-raised: #25221D;
+    --color-surface-sunken: #110F0D;
+    --color-surface-inverse: #EEE9E0;
+
+    --color-ink-900: #EEE9E0;
+    --color-ink-800: #DDD6CA;
+    --color-ink-700: #CBC4B7;
+    --color-ink-600: #B3AB9E;
+    --color-ink-500: #A39B8E;
+    --color-ink-400: #968E81;
+    --color-ink-300: #5E584F;
+    --color-ink-200: #3A352F;
+    --color-ink-100: #2C2823;
+    --color-ink-50:  #221F1B;
+
+    --color-brand: #1FA57A;
+
+    --color-accent:        #1FA57A;
+    --color-accent-hover:  #34B98D;
+    --color-accent-soft:   #13291F;
+    --color-accent-subtle: #17201B;
+    --color-on-accent:     #0C0B09;
+
+    --color-reward-strong: #F2B650;
+    --color-reward-soft:   #33260F;
+    --color-reward-subtle: #251D10;
+    --color-on-reward:     #2A1C05;
+
+    --color-success:        #1FA57A;
+    --color-success-soft:   #13291F;
+    --color-success-strong: #4CC79C;
+    --color-danger:         #E5584C;
+    --color-danger-soft:    #2D1714;
+    --color-danger-strong:  #F28B80;
+    --color-warning:        #E8A13A;
+    --color-warning-soft:   #33260F;
+    --color-warning-strong: #F0B65C;
+
+    --color-border-subtle:  #2C2823;
+    --color-border-default: #3A352F;
+    --color-border-strong:  #5E584F;
+    --color-scrim: rgba(0,0,0,.6);
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
+    --shadow-md: 0 2px 6px rgba(0,0,0,.40), 0 1px 3px rgba(0,0,0,.30);
+    --shadow-lg: 0 6px 18px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.30);
+    --shadow-xl: 0 16px 40px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.35);
+    --shadow-board: 0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+
+    --focus-ring: rgba(31,165,122,.55);
+    --move-from:  rgba(31,165,122,.40);
+    --move-to:    rgba(31,165,122,.50);
+  }
 }
 
 /* ─── Base reset ────────────────────────────────────────────────── */
@@ -189,8 +198,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--font-body);
-  color: var(--text-primary);
-  background: var(--surface-app);
+  color: var(--color-ink-900);
+  background: var(--color-surface-app);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -198,19 +207,28 @@ body {
 h1, h2, h3, h4 {
   margin: 0;
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  letter-spacing: -0.005em;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  color: var(--color-ink-900);
 }
 
-/* Kept in the `base` layer so Tailwind utility classes (e.g. text-white on
+/* Kept in the `base` layer so Tailwind utility classes (e.g. text-on-accent on
    link-styled buttons) still override the default link color. Unlayered rules
    would beat the utilities layer in Tailwind v4. */
 @layer base {
-  a { color: var(--text-link); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  a { color: var(--color-accent); text-decoration: none; text-underline-offset: 3px; }
+  /* Only bare text links underline on hover. A styled link (a card, a button) draws its own
+     hover; inheriting the underline painted every line of text inside the card, and on touch
+     screens it stuck after the tap. */
+  a:not([class]):hover { text-decoration: underline; }
 }
 
-::selection { background: var(--accent-soft); color: var(--text-primary); }
+::selection { background: var(--color-accent-soft); color: var(--color-ink-900); }
+
+/* The style longhands: the `text-wrap` shorthand also resets wrapping and undid `truncate`. */
+h1, h2, h3 { text-wrap-style: balance; }
+p { text-wrap-style: pretty; }
 
 :focus-visible {
   outline: none;
@@ -222,4 +240,77 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
+}
+
+/* ─── Board: the walnut of the design system ───────────────────────
+   The previews (MiniBoard) already use these tokens; the interactive board kept chessground's
+   default brown, so the two boards of the app did not match. */
+cg-board {
+  background-color: var(--board-light);
+  /* One 2×2 tile (light, dark / dark, light) repeated four times each way: a8 and h1 light. */
+  background-image: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%);
+  background-size: 25% 25%;
+}
+cg-board square.last-move { background-color: var(--move-last); }
+cg-board square.selected { background-color: var(--move-from); }
+cg-board square.move-dest {
+  background: radial-gradient(rgba(20,22,26,.28) 21%, rgba(20,22,26,0) 23%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 78%, rgba(20,22,26,.3) 80%);
+}
+cg-board square.move-dest:hover { background: var(--move-to); }
+.cg-wrap { touch-action: none; }
+
+.cg-wrap coords { font-family: var(--font-body); font-weight: 700; font-size: clamp(9px, 1.6cqi, 12px); }
+.cg-wrap coords.files coord { text-transform: lowercase; }
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(odd) { color: var(--board-light); }
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(even) { color: var(--board-dark); }
+
+/* Practice feedback on the board itself: a ring that fades out once per move. */
+@keyframes board-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.board-flash { animation: board-flash 900ms var(--ease-out) both; }
+
+/* The result card arrives instead of popping in. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 420ms var(--ease-out) both; }
+
+/* Glossary hint card: a short fade, no movement (it sits over the text being read). */
+@keyframes glossary-tip-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.glossary-tip:not([hidden]) { animation: glossary-tip-in 120ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in { animation: none; }
+  .glossary-tip:not([hidden]) { animation: none; }
+  .board-flash { animation-duration: 1ms; animation-delay: 0s; opacity: 0; }
+  .animate-pulse, .animate-spin { animation-duration: 2s; }
+}
+
+/* Browser surfaces in the palette: form controls, caret and display numerals. */
+:root { accent-color: var(--color-accent); caret-color: var(--color-accent); }
+.font-display { font-variant-numeric: lining-nums; }
+
+/* The phone menu slides in from the edge it lives on (iOS drawer curve) instead of popping. */
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+.drawer-panel { animation: drawer-in 260ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.drawer-backdrop { animation: fade-in 200ms ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-panel { animation: fade-in 120ms ease both; }
 }

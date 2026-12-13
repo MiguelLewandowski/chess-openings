@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BookOpen, Brain, CalendarClock, Check, Clock, Flame, Play, Sparkles, Star, Trophy } from 'lucide-react'
-import { practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { isGuestEmail, practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { ARCHETYPES, isStyleArchetype } from '@/lib/archetypes'
@@ -18,9 +18,13 @@ import {
   type StreakStatus,
 } from '@/lib/profile'
 import { MiniBoard } from '@/components/chess/MiniBoard'
+import { MoveText } from '@/components/chess/MoveText'
+import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Badge, Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
+import { lineToPortuguese } from '@/lib/notation-words'
+import { lessonTitleParts } from '@/lib/lesson-title'
 
 const STREAK_HINT: Record<StreakStatus, { text: string; className: string }> = {
   none: { text: 'Conclua um exercício para começar sua sequência.', className: 'text-ink-500' },
@@ -58,6 +62,7 @@ export default async function ProfilePage() {
           <LevelCard profile={profile} />
           <StreakCard profile={profile} />
           <ReviewsCard reviews={profile.reviews} />
+          <NotationCard />
           <AccountCard profile={profile} displayName={displayName} />
         </aside>
 
@@ -92,13 +97,14 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
   if (!lesson) {
     return (
       <Card accent className="p-8 text-center">
-        <p className="font-display font-bold text-[18px] text-ink-900">Nenhuma abertura no catálogo ainda</p>
+        <p className="font-display font-semibold text-[20px] text-ink-900">Nenhuma abertura no catálogo ainda</p>
         <p className="text-[14px] text-ink-500 mt-1">Assim que houver lições, elas aparecem aqui para você continuar.</p>
       </Card>
     )
   }
 
   const title = lessonShortTitle(lesson.lessonTitle, lesson.openingName)
+  const parts = lessonTitleParts(lesson.lessonTitle, lesson.openingName)
   const href = `/lessons/${lesson.lessonId}`
 
   return (
@@ -111,12 +117,21 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
         />
 
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase text-accent">
+          <p className="text-[13px] font-semibold text-accent">
             {lesson.hasProgress ? 'Continue de onde parou' : 'Comece por aqui'}
           </p>
-          <h2 className="font-display font-extrabold text-[20px] @lg:text-[24px] @3xl:text-[28px] leading-tight tracking-tight text-ink-900 mt-1.5">
-            {lesson.openingName} · {title}
+          <h2 className="font-display font-semibold text-[24px] @lg:text-[26px] @3xl:text-[30px] leading-tight text-ink-900 mt-1">
+            {parts.name}
           </h2>
+          <p className="text-[13px] text-ink-500 mt-1">
+            {lesson.openingName}
+            {parts.moves && (
+              <>
+                <span aria-hidden> · </span>
+                <MoveText text={parts.moves} />
+              </>
+            )}
+          </p>
           <p className="text-[14px] text-ink-500 leading-relaxed mt-2 max-w-md">
             {lesson.remainingLessons > 0
               ? lesson.remainingLessons === 1
@@ -145,7 +160,7 @@ function OpeningsSection({ openings }: { openings: OpeningProgress[] }) {
   return (
     <section>
       <div className="flex items-end justify-between mb-4">
-        <h2 className="font-display font-extrabold text-[20px] tracking-tight text-ink-900">Suas aberturas</h2>
+        <h2 className="font-display font-semibold text-[22px] text-ink-900">Suas aberturas</h2>
         <Link href="/openings" className="text-[13px] font-semibold text-accent hover:underline underline-offset-4">
           Ver catálogo
         </Link>
@@ -173,12 +188,14 @@ function OpeningCard({ opening }: { opening: OpeningProgress }) {
 
   return (
     <Link href={`/openings/${opening.slug}`} className="group block">
-      <Card className="p-5 h-full transition-all group-hover:shadow-md group-hover:border-border-default">
+      <Card className="p-5 h-full transition-[box-shadow,border-color] group-hover:shadow-md group-hover:border-border-default">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-display font-bold text-[16px] tracking-tight text-ink-900 truncate">{opening.name}</p>
+            <p className="font-display font-semibold text-[18px] text-ink-900 truncate">{opening.name}</p>
             {opening.firstMoves && (
-              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">{opening.firstMoves}</p>
+              <p className="text-[13px] text-ink-500 mt-0.5 truncate">
+                <MoveText text={lineToPortuguese(opening.firstMoves)} />
+              </p>
             )}
           </div>
           {tag && (
@@ -213,11 +230,11 @@ function LevelCard({ profile }: { profile: UserProfile }) {
   return (
     <Card className="p-5">
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 shrink-0 rounded-full bg-accent text-surface-card flex items-center justify-center font-display font-extrabold text-[20px] ring-4 ring-accent-soft">
+        <div className="w-12 h-12 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[22px] ring-4 ring-accent-soft">
           {level}
         </div>
         <div className="min-w-0">
-          <p className="font-display font-bold text-[16px] text-ink-900">
+          <p className="font-display font-semibold text-[18px] text-ink-900">
             Nível {level} · {levelTitle(level)}
           </p>
           <p className="text-[12px] text-ink-500">
@@ -232,7 +249,7 @@ function LevelCard({ profile }: { profile: UserProfile }) {
         label="Progresso até o próximo nível"
         className="mt-4"
       />
-      <div className="flex items-center justify-between mt-2 font-mono text-[11px] text-ink-400">
+      <div className="flex items-center justify-between mt-2 text-[12px] text-ink-500 tabular-nums">
         <span>
           {xpIntoLevel} / {xpForNextLevel} XP
         </span>
@@ -249,7 +266,7 @@ function StreakCard({ profile }: { profile: UserProfile }) {
   return (
     <Card className="p-5">
       <div className="flex items-center justify-between">
-        <p className="font-display font-bold text-[16px] text-ink-900">Sequência</p>
+        <p className="font-display font-semibold text-[18px] text-ink-900">Sequência</p>
         <StreakPill streak={profile.streak} />
       </div>
 
@@ -260,7 +277,7 @@ function StreakCard({ profile }: { profile: UserProfile }) {
               aria-label={`${day.name}: ${day.studied ? 'estudou' : day.isFuture ? 'ainda não chegou' : 'não estudou'}`}
               className={cn(
                 'w-8 h-8 rounded-full flex items-center justify-center',
-                day.studied && 'bg-reward text-surface-card shadow-sm',
+                day.studied && 'bg-reward text-on-reward shadow-sm',
                 !day.studied && day.isToday && 'border-2 border-dashed border-reward bg-reward-subtle',
                 !day.studied && !day.isToday && 'bg-surface-sunken',
               )}
@@ -279,10 +296,20 @@ function StreakCard({ profile }: { profile: UserProfile }) {
   )
 }
 
+function NotationCard() {
+  return (
+    <Card className="p-5">
+      <p className="font-display font-semibold text-[18px] text-ink-900">Como ler os lances</p>
+      <p className="text-[12px] text-ink-500">Em notação (&ldquo;Cf3&rdquo;) ou por extenso (&ldquo;cavalo para f3&rdquo;)</p>
+      <NotationToggle className="mt-4" />
+    </Card>
+  )
+}
+
 function ReviewsCard({ reviews }: { reviews: UserProfile['reviews'] }) {
   return (
     <Card className="p-5">
-      <p className="font-display font-bold text-[16px] text-ink-900">Revisões</p>
+      <p className="font-display font-semibold text-[18px] text-ink-900">Revisões</p>
       <p className="text-[12px] text-ink-500">Agendadas pelo algoritmo SM-2</p>
 
       <ul className="mt-4 flex flex-col gap-3">
@@ -339,13 +366,15 @@ function AccountCard({ profile, displayName }: { profile: UserProfile; displayNa
       <div className="flex items-center gap-3">
         <div
           aria-hidden
-          className="w-11 h-11 shrink-0 rounded-full bg-ink-900 text-surface-card flex items-center justify-center font-display font-bold text-[17px]"
+          className="w-11 h-11 shrink-0 rounded-full bg-ink-900 text-surface-card flex items-center justify-center font-display font-semibold text-[19px]"
         >
           {displayName.charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0">
           <p className="font-semibold text-[14px] text-ink-900 truncate">{displayName}</p>
-          {profile.name && <p className="text-[12px] text-ink-500 truncate">{profile.email}</p>}
+          {profile.name && !isGuestEmail(profile.email) && (
+            <p className="text-[12px] text-ink-500 truncate">{profile.email}</p>
+          )}
         </div>
       </div>
 
@@ -354,7 +383,7 @@ function AccountCard({ profile, displayName }: { profile: UserProfile; displayNa
           <dt className="text-[11px] font-semibold text-ink-400 flex items-center gap-1">
             <BookOpen className="w-3 h-3" /> Lições
           </dt>
-          <dd className="font-display font-bold text-[18px] text-ink-900">
+          <dd className="font-display font-semibold text-[20px] text-ink-900">
             {profile.lessonsCompleted}/{profile.totalLessons}
           </dd>
         </div>

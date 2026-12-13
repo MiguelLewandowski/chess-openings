@@ -3,6 +3,7 @@
 import { useGameStore, type ExerciseMove, type GameStatus } from '@/store/GameStore'
 import {
   ArrowRight,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Cpu,
@@ -18,11 +19,15 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import type { ExerciseCompletion } from '@chess-openings/domain'
-import { Button, buttonClasses, Card, StatusPill } from '@/components/ui'
+import { Button, buttonClasses, Card } from '@/components/ui'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { cn } from '@/lib/cn'
 import { gameCopy } from '@/lib/coach-message'
 import { formatNextReview } from '@/lib/profile'
+import { practiceFeedback, type PracticeFeedback } from '@/lib/practice-feedback'
+import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { GlossaryText } from './GlossaryText'
+import { NotationToggle } from './NotationToggle'
 
 function computeProgress(moves: ExerciseMove[], currentNodeId: string | null, status: GameStatus): number {
   if (status === 'completed') return 100
@@ -71,6 +76,7 @@ export default function CoachConsole({
 }: CoachConsoleProps) {
   const { comment, status, mode, playNextMove, playPreviousMove, exerciseMoves, currentNodeId, restartExercise } =
     useGameStore()
+  const notation = useNotationStyle()
 
   useOpponentReveal()
 
@@ -99,43 +105,44 @@ export default function CoachConsole({
 
   const progress = computeProgress(exerciseMoves, currentNodeId, status)
   const watching = mode === 'watch'
+  const stepLabel = onStartPractice || onRewatch ? `Passo ${watching ? 1 : 2} de 2` : `${progress}%`
 
   return (
     <Card className="flex flex-col h-full overflow-hidden">
-      <div className="p-5 border-b border-border-subtle bg-surface-sunken">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <h3 className="font-bold tracking-tight text-ink-900 flex items-center gap-2 text-[14px]">
-            {watching ? <Eye className="w-5 h-5 text-accent" /> : <Swords className="w-5 h-5 text-accent" />}
-            {watching ? 'Veja a linha' : 'Sua vez'}
-          </h3>
-          {onStartPractice || onRewatch ? (
-            <span className="text-[12px] font-semibold text-ink-500">Passo {watching ? 1 : 2} de 2</span>
-          ) : (
-            <span className="text-[12px] font-semibold text-ink-500">{progress}%</span>
-          )}
+      <div className="px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 border-b border-border-subtle">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display font-semibold text-ink-900 flex items-center gap-2 text-[17px]">
+            {watching ? (
+              <Eye className="w-[18px] h-[18px] text-accent" aria-hidden />
+            ) : (
+              <Swords className="w-[18px] h-[18px] text-accent" aria-hidden />
+            )}
+            {watching ? 'Veja a linha' : 'Jogue de memória'}
+          </h2>
+          <NotationToggle />
         </div>
 
-        <div className="h-1.5 w-full bg-surface-app rounded-full overflow-hidden border border-border-subtle">
-          <div className="h-full bg-accent rounded-full transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
+        <div className="mt-3 flex items-center gap-3">
+          <div
+            className="h-1.5 flex-1 bg-surface-sunken rounded-full overflow-hidden"
+            role="progressbar"
+            aria-label="Progresso na linha"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full bg-accent rounded-full transition-[width] duration-500 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          {!watching && <RunCounters />}
+          <span className="text-[12px] font-semibold text-ink-500 tabular-nums whitespace-nowrap">{stepLabel}</span>
         </div>
       </div>
 
-      <div className="flex-1 p-5 flex flex-col">
-        {!watching && (
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <StatusPill status={status} />
-            <RunCounters />
-          </div>
-        )}
-
-        <div
-          className={cn(
-            'flex-1 rounded-[10px] p-5 transition-colors duration-300 border',
-            status === 'error' ? 'bg-danger-soft border-[#E0483D]/20' : 'bg-surface-sunken border-border-subtle',
-          )}
-        >
-          <p className={cn('text-[15px] leading-relaxed', status === 'error' ? 'text-danger' : 'text-ink-700')}>{comment}</p>
-        </div>
+      <div className="flex-1 p-4 sm:p-5 flex flex-col">
+        <FeedbackPanel comment={formatMoves(comment, notation)} watching={watching} />
 
         {watching ? (
           <WatchControls
@@ -154,6 +161,48 @@ export default function CoachConsole({
         {watching && tracksProgress && <PlayFromHere className="mt-4 self-center" />}
       </div>
     </Card>
+  )
+}
+
+// Only a verdict gets a title: on the student's turn the coach's line already says what to do.
+const FEEDBACK_STYLE: Partial<Record<PracticeFeedback, { box: string; title: string; label: string }>> = {
+  wrong: { box: 'bg-danger-soft border-danger/25', title: 'text-danger-strong', label: 'Não é esse lance' },
+  correct: { box: 'bg-success-soft border-success/25', title: 'text-success-strong', label: 'Certo!' },
+}
+
+// The coach's words, and in practice the verdict on the last move above them. One box, so on a
+// phone the answer to a move sits right under the board instead of in a separate pill.
+function FeedbackPanel({ comment, watching }: { comment: string; watching: boolean }) {
+  const feedback = useGameStore((s) =>
+    practiceFeedback({
+      status: s.status,
+      mode: s.mode,
+      hintLevel: s.hintLevel,
+      currentNodeId: s.currentNodeId,
+      moves: s.exerciseMoves,
+    }),
+  )
+  const style = feedback && !watching ? FEEDBACK_STYLE[feedback] ?? null : null
+  const Icon = feedback === 'wrong' ? XCircle : feedback === 'correct' ? CheckCircle2 : null
+
+  return (
+    <div
+      aria-live="polite"
+      className={cn(
+        'flex-1 rounded-[10px] border px-4 py-3.5 sm:px-5 sm:py-4 transition-colors duration-200',
+        style ? style.box : 'bg-surface-raised border-border-default',
+      )}
+    >
+      {style && (
+        <p className={cn('flex items-center gap-1.5 text-[13px] font-bold mb-1', style.title)}>
+          {Icon && <Icon className="w-4 h-4" aria-hidden />}
+          {style.label}
+        </p>
+      )}
+      <p className={cn('text-[15px] leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-700')}>
+        <GlossaryText text={comment} />
+      </p>
+    </div>
   )
 }
 
@@ -195,7 +244,7 @@ function WatchControls({
 }) {
   if (status === 'completed') {
     return (
-      <div className="mt-5 flex flex-col sm:flex-row gap-2">
+      <div className="mt-4 flex flex-col-reverse sm:flex-row gap-2">
         <Button variant="secondary" onClick={onReplay}>
           <RefreshCcw className="w-4 h-4" />
           Ver de novo
@@ -211,27 +260,30 @@ function WatchControls({
   }
 
   return (
-    <div className="mt-5 flex flex-col gap-3">
+    <div className="mt-4 flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <button
+        <Button
+          variant="secondary"
           onClick={onPrevious}
           disabled={!canGoBack}
-          className="flex items-center justify-center p-3 bg-surface-sunken hover:bg-surface-app border border-border-subtle disabled:opacity-40 disabled:cursor-not-allowed text-ink-600 rounded-[8px] transition-all active:scale-95"
+          size="icon"
+          className="shrink-0"
           title="Lance anterior (seta esquerda)"
+          aria-label="Lance anterior"
         >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
+          <ChevronLeft className="w-5 h-5" aria-hidden />
+        </Button>
         <Button onClick={onNext} className="flex-1" title="Próximo lance (seta direita)">
           Próximo lance
-          <ChevronRight className="w-5 h-5" />
+          <ChevronRight className="w-5 h-5" aria-hidden />
         </Button>
       </div>
       {onStartPractice && (
         <button
           onClick={onStartPractice}
-          className="text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors self-center"
+          className="rounded-[6px] px-2 py-1 text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors self-center"
         >
-          Já conheço a linha — ir para a prática
+          Já conheço a linha: ir para a prática
         </button>
       )}
     </div>
@@ -253,7 +305,7 @@ function PracticeControls({
   // Only the landing's blunder demo pauses on the opponent's move; lessons reply on their own.
   if (status === 'waiting') {
     return (
-      <Button onClick={onContinue} className="mt-5 w-full">
+      <Button onClick={onContinue} className="mt-4 w-full">
         Continuar
         <ArrowRight className="w-5 h-5" />
       </Button>
@@ -263,17 +315,17 @@ function PracticeControls({
   const label = hintLevel === 0 ? 'Dica: qual peça?' : hintLevel === 1 ? 'Mostrar o lance' : 'Lance mostrado'
 
   return (
-    <div className="mt-5 flex flex-col gap-2">
+    <div className="mt-4 flex flex-col gap-2">
       <Button
         variant="secondary"
         onClick={requestHint}
         disabled={hintLevel === 2 || status === 'thinking'}
         className="w-full"
       >
-        <Lightbulb className="w-4 h-4" />
+        <Lightbulb className="w-4 h-4 text-warning" aria-hidden />
         {label}
       </Button>
-      <p className="text-[12px] text-ink-400 text-center leading-relaxed">
+      <p className="text-[12px] text-ink-500 text-center leading-relaxed">
         {reviewable ? 'Erros e dicas reduzem o XP e trazem a linha de volta mais cedo.' : 'Erros e dicas reduzem o XP.'}
       </p>
     </div>
@@ -289,14 +341,16 @@ function RunCounters() {
     <div className="flex items-center gap-3 text-[12px] font-semibold text-ink-500">
       {mistakes > 0 && (
         <span className="inline-flex items-center gap-1" title="Erros">
-          <XCircle className="w-3.5 h-3.5 text-danger" />
+          <XCircle className="w-3.5 h-3.5 text-danger" aria-hidden />
           {mistakes}
+          <span className="sr-only">{mistakes === 1 ? 'erro' : 'erros'}</span>
         </span>
       )}
       {hints > 0 && (
         <span className="inline-flex items-center gap-1" title="Dicas">
-          <Lightbulb className="w-3.5 h-3.5 text-warning" />
+          <Lightbulb className="w-3.5 h-3.5 text-warning" aria-hidden />
           {hints}
+          <span className="sr-only">{hints === 1 ? 'dica' : 'dicas'}</span>
         </span>
       )}
     </div>
@@ -333,69 +387,87 @@ function PracticeResult({
   const mistakes = useGameStore((s) => s.mistakes)
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const passed = !completion || completion.quality >= 3
+  const notation = useNotationStyle()
 
   return (
     <Card
       className={cn(
-        'flex flex-col h-full p-6 sm:p-8 animate-in fade-in zoom-in duration-500',
-        passed ? 'border-[#2EA05D]/30' : 'border-[#E8930F]/30',
+        'rise-in flex flex-col h-full p-5 sm:p-7 border-t-4',
+        passed ? 'border-t-success' : 'border-t-warning',
       )}
     >
-      <div className="flex flex-col items-center text-center gap-5">
-        <div className={cn('w-16 h-16 rounded-full flex items-center justify-center', passed ? 'bg-success-soft' : 'bg-warning-soft')}>
-          {passed ? <Trophy className="w-8 h-8 text-success" /> : <RefreshCcw className="w-7 h-7 text-warning" />}
+      <div className="flex items-center gap-4">
+        <div
+          className={cn(
+            'w-14 h-14 shrink-0 rounded-full flex items-center justify-center',
+            passed ? 'bg-success-soft text-success-strong' : 'bg-warning-soft text-reward-strong',
+          )}
+        >
+          {passed ? <Trophy className="w-7 h-7" aria-hidden /> : <RefreshCcw className="w-6 h-6" aria-hidden />}
         </div>
-
-        <div className="space-y-1.5">
-          <h3 className="font-display font-bold text-[22px] tracking-tight text-ink-900">{resultTitle(completion, reviewable)}</h3>
-          <p className="text-[13px] font-medium text-ink-500">
+        <div className="min-w-0">
+          <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900 leading-tight">
+            {resultTitle(completion, reviewable)}
+          </h2>
+          <p className="text-[13px] font-medium text-ink-500 mt-0.5">
             {mistakes === 0 && hints === 0 ? 'Sem erros e sem dicas' : `${plural(mistakes, 'erro', 'erros')} · ${plural(hints, 'dica', 'dicas')}`}
           </p>
         </div>
+      </div>
 
-        {tracksProgress && (
-          completion ? (
-            <div className={cn('w-full grid gap-2', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
-              <div className="rounded-[10px] bg-reward-subtle border border-reward/20 px-3 py-3">
-                <p className="flex items-center justify-center gap-1.5 font-display font-extrabold text-[20px] text-reward-strong">
-                  <Star className="w-4 h-4 fill-reward-strong" />+{completion.xpEarned} XP
-                </p>
-              </div>
-              {/* A tutorial has no next review. */}
-              {completion.nextReview && (
-                <div className="rounded-[10px] bg-surface-sunken border border-border-subtle px-3 py-3">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">Próxima revisão</p>
-                  <p className="font-semibold text-[14px] text-ink-900">{formatNextReview(completion.nextReview)}</p>
-                </div>
-              )}
+      {tracksProgress && (
+        completion ? (
+          <dl className={cn('mt-5 grid gap-2', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
+            <div className="rounded-[10px] bg-reward-subtle border border-reward/25 px-4 py-3">
+              <dt className="text-[12px] font-semibold text-warning-strong">Ganhou</dt>
+              <dd className="flex items-center gap-1.5 font-display font-semibold text-[24px] text-reward-strong tabular-nums">
+                <Star className="w-4 h-4 fill-current" aria-hidden />+{completion.xpEarned} XP
+              </dd>
             </div>
-          ) : (
-            <p className="text-[13px] text-ink-400" aria-live="polite">Calculando seu XP…</p>
-          )
-        )}
+            {/* A tutorial has no next review. */}
+            {completion.nextReview && (
+              <div className="rounded-[10px] bg-surface-raised border border-border-default px-4 py-3">
+                <dt className="text-[12px] font-semibold text-ink-500">Volta para revisão</dt>
+                <dd className="font-display font-semibold text-[20px] text-ink-900 mt-0.5">{formatNextReview(completion.nextReview)}</dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <div className="mt-5 grid grid-cols-2 gap-2" aria-live="polite" aria-busy>
+            <span className="sr-only">Calculando seu XP…</span>
+            <div className="h-[70px] rounded-[10px] bg-surface-sunken animate-pulse" />
+            <div className="h-[70px] rounded-[10px] bg-surface-sunken animate-pulse" />
+          </div>
+        )
+      )}
 
-        {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
-        {comment && comment !== gameCopy.lessonCompleted && <p className="text-ink-600 text-[15px] leading-relaxed max-w-md">{comment}</p>}
+      {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
+      {comment && comment !== gameCopy.lessonCompleted && (
+        <p className="mt-5 text-ink-700 text-[15px] leading-relaxed">
+          <GlossaryText text={formatMoves(comment, notation)} />
+        </p>
+      )}
 
-        <div className="pt-2 w-full flex flex-col sm:flex-row flex-wrap gap-2 justify-center">
+      <div className="mt-6 flex flex-col gap-2">
+        <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+          {nextLabel}
+          <ArrowRight className="w-4 h-4" aria-hidden />
+        </Link>
+        <div className={cn('grid gap-2', onRewatch ? 'grid-cols-2' : 'grid-cols-1')}>
           <Button variant="secondary" onClick={onRestart}>
-            <RefreshCcw className="w-4 h-4" />
+            <RefreshCcw className="w-4 h-4" aria-hidden />
             Refazer
           </Button>
           {onRewatch && (
             <Button variant="secondary" onClick={onRewatch}>
-              <Eye className="w-4 h-4" />
+              <Eye className="w-4 h-4" aria-hidden />
               Rever a linha
             </Button>
           )}
-          <Link href={nextLessonUrl} className={buttonClasses({ className: 'sm:flex-1' })}>
-            {nextLabel}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
         </div>
-
-        {tracksProgress && <PlayFromHere />}
       </div>
+
+      {tracksProgress && <PlayFromHere className="mt-4 self-center" />}
     </Card>
   )
 }

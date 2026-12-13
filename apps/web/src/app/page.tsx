@@ -5,7 +5,8 @@ import { MATURE_INTERVAL_DAYS, PRACTICE_PENALTY, practiceQuality, type PracticeA
 import { getSession } from "@/lib/session";
 import { formatDayList, formatDays, reviewSchedule, reviewsToMaster } from "@/lib/review-schedule";
 import DemoSection from "@/components/chess/DemoSection";
-import { BrandMark, buttonClasses } from "@/components/ui";
+import { BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
+import { GuestEntryButton } from "@/components/GuestButton";
 
 // Every number on this page comes from the domain's own rules (SM-2 and the practice score),
 // so the page cannot promise something the app does not do.
@@ -65,8 +66,9 @@ export default async function Home() {
       <header className="border-b border-border-subtle bg-surface-card/90 backdrop-blur-md sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 no-underline">
-            <BrandMark />
-            <span className="font-display font-extrabold text-[16px] sm:text-[17px] tracking-tight text-ink-900">Chess Openings</span>
+            {/* Under 360px the wordmark and both buttons do not fit on one line: the CP alone. */}
+            <BrandLogo className="h-8 sm:h-9 max-[359px]:hidden" />
+            <BrandSymbol className="h-9 w-9 min-[360px]:hidden" />
           </Link>
           <nav className="flex items-center gap-2">
             <Link href="/login" className={buttonClasses({ variant: "ghost", size: "sm" })}>
@@ -86,7 +88,7 @@ export default async function Home() {
             <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-ink-400 mb-5">
               Aberturas de xadrez com repetição espaçada
             </p>
-            <h1 className="font-display font-extrabold text-[40px] sm:text-[56px] tracking-tight leading-[1.04] text-ink-900">
+            <h1 className="font-display font-semibold text-[40px] sm:text-[56px] leading-[1.04] text-ink-900">
               Estude cada linha uma vez. Revise no dia certo.
             </h1>
             <p className="mt-6 text-[16px] sm:text-[18px] text-ink-500 leading-relaxed max-w-xl">
@@ -99,9 +101,7 @@ export default async function Home() {
                 Criar conta grátis
                 <ArrowRight className="w-5 h-5" />
               </Link>
-              <Link href="#demo" className={buttonClasses({ variant: "secondary", size: "lg" })}>
-                Experimentar sem conta
-              </Link>
+              <GuestEntryButton label="Experimentar sem conta" size="lg" />
             </div>
           </div>
 
@@ -113,14 +113,14 @@ export default async function Home() {
         {/* How it works */}
         <section className="border-t border-border-subtle bg-surface-card">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-            <h2 className="font-display font-extrabold text-[30px] sm:text-[40px] tracking-tight leading-[1.1] max-w-2xl">
+            <h2 className="font-display font-semibold text-[30px] sm:text-[40px] leading-[1.1] max-w-2xl">
               Uma lição, três passos
             </h2>
             <ol className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
               {STEPS.map((step, i) => (
                 <li key={step.title} className="border-t border-ink-900 pt-5">
                   <p className="font-mono text-[13px] text-ink-400">{String(i + 1).padStart(2, "0")}</p>
-                  <h3 className="font-display font-bold text-[20px] tracking-tight mt-2">{step.title}</h3>
+                  <h3 className="font-display font-semibold text-[22px] mt-2">{step.title}</h3>
                   <p className="text-[15px] text-ink-500 leading-relaxed mt-2">{step.text}</p>
                 </li>
               ))}
@@ -132,7 +132,7 @@ export default async function Home() {
         <section className="border-t border-border-subtle">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12">
             <div className="lg:col-span-5">
-              <h2 className="font-display font-extrabold text-[30px] sm:text-[40px] tracking-tight leading-[1.1]">
+              <h2 className="font-display font-semibold text-[30px] sm:text-[40px] leading-[1.1]">
                 A nota decide o intervalo
               </h2>
               <p className="mt-5 text-[16px] text-ink-500 leading-relaxed">
@@ -194,11 +194,11 @@ export default async function Home() {
         {/* What else is there */}
         <section className="border-t border-border-subtle bg-surface-card">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-            <h2 className="font-display font-extrabold text-[30px] sm:text-[40px] tracking-tight leading-[1.1]">Também no app</h2>
+            <h2 className="font-display font-semibold text-[30px] sm:text-[40px] leading-[1.1]">Também no app</h2>
             <dl className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8">
               {EXTRAS.map((item) => (
                 <div key={item.title} className="border-t border-border-default pt-4">
-                  <dt className="font-display font-bold text-[17px] tracking-tight text-ink-900">{item.title}</dt>
+                  <dt className="font-display font-semibold text-[19px] text-ink-900">{item.title}</dt>
                   <dd className="mt-1.5 text-[15px] text-ink-500 leading-relaxed">{item.text}</dd>
                 </div>
               ))}
@@ -209,7 +209,7 @@ export default async function Home() {
         {/* Closing call to action */}
         <section className="border-t border-border-subtle">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 flex flex-col sm:flex-row sm:items-end justify-between gap-8">
-            <h2 className="font-display font-extrabold text-[30px] sm:text-[40px] tracking-tight leading-[1.1] max-w-xl">
+            <h2 className="font-display font-semibold text-[30px] sm:text-[40px] leading-[1.1] max-w-xl">
               Sua primeira revisão já pode ser amanhã.
             </h2>
             <Link href="/register" className={buttonClasses({ size: "lg", className: "shrink-0" })}>
@@ -223,8 +223,7 @@ export default async function Home() {
       <footer className="border-t border-border-subtle">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between text-[13px] text-ink-400">
           <span className="flex items-center gap-2">
-            <BrandMark className="w-5 h-5" />
-            Chess Openings
+            <BrandLogo className="h-8" />
           </span>
           <Link href="/login" className="hover:text-ink-900 transition-colors">
             Entrar
@@ -241,7 +240,7 @@ function ScheduleCard() {
   return (
     <div className="rounded-[16px] border border-border-default bg-surface-card p-6 sm:p-7 shadow-sm">
       <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-ink-400">Uma linha, sem erros</p>
-      <p className="font-display font-bold text-[18px] tracking-tight text-ink-900 mt-1">Quando ela volta para revisão</p>
+      <p className="font-display font-semibold text-[20px] text-ink-900 mt-1">Quando ela volta para revisão</p>
       <ol className="mt-6 space-y-4">
         {PERFECT.map((days, i) => (
           <li key={i} className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3">

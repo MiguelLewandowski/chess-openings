@@ -1,0 +1,173 @@
+'use client'
+
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
+import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+
+// A lesson comment with its chess concepts marked. Each marked term is a button: hovering or
+// focusing it with the keyboard shows a small card with the definition; on a phone a tap opens
+// it and a tap elsewhere (or Esc) closes it. Only the first time a concept appears in a comment
+// is marked, so the text stays readable.
+export function GlossaryText({ text }: { text: string }) {
+  const segments = useMemo(() => glossarySegments(text), [text])
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.kind === 'term' ? (
+          <GlossaryTerm key={index} termId={segment.termId}>
+            {segment.text}
+          </GlossaryTerm>
+        ) : (
+          <span key={index}>{segment.text}</span>
+        ),
+      )}
+    </>
+  )
+}
+
+// Only one card open at a time, across every comment on the screen.
+let openTip: { id: string; close: () => void } | null = null
+
+const HOVER_OPEN_MS = 120
+const HOVER_CLOSE_MS = 150
+
+const subscribeNothing = () => () => {}
+
+function GlossaryTerm({ termId, children }: { termId: string; children: string }) {
+  const term = glossaryTerm(termId)
+  const notation = useNotationStyle()
+  const tipId = useId()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const tipRef = useRef<HTMLSpanElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastPointer = useRef<string>('mouse')
+  const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  // The card lives in <body> (outside the comment's live region and its overflow); that needs
+  // the DOM, so it renders only in the browser.
+  const inBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false)
+
+  const clearTimer = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }, [])
+
+  const close = useCallback(() => {
+    clearTimer()
+    setOpen(false)
+    setPosition(null)
+    if (openTip?.id === tipId) openTip = null
+  }, [clearTimer, tipId])
+
+  const show = useCallback(() => {
+    clearTimer()
+    if (openTip && openTip.id !== tipId) openTip.close()
+    openTip = { id: tipId, close }
+    setOpen(true)
+  }, [clearTimer, close, tipId])
+
+  const later = (action: () => void, ms: number) => {
+    clearTimer()
+    timer.current = setTimeout(action, ms)
+  }
+
+  const reposition = useCallback(() => {
+    const button = buttonRef.current
+    const tip = tipRef.current
+    if (!button || !tip) return
+    // A term that wraps onto two lines has two boxes; the card points at the first one.
+    const anchor = button.getClientRects()[0] ?? button.getBoundingClientRect()
+    const { top, left } = placeTip(anchor, tip.getBoundingClientRect(), {
+      width: document.documentElement.clientWidth,
+      height: window.innerHeight,
+    })
+    setPosition({ top, left })
+  }, [])
+
+  // Measured before paint, so the card never flashes in the wrong place.
+  useLayoutEffect(() => {
+    if (open) reposition()
+  }, [open, reposition])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!buttonRef.current?.contains(target) && !tipRef.current?.contains(target)) close()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', reposition, true)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('resize', reposition)
+      window.removeEventListener('scroll', reposition, true)
+    }
+  }, [open, close, reposition])
+
+  useEffect(() => clearTimer, [clearTimer])
+
+  if (!term) return <>{children}</>
+
+  const hoverIn = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') later(show, HOVER_OPEN_MS)
+  }
+  const hoverOut = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') later(close, HOVER_CLOSE_MS)
+  }
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-describedby={tipId}
+        aria-expanded={open}
+        onPointerDown={(event) => {
+          lastPointer.current = event.pointerType
+        }}
+        onPointerEnter={hoverIn}
+        onPointerLeave={hoverOut}
+        onClick={() => {
+          // A mouse already opened it on hover: the click keeps it open. A tap toggles it.
+          if (lastPointer.current === 'mouse' || !open) show()
+          else close()
+          lastPointer.current = 'mouse'
+        }}
+        onFocus={(event) => {
+          // Keyboard focus only; a tap also focuses, and the click above handles it.
+          if (event.currentTarget.matches(':focus-visible')) show()
+        }}
+        onBlur={close}
+        className="relative inline cursor-help rounded-[3px] p-0 m-0 bg-transparent border-0 font-[inherit] text-[length:inherit] leading-[inherit] text-inherit text-left underline decoration-dotted decoration-accent/55 decoration-[1.5px] underline-offset-[3px] transition-[background-color,text-decoration-color] duration-150 hover:decoration-accent hover:bg-accent-subtle aria-expanded:decoration-accent aria-expanded:bg-accent-subtle pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-['']"
+      >
+        {children}
+      </button>
+      {inBrowser &&
+        createPortal(
+          <span
+            ref={tipRef}
+            id={tipId}
+            role="tooltip"
+            hidden={!open}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') clearTimer()
+            }}
+            onPointerLeave={hoverOut}
+            style={position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: 'hidden' }}
+            className="glossary-tip fixed z-50 block w-[min(18rem,calc(100vw-1rem))] rounded-[10px] border border-border-default bg-surface-card px-3.5 py-3 text-left shadow-lg"
+          >
+            <span className="block font-display font-semibold text-[16px] leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation)}</span>
+          </span>,
+          document.body,
+        )}
+    </>
+  )
+}

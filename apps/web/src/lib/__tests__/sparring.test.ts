@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { parseBestMove, sideToMove, sparringOutcome } from '../sparring'
+import { moveRows, parseBestMove, sideToMove, sparringOutcome } from '../sparring'
+
+describe('moveRows', () => {
+  it('pairs the moves under the numbers of the starting position', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
+    expect(moveRows(['Bc4', 'Cf6', 'Cg5'], fen)).toEqual([
+      { number: 3, white: 'Bc4', black: 'Cf6' },
+      { number: 4, white: 'Cg5', black: null },
+    ])
+  })
+
+  it('leaves the white slot empty when the game starts with Black to move', () => {
+    const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    expect(moveRows(['e5', 'Cf3'], fen)).toEqual([
+      { number: 1, white: null, black: 'e5' },
+      { number: 2, white: 'Cf3', black: null },
+    ])
+  })
+
+  it('is empty before the first move', () => {
+    expect(moveRows([], 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toEqual([])
+  })
+})
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
