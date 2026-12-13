@@ -3,18 +3,37 @@ import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
 
 describe('glossarySegments', () => {
   it('marks the concepts of a lesson comment with the Portuguese glossary', () => {
-    expect(glossarySegments('Pressão na coluna semiaberta.')).toEqual([
+    expect(glossarySegments('Pressão na coluna semiaberta.', 'pt')).toEqual([
       { kind: 'text', text: 'Pressão na ' },
       { kind: 'term', text: 'coluna semiaberta', termId: 'half-open-file' },
       { kind: 'text', text: '.' },
     ])
   })
+
+  it('marks the concepts with the glossary of the language given', () => {
+    expect(glossarySegments('Pressure on the half-open file.', 'en')).toEqual([
+      { kind: 'text', text: 'Pressure on the ' },
+      { kind: 'term', text: 'half-open file', termId: 'half-open-file' },
+      { kind: 'text', text: '.' },
+    ])
+    expect(glossarySegments('Presión en la columna semiabierta.', 'es')).toEqual([
+      { kind: 'text', text: 'Presión en la ' },
+      { kind: 'term', text: 'columna semiabierta', termId: 'half-open-file' },
+      { kind: 'text', text: '.' },
+    ])
+  })
+
+  it('does not mark a Portuguese term in an English text', () => {
+    expect(glossarySegments('coluna semiaberta', 'en')).toEqual([{ kind: 'text', text: 'coluna semiaberta' }])
+  })
 })
 
 describe('glossaryTerm', () => {
   it('finds a concept by id, and nothing for an unknown id', () => {
-    expect(glossaryTerm('half-open-file')?.term).toBe('coluna semiaberta')
-    expect(glossaryTerm('nope')).toBeUndefined()
+    expect(glossaryTerm('half-open-file', 'pt')?.term).toBe('coluna semiaberta')
+    expect(glossaryTerm('half-open-file', 'en')?.term).toBe('half-open file')
+    expect(glossaryTerm('half-open-file', 'es')?.term).toBe('columna semiabierta')
+    expect(glossaryTerm('nope', 'en')).toBeUndefined()
   })
 })
 

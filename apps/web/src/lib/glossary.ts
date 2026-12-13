@@ -1,15 +1,23 @@
-import { GLOSSARY, segmentByGlossary, type GlossarySegment, type GlossaryTerm } from '@chess-openings/domain'
+import {
+  GLOSSARY,
+  LANGUAGES,
+  segmentByGlossary,
+  type GlossarySegment,
+  type GlossaryTerm,
+  type Language,
+} from '@chess-openings/domain'
 
-// The app is in Portuguese only for now; the glossary already has room for other languages.
-const TERMS = GLOSSARY.pt
-const BY_ID = new Map(TERMS.map((term) => [term.id, term]))
+const BY_ID = new Map<Language, Map<string, GlossaryTerm>>(
+  LANGUAGES.map((language) => [language, new Map(GLOSSARY[language].map((term) => [term.id, term]))]),
+)
 
-export function glossarySegments(text: string): GlossarySegment[] {
-  return segmentByGlossary(text, TERMS)
+// The terms of the language the text is written in: a course comment uses the course language.
+export function glossarySegments(text: string, language: Language): GlossarySegment[] {
+  return segmentByGlossary(text, GLOSSARY[language])
 }
 
-export function glossaryTerm(id: string): GlossaryTerm | undefined {
-  return BY_ID.get(id)
+export function glossaryTerm(id: string, language: Language): GlossaryTerm | undefined {
+  return BY_ID.get(language)?.get(id)
 }
 
 interface Rect {

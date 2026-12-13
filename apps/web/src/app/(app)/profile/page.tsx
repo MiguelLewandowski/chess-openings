@@ -24,7 +24,7 @@ import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
-import { lineToPortuguese } from '@/lib/notation-words'
+import { lineToLanguage } from '@/lib/notation-words'
 import { lessonTitleParts } from '@/lib/lesson-title'
 import { courseName } from '@/lib/course-name'
 
@@ -184,7 +184,7 @@ function OpeningRow({ opening }: { opening: OpeningProgress }) {
           </span>
           {opening.firstMoves && (
             <span className="block moves italic text-[16px] text-ink-600 truncate">
-              <MoveText text={lineToPortuguese(opening.firstMoves)} />
+              <MoveText text={lineToLanguage(opening.firstMoves, 'pt')} />
             </span>
           )}
           {tag && <span className="block text-[13px] text-ink-500 mt-0.5">{styleTagLabel(tag)}</span>}

@@ -133,7 +133,7 @@ export default function CoachConsole({
       </div>
 
       <div className="flex-1 p-4 sm:p-5 flex flex-col">
-        <FeedbackPanel comment={formatMoves(comment, notation)} watching={watching} />
+        <FeedbackPanel comment={formatMoves(comment, notation, 'pt')} watching={watching} />
 
         {watching ? (
           <WatchControls
@@ -416,7 +416,7 @@ function PracticeResult({
       {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
       {comment && comment !== gameCopy.lessonCompleted && (
         <p className="mt-5 text-ink-700 text-[15px] leading-relaxed">
-          <GlossaryText text={formatMoves(comment, notation)} />
+          <GlossaryText text={formatMoves(comment, notation, 'pt')} />
         </p>
       )}
 
