@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
-import { languageFirst, type OpeningSummary } from "@chess-openings/domain";
+import type { Language, OpeningSummary } from "@chess-openings/domain";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { courseCover, coursePromise, listText, type CourseCover } from "@/lib/course-cover";
@@ -17,9 +17,13 @@ import { MoveText } from "@/components/chess/MoveText";
 import DueToday from "@/components/DueToday";
 import { buttonClasses } from "@/components/ui";
 import { PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
-import OpeningCard, { CourseLanguageBadge, DeleteOpeningButton } from "./OpeningCard";
+import OpeningCard, { DeleteOpeningButton } from "./OpeningCard";
 import UserProfile from "./UserProfile";
 import { courseName } from "@/lib/course-name";
+import { branchToLanguage } from "@/lib/notation-words";
+import { groupByLanguage, splitByLanguage } from "@/lib/course-language";
+import { messagesFor } from "@/i18n/messages";
+import { CourseLanguageScope } from "@/components/chess/CourseLanguageScope";
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await getI18n();
@@ -56,7 +60,10 @@ async function loadCourse(opening: OpeningSummary, token: string | null, locale:
         ? courseCover({ initialFen: theory.initialFen ?? START_FEN, moves: theory.moves }, first?.branch ?? null)
         : null;
     const promise = coursePromise(
-        lessons.map((lesson) => ({ name: lessonTitleParts(lesson.title, opening.name).name, branch: lesson.branch })),
+        lessons.map((lesson) => ({
+            name: lessonTitleParts(lesson.title, opening.name).name,
+            branch: lesson.branch ? branchToLanguage(lesson.branch, opening.language) : null,
+        })),
         cover?.player ?? null,
         locale,
         t.cover,
@@ -76,11 +83,19 @@ export default async function OpeningsCatalogPage() {
     const [session, { t: messages, locale }] = await Promise.all([getSession(), getI18n()]);
     const t = messages.openings;
     const token = session?.apiToken ?? null;
-    // The courses in the student's language first; the others keep a badge with their language.
-    const openings = languageFirst(await apiClient.openings.findAll(session?.apiToken), locale);
+    const openings = await apiClient.openings.findAll(session?.apiToken);
+    // The courses in the interface language fill the page; the others go to a shelf of their
+    // own at the end, each written in its language, never mixed with these.
+    const { own, others } = splitByLanguage(openings, locale);
 
-    const tutorials = openings.filter((o) => o.isTutorial);
-    const courses = await Promise.all(openings.filter((o) => !o.isTutorial).map((o) => loadCourse(o, token, locale, t)));
+    const tutorials = own.filter((o) => o.isTutorial);
+    const courses = await Promise.all(own.filter((o) => !o.isTutorial).map((o) => loadCourse(o, token, locale, t)));
+    const otherGroups = await Promise.all(
+        groupByLanguage(others).map(async (group) => ({
+            language: group.language,
+            courses: await Promise.all(group.items.map((o) => loadCourse(o, token, o.language, messagesFor(o.language).openings))),
+        })),
+    );
 
     let dueReviews: DueReview[] = [];
     if (session) dueReviews = await apiClient.progress.dueReviews(session.apiToken);
@@ -92,7 +107,7 @@ export default async function OpeningsCatalogPage() {
     return (
         <div className="flex-1">
             <PageHeader>
-                <PageTitle subtitle={catalogCount(locale, t, courses.length, tutorials.length)}>{t.meta.title}</PageTitle>
+                <PageTitle subtitle={catalogCount(locale, t, openings.filter((o) => !o.isTutorial).length, openings.filter((o) => o.isTutorial).length)}>{t.meta.title}</PageTitle>
                 <UserProfile sessionArchetype={session?.styleArchetype || null} />
             </PageHeader>
 
@@ -136,10 +151,45 @@ export default async function OpeningsCatalogPage() {
                         {tutorials.map((tutorial) => (
                             <TutorialNote key={tutorial.id} tutorial={tutorial} canDelete={isAdmin} locale={locale} t={t} />
                         ))}
+
+                        {otherGroups.length > 0 && (
+                            <OtherLanguages title={messages.common.courseLanguage.otherLanguages} groups={otherGroups} canDelete={isAdmin} />
+                        )}
                     </>
                 )}
             </PageBody>
         </div>
+    );
+}
+
+// The shelf at the end: courses written in another language than the interface, by language.
+// Each card speaks its course's language and says which one it is (badge); only the title of the
+// shelf is in the interface language.
+function OtherLanguages({ title, groups, canDelete }: { title: string; groups: { language: Language; courses: Course[] }[]; canDelete: boolean }) {
+    return (
+        <section aria-labelledby="outros-idiomas" className="mt-14 sm:mt-16 border-t border-border-default pt-8">
+            <h2 id="outros-idiomas" className="font-display font-semibold text-[26px] sm:text-[30px] text-ink-900">
+                {title}
+            </h2>
+            {groups.map((group) => (
+                <CourseLanguageScope key={group.language} language={group.language}>
+                    <ul className="mt-6 grid grid-cols-1 min-[480px]:grid-cols-2 @4xl:grid-cols-3 gap-5 sm:gap-6">
+                        {group.courses.map((course) => (
+                            <li key={course.opening.id}>
+                                <OpeningCard
+                                    opening={course.opening}
+                                    cover={course.cover}
+                                    promise={course.promise}
+                                    completedLessons={course.done}
+                                    canDelete={canDelete}
+                                    languageBadge
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </CourseLanguageScope>
+            ))}
+        </section>
     );
 }
 
@@ -185,7 +235,6 @@ function FeaturedCourse({ course, canDelete, locale, t }: { course: Course; canD
             </div>
 
             <div className="p-6 sm:p-10 flex flex-col">
-                {opening.language !== locale && <CourseLanguageBadge language={opening.language} className="mb-3 self-start" />}
                 <h2 lang={opening.language} className="font-display font-semibold text-[40px] sm:text-[54px] leading-[0.98] tracking-[-0.01em] text-ink-900">
                     {courseName(opening.name)}
                 </h2>
@@ -265,7 +314,6 @@ function TutorialNote({ tutorial, canDelete, locale, t }: { tutorial: OpeningSum
                 {subtitle && <span className="font-normal italic text-ink-600">, {subtitle}</span>}
             </h2>
             <p className="text-[14px] text-ink-600 flex-1">
-                {tutorial.language !== locale && <CourseLanguageBadge language={tutorial.language} className="mr-2" />}
                 {format(t.catalog.tutorialNote, { lessons: plural(locale, total, t.catalog.tutorialLessons), topics: listed.toLowerCase() })}{" "}
                 <Link href={`/openings/${tutorial.slug}`} className="font-semibold text-accent hover:underline underline-offset-4">
                     {t.catalog.openTutorial}

@@ -30,8 +30,10 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
-import type { Messages } from '@/i18n/messages'
+import { messagesFor, type Messages } from '@/i18n/messages'
 import { courseName } from '@/lib/course-name'
+import { splitByLanguage } from '@/lib/course-language'
+import { CourseLanguageBadge } from '../openings/OpeningCard'
 
 type T = Messages['profile']
 
@@ -70,7 +72,13 @@ export default async function ProfilePage() {
           from lg it moves to a side column spanning both rows. */}
       <PageBody className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start">
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <ContinueCard lesson={profile.continueLesson} locale={locale} t={t} />
+          {/* The card is about one lesson of one course: it speaks the course language. */}
+          <ContinueCard
+            lesson={profile.continueLesson}
+            locale={profile.continueLesson?.openingLanguage ?? locale}
+            t={messagesFor(profile.continueLesson?.openingLanguage ?? locale).profile}
+            languageBadge={Boolean(profile.continueLesson) && profile.continueLesson?.openingLanguage !== locale}
+          />
         </div>
 
         <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 flex flex-col gap-6">
@@ -79,7 +87,7 @@ export default async function ProfilePage() {
         </aside>
 
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <OpeningsSection openings={profile.openings} locale={locale} t={t} />
+          <OpeningsSection openings={profile.openings} locale={locale} t={t} otherLanguages={messages.common.courseLanguage.otherLanguages} />
         </div>
       </PageBody>
     </div>
@@ -105,7 +113,7 @@ function StreakPill({ streak, locale, t }: { streak: number; locale: Locale; t: 
   )
 }
 
-function ContinueCard({ lesson, locale, t }: { lesson: ContinueLesson | null; locale: Locale; t: T }) {
+function ContinueCard({ lesson, locale, t, languageBadge }: { lesson: ContinueLesson | null; locale: Locale; t: T; languageBadge: boolean }) {
   if (!lesson) {
     return (
       <div className="py-6">
@@ -121,7 +129,7 @@ function ContinueCard({ lesson, locale, t }: { lesson: ContinueLesson | null; lo
   const left = lesson.remainingLessons
 
   return (
-    <Card elevation="raised" className="@container p-5 sm:p-7">
+    <Card elevation="raised" className="@container p-5 sm:p-7" lang={locale}>
       <div className="flex flex-col @lg:flex-row gap-5 @lg:gap-8 @lg:items-center">
         <MiniBoard
           fen={lesson.fen}
@@ -130,6 +138,7 @@ function ContinueCard({ lesson, locale, t }: { lesson: ContinueLesson | null; lo
         />
 
         <div className="min-w-0 flex-1">
+          {languageBadge && <CourseLanguageBadge language={lesson.openingLanguage} className="mb-2" />}
           <h2 className="font-display font-semibold text-[30px] @3xl:text-[38px] leading-[1.05] text-ink-900">{parts.name}</h2>
           <p className="text-[15px] text-ink-600 mt-1.5">
             {courseName(lesson.openingName)}
@@ -157,7 +166,10 @@ function ContinueCard({ lesson, locale, t }: { lesson: ContinueLesson | null; lo
   )
 }
 
-function OpeningsSection({ openings, locale, t }: { openings: OpeningProgress[]; locale: Locale; t: T }) {
+// The courses of the interface language first; the others below, each row in its course's
+// language with its badge, so no row mixes two languages.
+function OpeningsSection({ openings, locale, t, otherLanguages }: { openings: OpeningProgress[]; locale: Locale; t: T; otherLanguages: string }) {
+  const { own, others } = splitByLanguage(openings, locale)
   return (
     <section>
       <div className="flex items-baseline justify-between gap-3 mb-4">
@@ -170,24 +182,38 @@ function OpeningsSection({ openings, locale, t }: { openings: OpeningProgress[];
       {openings.length === 0 ? (
         <p className="text-[15px] text-ink-600">{t.openings.empty}</p>
       ) : (
-        <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-          {openings.map((opening) => (
-            <OpeningRow key={opening.id} opening={opening} locale={locale} t={t} />
-          ))}
-        </ul>
+        <>
+          {own.length > 0 && (
+            <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+              {own.map((opening) => (
+                <OpeningRow key={opening.id} opening={opening} locale={locale} t={t} />
+              ))}
+            </ul>
+          )}
+          {others.length > 0 && (
+            <>
+              <h3 className={cn('font-display font-semibold text-[20px] text-ink-900 mb-2', own.length > 0 && 'mt-8')}>{otherLanguages}</h3>
+              <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+                {others.map((opening) => (
+                  <OpeningRow key={opening.id} opening={opening} locale={opening.language} t={messagesFor(opening.language).profile} languageBadge />
+                ))}
+              </ul>
+            </>
+          )}
+        </>
       )}
     </section>
   )
 }
 
 // One opening per row, like a contents page: name and first moves, then how far the student went.
-function OpeningRow({ opening, locale, t }: { opening: OpeningProgress; locale: Locale; t: T }) {
+function OpeningRow({ opening, locale, t, languageBadge = false }: { opening: OpeningProgress; locale: Locale; t: T; languageBadge?: boolean }) {
   const value = percent(opening.completedLessons, opening.totalLessons)
   const done = opening.totalLessons > 0 && opening.completedLessons === opening.totalLessons
   const tag = opening.styleTags[0]
 
   return (
-    <li>
+    <li lang={opening.language}>
       <Link
         href={`/openings/${opening.slug}`}
         className="group grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-x-6 gap-y-2 py-4 sm:items-center"
@@ -203,6 +229,7 @@ function OpeningRow({ opening, locale, t }: { opening: OpeningProgress; locale: 
             </span>
           )}
           {tag && <span className="block text-[13px] text-ink-500 mt-0.5">{styleTagLabel(tag, t.styleTags)}</span>}
+          {languageBadge && <CourseLanguageBadge language={opening.language} className="mt-1.5" />}
         </span>
         <span className="block">
           <ProgressBar value={value} barClassName={done ? 'bg-reward' : 'bg-accent'} label={format(t.openings.progressIn, { name: courseName(opening.name) })} />
