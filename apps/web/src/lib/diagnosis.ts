@@ -5,6 +5,7 @@ import {
   type GamePlatform,
   type OpeningDiagnosis,
   type OpeningStat,
+  type PieceColor,
 } from '@chess-openings/domain'
 import { sanToPortuguese } from './notation-words'
 
@@ -79,14 +80,77 @@ const FAMILY_NAMES: Record<string, [string, Article]> = {
   'kings indian attack': ['Ataque Índio do Rei', 'o'],
   'nimzo larsen attack': ['Ataque Nimzowitsch-Larsen', 'o'],
   'nimzowitsch larsen attack': ['Ataque Nimzowitsch-Larsen', 'o'],
+  'nimzowitsch defense': ['Defesa Nimzowitsch', 'a'],
+  'two knights defense': ['Defesa dos Dois Cavalos', 'a'],
+  'tarrasch defense': ['Defesa Tarrasch', 'a'],
+  'bogo indian defense': ['Defesa Bogo-Índia', 'a'],
+  'east indian defense': ['Defesa Índia Oriental', 'a'],
+  'english defense': ['Defesa Inglesa', 'a'],
+  'polish defense': ['Defesa Polonesa', 'a'],
+  'rat defense': ['Defesa Rato', 'a'],
+  'st george defense': ['Defesa São Jorge', 'a'],
+  'horwitz defense': ['Defesa Horwitz', 'a'],
+  'elephant gambit': ['Gambito Elefante', 'o'],
+  'latvian gambit': ['Gambito Letão', 'o'],
+  'albin countergambit': ['Contragambito Albin', 'o'],
+  'falkbeer countergambit': ['Contragambito Falkbeer', 'o'],
+  'giuoco piano': ['Giuoco Piano', 'o'],
+  'grob opening': ['Abertura Grob', 'a'],
+  'van geet opening': ['Abertura Van Geet', 'a'],
+  'mieses opening': ['Abertura Mieses', 'a'],
+  'torre attack': ['Ataque Torre', 'o'],
+  'richter veresov attack': ['Ataque Richter-Veresov', 'o'],
+  'stonewall attack': ['Ataque Stonewall', 'o'],
+  'jobava london system': ['Sistema Jobava-Londres', 'o'],
+  'rapport jobava system': ['Sistema Rapport-Jobava', 'o'],
 }
 
 const normalize = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim()
 
+// The family without the variation some platforms append after a comma ("..., with e6").
+const familyOnly = (family: string) => family.split(',')[0].trim()
+
 export function openingLabel(family: string): { name: string; article: Article | null } {
-  const known = FAMILY_NAMES[normalize(family)]
-  return known ? { name: known[0], article: known[1] } : { name: family, article: null }
+  const bare = familyOnly(family)
+  const known = FAMILY_NAMES[normalize(bare)]
+  return known ? { name: known[0], article: known[1] } : { name: bare, article: null }
 }
+
+// Gambits Black offers, and the ones whose name is Black's answer to White's.
+const BLACK_GAMBIT = /^Gambito (Englund|Elefante|Letão|Benko|da Dama (Recusado|Aceito))/
+
+/**
+ * Who chooses the opening: Black for a defence or a countergambit, White for an opening, an
+ * attack or a system; gambits one by one. null when the name does not tell ("Unknown").
+ */
+export function openingOwner(family: string): PieceColor | null {
+  const { name } = openingLabel(family)
+  if (name === FAMILY_NAMES.unknown[0]) return null
+  if (/^(Defesa|Contragambito)\b/.test(name)) return 'black'
+  if (/^Gambito\b/.test(name)) return BLACK_GAMBIT.test(name) ? 'black' : 'white'
+  if (/^(Abertura|Ataque|Sistema|Giuoco)\b/.test(name)) return 'white'
+  // Not in the table: the platform's English words.
+  if (/\b(Defen[cs]e|Countergambit)\b/i.test(name)) return 'black'
+  if (/\bGambit\b/i.test(name)) return /\b(Accepted|Declined)\b/i.test(name) ? 'black' : 'white'
+  if (/\b(Opening|Attack|System)\b/i.test(name)) return 'white'
+  return null
+}
+
+/** As a title: "Defesa Caro-Kann" (the player's own), "Contra a Defesa Francesa" (the opponent's). */
+export function openingTitle(family: string, color: PieceColor): string {
+  const owner = openingOwner(family)
+  if (owner === null) return `${openingLabel(family).name} ${colorLabel(color)}`
+  return owner === color ? openingLabel(family).name : `Contra ${withArticle(family)}`
+}
+
+/** Inside a sentence: "com a Defesa Caro-Kann", "contra a Defesa Francesa". */
+export function openingWith(family: string, color: PieceColor): string {
+  const owner = openingOwner(family)
+  if (owner === null) return `com ${withArticle(family)} ${colorLabel(color)}`
+  return owner === color ? `com ${withArticle(family)}` : `contra ${withArticle(family)}`
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export const withArticle = (family: string) => {
   const { name, article } = openingLabel(family)
@@ -109,7 +173,7 @@ export const colorLabel = (color: 'white' | 'black') => (color === 'white' ? 'de
 
 export function scoreSentence(stat: OpeningStat): string {
   return (
-    `Com ${withArticle(stat.family)} ${colorLabel(stat.color)}, você fez ${percent(stat.score)} dos pontos em ${games(stat.games)}. ` +
+    `${capitalize(openingWith(stat.family, stat.color))}, você fez ${percent(stat.score)} dos pontos em ${games(stat.games)}. ` +
     `Pelo rating dos adversários, o esperado era ${percent(stat.expectedScore)}.`
   )
 }

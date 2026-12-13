@@ -30,5 +30,6 @@ export const VISUAL_COPY = {
   cardBelow: 'pontos abaixo do previsto',
   cardBand: 'faixa clara: margem de erro',
   cardAbove: 'acima',
+  // `opening` comes as "com o Ataque Trompowsky" or "contra a Defesa Francesa".
   cardStrength: (opening: string, points: string) => `Ponto forte: ${opening}, ${points} pontos acima do previsto.`,
 } as const

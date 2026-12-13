@@ -60,17 +60,23 @@ describe('chooseHighlight', () => {
     const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness()] }))
 
     expect(highlight.kind).toBe('weakness')
-    expect(highlight.sentence).toBe('Você deixa 7 pontos na mesa com a Defesa Francesa de pretas.')
+    expect(highlight.sentence).toBe('Você deixa 7 pontos na mesa com a Defesa Francesa.')
     expect(highlight.detail).toBe(
       'Em 38 partidas, você fez 32% dos pontos; pelo rating dos adversários, o esperado era 50%. Margem de erro: 6 pontos para mais ou para menos.',
     )
     expect(highlight.confidence).toBe('Diferença grande demais para ser só azar.')
   })
 
+  it('says "contra" when the costly opening is the opponent\'s', () => {
+    const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness({ family: 'French Defense', color: 'white' })] }))
+
+    expect(highlight.sentence).toBe('Você deixa 7 pontos na mesa contra a Defesa Francesa.')
+  })
+
   it('says so when a weakness may still be partly chance', () => {
     const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness({ confidence: 'moderate', pointsDiff: -1 })] }))
 
-    expect(highlight.sentence).toBe('Você deixa 1 ponto na mesa com a Defesa Francesa de pretas.')
+    expect(highlight.sentence).toBe('Você deixa 1 ponto na mesa com a Defesa Francesa.')
     expect(highlight.confidence).toBe('Provavelmente não é azar, mas a amostra ainda é pequena.')
   })
 
@@ -79,7 +85,7 @@ describe('chooseHighlight', () => {
     const highlight = chooseHighlight(diagnosis({ strengths: [strength] }))
 
     expect(highlight.kind).toBe('strength')
-    expect(highlight.sentence).toBe('Com a Abertura Italiana de brancas, você faz 6 pontos a mais do que o rating previa.')
+    expect(highlight.sentence).toBe('Com a Abertura Italiana, você faz 6 pontos a mais do que o rating previa.')
   })
 
   it('is honest when nothing stands out', () => {
@@ -105,6 +111,7 @@ describe('chartGroups', () => {
     const [white, black] = groups
     expect(white.rows.map((r) => r.label)).toEqual(['Sistema Londres', 'Abertura Italiana'])
     expect(black.rows.map((r) => r.label)).toEqual(['Defesa Francesa', 'Defesa Siciliana'])
+    expect(chartGroups([stat({ family: 'French Defense', color: 'white' })]).groups[0].rows[0].label).toBe('Contra a Defesa Francesa')
     expect(black.rows[0]).toMatchObject({ games: 38, diff: -7, tone: 'below' })
     expect(black.rows[0].low).toBeCloseTo(-7 - 6.042, 3)
     expect(black.rows[0].high).toBeCloseTo(-7 + 6.042, 3)
@@ -138,7 +145,7 @@ describe('cardRows', () => {
       3,
     )
 
-    expect(rows.map((r) => r.label)).toEqual(['Defesa Francesa de pretas', 'Sistema Londres de brancas', 'Abertura Italiana de brancas'])
+    expect(rows.map((r) => r.label)).toEqual(['Defesa Francesa', 'Sistema Londres', 'Abertura Italiana'])
   })
 
   it('always keeps the opening of the headline, even when others have larger gaps', () => {
@@ -154,9 +161,9 @@ describe('cardRows', () => {
     )
 
     expect(rows.map((r) => r.label)).toEqual([
-      'Abertura Inglesa de brancas',
-      'Abertura do Peão da Dama de brancas',
-      'Ataque Trompowsky de brancas',
+      'Abertura Inglesa',
+      'Abertura do Peão da Dama',
+      'Ataque Trompowsky',
     ])
   })
 })

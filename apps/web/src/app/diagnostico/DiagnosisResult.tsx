@@ -7,14 +7,13 @@ import { PointsChart } from './PointsChart'
 import { chooseHighlight, diagnosisPath, formatPoints } from '@/lib/diagnosis-visual'
 import {
   PLATFORM_LABEL,
-  colorLabel,
   courseHref,
   deviationParts,
   evaluationSentence,
   fenAfterMoves,
   marginSentence,
   numberedLine,
-  openingLabel,
+  openingTitle,
   partialSentence,
   scoreSentence,
 } from '@/lib/diagnosis'
@@ -171,11 +170,10 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
 }
 
 function StrengthCard({ strength }: { strength: OpeningStat }) {
-  const { name } = openingLabel(strength.family)
   return (
     <li className="rounded-[16px] border border-border-default bg-surface-card p-5 sm:p-6">
       <p className="font-display font-semibold text-[22px] leading-tight text-ink-900">
-        {name}, {colorLabel(strength.color)}
+        {openingTitle(strength.family, strength.color)}
       </p>
       <p className="mt-2 text-[15px] text-ink-700 leading-relaxed">
         <span className="font-display oldstyle-nums text-[20px] text-ink-900">{formatPoints(strength.pointsDiff, { signed: true })}</span>{' '}
@@ -188,7 +186,6 @@ function StrengthCard({ strength }: { strength: OpeningStat }) {
 }
 
 function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn: boolean }) {
-  const { name } = openingLabel(weakness.family)
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
 
@@ -197,7 +194,7 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
       <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6 md:gap-8">
         <div className="min-w-0">
           <h3 className="font-display font-semibold text-[26px] sm:text-[30px] leading-tight">
-            {name}, {colorLabel(weakness.color)}
+            {openingTitle(weakness.family, weakness.color)}
           </h3>
           <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness)}</p>
 
@@ -325,7 +322,7 @@ function OpeningsTable({ openings }: { openings: OpeningStat[] }) {
           {openings.map((o) => (
             <tr key={`${o.family}-${o.color}`}>
               <td className="px-4 sm:px-5 py-3 text-ink-900">
-                {openingLabel(o.family).name} <span className="text-ink-400">{colorLabel(o.color)}</span>
+                {openingTitle(o.family, o.color)}
               </td>
               <td className="px-3 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{o.games}</td>
               <td className={`px-3 py-3 font-display oldstyle-nums text-[17px] text-right ${o.pointsDiff < 0 ? 'text-danger-strong' : 'text-success-strong'}`}>

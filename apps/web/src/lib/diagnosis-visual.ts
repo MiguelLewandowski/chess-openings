@@ -1,8 +1,9 @@
 import type { GamePlatform, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
-import { colorLabel, openingLabel, withArticle } from './diagnosis'
+import { openingTitle, openingWith } from './diagnosis'
 import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** Points in Brazilian notation: one decimal only when it says something ("4,3", "7"). */
 export function formatPoints(points: number, { signed = false }: { signed?: boolean } = {}): string {
@@ -46,7 +47,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis): Highlight {
     const lost = Math.abs(weakness.pointsDiff)
     return {
       kind: 'weakness',
-      sentence: `Você deixa ${formatPoints(lost)} ${pointsWord(lost)} na mesa com ${withArticle(weakness.family)} ${colorLabel(weakness.color)}.`,
+      sentence: `Você deixa ${formatPoints(lost)} ${pointsWord(lost)} na mesa ${openingWith(weakness.family, weakness.color)}.`,
       detail: statDetail(weakness),
       confidence: CONFIDENCE_SENTENCE[weakness.confidence],
       stat: weakness,
@@ -58,7 +59,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis): Highlight {
     return {
       kind: 'strength',
       sentence:
-        `Com ${withArticle(strength.family)} ${colorLabel(strength.color)}, você faz ${formatPoints(strength.pointsDiff)} ` +
+        `${capitalize(openingWith(strength.family, strength.color))}, você faz ${formatPoints(strength.pointsDiff)} ` +
         `${pointsWord(strength.pointsDiff)} a mais do que o rating previa.`,
       detail: statDetail(strength),
       confidence: CONFIDENCE_SENTENCE[strength.confidence],
@@ -107,7 +108,7 @@ export function chartGroups(openings: OpeningStat[]): { groups: ChartGroup[]; sc
           const margin = marginPoints(o)
           return {
             key: `${o.family}-${o.color}`,
-            label: openingLabel(o.family).name,
+            label: openingTitle(o.family, o.color),
             games: o.games,
             diff: o.pointsDiff,
             low: o.pointsDiff - margin,
@@ -137,7 +138,7 @@ export function cardRows(
   const { groups } = chartGroups(openings)
   const pinned = pin ? `${pin.family}-${pin.color}` : null
   return groups
-    .flatMap((group) => group.rows.map((row) => ({ ...row, label: `${row.label} ${colorLabel(group.color)}` })))
+    .flatMap((group) => group.rows)
     .sort((a, b) => Number(b.key === pinned) - Number(a.key === pinned) || Math.abs(b.diff) - Math.abs(a.diff))
     .slice(0, limit)
     .sort((a, b) => a.diff - b.diff)

@@ -8,6 +8,9 @@ import {
   marginSentence,
   numberedLine,
   openingLabel,
+  openingOwner,
+  openingTitle,
+  openingWith,
   parseDiagnosisParams,
   partialSentence,
   scoreSentence,
@@ -47,18 +50,74 @@ describe('openingLabel', () => {
   it('keeps an unknown name as the platform wrote it', () => {
     expect(openingLabel('Amar Opening')).toEqual({ name: 'Amar Opening', article: null })
   })
+
+  it('drops the variation after a comma and knows more common families', () => {
+    expect(openingLabel("King's Indian Attack, with e6").name).toBe('Ataque Índio do Rei')
+    expect(openingLabel('Nimzowitsch Defense').name).toBe('Defesa Nimzowitsch')
+    expect(openingLabel('Elephant Gambit').name).toBe('Gambito Elefante')
+    expect(openingLabel('Torre Attack').name).toBe('Ataque Torre')
+  })
+})
+
+describe('openingOwner', () => {
+  it('names who chooses the opening, from its name', () => {
+    expect(openingOwner('French Defense')).toBe('black')
+    expect(openingOwner("King's Indian Attack, with e6")).toBe('white')
+    expect(openingOwner('English Opening')).toBe('white')
+    expect(openingOwner('Caro-Kann Defense')).toBe('black')
+    expect(openingOwner('Russian Game')).toBe('black')
+    expect(openingOwner('Italian Game')).toBe('white')
+    expect(openingOwner('Albin Countergambit')).toBe('black')
+  })
+
+  it('reads the gambits one by one: who offers, or who accepts or declines', () => {
+    expect(openingOwner("Queen's Gambit")).toBe('white')
+    expect(openingOwner('Queens Gambit Declined')).toBe('black')
+    expect(openingOwner("Queen's Gambit Accepted")).toBe('black')
+    expect(openingOwner("King's Gambit")).toBe('white')
+    expect(openingOwner('Englund Gambit')).toBe('black')
+    expect(openingOwner('Elephant Gambit')).toBe('black')
+  })
+
+  it('falls back to the English words, and says nothing when the name does not tell', () => {
+    expect(openingOwner('Amar Opening')).toBe('white')
+    expect(openingOwner('Goldsmith Defense')).toBe('black')
+    expect(openingOwner('Unknown')).toBeNull()
+    expect(openingOwner('Mystery Line')).toBeNull()
+  })
+})
+
+describe('openingTitle and openingWith', () => {
+  it('golden: the opponent\'s opening reads "contra", the player\'s own needs no color', () => {
+    expect(openingTitle('French Defense', 'white')).toBe('Contra a Defesa Francesa')
+    expect(openingTitle("King's Indian Attack, with e6", 'black')).toBe('Contra o Ataque Índio do Rei')
+    expect(openingTitle('Caro-Kann Defense', 'black')).toBe('Defesa Caro-Kann')
+    expect(openingTitle('English Opening', 'white')).toBe('Abertura Inglesa')
+    expect(openingWith('French Defense', 'white')).toBe('contra a Defesa Francesa')
+    expect(openingWith('Caro-Kann Defense', 'black')).toBe('com a Defesa Caro-Kann')
+  })
+
+  it('keeps the color when the name does not say who chose it', () => {
+    expect(openingTitle('Unknown', 'white')).toBe('Abertura sem classificação de brancas')
+    expect(openingWith('Unknown', 'black')).toBe('com a Abertura sem classificação de pretas')
+    expect(openingTitle('Amar Opening', 'black')).toBe('Contra Amar Opening')
+  })
 })
 
 describe('scoreSentence', () => {
   it('turns the numbers into one sentence a beginner reads', () => {
     expect(scoreSentence(stat())).toBe(
-      'Com a Defesa Siciliana de pretas, você fez 38% dos pontos em 41 partidas. Pelo rating dos adversários, o esperado era 50%.',
+      'Com a Defesa Siciliana, você fez 38% dos pontos em 41 partidas. Pelo rating dos adversários, o esperado era 50%.',
     )
+  })
+
+  it('says "contra" when the opening was the opponent\'s choice', () => {
+    expect(scoreSentence(stat({ family: 'French Defense', color: 'white' }))).toMatch(/^Contra a Defesa Francesa, você fez/)
   })
 
   it('handles a family without translation and a single game', () => {
     expect(scoreSentence(stat({ family: 'Amar Opening', color: 'white', games: 1, score: 1, expectedScore: 0.5 }))).toBe(
-      'Com Amar Opening de brancas, você fez 100% dos pontos em 1 partida. Pelo rating dos adversários, o esperado era 50%.',
+      'Com Amar Opening, você fez 100% dos pontos em 1 partida. Pelo rating dos adversários, o esperado era 50%.',
     )
   })
 })
