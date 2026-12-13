@@ -73,7 +73,7 @@ describe('Course access (e2e)', () => {
     expect((await openLesson(lessons[1], token)).status).toBe(200)
     const locked = await openLesson(lessons[2], token)
     expect(locked.status).toBe(403)
-    expect(locked.body).toMatchObject({ code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana', name: 'defesa-siciliana' } })
+    expect(locked.body).toMatchObject({ code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana', name: 'defesa-siciliana', language: 'pt' } })
   })
 
   it('shows on the course page whether the student has the paid course', async () => {

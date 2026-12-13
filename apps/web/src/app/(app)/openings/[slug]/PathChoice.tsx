@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import type { OpeningPathSummary, OpeningSummary } from "@chess-openings/domain";
 import { apiClient } from "@/lib/api-client";
-import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
@@ -20,12 +19,11 @@ type T = Messages["openings"];
 
 // Where the student picks how to play a family: the same first moves, a different choice of
 // our own moves. Every path keeps its progress, so the screen shows how far each one went.
-export async function PathChoice({ opening, token }: { opening: OpeningSummary; token: string | null }) {
+// `t` and `locale` are the course's: the screen speaks the language of the course.
+export async function PathChoice({ opening, token, locale, t }: { opening: OpeningSummary; token: string | null; locale: Locale; t: T }) {
   const family = opening.family ?? opening.slug;
   const current = opening.chosenStyle;
   const trackHref = `/openings/${encodeURIComponent(family)}`;
-  const { t: messages, locale } = await getI18n();
-  const t = messages.openings;
 
   const completed = token
     ? await Promise.all(opening.paths.map((path) => apiClient.progress.completedLessons(path.id, token)))
@@ -117,12 +115,10 @@ function PathCardBody({
 
 // Above the track of a family path: which path it is and the way to switch. A path opened by
 // its own slug may not be the one the student follows, so it offers to make it theirs.
-export async function PathBar({ opening }: { opening: OpeningSummary }) {
+export function PathBar({ opening, t }: { opening: OpeningSummary; t: T }) {
   const family = opening.family;
   const style = opening.style;
   if (!family || !style) return null;
-  const { t: messages } = await getI18n();
-  const t = messages.openings;
 
   const isActive = opening.chosenStyle === style;
   const isFamilyEntry = opening.slug === family;

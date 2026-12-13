@@ -31,6 +31,11 @@ export const common = defineMessages(
       label: 'Idioma',
       choose: 'Escolher o idioma',
     },
+    // A course screen in another language than the interface says so on top, in the interface one.
+    courseLanguage: {
+      notice: { pt: 'Este curso é em português', en: 'Este curso é em inglês', es: 'Este curso é em espanhol' },
+      otherLanguages: 'Em outros idiomas',
+    },
   },
   {
     en: {
@@ -62,6 +67,10 @@ export const common = defineMessages(
         label: 'Language',
         choose: 'Choose the language',
       },
+      courseLanguage: {
+        notice: { pt: 'This course is in Portuguese', en: 'This course is in English', es: 'This course is in Spanish' },
+        otherLanguages: 'In other languages',
+      },
     },
     es: {
       meta: {
@@ -91,6 +100,10 @@ export const common = defineMessages(
       language: {
         label: 'Idioma',
         choose: 'Elegir el idioma',
+      },
+      courseLanguage: {
+        notice: { pt: 'Este curso es en portugués', en: 'Este curso es en inglés', es: 'Este curso es en español' },
+        otherLanguages: 'En otros idiomas',
       },
     },
   },
