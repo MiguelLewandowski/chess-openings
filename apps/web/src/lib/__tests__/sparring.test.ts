@@ -75,11 +75,11 @@ describe('sparringOutcome', () => {
 
 describe('playBackLink', () => {
   it('goes back to the lesson the game came from', () => {
-    expect(playBackLink('/lessons/abc-123')).toEqual({ href: '/lessons/abc-123', label: 'Voltar à lição' })
+    expect(playBackLink('/lessons/abc-123')).toEqual({ href: '/lessons/abc-123', target: 'lesson' })
   })
 
   it('goes back to the openings when there is no lesson to return to', () => {
-    const toOpenings = { href: '/openings', label: 'Voltar às aberturas' }
+    const toOpenings = { href: '/openings', target: 'openings' }
     expect(playBackLink(undefined)).toEqual(toOpenings)
     expect(playBackLink('')).toEqual(toOpenings)
     expect(playBackLink('https://evil.example')).toEqual(toOpenings)

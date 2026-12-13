@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
-import { gameCopy } from '@/lib/coach-message'
+import { coachLine } from '@/lib/coach-message'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -25,19 +25,19 @@ describe('setupExercise', () => {
     expect(store().mode).toBe('practice')
     expect(store().status).toBe('idle')
     expect(store().playerColor).toBe('white')
-    expect(store().comment).toBe(gameCopy.yourTurn)
+    expect(store().comment).toEqual(coachLine.copy('yourTurn'))
   })
 
   it('starts the demonstration with its own prompt', () => {
     store().setupExercise(START, LINE, { mode: 'watch' })
     expect(store().status).toBe('idle')
-    expect(store().comment).toBe(gameCopy.watchStart)
+    expect(store().comment).toEqual(coachLine.copy('watchStart'))
   })
 
   it('waits and shows the blunder prompt when autoPlayFirst is set', () => {
     store().setupExercise(START, LINE, { exerciseId: 'ex', playerColor: 'white', autoPlayFirst: true })
     expect(store().status).toBe('waiting')
-    expect(store().comment).toBe(gameCopy.watchBlunder)
+    expect(store().comment).toEqual(coachLine.copy('watchBlunder'))
   })
 
   it('plays black and lets the opponent open when the root move is its response', () => {
@@ -60,17 +60,17 @@ describe('setupExercise', () => {
     store().setupExercise(START, line, { exerciseId: 'card', intro: 'Como ocupamos o centro?' })
     store().handlePlayerMove('e2', 'e4')
     expect(store().status).toBe('completed')
-    expect(store().comment).toBe('e4 ocupa o centro.')
+    expect(store().comment).toEqual(coachLine.text('e4 ocupa o centro.'))
   })
 
   it('shows a card question instead of the first move comment, and keeps it on restart', () => {
     const commented = [{ ...LINE[0], coachInsights: { comment: 'e4 ocupa o centro.' } }, ...LINE.slice(1)]
     store().setupExercise(START, commented, { exerciseId: 'card', intro: 'Como ocupamos o centro?' })
-    expect(store().comment).toBe('Como ocupamos o centro?')
+    expect(store().comment).toEqual(coachLine.text('Como ocupamos o centro?'))
 
     store().handlePlayerMove('e2', 'e4')
     store().restartExercise()
-    expect(store().comment).toBe('Como ocupamos o centro?')
+    expect(store().comment).toEqual(coachLine.text('Como ocupamos o centro?'))
   })
 
   it('clears the counters and the recorded result on restart', () => {
@@ -90,13 +90,14 @@ describe('handlePlayerMove', () => {
   it('rejects an illegal move', () => {
     expect(store().handlePlayerMove('e2', 'e5')).toBe(false)
     expect(store().status).toBe('error')
-    expect(store().comment).toBe(gameCopy.illegalMove)
+    expect(store().comment).toEqual(coachLine.copy('illegalMove'))
   })
 
   it('rejects a legal but off-line move and counts the mistake', () => {
     expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
     expect(store().status).toBe('error')
     expect(store().mistakes).toBe(1)
+    expect(store().comment).toEqual(coachLine.move('notTheory', 'd4', 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1'))
   })
 
   it('accepts the expected move and lets the opponent reply on its own', () => {
@@ -109,7 +110,7 @@ describe('handlePlayerMove', () => {
     store().setupExercise(START, [LINE[0]])
     store().handlePlayerMove('e2', 'e4')
     expect(store().status).toBe('completed')
-    expect(store().comment).toBe(gameCopy.lessonCompleted)
+    expect(store().comment).toEqual(coachLine.copy('lessonCompleted'))
   })
 
   it('ignores board moves during the demonstration', () => {
@@ -125,11 +126,11 @@ describe('requestHint', () => {
 
   it('first marks the piece, then reveals the move', () => {
     store().requestHint()
-    expect(store()).toMatchObject({ hintLevel: 1, pieceHints: 1, revealedMoves: 0, comment: gameCopy.hintPiece })
+    expect(store()).toMatchObject({ hintLevel: 1, pieceHints: 1, revealedMoves: 0, comment: coachLine.copy('hintPiece') })
 
     store().requestHint()
     // The reveal replaces the piece hint that led to it: it costs 2, not 1 + 2.
-    expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1, comment: gameCopy.hintMove('1.e4') })
+    expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1, comment: coachLine.move('hintMove', 'e4', LINE[0].fen) })
 
     store().requestHint()
     expect(store()).toMatchObject({ hintLevel: 2, pieceHints: 0, revealedMoves: 1 })
@@ -205,12 +206,12 @@ describe('demonstration', () => {
 
     store().playNextMove()
     expect(store().currentNodeId).toBe('m2')
-    expect(store().comment).toBe(gameCopy.opponentMove('1...e5'))
+    expect(store().comment).toEqual(coachLine.move('opponentMove', 'e5', LINE[1].fen))
 
     store().playNextMove()
     expect(store().currentNodeId).toBe('m3')
     expect(store().status).toBe('completed')
-    expect(store().comment).toBe(gameCopy.watchDone)
+    expect(store().comment).toEqual(coachLine.copy('watchDone'))
   })
 
   it('steps back to the parent and then to the initial position', () => {

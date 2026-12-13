@@ -6,10 +6,11 @@ export type SparringLevel = 'easy' | 'medium' | 'hard'
 
 // Skill Level (0–20) weakens Stockfish's choices; the think time caps how deep it looks. The
 // lite build is already weaker than full Stockfish, so "hard" is strong but not superhuman.
-export const SPARRING_LEVELS: Record<SparringLevel, { label: string; skill: number; movetimeMs: number }> = {
-  easy: { label: 'Iniciante', skill: 1, movetimeMs: 150 },
-  medium: { label: 'Intermediário', skill: 8, movetimeMs: 400 },
-  hard: { label: 'Forte', skill: 20, movetimeMs: 1200 },
+// The names of the levels are in the interface messages (chess.sparring.levels).
+export const SPARRING_LEVELS: Record<SparringLevel, { skill: number; movetimeMs: number }> = {
+  easy: { skill: 1, movetimeMs: 150 },
+  medium: { skill: 8, movetimeMs: 400 },
+  hard: { skill: 20, movetimeMs: 1200 },
 }
 
 export interface UciMove {
@@ -79,8 +80,12 @@ function isThreefold(history: string[]): boolean {
 // Where the "back" link of the free game goes: the lesson that opened it (`from`), or the
 // openings when the page was opened on its own. Only a lesson path: `from` ends up in a link,
 // and an arbitrary URL would make the page an open redirect.
-export function playBackLink(from: string | undefined): { href: string; label: string } {
-  return from && /^\/lessons\/[\w-]+$/.test(from)
-    ? { href: from, label: 'Voltar à lição' }
-    : { href: '/openings', label: 'Voltar às aberturas' }
+export interface PlayBackLink {
+  href: string
+  // Which words the link shows; the page writes them in the interface language.
+  target: 'lesson' | 'openings'
+}
+
+export function playBackLink(from: string | undefined): PlayBackLink {
+  return from && /^\/lessons\/[\w-]+$/.test(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
 }

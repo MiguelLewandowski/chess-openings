@@ -1,7 +1,7 @@
+import { messagesFor } from '@/i18n/messages';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { DueReview } from '@/lib/api-client';
-import { CARD_KIND_LABEL } from '@/components/chess/LessonCards';
 import { MoveText } from '@/components/chess/MoveText';
 import { lessonTitleParts } from '@/lib/lesson-title';
 import { buttonClasses } from '@/components/ui';
@@ -48,7 +48,7 @@ export default function DueToday({ reviews }: { reviews: DueReview[] }) {
                     const daysOverdue = Math.max(0, Math.floor((now - new Date(review.nextReview).getTime()) / 86_400_000));
                     const lesson = review.exercise.lesson;
                     const { name } = lessonTitleParts(lesson.title, lesson.opening.name);
-                    const kind = review.exercise.cardKind ? CARD_KIND_LABEL[review.exercise.cardKind].toLowerCase() : null;
+                    const kind = review.exercise.cardKind ? messagesFor('pt').chess.cardKind[review.exercise.cardKind].toLowerCase() : null;
 
                     return (
                         <li key={review.exercise.id}>

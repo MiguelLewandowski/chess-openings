@@ -26,7 +26,7 @@ export default async function PlayPage({
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
                         href={back.href}
-                        aria-label={back.label}
+                        aria-label={back.target === "lesson" ? "Voltar à lição" : "Voltar às aberturas"}
                         className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" />
