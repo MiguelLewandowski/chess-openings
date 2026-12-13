@@ -1,5 +1,11 @@
 import { Chess } from 'chess.js'
-import { GAME_PLATFORMS, type CourseDeviation, type GamePlatform, type OpeningStat } from '@chess-openings/domain'
+import {
+  GAME_PLATFORMS,
+  type CourseDeviation,
+  type GamePlatform,
+  type OpeningDiagnosis,
+  type OpeningStat,
+} from '@chess-openings/domain'
 import { sanToPortuguese } from './notation-words'
 
 export const PLATFORM_LABEL: Record<GamePlatform, string> = { lichess: 'Lichess', chesscom: 'Chess.com' }
@@ -89,6 +95,16 @@ const withArticle = (family: string) => {
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
 const games = (n: number) => `${n} ${n === 1 ? 'partida' : 'partidas'}`
+// The platform was too slow and only part of the games arrived: say so, plainly, once.
+export function partialSentence(diagnosis: Pick<OpeningDiagnosis, 'partial' | 'gamesAnalyzed' | 'platform'>): string | null {
+  if (!diagnosis.partial) return null
+  const these = diagnosis.gamesAnalyzed === 1 ? 'essa' : 'essas'
+  return (
+    `Lemos ${diagnosis.gamesAnalyzed} das suas últimas partidas: o ${PLATFORM_LABEL[diagnosis.platform]} estava lento. ` +
+    `O diagnóstico usa ${these}.`
+  )
+}
+
 export const colorLabel = (color: 'white' | 'black') => (color === 'white' ? 'de brancas' : 'de pretas')
 
 export function scoreSentence(stat: OpeningStat): string {

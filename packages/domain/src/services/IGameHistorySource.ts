@@ -40,9 +40,17 @@ export interface GameHistoryQuery {
   speeds: GameSpeed[]
 }
 
+export interface GameHistory {
+  // Newest first.
+  games: PlayedGame[]
+  // false when the platform was too slow and only the games read before the deadline came back.
+  complete: boolean
+}
+
 export interface IGameHistorySource {
-  // Newest first. Throws PlayerNotFoundError or GameSourceUnavailableError.
-  recentGames(query: GameHistoryQuery): Promise<PlayedGame[]>
+  // Throws PlayerNotFoundError, or GameSourceUnavailableError when not even part of the games
+  // arrived in time.
+  recentGames(query: GameHistoryQuery): Promise<GameHistory>
 }
 
 export class PlayerNotFoundError extends Error {

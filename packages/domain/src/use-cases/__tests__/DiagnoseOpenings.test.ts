@@ -36,7 +36,7 @@ function times(n: number, make: () => PlayedGame): PlayedGame[] {
 }
 
 function source(games: PlayedGame[]): IGameHistorySource {
-  return { recentGames: async ({ maxGames }) => games.slice(0, maxGames) }
+  return { recentGames: async ({ maxGames }) => ({ games: games.slice(0, maxGames), complete: true }) }
 }
 
 function diagnose(games: PlayedGame[], catalog: CatalogCourse[] = [], platform: GamePlatform = 'lichess') {
@@ -262,7 +262,7 @@ describe('DiagnoseOpenings', () => {
 
   it('uses the source of the chosen platform and reports the period analysed', async () => {
     const games = [game('French Defense', 'black', 'win', FRENCH), game('French Defense', 'black', 'loss', FRENCH)]
-    const empty: IGameHistorySource = { recentGames: async () => [] }
+    const empty: IGameHistorySource = { recentGames: async () => ({ games: [], complete: true }) }
 
     const result = await new DiagnoseOpenings({ lichess: empty, chesscom: source(games) }).execute({
       platform: 'chesscom',
@@ -275,6 +275,28 @@ describe('DiagnoseOpenings', () => {
     expect(result.platform).toBe('chesscom')
     expect(result.gamesAnalyzed).toBe(2)
     expect(result.firstGameAt! <= result.lastGameAt!).toBe(true)
+  })
+
+  it('says the diagnosis is partial when the platform sent only part of the games in time', async () => {
+    // Golden: 200 asked, 120 arrived before the deadline.
+    const arrived = times(120, () => game('French Defense', 'black', 'win', FRENCH))
+    const slow: IGameHistorySource = { recentGames: async () => ({ games: arrived, complete: false }) }
+
+    const result = await new DiagnoseOpenings({ lichess: slow, chesscom: slow }).execute({
+      platform: 'lichess',
+      username: 'aluno',
+      maxGames: 200,
+      speeds: ['blitz'],
+      catalog: [],
+    })
+
+    expect(result).toMatchObject({ gamesAnalyzed: 120, partial: true })
+  })
+
+  it('is not partial when the platform sent everything', async () => {
+    const result = await diagnose([game('French Defense', 'black', 'win', FRENCH)])
+
+    expect(result.partial).toBe(false)
   })
 
   it('returns an empty diagnosis for a player without games', async () => {

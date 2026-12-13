@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common'
 import {
   GameSourceUnavailableError,
   PlayerNotFoundError,
+  type GameHistory,
   type GameHistoryQuery,
   type GameResult,
   type IGameHistorySource,
@@ -42,10 +43,12 @@ const GOLDEN = [
   ...times(6, () => game('Italian Game', 'white', 'loss', ITALIAN)),
 ]
 
+const SLOW_120 = times(120, () => game('Italian Game', 'white', 'win', ITALIAN))
+
 class FakeSource implements IGameHistorySource {
   calls: GameHistoryQuery[] = []
-  constructor(private readonly behaviour: (query: GameHistoryQuery) => PlayedGame[]) {}
-  async recentGames(query: GameHistoryQuery): Promise<PlayedGame[]> {
+  constructor(private readonly behaviour: (query: GameHistoryQuery) => GameHistory) {}
+  async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     this.calls.push(query)
     return this.behaviour(query)
   }
@@ -56,7 +59,9 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
   let app: INestApplication
   const lichess = new FakeSource((query) => {
     if (query.username === 'ninguem') throw new PlayerNotFoundError('lichess', query.username)
-    return GOLDEN
+    // Golden partial case: 200 asked, Lichess slow, 120 arrived before the deadline.
+    if (query.username === 'lento') return { games: SLOW_120, complete: false }
+    return { games: GOLDEN, complete: true }
   })
   const chesscom = new FakeSource(() => {
     throw new GameSourceUnavailableError('chesscom', 'rate limited', 60)
@@ -107,6 +112,7 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     expect(res.status).toBe(200)
     expect(lichess.calls[0]).toEqual({ username: 'Aluno_1', maxGames: 200, speeds: ['blitz', 'rapid', 'classical'] })
     expect(res.body.gamesAnalyzed).toBe(30)
+    expect(res.body.partial).toBe(false)
     expect(res.body.weaknesses).toHaveLength(1)
     const [weak] = res.body.weaknesses
     expect(weak).toMatchObject({ family: 'Sicilian Defense', color: 'black', games: 18, confidence: 'high' })
@@ -130,6 +136,14 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=aluno&maxGames=50&speeds=rapid,classical')
 
     expect(lichess.calls[0]).toMatchObject({ maxGames: 50, speeds: ['rapid', 'classical'] })
+  })
+
+  it('a slow platform yields a partial diagnosis with the games that arrived, not an error', async () => {
+    const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=lento')
+
+    expect(res.status).toBe(200)
+    expect(lichess.calls[0]).toMatchObject({ maxGames: 200 })
+    expect(res.body).toMatchObject({ gamesAnalyzed: 120, partial: true })
   })
 
   it('404 when the player does not exist on the platform', async () => {
