@@ -1,18 +1,17 @@
 import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { PATHNAME_HEADER } from '@/lib/request-path'
-import { isLocale, LOCALE_COOKIE, LOCALE_HEADER, type Locale } from './locales'
-import { negotiateLocale } from './negotiate'
+import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, LOCALE_HEADER, type Locale } from './locales'
 import { messagesFor, type Messages } from './messages'
 
-// The proxy sets the header on every page request; the cookie and the browser language are
-// the fallback for a request it did not see.
+// The proxy sets the header on every page request; the cookie, then Portuguese, are the
+// fallback for a request it did not see (never the browser language).
 export const getLocale = cache(async (): Promise<Locale> => {
   const requestHeaders = await headers()
   const fromProxy = requestHeaders.get(LOCALE_HEADER)
   if (isLocale(fromProxy)) return fromProxy
   const saved = (await cookies()).get(LOCALE_COOKIE)?.value
-  return isLocale(saved) ? saved : negotiateLocale(requestHeaders.get('accept-language'))
+  return isLocale(saved) ? saved : DEFAULT_LOCALE
 })
 
 export async function getI18n(): Promise<{ locale: Locale; t: Messages }> {

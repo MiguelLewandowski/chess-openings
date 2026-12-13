@@ -5,12 +5,11 @@ import { PATHNAME_HEADER } from '@/lib/request-path'
 
 // Picks the language of every page. /en/... and /es/... are served from the same routes
 // (rewrite, the address keeps the prefix); /pt/... redirects to the address without prefix;
-// without prefix the saved choice wins, then the browser's Accept-Language.
+// without prefix the saved choice wins, else Portuguese (never the browser language).
 export function proxy(request: NextRequest) {
   const decision = routeRequest({
     pathname: request.nextUrl.pathname,
     cookie: request.cookies.get(LOCALE_COOKIE)?.value,
-    acceptLanguage: request.headers.get('accept-language'),
   })
 
   const url = request.nextUrl.clone()

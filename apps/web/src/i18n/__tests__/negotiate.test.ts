@@ -1,30 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { localizedPath, negotiateLocale, routeRequest, splitLocalePrefix, switchLocalePath } from '../negotiate'
-
-describe('negotiateLocale (Accept-Language on the first visit)', () => {
-  it('picks the first language the app has, by the browser order and weights', () => {
-    expect(negotiateLocale('en-US,en;q=0.9')).toBe('en')
-    expect(negotiateLocale('es-AR,es;q=0.9,en;q=0.8')).toBe('es')
-    expect(negotiateLocale('pt-PT,pt;q=0.9,en;q=0.5')).toBe('pt')
-    expect(negotiateLocale('fr-FR,fr;q=0.9,es;q=0.7,en;q=0.8')).toBe('en')
-  })
-
-  it('follows the weights even when they come out of order', () => {
-    expect(negotiateLocale('pt;q=0.3,es;q=0.9')).toBe('es')
-  })
-
-  it('ignores a language refused with q=0 and the wildcard', () => {
-    expect(negotiateLocale('en;q=0,es;q=0.5')).toBe('es')
-    expect(negotiateLocale('*')).toBe('pt')
-  })
-
-  it('falls back to Portuguese without a header or a known language', () => {
-    expect(negotiateLocale(null)).toBe('pt')
-    expect(negotiateLocale('')).toBe('pt')
-    expect(negotiateLocale('de-DE,fr;q=0.8')).toBe('pt')
-    expect(negotiateLocale('garbage;;;q=abc')).toBe('pt')
-  })
-})
+import { localizedPath, routeRequest, splitLocalePrefix, switchLocalePath } from '../negotiate'
 
 describe('splitLocalePrefix', () => {
   it('takes the language off the start of the path', () => {
@@ -42,7 +17,7 @@ describe('splitLocalePrefix', () => {
 
 describe('routeRequest (what the proxy does)', () => {
   it('serves /en with English, keeps the address and remembers the choice', () => {
-    expect(routeRequest({ pathname: '/en', cookie: undefined, acceptLanguage: 'pt-BR' })).toEqual({
+    expect(routeRequest({ pathname: '/en', cookie: undefined })).toEqual({
       kind: 'rewrite',
       pathname: '/',
       locale: 'en',
@@ -51,7 +26,7 @@ describe('routeRequest (what the proxy does)', () => {
   })
 
   it('does not rewrite the cookie when it already says the same language', () => {
-    expect(routeRequest({ pathname: '/es/diagnostico', cookie: 'es', acceptLanguage: null })).toEqual({
+    expect(routeRequest({ pathname: '/es/diagnostico', cookie: 'es' })).toEqual({
       kind: 'rewrite',
       pathname: '/diagnostico',
       locale: 'es',
@@ -60,7 +35,7 @@ describe('routeRequest (what the proxy does)', () => {
   })
 
   it('sends /pt to the address without prefix, Portuguese being the default', () => {
-    expect(routeRequest({ pathname: '/pt/profile', cookie: 'en', acceptLanguage: null })).toEqual({
+    expect(routeRequest({ pathname: '/pt/profile', cookie: 'en' })).toEqual({
       kind: 'redirect',
       pathname: '/profile',
       locale: 'pt',
@@ -68,8 +43,8 @@ describe('routeRequest (what the proxy does)', () => {
     })
   })
 
-  it('without prefix, the saved choice wins over the browser language', () => {
-    expect(routeRequest({ pathname: '/openings', cookie: 'es', acceptLanguage: 'en-US' })).toEqual({
+  it('without prefix, the saved choice wins', () => {
+    expect(routeRequest({ pathname: '/openings', cookie: 'es' })).toEqual({
       kind: 'next',
       pathname: '/openings',
       locale: 'es',
@@ -77,12 +52,23 @@ describe('routeRequest (what the proxy does)', () => {
     })
   })
 
-  it('on a first visit without prefix, follows the browser language', () => {
-    expect(routeRequest({ pathname: '/', cookie: undefined, acceptLanguage: 'en-GB,en;q=0.9' })).toMatchObject({
+  // The browser language is not a choice: an English browser opening the root saw the menu in
+  // English and the Portuguese courses mixed with it. Only /en, /es and the switcher change it.
+  it('without prefix and without a saved choice, it is always Portuguese', () => {
+    expect(routeRequest({ pathname: '/', cookie: undefined })).toEqual({
       kind: 'next',
-      locale: 'en',
+      pathname: '/',
+      locale: 'pt',
+      setCookie: false,
     })
-    expect(routeRequest({ pathname: '/', cookie: 'klingon', acceptLanguage: 'es' })).toMatchObject({ locale: 'es' })
+    expect(routeRequest({ pathname: '/', cookie: 'klingon' })).toMatchObject({ locale: 'pt' })
+  })
+
+  it('does not even take the browser language as input', () => {
+    // @ts-expect-error the Accept-Language header is not part of the decision any more
+    expect(routeRequest({ pathname: '/openings', cookie: undefined, acceptLanguage: 'en-US,en;q=0.9' })).toMatchObject({
+      locale: 'pt',
+    })
   })
 })
 
