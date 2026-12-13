@@ -5,13 +5,13 @@ import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { buttonClasses } from '@/components/ui'
 import { redeemAccessCode, type RedeemOutcome } from '@/app/actions/access.actions'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
-
-const { redeem, unlock } = COURSE_ACCESS_COPY
+import { useI18n } from '@/i18n/client'
+import { format } from '@/i18n/format'
 
 // Arriving with a code (the creator's link, or back from sign-up), it redeems right away: the
 // student already said what they wanted by clicking the link. Without one, it asks for it.
 export function RedeemForm({ initialCode }: { initialCode: string }) {
+  const { redeem, unlock } = useI18n().t.access
   const [code, setCode] = useState(initialCode)
   const [outcome, setOutcome] = useState<RedeemOutcome | null>(null)
   const [pending, startTransition] = useTransition()
@@ -31,7 +31,7 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
   if (outcome?.ok) {
     return (
       <div role="status">
-        <p className="rounded-[8px] bg-success-soft px-4 py-3 text-[15px] font-semibold text-success-strong">{unlock.done(outcome.courseName)}</p>
+        <p className="rounded-[8px] bg-success-soft px-4 py-3 text-[15px] font-semibold text-success-strong">{format(unlock.done, { course: outcome.courseName })}</p>
         <Link href={`/openings/${encodeURIComponent(outcome.course)}`} className={buttonClasses({ variant: 'primary', className: 'mt-5 w-full' })}>
           {redeem.goToCourse}
         </Link>

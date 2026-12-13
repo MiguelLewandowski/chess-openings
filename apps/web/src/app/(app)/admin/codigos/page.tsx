@@ -4,18 +4,19 @@ import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { cn } from '@/lib/cn'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
+import { getI18n } from '@/i18n/server'
+import { format, formatDate } from '@/i18n/format'
 import { AccessModeForm, CodesCsvButton, CourseAccessForm, GenerateCodesForm } from './AccessAdmin'
 
-export const metadata: Metadata = { title: COURSE_ACCESS_COPY.admin.title }
-
-const { admin } = COURSE_ACCESS_COPY
-
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t.access.admin.title }
+}
 
 // The admin layout already lets only admins in; the API checks the role again on every call.
 export default async function AccessCodesPage({ searchParams }: { searchParams: Promise<{ curso?: string }> }) {
-  const [{ curso }, session] = await Promise.all([searchParams, getSession()])
+  const [{ curso }, session, { t, locale }] = await Promise.all([searchParams, getSession(), getI18n()])
+  const { admin } = t.access
   const token = session?.apiToken ?? ''
 
   // The catalog shows a family as one entry whose slug is the family: exactly the course key.
@@ -26,7 +27,7 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
   return (
     <div className="flex-1">
       <PageHeader>
-        <PageTitle subtitle="Administração">{admin.title}</PageTitle>
+        <PageTitle subtitle={t.common.nav.admin}>{admin.title}</PageTitle>
       </PageHeader>
 
       <PageBody className="mx-auto w-full max-w-3xl space-y-8">
@@ -80,7 +81,7 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
                   <table className="w-full min-w-[600px] text-left text-[14px]">
                     <thead className="text-[12px] text-ink-500">
                       <tr className="border-b border-border-subtle">
-                        <th className="py-2 pr-4 font-semibold">Código</th>
+                        <th className="py-2 pr-4 font-semibold">{admin.code}</th>
                         <th className="py-2 pr-4 font-semibold">Usos</th>
                         <th className="py-2 pr-4 font-semibold">{admin.expires}</th>
                         <th className="py-2 font-semibold">Nota</th>
@@ -91,10 +92,10 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
                         <tr key={code.code} className="border-b border-border-subtle last:border-0 align-top">
                           <td className="py-2.5 pr-4 font-mono text-ink-900 whitespace-nowrap">{code.code}</td>
                           <td className="py-2.5 pr-4 text-ink-700 whitespace-nowrap">
-                            {admin.used(code.usedCount, code.maxUses)}
+                            {format(admin.used, { used: code.usedCount, max: code.maxUses })}
                             {code.redeemedBy.length > 0 && <span className="block text-[12px] text-ink-500">{code.redeemedBy.join(', ')}</span>}
                           </td>
-                          <td className="py-2.5 pr-4 text-ink-700 whitespace-nowrap">{code.expiresAt ? formatDate(code.expiresAt) : admin.never}</td>
+                          <td className="py-2.5 pr-4 text-ink-700 whitespace-nowrap">{code.expiresAt ? formatDate(locale, code.expiresAt, { timeZone: 'UTC' }) : admin.never}</td>
                           <td className="py-2.5 text-ink-600">{code.note}</td>
                         </tr>
                       ))}

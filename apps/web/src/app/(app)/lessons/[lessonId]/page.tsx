@@ -20,9 +20,9 @@ import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail } from "@chess-openings/domain"
 import { UnlockCourse } from "@/components/UnlockCourse"
-import { COURSE_ACCESS_COPY } from "@/lib/course-access-copy"
 import type { LockedCourse } from "@/lib/course-access"
 import { getI18n } from "@/i18n/server"
+import type { Messages } from "@/i18n/messages"
 import { format } from "@/i18n/format"
 import { loginPathFor } from "@/lib/safe-next-path"
 import { courseName } from "@/lib/course-name"
@@ -57,7 +57,7 @@ export default async function LessonPage({
     const outcome = await findLesson(resolvedParams.lessonId, session.apiToken)
     if (!outcome) notFound()
     // The API refused a paid lesson: offer to unlock the course instead of an error.
-    if (outcome.status === 'locked') return <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} />
+    if (outcome.status === 'locked') return <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={(await getI18n()).t.access.lockedLesson} />
     const { lesson } = outcome
     const { t } = await getI18n()
 
@@ -181,20 +181,19 @@ export default async function LessonPage({
     )
 }
 
-function LockedLesson({ course, canRedeem }: { course: LockedCourse; canRedeem: boolean }) {
-    const { lockedLesson } = COURSE_ACCESS_COPY
+function LockedLesson({ course, canRedeem, t: lockedLesson }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson'] }) {
     return (
         <div className="flex-1">
             <PageHeader sticky={false}>
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
                         href={`/openings/${course.slug}`}
-                        aria-label={`${lockedLesson.back}: ${course.name}`}
+                        aria-label={`${lockedLesson.back}: ${courseName(course.name)}`}
                         className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" aria-hidden />
                     </Link>
-                    <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">{course.name}</h1>
+                    <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">{courseName(course.name)}</h1>
                 </div>
             </PageHeader>
             <PageBody className="mx-auto w-full max-w-2xl">

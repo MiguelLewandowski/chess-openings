@@ -1,5 +1,6 @@
 import { canOpenLesson, type OpeningSummary } from '@chess-openings/domain'
-import { COURSE_ACCESS_COPY } from './course-access-copy'
+import { format } from '@/i18n/format'
+import type { Messages } from '@/i18n/messages'
 
 // The lessons of a paid course the student cannot open yet. The API refuses them anyway (403);
 // the page only draws the padlock with the same domain rule.
@@ -25,16 +26,29 @@ export function lockedCourseFrom(body: unknown): LockedCourse | null {
   return { slug: course.slug, name: course.name }
 }
 
-const { errors } = COURSE_ACCESS_COPY
+export type RedeemErrorCode =
+  | 'ACCESS_CODE_INVALID'
+  | 'ACCESS_CODE_EXPIRED'
+  | 'ACCESS_CODE_EXHAUSTED'
+  | 'GUEST_CANNOT_REDEEM'
+  | 'TOO_MANY'
+  | 'UNKNOWN'
 
-// What to tell the student when a redeem fails, from the API's status and error code.
-export function redeemErrorText(status: number, body: unknown): string {
-  if (status === 429) return errors.TOO_MANY
+const API_CODES = ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'GUEST_CANNOT_REDEEM'] as const
+
+// Why a redeem failed, from the API's status and error code; the screen writes it in its language.
+export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode {
+  if (status === 429) return 'TOO_MANY'
   const code = typeof body === 'object' && body !== null ? (body as { code?: unknown }).code : undefined
-  if (code === 'ACCESS_CODE_INVALID' || code === 'ACCESS_CODE_EXPIRED' || code === 'ACCESS_CODE_EXHAUSTED' || code === 'GUEST_CANNOT_REDEEM') {
-    return errors[code]
-  }
+  const known = API_CODES.find((each) => each === code)
+  if (known) return known
   // 400: the validation refused the text before looking it up, so it is not a code either.
-  if (status === 400) return errors.ACCESS_CODE_INVALID
-  return errors.UNKNOWN
+  if (status === 400) return 'ACCESS_CODE_INVALID'
+  return 'UNKNOWN'
+}
+
+// The line under "Unlock the full course": how many lessons are free and how many are not.
+export function unlockSample(t: Messages['access']['unlock'], free: number, total: number): string {
+  if (free === 0) return t.sampleNone
+  return format(free === 1 ? t.sampleOne : t.sampleMany, { free, rest: total - free })
 }

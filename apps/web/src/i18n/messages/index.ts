@@ -1,5 +1,6 @@
 import type { Locale } from '../locales'
 import { common } from './common'
+import { access } from './access'
 import { home } from './home'
 import { auth } from './auth'
 import { diagnosis } from './diagnosis'
@@ -13,6 +14,7 @@ import { chess } from './chess'
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
   common,
+  access,
   home,
   auth,
   diagnosis,

@@ -28,6 +28,8 @@ const SAME_EVERYWHERE = new Set([
   'E-mail',
   'XP',
   'SM-2',
+  'XXXX-XXXX-XXXX',
+  '{used} of {max}',
   'Admin',
   'Tutorial',
   'Universal',

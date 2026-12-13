@@ -2,7 +2,6 @@
 
 import { use, useState } from 'react';
 import { safeNextPath } from '@/lib/safe-next-path';
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy';
 import Link from 'next/link';
 import { registerAction } from '@/app/actions/auth.actions';
 import { Loader2 } from 'lucide-react';
@@ -96,7 +95,7 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
         )}
 
         {redeeming && (
-          <p className="bg-accent-soft text-accent text-[14px] font-medium p-3.5 rounded-[8px] mb-5">{COURSE_ACCESS_COPY.redeem.registerHint}</p>
+          <p className="bg-accent-soft text-accent text-[14px] font-medium p-3.5 rounded-[8px] mb-5">{t.access.redeem.registerHint}</p>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">

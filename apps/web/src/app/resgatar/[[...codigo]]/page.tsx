@@ -4,10 +4,13 @@ import { redirect } from 'next/navigation'
 import { isGuestEmail, normalizeAccessCode } from '@chess-openings/domain'
 import { BrandLogo } from '@/components/ui'
 import { getSession } from '@/lib/session'
-import { COURSE_ACCESS_COPY } from '@/lib/course-access-copy'
+import { getI18n } from '@/i18n/server'
 import { RedeemForm } from './RedeemForm'
 
-export const metadata: Metadata = { title: COURSE_ACCESS_COPY.redeem.pageTitle }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n()
+  return { title: t.access.redeem.pageTitle }
+}
 export const dynamic = 'force-dynamic'
 
 interface RedeemPageProps {
@@ -18,7 +21,8 @@ interface RedeemPageProps {
 }
 
 export default async function RedeemPage({ params, searchParams }: RedeemPageProps) {
-  const [{ codigo: segments }, query, session] = await Promise.all([params, searchParams, getSession()])
+  const [{ codigo: segments }, query, session, { t }] = await Promise.all([params, searchParams, getSession(), getI18n()])
+  const { redeem } = t.access
   const typed = segments?.[0] ?? (typeof query.codigo === 'string' ? query.codigo : '')
   const code = normalizeAccessCode(decodeURIComponent(typed)) ?? typed
 
@@ -35,8 +39,8 @@ export default async function RedeemPage({ params, searchParams }: RedeemPagePro
         <BrandLogo className="h-10" />
       </Link>
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
-        <h1 className="font-display font-semibold text-[30px] sm:text-[32px] text-ink-900 mb-1">{COURSE_ACCESS_COPY.redeem.pageTitle}</h1>
-        <p className="text-ink-600 text-[15px] mb-6">{COURSE_ACCESS_COPY.redeem.intro}</p>
+        <h1 className="font-display font-semibold text-[30px] sm:text-[32px] text-ink-900 mb-1">{redeem.pageTitle}</h1>
+        <p className="text-ink-600 text-[15px] mb-6">{redeem.intro}</p>
         <RedeemForm initialCode={code} />
       </div>
     </div>
