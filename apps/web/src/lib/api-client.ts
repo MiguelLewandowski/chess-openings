@@ -11,6 +11,8 @@ import type {
   PracticeAttempt,
   UserProfile,
 } from '@chess-openings/domain'
+import { headers as requestHeaders } from 'next/headers'
+import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 
 export interface ApiUser {
   id: string
@@ -56,11 +58,24 @@ function apiBase(): string {
   return 'http://localhost:3001/api'
 }
 
+// Tells the API who the visitor is, for its per-visitor rate limits. Outside a request (there
+// is none at build time) there is no visitor to name.
+async function visitorHeaders(): Promise<Record<string, string>> {
+  let ip: string | null = null
+  try {
+    ip = clientIpFrom(await requestHeaders())
+  } catch {
+    return {}
+  }
+  return ip ? { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SECRET_HEADER]: clientIpSecret() } : {}
+}
+
 type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
 
 async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
   const { token, ...init } = options
   const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(await visitorHeaders())) headers.set(name, value)
   headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
@@ -93,7 +108,7 @@ const DIAGNOSIS_FALLBACK: Record<number, string> = {
 
 async function runDiagnosis(platform: GamePlatform, username: string): Promise<DiagnosisOutcome> {
   const params = new URLSearchParams({ platform, username })
-  const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, { cache: 'no-store' })
+  const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, { cache: 'no-store', headers: await visitorHeaders() })
   if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
   if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
 
