@@ -50,7 +50,7 @@
   "geradoEm": "13/12/2026",
   "oQueMudou": "Página nova e pública /diagnostico: o visitante digita o usuário do Lichess ou do Chess.com, o app lê as últimas 200 partidas valendo rating (blitz, rápidas e clássicas) e mostra as até 3 aberturas em que ele fez menos pontos do que o rating dos adversários previa, com margem de erro, posição no tabuleiro e o curso do catálogo que cobre a abertura (ou \"Ainda não temos curso para esta abertura\"). Links discretos na página inicial e na galeria. Não muda login, lições nem revisões.",
   "foraDoEscopo": [
-    "Abrir o curso recomendado logado: o botão \"Ver o curso\" leva à página da abertura, que já existia (visitante cai no login).",
+    "Limite por visitante (IP real repassado pelo web com CLIENT_IP_SECRET): coberto pelo e2e da API; só se vê em produção, atrás do proxy da Railway.",
     "Limite da API de 5 diagnósticos por minuto por endereço: coberto por teste; manualmente basta não repetir muitas vezes seguidas.",
     "Bloqueio por excesso de chamadas do Lichess/Chess.com (429): coberto por teste com resposta gravada."
   ],
@@ -82,6 +82,18 @@
       ],
       "esperado": "A fraqueza aparece com \"Ainda não temos curso para esta abertura.\" (não inventa curso); a tabela lista as aberturas em português com partidas, \"Você\" e \"Esperado\"; \"Como calculamos\" explica a conta do Elo.",
       "verificadoPeloAgente": "Rodado com Playwright: Abertura Inglesa de brancas 38% contra 60% em 8 partidas, sem curso. Prints 2026-12-13-diagnostico-de-aberturas/1280-3-chesscom-gothamchess.png, 390-3-chesscom-gothamchess.png e 1280-5-detalhes-abertos.png."
+    },
+    {
+      "nome": "\"Ver o curso\" sem conta entra como visitante e abre o curso",
+      "tipo": "principal",
+      "quem": "Visitante sem sessão (aba anônima), no resultado de EricRosen",
+      "preCondicao": "Sair da conta ou usar aba anônima.",
+      "passos": [
+        "Faça o diagnóstico de EricRosen no Lichess",
+        "Na caixa \"Curso recomendado\", clique em \"Ver o curso\""
+      ],
+      "esperado": "Sem passar pelo login, abre a página da Defesa Francesa já como visitante (menu do app à esquerda).",
+      "verificadoPeloAgente": "Rodado com Playwright: o clique terminou em /openings/defesa-francesa. Print 2026-12-13-diagnostico-de-aberturas/1280-6-curso-depois-do-visitante.png."
     },
     {
       "nome": "Chegar ao diagnóstico pela página inicial e pela galeria",
