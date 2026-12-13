@@ -1,0 +1,285 @@
+import { describe, it, expect } from 'vitest'
+import { DiagnoseOpenings, expectedScore } from '../DiagnoseOpenings'
+import type { GamePlatform, GameResult, IGameHistorySource, PieceColor, PlayedGame } from '../../services/IGameHistorySource'
+import type { CatalogCourse } from '../../read-models/diagnosis.read-model'
+
+const SICILIAN = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6']
+const FRENCH = ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Nf6']
+const ITALIAN = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']
+
+let nextId = 0
+function game(
+  family: string,
+  color: PieceColor,
+  result: GameResult,
+  moves: string[],
+  opts: { rating?: number; opponent?: number; evalCp?: number | null } = {},
+): PlayedGame {
+  nextId += 1
+  return {
+    id: `g${nextId}`,
+    url: null,
+    playedAt: new Date(Date.UTC(2026, 10, 1 + (nextId % 28))).toISOString(),
+    speed: 'blitz',
+    playerColor: color,
+    playerRating: opts.rating ?? 1500,
+    opponentRating: opts.opponent ?? 1500,
+    result,
+    opening: { family, name: family, eco: null },
+    moves,
+    evalCpAfterOpening: opts.evalCp ?? null,
+  }
+}
+
+function times(n: number, make: () => PlayedGame): PlayedGame[] {
+  return Array.from({ length: n }, make)
+}
+
+function source(games: PlayedGame[]): IGameHistorySource {
+  return { recentGames: async ({ maxGames }) => games.slice(0, maxGames) }
+}
+
+function diagnose(games: PlayedGame[], catalog: CatalogCourse[] = [], platform: GamePlatform = 'lichess') {
+  const sources = { lichess: source(games), chesscom: source(games) }
+  return new DiagnoseOpenings(sources).execute({
+    platform,
+    username: 'aluno',
+    maxGames: 200,
+    speeds: ['blitz', 'rapid', 'classical'],
+    catalog,
+  })
+}
+
+const sicilianCourse: CatalogCourse = {
+  slug: 'defesa-siciliana-equilibrado',
+  name: 'Defesa Siciliana — Equilibrado',
+  family: 'defesa-siciliana',
+  style: 'BALANCED',
+  studentColor: 'black',
+  lines: [
+    ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5'],
+    ['e4', 'c5', 'c3', 'Nf6', 'e5', 'Nd5'],
+  ],
+}
+
+describe('expectedScore (Elo)', () => {
+  it('gives 50% between equal ratings', () => {
+    expect(expectedScore(1500, 1500)).toBeCloseTo(0.5, 6)
+  })
+
+  it('gives about 76% to the player 200 points above', () => {
+    expect(expectedScore(1700, 1500)).toBeCloseTo(0.7597, 3)
+    expect(expectedScore(1500, 1700)).toBeCloseTo(0.2403, 3)
+  })
+})
+
+describe('DiagnoseOpenings', () => {
+  it('flags a frequent opening scored far below the ratings (golden case)', async () => {
+    // 20 Sicilians with Black against equal opponents: 3 wins and 17 losses (15% vs 50%).
+    const games = [
+      ...times(3, () => game('Sicilian Defense', 'black', 'win', SICILIAN)),
+      ...times(17, () => game('Sicilian Defense', 'black', 'loss', SICILIAN)),
+      ...times(10, () => game('Italian Game', 'white', 'win', ITALIAN)),
+      ...times(10, () => game('Italian Game', 'white', 'loss', ITALIAN)),
+    ]
+
+    const result = await diagnose(games)
+
+    expect(result.gamesAnalyzed).toBe(40)
+    expect(result.weaknesses).toHaveLength(1)
+    const [weak] = result.weaknesses
+    expect(weak.family).toBe('Sicilian Defense')
+    expect(weak.color).toBe('black')
+    expect(weak.games).toBe(20)
+    expect(weak.score).toBeCloseTo(0.15, 6)
+    expect(weak.expectedScore).toBeCloseTo(0.5, 6)
+    expect(weak.pointsDiff).toBeCloseTo(-7, 6)
+    expect(weak.confidence).toBe('high')
+    expect(weak.course).toBeNull()
+  })
+
+  it('compares against the score the ratings predict, not against 50%', async () => {
+    // 40% against opponents 200 points stronger is above the 24% the ratings predict.
+    const games = [
+      ...times(8, () => game('French Defense', 'black', 'win', FRENCH, { opponent: 1700 })),
+      ...times(12, () => game('French Defense', 'black', 'loss', FRENCH, { opponent: 1700 })),
+    ]
+
+    const result = await diagnose(games)
+
+    expect(result.weaknesses).toEqual([])
+    const [french] = result.openings
+    expect(french.score).toBeCloseTo(0.4, 6)
+    expect(french.expectedScore).toBeCloseTo(0.2403, 3)
+    expect(french.pointsDiff).toBeGreaterThan(0)
+  })
+
+  it('does not accuse an opening played too few times', async () => {
+    const games = [
+      ...times(4, () => game('French Defense', 'black', 'loss', FRENCH)),
+      ...times(10, () => game('Italian Game', 'white', 'win', ITALIAN)),
+      ...times(10, () => game('Italian Game', 'white', 'loss', ITALIAN)),
+    ]
+
+    const result = await diagnose(games)
+
+    expect(result.weaknesses).toEqual([])
+    expect(result.openings.find((o) => o.family === 'French Defense')?.games).toBe(4)
+  })
+
+  it('does not flag a small gap that chance explains', async () => {
+    // 9 of 20 against equal ratings: 45% vs 50%, well inside the margin of error.
+    const games = [
+      ...times(9, () => game('French Defense', 'black', 'win', FRENCH)),
+      ...times(11, () => game('French Defense', 'black', 'loss', FRENCH)),
+    ]
+
+    const result = await diagnose(games)
+
+    expect(result.weaknesses).toEqual([])
+    expect(result.openings[0].confidence).toBe('low')
+    expect(result.openings[0].marginOfError).toBeGreaterThan(0.2)
+  })
+
+  it('counts draws as half a point', async () => {
+    const games = times(10, () => game('French Defense', 'black', 'draw', FRENCH))
+
+    const [french] = (await diagnose(games)).openings
+
+    expect(french.draws).toBe(10)
+    expect(french.score).toBeCloseTo(0.5, 6)
+  })
+
+  it('keeps the same opening apart by color', async () => {
+    const games = [
+      ...times(3, () => game('Sicilian Defense', 'black', 'loss', SICILIAN)),
+      ...times(2, () => game('Sicilian Defense', 'white', 'win', SICILIAN)),
+    ]
+
+    const result = await diagnose(games)
+
+    expect(result.openings.map((o) => `${o.family}/${o.color}/${o.games}`)).toEqual([
+      'Sicilian Defense/black/3',
+      'Sicilian Defense/white/2',
+    ])
+  })
+
+  it('ranks weaknesses by the points they cost and keeps at most three', async () => {
+    const lose = (family: string, wins: number, losses: number) => [
+      ...times(wins, () => game(family, 'white', 'win', [family])),
+      ...times(losses, () => game(family, 'white', 'loss', [family])),
+    ]
+    const games = [...lose('A', 2, 10), ...lose('B', 1, 19), ...lose('C', 2, 14), ...lose('D', 1, 11)]
+
+    const result = await diagnose(games)
+
+    expect(result.weaknesses.map((w) => w.family)).toEqual(['B', 'C', 'D'])
+  })
+
+  it('recommends the course whose lines the weak games follow, and says where the player leaves them', async () => {
+    // Najdorf move order in the course is ...a6; the player plays 5...Nc6 in most games.
+    const leaves = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nc6', 'Nc3', 'Nf6']
+    const games = [
+      ...times(12, () => game('Sicilian Defense', 'black', 'loss', leaves)),
+      ...times(4, () => game('Sicilian Defense', 'black', 'loss', SICILIAN)),
+    ]
+
+    const result = await diagnose(games, [sicilianCourse])
+
+    const [weak] = result.weaknesses
+    expect(weak.course).toMatchObject({ slug: 'defesa-siciliana-equilibrado', family: 'defesa-siciliana', coveredGames: 16 })
+    expect(weak.course?.deviation).toEqual({
+      line: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4'],
+      played: 'Nc6',
+      courseMoves: ['Nf6'],
+      games: 12,
+    })
+  })
+
+  it('does not recommend a course for the other color', async () => {
+    const whiteCourse: CatalogCourse = { ...sicilianCourse, studentColor: 'white' }
+    const games = times(16, () => game('Sicilian Defense', 'black', 'loss', SICILIAN))
+
+    const [weak] = (await diagnose(games, [whiteCourse])).weaknesses
+
+    expect(weak.course).toBeNull()
+  })
+
+  it('says honestly there is no course when the catalog covers another opening', async () => {
+    const frenchCourse: CatalogCourse = {
+      slug: 'defesa-francesa-equilibrado',
+      name: 'Defesa Francesa — Equilibrado',
+      family: 'defesa-francesa',
+      style: 'BALANCED',
+      studentColor: 'black',
+      lines: [['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5']],
+    }
+    const games = times(16, () => game('Sicilian Defense', 'black', 'loss', SICILIAN))
+
+    const [weak] = (await diagnose(games, [frenchCourse])).weaknesses
+
+    expect(weak.course).toBeNull()
+  })
+
+  it('does not recommend a course that only a minority of the weak games follow', async () => {
+    const other = ['e4', 'c5', 'Nc3', 'Nc6', 'g3', 'g6']
+    const games = [
+      ...times(3, () => game('Sicilian Defense', 'black', 'loss', SICILIAN)),
+      ...times(13, () => game('Sicilian Defense', 'black', 'loss', other)),
+    ]
+    // Only the open Sicilian (3 of 16 games) starts like this course.
+    const openOnly: CatalogCourse = { ...sicilianCourse, lines: [sicilianCourse.lines[0]] }
+
+    const [weak] = (await diagnose(games, [openOnly])).weaknesses
+
+    expect(weak.course).toBeNull()
+  })
+
+  it('finds the line most games share and averages the evaluation from the player side', async () => {
+    const games = [
+      ...times(6, () => game('French Defense', 'black', 'loss', FRENCH, { evalCp: 120 })),
+      ...times(2, () => game('French Defense', 'black', 'loss', ['e4', 'e6', 'd3', 'd5'], { evalCp: 80 })),
+      ...times(2, () => game('French Defense', 'black', 'loss', ['e4', 'e6', 'd4', 'd5'], { evalCp: null })),
+    ]
+
+    const [french] = (await diagnose(games)).openings
+
+    expect(french.typicalLine).toEqual(FRENCH)
+    // White's +1.2 and +0.8 are -1.2 and -0.8 for the Black player: (6*-120 + 2*-80) / 8.
+    expect(french.evaluation).toEqual({ games: 8, averageCp: -110 })
+  })
+
+  it('leaves the evaluation out with fewer than three analysed games', async () => {
+    const games = [
+      ...times(2, () => game('French Defense', 'black', 'loss', FRENCH, { evalCp: 50 })),
+      ...times(8, () => game('French Defense', 'black', 'loss', FRENCH)),
+    ]
+
+    const [french] = (await diagnose(games)).openings
+
+    expect(french.evaluation).toBeNull()
+  })
+
+  it('uses the source of the chosen platform and reports the period analysed', async () => {
+    const games = [game('French Defense', 'black', 'win', FRENCH), game('French Defense', 'black', 'loss', FRENCH)]
+    const empty: IGameHistorySource = { recentGames: async () => [] }
+
+    const result = await new DiagnoseOpenings({ lichess: empty, chesscom: source(games) }).execute({
+      platform: 'chesscom',
+      username: 'aluno',
+      maxGames: 50,
+      speeds: ['rapid'],
+      catalog: [],
+    })
+
+    expect(result.platform).toBe('chesscom')
+    expect(result.gamesAnalyzed).toBe(2)
+    expect(result.firstGameAt! <= result.lastGameAt!).toBe(true)
+  })
+
+  it('returns an empty diagnosis for a player without games', async () => {
+    const result = await diagnose([])
+
+    expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], firstGameAt: null, lastGameAt: null })
+  })
+})

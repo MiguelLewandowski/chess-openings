@@ -82,6 +82,13 @@ export default async function OpeningsCatalogPage() {
             <PageBody className="mx-auto w-full max-w-6xl">
                 {session && dueReviews.length > 0 && <DueToday reviews={dueReviews} />}
 
+                <p className="mb-6 text-[14px] text-ink-600">
+                    Quer saber por onde começar?{" "}
+                    <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
+                        Veja em quais aberturas você perde pontos no Lichess ou no Chess.com
+                    </Link>
+                </p>
+
                 {openings.length === 0 ? (
                     <EmptyCatalog isAdmin={isAdmin} />
                 ) : (

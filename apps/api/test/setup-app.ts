@@ -1,5 +1,5 @@
 import { ValidationPipe } from '@nestjs/common'
-import { Test } from '@nestjs/testing'
+import { Test, type TestingModuleBuilder } from '@nestjs/testing'
 import type { INestApplication } from '@nestjs/common'
 import { WsAdapter } from '@nestjs/platform-ws'
 import { ThrottlerGuard } from '@nestjs/throttler'
@@ -11,14 +11,19 @@ export interface TestContext {
   prisma: PrismaService
 }
 
-export async function createTestApp(): Promise<TestContext> {
+// `configure` swaps providers (e.g. the game sources, so no test calls Lichess or Chess.com).
+export async function createTestApp(
+  configure: (builder: TestingModuleBuilder) => TestingModuleBuilder = (builder) => builder,
+  { rateLimit = false }: { rateLimit?: boolean } = {},
+): Promise<TestContext> {
   // The suite hits /auth/login and /auth/register far more than 5 times a minute from a
   // single address. Rate limiting is production behaviour, not what these tests assert.
   // overrideGuard(ThrottlerGuard) does not work here: the guard is registered under the
   // APP_GUARD token, which the override never matches, so the prototype is stubbed instead.
-  jest.spyOn(ThrottlerGuard.prototype, 'canActivate').mockResolvedValue(true)
+  // The rate-limit suite passes `rateLimit: true` to keep the real guard.
+  if (!rateLimit) jest.spyOn(ThrottlerGuard.prototype, 'canActivate').mockResolvedValue(true)
 
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
+  const moduleRef = await configure(Test.createTestingModule({ imports: [AppModule] })).compile()
 
   const app = moduleRef.createNestApplication()
   app.useWebSocketAdapter(new WsAdapter(app))

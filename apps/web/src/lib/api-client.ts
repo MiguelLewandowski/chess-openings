@@ -1,7 +1,9 @@
 import type {
   ExerciseCompletion,
+  GamePlatform,
   LessonDetail,
   MoveSummary,
+  OpeningDiagnosis,
   OpeningChoice,
   OpeningDetail,
   OpeningStyle,
@@ -9,6 +11,8 @@ import type {
   PracticeAttempt,
   UserProfile,
 } from '@chess-openings/domain'
+import { headers as requestHeaders } from 'next/headers'
+import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 
 export interface ApiUser {
   id: string
@@ -54,11 +58,24 @@ function apiBase(): string {
   return 'http://localhost:3001/api'
 }
 
+// Tells the API who the visitor is, for its per-visitor rate limits. Outside a request (there
+// is none at build time) there is no visitor to name.
+async function visitorHeaders(): Promise<Record<string, string>> {
+  let ip: string | null = null
+  try {
+    ip = clientIpFrom(await requestHeaders())
+  } catch {
+    return {}
+  }
+  return ip ? { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SECRET_HEADER]: clientIpSecret() } : {}
+}
+
 type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
 
 async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
   const { token, ...init } = options
   const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(await visitorHeaders())) headers.set(name, value)
   headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
@@ -78,6 +95,32 @@ async function apiFetchNullable<T>(path: string, options: FetchOptions = {}): Pr
   }
 }
 
+// A diagnosis can fail for reasons the visitor should read (no such player, the platform is
+// throttling, too many diagnoses), so those come back as a message instead of an exception.
+export type DiagnosisOutcome =
+  | { ok: true; diagnosis: OpeningDiagnosis }
+  | { ok: false; status: number; message: string }
+
+const DIAGNOSIS_FALLBACK: Record<number, string> = {
+  400: 'Confira o nome de usuário: só letras, números, "_" e "-".',
+  429: 'Muitos diagnósticos seguidos. Espere um minuto e tente de novo.',
+}
+
+async function runDiagnosis(platform: GamePlatform, username: string): Promise<DiagnosisOutcome> {
+  const params = new URLSearchParams({ platform, username })
+  const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, { cache: 'no-store', headers: await visitorHeaders() })
+  if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
+  if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
+
+  let message = DIAGNOSIS_FALLBACK[res.status] ?? 'Não foi possível fazer o diagnóstico agora.'
+  // The API writes the 404 and 503 messages in Portuguese for the visitor; 400 lists field errors.
+  if (res.status === 404 || res.status === 503) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    if (typeof body?.message === 'string') message = body.message
+  }
+  return { ok: false, status: res.status, message }
+}
+
 export const apiClient = {
   openings: {
     // The token is optional: with it, each family comes with the path the student chose.
@@ -93,6 +136,9 @@ export const apiClient = {
       }),
     remove: (id: string, token: string) =>
       apiFetch<void>(`/openings/${id}`, { method: 'DELETE', token }),
+  },
+  diagnosis: {
+    run: runDiagnosis,
   },
   puzzles: {
     list: (openingNames: string[], limit = 10, maxRating = 1800) => {

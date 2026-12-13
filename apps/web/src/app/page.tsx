@@ -78,6 +78,12 @@ export default async function Home() {
                 <GuestEntryButton label="Entrar como visitante" size="lg" />
               </div>
               <p className="mt-2.5 text-[13px] text-ink-500">Como visitante, o progresso fica só neste navegador.</p>
+              <p className="mt-5 text-[15px] text-ink-700">
+                Joga no Lichess ou no Chess.com?{" "}
+                <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
+                  Veja em quais aberturas você perde pontos
+                </Link>
+              </p>
             </div>
           }
         />
