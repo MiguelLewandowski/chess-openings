@@ -20,6 +20,8 @@ export const common = defineMessages(
       menu: 'Menu',
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
+      collapseMenu: 'Recolher menu',
+      expandMenu: 'Expandir menu',
     },
     guest: {
       name: 'Visitante',
@@ -51,6 +53,8 @@ export const common = defineMessages(
         menu: 'Menu',
         openMenu: 'Open menu',
         closeMenu: 'Close menu',
+        collapseMenu: 'Collapse menu',
+        expandMenu: 'Expand menu',
       },
       guest: {
         name: 'Guest',
@@ -81,6 +85,8 @@ export const common = defineMessages(
         menu: 'Menú',
         openMenu: 'Abrir menú',
         closeMenu: 'Cerrar menú',
+        collapseMenu: 'Contraer menú',
+        expandMenu: 'Expandir menú',
       },
       guest: {
         name: 'Invitado',
