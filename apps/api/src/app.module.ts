@@ -11,6 +11,7 @@ import { MoveModule } from './modules/move/move.module'
 import { PuzzleModule } from './modules/puzzle/puzzle.module'
 import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
+import { AccessModule } from './modules/access/access.module'
 import { PrismaModule } from './infrastructure/prisma.module'
 
 @Module({
@@ -28,6 +29,7 @@ import { PrismaModule } from './infrastructure/prisma.module'
     PuzzleModule,
     HealthModule,
     DiagnosisModule,
+    AccessModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.
   providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],

@@ -2,6 +2,7 @@
 // Reads query the database directly; only commands go through use cases + repositories.
 
 import type { OpeningStyle } from '../entities/OpeningStyle'
+import type { AccessMode } from '../entities/CourseAccess'
 
 export interface LessonSummary {
   id: string
@@ -51,6 +52,16 @@ export interface OpeningSummary {
   paths: OpeningPathSummary[]
   // The path the logged-in student chose in the family; null without a choice or a student.
   chosenStyle: OpeningStyle | null
+  access: CourseAccessView
+}
+
+// Who can open the course's lessons (see canOpenLesson): a FREE course opens everything; a
+// PAID one opens its free sample, and the rest only when `granted` (the logged-in student has
+// the course: bought, redeemed a code or got it from an admin).
+export interface CourseAccessView {
+  mode: AccessMode
+  freeLessonCount: number
+  granted: boolean
 }
 
 // The catalog and the family slug show a family as one entry: name and slug are the family's,
