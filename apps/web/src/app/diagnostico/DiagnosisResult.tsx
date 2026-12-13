@@ -2,6 +2,9 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import type { CourseDeviation, GamePlatform, OpeningDiagnosis, OpeningStat, OpeningWeakness } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
+import { ShareActions } from './ShareActions'
+import { PointsChart } from './PointsChart'
+import { chooseHighlight, diagnosisPath, formatPoints } from '@/lib/diagnosis-visual'
 import {
   PLATFORM_LABEL,
   colorLabel,
@@ -61,7 +64,7 @@ export default async function DiagnosisResult({
 }
 
 function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signedIn: boolean }) {
-  const { gamesAnalyzed, weaknesses, firstGameAt, lastGameAt } = diagnosis
+  const { gamesAnalyzed, weaknesses, strengths, firstGameAt, lastGameAt } = diagnosis
   const where = PLATFORM_LABEL[diagnosis.platform]
   const partial = partialSentence(diagnosis)
 
@@ -76,6 +79,9 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
     )
   }
 
+  const highlight = chooseHighlight(diagnosis)
+  const path = diagnosisPath(diagnosis.platform, diagnosis.username)
+
   return (
     <section className="mt-12 sm:mt-16" aria-labelledby="resultado">
       <p className="text-[14px] text-ink-500">
@@ -89,28 +95,52 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         .
       </p>
       {partial && (
-        <p className="mt-4 mb-6 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
+        <p className="mt-4 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
           {partial}
         </p>
       )}
-      <h2 id="resultado" className="font-display font-semibold text-[28px] sm:text-[36px] leading-[1.1] mt-2">
-        {weaknesses.length > 0 ? 'Onde você mais perde pontos' : 'Nenhuma abertura claramente abaixo do esperado'}
-      </h2>
 
-      {weaknesses.length === 0 ? (
+      <h2 id="resultado" className="mt-6 max-w-3xl font-display font-semibold text-[32px] sm:text-[48px] leading-[1.08] text-ink-900 text-balance">
+        {highlight.sentence}
+      </h2>
+      {highlight.detail && (
+        <p className="mt-4 max-w-2xl text-[16px] sm:text-[17px] text-ink-700 leading-relaxed">
+          {highlight.detail} {highlight.confidence}
+        </p>
+      )}
+      {highlight.kind === 'none' && (
         <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">
           Em nenhuma abertura com pelo menos {diagnosis.minGames} partidas o seu resultado ficou abaixo do previsto pelo
-          rating por mais do que o acaso explica. A tabela abaixo mostra os números de cada uma.
+          rating por mais do que o acaso explica. O gráfico abaixo mostra cada uma.
         </p>
-      ) : (
-        <ol className="mt-8 space-y-6">
-          {weaknesses.map((weakness) => (
-            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} />
-          ))}
-        </ol>
+      )}
+      <ShareActions path={path} imageHref={`${path}/cartao?formato=retrato`} fileName={`diagnostico-${diagnosis.username}.png`} />
+
+      <PointsChart openings={diagnosis.openings} />
+
+      {weaknesses.length > 0 && (
+        <>
+          <h3 className="mt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">Onde você mais perde pontos</h3>
+          <ol className="mt-6 space-y-6">
+            {weaknesses.map((weakness) => (
+              <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} />
+            ))}
+          </ol>
+        </>
       )}
 
-      <details className="mt-10 rounded-[14px] border border-border-default bg-surface-card">
+      {strengths.length > 0 && (
+        <>
+          <h3 className="mt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">Onde você vai bem</h3>
+          <ul className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {strengths.map((strength) => (
+              <StrengthCard key={`${strength.family}-${strength.color}`} strength={strength} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      <details className="mt-12 rounded-[14px] border border-border-default bg-surface-card">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">
           Todas as aberturas analisadas
         </summary>
@@ -126,8 +156,8 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
             isso por abertura e por cor e comparamos com o que você fez de verdade (vitória vale 1, empate meio).
           </p>
           <p>
-            Só vira ponto fraco a abertura com pelo menos {diagnosis.minGames} partidas e uma diferença maior do que o acaso
-            costuma produzir. A margem de erro mostra quanto o número ainda pode mudar com mais partidas.
+            Só vira ponto fraco (ou forte) a abertura com pelo menos {diagnosis.minGames} partidas e uma diferença maior do
+            que o acaso costuma produzir. A margem de erro mostra quanto o número ainda pode mudar com mais partidas.
           </p>
           <p>
             O curso recomendado é o do catálogo cujas linhas começam com os mesmos lances que a maioria dessas partidas.
@@ -136,6 +166,23 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         </div>
       </details>
     </section>
+  )
+}
+
+function StrengthCard({ strength }: { strength: OpeningStat }) {
+  const { name } = openingLabel(strength.family)
+  return (
+    <li className="rounded-[16px] border border-border-default bg-surface-card p-5 sm:p-6">
+      <p className="font-display font-semibold text-[22px] leading-tight text-ink-900">
+        {name}, {colorLabel(strength.color)}
+      </p>
+      <p className="mt-2 text-[15px] text-ink-700 leading-relaxed">
+        <span className="font-display oldstyle-nums text-[20px] text-ink-900">{formatPoints(strength.pointsDiff, { signed: true })}</span>{' '}
+        pontos acima do previsto em {strength.games} partidas.
+      </p>
+      <ScoreBars score={strength.score} expected={strength.expectedScore} tone="above" />
+      <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">{marginSentence(strength)}</p>
+    </li>
   )
 }
 
@@ -153,7 +200,7 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
           </h3>
           <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness)}</p>
 
-          <ScoreBars score={weakness.score} expected={weakness.expectedScore} />
+          <ScoreBars score={weakness.score} expected={weakness.expectedScore} tone="below" />
 
           <p className="mt-4 text-[14px] text-ink-500 leading-relaxed">{marginSentence(weakness)}</p>
           {weakness.evaluation && (
@@ -171,6 +218,7 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
             <figcaption className="mt-2 text-[13px] text-ink-500 leading-snug">
               {deviation ? 'Onde você sai da linha do curso: ' : 'Posição típica das suas partidas: '}
               <span className="moves text-ink-800">{numberedLine(boardLine)}</span>
+              {deviation && <DeviationMoves deviation={deviation} />}
             </figcaption>
           </figure>
         )}
@@ -181,9 +229,21 @@ function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signe
   )
 }
 
-function ScoreBars({ score, expected }: { score: number; expected: number }) {
+function DeviationMoves({ deviation }: { deviation: CourseDeviation }) {
+  const parts = deviationParts(deviation)
+  return (
+    <span className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[14px]">
+      <span className="text-ink-500">Você joga</span>
+      <span className="moves text-chart-below font-semibold">{parts.played}</span>
+      <span className="text-ink-500">O curso joga</span>
+      <span className="moves text-accent font-semibold">{parts.course}</span>
+    </span>
+  )
+}
+
+function ScoreBars({ score, expected, tone }: { score: number; expected: number; tone: 'below' | 'above' }) {
   const rows = [
-    { label: 'Você fez', value: score, bar: 'bg-danger' },
+    { label: 'Você fez', value: score, bar: tone === 'below' ? 'bg-chart-below' : 'bg-chart-above' },
     { label: 'Esperado', value: expected, bar: 'bg-ink-700' },
   ]
   return (
@@ -214,7 +274,7 @@ function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold text-accent">Curso recomendado</p>
+        <p className="text-[14px] font-semibold text-accent">O conserto</p>
         <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
           As linhas do curso começam do mesmo jeito que {course.coveredGames} das suas {weakness.games} partidas nesta abertura.

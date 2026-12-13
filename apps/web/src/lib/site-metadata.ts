@@ -13,7 +13,7 @@ const DESCRIPTION =
 
 // Link previews need an absolute image URL. SITE_URL wins; on Railway the public domain is
 // injected by the platform; locally Next falls back to localhost.
-function siteUrl(): URL | undefined {
+export function siteUrl(): URL | undefined {
   const explicit = process.env.SITE_URL
   if (explicit) return new URL(explicit)
   const railway = process.env.RAILWAY_PUBLIC_DOMAIN

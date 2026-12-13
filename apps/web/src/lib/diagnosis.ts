@@ -88,7 +88,7 @@ export function openingLabel(family: string): { name: string; article: Article |
   return known ? { name: known[0], article: known[1] } : { name: family, article: null }
 }
 
-const withArticle = (family: string) => {
+export const withArticle = (family: string) => {
   const { name, article } = openingLabel(family)
   return article ? `${article} ${name}` : name
 }
