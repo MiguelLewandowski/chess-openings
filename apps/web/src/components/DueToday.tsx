@@ -7,6 +7,7 @@ import { buttonClasses } from '@/components/ui';
 import { getI18n } from '@/i18n/server';
 import { plural } from '@/i18n/format';
 import { courseName } from '@/lib/course-name';
+import { messagesFor } from '@/i18n/messages';
 
 const VISIBLE = 3;
 
@@ -51,10 +52,14 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                     const daysOverdue = Math.max(0, Math.floor((now - new Date(review.nextReview).getTime()) / 86_400_000));
                     const lesson = review.exercise.lesson;
                     const { name } = lessonTitleParts(lesson.title, lesson.opening.name);
-                    const kind = review.exercise.cardKind ? messages.chess.cardKind[review.exercise.cardKind].toLowerCase() : null;
+                    // Each review is a line of a course: all of it in the course language, so the
+                    // lesson name never sits next to an interface word ("cavalo para c6, critical").
+                    const language = lesson.opening.language;
+                    const course = messagesFor(language);
+                    const kind = review.exercise.cardKind ? course.chess.cardKind[review.exercise.cardKind].toLowerCase() : null;
 
                     return (
-                        <li key={review.exercise.id}>
+                        <li key={review.exercise.id} lang={language}>
                             <Link
                                 href={`/lessons/${lesson.id}?exercise=${review.exercise.id}`}
                                 className="group flex items-center justify-between gap-4 py-3 text-ink-900"
@@ -67,7 +72,7 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                                     <span className="block text-[13px] text-ink-600 truncate">{courseName(lesson.opening.name)}</span>
                                 </span>
                                 <span className="flex items-center gap-2 shrink-0 text-[13px] text-ink-600">
-                                    {daysOverdue > 0 && plural(locale, daysOverdue, t.overdue)}
+                                    {daysOverdue > 0 && plural(language, daysOverdue, course.openings.dueToday.overdue)}
                                     <ChevronRight className="w-4 h-4 text-ink-400 group-hover:text-accent transition-colors" aria-hidden />
                                 </span>
                             </Link>

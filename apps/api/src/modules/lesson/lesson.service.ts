@@ -50,6 +50,7 @@ export class LessonService {
       name: string
       slug: string
       family: string | null
+      language: string
       accessMode: 'FREE' | 'PAID'
       freeLessonCount: number
       lessons: { id: string; order: number }[]
@@ -76,7 +77,8 @@ export class LessonService {
     throw new ForbiddenException({
       code: 'COURSE_LOCKED',
       message: 'Esta lição faz parte do curso completo.',
-      course: { slug: course, name: opening.family ? familyNameOf(opening.name) : opening.name },
+      // The language lets the page explain the lock in the course's language, as the rest of it.
+      course: { slug: course, name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language },
     })
   }
 }

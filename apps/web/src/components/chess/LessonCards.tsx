@@ -2,19 +2,18 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import type { ExerciseSummary } from '@chess-openings/domain'
 import { Card } from '@/components/ui'
-import { getI18n } from '@/i18n/server'
+import type { Messages } from '@/i18n/messages'
 import { cn } from '@/lib/cn'
 import { MoveText } from './MoveText'
 
 // The importer marks a card by a Portuguese prefix in every course language ("Crítica: after
-// 5.Nf3"); the kind is shown apart, in the interface language.
+// 5.Nf3"); the kind is shown apart, in the course language (`t` is the course's).
 const CARD_PREFIX = /^(Crítica|Armadilha):\s*/i
 
 // The short drills attached to a lesson. Each one is its own spaced-repetition item, so
 // it also shows up in the reviews on its own schedule.
-export async function LessonCards({ lessonId, cards, activeId }: { lessonId: string; cards: ExerciseSummary[]; activeId: string }) {
+export function LessonCards({ lessonId, cards, activeId, t }: { lessonId: string; cards: ExerciseSummary[]; activeId: string; t: Messages }) {
   if (cards.length === 0) return null
-  const { t } = await getI18n()
 
   return (
     <Card className="p-4 sm:p-5">

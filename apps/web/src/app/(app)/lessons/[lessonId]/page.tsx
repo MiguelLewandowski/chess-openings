@@ -13,7 +13,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { PageBody, PageHeader } from "@/components/layout/Page"
 import { LessonCards } from "@/components/chess/LessonCards"
-import { CourseLanguageProvider } from "@/components/chess/CourseLanguage"
+import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
+import { courseScreen } from "@/lib/course-language"
 import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
@@ -57,9 +58,20 @@ export default async function LessonPage({
     const outcome = await findLesson(resolvedParams.lessonId, session.apiToken)
     if (!outcome) notFound()
     // The API refused a paid lesson: offer to unlock the course instead of an error.
-    if (outcome.status === 'locked') return <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={(await getI18n()).t.access.lockedLesson} />
+    const interfaceLocale = (await getI18n()).locale
+    if (outcome.status === 'locked') {
+        // An API without the course language (older deploy) leaves the screen in the interface one.
+        const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
+        return (
+            <CourseScreenFrame screen={screen}>
+                <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} />
+            </CourseScreenFrame>
+        )
+    }
     const { lesson } = outcome
-    const { t } = await getI18n()
+    // The lesson, its practice, cards and end screen speak the course language, not the interface's.
+    const screen = courseScreen(interfaceLocale, lesson.opening.language)
+    const { t } = screen
 
     const theoryExercise = lesson.exercises.find(e => e.type === 'THEORY' && !e.cardKind)
     const practiceExercise = lesson.exercises.find(e => e.type === 'PRACTICE' && !e.cardKind)
@@ -83,6 +95,7 @@ export default async function LessonPage({
 
     if (!selectedExercise) {
         return (
+            <CourseScreenFrame screen={screen}>
             <div className="flex-1 flex items-center justify-center p-8">
                 <div className="bg-surface-card border border-border-default rounded-[16px] p-8 max-w-md w-full text-center shadow-md">
                     <h2 className="font-display font-semibold text-[22px] text-ink-900 mb-2">{t.lesson.incomplete.title}</h2>
@@ -93,6 +106,7 @@ export default async function LessonPage({
                     </Link>
                 </div>
             </div>
+            </CourseScreenFrame>
         )
     }
 
@@ -104,7 +118,7 @@ export default async function LessonPage({
     })
 
     return (
-        <CourseLanguageProvider language={lesson.opening.language}>
+        <CourseScreenFrame screen={screen}>
             <div className="flex-1">
                 <PageHeader sticky={false}>
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -173,11 +187,11 @@ export default async function LessonPage({
                             nextLabel={next.label}
                             reviewable={!lesson.opening.isTutorial}
                         />
-                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} />
+                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
                     </div>
                 </PageBody>
             </div>
-        </CourseLanguageProvider>
+        </CourseScreenFrame>
     )
 }
 
