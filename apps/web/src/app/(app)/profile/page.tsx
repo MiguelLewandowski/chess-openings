@@ -24,6 +24,7 @@ import { Badge, Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
 import { lineToPortuguese } from '@/lib/notation-words'
+import { lessonTitleParts } from '@/lib/lesson-title'
 
 const STREAK_HINT: Record<StreakStatus, { text: string; className: string }> = {
   none: { text: 'Conclua um exercício para começar sua sequência.', className: 'text-ink-500' },
@@ -103,6 +104,7 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
   }
 
   const title = lessonShortTitle(lesson.lessonTitle, lesson.openingName)
+  const parts = lessonTitleParts(lesson.lessonTitle, lesson.openingName)
   const href = `/lessons/${lesson.lessonId}`
 
   return (
@@ -115,12 +117,21 @@ function ContinueCard({ lesson }: { lesson: ContinueLesson | null }) {
         />
 
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase text-accent">
+          <p className="text-[13px] font-semibold text-accent">
             {lesson.hasProgress ? 'Continue de onde parou' : 'Comece por aqui'}
           </p>
-          <h2 className="font-display font-extrabold text-[20px] @lg:text-[24px] @3xl:text-[28px] leading-tight tracking-tight text-ink-900 mt-1.5">
-            {lesson.openingName} · <MoveText text={title} />
+          <h2 className="font-display font-extrabold text-[22px] @lg:text-[26px] @3xl:text-[30px] leading-tight tracking-tight text-ink-900 mt-1">
+            {parts.name}
           </h2>
+          <p className="text-[13px] text-ink-500 mt-1">
+            {lesson.openingName}
+            {parts.moves && (
+              <>
+                <span aria-hidden> · </span>
+                <MoveText text={parts.moves} />
+              </>
+            )}
+          </p>
           <p className="text-[14px] text-ink-500 leading-relaxed mt-2 max-w-md">
             {lesson.remainingLessons > 0
               ? lesson.remainingLessons === 1
@@ -177,12 +188,12 @@ function OpeningCard({ opening }: { opening: OpeningProgress }) {
 
   return (
     <Link href={`/openings/${opening.slug}`} className="group block">
-      <Card className="p-5 h-full transition-all group-hover:shadow-md group-hover:border-border-default">
+      <Card className="p-5 h-full transition-[box-shadow,border-color] group-hover:shadow-md group-hover:border-border-default">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-display font-bold text-[16px] tracking-tight text-ink-900 truncate">{opening.name}</p>
             {opening.firstMoves && (
-              <p className="font-mono text-[12px] text-ink-400 mt-0.5 truncate">
+              <p className="text-[13px] text-ink-500 mt-0.5 truncate">
                 <MoveText text={lineToPortuguese(opening.firstMoves)} />
               </p>
             )}
@@ -238,7 +249,7 @@ function LevelCard({ profile }: { profile: UserProfile }) {
         label="Progresso até o próximo nível"
         className="mt-4"
       />
-      <div className="flex items-center justify-between mt-2 font-mono text-[11px] text-ink-400">
+      <div className="flex items-center justify-between mt-2 text-[12px] text-ink-500 tabular-nums">
         <span>
           {xpIntoLevel} / {xpForNextLevel} XP
         </span>
