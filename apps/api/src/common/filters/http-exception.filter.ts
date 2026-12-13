@@ -23,16 +23,25 @@ function extractMessage(exception: unknown): string | string[] {
   return exception.message
 }
 
-// Errors the web must tell apart carry a stable `code` (e.g. COURSE_LOCKED) and may carry the
-// `course` it is about; both pass through, nothing else from the exception body does.
+// Errors the web must tell apart carry a stable `code` (e.g. COURSE_LOCKED, PLAYER_NOT_FOUND)
+// that the web translates, and may carry the `course` it is about, how long to wait
+// (`retryAfterSeconds`) or the ingestor's `pending` list. Those pass through; nothing else from
+// the exception body does.
 function extractDetails(exception: unknown): Record<string, unknown> {
   if (!(exception instanceof HttpException)) return {}
   const response = exception.getResponse()
   if (typeof response !== 'object' || response === null) return {}
-  const { code, course } = response as { code?: unknown; course?: unknown }
+  const { code, course, retryAfterSeconds, pending } = response as {
+    code?: unknown
+    course?: unknown
+    retryAfterSeconds?: unknown
+    pending?: unknown
+  }
   return {
     ...(typeof code === 'string' && { code }),
     ...(typeof course === 'object' && course !== null && { course }),
+    ...(typeof retryAfterSeconds === 'number' && { retryAfterSeconds }),
+    ...(Array.isArray(pending) && { pending }),
   }
 }
 

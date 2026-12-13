@@ -31,6 +31,24 @@ describe('AuthController (e2e)', () => {
     expect(res.status).toBe(409)
   })
 
+  it('POST /api/auth/register with a short password → 400 with the rule in English', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ ...credentials, password: 'short' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.message).toEqual(['Password must be at least 8 characters long.'])
+  })
+
+  it('POST /api/auth/register with an invalid e-mail → 400 with the rule in English', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ ...credentials, email: 'not-an-email' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.message).toEqual(['Enter a valid e-mail address.'])
+  })
+
   it('POST /api/auth/login with valid credentials → 200 + token', async () => {
     await request(app.getHttpServer()).post('/api/auth/register').send(credentials)
     const res = await request(app.getHttpServer())

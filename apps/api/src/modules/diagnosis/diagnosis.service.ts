@@ -14,8 +14,6 @@ import { LichessGamesSource } from '../../infrastructure/services/lichess-games.
 import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
 import { DEFAULT_MAX_GAMES, type DiagnosisQueryDto } from './dto/diagnosis-query.dto'
 
-const PLATFORM_NAME = { lichess: 'Lichess', chesscom: 'Chess.com' } as const
-
 // The importer stores the initial FEN even for lessons that start from the usual position.
 const START_PLACEMENT = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w '
 
@@ -49,12 +47,16 @@ export class DiagnosisService {
         catalog,
       })
     } catch (error) {
+      // Stable codes, not sentences: the web writes the message in the visitor's language.
       if (error instanceof PlayerNotFoundError) {
-        throw new NotFoundException(`Não encontramos "${query.username}" no ${PLATFORM_NAME[query.platform]}.`)
+        throw new NotFoundException({ code: 'PLAYER_NOT_FOUND', message: 'Player not found.' })
       }
       if (error instanceof GameSourceUnavailableError) {
-        const wait = error.retryAfterSeconds ? ` Tente de novo em ${Math.ceil(error.retryAfterSeconds / 60)} minuto(s).` : ' Tente de novo daqui a pouco.'
-        throw new ServiceUnavailableException(`O ${PLATFORM_NAME[query.platform]} não respondeu agora.${wait}`)
+        throw new ServiceUnavailableException({
+          code: 'SOURCE_UNAVAILABLE',
+          message: 'The game source did not answer.',
+          retryAfterSeconds: error.retryAfterSeconds,
+        })
       }
       throw error
     }

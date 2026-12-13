@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { AppModule } from '../src/app.module'
 import { PrismaService } from '../src/infrastructure/prisma.service'
+import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter'
 
 export interface TestContext {
   app: INestApplication
@@ -27,6 +28,8 @@ export async function createTestApp(
   const app = moduleRef.createNestApplication()
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))
+  // Same error bodies as production (main.ts), so the suites assert what the web receives.
+  app.useGlobalFilters(new HttpExceptionFilter())
   await app.init()
 
   const prisma = app.get(PrismaService)
