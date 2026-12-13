@@ -47,8 +47,8 @@ function Logo() {
 
 function GuestNotice() {
   return (
-    <p className="px-4 sm:px-6 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-500">
-      Você está como visitante.{' '}
+    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-600">
+      Você está como visitante<span className="hidden sm:inline">: o progresso fica só neste navegador</span>.{' '}
       <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
         Criar conta
       </Link>

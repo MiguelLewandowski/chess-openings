@@ -11,7 +11,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
           {DOT_DELAYS.map((d) => (
             <span
               key={d}
-              className="w-1.5 h-1.5 rounded-full bg-ink-400 animate-bounce"
+              className="w-1.5 h-1.5 rounded-full bg-ink-400 animate-pulse"
               style={{ animationDelay: `${d}ms` }}
             />
           ))}

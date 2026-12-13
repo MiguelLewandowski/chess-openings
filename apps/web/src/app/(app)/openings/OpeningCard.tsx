@@ -2,12 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { BookOpen, Trash2, Loader2, ChevronRight, Route } from "lucide-react";
+import { BookOpen, GraduationCap, Trash2, Loader2, ChevronRight, Route } from "lucide-react";
 import { OPENING_STYLE_LABELS, type OpeningSummary } from "@chess-openings/domain";
 import { deleteOpening } from "@/app/actions/opening.actions";
 import { isStyleArchetype, type StyleArchetype } from "@/lib/archetypes";
 import { percent, styleTagLabel } from "@/lib/profile";
 import { pathsLabel } from "@/lib/opening-paths";
+import { openingBlurb } from "@/lib/opening-blurb";
 import { cn } from "@/lib/cn";
 import { MoveText } from "@/components/chess/MoveText";
 
@@ -43,6 +44,7 @@ export default function OpeningCard({
     const deletedName = opening.paths.find((path) => path.id === opening.id)?.name ?? opening.name;
     const chosen = hasPaths ? opening.chosenStyle : null;
     const total = opening.lessons.length;
+    const blurb = openingBlurb(opening.description, opening.lessons);
 
     const handleDelete = async (e: React.MouseEvent) => {
         e.preventDefault();
@@ -63,18 +65,27 @@ export default function OpeningCard({
     return (
         <Link
             href={`/openings/${opening.slug}`}
-            className={`group relative flex flex-col justify-between bg-surface-card border rounded-[12px] p-6 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 overflow-hidden ${isMatch ? 'border-[#2EA05D]/40' : 'border-border-subtle'}`}
+            className={cn(
+                "group relative flex flex-col justify-between bg-surface-card border rounded-[12px] p-5 sm:p-6 shadow-sm overflow-hidden",
+                "transition-[box-shadow,border-color,transform] duration-200 hover:shadow-md hover:border-border-default motion-safe:hover:-translate-y-0.5",
+                "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)",
+                isMatch ? "border-success/40" : "border-border-subtle",
+            )}
         >
             {isMatch && (
-                <div className="absolute top-0 right-0 bg-success text-white text-[10px] font-black px-3 py-1 rounded-bl-[10px] z-20">
-                    COMBINA COM VOCÊ
+                <div className="absolute top-0 right-0 bg-success text-white text-[11px] font-bold px-3 py-1 rounded-bl-[10px] z-20">
+                    Combina com você
                 </div>
             )}
 
             <div className="relative z-10 flex items-start justify-between gap-4 mb-4">
                 <div className="flex items-center gap-3">
                     <div className="bg-accent-soft p-2.5 rounded-[8px] border border-accent/15 group-hover:bg-accent/15 transition-colors">
-                        <BookOpen className="w-5 h-5 text-accent" />
+                        {opening.isTutorial ? (
+                            <GraduationCap className="w-5 h-5 text-accent" aria-hidden />
+                        ) : (
+                            <BookOpen className="w-5 h-5 text-accent" aria-hidden />
+                        )}
                     </div>
                     <div>
                         <h2 className="font-display font-bold text-[17px] tracking-tight text-ink-900 group-hover:text-accent transition-colors">
@@ -94,6 +105,7 @@ export default function OpeningCard({
                         disabled={isDeleting}
                         className="p-2 text-ink-400 hover:text-danger hover:bg-danger-soft rounded-[6px] transition-colors z-20"
                         title={`Excluir ${deletedName}`}
+                        aria-label={`Excluir ${deletedName}`}
                     >
                         {isDeleting ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -105,9 +117,11 @@ export default function OpeningCard({
             </div>
 
             <div className="relative z-10 flex-1">
-                <p className="text-ink-500 text-[13px] leading-relaxed line-clamp-2 mb-5">
-                    {opening.description ? <MoveText text={opening.description} /> : "Sem descrição disponível."}
-                </p>
+                {blurb && (
+                    <p className="text-ink-500 text-[14px] leading-relaxed line-clamp-2 mb-5">
+                        <MoveText text={blurb} />
+                    </p>
+                )}
                 {hasPaths && (
                     <p className="flex items-start gap-1.5 text-[12px] text-ink-500 mb-5">
                         <Route className="w-3.5 h-3.5 mt-px shrink-0 text-ink-400" aria-hidden />
@@ -129,16 +143,19 @@ export default function OpeningCard({
                 {chosen && completedLessons !== null ? (
                     <PathProgress done={completedLessons} total={total} />
                 ) : (
-                    <span className="text-[12px] font-medium text-ink-500 bg-surface-sunken px-2.5 py-1 rounded-full border border-border-subtle">
+                    <span className="text-[13px] font-medium text-ink-500">
                         {hasPaths
                             ? "Escolha um caminho"
-                            : `${total} ${total === 1 ? 'lição' : 'lições'}`}
+                            : opening.isTutorial
+                                ? `Tutorial · ${total} ${total === 1 ? 'lição' : 'lições'}`
+                                : `${total} ${total === 1 ? 'lição' : 'lições'}`}
                     </span>
                 )}
 
-                <div className="flex items-center gap-1 text-[13px] font-semibold text-accent opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 duration-200">
-                    {hasPaths && !chosen ? "Escolher" : "Estudar"}
-                    <ChevronRight className="w-4 h-4" />
+                {/* Always visible: on a phone there is no hover to reveal it. */}
+                <div className="flex items-center gap-1 text-[13px] font-semibold text-accent shrink-0">
+                    {hasPaths && !chosen ? "Escolher" : chosen && completedLessons ? "Continuar" : "Começar"}
+                    <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
                 </div>
             </div>
         </Link>

@@ -13,7 +13,7 @@
   --ink-700: #383C46;
   --ink-600: #4C515D;
   --ink-500: #646A78;
-  --ink-400: #8B91A0;
+  --ink-400: #6E7483;
   --ink-300: #B9BEC9;
   --ink-200: #DDE0E6;
   --ink-100: #ECEDF0;
@@ -54,14 +54,17 @@
   --move-to:     rgba(47,123,246,.40);
   --move-good:   rgba(46,160,93,.45);
   --move-bad:    rgba(224,72,61,.42);
+  --move-last:   rgba(245,166,35,.34);
 
   /* Semantic */
   --green-600: #21824A;
   --green-500: #2EA05D;
   --green-100: #E1F2E8;
+  --green-700: #1D7443;
   --red-600:   #C53A30;
   --red-500:   #E0483D;
   --red-100:   #FBE5E3;
+  --red-700:   #B3352C;
   --amber-500: #E8930F;
   --amber-100: #FBEBCF;
 
@@ -84,8 +87,9 @@
   --border-default: var(--ink-200);
   --border-strong:  var(--ink-300);
 
-  --accent:        var(--blue-500);
-  --accent-hover:  var(--blue-600);
+  /* blue-600 carries white text at 5.8:1; blue-500 stayed under 4.5:1 on the buttons. */
+  --accent:        var(--blue-600);
+  --accent-hover:  var(--blue-700);
   --accent-soft:   var(--blue-100);
   --accent-subtle: var(--blue-50);
 
@@ -144,7 +148,7 @@
   --color-ink-700: #383C46;
   --color-ink-600: #4C515D;
   --color-ink-500: #646A78;
-  --color-ink-400: #8B91A0;
+  --color-ink-400: #6E7483;
   --color-ink-300: #B9BEC9;
   --color-ink-200: #DDE0E6;
   --color-ink-100: #ECEDF0;
@@ -153,8 +157,8 @@
   /* Casa Philidor green: only the chosen square of the logo (kit-de-marca.md, one green per screen). */
   --color-brand: #0F8460;
 
-  --color-accent:       #2F7BF6;
-  --color-accent-hover: #1E5FD0;
+  --color-accent:       #1E5FD0;
+  --color-accent-hover: #154AAE;
   --color-accent-soft:  #E3EDFD;
   --color-accent-subtle: #F1F7FE;
 
@@ -165,10 +169,14 @@
 
   --color-success:      #2EA05D;
   --color-success-soft: #E1F2E8;
+  /* Text on the soft fills: the base hues stay under 4.5:1 there. */
+  --color-success-strong: #1D7443;
   --color-danger:       #E0483D;
   --color-danger-soft:  #FBE5E3;
+  --color-danger-strong: #B3352C;
   --color-warning:      #E8930F;
   --color-warning-soft: #FBEBCF;
+  --color-warning-strong: #9A6510;
 
   --color-border-subtle:  #ECEDF0;
   --color-border-default: #DDE0E6;
@@ -209,11 +217,18 @@ h1, h2, h3, h4 {
    link-styled buttons) still override the default link color. Unlayered rules
    would beat the utilities layer in Tailwind v4. */
 @layer base {
-  a { color: var(--text-link); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  a { color: var(--text-link); text-decoration: none; text-underline-offset: 3px; }
+  /* Only bare text links underline on hover. A styled link (a card, a button) draws its own
+     hover; inheriting the underline painted every line of text inside the card, and on touch
+     screens it stuck after the tap. */
+  a:not([class]):hover { text-decoration: underline; }
 }
 
 ::selection { background: var(--accent-soft); color: var(--text-primary); }
+
+/* The style longhands: the `text-wrap` shorthand also resets wrapping and undid `truncate`. */
+h1, h2, h3 { text-wrap-style: balance; }
+p { text-wrap-style: pretty; }
 
 :focus-visible {
   outline: none;
@@ -225,4 +240,56 @@ h1, h2, h3, h4 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
+}
+
+/* ─── Board: the walnut of the design system ───────────────────────
+   The previews (MiniBoard) already use these tokens; the interactive board kept chessground's
+   default brown, so the two boards of the app did not match. */
+cg-board {
+  background-color: var(--board-light);
+  /* One 2×2 tile (light, dark / dark, light) repeated four times each way: a8 and h1 light. */
+  background-image: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%);
+  background-size: 25% 25%;
+}
+cg-board square.last-move { background-color: var(--move-last); }
+cg-board square.selected { background-color: var(--move-from); }
+cg-board square.move-dest {
+  background: radial-gradient(rgba(20,22,26,.28) 21%, rgba(20,22,26,0) 23%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 78%, rgba(20,22,26,.3) 80%);
+}
+cg-board square.move-dest:hover { background: var(--move-to); }
+.cg-wrap { touch-action: none; }
+
+.cg-wrap coords { font-family: var(--font-body); font-weight: 700; font-size: clamp(9px, 1.6cqi, 12px); }
+.cg-wrap coords.files coord { text-transform: lowercase; }
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(odd) { color: var(--board-light); }
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(even) { color: var(--board-dark); }
+
+/* Practice feedback on the board itself: a ring that fades out once per move. */
+@keyframes board-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.board-flash { animation: board-flash 900ms var(--ease-out) both; }
+
+/* The result card arrives instead of popping in. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 420ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in { animation: none; }
+  .board-flash { animation-duration: 1ms; animation-delay: 0s; opacity: 0; }
+  .animate-pulse, .animate-spin { animation-duration: 2s; }
 }

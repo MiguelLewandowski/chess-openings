@@ -10,7 +10,7 @@ import { OpeningHeader } from "./OpeningHeader";
 import { ChoosePathButton } from "./ChoosePathButton";
 
 const cardClasses =
-  "group flex h-full w-full flex-col text-left rounded-[14px] bg-surface-card border p-5 sm:p-6 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus-ring)]";
+  "group flex h-full w-full flex-col text-left rounded-[14px] bg-surface-card border p-5 sm:p-6 transition-[box-shadow,border-color] duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)";
 
 // Where the student picks how to play a family: the same first moves, a different choice of
 // our own moves. Every path keeps its progress, so the screen shows how far each one went.

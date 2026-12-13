@@ -289,7 +289,7 @@ function TrackStep({
       {!tutorial && (
         <>
           <span aria-hidden>·</span>
-          <span className={cn("inline-flex items-center gap-1", kind === "trap" && state !== "locked" && "text-warning")}>
+          <span className={cn("inline-flex items-center gap-1", kind === "trap" && state !== "locked" && "text-warning-strong")}>
             <KindIcon kind={kind} className="w-3 h-3" />
             {kind === "trap" ? "Armadilha" : "Linha"}
           </span>
@@ -305,13 +305,13 @@ function TrackStep({
         className={cn(
           "mt-1 font-display font-bold tracking-tight leading-snug",
           state === "current" ? "text-[18px] sm:text-[19px] text-ink-900" : "text-[16px]",
-          state === "locked" ? "text-ink-400" : "text-ink-900",
+          state === "locked" ? "text-ink-500" : "text-ink-900",
         )}
       >
         {name}
       </p>
       {moves && (
-        <p className={cn("mt-1.5 font-mono text-[12.5px] break-words", state === "locked" ? "text-ink-300" : "text-ink-500")}>
+        <p className={cn("mt-1 text-[13px] leading-relaxed break-words tabular-nums", state === "locked" ? "text-ink-400" : "text-ink-500")}>
           <MoveText text={moves} />
         </p>
       )}
@@ -347,7 +347,7 @@ function TrackStep({
       {state === "current" ? (
         <Link
           href={href}
-          className="group block rounded-[14px] bg-surface-card border border-accent/30 shadow-md p-4 sm:p-5 transition-all duration-150 hover:shadow-lg hover:border-accent/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus-ring)]"
+          className="group block rounded-[14px] bg-surface-card border border-accent/30 shadow-md p-4 sm:p-5 transition-[box-shadow,border-color] duration-150 hover:shadow-lg hover:border-accent/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
         >
           {body}
           <span className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-[8px] bg-accent text-white font-semibold text-[14px] shadow-sm transition-colors group-hover:bg-accent-hover">
@@ -362,7 +362,7 @@ function TrackStep({
       ) : (
         <Link
           href={href}
-          className="group flex items-start gap-3 rounded-[12px] bg-surface-card border border-border-subtle px-4 py-3.5 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--focus-ring)]"
+          className="group flex items-start gap-3 rounded-[12px] bg-surface-card border border-border-subtle px-4 py-3.5 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
         >
           {body}
           <span className="shrink-0 self-center inline-flex items-center gap-1 text-[13px] font-semibold text-ink-500 group-hover:text-ink-900 transition-colors">
