@@ -23,6 +23,9 @@ import { localizedPath } from '@/i18n/negotiate'
 import { chooseHighlight, diagnosisPath, pointsText } from '@/lib/diagnosis-visual'
 import { ShareActions } from './ShareActions'
 import { PointsChart } from './PointsChart'
+import { DiagnosisHero, OpeningFootnotes } from './DiagnosisHero'
+import { lessonOf } from '@/lib/diagnosis-lesson'
+import { cn } from '@/lib/cn'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -114,10 +117,22 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
 
   const highlight = chooseHighlight(diagnosis, t, locale)
   const path = diagnosisPath(diagnosis.platform, diagnosis.username)
+  const sharePath = localizedPath(path, locale)
+  const imageHref = `${localizedPath(`${path}/cartao`, locale)}?formato=retrato`
+  // Direction A: the costliest weakness, when the player leaves a course's line, becomes the
+  // annotated diagram at the top; the other openings follow as footnotes.
+  const [lead] = weaknesses
+  const lesson = lead ? lessonOf(lead, t, locale) : null
+  const leadKey = lead ? `${lead.family}-${lead.color}` : null
+  const footnotes = diagnosis.openings
+    .filter((o) => `${o.family}-${o.color}` !== leadKey)
+    .sort((a, b) => Math.abs(b.pointsDiff) - Math.abs(a.pointsDiff))
+    .slice(0, 8)
+  const cardWeaknesses = lesson ? weaknesses.slice(1) : weaknesses
 
   return (
-    <section className="mt-12 sm:mt-16" aria-labelledby="resultado">
-      <p className="text-[14px] text-ink-500">
+    <section className="mt-4 sm:mt-6" aria-labelledby="resultado">
+      <p className={cn('text-[14px] text-ink-500', lesson && 'sr-only')}>
         {plural(locale, gamesAnalyzed, r.analyzed)} <span className="font-semibold text-ink-700">{diagnosis.username}</span>{' '}
         {format(r.onPlatform, { platform: where })}
         {firstGameAt &&
@@ -130,30 +145,45 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
           {partial}
         </p>
       )}
-      <h2 id="resultado" className="pt-6 max-w-3xl font-display font-semibold text-[32px] sm:text-[48px] leading-[1.08] text-ink-900 text-balance">
-        {highlight.sentence}
-      </h2>
-      {highlight.detail && (
-        <p className="mt-4 max-w-2xl text-[16px] sm:text-[17px] text-ink-700 leading-relaxed">
-          {highlight.detail} {highlight.confidence}
-        </p>
+      {lesson && lead ? (
+        <div className="pt-6">
+          <DiagnosisHero
+            diagnosis={diagnosis}
+            weakness={lead}
+            lesson={lesson}
+            highlight={highlight}
+            signedIn={signedIn}
+            sharePath={sharePath}
+            imageHref={imageHref}
+            t={t}
+            locale={locale}
+          />
+          <OpeningFootnotes openings={footnotes} t={t} locale={locale} />
+        </div>
+      ) : (
+        <>
+          <h2 id="resultado" className="pt-6 max-w-3xl diag-title font-display text-[34px] sm:text-[48px] text-ink-900">
+            {highlight.sentence}
+          </h2>
+          {highlight.detail && (
+            <p className="mt-4 max-w-2xl text-[16px] sm:text-[17px] text-ink-700 leading-relaxed">
+              {highlight.detail} {highlight.confidence}
+            </p>
+          )}
+          {highlight.kind === 'none' && (
+            <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">{format(t.visual.noneChart, { minGames })}</p>
+          )}
+          <div className="mt-6">
+            <ShareActions path={sharePath} imageHref={imageHref} fileName={`diagnostico-${diagnosis.username}.png`} />
+          </div>
+        </>
       )}
-      {highlight.kind === 'none' && (
-        <p className="mt-4 max-w-2xl text-[16px] text-ink-500 leading-relaxed">{format(t.visual.noneChart, { minGames })}</p>
-      )}
-      <ShareActions
-        path={localizedPath(path, locale)}
-        imageHref={localizedPath(`${path}/cartao`, locale) + '?formato=retrato'}
-        fileName={`diagnostico-${diagnosis.username}.png`}
-      />
 
-      <PointsChart openings={diagnosis.openings} t={t} locale={locale} />
-
-      {weaknesses.length > 0 && (
+      {cardWeaknesses.length > 0 && (
         <>
           <h3 className="pt-16 font-display font-semibold text-[28px] sm:text-[34px] leading-tight">{r.weakTitle}</h3>
           <ol className="mt-6 space-y-6">
-            {weaknesses.map((weakness) => (
+            {cardWeaknesses.map((weakness) => (
               <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} t={t} locale={locale} />
             ))}
           </ol>
@@ -170,6 +200,8 @@ function Diagnosis({ diagnosis, signedIn, t, locale }: { diagnosis: OpeningDiagn
           </ul>
         </>
       )}
+
+      <PointsChart openings={diagnosis.openings} t={t} locale={locale} />
 
       <details className="mt-12 rounded-[14px] border border-border-default bg-surface-card">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.allOpenings}</summary>

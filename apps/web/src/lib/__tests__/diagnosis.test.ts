@@ -160,18 +160,19 @@ describe('scoreSentence', () => {
 })
 
 describe('marginSentence', () => {
-  it('states how sure the diagnosis is, in percentage points', () => {
+  // stat(): −5,1 points in 41 games. Margin 0,12 → ±4,9 points (band below zero); 0,15 → ±6,2 (crosses zero).
+  it('follows the drawn 95% band: clear only when it does not cross zero', () => {
     expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), pt, 'pt')).toBe(
-      'A diferença é grande demais para ser só azar (margem de erro de 12 pontos percentuais).',
+      'A diferença é grande demais para ser só acaso (margem de erro de 12 pontos percentuais).',
     )
     expect(marginSentence(stat({ confidence: 'moderate', marginOfError: 0.15 }), pt, 'pt')).toBe(
-      'É provável que não seja azar, mas a amostra ainda é pequena (margem de erro de 15 pontos percentuais).',
+      'A diferença cabe no acaso (margem de erro de 15 pontos percentuais).',
     )
     expect(marginSentence(stat({ confidence: 'low', marginOfError: 0.2 }), en, 'en')).toBe(
       'The gap is within chance (margin of error of 20 percentage points).',
     )
     expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), es, 'es')).toBe(
-      'La diferencia es demasiado grande para ser solo mala suerte (margen de error de 12 puntos porcentuales).',
+      'La diferencia es demasiado grande para ser solo azar (margen de error de 12 puntos porcentuales).',
     )
   })
 })
