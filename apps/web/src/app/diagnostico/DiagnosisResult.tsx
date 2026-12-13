@@ -16,6 +16,7 @@ import {
 } from '@/lib/diagnosis'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { buttonClasses } from '@/components/ui'
+import { GuestEntryButton } from '@/components/GuestButton'
 
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
 
@@ -33,7 +34,15 @@ export function DiagnosisPending({ platform }: { platform: GamePlatform }) {
   )
 }
 
-export default async function DiagnosisResult({ platform, username }: { platform: GamePlatform; username: string }) {
+export default async function DiagnosisResult({
+  platform,
+  username,
+  signedIn,
+}: {
+  platform: GamePlatform
+  username: string
+  signedIn: boolean
+}) {
   const outcome = await apiClient.diagnosis.run(platform, username)
 
   if (!outcome.ok) {
@@ -47,10 +56,10 @@ export default async function DiagnosisResult({ platform, username }: { platform
     )
   }
 
-  return <Diagnosis diagnosis={outcome.diagnosis} />
+  return <Diagnosis diagnosis={outcome.diagnosis} signedIn={signedIn} />
 }
 
-function Diagnosis({ diagnosis }: { diagnosis: OpeningDiagnosis }) {
+function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signedIn: boolean }) {
   const { gamesAnalyzed, weaknesses, firstGameAt, lastGameAt } = diagnosis
   const where = PLATFORM_LABEL[diagnosis.platform]
 
@@ -88,8 +97,8 @@ function Diagnosis({ diagnosis }: { diagnosis: OpeningDiagnosis }) {
         </p>
       ) : (
         <ol className="mt-8 space-y-6">
-          {weaknesses.map((weakness, index) => (
-            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} rank={index + 1} />
+          {weaknesses.map((weakness) => (
+            <WeaknessCard key={`${weakness.family}-${weakness.color}`} weakness={weakness} signedIn={signedIn} />
           ))}
         </ol>
       )}
@@ -123,7 +132,7 @@ function Diagnosis({ diagnosis }: { diagnosis: OpeningDiagnosis }) {
   )
 }
 
-function WeaknessCard({ weakness, rank }: { weakness: OpeningWeakness; rank: number }) {
+function WeaknessCard({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn: boolean }) {
   const { name } = openingLabel(weakness.family)
   const deviation = weakness.course?.deviation ?? null
   const boardLine = deviation ? deviation.line : weakness.typicalLine
@@ -133,8 +142,7 @@ function WeaknessCard({ weakness, rank }: { weakness: OpeningWeakness; rank: num
     <li className="rounded-[16px] border border-border-default bg-surface-card shadow-sm overflow-hidden">
       <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6 md:gap-8">
         <div className="min-w-0">
-          <p className="font-mono text-[13px] text-ink-400">{String(rank).padStart(2, '0')}</p>
-          <h3 className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight mt-1">
+          <h3 className="font-display font-semibold text-[26px] sm:text-[30px] leading-tight">
             {name}, {colorLabel(weakness.color)}
           </h3>
           <p className="mt-3 text-[16px] sm:text-[17px] text-ink-800 leading-relaxed">{scoreSentence(weakness)}</p>
@@ -156,13 +164,13 @@ function WeaknessCard({ weakness, rank }: { weakness: OpeningWeakness; rank: num
             />
             <figcaption className="mt-2 text-[13px] text-ink-500 leading-snug">
               {deviation ? 'Onde você sai da linha do curso: ' : 'Posição típica das suas partidas: '}
-              <span className="font-mono text-ink-700">{numberedLine(boardLine)}</span>
+              <span className="font-display oldstyle-nums text-[15px] text-ink-800">{numberedLine(boardLine)}</span>
             </figcaption>
           </figure>
         )}
       </div>
 
-      <CourseBox weakness={weakness} />
+      <CourseBox weakness={weakness} signedIn={signedIn} />
     </li>
   )
 }
@@ -180,14 +188,14 @@ function ScoreBars({ score, expected }: { score: number; expected: number }) {
           <div className="h-2.5 rounded-full bg-surface-sunken overflow-hidden">
             <div className={`h-full rounded-full ${row.bar}`} style={{ width: `${Math.max(2, row.value * 100)}%` }} />
           </div>
-          <dd className="font-mono text-[14px] text-ink-900 text-right">{percent(row.value)}</dd>
+          <dd className="font-display oldstyle-nums text-[19px] leading-none text-ink-900 text-right">{percent(row.value)}</dd>
         </div>
       ))}
     </dl>
   )
 }
 
-function CourseBox({ weakness }: { weakness: OpeningWeakness }) {
+function CourseBox({ weakness, signedIn }: { weakness: OpeningWeakness; signedIn: boolean }) {
   const { course } = weakness
   if (!course) {
     return (
@@ -200,17 +208,26 @@ function CourseBox({ weakness }: { weakness: OpeningWeakness }) {
   return (
     <div className="border-t border-border-subtle bg-accent-subtle px-5 sm:px-7 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-accent">Curso recomendado</p>
-        <p className="font-display font-semibold text-[20px] text-ink-900 mt-0.5">{course.name}</p>
+        <p className="text-[14px] font-semibold text-accent">Curso recomendado</p>
+        <p className="font-display font-semibold text-[22px] text-ink-900 leading-tight">{course.name}</p>
         <p className="text-[14px] text-ink-600 mt-1 leading-relaxed">
           As linhas do curso começam do mesmo jeito que {course.coveredGames} das suas {weakness.games} partidas nesta abertura.
           {course.deviation && <> {deviationSentence(course.deviation)}</>}
         </p>
       </div>
-      <Link href={courseHref(course)} className={buttonClasses({ className: 'shrink-0' })}>
-        Ver o curso
-        <ArrowRight className="w-4 h-4" />
-      </Link>
+      {signedIn ? (
+        <Link href={courseHref(course)} className={buttonClasses({ className: 'shrink-0' })}>
+          Ver o curso
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      ) : (
+        // Without a session the course page would send the visitor to the login and lose the
+        // click: enter as a guest and land on the course.
+        <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
+          <GuestEntryButton label="Ver o curso" variant="primary" next={courseHref(course)} />
+          <p className="text-[12px] text-ink-500">Entra como visitante, sem cadastro.</p>
+        </div>
+      )}
     </div>
   )
 }
@@ -219,12 +236,12 @@ function OpeningsTable({ openings }: { openings: OpeningStat[] }) {
   return (
     <div className="overflow-x-auto border-t border-border-subtle">
       <table className="w-full text-left text-[14px]">
-        <thead className="bg-surface-sunken text-[12px] uppercase tracking-[0.08em] text-ink-500">
+        <thead className="bg-surface-sunken text-[13px] text-ink-600">
           <tr>
-            <th className="px-4 sm:px-5 py-3 font-bold">Abertura</th>
-            <th className="px-3 py-3 font-bold text-right">Partidas</th>
-            <th className="px-3 py-3 font-bold text-right">Você</th>
-            <th className="px-4 sm:px-5 py-3 font-bold text-right">Esperado</th>
+            <th className="px-4 sm:px-5 py-3 font-semibold">Abertura</th>
+            <th className="px-3 py-3 font-semibold text-right">Partidas</th>
+            <th className="px-3 py-3 font-semibold text-right">Você</th>
+            <th className="px-4 sm:px-5 py-3 font-semibold text-right">Esperado</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border-subtle">
@@ -233,11 +250,11 @@ function OpeningsTable({ openings }: { openings: OpeningStat[] }) {
               <td className="px-4 sm:px-5 py-3 text-ink-900">
                 {openingLabel(o.family).name} <span className="text-ink-400">{colorLabel(o.color)}</span>
               </td>
-              <td className="px-3 py-3 font-mono text-right text-ink-700">{o.games}</td>
-              <td className={`px-3 py-3 font-mono text-right ${o.pointsDiff < 0 ? 'text-danger-strong' : 'text-success-strong'}`}>
+              <td className="px-3 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{o.games}</td>
+              <td className={`px-3 py-3 font-display oldstyle-nums text-[17px] text-right ${o.pointsDiff < 0 ? 'text-danger-strong' : 'text-success-strong'}`}>
                 {percent(o.score)}
               </td>
-              <td className="px-4 sm:px-5 py-3 font-mono text-right text-ink-700">{percent(o.expectedScore)}</td>
+              <td className="px-4 sm:px-5 py-3 font-display oldstyle-nums text-[17px] text-right text-ink-700">{percent(o.expectedScore)}</td>
             </tr>
           ))}
         </tbody>

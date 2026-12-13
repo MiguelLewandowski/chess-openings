@@ -52,13 +52,12 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-20">
         <section className="max-w-2xl">
-          <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-ink-400 mb-4">Diagnóstico grátis</p>
           <h1 className="font-display font-semibold text-[34px] sm:text-[48px] leading-[1.06]">
             Em quais aberturas você perde pontos?
           </h1>
           <p className="mt-5 text-[16px] sm:text-[17px] text-ink-500 leading-relaxed">
             Lemos as suas últimas 200 partidas públicas de blitz, rápidas e clássicas e comparamos o resultado de cada
-            abertura com o que o rating dos seus adversários previa. Não precisa de conta e nada fica guardado.
+            abertura com o que o rating dos seus adversários previa. É grátis, não precisa de conta e nada fica guardado.
           </p>
           <DiagnosisForm platform={query?.platform ?? 'lichess'} username={query?.username ?? typed} />
           {!query && typed && (
@@ -71,7 +70,7 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
         {query && (
           // The key restarts the boundary for each new player, so the wait shows every time.
           <Suspense key={`${query.platform}:${query.username}`} fallback={<DiagnosisPending platform={query.platform} />}>
-            <DiagnosisResult platform={query.platform} username={query.username} />
+            <DiagnosisResult platform={query.platform} username={query.username} signedIn={session !== null} />
           </Suspense>
         )}
       </main>
