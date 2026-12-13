@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { footerLayout, shortLink } from '../card-footer'
+import { footerLayout, shortLink, titleSize } from '../card-footer'
 
 const LEFT = 'Diagnóstico de aberturas da Casa Philidor'
 
@@ -28,5 +28,23 @@ describe('footerLayout', () => {
     expect(layout.stacked).toBe(true)
     expect(layout.rightSize).toBeLessThan(22)
     expect(layout.rightSize).toBeGreaterThanOrEqual(14)
+  })
+})
+
+describe('titleSize', () => {
+  const SIZES = [76, 68, 64, 60, 56]
+
+  it('keeps the large title when it fits above the board (a lesson)', () => {
+    expect(titleSize('Você perde a Francesa no terceiro lance.', 936, 204, SIZES)).toBe(76)
+  })
+
+  it("shrinks a long strength headline so it does not run into the board (gothamchess's Trompowsky)", () => {
+    const size = titleSize('Com o Ataque Trompowsky, você faz 2,7 pontos a mais do que o rating previa.', 936, 204, SIZES)
+    expect(size).toBeLessThan(76)
+    expect(size).toBeGreaterThanOrEqual(56)
+  })
+
+  it('stops at the smallest size when nothing fits', () => {
+    expect(titleSize('x'.repeat(500), 936, 204, SIZES)).toBe(56)
   })
 })

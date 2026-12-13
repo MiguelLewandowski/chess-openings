@@ -54,7 +54,7 @@ function squares(fen: string, san: string): { from: string; to: string } | null 
   }
 }
 
-function moveLabel(ply: number, san: string, locale: Locale, mark: string): string {
+export function moveLabel(ply: number, san: string, locale: Locale, mark: string): string {
   const number = Math.floor(ply / 2) + 1
   return `${number}${ply % 2 === 0 ? '.' : '...'}${sanToLanguage(san, locale)}${mark}`
 }
