@@ -3,6 +3,7 @@
 import { createSession, getSession, logout } from '@/lib/session';
 import { apiClient, type AuthResponse } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
+import { safeNextPath } from '@/lib/safe-next-path';
 
 async function startSession({ token, user }: AuthResponse) {
   await createSession({
@@ -60,7 +61,9 @@ export async function loginAction(formData: FormData) {
   redirect('/profile');
 }
 
-export async function guestAction() {
+// `next` brings the visitor back to what they clicked (e.g. a course recommended by the
+// diagnosis) instead of the catalog.
+export async function guestAction(next?: string) {
   try {
     await startSession(await apiClient.auth.guest());
   } catch (error) {
@@ -71,7 +74,7 @@ export async function guestAction() {
     return { error: 'Não foi possível entrar como visitante.' };
   }
 
-  redirect('/openings');
+  redirect(safeNextPath(next));
 }
 
 export async function logoutAction() {
