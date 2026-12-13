@@ -54,7 +54,7 @@ export class DiagnoseOpenings {
 
   async execute(input: DiagnoseOpeningsInput): Promise<OpeningDiagnosis> {
     const minGames = input.minGames ?? DIAGNOSIS_MIN_GAMES
-    const games = await this.sources[input.platform].recentGames({
+    const { games, complete } = await this.sources[input.platform].recentGames({
       username: input.username,
       maxGames: input.maxGames,
       speeds: input.speeds,
@@ -77,6 +77,7 @@ export class DiagnoseOpenings {
       username: input.username,
       speeds: input.speeds,
       gamesAnalyzed: games.length,
+      partial: !complete,
       firstGameAt: dates[0] ?? null,
       lastGameAt: dates[dates.length - 1] ?? null,
       minGames,

@@ -30,9 +30,10 @@ describe('LichessGamesSource (recorded fixture)', () => {
   it('reads the NDJSON export as games seen from the player', async () => {
     const fetchMock = mockFetch(() => text(LICHESS))
 
-    const games = await new LichessGamesSource().recentGames({ username: 'DrNykterstein', maxGames: 50, speeds: [...ALL_SPEEDS] })
+    const { games, complete } = await new LichessGamesSource().recentGames({ username: 'DrNykterstein', maxGames: 50, speeds: [...ALL_SPEEDS] })
 
     expect(games).toHaveLength(6)
+    expect(complete).toBe(true)
     expect(games[0]).toMatchObject({
       id: 'L07dBpjM',
       url: 'https://lichess.org/L07dBpjM',
@@ -107,7 +108,7 @@ describe('ChessComGamesSource (recorded fixture)', () => {
       return text(JSON.stringify({ games: [] }))
     })
 
-    const games = await new ChessComGamesSource().recentGames({ username: 'Hikaru', maxGames: 50, speeds: [...ALL_SPEEDS] })
+    const { games } = await new ChessComGamesSource().recentGames({ username: 'Hikaru', maxGames: 50, speeds: [...ALL_SPEEDS] })
 
     // The month has 3 rated blitz games, an unrated rapid one and a bullet one.
     expect(games).toHaveLength(3)
