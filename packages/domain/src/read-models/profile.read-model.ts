@@ -10,7 +10,7 @@ export interface OpeningProgress {
   slug: string
   styleTags: string[]
   // Opening moves of the first lesson's practice line, e.g. "1.c4 e5 2.Nc3". Empty when the
-  // opening has no practice line.
+  // opening has no practice line, and for a tutorial (see openingFirstMoves).
   firstMoves: string
   completedLessons: number
   totalLessons: number

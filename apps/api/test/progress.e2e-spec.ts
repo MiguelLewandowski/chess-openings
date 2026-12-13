@@ -218,6 +218,10 @@ describe('ProgressController (e2e)', () => {
       include: { lessons: { include: { exercises: true } } },
     })
     const lesson = tutorial.lessons[0]
+    // A tutorial lesson starts from its own teaching position, not from the opening.
+    await ctx.prisma.exercise.update({ where: { id: lesson.exercises[0].id }, data: { initialFen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1' } })
+    const rookMove = await ctx.prisma.move.create({ data: { san: 'Ra8+', fen: 'fen-after-ra8', exerciseId: lesson.exercises[0].id } })
+    await ctx.prisma.move.create({ data: { san: 'Kh7', fen: 'fen-after-kh7', exerciseId: lesson.exercises[0].id, parentId: rookMove.id } })
 
     const res = await request(http).post(`/api/progress/${lesson.exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
     expect(res.body).toMatchObject({ quality: 5, xpEarned: 15, intervalDays: null, nextReview: null })
@@ -234,5 +238,10 @@ describe('ProgressController (e2e)', () => {
       ['primeiros-passos', true],
       ['italian-game', false],
     ])
+
+    // The profile card of a tutorial shows no move list: its moves are drills, not an opening.
+    const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)
+    const card = profile.body.openings.find((o: { slug: string }) => o.slug === 'primeiros-passos')
+    expect(card.firstMoves).toBe('')
   })
 })
