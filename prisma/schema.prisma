@@ -31,6 +31,8 @@ model User {
   // Relações
   progress          UserProgress[]
   openingChoices    UserOpeningChoice[]
+  courseAccesses    CourseAccess[]
+  accessCodes       AccessCode[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -49,9 +51,58 @@ model Opening {
   // abertura "mãe", ex.: "abertura-do-bispo"). Null nos dois = abertura sem caminhos.
   family      String?
   style       OpeningStyle?
+  // Livre (padrão, como todos os cursos de demonstração) ou pago: aí só as primeiras
+  // `freeLessonCount` lições ficam abertas para todos; o resto exige um CourseAccess.
+  accessMode      AccessMode @default(FREE)
+  freeLessonCount Int        @default(2)
   lessons     Lesson[]
 
   @@unique([family, style])
+}
+
+enum AccessMode {
+  FREE
+  PAID
+}
+
+enum AccessSource {
+  CODE     // resgatou um código (venda no checkout do criador)
+  ADMIN    // concedido à mão no painel
+  PURCHASE // reservado para o checkout próprio, ainda não existe
+}
+
+// O direito de um aluno a um curso. `course` é a família da abertura (vale para todos os
+// caminhos) ou, sem família, o slug dela. Sem chave estrangeira para Opening de propósito:
+// o curso pode ser reimportado sem o aluno perder o que comprou.
+model CourseAccess {
+  id        String       @id @default(cuid())
+  userId    String
+  course    String
+  source    AccessSource
+  codeId    String?
+  grantedAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      AccessCode?  @relation(fields: [codeId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, course])
+  @@index([course])
+}
+
+// Código de resgate que o criador entrega a quem comprou no checkout dele.
+model AccessCode {
+  id          String         @id @default(cuid())
+  code        String         @unique // ex.: "ABCD-EFGH-JKMN", aleatório
+  course      String
+  maxUses     Int            @default(1)
+  usedCount   Int            @default(0)
+  expiresAt   DateTime?
+  createdById String
+  note        String?        // ex.: "lote Gumroad do criador X"
+  createdAt   DateTime       @default(now())
+  createdBy   User           @relation(fields: [createdById], references: [id])
+  accesses    CourseAccess[]
+
+  @@index([course])
 }
 
 enum OpeningStyle {
