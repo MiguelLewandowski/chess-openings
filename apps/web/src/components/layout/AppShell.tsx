@@ -12,6 +12,7 @@ export interface ShellUser {
   name: string | null
   email: string
   isAdmin: boolean
+  isGuest: boolean
 }
 
 interface NavItem {
@@ -47,6 +48,17 @@ function Logo() {
         </span>
       </span>
     </Link>
+  )
+}
+
+function GuestNotice() {
+  return (
+    <p className="px-4 sm:px-6 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-500">
+      Você está como visitante.{' '}
+      <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
+        Criar conta
+      </Link>
+    </p>
   )
 }
 
@@ -115,7 +127,8 @@ function SidebarContent({ user, pathname, onNavigate }: { user: ShellUser; pathn
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-ink-900 truncate">{displayName}</p>
-            {user.name && <p className="text-[12px] text-ink-500 truncate">{user.email}</p>}
+            {/* A guest's e-mail is synthetic; showing it would only confuse. */}
+            {user.name && !user.isGuest && <p className="text-[12px] text-ink-500 truncate">{user.email}</p>}
           </div>
         </Link>
         <form action={logoutAction}>
@@ -185,6 +198,8 @@ export default function AppShell({ user, children }: { user: ShellUser; children
           </button>
           <Logo />
         </header>
+
+        {user.isGuest && <GuestNotice />}
 
         {children}
       </div>
