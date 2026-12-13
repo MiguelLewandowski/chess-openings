@@ -6,6 +6,7 @@ import { getSession } from "@/lib/session";
 import { formatDayList, formatDays, reviewSchedule, reviewsToMaster } from "@/lib/review-schedule";
 import DemoSection from "@/components/chess/DemoSection";
 import { BrandLogo, buttonClasses } from "@/components/ui";
+import { GuestEntryButton } from "@/components/GuestButton";
 
 // Every number on this page comes from the domain's own rules (SM-2 and the practice score),
 // so the page cannot promise something the app does not do.
@@ -98,9 +99,7 @@ export default async function Home() {
                 Criar conta grátis
                 <ArrowRight className="w-5 h-5" />
               </Link>
-              <Link href="#demo" className={buttonClasses({ variant: "secondary", size: "lg" })}>
-                Experimentar sem conta
-              </Link>
+              <GuestEntryButton label="Experimentar sem conta" size="lg" />
             </div>
           </div>
 
