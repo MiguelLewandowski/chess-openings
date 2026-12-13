@@ -5,12 +5,14 @@ import { getSession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { OPENING_STYLES, type OpeningStyle } from '@chess-openings/domain'
+import { getI18n } from '@/i18n/server'
 
 export async function deleteOpening(id: string) {
-  const session = await getSession()
-  if (!session) return { success: false, error: 'Não autenticado.' }
+  const [session, { t: messages }] = await Promise.all([getSession(), getI18n()])
+  const t = messages.admin.actions
+  if (!session) return { success: false, error: t.notAuthenticated }
   // Server actions are public endpoints: check the role here too, not only in the UI.
-  if (session.role !== 'ADMIN') return { success: false, error: 'Apenas administradores podem excluir aberturas.' }
+  if (session.role !== 'ADMIN') return { success: false, error: t.onlyAdminsDelete }
 
   try {
     await apiClient.openings.remove(id, session.apiToken)
@@ -18,7 +20,7 @@ export async function deleteOpening(id: string) {
     return { success: true }
   } catch (error) {
     console.error('Failed to delete opening:', error)
-    return { success: false, error: 'Falha ao excluir abertura' }
+    return { success: false, error: t.deleteFailed }
   }
 }
 
