@@ -29,15 +29,27 @@ const BLACK_PIECE: CSSProperties = { color: 'var(--piece-black)' }
 
 // Static, non-interactive board for previews. It renders on the server; the lesson screen
 // keeps the interactive chessground board.
-export function MiniBoard({ fen, className, label }: { fen: string; className?: string; label: string }) {
-  const board = boardFromFen(fen)
+// `flipped` shows the board from Black's side (rank 1 on top).
+export function MiniBoard({
+  fen,
+  className,
+  label,
+  flipped = false,
+}: {
+  fen: string
+  className?: string
+  label: string
+  flipped?: boolean
+}) {
+  const ranks = boardFromFen(fen)
+  const board = flipped ? ranks.map((rank) => [...rank].reverse()).reverse() : ranks
 
   return (
     <div
       role="img"
       aria-label={label}
       className={cn(
-        'grid grid-cols-8 aspect-square overflow-hidden rounded-[6px] border-[3px] border-(--board-frame) bg-(--board-frame) shadow-(--shadow-board) [container-type:inline-size]',
+        'grid grid-cols-8 grid-rows-8 aspect-square overflow-hidden rounded-[6px] border-[3px] border-(--board-frame) bg-(--board-frame) shadow-(--shadow-board) [container-type:inline-size]',
         className,
       )}
     >

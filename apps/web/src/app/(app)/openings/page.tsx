@@ -55,6 +55,13 @@ export default async function OpeningsCatalogPage() {
                     />
                 )}
 
+                <p className="mb-5 text-[14px] text-ink-500">
+                    Quer saber por onde começar?{" "}
+                    <Link href="/diagnostico" className="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
+                        Veja em quais aberturas você perde pontos no Lichess ou no Chess.com
+                    </Link>
+                </p>
+
                 {openings.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-surface-card border border-dashed border-border-default rounded-[16px]">
                         <div className="w-16 h-16 bg-surface-sunken rounded-full flex items-center justify-center mb-5">

@@ -103,6 +103,12 @@ export default async function Home() {
               </Link>
               <GuestEntryButton label="Experimentar sem conta" size="lg" />
             </div>
+            <p className="mt-5 text-[15px] text-ink-500">
+              Joga no Lichess ou no Chess.com?{" "}
+              <Link href="/diagnostico" className="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
+                Veja em quais aberturas você perde pontos
+              </Link>
+            </p>
           </div>
 
           <div className="lg:col-span-5">
