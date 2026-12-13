@@ -23,6 +23,19 @@ function extractMessage(exception: unknown): string | string[] {
   return exception.message
 }
 
+// Errors the web must tell apart carry a stable `code` (e.g. COURSE_LOCKED) and may carry the
+// `course` it is about; both pass through, nothing else from the exception body does.
+function extractDetails(exception: unknown): Record<string, unknown> {
+  if (!(exception instanceof HttpException)) return {}
+  const response = exception.getResponse()
+  if (typeof response !== 'object' || response === null) return {}
+  const { code, course } = response as { code?: unknown; course?: unknown }
+  return {
+    ...(typeof code === 'string' && { code }),
+    ...(typeof course === 'object' && course !== null && { course }),
+  }
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name)
@@ -52,6 +65,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       message,
+      ...extractDetails(exception),
       path: request.url,
       timestamp: new Date().toISOString(),
     })
