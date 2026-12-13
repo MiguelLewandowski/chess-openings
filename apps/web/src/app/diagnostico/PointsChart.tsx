@@ -1,7 +1,9 @@
 import type { OpeningStat } from '@chess-openings/domain'
 import { cn } from '@/lib/cn'
-import { chartGroups, formatPoints, type ChartRow } from '@/lib/diagnosis-visual'
-import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
+import { chartGroups, formatPoints, pointsText, type ChartRow } from '@/lib/diagnosis-visual'
+import { format, plural } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
+import type { Messages } from '@/i18n/messages'
 
 const TONE_BAR: Record<ChartRow['tone'], string> = {
   below: 'bg-chart-below',
@@ -18,8 +20,9 @@ const TONE_BAND: Record<ChartRow['tone'], string> = {
  * Points made minus points the ratings predicted, per opening and color: a bar from zero and,
  * behind it, the 95% interval. Openings whose gap fits in chance are drawn gray.
  */
-export function PointsChart({ openings }: { openings: OpeningStat[] }) {
-  const { groups, scaleMax } = chartGroups(openings)
+export function PointsChart({ openings, t, locale }: { openings: OpeningStat[]; t: Messages['diagnosis']; locale: Locale }) {
+  const { groups, scaleMax } = chartGroups(openings, t, locale)
+  const signed = (points: number) => formatPoints(points, locale, { signed: true })
   if (groups.length === 0) return null
   const at = (points: number) => 50 + (Math.max(-scaleMax, Math.min(scaleMax, points)) / scaleMax) * 50
 
@@ -27,10 +30,10 @@ export function PointsChart({ openings }: { openings: OpeningStat[] }) {
     <figure className="mt-10">
       <figcaption>
         <p className="font-display font-semibold text-[22px] sm:text-[26px] leading-tight text-ink-900">
-          {VISUAL_COPY.chartTitle}
+          {t.visual.chartTitle}
         </p>
         <p className="mt-2 max-w-2xl text-[14px] text-ink-500 leading-relaxed">
-          {VISUAL_COPY.chartHelp}
+          {t.visual.chartHelp}
         </p>
       </figcaption>
 
@@ -42,14 +45,20 @@ export function PointsChart({ openings }: { openings: OpeningStat[] }) {
               {group.rows.map((row) => (
                 <li
                   key={row.key}
-                  title={`${row.label}: ${formatPoints(row.diff, { signed: true })} pontos em ${row.games} partidas (margem: de ${formatPoints(row.low, { signed: true })} a ${formatPoints(row.high, { signed: true })})`}
+                  title={format(t.visual.chartRowTitle, {
+                    opening: row.label,
+                    points: pointsText(row.diff, t, locale, { signed: true }),
+                    games: plural(locale, row.games, t.sentences.games),
+                    low: signed(row.low),
+                    high: signed(row.high),
+                  })}
                 >
                   <div className="flex items-baseline justify-between gap-3 text-[14px]">
                     <span className="min-w-0 truncate text-ink-800">
                       {row.label} <span className="text-ink-400">· {row.games}</span>
                     </span>
                     <span className="font-display oldstyle-nums text-[18px] leading-none text-ink-900 shrink-0">
-                      {formatPoints(row.diff, { signed: true })}
+                      {signed(row.diff)}
                     </span>
                   </div>
                   <div className="relative mt-1.5 h-4" aria-hidden="true">
@@ -71,9 +80,9 @@ export function PointsChart({ openings }: { openings: OpeningStat[] }) {
               ))}
             </ul>
             <div className="mt-2 flex justify-between text-[12px] text-ink-400 oldstyle-nums" aria-hidden="true">
-              <span>{formatPoints(-scaleMax, { signed: true })}</span>
-              <span>{VISUAL_COPY.chartAxis}</span>
-              <span>{formatPoints(scaleMax, { signed: true })}</span>
+              <span>{signed(-scaleMax)}</span>
+              <span>{t.visual.chartAxis}</span>
+              <span>{signed(scaleMax)}</span>
             </div>
           </section>
         ))}

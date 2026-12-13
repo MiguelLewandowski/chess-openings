@@ -1,3 +1,5 @@
+import type { Language } from '../entities/Language'
+
 export interface VisualMarkers {
   arrows: string[]
   circles: string[]
@@ -21,6 +23,8 @@ export interface ParsedChapter {
   title: string
   // Study name, when the PGN carries it (Lichess exports do).
   studyName?: string
+  // The course language from the PGN's [Language] header, when it has one the app knows.
+  language?: Language
   // The side the student plays: the chapter's board orientation on Lichess.
   studentColor: 'WHITE' | 'BLACK'
   // Comment before the first move; for a card, the question shown to the student.

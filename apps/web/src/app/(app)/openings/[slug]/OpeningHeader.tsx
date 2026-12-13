@@ -1,17 +1,21 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import type { Language } from "@chess-openings/domain";
 import { PageHeader, PageTitle } from "@/components/layout/Page";
 
 export function OpeningHeader({
   backHref,
   backLabel,
   subtitle,
+  language,
   children,
 }: {
   backHref: string;
   backLabel: string;
   subtitle: string;
+  // The course's language: the title is the opening's name as the course writes it.
+  language: Language;
   children: ReactNode;
 }) {
   return (
@@ -24,7 +28,9 @@ export function OpeningHeader({
         >
           <ChevronLeft className="w-5 h-5" />
         </Link>
-        <PageTitle subtitle={subtitle}>{children}</PageTitle>
+        <PageTitle subtitle={subtitle}>
+          <span lang={language}>{children}</span>
+        </PageTitle>
       </div>
     </PageHeader>
   );

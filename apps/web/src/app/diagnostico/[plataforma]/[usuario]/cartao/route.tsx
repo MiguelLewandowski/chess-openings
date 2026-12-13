@@ -3,10 +3,14 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
-import { PLATFORM_LABEL, openingWith, parseDiagnosisParams } from '@/lib/diagnosis'
-import { cardRows, chooseHighlight, diagnosisPath, formatPoints, marginPoints } from '@/lib/diagnosis-visual'
+import { PLATFORM_LABEL, openingWith, parseDiagnosisParams, percent } from '@/lib/diagnosis'
+import { cardRows, chooseHighlight, diagnosisPath, formatPoints, marginPoints, pointsText } from '@/lib/diagnosis-visual'
+import { getI18n } from '@/i18n/server'
+import { format, plural } from '@/i18n/format'
+import { localizedPath } from '@/i18n/negotiate'
+import type { Locale } from '@/i18n/locales'
+import type { Messages } from '@/i18n/messages'
 import { BRAND_NAME, siteUrl } from '@/lib/site-metadata'
-import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
 
 // The share card, drawn on the server: portrait for Instagram (1080x1350), landscape for link
 // previews (1200x630). Always the light palette: an image does not follow the viewer's theme.
@@ -56,18 +60,28 @@ export async function GET(request: Request, { params }: { params: Params }) {
   const query = parseDiagnosisParams({ plataforma, usuario: decodeURIComponent(usuario) })
   if (!query) return new Response('Diagnóstico inválido', { status: 404 })
 
-  const format = new URL(request.url).searchParams.get('formato') === 'retrato' ? FORMATS.retrato : FORMATS.link
+  const layout = new URL(request.url).searchParams.get('formato') === 'retrato' ? FORMATS.retrato : FORMATS.link
   // Only the diagnosis already computed: a card (or a preview robot) never spends a diagnosis.
   // Without one in memory the card comes out generic.
   const cached = await apiClient.diagnosis.cached(query.platform, query.username)
   const diagnosis = cached && cached.gamesAnalyzed > 0 ? cached : null
-  const link = `${host(request)}${diagnosisPath(query.platform, query.username)}`
+  // The card speaks the language of its link (the proxy sets it from /en/..., /es/...).
+  const { t, locale } = await getI18n()
+  const link = `${host(request)}${localizedPath(diagnosisPath(query.platform, query.username), locale)}`
 
   return new ImageResponse(
-    <Card diagnosis={diagnosis} username={query.username} platform={PLATFORM_LABEL[query.platform]} link={link} format={format} />,
+    <Card
+      diagnosis={diagnosis}
+      username={query.username}
+      platform={PLATFORM_LABEL[query.platform]}
+      link={link}
+      layout={layout}
+      t={t.diagnosis}
+      locale={locale}
+    />,
     {
-      width: format.width,
-      height: format.height,
+      width: layout.width,
+      height: layout.height,
       fonts: await fonts(),
       headers: { 'Cache-Control': diagnosis ? 'public, max-age=600' : 'no-store' },
     },
@@ -79,21 +93,26 @@ function Card({
   username,
   platform,
   link,
-  format,
+  layout,
+  t,
+  locale,
 }: {
   diagnosis: OpeningDiagnosis | null
   username: string
   platform: string
   link: string
-  format: (typeof FORMATS)[keyof typeof FORMATS]
+  layout: (typeof FORMATS)[keyof typeof FORMATS]
+  t: Messages['diagnosis']
+  locale: Locale
 }) {
-  const highlight = diagnosis ? chooseHighlight(diagnosis) : null
-  const rows = diagnosis ? cardRows(diagnosis.openings, format.rows, highlight?.stat ?? undefined) : []
+  const text = t.visual
+  const highlight = diagnosis ? chooseHighlight(diagnosis, t, locale) : null
+  const rows = diagnosis ? cardRows(diagnosis.openings, layout.rows, t, locale, highlight?.stat ?? undefined) : []
   const scaleMax = Math.max(2, ...rows.flatMap((r) => [Math.abs(r.low), Math.abs(r.high)]))
   const at = (points: number) => 50 + (Math.max(-scaleMax, Math.min(scaleMax, points)) / scaleMax) * 50
   const strength = diagnosis && highlight?.kind === 'weakness' ? diagnosis.strengths[0] : undefined
   const stat = highlight?.stat ?? null
-  const portrait = format.rows > 3
+  const portrait = layout.rows > 3
   const small = portrait ? 26 : 20
 
   return (
@@ -104,13 +123,13 @@ function Card({
         display: 'flex',
         flexDirection: 'column',
         background: C.paper,
-        padding: format.pad,
+        padding: layout.pad,
         fontFamily: 'Sans',
         color: C.ink,
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: small, color: C.inkSoft }}>
-        <span style={{ fontWeight: 600, color: C.green }}>{VISUAL_COPY.pageTitle}</span>
+        <span style={{ fontWeight: 600, color: C.green }}>{t.meta.title}</span>
         <span>
           {username} · {platform}
         </span>
@@ -122,18 +141,21 @@ function Card({
           marginTop: portrait ? 56 : 28,
           fontFamily: 'Garamond',
           fontWeight: 600,
-          fontSize: format.headline,
+          fontSize: layout.headline,
           lineHeight: 1.15,
         }}
       >
-        {highlight ? highlight.sentence : VISUAL_COPY.cardFallback(username)}
+        {highlight ? highlight.sentence : format(text.cardFallback, { username })}
       </div>
 
       {stat && (
         <div style={{ display: 'flex', marginTop: portrait ? 28 : 16, fontSize: small, color: C.inkSoft, lineHeight: 1.4 }}>
-          {`${stat.games} partidas · você fez ${Math.round(stat.score * 100)}% dos pontos, o rating previa ${Math.round(
-            stat.expectedScore * 100,
-          )}% · margem de erro: ${formatPoints(marginPoints(stat))} pontos para mais ou para menos`}
+          {format(text.cardDetail, {
+            games: plural(locale, stat.games, t.sentences.games),
+            score: percent(locale, stat.score),
+            expected: percent(locale, stat.expectedScore),
+            margin: pointsText(marginPoints(stat), t, locale),
+          })}
         </div>
       )}
 
@@ -144,7 +166,7 @@ function Card({
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: small, color: C.ink }}>
                 <span>{row.label}</span>
                 <span style={{ fontFamily: 'Garamond', fontWeight: 600, fontSize: small + 6 }}>
-                  {formatPoints(row.diff, { signed: true })}
+                  {formatPoints(row.diff, locale, { signed: true })}
                 </span>
               </div>
               <div style={{ display: 'flex', position: 'relative', height: portrait ? 22 : 16, marginTop: 6 }}>
@@ -175,25 +197,25 @@ function Card({
             </div>
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: small - 6, color: C.inkFaint }}>
-            <span>{VISUAL_COPY.cardBelow}</span>
-            <span>{VISUAL_COPY.cardBand}</span>
-            <span>{VISUAL_COPY.cardAbove}</span>
+            <span>{text.cardBelow}</span>
+            <span>{text.cardBand}</span>
+            <span>{text.cardAbove}</span>
           </div>
         </div>
       )}
 
       {strength && portrait && (
         <div style={{ display: 'flex', marginTop: 48, fontSize: small + 2, color: C.ink }}>
-          {VISUAL_COPY.cardStrength(
-            openingWith(strength.family, strength.color),
-            formatPoints(strength.pointsDiff, { signed: true }),
-          )}
+          {format(text.cardStrength, {
+            opening: openingWith(strength.family, strength.color, t.sentences, locale),
+            points: pointsText(strength.pointsDiff, t, locale, { signed: true }),
+          })}
         </div>
       )}
 
       <div style={{ display: 'flex', marginTop: 'auto', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <span style={{ fontSize: small - 2, color: C.inkFaint }}>
-          {diagnosis ? VISUAL_COPY.cardGames(diagnosis.gamesAnalyzed) : VISUAL_COPY.publicDataOnly}
+          {diagnosis ? plural(locale, diagnosis.gamesAnalyzed, { one: text.cardGames, other: text.cardGames }) : text.publicDataOnly}
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
           <span style={{ fontFamily: 'Garamond', fontWeight: 600, fontSize: small + 4, color: C.green }}>{BRAND_NAME}</span>

@@ -3,6 +3,7 @@ import type { IEngineService, EngineEvaluation } from '../services/IEngineServic
 import type { ICoachService, CoachInsight, CoachRequest } from '../services/ICoachService'
 import type { IContentRepository } from '../repositories/IContentRepository'
 import { pathOpeningName, type OpeningStyle } from '../entities/OpeningStyle'
+import { DEFAULT_LANGUAGE, type Language } from '../entities/Language'
 import { branchOf, type LessonLine } from '../entities/LessonBranch'
 import type { CardKind, IngestStudyData, IngestLessonData, IngestExerciseData, IngestMoveNode } from '../entities/StudyContent'
 
@@ -21,6 +22,8 @@ export interface IngestOptions {
   // "Abertura do Bispo") and the style. Given together; they also name the opening.
   family?: string
   style?: OpeningStyle
+  // The course language. Wins over the PGN's [Language] header; without either, Portuguese.
+  language?: Language
 }
 
 // Left in a comment by the lesson-authoring pipeline for everything a person still has to
@@ -194,14 +197,16 @@ function buildStudyData(
   const first = groups[0].lesson
   const branches = branchOf(groups.map((g) => lessonLine(g.lesson)))
   const path = options.family && options.style ? { family: options.family, style: options.style } : null
+  const language = options.language ?? first.language ?? DEFAULT_LANGUAGE
   const openingName = path
-    ? pathOpeningName(path.family, path.style)
+    ? pathOpeningName(path.family, path.style, language)
     : options.openingName || first.studyName || first.title || 'Unknown Opening'
   return {
     openingName,
     openingSlug: slugify(openingName),
     styleTags: options.styleTags ?? [],
     isTutorial: options.tutorial ?? false,
+    language,
     family: path ? slugify(path.family) : null,
     style: path?.style ?? null,
     lessons: groups.map((group, i) => buildLesson(group, i, branches[i], evaluations, insights)),

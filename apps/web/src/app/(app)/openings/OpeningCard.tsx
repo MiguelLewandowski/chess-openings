@@ -3,14 +3,18 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Trash2, Loader2 } from "lucide-react";
-import { OPENING_STYLE_LABELS, type OpeningSummary } from "@chess-openings/domain";
+import type { Language, OpeningSummary } from "@chess-openings/domain";
 import { deleteOpening } from "@/app/actions/opening.actions";
 import { isStyleArchetype, type StyleArchetype } from "@/lib/archetypes";
 import { percent } from "@/lib/profile";
-import { sideLabel, type CourseCover } from "@/lib/course-cover";
+import { COURSE_LANGUAGE_BADGE, type CourseCover } from "@/lib/course-cover";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/i18n/client";
+import { format, formatNumber, plural } from "@/i18n/format";
+import { Badge } from "@/components/ui";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { MoveText } from "@/components/chess/MoveText";
+import { courseName } from "@/lib/course-name";
 
 // The archetype lives in localStorage, which exists only in the browser. Reading it through
 // useSyncExternalStore lets the server render `null` and the client render the stored value
@@ -36,6 +40,8 @@ export default function OpeningCard({
     completedLessons: number | null;
     canDelete: boolean;
 }) {
+    const { t: messages, locale } = useI18n();
+    const t = messages.openings;
     const saved = useSyncExternalStore(NEVER_CHANGES, readStoredStyle, noStyleOnServer);
     const userStyle: StyleArchetype | null = isStyleArchetype(saved) ? saved : null;
     const isMatch = userStyle && opening.styleTags?.includes(userStyle);
@@ -61,7 +67,7 @@ export default function OpeningCard({
                         <MiniBoard
                             fen={cover.fen}
                             orientation={cover.player}
-                            label={`${opening.name}: posição depois de ${cover.moves}`}
+                            label={format(t.catalog.positionAfter, { name: courseName(opening.name), moves: cover.moves })}
                             className="w-full max-w-[260px] mx-auto shadow-none border-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-(--ease-out) motion-safe:group-hover:scale-[1.02]"
                         />
                     ) : (
@@ -70,15 +76,18 @@ export default function OpeningCard({
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                    <h2 className="font-display font-semibold text-[24px] leading-tight text-ink-900">{opening.name}</h2>
+                    {opening.language !== locale && <CourseLanguageBadge language={opening.language} className="mb-2 self-start" />}
+                    <h2 lang={opening.language} className="font-display font-semibold text-[24px] leading-tight text-ink-900">
+                        {courseName(opening.name)}
+                    </h2>
                     {cover && (
                         <p className="moves italic text-[17px] text-ink-600 mt-0.5">
-                            <MoveText text={cover.moves} />
+                            <MoveText text={cover.moves} language={opening.language} />
                         </p>
                     )}
                     {promise && (
                         <p className="mt-3 text-[14px] text-ink-700 leading-relaxed line-clamp-3">
-                            <MoveText text={promise} />
+                            <MoveText text={promise} language={opening.language} />
                         </p>
                     )}
 
@@ -87,7 +96,7 @@ export default function OpeningCard({
                             <div
                                 className="h-1 w-full rounded-full bg-surface-sunken overflow-hidden mb-2.5"
                                 role="progressbar"
-                                aria-label={`Progresso em ${opening.name}`}
+                                aria-label={format(t.catalog.progressIn, { name: courseName(opening.name) })}
                                 aria-valuenow={percent(done, total)}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
@@ -96,11 +105,16 @@ export default function OpeningCard({
                             </div>
                         )}
                         <p className="text-[13px] text-ink-500">
-                            {done > 0 ? `${done} de ${total} lições feitas` : `${total} ${total === 1 ? "lição" : "lições"}`}
-                            {cover && `, ${sideLabel(cover.player)}`}
-                            {hasPaths && (chosen ? `, caminho ${OPENING_STYLE_LABELS[chosen].toLowerCase()}` : `, ${opening.paths.length} caminhos`)}
+                            {done > 0
+                                ? format(t.catalog.lessonsDone, { done: formatNumber(locale, done), total: formatNumber(locale, total) })
+                                : plural(locale, total, t.card.lessons)}
+                            {cover && `, ${t.side[cover.player]}`}
+                            {hasPaths &&
+                                (chosen
+                                    ? `, ${format(t.card.chosenPath, { style: t.styles[chosen].label.toLowerCase() })}`
+                                    : `, ${format(t.card.paths, { count: formatNumber(locale, opening.paths.length) })}`)}
                         </p>
-                        {isMatch && <p className="mt-1 text-[13px] font-semibold text-success">Combina com o seu estilo</p>}
+                        {isMatch && <p className="mt-1 text-[13px] font-semibold text-success">{t.card.styleMatch}</p>}
                     </div>
                 </div>
             </Link>
@@ -113,12 +127,24 @@ export default function OpeningCard({
 // Deleting is an admin action; the API enforces it too, the flag only keeps the button away from
 // students. A family entry stands for one of its paths (the chosen one, or the calmest):
 // deleting removes that path only, so the confirmation names it.
+// Which language a course is written in, said in that language ("In English"), for a course
+// that is not in the language of the interface: the student knows before opening it.
+export function CourseLanguageBadge({ language, className }: { language: Language; className?: string }) {
+    return (
+        <Badge lang={language} className={className}>
+            {COURSE_LANGUAGE_BADGE[language]}
+        </Badge>
+    );
+}
+
 export function DeleteOpeningButton({ opening, className }: { opening: OpeningSummary; className?: string }) {
+    const { t: messages } = useI18n();
+    const t = messages.openings.card;
     const [isDeleting, setIsDeleting] = useState(false);
     const deletedName = opening.paths.find((path) => path.id === opening.id)?.name ?? opening.name;
 
     const handleDelete = async () => {
-        if (!window.confirm(`Tem certeza que deseja excluir "${deletedName}"? Esta ação não pode ser desfeita.`)) return;
+        if (!window.confirm(format(t.confirmDelete, { name: deletedName }))) return;
         setIsDeleting(true);
         const result = await deleteOpening(opening.id);
         if (!result.success) {
@@ -133,8 +159,8 @@ export function DeleteOpeningButton({ opening, className }: { opening: OpeningSu
             onClick={handleDelete}
             disabled={isDeleting}
             className={cn("p-2 rounded-[6px] bg-surface-card/90 text-ink-500 hover:text-danger hover:bg-danger-soft transition-colors", className)}
-            title={`Excluir ${deletedName}`}
-            aria-label={`Excluir ${deletedName}`}
+            title={format(t.delete, { name: deletedName })}
+            aria-label={format(t.delete, { name: deletedName })}
         >
             {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </button>

@@ -30,6 +30,14 @@ function buildPatterns(terms: GlossaryTerm[]): Pattern[] {
   return patterns.sort((a, b) => b.folded.length - a.folded.length)
 }
 
+// "Plano:", "Ideia:", "Armadilha:" opening a comment (or one of its lines) name the section:
+// the word is a heading there, not something to explain.
+function isSectionLabel(text: string, start: number, end: number): boolean {
+  if (text[end] !== ':') return false
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  return text.slice(lineStart, start).trim() === ''
+}
+
 // Splits a comment into plain text and glossary terms. A term matches whole words only, ignoring
 // case and accents; the longest match wins; and only its first occurrence is marked, so a comment
 // that says "centro" three times shows one hint, not three. A move in notation ("Tc1", "Cxd5")
@@ -58,7 +66,7 @@ export function segmentByGlossary(input: string, terms: GlossaryTerm[]): Glossar
       continue
     }
     const end = i + match.folded.length
-    if (match.termId && !shown.has(match.termId)) {
+    if (match.termId && !shown.has(match.termId) && !isSectionLabel(text, i, end)) {
       shown.add(match.termId)
       flushPlain(i)
       segments.push({ kind: 'term', text: text.slice(i, end), termId: match.termId })

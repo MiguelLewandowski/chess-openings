@@ -13,11 +13,9 @@ const marked = (text: string) =>
     .join('')
 
 describe('GLOSSARY.pt', () => {
-  it('has between 60 and 90 concepts, and no translation yet', () => {
+  it('has between 60 and 90 concepts', () => {
     expect(PT.length).toBeGreaterThanOrEqual(60)
     expect(PT.length).toBeLessThanOrEqual(90)
-    expect(GLOSSARY.es).toEqual([])
-    expect(GLOSSARY.en).toEqual([])
   })
 
   it('uses unique, language-neutral ids', () => {
@@ -96,7 +94,7 @@ describe('segmentByGlossary on real lesson comments', () => {
     expect(
       marked('Plano: Com o d5 firme, completamos o desenvolvimento: roque pequeno, Te8 para ocupar a coluna e aberta e o cavalo de b8 saindo por d7.'),
     ).toBe(
-      '[Plano|plan]: Com o d5 firme, completamos o [desenvolvimento|development]: [roque pequeno|kingside-castling], Te8 para ocupar a [coluna e aberta|open-file] e o cavalo de b8 saindo por d7.',
+      'Plano: Com o d5 firme, completamos o [desenvolvimento|development]: [roque pequeno|kingside-castling], Te8 para ocupar a [coluna e aberta|open-file] e o cavalo de b8 saindo por d7.',
     )
   })
 

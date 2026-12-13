@@ -1,9 +1,14 @@
+'use client'
+
 import { CheckCircle2, XCircle } from 'lucide-react'
+import { useI18n } from '@/i18n/client'
 import type { GameStatus } from '@/store/GameStore'
 
 const DOT_DELAYS = [0, 150, 300]
 
 export function StatusPill({ status }: { status: GameStatus }) {
+  const { t: messages } = useI18n()
+  const t = messages.openings.gameStatus
   if (status === 'thinking') {
     return (
       <div className="flex items-center gap-2 w-fit text-[13px] font-medium text-ink-500 bg-surface-sunken px-3 py-1.5 rounded-full border border-border-subtle">
@@ -16,7 +21,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
             />
           ))}
         </span>
-        Adversário pensando…
+        {t.thinking}
       </div>
     )
   }
@@ -25,7 +30,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
     return (
       <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-danger bg-danger-soft px-3 py-1.5 rounded-full border border-danger/20">
         <XCircle className="w-4 h-4" />
-        Lance incorreto
+        {t.wrongMove}
       </div>
     )
   }
@@ -33,7 +38,7 @@ export function StatusPill({ status }: { status: GameStatus }) {
   return (
     <div className="flex items-center gap-1.5 w-fit text-[13px] font-medium text-success bg-success-soft px-3 py-1.5 rounded-full border border-success/20">
       <CheckCircle2 className="w-4 h-4" />
-      Sua vez
+      {t.yourTurn}
     </div>
   )
 }

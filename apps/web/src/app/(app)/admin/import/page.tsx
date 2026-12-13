@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { Download, Loader2, Info, ShieldAlert } from 'lucide-react';
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page';
 import { importStudyAction } from '@/app/actions/ingest.actions';
+import { useI18n } from '@/i18n/client';
+import type { Messages } from '@/i18n/messages';
 
-function validateUrl(val: string) {
-  if (!val) return 'A URL é obrigatória.';
+function validateUrl(val: string, t: Messages['admin']['import']) {
+  if (!val) return t.urlRequired;
   if (!val.startsWith('https://lichess.org/study/')) {
-    return 'Deve ser uma URL de estudo do Lichess (https://lichess.org/study/...).';
+    return t.urlInvalid;
   }
   return '';
 }
@@ -18,6 +20,8 @@ const inputClass = "w-full bg-surface-app border border-border-default rounded-[
 const selectClass = "w-full bg-surface-app border border-border-default rounded-[8px] px-4 py-2.5 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-[background-color,border-color,box-shadow] duration-150";
 
 export default function ImportPage() {
+  const { t: messages } = useI18n();
+  const t = messages.admin.import;
   const [url, setUrl] = useState('');
   const [openingName, setOpeningName] = useState('');
   const [specificChapter, setSpecificChapter] = useState('');
@@ -30,12 +34,12 @@ export default function ImportPage() {
   const [result, setResult] = useState<{ success?: boolean; message?: string; error?: string } | null>(null);
 
   const handleUrlBlur = () => {
-    setUrlError(validateUrl(url));
+    setUrlError(validateUrl(url, t));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const err = validateUrl(url);
+    const err = validateUrl(url, t);
     if (err) {
       setUrlError(err);
       return;
@@ -55,14 +59,14 @@ export default function ImportPage() {
       });
 
       if (!data.success) {
-        throw new Error(data.error || 'Falha na importação');
+        throw new Error(data.error || t.failed);
       }
 
       setResult({ success: true, message: data.message });
       setUrl('');
       setOpeningName('');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Ocorreu um erro inesperado';
+      const message = err instanceof Error ? err.message : t.unexpected;
       setResult({ success: false, error: message });
     } finally {
       setLoading(false);
@@ -72,10 +76,10 @@ export default function ImportPage() {
   return (
     <div className="flex-1">
       <PageHeader>
-        <PageTitle subtitle="Administração">Importador do Lichess</PageTitle>
+        <PageTitle subtitle={t.subtitle}>{t.title}</PageTitle>
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-warning-soft border border-warning/20 rounded-lg text-[11px] font-bold text-warning shrink-0">
           <ShieldAlert className="w-3.5 h-3.5" />
-          Admin
+          {t.badge}
         </span>
       </PageHeader>
 
@@ -87,7 +91,7 @@ export default function ImportPage() {
               <Download className="w-6 h-6" />
             </div>
             <p className="text-ink-500 text-[14px] leading-relaxed max-w-2xl">
-              Cole a URL de um estudo do Lichess para gerar lições interativas, análise tática e os comentários do Mestre Gambito.
+              {t.intro}
             </p>
           </div>
 
@@ -95,7 +99,7 @@ export default function ImportPage() {
           <form onSubmit={handleSubmit} className="grid grid-cols-1 @2xl:grid-cols-2 @6xl:grid-cols-4 gap-5">
             <div className="@2xl:col-span-2">
               <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">
-                URL do estudo do Lichess *
+                {t.urlLabel}
               </label>
               <input
                 type="url"
@@ -105,7 +109,7 @@ export default function ImportPage() {
                 value={url}
                 onChange={e => {
                   setUrl(e.target.value);
-                  if (urlError) setUrlError(validateUrl(e.target.value));
+                  if (urlError) setUrlError(validateUrl(e.target.value, t));
                 }}
                 onBlur={handleUrlBlur}
               />
@@ -114,53 +118,53 @@ export default function ImportPage() {
               ) : (
                 <div className="flex items-center gap-1.5 mt-2 text-[12px] text-ink-400">
                   <Info className="w-3.5 h-3.5" />
-                  <p>Deve ser uma URL de estudo público do Lichess.</p>
+                  <p>{t.urlHint}</p>
                 </div>
               )}
             </div>
 
             <div>
               <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">
-                Nome da abertura <span className="text-ink-400 font-normal">(opcional)</span>
+                {t.nameLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
                 type="text"
-                placeholder="Ex.: Ruy Lopez (Variante da Troca)"
+                placeholder={t.namePlaceholder}
                 className={inputClass}
                 value={openingName}
                 onChange={e => setOpeningName(e.target.value)}
               />
               <div className="flex items-center gap-1.5 mt-2 text-[12px] text-ink-400">
                 <Info className="w-3.5 h-3.5" />
-                <p>Se deixar em branco, usaremos o nome do primeiro capítulo.</p>
+                <p>{t.nameHint}</p>
               </div>
             </div>
 
             <div>
               <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">
-                Tag de estilo de jogo <span className="text-ink-400 font-normal">(opcional)</span>
+                {t.styleLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <select
                 className={selectClass}
                 value={styleTag}
                 onChange={e => setStyleTag(e.target.value)}
               >
-                <option value="">Selecione um estilo...</option>
-                <option value="Aggressive">Agressivo (Tático e afiado)</option>
-                <option value="Solid">Sólido (Seguro e defensivo)</option>
-                <option value="Positional">Posicional (Estratégico e de manobra)</option>
-                <option value="Universal">Universal (Flexível)</option>
+                <option value="">{t.stylePlaceholder}</option>
+                <option value="Aggressive">{t.styleAggressive}</option>
+                <option value="Solid">{t.styleSolid}</option>
+                <option value="Positional">{t.stylePositional}</option>
+                <option value="Universal">{t.styleUniversal}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">
-                Capítulo específico <span className="text-ink-400 font-normal">(opcional)</span>
+                {t.chapterLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
                 type="number"
                 min="1"
-                placeholder="Ex.: 2"
+                placeholder={t.chapterPlaceholder}
                 className={inputClass}
                 value={specificChapter}
                 onChange={e => setSpecificChapter(e.target.value)}
@@ -169,12 +173,12 @@ export default function ImportPage() {
 
             <div>
               <label className="block text-[13px] font-semibold text-ink-700 mb-1.5">
-                Limite de capítulos <span className="text-ink-400 font-normal">(opcional)</span>
+                {t.limitLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
                 type="number"
                 min="1"
-                placeholder="Ex.: 3"
+                placeholder={t.limitPlaceholder}
                 className={inputClass}
                 value={chapterLimit}
                 onChange={e => setChapterLimit(e.target.value)}
@@ -189,17 +193,16 @@ export default function ImportPage() {
                 onChange={e => setUseAuthorComments(e.target.checked)}
               />
               <span>
-                <span className="block text-[14px] font-semibold text-ink-900">Usar os comentários do estudo como estão</span>
+                <span className="block text-[14px] font-semibold text-ink-900">{t.authorComments}</span>
                 <span className="block text-[12px] text-ink-500 mt-0.5 leading-relaxed">
-                  Para estudos revisados por você (inclusive os gerados pelo lesson-author). Estudos com marcas{' '}
-                  <code className="font-mono">[REVISAR</code> são recusados. Desmarcado, o treinador de IA reescreve os comentários.
+                  {t.authorCommentsBefore} <code className="font-mono">[REVISAR</code> {t.authorCommentsAfter}
                 </span>
               </span>
             </label>
 
             <p className="col-span-full flex items-start gap-1.5 text-[12px] text-ink-500">
               <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              Reimportar uma abertura que já existe substitui as lições dela, e o progresso dos alunos nessas lições é zerado.
+              {t.reimportWarning}
             </p>
 
             <div className="col-span-full flex justify-end">
@@ -211,10 +214,10 @@ export default function ImportPage() {
                 {loading ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
-                    O Mestre Gambito está analisando...
+                    {t.submitting}
                   </>
                 ) : (
-                  'Importar e gerar lições'
+                  t.submit
                 )}
               </button>
             </div>
@@ -227,13 +230,13 @@ export default function ImportPage() {
                 : 'bg-danger-soft border-danger/20 text-danger'
             }`}>
               <p className="font-bold text-[16px]">
-                {result.success ? 'Sucesso!' : 'Ocorreu um erro'}
+                {result.success ? t.success : t.error}
               </p>
               <p className="mt-2 text-ink-700 text-[14px]">{result.message || result.error}</p>
               {result.success && (
                 <div className="mt-4">
                   <Link href="/openings" className="text-[13px] font-semibold text-accent hover:underline underline-offset-4">
-                    &larr; Voltar à galeria
+                    &larr; {t.backToCatalog}
                   </Link>
                 </div>
               )}

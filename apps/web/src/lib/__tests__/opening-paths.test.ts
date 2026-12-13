@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { OpeningPathSummary, OpeningStyle, OpeningSummary } from '@chess-openings/domain'
-import { openingView, pathsLabel, STYLE_PITCH } from '../opening-paths'
+import { messagesFor } from '@/i18n/messages'
+import { openingView, pathsLabel } from '../opening-paths'
 
 function path(style: OpeningStyle): OpeningPathSummary {
   return { id: `id-${style}`, name: `Abertura Teste — ${style}`, slug: `abertura-teste-${style.toLowerCase()}`, style, lessons: [] }
@@ -19,6 +20,8 @@ function opening(overrides: Partial<OpeningSummary> = {}): OpeningSummary {
     lessons: [],
     paths: [path('POSITIONAL'), path('BALANCED'), path('TACTICAL')],
     chosenStyle: null,
+    access: { mode: 'FREE', freeLessonCount: 2, granted: false },
+    language: 'pt',
     ...overrides,
   }
 }
@@ -55,19 +58,23 @@ describe('openingView', () => {
 })
 
 describe('pathsLabel', () => {
-  it('should name the paths in Portuguese, calmest first', () => {
-    expect(pathsLabel(opening().paths)).toBe('Posicional · Equilibrado · Tático')
+  it('should name the paths in the interface language, calmest first', () => {
+    expect(pathsLabel(opening().paths, messagesFor('pt').openings.styles)).toBe('Posicional · Equilibrado · Tático')
+    expect(pathsLabel(opening().paths, messagesFor('en').openings.styles)).toBe('Positional · Balanced · Tactical')
+    expect(pathsLabel(opening().paths, messagesFor('es').openings.styles)).toBe('Posicional · Equilibrado · Táctico')
   })
 
   it('should be empty for an opening without paths', () => {
-    expect(pathsLabel([])).toBe('')
+    expect(pathsLabel([], messagesFor('pt').openings.styles)).toBe('')
   })
 })
 
-describe('STYLE_PITCH', () => {
-  it('should describe every style', () => {
-    for (const style of ['POSITIONAL', 'BALANCED', 'TACTICAL'] as const) {
-      expect(STYLE_PITCH[style].length).toBeGreaterThan(0)
+describe('style pitch', () => {
+  it('should describe every style in every language', () => {
+    for (const locale of ['pt', 'en', 'es'] as const) {
+      for (const style of ['POSITIONAL', 'BALANCED', 'TACTICAL'] as const) {
+        expect(messagesFor(locale).openings.styles[style].pitch.length).toBeGreaterThan(0)
+      }
     }
   })
 })

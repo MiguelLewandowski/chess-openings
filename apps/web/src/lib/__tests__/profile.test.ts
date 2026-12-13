@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { formatNextReview, lessonShortTitle, levelTitle, percent, streakStatus, weekActivity } from '../profile'
+import { messagesFor } from '@/i18n/messages'
+import { formatMemberSince, formatNextReview, lessonShortTitle, levelTitle, percent, streakStatus, styleTagLabel, weekActivity } from '../profile'
 
 const now = new Date(2026, 8, 26, 9, 0)
 const iso = (day: number, hour = 12) => new Date(2026, 8, day, hour).toISOString()
@@ -34,45 +35,81 @@ describe('streakStatus', () => {
 
 describe('formatNextReview', () => {
   it('should say "hoje" for a review later today', () => {
-    expect(formatNextReview(iso(26, 20), now)).toBe('hoje')
+    expect(formatNextReview(iso(26, 20), 'pt', now)).toBe('hoje')
   })
 
   it('should say "amanhã" for the next calendar day', () => {
-    expect(formatNextReview(iso(27, 1), now)).toBe('amanhã')
+    expect(formatNextReview(iso(27, 1), 'pt', now)).toBe('amanhã')
   })
 
   it('should count the days for later reviews', () => {
-    expect(formatNextReview(iso(30), now)).toBe('em 4 dias')
+    expect(formatNextReview(iso(30), 'pt', now)).toBe('em 4 dias')
+  })
+
+  it('should speak the interface language', () => {
+    expect([iso(26, 20), iso(27, 1), iso(30)].map((date) => formatNextReview(date, 'en', now))).toEqual(['today', 'tomorrow', 'in 4 days'])
+    expect([iso(26, 20), iso(27, 1), iso(30)].map((date) => formatNextReview(date, 'es', now))).toEqual(['hoy', 'mañana', 'dentro de 4 días'])
   })
 })
 
 describe('weekActivity', () => {
   // 2026-09-26 is a Saturday.
   it('should start the week on Monday and flag today and future days', () => {
-    const week = weekActivity(null, 0, now)
+    const week = weekActivity(null, 0, 'pt', now)
     expect(week.map((d) => d.label)).toEqual(['S', 'T', 'Q', 'Q', 'S', 'S', 'D'])
     expect(week[5]).toMatchObject({ name: 'sábado', isToday: true, isFuture: false })
     expect(week[6].isFuture).toBe(true)
   })
 
+  it('should name the days in the interface language', () => {
+    expect(weekActivity(null, 0, 'en', now).map((d) => d.label)).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+    expect(weekActivity(null, 0, 'en', now)[5].name).toBe('Saturday')
+    expect(weekActivity(null, 0, 'es', now).map((d) => d.label)).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+    expect(weekActivity(null, 0, 'es', now)[5].name).toBe('sábado')
+  })
+
   it('should mark the run of consecutive days ending on the last study date', () => {
-    const studied = weekActivity(iso(26, 8), 3, now).map((d) => d.studied)
+    const studied = weekActivity(iso(26, 8), 3, 'pt', now).map((d) => d.studied)
     expect(studied).toEqual([false, false, false, true, true, true, false])
   })
 
   it('should keep a broken run visible on the days it happened', () => {
-    const studied = weekActivity(iso(23), 2, now).map((d) => d.studied)
+    const studied = weekActivity(iso(23), 2, 'pt', now).map((d) => d.studied)
     expect(studied).toEqual([false, true, true, false, false, false, false])
   })
 })
 
 describe('levelTitle', () => {
   it('should map level ranges to titles', () => {
-    expect(levelTitle(1)).toBe('Iniciante')
-    expect(levelTitle(4)).toBe('Aprendiz')
-    expect(levelTitle(6)).toBe('Praticante')
-    expect(levelTitle(12)).toBe('Estrategista')
-    expect(levelTitle(20)).toBe('Mestre')
+    const titles = messagesFor('pt').profile.levels
+    expect(levelTitle(1, titles)).toBe('Iniciante')
+    expect(levelTitle(4, titles)).toBe('Aprendiz')
+    expect(levelTitle(6, titles)).toBe('Praticante')
+    expect(levelTitle(12, titles)).toBe('Estrategista')
+    expect(levelTitle(20, titles)).toBe('Mestre')
+  })
+
+  it('should take the titles of the interface language', () => {
+    expect(levelTitle(4, messagesFor('en').profile.levels)).toBe('Apprentice')
+    expect(levelTitle(20, messagesFor('es').profile.levels)).toBe('Maestro')
+  })
+})
+
+describe('styleTagLabel', () => {
+  it('should name a known tag in the interface language and keep an unknown one', () => {
+    expect(styleTagLabel('Solid', messagesFor('pt').profile.styleTags)).toBe('Sólida')
+    expect(styleTagLabel('Solid', messagesFor('en').profile.styleTags)).toBe('Solid')
+    expect(styleTagLabel('Aggressive', messagesFor('es').profile.styleTags)).toBe('Agresiva')
+    expect(styleTagLabel('Hypermodern', messagesFor('pt').profile.styleTags)).toBe('Hypermodern')
+  })
+})
+
+describe('formatMemberSince', () => {
+  it('should write month and year the way each language does', () => {
+    const date = new Date(2026, 8, 3).toISOString()
+    expect(formatMemberSince(date, 'pt')).toBe('setembro de 2026')
+    expect(formatMemberSince(date, 'en')).toBe('September 2026')
+    expect(formatMemberSince(date, 'es')).toBe('septiembre de 2026')
   })
 })
 

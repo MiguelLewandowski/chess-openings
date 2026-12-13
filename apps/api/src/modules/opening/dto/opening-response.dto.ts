@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { OPENING_STYLES, type LessonState, type OpeningStyle } from '@chess-openings/domain'
+import { ACCESS_MODES, LANGUAGES, OPENING_STYLES, type AccessMode, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
   @ApiProperty() id: string
@@ -51,6 +51,17 @@ export class OpeningPathDto {
   chosenStyle: OpeningStyle | null
 }
 
+export class CourseAccessDto {
+  @ApiProperty({ enum: ACCESS_MODES, description: 'FREE: every lesson open · PAID: only the free sample without the course.' })
+  mode: AccessMode
+
+  @ApiProperty({ example: 2, description: 'In a paid course, the first lessons (by order) open to everyone.' })
+  freeLessonCount: number
+
+  @ApiProperty({ description: 'The logged-in student holds the course (code, admin or purchase).' })
+  granted: boolean
+}
+
 export class OpeningResponseDto {
   @ApiProperty() id: string
   @ApiProperty() name: string
@@ -58,6 +69,8 @@ export class OpeningResponseDto {
   @ApiProperty({ nullable: true }) description: string | null
   @ApiProperty({ type: [String] }) styleTags: string[]
   @ApiProperty({ description: 'Tutorial: listed like an opening, but its lessons are never reviewed.' }) isTutorial: boolean
+  @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in; its content is never translated.' })
+  language: Language
   @ApiProperty({ nullable: true, description: 'Slug of the family this opening is a path of; null for an opening without paths.', example: 'abertura-do-bispo' })
   family: string | null
 
@@ -71,6 +84,8 @@ export class OpeningResponseDto {
 
   @ApiProperty({ nullable: true, enum: OPENING_STYLES, description: 'The path the logged-in student chose; null without a choice or a token.' })
   chosenStyle: OpeningStyle | null
+
+  @ApiProperty({ type: CourseAccessDto }) access: CourseAccessDto
 }
 
 export class OpeningDetailDto extends OpeningResponseDto {

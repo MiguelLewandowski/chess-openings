@@ -1,15 +1,19 @@
 import type { GamePlatform } from '@chess-openings/domain'
 import { buttonClasses } from '@/components/ui'
 import { PLATFORM_LABEL } from '@/lib/diagnosis'
+import { getI18n } from '@/i18n/server'
+import { format } from '@/i18n/format'
 
 const PLATFORMS: GamePlatform[] = ['lichess', 'chesscom']
 
 // A plain GET form: the result has its own address (shareable, and it works without JavaScript).
-export default function DiagnosisForm({ platform, username }: { platform: GamePlatform; username: string }) {
+export default async function DiagnosisForm({ platform, username }: { platform: GamePlatform; username: string }) {
+  const { t } = await getI18n()
+  const text = t.diagnosis.form
   return (
     <form action="/diagnostico" method="get" className="mt-8 rounded-[14px] border border-border-default bg-surface-card p-4 sm:p-5 shadow-sm">
       <fieldset>
-        <legend className="text-[13px] font-semibold text-ink-700 mb-2">Onde você joga</legend>
+        <legend className="text-[13px] font-semibold text-ink-700 mb-2">{text.where}</legend>
         <div className="grid grid-cols-2 gap-2">
           {PLATFORMS.map((value) => (
             <label
@@ -24,7 +28,7 @@ export default function DiagnosisForm({ platform, username }: { platform: GamePl
       </fieldset>
 
       <label htmlFor="usuario" className="block text-[13px] font-semibold text-ink-700 mt-4 mb-2">
-        Seu nome de usuário
+        {text.username}
       </label>
       <div className="flex flex-col sm:flex-row gap-2">
         <input
@@ -36,17 +40,16 @@ export default function DiagnosisForm({ platform, username }: { platform: GamePl
           autoCapitalize="none"
           spellCheck={false}
           pattern="[A-Za-z0-9_\-]{2,30}"
-          title="Só letras, números, _ e -"
-          placeholder="ex.: magnus"
+          title={text.usernameRule}
+          placeholder={text.placeholder}
           className="w-full sm:flex-1 h-12 px-3.5 rounded-[8px] border border-border-default bg-surface-card text-[16px] text-ink-900 placeholder:text-ink-300 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
         />
         <button type="submit" className={buttonClasses({ size: 'lg' })}>
-          Ver meu diagnóstico
+          {text.submit}
         </button>
       </div>
       <p className="mt-3 text-[13px] text-ink-400 leading-relaxed">
-        Só partidas públicas e valendo rating. Pode levar uns 15 segundos: as partidas vêm direto do {PLATFORM_LABEL.lichess} ou do{' '}
-        {PLATFORM_LABEL.chesscom}.
+        {format(text.note, PLATFORM_LABEL)}
       </p>
     </form>
   )

@@ -12,6 +12,7 @@ import {
   mainLine,
   openingFirstMoves,
   type ContinueLesson,
+  type Language,
   type ExerciseCompletion,
   type LineNode,
   type PracticeAttempt,
@@ -25,6 +26,7 @@ const OPENING_PREVIEW_PLIES = 4
 interface ProfileOpening {
   name: string
   slug: string
+  language: Language
   lessons: {
     id: string
     title: string
@@ -111,7 +113,7 @@ export class ProgressService {
                 id: true,
                 title: true,
                 order: true,
-                opening: { select: { name: true, slug: true } },
+                opening: { select: { name: true, slug: true, language: true } },
               },
             },
           },
@@ -134,6 +136,7 @@ export class ProgressService {
           slug: true,
           styleTags: true,
           isTutorial: true,
+          language: true,
           lessons: {
             select: {
               id: true,
@@ -202,6 +205,7 @@ export class ProgressService {
         slug: opening.slug,
         styleTags: opening.styleTags,
         firstMoves,
+        language: opening.language,
         completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
         totalLessons: opening.lessons.length,
       }
@@ -263,6 +267,7 @@ export class ProgressService {
       lessonTitle: lesson.title,
       openingName: opening.name,
       openingSlug: opening.slug,
+      openingLanguage: opening.language,
       fen: line[line.length - 1]?.fen ?? practiceExercise?.initialFen ?? STARTING_FEN,
       hasProgress: touchedLessonIds.has(lesson.id),
       remainingLessons: opening.lessons.filter((l) => !completedLessonIds.has(l.id)).length,

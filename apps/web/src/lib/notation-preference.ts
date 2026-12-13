@@ -1,3 +1,4 @@
+import type { Language } from '@chess-openings/domain'
 import { useSyncExternalStore } from 'react'
 import { toWords } from './notation-words'
 
@@ -16,8 +17,8 @@ export function parseNotationStyle(value: string | null): NotationStyle {
   return value === 'algebraic' || value === 'words' ? value : DEFAULT_NOTATION
 }
 
-export function formatMoves(text: string, style: NotationStyle): string {
-  return style === 'words' ? toWords(text) : text
+export function formatMoves(text: string, style: NotationStyle, language: Language): string {
+  return style === 'words' ? toWords(text, language) : text
 }
 
 // Used when storage is blocked (private mode, disabled cookies): the choice holds until reload.

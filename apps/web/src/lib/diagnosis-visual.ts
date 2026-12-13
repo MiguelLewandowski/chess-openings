@@ -1,28 +1,34 @@
 import type { GamePlatform, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
-import { openingTitle, openingWith } from './diagnosis'
-import { VISUAL_COPY } from '@/lib/diagnosis-visual-copy'
+import { format, formatNumber, plural } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
+import type { Messages } from '@/i18n/messages'
+import { openingTitle, openingWith, percent } from './diagnosis'
 
-const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
+type DiagnosisText = Messages['diagnosis']
+
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** Points in Brazilian notation: one decimal only when it says something ("4,3", "7"). */
-export function formatPoints(points: number, { signed = false }: { signed?: boolean } = {}): string {
+/** Points the way the language writes them: one decimal only when it says something ("4,3", "7"). */
+export function formatPoints(points: number, locale: Locale, { signed = false }: { signed?: boolean } = {}): string {
   const rounded = Math.round(points * 10) / 10
-  const text = Math.abs(rounded).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  const text = formatNumber(locale, Math.abs(rounded), { maximumFractionDigits: 1 })
   if (!signed || rounded === 0) return text
   return `${rounded < 0 ? '−' : '+'}${text}`
 }
 
-const pointsWord = (points: number) => (formatPoints(points) === '1' ? 'ponto' : 'pontos')
+/**
+ * "1 ponto", "1,8 pontos", "1.8 points": singular only for exactly one. (CLDR puts 1,8 with 1
+ * in Portuguese; Brazilians write "1,8 pontos", like English and Spanish.)
+ */
+export function pointsText(points: number, t: DiagnosisText, locale: Locale, { signed = false } = {}): string {
+  const form = Math.round(Math.abs(points) * 10) / 10 === 1 ? t.visual.points.one : t.visual.points.other
+  return format(form, { amount: formatPoints(points, locale, { signed }) })
+}
 
 // The 95% margin of the score, as points over all the games of the opening.
 export const marginPoints = (stat: Pick<OpeningStat, 'marginOfError' | 'games'>) => stat.marginOfError * stat.games
 
-const CONFIDENCE_SENTENCE: Record<OpeningStat['confidence'], string> = {
-  high: 'Diferença grande demais para ser só azar.',
-  moderate: 'Provavelmente não é azar, mas a amostra ainda é pequena.',
-  low: 'A diferença ainda cabe no acaso.',
-}
+const CONFIDENCE = { high: 'confidenceHigh', moderate: 'confidenceModerate', low: 'confidenceLow' } as const
 
 export interface Highlight {
   kind: 'weakness' | 'strength' | 'none'
@@ -32,24 +38,27 @@ export interface Highlight {
   stat: OpeningStat | null
 }
 
-function statDetail(stat: OpeningStat): string {
-  const margin = formatPoints(marginPoints(stat))
-  return (
-    `Em ${stat.games} partidas, você fez ${percent(stat.score)} dos pontos; pelo rating dos adversários, o esperado era ` +
-    `${percent(stat.expectedScore)}. Margem de erro: ${margin} ${pointsWord(marginPoints(stat))} para mais ou para menos.`
-  )
+function statDetail(stat: OpeningStat, t: DiagnosisText, locale: Locale): string {
+  return format(t.visual.detail, {
+    games: plural(locale, stat.games, t.sentences.games),
+    score: percent(locale, stat.score),
+    expected: percent(locale, stat.expectedScore),
+    margin: pointsText(marginPoints(stat), t, locale),
+  })
 }
 
 /** The one finding the page and the card lead with: the costliest weakness, else the best strength. */
-export function chooseHighlight(diagnosis: OpeningDiagnosis): Highlight {
+export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, locale: Locale): Highlight {
   const [weakness] = diagnosis.weaknesses
   if (weakness) {
-    const lost = Math.abs(weakness.pointsDiff)
     return {
       kind: 'weakness',
-      sentence: `Você deixa ${formatPoints(lost)} ${pointsWord(lost)} na mesa ${openingWith(weakness.family, weakness.color)}.`,
-      detail: statDetail(weakness),
-      confidence: CONFIDENCE_SENTENCE[weakness.confidence],
+      sentence: format(t.visual.headlineWeak, {
+        points: pointsText(weakness.pointsDiff, t, locale),
+        opening: openingWith(weakness.family, weakness.color, t.sentences, locale),
+      }),
+      detail: statDetail(weakness, t, locale),
+      confidence: t.visual[CONFIDENCE[weakness.confidence]],
       stat: weakness,
     }
   }
@@ -58,22 +67,17 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis): Highlight {
   if (strength) {
     return {
       kind: 'strength',
-      sentence:
-        `${capitalize(openingWith(strength.family, strength.color))}, você faz ${formatPoints(strength.pointsDiff)} ` +
-        `${pointsWord(strength.pointsDiff)} a mais do que o rating previa.`,
-      detail: statDetail(strength),
-      confidence: CONFIDENCE_SENTENCE[strength.confidence],
+      sentence: format(t.visual.headlineStrong, {
+        opening: capitalize(openingWith(strength.family, strength.color, t.sentences, locale)),
+        points: pointsText(strength.pointsDiff, t, locale),
+      }),
+      detail: statDetail(strength, t, locale),
+      confidence: t.visual[CONFIDENCE[strength.confidence]],
       stat: strength,
     }
   }
 
-  return {
-    kind: 'none',
-    sentence: 'Nenhuma abertura sua está claramente abaixo do esperado.',
-    detail: null,
-    confidence: null,
-    stat: null,
-  }
+  return { kind: 'none', sentence: t.visual.headlineNone, detail: null, confidence: null, stat: null }
 }
 
 export interface ChartRow {
@@ -94,21 +98,19 @@ export interface ChartGroup {
   rows: ChartRow[]
 }
 
-const GROUP_TITLE: Record<PieceColor, string> = { white: VISUAL_COPY.groupWhite, black: VISUAL_COPY.groupBlack }
-
 /** Points above or below the expected, per opening, split by color, worst first. */
-export function chartGroups(openings: OpeningStat[]): { groups: ChartGroup[]; scaleMax: number } {
+export function chartGroups(openings: OpeningStat[], t: DiagnosisText, locale: Locale): { groups: ChartGroup[]; scaleMax: number } {
   const groups = (['white', 'black'] as const)
     .map((color) => ({
       color,
-      title: GROUP_TITLE[color],
+      title: color === 'white' ? t.visual.groupWhite : t.visual.groupBlack,
       rows: openings
         .filter((o) => o.color === color)
         .map((o): ChartRow => {
           const margin = marginPoints(o)
           return {
             key: `${o.family}-${o.color}`,
-            label: openingTitle(o.family, o.color),
+            label: openingTitle(o.family, o.color, t.sentences, locale),
             games: o.games,
             diff: o.pointsDiff,
             low: o.pointsDiff - margin,
@@ -124,18 +126,18 @@ export function chartGroups(openings: OpeningStat[]): { groups: ChartGroup[]; sc
   return { groups, scaleMax: Math.ceil(widest / 2) * 2 }
 }
 
-/** The permanent, shareable address of a diagnosis. */
-export const diagnosisPath = (platform: GamePlatform, username: string) =>
-  `/diagnostico/${platform}/${encodeURIComponent(username)}`
-
-/** The rows the share card has room for: the largest gaps, worst first, named with their color. */
-// The opening of the headline (`pin`) always makes it in.
+/**
+ * The rows the share card has room for: the largest gaps, worst first. The opening of the
+ * headline (`pin`) always makes it in.
+ */
 export function cardRows(
   openings: OpeningStat[],
   limit: number,
+  t: DiagnosisText,
+  locale: Locale,
   pin?: Pick<OpeningStat, 'family' | 'color'>,
 ): ChartRow[] {
-  const { groups } = chartGroups(openings)
+  const { groups } = chartGroups(openings, t, locale)
   const pinned = pin ? `${pin.family}-${pin.color}` : null
   return groups
     .flatMap((group) => group.rows)
@@ -143,3 +145,7 @@ export function cardRows(
     .slice(0, limit)
     .sort((a, b) => a.diff - b.diff)
 }
+
+/** The permanent, shareable address of a diagnosis (without the language prefix). */
+export const diagnosisPath = (platform: GamePlatform, username: string) =>
+  `/diagnostico/${platform}/${encodeURIComponent(username)}`

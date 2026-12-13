@@ -32,6 +32,13 @@ describe('readChapters', () => {
 })
 
 describe('writePgn', () => {
+  it('should write the course language in a [Language] header, which the app importer reads', () => {
+    const chapter = { title: 'Main line', studentColor: 'w' as const, initialFen: STARTING_FEN, roots: [], notes: new Map() }
+    expect(writePgn([{ ...chapter, language: 'en' }])).toContain('[Language "en"]')
+    // Portuguese is the importer's default: no header, as before.
+    expect(writePgn([chapter])).not.toContain('[Language')
+  })
+
   it('should round-trip moves, variations, comments, markers and headers', () => {
     const [chapter] = readChapters(ENGLISH_PGN)
     const nodes = mainline(chapter)
