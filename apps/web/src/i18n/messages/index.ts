@@ -1,0 +1,27 @@
+import type { Locale } from '../locales'
+import { common } from './common'
+import { home } from './home'
+import { auth } from './auth'
+import { diagnosis } from './diagnosis'
+import { errors } from './errors'
+import { chess } from './chess'
+
+// Every area of the interface. Add the new area here; its type comes from the Portuguese text.
+const AREAS = {
+  common,
+  home,
+  auth,
+  diagnosis,
+  errors,
+  chess,
+}
+
+type Areas = typeof AREAS
+export type Messages = { [Area in keyof Areas]: Areas[Area]['pt'] }
+
+export const MESSAGE_AREAS: { [Area in keyof Areas]: Areas[Area] } = AREAS
+
+export function messagesFor(locale: Locale): Messages {
+  const entries = Object.entries(AREAS).map(([area, byLocale]) => [area, byLocale[locale]])
+  return Object.fromEntries(entries) as Messages
+}

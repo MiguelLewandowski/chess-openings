@@ -7,6 +7,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { Button, EmptyState, buttonClasses } from '@/components/ui'
+import { useI18n } from '@/i18n/client'
 
 export default function Error({
   error,
@@ -15,20 +16,21 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const { t } = useI18n()
   useEffect(() => {
-    console.error('Erro na rota:', error)
+    console.error('Route error:', error)
   }, [error])
 
   return (
     <div className="flex-1 min-h-[60vh] flex items-center justify-center px-4">
       <EmptyState
-        title="A página não carregou"
-        description="Os dados não chegaram do servidor. Tente de novo; se continuar, volte daqui a alguns minutos."
+        title={t.errors.route.title}
+        description={t.errors.route.description}
         action={
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button onClick={reset}>Tentar novamente</Button>
+            <Button onClick={reset}>{t.errors.route.retry}</Button>
             <Link href="/profile" className={buttonClasses({ variant: 'secondary' })}>
-              Ir para o perfil
+              {t.errors.route.toProfile}
             </Link>
           </div>
         }
