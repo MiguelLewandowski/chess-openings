@@ -1,25 +1,31 @@
 import type { Metadata } from "next";
-import { Archivo, Public_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { siteMetadata } from "@/lib/site-metadata";
 import "./globals.css";
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800", "900"],
+// Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
+// from Google during `next build` failed intermittently in CI. Each file is the official
+// Google Fonts variable font subset to latin + latin-ext (PT/ES accents).
+const archivo = localFont({
+  src: "../fonts/archivo/Archivo-latin-wght.woff2",
+  weight: "400 900",
+  style: "normal",
   variable: "--font-archivo",
   display: "swap",
 });
 
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const publicSans = localFont({
+  src: "../fonts/public-sans/PublicSans-latin-wght.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-public-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono/JetBrainsMono-latin-wght.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
