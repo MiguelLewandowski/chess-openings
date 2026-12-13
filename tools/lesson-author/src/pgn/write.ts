@@ -15,6 +15,7 @@ export interface ChapterOutput {
   notes: Map<string, NoteOutput>
   preComment?: string // shown before the first move (the question of a card)
   trailingComment?: string // after the last main-line move (the plan)
+  language?: string // course language ("en", "es"); written as [Language] when not Portuguese
 }
 
 // Writes chapters as one multi-game PGN, the format Lichess imports as a study (one game
@@ -33,6 +34,8 @@ function writeChapter(chapter: ChapterOutput): string {
     ['Orientation', chapter.studentColor === 'w' ? 'white' : 'black'],
     ['Annotator', 'Chess Openings (rascunho gerado por IA; revisar)'],
   ]
+  // The app's importer reads it (pt when absent) to know the course language.
+  if (chapter.language && chapter.language !== 'pt') headers.push(['Language', chapter.language])
   if (chapter.initialFen !== STARTING_FEN) headers.push(['SetUp', '1'], ['FEN', chapter.initialFen])
 
   const tokens: string[] = []

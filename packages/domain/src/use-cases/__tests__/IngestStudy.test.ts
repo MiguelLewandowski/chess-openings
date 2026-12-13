@@ -179,6 +179,30 @@ describe('IngestStudy', () => {
     expect(saved().openingName).toBe('Abertura do Bispo — Equilibrado')
   })
 
+  it('should store a course as Portuguese when nothing says otherwise', async () => {
+    const { useCase, saved } = setup([chapter('Linha', 'WHITE', [node('n1', 'c4', 'WHITE')])])
+    await useCase.execute('pgn', { useAuthorComments: true })
+    expect(saved().language).toBe('pt')
+  })
+
+  it('should read the course language from the Language header of the PGN', async () => {
+    const { useCase, saved } = setup([{ ...chapter('Main line', 'BLACK', [node('n1', 'e4', 'WHITE')]), language: 'en' }])
+    await useCase.execute('pgn', { useAuthorComments: true })
+    expect(saved().language).toBe('en')
+  })
+
+  it('should let the command line language win over the PGN header', async () => {
+    const { useCase, saved } = setup([{ ...chapter('Main line', 'BLACK', [node('n1', 'e4', 'WHITE')]), language: 'en' }])
+    await useCase.execute('pgn', { useAuthorComments: true, language: 'es' })
+    expect(saved().language).toBe('es')
+  })
+
+  it('should name a path with the style in the language of the course', async () => {
+    const { useCase, saved } = setup([chapter('Main line', 'BLACK', [node('n1', 'e4', 'WHITE')])])
+    await useCase.execute('pgn', { useAuthorComments: true, family: 'Caro-Kann Defence', style: 'TACTICAL', language: 'en' })
+    expect(saved()).toMatchObject({ openingName: 'Caro-Kann Defence — Tactical', family: 'caro-kann-defence', language: 'en' })
+  })
+
   it('should refuse a family without a style, and a style without a family', async () => {
     const { useCase } = setup([chapter('Linha', 'WHITE', [node('n1', 'e4', 'WHITE')])])
     await expect(useCase.execute('pgn', { family: 'Abertura do Bispo' })).rejects.toThrow(/família e estilo/)

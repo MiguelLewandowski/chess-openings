@@ -90,6 +90,31 @@ describe('Study ingestion (e2e)', () => {
     expect(practice.moves.every((m: { coachInsights: unknown }) => m.coachInsights === null)).toBe(true)
   })
 
+  it('stores the course language from the [Language] header and serves it in the catalog and the lesson', async () => {
+    const english = `[Event "Caro-Kann Defence: Main line"]
+[StudyName "Caro-Kann Defence"]
+[ChapterName "Main line"]
+[Orientation "black"]
+[Language "en"]
+
+1. e4 {White takes the centre.} 1... c6 {We prepare ...d5.} 2. d4 d5 *
+`
+    const opening = await useCase.execute(english, { useAuthorComments: true })
+    await useCase.execute(REVIEWED_STUDY, { useAuthorComments: true })
+
+    const catalog = await request(app.getHttpServer()).get('/api/openings')
+    expect(catalog.body.map((o: { name: string; language: string }) => [o.name, o.language])).toEqual([
+      ['Caro-Kann Defence', 'en'],
+      ['Defesa Siciliana', 'pt'],
+    ])
+
+    const lesson = await ctx.prisma.lesson.findFirstOrThrow({ where: { openingId: opening.id } })
+    const res = await request(app.getHttpServer())
+      .get(`/api/lessons/${lesson.id}`)
+      .set('Authorization', `Bearer ${await studentToken()}`)
+    expect(res.body.opening.language).toBe('en')
+  })
+
   it('serves the stored engine evaluation of each move, and null where there was none', async () => {
     // Only the position after 1.e4 has an evaluation.
     const evaluating: IEngineService = {

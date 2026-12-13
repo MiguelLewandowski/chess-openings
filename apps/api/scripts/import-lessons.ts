@@ -17,6 +17,7 @@ import {
   ContentNotReviewedError,
   IngestStudy,
   OPENING_STYLE_LABELS,
+  parseLanguage,
   parseOpeningStyle,
   type IContentRepository,
   type IngestMoveNode,
@@ -30,13 +31,16 @@ import { CoachService } from '../src/infrastructure/services/coach.service'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
 
 const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "Nome da abertura"]
-                          [--familia "Nome da abertura" --estilo posicional|equilibrado|tatico] [--check]
+                          [--familia "Nome da abertura" --estilo posicional|equilibrado|tatico]
+                          [--idioma pt|en|es] [--check]
 
   --tutorial   conteúdo de tutorial: aparece no catálogo, mas fica fora das revisões
   --nome       nome da abertura (padrão: o StudyName do PGN)
   --familia    importa um caminho de uma abertura com vários estilos; vai junto com --estilo e
                dá o nome "<família> — <Estilo>" (ignora --nome)
   --estilo     o caminho: posicional, equilibrado ou tatico
+  --idioma     idioma em que o curso foi escrito (padrão: o cabeçalho [Language] do PGN, senão pt);
+               o conteúdo não é traduzido, só a galeria mostra primeiro os cursos do idioma do aluno
   --check      só confere o formato com o importador de verdade, sem banco e sem rede: lista
                lições, exercícios e cartões e aponta cartão solto, lição ou cartão vazio,
                cartão sem pergunta e marcas [REVISAR
@@ -51,6 +55,7 @@ async function main(): Promise<void> {
       nome: { type: 'string' },
       familia: { type: 'string' },
       estilo: { type: 'string' },
+      idioma: { type: 'string' },
       check: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
@@ -65,6 +70,11 @@ async function main(): Promise<void> {
     console.error(`Estilo desconhecido: "${values.estilo}". Use posicional, equilibrado ou tatico.`)
     process.exit(1)
   }
+  const language = values.idioma === undefined ? undefined : parseLanguage(values.idioma)
+  if (language === null) {
+    console.error(`Idioma desconhecido: "${values.idioma}". Use pt, en ou es.`)
+    process.exit(1)
+  }
   if (Boolean(values.familia) !== Boolean(style)) {
     console.error('--familia e --estilo vão juntos: um caminho precisa dos dois.')
     process.exit(1)
@@ -77,6 +87,7 @@ async function main(): Promise<void> {
     openingName: values.nome,
     family: values.familia,
     style,
+    language,
   }
   if (values.check) process.exit(await checkFormat(pgn, options))
 
@@ -136,7 +147,7 @@ async function checkFormat(pgn: string, options: IngestOptions): Promise<number>
 
   const problems: string[] = []
   const path = data.family && data.style ? `, família ${data.family}, caminho ${OPENING_STYLE_LABELS[data.style]}` : ''
-  console.log(`${data.openingName} (slug ${data.openingSlug}${path}): ${data.lessons.length} lição(ões)`)
+  console.log(`${data.openingName} (slug ${data.openingSlug}${path}, idioma ${data.language}): ${data.lessons.length} lição(ões)`)
   for (const lesson of data.lessons) {
     const [theory, ...rest] = lesson.exercises
     const cards = rest.filter((e) => e.cardKind)

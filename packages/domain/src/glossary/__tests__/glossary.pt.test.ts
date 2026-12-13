@@ -13,11 +13,9 @@ const marked = (text: string) =>
     .join('')
 
 describe('GLOSSARY.pt', () => {
-  it('has between 60 and 90 concepts, and no translation yet', () => {
+  it('has between 60 and 90 concepts', () => {
     expect(PT.length).toBeGreaterThanOrEqual(60)
     expect(PT.length).toBeLessThanOrEqual(90)
-    expect(GLOSSARY.es).toEqual([])
-    expect(GLOSSARY.en).toEqual([])
   })
 
   it('uses unique, language-neutral ids', () => {

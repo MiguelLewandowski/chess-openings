@@ -6,7 +6,7 @@ import {
   type OpeningDiagnosis,
   type OpeningStat,
 } from '@chess-openings/domain'
-import { sanToPortuguese } from './notation-words'
+import { sanToLanguage } from './notation-words'
 
 export const PLATFORM_LABEL: Record<GamePlatform, string> = { lichess: 'Lichess', chesscom: 'Chess.com' }
 
@@ -133,12 +133,12 @@ export function evaluationSentence(evaluation: { games: number; averageCp: numbe
 // "4...Cc6" for the move at `ply` (0 = White's first).
 function numberedMove(ply: number, san: string): string {
   const number = Math.floor(ply / 2) + 1
-  return `${number}${ply % 2 === 0 ? '.' : '...'}${sanToPortuguese(san)}`
+  return `${number}${ply % 2 === 0 ? '.' : '...'}${sanToLanguage(san, 'pt')}`
 }
 
 export function numberedLine(moves: string[]): string {
   return moves
-    .map((san, ply) => (ply % 2 === 0 ? `${Math.floor(ply / 2) + 1}.${sanToPortuguese(san)}` : sanToPortuguese(san)))
+    .map((san, ply) => (ply % 2 === 0 ? `${Math.floor(ply / 2) + 1}.${sanToLanguage(san, 'pt')}` : sanToLanguage(san, 'pt')))
     .join(' ')
 }
 

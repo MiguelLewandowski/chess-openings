@@ -16,7 +16,7 @@ import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import EvalBar from './EvalBar'
 import { NotationToggle } from './NotationToggle'
 import { useNotationStyle } from '@/lib/notation-preference'
-import { sanToPortuguese, sanToWords } from '@/lib/notation-words'
+import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 
 interface Ply {
   fen: string
@@ -219,7 +219,7 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
 function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
   const notation = useNotationStyle()
   const rows = moveRows(
-    plies.slice(1).map((ply) => sanToPortuguese(ply.san ?? '')),
+    plies.slice(1).map((ply) => sanToLanguage(ply.san ?? '', 'pt')),
     startFen,
   )
 
@@ -236,8 +236,8 @@ function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
           {rows.map((row) => (
             <li key={row.number}>
               <span className="font-semibold text-ink-500">{row.number}.</span>{' '}
-              {row.white ? sanToWords(row.white) : '...'}
-              {row.black && `, ${sanToWords(row.black)}`}
+              {row.white ? sanToWords(row.white, 'pt') : '...'}
+              {row.black && `, ${sanToWords(row.black, 'pt')}`}
             </li>
           ))}
         </ol>

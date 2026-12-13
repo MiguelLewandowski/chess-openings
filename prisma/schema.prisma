@@ -47,6 +47,9 @@ model Opening {
   styleTags   String[] // Tags para o sistema de recomendação
   // Tutorial (ex.: como as peças se movem): aparece no catálogo, mas fica fora das revisões
   isTutorial  Boolean  @default(false)
+  // Idioma em que o curso foi escrito (lições, comentários, notação). A galeria mostra primeiro
+  // os cursos no idioma da interface; o conteúdo nunca é traduzido.
+  language    Language @default(pt)
   // Caminho de uma abertura com vários estilos: as irmãs dividem a mesma família (slug da
   // abertura "mãe", ex.: "abertura-do-bispo"). Null nos dois = abertura sem caminhos.
   family      String?
@@ -103,6 +106,12 @@ model AccessCode {
   accesses    CourseAccess[]
 
   @@index([course])
+}
+
+enum Language {
+  pt
+  en
+  es
 }
 
 enum OpeningStyle {

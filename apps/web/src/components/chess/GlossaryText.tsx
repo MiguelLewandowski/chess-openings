@@ -10,7 +10,7 @@ import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 // it and a tap elsewhere (or Esc) closes it. Only the first time a concept appears in a comment
 // is marked, so the text stays readable.
 export function GlossaryText({ text }: { text: string }) {
-  const segments = useMemo(() => glossarySegments(text), [text])
+  const segments = useMemo(() => glossarySegments(text, 'pt'), [text])
   return (
     <>
       {segments.map((segment, index) =>
@@ -35,7 +35,7 @@ const HOVER_CLOSE_MS = 150
 const subscribeNothing = () => () => {}
 
 function GlossaryTerm({ termId, children }: { termId: string; children: string }) {
-  const term = glossaryTerm(termId)
+  const term = glossaryTerm(termId, 'pt')
   const notation = useNotationStyle()
   const tipId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -164,7 +164,7 @@ function GlossaryTerm({ termId, children }: { termId: string; children: string }
             className="glossary-tip fixed z-50 block w-[min(18rem,calc(100vw-1rem))] rounded-[10px] border border-border-default bg-surface-card px-3.5 py-3 text-left shadow-lg"
           >
             <span className="block font-display font-semibold text-[16px] leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
-            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation)}</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation, 'pt')}</span>
           </span>,
           document.body,
         )}

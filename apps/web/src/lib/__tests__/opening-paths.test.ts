@@ -14,6 +14,7 @@ function opening(overrides: Partial<OpeningSummary> = {}): OpeningSummary {
     description: null,
     styleTags: [],
     isTutorial: false,
+    language: 'pt',
     family: 'abertura-teste',
     style: 'POSITIONAL',
     lessons: [],

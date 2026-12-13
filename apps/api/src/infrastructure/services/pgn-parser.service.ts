@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
-import type { IPgnParser, ParsedNode, ParsedChapter, VisualMarkers } from '@chess-openings/domain'
+import { parseLanguage, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
 
 interface PgnCommentDiag {
   comment?: string
@@ -37,6 +37,8 @@ export class PgnParserService implements IPgnParser {
         // Lichess exports "Study: Chapter" as Event and the chapter alone as ChapterName.
         title: tags.ChapterName || tags.Event || `Chapter ${index + 1}`,
         studyName: tags.StudyName || undefined,
+        // Not a standard PGN tag: the lesson-author writes it, and so can a person by hand.
+        language: tags.Language ? (parseLanguage(tags.Language) ?? undefined) : undefined,
         studentColor: this.studentColor(tags.Orientation, initialFen),
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,
