@@ -6,7 +6,7 @@ import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { Key } from 'chessground/types'
 import { Chess } from 'chess.js'
-import { ArrowLeft, Cpu, RefreshCcw, Undo2 } from 'lucide-react'
+import { ArrowLeft, RefreshCcw, Undo2 } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
@@ -145,7 +145,7 @@ export default function SparringBoard({
           <StatusLine phase={phase} outcome={outcome} player={player} />
 
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400 mb-2">Força do Stockfish</p>
+            <p className="text-[14px] font-semibold text-ink-700 mb-2">Força do Stockfish</p>
             <div role="radiogroup" aria-label="Força do Stockfish" className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-surface-sunken">
               {(Object.keys(SPARRING_LEVELS) as SparringLevel[]).map((key) => (
                 <button
@@ -204,16 +204,11 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <div className={cn('w-10 h-10 rounded-full flex items-center justify-center', phase === 'engine' ? 'bg-accent-soft text-accent' : 'bg-success-soft text-success')}>
-        <Cpu className={cn('w-5 h-5', phase === 'engine' && 'motion-safe:animate-pulse')} />
-      </div>
-      <div>
-        <p className="font-display font-semibold text-[19px] text-ink-900">
-          {phase === 'engine' ? 'Stockfish pensando…' : 'Sua vez'}
-        </p>
-        <p className="text-[13px] text-ink-500">Você joga de {player === 'white' ? 'brancas' : 'pretas'}, a partir da posição da lição.</p>
-      </div>
+    <div>
+      <p className={cn('font-display font-semibold text-[22px] text-ink-900', phase === 'engine' && 'motion-safe:animate-pulse')}>
+        {phase === 'engine' ? 'O Stockfish está pensando…' : 'Sua vez'}
+      </p>
+      <p className="text-[14px] text-ink-600">Você joga de {player === 'white' ? 'brancas' : 'pretas'}, a partir da posição da lição.</p>
     </div>
   )
 }
@@ -230,7 +225,7 @@ function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">Lances</p>
+        <p className="text-[14px] font-semibold text-ink-700">Lances</p>
         <NotationToggle />
       </div>
       {rows.length === 0 ? (
@@ -241,12 +236,12 @@ function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
             <li key={row.number}>
               <span className="font-semibold text-ink-500">{row.number}.</span>{' '}
               {row.white ? sanToWords(row.white) : '...'}
-              {row.black && ` · ${sanToWords(row.black)}`}
+              {row.black && `, ${sanToWords(row.black)}`}
             </li>
           ))}
         </ol>
       ) : (
-        <p className="font-mono text-[13px] leading-relaxed text-ink-700 break-words max-h-32 overflow-y-auto">
+        <p className="moves text-[16px] leading-relaxed text-ink-900 break-words max-h-32 overflow-y-auto">
           {rows
             .map((row) => (row.white ? `${row.number}.${row.white}${row.black ? ` ${row.black}` : ''}` : `${row.number}...${row.black}`))
             .join(' ')}

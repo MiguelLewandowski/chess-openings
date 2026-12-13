@@ -11,12 +11,12 @@ import {
   type TrackBranch,
   type TrackLesson,
 } from "@chess-openings/domain";
-import { BookOpen, Check, ChevronRight, Lock, RotateCcw, Swords, Trophy } from "lucide-react";
-import { Badge, Card, EmptyState } from "@/components/ui";
+import { Check, ChevronRight, Lock, RotateCcw } from "lucide-react";
+import { EmptyState } from "@/components/ui";
 import { PageBody } from "@/components/layout/Page";
 import { cn } from "@/lib/cn";
 import { percent } from "@/lib/profile";
-import { lessonTitleParts, type LessonKind } from "@/lib/lesson-title";
+import { lessonTitleParts } from "@/lib/lesson-title";
 import { MoveText } from "@/components/chess/MoveText";
 import { openingView } from "@/lib/opening-paths";
 import { OpeningHeader } from "./OpeningHeader";
@@ -91,13 +91,19 @@ function OpeningTrack({ opening }: { opening: OpeningDetail }) {
 
         {total === 0 ? (
           <EmptyState
-            icon={<BookOpen className="w-8 h-8" />}
             title="Nenhuma lição por aqui"
             description="Esta abertura ainda não tem lições publicadas."
           />
         ) : (
           <>
-            <TrackSummary done={done} total={total} allDone={allDone} tutorial={tutorial} branched={branched} />
+            <TrackSummary
+              done={done}
+              total={total}
+              allDone={allDone}
+              tutorial={tutorial}
+              branched={branched}
+              branchCount={branches.length}
+            />
 
             {branched ? (
               <>
@@ -142,69 +148,44 @@ function TrackSummary({
   allDone,
   tutorial,
   branched,
+  branchCount,
 }: {
   done: number;
   total: number;
   allDone: boolean;
   tutorial: boolean;
   branched: boolean;
+  branchCount: number;
 }) {
-  const left = total - done;
-  const headline = allDone
-    ? tutorial ? "Tutorial concluído" : "Abertura dominada"
-    : done === 0
-      ? "Sua trilha começa aqui"
-      : `Falta${left === 1 ? "" : "m"} ${left} ${left === 1 ? "lição" : "lições"}`;
-  const detail = allDone
+  const lessons = `${total} ${total === 1 ? "lição" : "lições"}`;
+  const text = allDone
     ? tutorial
-      ? "Você já sabe como todas as peças se movem. Hora de escolher uma abertura!"
-      : "Continue revisando para manter as linhas frescas na memória."
+      ? "Tutorial feito: você já sabe como todas as peças se movem. Agora escolha uma abertura."
+      : `As ${lessons} estão feitas. Daqui em diante são as revisões que mantêm as linhas na memória.`
     : branched
-      ? "Escolha um ramo. Dentro de cada um, uma lição destrava a próxima."
-      : "Conclua as lições em ordem: cada uma destrava a próxima.";
+      ? `${lessons} em ${branchCount} ramos, um para cada resposta do adversário. Dentro de um ramo, cada lição abre a próxima.`
+      : `${lessons}, em ordem: cada uma abre a próxima.`;
 
   return (
-    <Card className="p-5 sm:p-6 flex items-center gap-5">
-      <ProgressRing value={percent(done, total)} done={done} total={total} allDone={allDone} />
-      <div className="min-w-0">
-        <p className="font-display font-semibold text-[22px] sm:text-[24px] text-ink-900 leading-tight">
-          {headline}
-        </p>
-        <p className="text-[14px] text-ink-500 leading-relaxed mt-1">{detail}</p>
-      </div>
-    </Card>
-  );
-}
-
-function ProgressRing({ value, done, total, allDone }: { value: number; done: number; total: number; allDone: boolean }) {
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <div
-      className="relative w-16 h-16 shrink-0"
-      role="progressbar"
-      aria-label="Progresso na trilha"
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <svg viewBox="0 0 64 64" className="w-full h-full -rotate-90" aria-hidden>
-        <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="6" className="stroke-surface-sunken" />
-        <circle
-          cx="32"
-          cy="32"
-          r={radius}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - value / 100)}
-          className={cn("transition-[stroke-dashoffset] duration-700", allDone ? "stroke-reward" : "stroke-success")}
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-[17px] text-ink-900">
-        {done}/{total}
-      </span>
+    <div className="pb-2">
+      <p className="text-[16px] text-ink-700 leading-relaxed">{text}</p>
+      {done > 0 && !allDone && (
+        <div className="mt-4 flex items-center gap-3">
+          <div
+            className="h-1.5 flex-1 max-w-xs rounded-full bg-surface-sunken overflow-hidden"
+            role="progressbar"
+            aria-label="Progresso na trilha"
+            aria-valuenow={percent(done, total)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="h-full rounded-full bg-success" style={{ width: `${percent(done, total)}%` }} />
+          </div>
+          <span className="text-[13px] text-ink-600">
+            {done} de {total} feitas
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -234,13 +215,22 @@ function BranchBlock({
 
   return (
     <section aria-label={title} className="mt-8 sm:mt-10">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-display font-semibold text-[19px] sm:text-[20px] text-ink-900">
-          <MoveText text={title} />
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900">
+          {branch.branch ? (
+            <>
+              Contra{" "}
+              <span className="moves">
+                <MoveText text={branch.branch} />
+              </span>
+            </>
+          ) : (
+            title
+          )}
         </h2>
-        <Badge tone={complete ? "success" : "neutral"}>
-          {doneInBranch}/{branch.lessons.length}
-        </Badge>
+        <span className={cn("text-[13px]", complete ? "text-success font-semibold" : "text-ink-500")}>
+          {doneInBranch} de {branch.lessons.length}
+        </span>
       </div>
       <ol aria-label={`Lições: ${title}`}>
         {branch.lessons.map((lesson, index) => (
@@ -257,10 +247,6 @@ function BranchBlock({
       </ol>
     </section>
   );
-}
-
-function KindIcon({ kind, className }: { kind: LessonKind; className?: string }) {
-  return kind === "trap" ? <Swords className={className} /> : <BookOpen className={className} />;
 }
 
 function TrackStep({
@@ -283,35 +269,31 @@ function TrackStep({
   const { kind, name, moves } = lessonTitleParts(lesson.title, openingName);
   const href = `/lessons/${lesson.id}`;
 
-  const eyebrow = (
-    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-400">
-      <span>Lição {number}</span>
-      {!tutorial && (
-        <>
-          <span aria-hidden>·</span>
-          <span className={cn("inline-flex items-center gap-1", kind === "trap" && state !== "locked" && "text-warning-strong")}>
-            <KindIcon kind={kind} className="w-3 h-3" />
-            {kind === "trap" ? "Armadilha" : "Linha"}
-          </span>
-        </>
-      )}
-    </p>
-  );
+  // A trap is the one kind worth naming: it reads differently from a repertoire line.
+  const isTrap = !tutorial && kind === "trap";
+  const nameIsMoves = !moves && /^\d/.test(name);
 
   const body = (
     <div className="min-w-0 flex-1">
-      {eyebrow}
       <p
         className={cn(
-          "mt-1 font-display font-semibold leading-snug",
-          state === "current" ? "text-[18px] sm:text-[19px] text-ink-900" : "text-[16px]",
+          "font-display font-semibold leading-snug",
+          state === "current" ? "text-[22px] sm:text-[24px]" : "text-[19px]",
           state === "locked" ? "text-ink-500" : "text-ink-900",
         )}
       >
-        {name}
+        <span className="sr-only">Lição {number}: </span>
+        {nameIsMoves ? (
+          <span className="moves">
+            <MoveText text={name} />
+          </span>
+        ) : (
+          name
+        )}
+        {isTrap && <span className={cn("ml-2 font-body font-semibold text-[13px]", state === "locked" ? "text-ink-500" : "text-warning-strong")}>armadilha</span>}
       </p>
       {moves && (
-        <p className={cn("mt-1 text-[13px] leading-relaxed break-words tabular-nums", state === "locked" ? "text-ink-400" : "text-ink-500")}>
+        <p className={cn("moves italic mt-0.5 text-[16px] leading-relaxed break-words", state === "locked" ? "text-ink-500" : "text-ink-600")}>
           <MoveText text={moves} />
         </p>
       )}
@@ -329,19 +311,14 @@ function TrackStep({
       )}
 
       <div
+        aria-hidden
         className={cn(
-          "relative z-10 w-12 h-12 rounded-full flex items-center justify-center",
-          state === "current" ? "mt-4" : "mt-2",
+          "relative z-10 w-12 h-12 rounded-full flex items-center justify-center font-display font-semibold text-[21px] oldstyle-nums",
+          state === "current" ? "mt-4" : "mt-1",
           nodeStyles[state],
         )}
       >
-        {state === "done" ? (
-          <Check className="w-6 h-6" strokeWidth={3} />
-        ) : state === "locked" ? (
-          <Lock className="w-5 h-5" />
-        ) : (
-          <KindIcon kind={kind} className="w-5 h-5" />
-        )}
+        {state === "done" ? <Check className="w-5 h-5" strokeWidth={3} /> : state === "locked" ? <Lock className="w-4 h-4" /> : number}
       </div>
 
       {state === "current" ? (
@@ -356,13 +333,14 @@ function TrackStep({
           </span>
         </Link>
       ) : state === "locked" ? (
-        <div aria-disabled className="flex items-start gap-3 rounded-[12px] border border-dashed border-border-default px-4 py-3.5">
+        <div aria-disabled className="flex items-start gap-3 px-1 py-3">
           {body}
+          <span className="sr-only">bloqueada até a lição anterior</span>
         </div>
       ) : (
         <Link
           href={href}
-          className="group flex items-start gap-3 rounded-[12px] bg-surface-card border border-border-subtle px-4 py-3.5 transition-[border-color,transform] duration-150 ease-(--ease-out) hover:border-border-strong motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
+          className="group flex items-start gap-3 rounded-[12px] px-1 py-3 transition-[background-color,transform] duration-150 ease-(--ease-out) hover:bg-surface-card motion-safe:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-(--focus-ring)"
         >
           {body}
           <span className="shrink-0 self-center inline-flex items-center gap-1 text-[13px] font-semibold text-ink-500 group-hover:text-ink-900 transition-colors">
@@ -385,26 +363,12 @@ function TrackStep({
 }
 
 function TrackGoal({ allDone, maxXp, tutorial }: { allDone: boolean; maxXp: number; tutorial: boolean }) {
+  if (allDone) return null;
   return (
-    <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-4 sm:gap-5 items-center">
-      <div
-        className={cn(
-          "w-12 h-12 rounded-full flex items-center justify-center",
-          allDone ? "bg-reward text-on-reward ring-[6px] ring-reward-soft" : "bg-surface-sunken text-ink-300",
-        )}
-      >
-        <Trophy className="w-5 h-5" />
-      </div>
-      <div>
-        <p className={cn("font-display font-semibold text-[18px]", allDone ? "text-reward-strong" : "text-ink-400")}>
-          {allDone ? (tutorial ? "Tutorial concluído!" : "Abertura dominada!") : tutorial ? "Conclua o tutorial" : "Domine a abertura"}
-        </p>
-        <p className="text-[13px] text-ink-400">{allDone
-            ? tutorial
-              ? "Agora escolha uma abertura no catálogo."
-              : "Continue revisando para manter as linhas frescas."
-            : `Até ${maxXp} XP ao concluir a trilha sem erros`}</p>
-      </div>
+    <li className="pl-16 sm:pl-[68px] pt-2 text-[14px] text-ink-600">
+      {tutorial
+        ? `O tutorial inteiro, sem erros, vale até ${maxXp} XP.`
+        : `A trilha inteira, sem erros, vale até ${maxXp} XP.`}
     </li>
   );
 }

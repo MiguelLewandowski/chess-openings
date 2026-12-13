@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn';
 // The bare "enter as a guest" button with its error line, for places that bring their own layout
 // (the landing page hero).
 export function GuestEntryButton({
-  label = 'Experimentar sem cadastro',
+  label = 'Entrar como visitante',
   size,
   className,
 }: {

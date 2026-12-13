@@ -2,7 +2,6 @@
 
 import { useGameStore, type ExerciseMove, type GameStatus } from '@/store/GameStore'
 import {
-  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,9 +9,6 @@ import {
   Eye,
   Lightbulb,
   RefreshCcw,
-  Star,
-  Swords,
-  Trophy,
   XCircle,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -111,13 +107,8 @@ export default function CoachConsole({
     <Card className="flex flex-col h-full overflow-hidden">
       <div className="px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 border-b border-border-subtle">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display font-semibold text-ink-900 flex items-center gap-2 text-[17px]">
-            {watching ? (
-              <Eye className="w-[18px] h-[18px] text-accent" aria-hidden />
-            ) : (
-              <Swords className="w-[18px] h-[18px] text-accent" aria-hidden />
-            )}
-            {watching ? 'Veja a linha' : 'Jogue de memória'}
+          <h2 className="font-display font-semibold text-ink-900 text-[19px]">
+            {watching ? 'Veja a linha' : 'Agora de memória'}
           </h2>
           <NotationToggle />
         </div>
@@ -189,8 +180,8 @@ function FeedbackPanel({ comment, watching }: { comment: string; watching: boole
     <div
       aria-live="polite"
       className={cn(
-        'flex-1 rounded-[10px] border px-4 py-3.5 sm:px-5 sm:py-4 transition-colors duration-200',
-        style ? style.box : 'bg-surface-raised border-border-default',
+        'flex-1 rounded-[10px] transition-colors duration-200',
+        style ? cn('border px-4 py-3.5 sm:px-5 sm:py-4', style.box) : 'py-1',
       )}
     >
       {style && (
@@ -199,7 +190,7 @@ function FeedbackPanel({ comment, watching }: { comment: string; watching: boole
           {style.label}
         </p>
       )}
-      <p className={cn('text-[15px] leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-700')}>
+      <p className={cn('text-[16px] leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-900')}>
         <GlossaryText text={comment} />
       </p>
     </div>
@@ -252,7 +243,6 @@ function WatchControls({
         {onStartPractice && (
           <Button onClick={onStartPractice} className="flex-1">
             Agora é sua vez
-            <ArrowRight className="w-4 h-4" />
           </Button>
         )}
       </div>
@@ -307,7 +297,6 @@ function PracticeControls({
     return (
       <Button onClick={onContinue} className="mt-4 w-full">
         Continuar
-        <ArrowRight className="w-5 h-5" />
       </Button>
     )
   }
@@ -390,45 +379,28 @@ function PracticeResult({
   const notation = useNotationStyle()
 
   return (
-    <Card
-      className={cn(
-        'rise-in flex flex-col h-full p-5 sm:p-7 border-t-4',
-        passed ? 'border-t-success' : 'border-t-warning',
-      )}
-    >
-      <div className="flex items-center gap-4">
-        <div
-          className={cn(
-            'w-14 h-14 shrink-0 rounded-full flex items-center justify-center',
-            passed ? 'bg-success-soft text-success-strong' : 'bg-warning-soft text-reward-strong',
-          )}
-        >
-          {passed ? <Trophy className="w-7 h-7" aria-hidden /> : <RefreshCcw className="w-6 h-6" aria-hidden />}
-        </div>
-        <div className="min-w-0">
-          <h2 className="font-display font-semibold text-[24px] sm:text-[26px] text-ink-900 leading-tight">
-            {resultTitle(completion, reviewable)}
-          </h2>
-          <p className="text-[13px] font-medium text-ink-500 mt-0.5">
-            {mistakes === 0 && hints === 0 ? 'Sem erros e sem dicas' : `${plural(mistakes, 'erro', 'erros')} · ${plural(hints, 'dica', 'dicas')}`}
-          </p>
-        </div>
-      </div>
+    <Card className="rise-in flex flex-col h-full p-5 sm:p-7">
+      <h2 className={cn('font-display font-semibold text-[28px] sm:text-[30px] leading-tight', passed ? 'text-ink-900' : 'text-reward-strong')}>
+        {resultTitle(completion, reviewable)}
+      </h2>
+      <p className="text-[14px] text-ink-500 mt-1">
+        {mistakes === 0 && hints === 0 ? 'Sem erros e sem dicas.' : `${plural(mistakes, 'erro', 'erros')} e ${plural(hints, 'dica', 'dicas')}.`}
+      </p>
 
       {tracksProgress && (
         completion ? (
-          <dl className={cn('mt-5 grid gap-2', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
-            <div className="rounded-[10px] bg-reward-subtle border border-reward/25 px-4 py-3">
-              <dt className="text-[12px] font-semibold text-warning-strong">Ganhou</dt>
-              <dd className="flex items-center gap-1.5 font-display font-semibold text-[24px] text-reward-strong tabular-nums">
-                <Star className="w-4 h-4 fill-current" aria-hidden />+{completion.xpEarned} XP
+          <dl className={cn('mt-5 grid gap-x-6 border-y border-border-subtle py-3', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
+            <div>
+              <dt className="text-[13px] text-ink-500">Ganhou</dt>
+              <dd className="font-display font-semibold text-[26px] leading-tight text-reward-strong oldstyle-nums">
+                {completion.xpEarned} XP
               </dd>
             </div>
             {/* A tutorial has no next review. */}
             {completion.nextReview && (
-              <div className="rounded-[10px] bg-surface-raised border border-border-default px-4 py-3">
-                <dt className="text-[12px] font-semibold text-ink-500">Volta para revisão</dt>
-                <dd className="font-display font-semibold text-[20px] text-ink-900 mt-0.5">{formatNextReview(completion.nextReview)}</dd>
+              <div>
+                <dt className="text-[13px] text-ink-500">Volta para revisão</dt>
+                <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">{formatNextReview(completion.nextReview)}</dd>
               </div>
             )}
           </dl>
@@ -451,7 +423,6 @@ function PracticeResult({
       <div className="mt-6 flex flex-col gap-2">
         <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
           {nextLabel}
-          <ArrowRight className="w-4 h-4" aria-hidden />
         </Link>
         <div className={cn('grid gap-2', onRewatch ? 'grid-cols-2' : 'grid-cols-1')}>
           <Button variant="secondary" onClick={onRestart}>
