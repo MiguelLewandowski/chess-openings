@@ -9,7 +9,7 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
 - **Frontend:** Next.js 16 (App Router) · React 19 · TypeScript · Zustand · Tailwind CSS v4 — porta **3000**
 - **Backend:** NestJS 10 · Prisma 6 · PostgreSQL · Swagger — porta **3001**
 - **Domínio compartilhado:** `@chess-openings/domain` (regras de negócio e tipos, sem framework)
-- **Extras:** chess.js + chessground (tabuleiro) · Stockfish.js (engine no navegador) · Google Gemini (explicações) · WebSocket (feed ao vivo do Lichess)
+- **Extras:** chess.js + chessground (tabuleiro) · Stockfish.js (engine no navegador) · Google Gemini (explicações)
 
 ## Funcionalidades
 
@@ -25,7 +25,6 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
   (Stockfish 19 lite em WebAssembly, num Web Worker — sem servidor)
 - **Autenticação** JWT com papéis (`STUDENT` / `ADMIN`)
 - **Importação de estudos** do Lichess (admin) — gera as lições automaticamente
-- **Feed ao vivo** das partidas em destaque do Lichess via WebSocket (`/live`)
 
 ## Pré-requisitos
 
@@ -167,7 +166,7 @@ configuração de cada serviço está em `apps/api/railway.json` e `apps/web/rai
 | Serviço | Variáveis |
 |---|---|
 | `api` | `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN` (URL do web), `GEMINI_API_KEY`, `PORT=3001` |
-| `web` | `API_URL` (URL pública da API + `/api`; a página Ao vivo deriva dela o `wss://.../live`), `SESSION_SECRET` (igual ao da api), `PORT=3000`; `LIVE_WS_URL` só se o `API_URL` for um endereço privado |
+| `web` | `API_URL` (URL pública da API + `/api`), `SESSION_SECRET` (igual ao da api), `PORT=3000` |
 
 - `NODE_ENV=production` já vem das imagens.
 - As migrations rodam sozinhas antes de cada deploy da API (`pnpm db:migrate`).

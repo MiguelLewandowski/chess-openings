@@ -67,7 +67,7 @@ function getStatusConfig(status: GameStatus, currentNodeId: string | null, openi
         border: 'border-border-default', headerBg: 'bg-surface-sunken',
         icon: <Target className="w-5 h-5 text-accent" />, iconBg: 'bg-accent-soft',
         label: 'Encontre o melhor lance', labelColor: 'text-ink-900',
-        message: `Seu adversário errou na ${openingName}. Puna o erro!`,
+        message: `Seu adversário errou em ${openingName}. Puna o erro!`,
         messageBg: 'bg-surface-sunken border-border-subtle', messageColor: 'text-ink-700',
     }
 }

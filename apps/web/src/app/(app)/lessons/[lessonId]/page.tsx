@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
+import { loginPathFor } from "@/lib/safe-next-path"
+import { courseName } from "@/lib/course-name"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.findById(id, token))
@@ -40,7 +42,7 @@ export default async function LessonPage({
     const resolvedSearch = await searchParams
     const session = await getSession()
     // Protected route: send anonymous users to login instead of a raw 404.
-    if (!session) redirect('/login')
+    if (!session) redirect(loginPathFor(`/lessons/${resolvedParams.lessonId}`))
 
     const lesson = await findLesson(resolvedParams.lessonId, session.apiToken)
     if (!lesson) notFound()
@@ -93,7 +95,7 @@ export default async function LessonPage({
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
-                        aria-label={`Voltar à trilha: ${lesson.opening.name}`}
+                        aria-label={`Voltar à trilha: ${courseName(lesson.opening.name)}`}
                         className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" aria-hidden />
@@ -103,7 +105,7 @@ export default async function LessonPage({
                             {titleParts.name}
                         </h1>
                         <p className="text-[13px] text-ink-600 truncate">
-                            {lesson.opening.name}
+                            {courseName(lesson.opening.name)}
                             {titleParts.moves && (
                                 <>
                                     {", "}

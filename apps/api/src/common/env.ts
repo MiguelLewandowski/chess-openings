@@ -40,3 +40,12 @@ export const getWebOrigin = (): string => requireEnv('WEB_ORIGIN', 'http://local
 export const CLIENT_IP_SECRET_DEV_FALLBACK = 'chess-dev-client-ip-secret'
 
 export const getClientIpSecret = (): string => requireEnv('CLIENT_IP_SECRET', CLIENT_IP_SECRET_DEV_FALLBACK)
+
+// Not a secret: a tuning knob with a safe default, so production does not require it.
+// How long the diagnosis waits for a platform's games before going on with the ones it has.
+export const GAME_SOURCE_DEADLINE_MS_DEFAULT = 25_000
+
+export function getGameSourceDeadlineMs(): number {
+  const value = Number(process.env.GAME_SOURCE_DEADLINE_MS)
+  return Number.isFinite(value) && value > 0 ? value : GAME_SOURCE_DEADLINE_MS_DEFAULT
+}
