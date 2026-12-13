@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
-import { PLATFORM_LABEL, colorLabel, openingTitle, parseDiagnosisParams, percent } from '@/lib/diagnosis'
+import { PLATFORM_LABEL, colorLabel, fenAfterMoves, numberedLine, openingTitle, parseDiagnosisParams, percent } from '@/lib/diagnosis'
 import { chooseHighlight, diagnosisPath, formatPoints, marginPoints, pointsText } from '@/lib/diagnosis-visual'
 import { lessonOf, type Lesson } from '@/lib/diagnosis-lesson'
 import { annotatedBoardSvg } from '@/lib/annotated-board'
@@ -54,7 +54,16 @@ const keepEdges = (text: string) => text.replace(/^ | $/g, '\u00a0')
 
 const dataUri = (svg: string | Buffer) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 
-async function boardImage(lesson: Lesson, size: number): Promise<string> {
+// What the diagram shows: the lesson (the move where the player leaves the course), or, with
+// no course to compare with, just the position the player's games usually reach.
+interface Diagram {
+  fen: string
+  line: string
+  played?: { from: string; to: string }
+  course?: { from: string; to: string }
+}
+
+async function boardImage(diagram: Diagram, size: number): Promise<string> {
   const roles = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn']
   const pieces = new Map<string, string>()
   await Promise.all(
@@ -63,11 +72,11 @@ async function boardImage(lesson: Lesson, size: number): Promise<string> {
     ),
   )
   const svg = annotatedBoardSvg({
-    fen: lesson.fen,
+    fen: diagram.fen,
     size,
-    label: lesson.line,
-    played: lesson.played,
-    course: lesson.course,
+    label: diagram.line,
+    played: diagram.played,
+    course: diagram.course,
     pieceHref: (color, role) => pieces.get(`${color}${role}`) ?? '',
     coords: false,
   })
@@ -96,9 +105,15 @@ export async function GET(request: Request, { params }: { params: Params }) {
 
   const lead = diagnosis?.weaknesses[0]
   const lesson = lead ? lessonOf(lead, t.diagnosis, locale) : null
-  const board = lesson ? await boardImage(lesson, portrait ? 616 : 534) : null
+  const typicalLine = lead?.typicalLine ?? []
+  const diagram: Diagram | null = lesson
+    ? lesson
+    : typicalLine.length > 0
+      ? { fen: fenAfterMoves(typicalLine), line: numberedLine(typicalLine, locale) }
+      : null
+  const board = diagram ? await boardImage(diagram, portrait ? 616 : 534) : null
   const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
-  const props: CardProps = { logo, diagnosis, lesson, board, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
+  const props: CardProps = { logo, diagnosis, lesson, board, boardLine: diagram?.line ?? null, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
 
   return new ImageResponse(portrait ? <Portrait {...props} /> : <Landscape {...props} />, {
     width: portrait ? 1080 : 1200,
@@ -113,6 +128,7 @@ interface CardProps {
   diagnosis: OpeningDiagnosis | null
   lesson: Lesson | null
   board: string | null
+  boardLine: string | null
   username: string
   platform: string
   link: string
@@ -202,7 +218,7 @@ function footnotes(diagnosis: OpeningDiagnosis, skip: OpeningStat | null, limit:
     .slice(0, limit)
 }
 
-function Portrait({ logo, diagnosis, lesson, board, username, platform, link, t, locale }: CardProps) {
+function Portrait({ logo, diagnosis, lesson, board, boardLine, username, platform, link, t, locale }: CardProps) {
   const v = t.visual
   const highlight = diagnosis ? chooseHighlight(diagnosis, t, locale) : null
   const stat = (lesson && diagnosis?.weaknesses[0]) || highlight?.stat || null
@@ -242,14 +258,25 @@ function Portrait({ logo, diagnosis, lesson, board, username, platform, link, t,
         </>
       )}
 
+      {!lesson && board && boardLine && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={board} width={616} height={616} alt="" style={{ position: 'absolute', left: 72, top: 356 }} />
+          <div style={{ position: 'absolute', left: 718, top: 356, width: 290, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', fontSize: 30, fontWeight: 600, paddingBottom: 22, marginBottom: 24, borderBottom: `1px solid ${C.rule}` }}>{boardLine}</div>
+            <div style={{ display: 'flex', fontSize: 23, lineHeight: 1.3, fontStyle: 'italic', color: C.ink3 }}>{t.result.typicalPosition.replace(/:\s*$/, '.')}</div>
+          </div>
+        </>
+      )}
+
       {stat && (
-        <div style={{ position: 'absolute', left: 72, top: lesson ? 1000 : 420, display: 'flex' }}>
+        <div style={{ position: 'absolute', left: 72, top: board ? 1000 : 420, display: 'flex' }}>
           <Ruler stat={stat} width={936} compact={false} t={t} locale={locale} />
         </div>
       )}
 
       {notes.length > 0 && (
-        <div style={{ position: 'absolute', left: 72, right: 72, top: lesson ? 1180 : 640, display: 'flex', flexWrap: 'wrap', borderTop: `1px solid ${C.rule}`, paddingTop: 16 }}>
+        <div style={{ position: 'absolute', left: 72, right: 72, top: board ? 1180 : 640, display: 'flex', flexWrap: 'wrap', borderTop: `1px solid ${C.rule}`, paddingTop: 16 }}>
           {notes.map((o, i) => (
             <div key={`${o.family}-${o.color}`} style={{ display: 'flex', width: '50%', fontSize: 21, lineHeight: 1.4, color: C.ink2 }}>
               <span style={{ fontSize: 13, color: C.ink3, marginRight: 4 }}>{i + 1}</span>

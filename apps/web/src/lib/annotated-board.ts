@@ -19,8 +19,9 @@ export interface AnnotatedBoard {
   fen: string
   size: number
   label: string
-  played: { from: string; to: string }
-  course: { from: string; to: string }
+  // Without them (no course to compare with) the diagram is just the position.
+  played?: { from: string; to: string }
+  course?: { from: string; to: string }
   pieceHref: (color: 'w' | 'b', role: string) => string
   coordFont?: string
   // The share image has no font for text inside an SVG: it leaves the coordinates out.
@@ -73,8 +74,10 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
       out += `<rect class="sq" x="${round(f * s)}" y="${round(r * s)}" width="${round(s)}" height="${round(s)}" fill="${(r + f) % 2 === 0 ? c.light : c.dark}"/>`
     }
   }
-  const [hx, hy] = center(board.played.from, s)
-  out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.loss}" opacity="0.22"/>`
+  if (board.played) {
+    const [hx, hy] = center(board.played.from, s)
+    out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.loss}" opacity="0.22"/>`
+  }
 
   for (let i = 0; board.coords !== false && i < 8; i++) {
     out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${'abcdefgh'[i]}</text>`
@@ -89,7 +92,11 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
     }),
   )
 
-  out += handArrow(board.played.from, board.played.to, s, { color: c.loss, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
-  out += handArrow(board.course.from, board.course.to, s, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })
+  if (board.played) {
+    out += handArrow(board.played.from, board.played.to, s, { color: c.loss, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
+  }
+  if (board.course) {
+    out += handArrow(board.course.from, board.course.to, s, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })
+  }
   return `${out}</svg>`
 }
