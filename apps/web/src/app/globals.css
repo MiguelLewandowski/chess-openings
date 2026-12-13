@@ -1,5 +1,6 @@
-/* As fontes são carregadas via next/font/google no layout.tsx, que expõe as
-   variáveis --font-archivo / --font-public-sans / --font-jetbrains-mono. */
+/* As fontes são servidas do próprio repo (src/fonts, woff2 variáveis com licença OFL) via
+   next/font/local no layout.tsx, que expõe as variáveis --font-archivo / --font-public-sans /
+   --font-jetbrains-mono. Nada é buscado no Google durante o build. */
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.brown.css";
