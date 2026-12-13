@@ -8,7 +8,7 @@ import { Key } from 'chessground/types';
  * 1. Evita espalhar `new Chess()` por todo o código (Clean Code / SOLID).
  * 2. Previne problemas de performance ou memory leaks se precisarmos de validar 
  *    muitos lances em loop, reaproveitando instâncias quando possível.
- * 3. Cria uma interface mais simples e direcionada para as necessidades do Chess Openings.
+ * 3. Cria uma interface mais simples e direcionada para as necessidades da Casa Philidor.
  */
 
 export const ChessWrapper = {

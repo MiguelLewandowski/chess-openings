@@ -5,7 +5,8 @@ import { MATURE_INTERVAL_DAYS, PRACTICE_PENALTY, practiceQuality, type PracticeA
 import { getSession } from "@/lib/session";
 import { formatDayList, formatDays, reviewSchedule, reviewsToMaster } from "@/lib/review-schedule";
 import DemoSection from "@/components/chess/DemoSection";
-import { BrandMark, buttonClasses } from "@/components/ui";
+import { BrandLogo, buttonClasses } from "@/components/ui";
+import { GuestEntryButton } from "@/components/GuestButton";
 
 // Every number on this page comes from the domain's own rules (SM-2 and the practice score),
 // so the page cannot promise something the app does not do.
@@ -65,8 +66,7 @@ export default async function Home() {
       <header className="border-b border-border-subtle bg-surface-card/90 backdrop-blur-md sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 no-underline">
-            <BrandMark />
-            <span className="font-display font-extrabold text-[16px] sm:text-[17px] tracking-tight text-ink-900">Chess Openings</span>
+            <BrandLogo className="h-8 sm:h-9" />
           </Link>
           <nav className="flex items-center gap-2">
             <Link href="/login" className={buttonClasses({ variant: "ghost", size: "sm" })}>
@@ -99,9 +99,7 @@ export default async function Home() {
                 Criar conta grátis
                 <ArrowRight className="w-5 h-5" />
               </Link>
-              <Link href="#demo" className={buttonClasses({ variant: "secondary", size: "lg" })}>
-                Experimentar sem conta
-              </Link>
+              <GuestEntryButton label="Experimentar sem conta" size="lg" />
             </div>
           </div>
 
@@ -223,8 +221,7 @@ export default async function Home() {
       <footer className="border-t border-border-subtle">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between text-[13px] text-ink-400">
           <span className="flex items-center gap-2">
-            <BrandMark className="w-5 h-5" />
-            Chess Openings
+            <BrandLogo className="h-7" />
           </span>
           <Link href="/login" className="hover:text-ink-900 transition-colors">
             Entrar
