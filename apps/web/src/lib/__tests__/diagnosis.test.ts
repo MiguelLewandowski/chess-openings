@@ -9,6 +9,7 @@ import {
   numberedLine,
   openingLabel,
   parseDiagnosisParams,
+  partialSentence,
   scoreSentence,
 } from '../diagnosis'
 
@@ -132,5 +133,23 @@ describe('parseDiagnosisParams', () => {
     expect(parseDiagnosisParams({ plataforma: 'fide', usuario: 'x1' })).toBeNull()
     expect(parseDiagnosisParams({ plataforma: 'lichess', usuario: '' })).toBeNull()
     expect(parseDiagnosisParams({ plataforma: ['lichess'], usuario: 'abc' })).toBeNull()
+  })
+})
+
+describe('partialSentence', () => {
+  it('golden: 200 asked, 120 read in time on a slow Lichess', () => {
+    expect(partialSentence({ partial: true, gamesAnalyzed: 120, platform: 'lichess' })).toBe(
+      'Lemos 120 das suas últimas partidas: o Lichess estava lento. O diagnóstico usa essas.',
+    )
+  })
+
+  it('names the platform and handles a single game', () => {
+    expect(partialSentence({ partial: true, gamesAnalyzed: 1, platform: 'chesscom' })).toBe(
+      'Lemos 1 das suas últimas partidas: o Chess.com estava lento. O diagnóstico usa essa.',
+    )
+  })
+
+  it('says nothing when every game arrived', () => {
+    expect(partialSentence({ partial: false, gamesAnalyzed: 200, platform: 'lichess' })).toBeNull()
   })
 })

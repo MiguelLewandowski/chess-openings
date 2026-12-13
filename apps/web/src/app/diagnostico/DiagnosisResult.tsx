@@ -12,6 +12,7 @@ import {
   marginSentence,
   numberedLine,
   openingLabel,
+  partialSentence,
   scoreSentence,
 } from '@/lib/diagnosis'
 import { MiniBoard } from '@/components/chess/MiniBoard'
@@ -62,6 +63,7 @@ export default async function DiagnosisResult({
 function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signedIn: boolean }) {
   const { gamesAnalyzed, weaknesses, firstGameAt, lastGameAt } = diagnosis
   const where = PLATFORM_LABEL[diagnosis.platform]
+  const partial = partialSentence(diagnosis)
 
   if (gamesAnalyzed === 0) {
     return (
@@ -86,6 +88,11 @@ function Diagnosis({ diagnosis, signedIn }: { diagnosis: OpeningDiagnosis; signe
         )}
         .
       </p>
+      {partial && (
+        <p className="mt-4 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-[15px] text-ink-700 leading-relaxed">
+          {partial}
+        </p>
+      )}
       <h2 id="resultado" className="font-display font-semibold text-[28px] sm:text-[36px] leading-[1.1] mt-2">
         {weaknesses.length > 0 ? 'Onde você mais perde pontos' : 'Nenhuma abertura claramente abaixo do esperado'}
       </h2>
