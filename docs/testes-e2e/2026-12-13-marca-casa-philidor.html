@@ -48,7 +48,7 @@
   "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/13",
   "ambiente": "Local: pnpm dev:all (web em http://localhost:3000) com o Postgres local do docker compose; nunca produção",
   "geradoEm": "13/12/2026",
-  "oQueMudou": "Onde o aluno via \"Chess Openings\" agora vê \"Casa Philidor\": aba do navegador, prévia de link (Open Graph), cabeçalho e rodapé da página inicial, login, cadastro e menu lateral do app. O logo novo (peão com bifurcação e uma casa verde) substitui o tabuleirinho 2x2, e o ícone da aba e o da tela inicial do iPhone viraram o símbolo do peão. Não mudou nenhum fluxo, botão nem texto além do nome; pacotes, API e banco seguem com o nome antigo de propósito.",
+  "oQueMudou": "Onde o aluno via \"Chess Openings\" agora vê \"Casa Philidor\": aba do navegador, prévia de link (Open Graph), cabeçalho e rodapé da página inicial, login, cadastro e menu lateral do app. O logo novo (peão com bifurcação e uma casa verde) substitui o tabuleirinho 2x2, e o ícone da aba e o da tela inicial do iPhone viraram o símbolo do peão. Não mudou nenhum fluxo, botão nem texto além do nome; pacotes, API e banco seguem com o nome antigo de propósito. Além disso, o botão \"Experimentar sem conta\" da página inicial, que levava a uma âncora da demonstração, agora entra como visitante (o mesmo do botão \"Experimentar sem cadastro\" do login, PR #12).",
   "foraDoEscopo": [
     "Modo escuro: o app ainda não tem tema escuro, então o logo usa as cores do tema claro (o favicon troca sozinho no escuro do sistema).",
     "\"Mestre Gambito\" (o personagem do treinador, no cadastro e no import) não é a marca do app e ficou como está.",
@@ -77,8 +77,20 @@
         "Confira o logo acima do cartão",
         "Entre com a conta do aluno demo e clique em \"Entrar\""
       ],
-      "esperado": "O login mostra o logo Casa Philidor no lugar do antigo, o layout do cartão é o mesmo de antes, a aba diz \"Entrar · Casa Philidor\" e o login leva ao Perfil.",
+      "esperado": "O login mostra o logo Casa Philidor no lugar do antigo e, abaixo do botão \"Entrar\", o \"ou\" e o \"Experimentar sem cadastro\" do PR #12; a aba diz \"Entrar · Casa Philidor\" e o login leva ao Perfil.",
       "verificadoPeloAgente": "Playwright em 390 e 1280 px: título \"Entrar · Casa Philidor\", login levou a /profile; prints login-390/1280."
+    },
+    {
+      "nome": "Experimentar sem conta pela página inicial",
+      "tipo": "principal",
+      "quem": "Visitante sem login, em /",
+      "preCondicao": "Sair da conta, se estiver logado; API local rodando",
+      "passos": [
+        "Abra http://localhost:3000/",
+        "Clique em \"Experimentar sem conta\", ao lado de \"Criar conta grátis\""
+      ],
+      "esperado": "Abre a Galeria de aberturas com a faixa \"Você está como visitante. Criar conta\" no topo e \"Visitante\" no canto do menu.",
+      "verificadoPeloAgente": "Playwright em 390 e 1280 px: o clique levou a /openings com o aviso de visitante; prints visitante-390/1280."
     },
     {
       "nome": "Menu do app logado",
