@@ -37,4 +37,15 @@ export class DiagnosisController {
   cached(@Query() query: DiagnosisQueryDto) {
     return this.diagnosisService.cached(query)
   }
+
+  // For our web server only: the share card of a link opened when the diagnosis is no longer in
+  // memory (a deploy empties it). Computes it if needed, outside the visitors' limit but under a
+  // budget of its own for every card together, so preview robots cannot hammer the platforms.
+  @Get('for-card')
+  @SkipThrottle()
+  @UseGuards(WebServerGuard)
+  @ApiExcludeEndpoint()
+  forCard(@Query() query: DiagnosisQueryDto) {
+    return this.diagnosisService.forCard(query)
+  }
 }

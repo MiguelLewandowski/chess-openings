@@ -81,4 +81,45 @@ describe('Rate limit per visitor (e2e)', () => {
 
     expect((await diagnose(fromVisitor('198.51.100.99', 'chute'))).status).toBe(429)
   })
+
+  // A link shared days later: the API restarted, nothing is in memory. The card's server asks
+  // for the full diagnosis on its own path, with a budget of its own (20 a minute in total, so
+  // preview robots cannot hammer the platforms) that never touches the visitors' limit.
+  const forCard = (headers: Record<string, string> = {}, username = 'aluno') => {
+    const req = request(app.getHttpServer()).get(`/api/diagnosis/for-card?platform=lichess&username=${username}`)
+    for (const [name, value] of Object.entries(headers)) req.set(name, value)
+    return req
+  }
+  const CARD_BUDGET = 20
+
+  it('the card path computes a diagnosis nobody ran yet, and is refused without the secret', async () => {
+    const res = await forCard(fromWebServer(), 'novato')
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ platform: 'lichess', username: 'novato', gamesAnalyzed: 0 })
+
+    expect((await forCard({}, 'novato')).status).toBe(403)
+    expect((await forCard({ [CLIENT_IP_SECRET_HEADER]: 'chute' }, 'novato')).status).toBe(403)
+  })
+
+  it('the card path does not spend the public limit of the address it comes from', async () => {
+    for (let i = 0; i < CARD_BUDGET; i++) expect((await forCard(fromWebServer(), `jogador${i}`)).status).toBe(200)
+
+    // Same caller address, no visitor header: the public 5 a minute are all still there.
+    for (let i = 0; i < LIMIT; i++) expect((await diagnose()).status).toBe(200)
+  })
+
+  it('past 20 computations a minute the card path answers 429, but what is in memory still comes back', async () => {
+    for (let i = 0; i < CARD_BUDGET; i++) expect((await forCard(fromWebServer(), `jogador${i}`)).status).toBe(200)
+
+    const over = await forCard(fromWebServer(), 'mais_um')
+    expect(over.status).toBe(429)
+    expect(over.body).toMatchObject({ code: 'CARD_BUDGET_EXHAUSTED' })
+    // Already computed: served from memory, no budget needed.
+    expect((await forCard(fromWebServer(), 'jogador0')).status).toBe(200)
+  })
+
+  it('a diagnosis the card path computed is then in the cached read', async () => {
+    expect((await forCard(fromWebServer(), 'previa')).status).toBe(200)
+    expect((await cached(fromWebServer(), 'previa')).status).toBe(200)
+  })
 })

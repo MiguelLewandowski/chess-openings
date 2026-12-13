@@ -178,6 +178,23 @@ async function cachedDiagnosis(platform: GamePlatform, username: string): Promis
   }
 }
 
+// For the share card when nothing is in memory: the API computes the diagnosis on a path of its
+// own (outside the visitors' limit, under a budget for all cards). The platform read stops at
+// 25 s with what arrived, so 30 s here is enough. null on any failure: the card goes generic.
+async function diagnosisForCard(platform: GamePlatform, username: string): Promise<OpeningDiagnosis | null> {
+  const params = new URLSearchParams({ platform, username })
+  try {
+    const res = await fetch(`${apiBase()}/diagnosis/for-card?${params.toString()}`, {
+      cache: 'no-store',
+      headers: { [CLIENT_IP_SECRET_HEADER]: clientIpSecret() },
+      signal: AbortSignal.timeout(30_000),
+    })
+    return res.ok ? ((await res.json()) as OpeningDiagnosis) : null
+  } catch {
+    return null
+  }
+}
+
 export const apiClient = {
   openings: {
     // The token is optional: with it, each family comes with the path the student chose.
@@ -197,6 +214,7 @@ export const apiClient = {
   diagnosis: {
     run: runDiagnosis,
     cached: cachedDiagnosis,
+    forCard: diagnosisForCard,
   },
   puzzles: {
     list: (openingNames: string[], limit = 10, maxRating = 1800) => {

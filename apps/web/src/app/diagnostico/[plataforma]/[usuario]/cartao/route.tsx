@@ -13,7 +13,8 @@ import { localizedPath } from '@/i18n/negotiate'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { siteUrl } from '@/lib/site-metadata'
-import { footerLayout, shortLink } from '@/lib/card-footer'
+import { footerLayout, shortLink, textWidth } from '@/lib/card-footer'
+import { cardDiagnosis } from '@/lib/card-diagnosis'
 
 // The share card in direction A ("editorial lab"), drawn on the server: portrait for Instagram
 // (1080x1350), landscape for link previews (1200x630). Always the light palette of the kit: an
@@ -21,6 +22,9 @@ import { footerLayout, shortLink } from '@/lib/card-footer'
 // Portrait geometry. The board leaves room under the ruler for the footnotes and a footer
 // that may take two lines (a production address is long).
 const PORTRAIT_BOARD = 580
+// The generic portrait card leaves room for a title of three lines (a long username) above the board.
+const GENERIC_PORTRAIT_BOARD = 520
+const GENERIC_PORTRAIT_TOP = 430
 const NOTES_LEFT = 72 + PORTRAIT_BOARD + 30
 
 const C = {
@@ -59,6 +63,8 @@ async function fonts() {
 const keepEdges = (text: string) => text.replace(/^ | $/g, '\u00a0')
 
 const dataUri = (svg: string | Buffer) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 // What the diagram shows: the lesson (the move where the player leaves the course), or, with
 // no course to compare with, just the position the player's games usually reach.
@@ -102,13 +108,16 @@ export async function GET(request: Request, { params }: { params: Params }) {
   if (!query) return new Response('Diagnóstico inválido', { status: 404 })
 
   const portrait = new URL(request.url).searchParams.get('formato') === 'retrato'
-  // Only the diagnosis already computed: a card (or a preview robot) never spends a diagnosis.
-  // Without one in memory the card comes out generic.
-  const cached = await apiClient.diagnosis.cached(query.platform, query.username)
-  const diagnosis = cached && cached.gamesAnalyzed > 0 ? cached : null
+  // The diagnosis in the API's memory, else a new one (the API restarted since the link was
+  // shared); generic only when the platform fails or the cards' budget is spent.
+  const { diagnosis, cacheControl } = await cardDiagnosis({
+    cached: () => apiClient.diagnosis.cached(query.platform, query.username),
+    compute: () => apiClient.diagnosis.forCard(query.platform, query.username),
+  })
   // The card speaks the language of its link (the proxy sets it from /en/..., /es/...).
   const { t, locale } = await getI18n()
   const link = printedLink(request, localizedPath(diagnosisPath(query.platform, query.username), locale))
+  const homeLink = printedLink(request, localizedPath('/diagnostico', locale))
 
   const lead = diagnosis?.weaknesses[0]
   const lesson = lead ? lessonOf(lead, t.diagnosis, locale) : null
@@ -118,15 +127,26 @@ export async function GET(request: Request, { params }: { params: Params }) {
     : typicalLine.length > 0
       ? { fen: fenAfterMoves(typicalLine), line: numberedLine(typicalLine, locale) }
       : null
-  const board = diagram ? await boardImage(diagram, portrait ? PORTRAIT_BOARD : 534) : null
+  const boardSize = portrait ? PORTRAIT_BOARD : 534
+  const board = diagram ? await boardImage(diagram, boardSize) : null
   const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
   const props: CardProps = { logo, diagnosis, lesson, board, boardLine: diagram?.line ?? null, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
+  const generic: GenericProps | null = diagnosis
+    ? null
+    : { logo, board: await boardImage({ fen: START_FEN, line: '' }, portrait ? GENERIC_PORTRAIT_BOARD : boardSize), username: query.username, platform: props.platform, link: homeLink, t: t.diagnosis }
+  const card = generic ? (
+    portrait ? <GenericPortrait {...generic} /> : <GenericLandscape {...generic} />
+  ) : portrait ? (
+    <Portrait {...props} />
+  ) : (
+    <Landscape {...props} />
+  )
 
-  return new ImageResponse(portrait ? <Portrait {...props} /> : <Landscape {...props} />, {
+  return new ImageResponse(card, {
     width: portrait ? 1080 : 1200,
     height: portrait ? 1350 : 630,
     fonts: await fonts(),
-    headers: { 'Cache-Control': diagnosis ? 'public, max-age=600' : 'no-store' },
+    headers: { 'Cache-Control': cacheControl },
   })
 }
 
@@ -356,6 +376,74 @@ function Landscape({ logo, diagnosis, lesson, board, username, platform, t, loca
             <Ruler stat={stat} width={board ? 526 : 1072} compact t={t} locale={locale} />
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+interface GenericProps {
+  logo: string
+  board: string
+  username: string
+  platform: string
+  link: string
+  t: DiagnosisText
+}
+
+// No diagnosis to show (the platform failed, or too many cards at once): the question, the
+// starting position faded, and the invitation to run one.
+const FADED = 0.32
+
+function Invite({ link, t, size, width }: { link: string; t: DiagnosisText; size: number; width: number }) {
+  // A production address is long: shrink it until it fits the column (the renderer won't wrap a URL).
+  const linkSize = Math.max(16, Math.min(size + 6, Math.floor((size + 6) * (width / textWidth(link, size + 6)))))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <span style={{ fontSize: size, fontStyle: 'italic', color: C.ink2 }}>{t.visual.cardInvite}</span>
+      <span style={{ fontSize: linkSize, fontWeight: 600, color: C.green, marginTop: 4 }}>{link}</span>
+      <span style={{ fontSize: size - 4, lineHeight: 1.3, color: C.ink3, marginTop: 14 }}>{t.visual.cardInviteNote}</span>
+    </div>
+  )
+}
+
+function GenericLandscape({ logo, board, username, platform, link, t }: GenericProps) {
+  return (
+    <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: C.paper, color: C.ink, fontFamily: 'Garamond' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={board} width={534} height={534} alt="" style={{ position: 'absolute', left: 48, top: 48, opacity: FADED }} />
+      <div style={{ position: 'absolute', left: 618, right: 56, top: 54, bottom: 44, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Logo src={logo} height={28} />
+          <Who username={username} text={platform} size={20} />
+        </div>
+        <div style={{ display: 'flex', marginTop: 34, fontSize: 60, fontWeight: 500, lineHeight: 1.04, letterSpacing: -0.8 }}>
+          {format(t.visual.cardFallback, { username })}
+        </div>
+        <div style={{ display: 'flex', marginTop: 'auto', paddingTop: 20, borderTop: `1px solid ${C.rule}` }}>
+          <Invite link={link} t={t} size={22} width={526} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function GenericPortrait({ logo, board, username, platform, link, t }: GenericProps) {
+  return (
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', background: C.paper, color: C.ink, fontFamily: 'Garamond' }}>
+      <div style={{ position: 'absolute', left: 72, right: 72, top: 64, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Logo src={logo} height={34} />
+        <Who username={username} text={platform} size={24} />
+      </div>
+      <div style={{ position: 'absolute', left: 72, right: 72, top: 136, display: 'flex', fontSize: 76, fontWeight: 500, lineHeight: 1.04, letterSpacing: -1 }}>
+        {format(t.visual.cardFallback, { username })}
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={board} width={GENERIC_PORTRAIT_BOARD} height={GENERIC_PORTRAIT_BOARD} alt="" style={{ position: 'absolute', left: (1080 - GENERIC_PORTRAIT_BOARD) / 2, top: GENERIC_PORTRAIT_TOP, opacity: FADED }} />
+      <div style={{ position: 'absolute', left: 72, top: GENERIC_PORTRAIT_TOP + GENERIC_PORTRAIT_BOARD + 44, width: 936, display: 'flex' }}>
+        <Invite link={link} t={t} size={28} width={936} />
+      </div>
+      <div style={{ position: 'absolute', left: 72, right: 72, bottom: 34, display: 'flex', paddingTop: 16, borderTop: `1px solid ${C.rule}`, fontSize: 22, fontStyle: 'italic', color: C.ink2 }}>
+        {t.visual.cardFootLeft}
       </div>
     </div>
   )
