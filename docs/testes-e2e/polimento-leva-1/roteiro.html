@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roteiro e2e: polimento antes da leva 1</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1c1b19;--muted:#5f5b54;--line:#e4e0d8;--accent:#0c7356}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#201f1d;--ink:#f1efe9;--muted:#aaa59b;--line:#34322e;--accent:#4fc29a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px}h1{font-size:24px;margin:0 0 4px}p.sub{color:var(--muted);margin:0 0 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 8px}ol{margin:0;padding-left:20px}li{margin:4px 0}.esp{color:var(--muted);font-size:14px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--accent);font-weight:600}img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+</style></head><body><main>
+<h1>Polimento antes da leva 1</h1>
+<p class="sub">Clique cada fluxo e marque Passou ou Falhou no PR. Provado local com Playwright (1280 e 390).</p>
+<section><h2>1. Link direto de curso sem login</h2><ol>
+<li>Numa aba anônima, abra <code>/openings/caro-kann-variante-das-trocas</code>.</li>
+<li>Na tela de login, clique "Entrar como visitante".</li></ol>
+<p class="esp">Esperado: cai no curso Caro-Kann, não na lista de aberturas. Com e-mail e senha, idem.</p>
+<details><summary>Prints</summary><img src="item1-login-com-next-1280.png" alt="Login vindo do link do curso"><img src="item1-2-curso-apos-visitante-390.png" alt="Curso aberto depois de entrar como visitante, 390 px"></details></section>
+<section><h2>2. Nome do curso sem " — Equilibrado"</h2><ol><li>Abra a galeria, o curso, uma lição e o perfil.</li></ol>
+<p class="esp">Esperado: só "Caro-Kann, Variante das Trocas", sem o estilo colado.</p>
+<details><summary>Prints</summary><img src="item2-galeria-1280.png" alt="Galeria em 1280 px"><img src="item2-galeria-390.png" alt="Galeria em 390 px"></details></section>
+<section><h2>3 a 6. Ajustes menores</h2><ol>
+<li>Perfil: "Faltam N lições em Primeiros passos" (sem "na").</li>
+<li>Lição com comentário "Plano: ...": a palavra Plano no início não vem sublinhada.</li>
+<li>Prática de uma lição: a barra de avaliação some (sem "?") e volta ao concluir a linha.</li>
+<li>Abra <code>/play</code> direto: o link diz "Voltar às aberturas"; vindo de uma lição, "Voltar à lição".</li></ol></section>
+</main></body></html>
