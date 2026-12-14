@@ -1,6 +1,7 @@
 import { INITIAL_SM2_STATE, type ContinueLesson, type Language, type OpeningProgress } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import { streakStatus } from './profile'
+import { reviewSession } from './review-session'
 
 // The dashboard's "plan for today": a short list of things to do, the first pending one being
 // the main action, and what is already done struck at the bottom (like a to-do list on paper).
@@ -36,12 +37,14 @@ export function reviewsByCourse(due: DueReview[]): CourseCount[] {
 export const reviewHref = (review: DueReview) => `/lessons/${review.exercise.lesson.id}?exercise=${review.exercise.id}`
 
 export type PlanItem =
-  | { kind: 'review'; count: number; minutes: number; courses: CourseCount[]; href: string; done: false }
+  // `count` lines in today's session out of `total` due; `later` wait for the next days.
+  | { kind: 'review'; count: number; total: number; later: number; minutes: number; courses: CourseCount[]; href: string; done: false }
   | { kind: 'lesson'; lesson: ContinueLesson; href: string; done: false }
   | { kind: 'quiz'; href: string; done: false }
   | { kind: 'diagnosis'; href: string; done: false }
   | { kind: 'library'; href: string; done: false }
-  | { kind: 'reviews-done'; done: true }
+  // `later`: still due, left for the next days once today's session is done.
+  | { kind: 'reviews-done'; later: number; done: true }
   | { kind: 'studied-today'; done: true }
 
 // first-visit: never studied · reviews: something is due · lesson: reviews done, a lesson next ·
@@ -61,6 +64,8 @@ export interface PlanInput {
   continueLesson: ContinueLesson | null
   // Oldest first, as the API sends them.
   due: DueReview[]
+  // Reviews already finished today (see review-session); the session counts down from them.
+  reviewedToday?: number
   now?: Date
 }
 
@@ -85,17 +90,22 @@ export function buildTodayPlan(input: PlanInput): TodayPlan {
   const pending: PlanItem[] = []
   const done: PlanItem[] = []
 
-  if (due.length > 0) {
+  const session = reviewSession(due.length, input.reviewedToday ?? 0)
+  if (session.size > 0) {
+    // The session takes the most overdue lines: the API sends them oldest first.
+    const today = due.slice(0, session.size)
     pending.push({
       kind: 'review',
-      count: due.length,
-      minutes: reviewMinutes(due.length),
-      courses: reviewsByCourse(due),
-      href: reviewHref(due[0]),
+      count: session.size,
+      total: session.total,
+      later: session.later,
+      minutes: reviewMinutes(session.size),
+      courses: reviewsByCourse(today),
+      href: reviewHref(today[0]),
       done: false,
     })
-  } else if (input.scheduledReviews > 0) {
-    done.push({ kind: 'reviews-done', done: true })
+  } else if (due.length > 0 || input.scheduledReviews > 0) {
+    done.push({ kind: 'reviews-done', later: session.later, done: true })
   }
 
   if (lessonItem) pending.push(lessonItem)
@@ -105,7 +115,7 @@ export function buildTodayPlan(input: PlanInput): TodayPlan {
     done.push({ kind: 'studied-today', done: true })
   }
 
-  const stage: PlanStage = due.length > 0 ? 'reviews' : lessonItem ? 'lesson' : 'free'
+  const stage: PlanStage = session.size > 0 ? 'reviews' : lessonItem ? 'lesson' : 'free'
   return { stage, items: [...pending, ...done] }
 }
 

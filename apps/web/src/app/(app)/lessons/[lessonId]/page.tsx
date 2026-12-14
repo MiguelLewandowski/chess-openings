@@ -27,6 +27,11 @@ import type { Messages } from "@/i18n/messages"
 import { format } from "@/i18n/format"
 import { loginPathFor } from "@/lib/safe-next-path"
 import { courseName } from "@/lib/course-name"
+import { cookies } from "next/headers"
+import type { DueReview } from "@/lib/api-client"
+import { reviewHref } from "@/lib/today-plan"
+import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/lib/review-session"
+import { plural } from "@/i18n/format"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -87,7 +92,14 @@ export default async function LessonPage({
     const nextLesson = nextLessonInBranch(lesson.opening.lessons, lesson.id)
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
-    const next = isCard
+    // A requested exercise that is due is a review of the day's session: its end leads to the
+    // next overdue line (the most overdue first) until the session's quota is used up.
+    const review = requested ? await reviewInQueue(requested.id, session.apiToken, session.userId) : null
+    const next = review
+        ? review.next
+            ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
+            : { url: '/painel', label: t.lesson.reader.backToToday }
+        : isCard
         ? nextCard
             ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
             : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
@@ -163,20 +175,26 @@ export default async function LessonPage({
             <div className="flex-1">
                 {/* The board is the page's illustration, with its caption; beside it (below it on a
                     phone) the page itself, on plain paper. The board grows with the space but never
-                    past the visible height, so the whole position always fits on screen. */}
+                    past the visible height, so the whole position always fits on screen.
+                    On a phone the board shrinks on short screens so the move and the first lines
+                    of its comment fit above the footer, and it sticks under the top bar while a
+                    long comment scrolls beneath it (as Chessable does): reading never hides it. */}
                 <PageBody compact className="mx-auto w-full max-w-[1360px]">
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
                         aria-label={format(t.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
-                        className="mb-3 sm:mb-4 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[14px] font-semibold text-ink-600 hover:text-ink-900 transition-colors"
+                        className="mb-1 sm:mb-4 inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[14px] font-semibold text-ink-600 hover:text-ink-900 transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" aria-hidden />
                         {courseName(lesson.opening.name)}
                     </Link>
 
-                    <div className="grid grid-cols-1 gap-5 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
-                        <figure className="m-0 flex justify-center min-w-0">
-                            <div className="w-full max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
+                    <div data-lesson-sheet className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
+                        <figure
+                            data-lesson-board
+                            className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
+                        >
+                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] @4xl:max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
                                 <BoardFrame inked className="w-full aspect-square">
                                     <Board />
                                 </BoardFrame>
@@ -184,7 +202,7 @@ export default async function LessonPage({
                             </div>
                         </figure>
 
-                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-5 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
+                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
                             {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                             <LessonSession
                                 key={selectedExercise.id}
@@ -195,6 +213,7 @@ export default async function LessonPage({
                                 nextUrl={next.url}
                                 nextLabel={next.label}
                                 reviewable={!lesson.opening.isTutorial}
+                                review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                             />
                         </NotebookSheet>
                     </div>
@@ -202,6 +221,14 @@ export default async function LessonPage({
             </div>
         </CourseScreenFrame>
     )
+}
+
+async function reviewInQueue(exerciseId: string, token: string, userId: string) {
+    // Without the list (API hiccup) the page still works, as a plain card or lesson.
+    const due = await apiClient.progress.dueReviews(token).catch((): DueReview[] => [])
+    if (!due.some(r => r.exercise.id === exerciseId)) return null
+    const reviewed = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, userId)
+    return reviewQueueAfter(due, exerciseId, [...reviewed, exerciseId])
 }
 
 function LockedLesson({ course, canRedeem, t: lockedLesson }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson'] }) {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
-import LessonReader from './LessonReader'
+import LessonReader, { type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 
 const subscribeNothing = () => () => {}
@@ -23,6 +23,7 @@ export default function LessonSession({
   nextUrl,
   nextLabel,
   reviewable = true,
+  review,
   heading,
   margin,
 }: {
@@ -35,6 +36,8 @@ export default function LessonSession({
   nextLabel: string
   // False for a tutorial lesson, which never comes back as a review.
   reviewable?: boolean
+  // Set when this run is a review of the day's session (see review-session).
+  review?: ReviewRun
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -44,6 +47,9 @@ export default function LessonSession({
   const pendingRaw = useSyncExternalStore(subscribeNothing, readPending, () => null)
   const pending = useMemo(() => parsePendingReport(pendingRaw, practice.id), [pendingRaw, practice.id])
   const [chosenMode, setMode] = useState<SessionMode | null>(null)
+  // Saving the review refreshes the page, and the refreshed page no longer sees the line as due:
+  // the way on is the one computed when the review opened.
+  const [reviewWay] = useState(() => (review ? { review, nextUrl, nextLabel } : null))
   const mode: SessionMode = chosenMode ?? (watch && !pending ? 'watch' : 'practice')
   const setupExercise = useGameStore((s) => s.setupExercise)
   const restoreFinishedRun = useGameStore((s) => s.restoreFinishedRun)
@@ -95,9 +101,10 @@ export default function LessonSession({
       <LessonReader
         heading={heading}
         margin={margin}
-        nextLessonUrl={nextUrl}
-        nextLabel={nextLabel}
+        nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
+        nextLabel={reviewWay?.nextLabel ?? nextLabel}
         reviewable={reviewable}
+        review={reviewWay?.review}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
       />

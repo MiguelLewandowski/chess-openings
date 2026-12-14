@@ -1038,3 +1038,12 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     border-radius: 4px;
   }
 }
+
+/* The lesson on a phone: the board sticks under the top bar (see the lesson page). Whatever is
+   scrolled into view (keyboard focus, a link target) stops below the board, not under it. The
+   size repeats the board's own: the column width or the screen height minus 26rem. */
+@media (max-width: 1023.98px) {
+  [data-lesson-sheet] :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: calc(3.5rem + min(100vw - 2rem, max(13rem, 100dvh - 26rem)) + 4rem);
+  }
+}
