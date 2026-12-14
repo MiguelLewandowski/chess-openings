@@ -15,7 +15,7 @@ export interface SM2Result extends SM2State {
   nextReview: Date
 }
 
-export function applySM2(current: SM2State, quality: number): SM2Result {
+export function applySM2(current: SM2State, quality: number, now: Date = new Date()): SM2Result {
   let { easinessFactor, interval, repetitions } = current
 
   if (quality >= 3) {
@@ -33,7 +33,7 @@ export function applySM2(current: SM2State, quality: number): SM2Result {
     easinessFactor + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)
   )
 
-  const nextReview = new Date()
+  const nextReview = new Date(now)
   nextReview.setDate(nextReview.getDate() + interval)
 
   return { easinessFactor, interval, repetitions, nextReview }
@@ -46,6 +46,30 @@ export function calendarDaysBetween(from: Date, to: Date): number {
   const end = new Date(to)
   end.setHours(0, 0, 0, 0)
   return Math.round((end.getTime() - start.getTime()) / 86_400_000)
+}
+
+// A practice is early when the day of its review has not come yet: redoing a lesson on the
+// day it was learned, or rehearsing a line that is due next week. A review due later today
+// already counts as due, so the student who opens the app in the morning is not penalised.
+export function isEarlyPractice(current: SM2Result | null, now: Date = new Date()): boolean {
+  return current !== null && calendarDaysBetween(now, current.nextReview) > 0
+}
+
+export interface ScheduledPractice {
+  sm2Result: SM2Result
+  early: boolean
+}
+
+// SM-2 assumes each answer comes after the interval it set; spacing is what makes a success
+// worth a longer interval. So, as in Anki and SuperMemo, a practice before the review is due
+// is extra training, not a review: a success leaves the schedule untouched (otherwise
+// repeating a lesson twice in a day would jump from "tomorrow" to "in 6 days"), while a
+// failure is still evidence of forgetting and brings the line back tomorrow. An early
+// practice can only shorten the interval, never stretch it.
+export function schedulePractice(current: SM2Result | null, quality: number, now: Date = new Date()): ScheduledPractice {
+  const early = isEarlyPractice(current, now)
+  if (current && early && quality >= 3) return { sm2Result: current, early }
+  return { sm2Result: applySM2(current ?? INITIAL_SM2_STATE, quality, now), early }
 }
 
 export function calcStreak(lastStudyDate: Date | null, currentStreak: number): number {

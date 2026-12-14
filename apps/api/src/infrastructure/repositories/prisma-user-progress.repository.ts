@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../prisma.service'
-import type { IUserProgressRepository, SM2Result, SM2State } from '@chess-openings/domain'
+import type { IUserProgressRepository, SM2Result } from '@chess-openings/domain'
 
 @Injectable()
 export class PrismaUserProgressRepository implements IUserProgressRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByUserAndExercise(userId: string, exerciseId: string): Promise<SM2State | null> {
+  findByUserAndExercise(userId: string, exerciseId: string): Promise<SM2Result | null> {
     return this.prisma.userProgress.findUnique({
       where: { userId_exerciseId: { userId, exerciseId } },
-      select: { easinessFactor: true, interval: true, repetitions: true },
+      select: { easinessFactor: true, interval: true, repetitions: true, nextReview: true },
     })
   }
 

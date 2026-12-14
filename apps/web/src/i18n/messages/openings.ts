@@ -5,7 +5,7 @@ import { defineMessages } from '../define'
 export const openings = defineMessages(
   {
     meta: {
-      title: 'Aberturas',
+      title: 'Biblioteca',
       openingFallback: 'Abertura',
     },
     styles: {
@@ -178,7 +178,7 @@ export const openings = defineMessages(
       title: 'Jogar contra o Stockfish',
       subtitle: 'Teste a posição da lição numa partida livre',
       back: 'Voltar à lição',
-      backToOpenings: 'Voltar às aberturas',
+      backToOpenings: 'Voltar à biblioteca',
     },
     gameStatus: {
       thinking: 'Adversário pensando…',
@@ -189,7 +189,7 @@ export const openings = defineMessages(
   {
     en: {
       meta: {
-        title: 'Openings',
+        title: 'Library',
         openingFallback: 'Opening',
       },
       styles: {
@@ -359,7 +359,7 @@ export const openings = defineMessages(
         title: 'Play against Stockfish',
         subtitle: "Try the lesson's position in a free game",
         back: 'Back to the lesson',
-        backToOpenings: 'Back to the openings',
+        backToOpenings: 'Back to the library',
       },
       gameStatus: {
         thinking: 'Opponent thinking…',
@@ -369,7 +369,7 @@ export const openings = defineMessages(
     },
     es: {
       meta: {
-        title: 'Aperturas',
+        title: 'Biblioteca',
         openingFallback: 'Apertura',
       },
       styles: {
@@ -540,7 +540,7 @@ export const openings = defineMessages(
         title: 'Jugar contra Stockfish',
         subtitle: 'Prueba la posición de la lección en una partida libre',
         back: 'Volver a la lección',
-        backToOpenings: 'Volver a las aperturas',
+        backToOpenings: 'Volver a la biblioteca',
       },
       gameStatus: {
         thinking: 'El rival está pensando…',

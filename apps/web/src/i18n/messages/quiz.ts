@@ -183,9 +183,16 @@ export const quiz = defineMessages(
       },
     },
     result: {
-      kicker: 'suas {count} respostas',
+      kicker: { one: 'sua {count} resposta', other: 'suas {count} respostas' },
       title: 'Você é {name}, como {champion}.',
+      // {total} is the number of answers given, not of questions: skipped ones count for nothing.
       count: '{count} de {total}: {name}',
+      provisionalTitle: 'Resultado provisório',
+      provisional: {
+        one: 'Com só {count} resposta, o estilo ainda é um palpite.',
+        other: 'Com só {count} respostas, o estilo ainda é um palpite.',
+      },
+      answerSkipped: { one: 'Responder a {count} que pulei', other: 'Responder as {count} que pulei' },
       eachMark: 'cada traço é uma resposta',
       others: 'outras respostas: {list}',
       pathLead: 'Nos cursos, comece pelo caminho {path}:',
@@ -419,9 +426,15 @@ export const quiz = defineMessages(
         },
       },
       result: {
-        kicker: 'your {count} answers',
+        kicker: { one: 'your {count} answer', other: 'your {count} answers' },
         title: 'You are {name}, like {champion}.',
         count: '{count} of {total}: {name}',
+        provisionalTitle: 'Provisional result',
+        provisional: {
+          one: 'With only {count} answer, the style is still a guess.',
+          other: 'With only {count} answers, the style is still a guess.',
+        },
+        answerSkipped: { one: 'Answer the {count} I skipped', other: 'Answer the {count} I skipped' },
         eachMark: 'each mark is one answer',
         others: 'other answers: {list}',
         pathLead: 'In the courses, start with the {path} path:',
@@ -654,9 +667,15 @@ export const quiz = defineMessages(
         },
       },
       result: {
-        kicker: 'tus {count} respuestas',
+        kicker: { one: 'tu {count} respuesta', other: 'tus {count} respuestas' },
         title: 'Eres {name}, como {champion}.',
         count: '{count} de {total}: {name}',
+        provisionalTitle: 'Resultado provisional',
+        provisional: {
+          one: 'Con solo {count} respuesta, el estilo todavía es una conjetura.',
+          other: 'Con solo {count} respuestas, el estilo todavía es una conjetura.',
+        },
+        answerSkipped: { one: 'Responder la {count} que salté', other: 'Responder las {count} que salté' },
         eachMark: 'cada marca es una respuesta',
         others: 'otras respuestas: {list}',
         pathLead: 'En los cursos, empieza por el camino {path}:',

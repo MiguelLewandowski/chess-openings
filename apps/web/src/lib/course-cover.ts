@@ -116,6 +116,17 @@ export interface PromiseWords {
 
 const MAX_NAMED = 3
 
+// Articles that open a lesson title ("O sacrifício em f7", "The queen trade", "La trampa de
+// Légal"). None of them is ever part of a proper name, so lowering them is always safe; any
+// other first word (Variante, Defesa, Ataque, Caro-Kann…) may be a name and stays as written.
+const ARTICLES = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'the', 'an', 'el', 'la', 'los', 'las', 'un', 'una'])
+
+// A title that goes in the middle of a sentence: its leading article in lower case.
+export function midSentence(title: string): string {
+  const [first] = title.split(' ', 1)
+  return ARTICLES.has(first.toLowerCase()) && title.includes(' ') ? first.toLowerCase() + title.slice(first.length) : title
+}
+
 // One sentence of what the course teaches, from its lessons: the replies it answers and the
 // variations it names. "Com as pretas, contra 2.d4, 2.Cf3 e 2.e5. Variante da Troca, Variante
 // Winawer, Ataque Steinitz e mais 4." The frame is in the interface language; the moves and
@@ -136,7 +147,8 @@ export function coursePromise(
 
   let named: string | null = null
   if (names.length > 0) {
-    const listed = names.slice(0, MAX_NAMED)
+    // Only the first name opens the sentence; the others follow a comma or "e".
+    const listed = names.slice(0, MAX_NAMED).map((name, i) => (i === 0 ? name : midSentence(name)))
     const rest = names.length - listed.length
     named = listText(locale, rest > 0 ? [...listed, format(words.more, { count: rest })] : listed)
   }

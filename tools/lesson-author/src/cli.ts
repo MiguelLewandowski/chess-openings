@@ -124,6 +124,8 @@ async function main(): Promise<void> {
       maxCritical: Number(values['max-critical'] ?? (level ? LEVELS[level].maxCritical : DEFAULT_CARDS.maxCritical)),
       maxTraps: Number(values['max-traps'] ?? (level ? LEVELS[level].maxTraps : DEFAULT_CARDS.maxTraps)),
     },
+    // One run is one course: a position drilled in one lesson is not drilled again in another.
+    seenCards: new Set<string>(),
     fixRounds: Number(values['fix-rounds']),
     review: !values['no-review'],
     reviewFixRounds: Number(values['review-fix-rounds']),

@@ -162,6 +162,20 @@ export async function mineTraps(
 }
 
 // Builds a single-line tree (no variations) from SAN moves.
+// A course reaches the same position from several lessons (every line of a chapter passes
+// through its opening moves), so the miner finds the same critical moment again and again.
+// One drill per position is enough: a second copy would come back in the reviews as if it
+// were a different card. `seen` is shared by all the chapters of one run; the move counters
+// are ignored, since the same position can be reached by different move orders.
+export function dropRepeatedCards(cards: Card[], seen: Set<string>): Card[] {
+  return cards.filter((card) => {
+    const position = card.initialFen.split(' ').slice(0, 4).join(' ')
+    if (seen.has(position)) return false
+    seen.add(position)
+    return true
+  })
+}
+
 export function chainFromSans(fen: string, sans: string[], idPrefix: string): LineNode[] {
   const chess = new Chess(fen)
   const nodes: LineNode[] = []

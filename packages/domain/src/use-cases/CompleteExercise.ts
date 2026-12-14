@@ -1,6 +1,6 @@
-import { INITIAL_SM2_STATE, applySM2, calcStreak } from '../entities/UserProgress'
+import { calcStreak, schedulePractice } from '../entities/UserProgress'
 import type { SM2Result } from '../entities/UserProgress'
-import { practiceQuality, practiceXp, type PracticeAttempt } from '../entities/PracticeScore'
+import { earlyPracticeXp, practiceQuality, practiceXp, type PracticeAttempt } from '../entities/PracticeScore'
 import type { IUserProgressRepository } from '../repositories/IUserProgressRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
 
@@ -15,6 +15,8 @@ export interface CompleteExerciseResult {
   xpEarned: number
   sm2Result: SM2Result
   newStreak: number
+  // The practice came before the review was due: half XP and the schedule only shortens.
+  earlyPractice: boolean
 }
 
 export class CompleteExercise {
@@ -32,10 +34,10 @@ export class CompleteExercise {
     ])
 
     const quality = practiceQuality(attempt)
-    const base = existing ?? INITIAL_SM2_STATE
-    const sm2Result = applySM2(base, quality)
+    const { sm2Result, early } = schedulePractice(existing, quality)
     const newStreak = calcStreak(user?.lastStudyDate ?? null, user?.streak ?? 0)
+    const xpEarned = early ? earlyPracticeXp(quality) : practiceXp(quality)
 
-    return { quality, xpEarned: practiceXp(quality), sm2Result, newStreak }
+    return { quality, xpEarned, sm2Result, newStreak, earlyPractice: early }
   }
 }
