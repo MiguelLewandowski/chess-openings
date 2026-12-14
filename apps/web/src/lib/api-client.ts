@@ -17,6 +17,7 @@ import type {
   UserProfile,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 
@@ -80,6 +81,8 @@ async function visitorHeaders(): Promise<Record<string, string>> {
 
 type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
 
+export const EXPIRED_SESSION_PATH = '/sessao-expirada'
+
 // The guest session that sends a sign-up or login. Not `token`: a wrong password there is a 401
 // about the credentials, not about the session.
 const asGuest = (guestToken?: string): HeadersInit => (guestToken ? { Authorization: `Bearer ${guestToken}` } : {})
@@ -92,6 +95,9 @@ async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T>
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: 'no-store' })
+  // The API refuses a session token issued before the password was reset (or of an account
+  // that no longer exists): the cookie is dead, so it is cleared and the student signs in again.
+  if (res.status === 401 && token) redirect(EXPIRED_SESSION_PATH)
   if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`)
 
   const text = await res.text()
@@ -286,6 +292,17 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({ email, password }),
         headers: asGuest(guestToken),
+      }),
+    // Always the same answer, account or not.
+    forgotPassword: (email: string, language: Language) =>
+      apiFetch<{ ok: true }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, language }),
+      }),
+    resetPassword: (token: string, password: string) =>
+      apiFetch<void>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, password }),
       }),
     guest: () => apiFetch<AuthResponse>('/auth/guest', { method: 'POST' }),
     updateProfile: (styleArchetype: string, token: string) =>

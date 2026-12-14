@@ -22,7 +22,7 @@ function validatePassword(password: string, v: Validation) {
 
 // `next` is the page that sent the visitor here (a course opened by link, or /resgatar/CODE);
 // both ways in go back to it.
-export function LoginForm({ next, isGuest }: { next: string; isGuest: boolean }) {
+export function LoginForm({ next, isGuest, passwordReset }: { next: string; isGuest: boolean; passwordReset: boolean }) {
   // Coming to redeem a paid course: a guest account would lose it, so no guest button here.
   const redeeming = next.startsWith('/resgatar');
   const { t } = useI18n();
@@ -59,6 +59,7 @@ export function LoginForm({ next, isGuest }: { next: string; isGuest: boolean })
   return (
     <>
       <FormError message={error} />
+      {passwordReset && <FormNote>{t.auth.login.passwordReset}</FormNote>}
       {redeeming && <FormNote>{t.access.redeem.registerHint}</FormNote>}
       {isGuest && !redeeming && <FormNote>{t.auth.login.guestCarry}</FormNote>}
 
@@ -75,17 +76,24 @@ export function LoginForm({ next, isGuest }: { next: string; isGuest: boolean })
           onChange={e => fieldErrors.email && handleBlur('email', e.target.value)}
           placeholder={t.auth.fields.emailPlaceholder}
         />
-        <AuthField
-          label={t.auth.fields.password}
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          error={fieldErrors.password}
-          onBlur={e => handleBlur('password', e.target.value)}
-          onChange={e => fieldErrors.password && handleBlur('password', e.target.value)}
-          placeholder="••••••••"
-        />
+        <div>
+          <AuthField
+            label={t.auth.fields.password}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            error={fieldErrors.password}
+            onBlur={e => handleBlur('password', e.target.value)}
+            onChange={e => fieldErrors.password && handleBlur('password', e.target.value)}
+            placeholder="••••••••"
+          />
+          <p className="mt-1.5 text-right text-[13px]">
+            <Link href="/esqueci-senha" className="text-accent font-semibold hover:underline underline-offset-4">
+              {t.auth.login.forgot}
+            </Link>
+          </p>
+        </div>
 
         <button type="submit" disabled={isLoading} className={submitClasses}>
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-label={t.errors.loading.label} /> : t.auth.login.submit}

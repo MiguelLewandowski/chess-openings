@@ -6,6 +6,8 @@ import { RegisterDto } from './dto/register.dto'
 import { LoginDto } from './dto/login.dto'
 import { AuthResponseDto, UserDto } from './dto/auth-response.dto'
 import { UpdateProfileDto } from './dto/update-profile.dto'
+import { ForgotPasswordDto } from './dto/forgot-password.dto'
+import { ResetPasswordDto } from './dto/reset-password.dto'
 import { JwtAuthGuard } from './jwt-auth.guard'
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard'
 
@@ -51,6 +53,30 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
   login(@Body() dto: LoginDto, @Request() req: MaybeAuthenticatedRequest) {
     return this.authService.login(dto, req.user?.userId)
+  }
+
+  // Sends e-mail, so it gets the tightest limit: 3 requests per 15 minutes per visitor. The
+  // answer is the same whether or not the address has an account.
+  @Post('forgot-password')
+  @Throttle({ default: { ttl: 15 * 60_000, limit: 3 } })
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({ summary: 'Mail a one-hour password reset link, if the e-mail has an account' })
+  @ApiResponse({ status: 202, description: 'Always the same answer, account or not.' })
+  @ApiResponse({ status: 429, description: 'Too many requests from this address.' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    // Not awaited: the e-mail goes out after the answer (see AuthService.forgotPassword).
+    void this.authService.forgotPassword(dto.email, dto.language)
+    return { ok: true }
+  }
+
+  @Post('reset-password')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Set a new password with the token from the reset e-mail' })
+  @ApiResponse({ status: 204, description: 'Password changed; every older session stops working.' })
+  @ApiResponse({ status: 400, description: 'Invalid, expired or already used link, or a short password.' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.password)
   }
 
   // Each call writes a User row, so it gets the same tight limit as register.

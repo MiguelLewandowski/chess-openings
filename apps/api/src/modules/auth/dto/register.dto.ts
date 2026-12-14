@@ -6,8 +6,7 @@ export class RegisterDto {
   @IsEmail({}, { message: 'Enter a valid e-mail address.' })
   email: string
 
-  // There is no password recovery flow yet, so the floor is 8 characters to keep accounts
-  // from being trivially guessable while testers cannot reset on their own.
+  // 8 characters keeps accounts from being trivially guessable; the reset flow uses the same floor.
   @ApiProperty({ example: 'securepass123', minLength: 8 })
   @IsString()
   @MinLength(8, { message: 'Password must be at least 8 characters long.' })

@@ -10,3 +10,11 @@ export function guestTokenOf(session: { email: string; apiToken: string } | null
 export function notFoundHome(loggedIn: boolean): '/painel' | '/' {
   return loggedIn ? '/painel' : '/'
 }
+
+// The token of a reset link, as it came in the query string. Anything odd becomes empty and
+// the page shows the "link invalid" message instead of a form doomed to fail.
+export function resetTokenFrom(value: string | string[] | undefined): string {
+  if (typeof value !== 'string') return ''
+  const token = value.trim()
+  return token.length > 0 && token.length <= 200 ? token : ''
+}

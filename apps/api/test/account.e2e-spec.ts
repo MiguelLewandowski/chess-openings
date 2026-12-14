@@ -1,21 +1,36 @@
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { DevMailer, MAILER } from '../src/infrastructure/services/mailer'
 
 const PERFECT_RUN = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
 
-describe('Account: guest upgrade (e2e)', () => {
+// The e-mail goes out after the answer, so the test waits for it to land in the dev outbox.
+async function waitForMail(mailer: DevMailer, count: number): Promise<void> {
+  for (let i = 0; i < 50 && mailer.outbox.length < count; i++) await new Promise((r) => setTimeout(r, 20))
+}
+
+const tokenFrom = (text: string): string => {
+  const match = /\/redefinir-senha\?token=([^\s]+)/.exec(text)
+  if (!match) throw new Error(`No reset link in: ${text}`)
+  return decodeURIComponent(match[1])
+}
+
+describe('Account: guest upgrade and password reset (e2e)', () => {
   let ctx: TestContext
   let app: INestApplication
+  let mailer: DevMailer
   let exerciseIds: string[]
 
   beforeAll(async () => {
     ctx = await createTestApp()
     app = ctx.app
+    mailer = app.get<DevMailer>(MAILER)
   })
 
   beforeEach(async () => {
     await resetDatabase(ctx.prisma)
+    mailer.outbox.length = 0
     const opening = await ctx.prisma.opening.create({
       data: {
         name: 'Italian Game',
@@ -132,6 +147,74 @@ describe('Account: guest upgrade (e2e)', () => {
 
       expect(res.status).toBe(401)
       expect(await ctx.prisma.userProgress.count({ where: { userId: guest.user.id } })).toBe(1)
+    })
+  })
+
+  describe('forgot password', () => {
+    it('answers the same for an account and for an unknown e-mail, mailing only the account', async () => {
+      await request(http()).post('/api/auth/register').send({ email: 'ana@example.com', password: 'securepass123', name: 'Ana' })
+
+      const known = await request(http()).post('/api/auth/forgot-password').send({ email: 'ana@example.com', language: 'en' })
+      const unknown = await request(http()).post('/api/auth/forgot-password').send({ email: 'ninguem@example.com' })
+      await waitForMail(mailer, 1)
+
+      expect(known.status).toBe(202)
+      expect(unknown.status).toBe(202)
+      expect(known.body).toEqual(unknown.body)
+      expect(mailer.outbox).toHaveLength(1)
+      expect(mailer.outbox[0]).toMatchObject({ to: 'ana@example.com', subject: 'Your Casa Philidor password' })
+      expect(mailer.outbox[0].text).toContain('http://localhost:3000/redefinir-senha?token=')
+    })
+
+    it('stores only a hash of the token', async () => {
+      await request(http()).post('/api/auth/register').send({ email: 'ana@example.com', password: 'securepass123' })
+      await request(http()).post('/api/auth/forgot-password').send({ email: 'ana@example.com' })
+      await waitForMail(mailer, 1)
+
+      const token = tokenFrom(mailer.outbox[0].text)
+      const stored = await ctx.prisma.passwordResetToken.findMany()
+      expect(stored).toHaveLength(1)
+      expect(stored[0].tokenHash).not.toContain(token)
+      expect(stored[0].expiresAt.getTime() - stored[0].createdAt.getTime()).toBeCloseTo(60 * 60 * 1000, -3)
+    })
+
+    it('resets with the link: new password works, old one and old sessions stop, the link works once', async () => {
+      const account = await request(http()).post('/api/auth/register').send({ email: 'ana@example.com', password: 'securepass123' })
+      const oldToken = account.body.token
+      expect((await request(http()).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`)).status).toBe(200)
+
+      await request(http()).post('/api/auth/forgot-password').send({ email: 'ana@example.com' })
+      await waitForMail(mailer, 1)
+      const token = tokenFrom(mailer.outbox[0].text)
+
+      const reset = await request(http()).post('/api/auth/reset-password').send({ token, password: 'novaSenha456' })
+      expect(reset.status).toBe(204)
+
+      const withNew = await request(http()).post('/api/auth/login').send({ email: 'ana@example.com', password: 'novaSenha456' })
+      expect(withNew.status).toBe(200)
+      expect((await request(http()).get('/api/auth/me').set('Authorization', `Bearer ${withNew.body.token}`)).status).toBe(200)
+      const withOld = await request(http()).post('/api/auth/login').send({ email: 'ana@example.com', password: 'securepass123' })
+      expect(withOld.status).toBe(401)
+      expect((await request(http()).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`)).status).toBe(401)
+
+      const reused = await request(http()).post('/api/auth/reset-password').send({ token, password: 'b'.repeat(12) })
+      expect(reused.status).toBe(400)
+    })
+
+    it('refuses an unknown token and a short password', async () => {
+      const unknown = await request(http()).post('/api/auth/reset-password').send({ token: 'inventado', password: 'novaSenha456' })
+      expect(unknown.status).toBe(400)
+
+      const short = await request(http()).post('/api/auth/reset-password').send({ token: 'inventado', password: 'curta' })
+      expect(short.status).toBe(400)
+      expect(short.body.message).toEqual(['Password must be at least 8 characters long.'])
+    })
+
+    it('mails no guest', async () => {
+      const guest = await request(http()).post('/api/auth/guest')
+      await request(http()).post('/api/auth/forgot-password').send({ email: guest.body.user.email })
+      await new Promise((r) => setTimeout(r, 200))
+      expect(mailer.outbox).toHaveLength(0)
     })
   })
 })
