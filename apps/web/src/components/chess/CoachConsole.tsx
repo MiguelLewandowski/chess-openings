@@ -259,7 +259,8 @@ function WatchControls({
           {t.chess.coach.replay}
         </Button>
         {onStartPractice && (
-          <Button onClick={onStartPractice} className="flex-1">
+          // In the phone's column a flex-1 basis of 0 squeezed the button to ~21px; it only grows in the row.
+          <Button onClick={onStartPractice} className="sm:flex-1">
             {t.chess.coach.yourTurn}
           </Button>
         )}
