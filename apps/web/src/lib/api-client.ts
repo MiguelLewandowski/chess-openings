@@ -37,6 +37,8 @@ export interface AuthResponse {
 
 export interface DueReview {
   nextReview: string
+  // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
+  easinessFactor: number
   exercise: {
     id: string
     title: string
