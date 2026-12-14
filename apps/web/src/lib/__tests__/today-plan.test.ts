@@ -87,6 +87,31 @@ describe('buildTodayPlan', () => {
     expect(first.kind === 'review' && first.minutes).toBe(2)
   })
 
+  it('should cap a big backlog at the daily session, priced at the session size', () => {
+    const due = Array.from({ length: 176 }, (_, i) => review(`r${i}`, i < 100 ? 'caro' : 'bispo', i < 100 ? 'Caro-Kann' : 'Abertura do Bispo'))
+    const first = buildTodayPlan(input({ due })).items[0]
+    expect(first.kind).toBe('review')
+    if (first.kind !== 'review') return
+    expect([first.count, first.total, first.later, first.minutes]).toEqual([20, 176, 156, 15])
+    // The session starts with the most overdue line (the API sends them oldest first).
+    expect(first.href).toBe('/lessons/lesson-r0?exercise=r0')
+    expect(first.courses.map(({ slug, count }) => [slug, count])).toEqual([['caro', 20]])
+  })
+
+  it('should count down what was already reviewed today', () => {
+    const due = Array.from({ length: 50 }, (_, i) => review(`r${i}`, 'caro', 'Caro-Kann'))
+    const first = buildTodayPlan(input({ due, reviewedToday: 8 })).items[0]
+    expect(first.kind === 'review' && [first.count, first.total]).toEqual([12, 50])
+  })
+
+  it('should strike the day\'s reviews once the session is done, saying how many wait for later', () => {
+    const due = Array.from({ length: 30 }, (_, i) => review(`r${i}`, 'caro', 'Caro-Kann'))
+    const plan = buildTodayPlan(input({ due, reviewedToday: 20 }))
+    expect(plan.stage).toBe('lesson')
+    expect(plan.items.map((i) => i.kind)).toEqual(['lesson', 'reviews-done'])
+    expect(plan.items.find((i) => i.kind === 'reviews-done')).toEqual({ kind: 'reviews-done', later: 30, done: true })
+  })
+
   it('should make the next lesson the main action when the reviews are done, and strike the reviews', () => {
     const plan = buildTodayPlan(input())
     expect(plan.stage).toBe('lesson')
@@ -94,6 +119,7 @@ describe('buildTodayPlan', () => {
       ['lesson', false],
       ['reviews-done', true],
     ])
+    expect(plan.items[1]).toEqual({ kind: 'reviews-done', later: 0, done: true })
   })
 
   it('should not claim the reviews are done when none was ever scheduled', () => {

@@ -31,6 +31,9 @@ export const lesson = defineMessages(
       tryAgain: 'Tente de novo ou peça uma dica.',
       closing: 'Fecho do capítulo',
       backToToday: 'Voltar ao painel',
+      nextReview: { one: 'Próxima revisão (falta 1)', other: 'Próxima revisão (faltam {count})' },
+      reviewsDone: 'Revisões do dia feitas',
+      reviewsDoneHint: 'O que ainda estiver vencido volta amanhã, sem pressa.',
       evaluation: {
         title: 'Avaliação do Stockfish, em peões: o sinal + favorece as brancas, o − as pretas.',
         equal: 'Posição equilibrada',
@@ -72,6 +75,9 @@ export const lesson = defineMessages(
         tryAgain: 'Try again or ask for a hint.',
         closing: 'End of the chapter',
         backToToday: 'Back to today',
+        nextReview: { one: 'Next review (1 left)', other: 'Next review ({count} left)' },
+        reviewsDone: "Today's reviews done",
+        reviewsDoneHint: 'Whatever is still due comes back tomorrow, no rush.',
         evaluation: {
           title: 'Stockfish evaluation, in pawns: + favors White, − favors Black.',
           equal: 'Balanced position',
@@ -112,6 +118,9 @@ export const lesson = defineMessages(
         tryAgain: 'Inténtalo de nuevo o pide una pista.',
         closing: 'Cierre del capítulo',
         backToToday: 'Volver al panel',
+        nextReview: { one: 'Siguiente repaso (falta 1)', other: 'Siguiente repaso (faltan {count})' },
+        reviewsDone: 'Repasos del día hechos',
+        reviewsDoneHint: 'Lo que siga vencido vuelve mañana, sin prisa.',
         evaluation: {
           title: 'Evaluación de Stockfish, en peones: + favorece a las blancas, − a las negras.',
           equal: 'Posición equilibrada',
