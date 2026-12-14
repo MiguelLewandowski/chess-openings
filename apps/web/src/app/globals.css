@@ -403,12 +403,13 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 .diag-a .diag-who b { font-style: normal; font-weight: 600; color: var(--color-ink-900); }
 .diag-a .diag-note-move { font-family: var(--font-display); font-weight: 600; }
 
-/* ─── Landing page: the bookshop ───────────────────────────────────────
-   A warmer wall than the app's paper, a walnut plank and cloth-bound books. The cloths keep
+/* ─── The bookshop: the landing page and the library ───────────────────
+   Scoped by .bookshop, on the landing's root and on the logged-in library (/openings), so both
+   draw the same wall, plank and books from one set of rules. A warmer wall than the app's paper, a walnut plank and cloth-bound books. The cloths keep
    the same hue in both themes (a book does not change color with the light); the wall, the
    plank and the return slip dim in the dark one. Cover text (#F8EFDC) stays at 4.5:1 or more
    on every cloth. */
-.landing {
+.bookshop {
   --wall: #F3EBDD;
   --wall-back: #EADFCB;
   --wall-rule: #D9CCB5;
@@ -435,7 +436,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   --title-em: #6B2A2A;
 }
 @media (prefers-color-scheme: dark) {
-  .landing {
+  .bookshop {
     --wall: #171411;
     --wall-back: #1F1A15;
     --wall-rule: #3A3129;
@@ -453,43 +454,43 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     --title-em: #E9A49B;
   }
 }
-.landing .cloth-green { background-color: var(--cloth-green); }
-.landing .cloth-wine { background-color: var(--cloth-wine); }
-.landing .cloth-navy { background-color: var(--cloth-navy); }
-.landing .cloth-plum { background-color: var(--cloth-plum); }
-.landing .cloth-slate { background-color: var(--cloth-slate); }
-.landing .cloth-walnut { background-color: var(--cloth-walnut); }
-.landing .cloth-ochre { background-color: var(--cloth-ochre); }
+.bookshop .cloth-green { background-color: var(--cloth-green); }
+.bookshop .cloth-wine { background-color: var(--cloth-wine); }
+.bookshop .cloth-navy { background-color: var(--cloth-navy); }
+.bookshop .cloth-plum { background-color: var(--cloth-plum); }
+.bookshop .cloth-slate { background-color: var(--cloth-slate); }
+.bookshop .cloth-walnut { background-color: var(--cloth-walnut); }
+.bookshop .cloth-ochre { background-color: var(--cloth-ochre); }
 
-.landing .plank {
+.bookshop .plank {
   background: linear-gradient(var(--wood-hi), var(--wood) 40%, var(--wood-lo));
   box-shadow: inset 0 5px 6px -3px rgba(0,0,0,.35), 0 18px 30px -10px rgba(60,35,15,.5);
 }
 
-/* ─── Landing shelf: the endless row and the books that open ─────────────
-   Kept together for merges. ShelfCarousel moves .shelf-track with a transform and clones the
+/* ─── Shelf books: the landing's endless row and the books that open ──────
+   Shared by the library (its static rows are below, .library-row). Kept together for merges. ShelfCarousel moves .shelf-track with a transform and clones the
    list on each side; the books are server markup. A book stands turned on the shelf; under the
    pointer (on devices that hover), the keyboard focus or a first tap ([data-open]) it squares up,
    the front board swings open on the spine's hinge and three leaves turn to the title page.
    Leaving, the leaves fall back, the board closes and only then the book turns back, slower and
    with an in-out curve, so it settles instead of snapping. Only transform and opacity animate
    (visibility and z-index just switch, with delays). */
-.landing { --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
+.bookshop { --ribbon: #A8322A; --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
 @media (prefers-color-scheme: dark) {
-  .landing { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; }
+  .bookshop { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; }
 }
-.landing .cloth-green { --cloth: var(--cloth-green); }
-.landing .cloth-wine { --cloth: var(--cloth-wine); }
-.landing .cloth-navy { --cloth: var(--cloth-navy); }
-.landing .cloth-plum { --cloth: var(--cloth-plum); }
-.landing .cloth-slate { --cloth: var(--cloth-slate); }
-.landing .cloth-walnut { --cloth: var(--cloth-walnut); }
-.landing .cloth-ochre { --cloth: var(--cloth-ochre); }
+.bookshop .cloth-green { --cloth: var(--cloth-green); }
+.bookshop .cloth-wine { --cloth: var(--cloth-wine); }
+.bookshop .cloth-navy { --cloth: var(--cloth-navy); }
+.bookshop .cloth-plum { --cloth: var(--cloth-plum); }
+.bookshop .cloth-slate { --cloth: var(--cloth-slate); }
+.bookshop .cloth-walnut { --cloth: var(--cloth-walnut); }
+.bookshop .cloth-ochre { --cloth: var(--cloth-ochre); }
 
 /* The visible strip. It stretches 44px up over the controls and 48px down behind the plank, so
    an open cover (which comes toward the reader and grows) is not cut by the edge mask. The
    fade at both edges says the row goes on. */
-.landing .shelf-viewport {
+.bookshop .shelf-viewport {
   --fade: 28px;
   margin: -44px 0 -48px;
   padding-top: calc(44px + 24px);
@@ -504,13 +505,13 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
 }
 @media (min-width: 640px) {
-  .landing .shelf-viewport { --fade: 64px; padding-top: calc(44px + 32px); }
+  .bookshop .shelf-viewport { --fade: 64px; padding-top: calc(44px + 32px); }
 }
-.landing .shelf-viewport.dragging { cursor: grabbing; }
+.bookshop .shelf-viewport.dragging { cursor: grabbing; }
 /* Before the script runs, the real list is centered; the script takes over from that same place. */
-.landing .shelf-track { position: relative; left: 50%; transform: translateX(-50%); }
+.bookshop .shelf-track { position: relative; left: 50%; transform: translateX(-50%); }
 
-.landing .shelf-book {
+.bookshop .shelf-book {
   --w: 156px; --h: 228px; --t: 20px; --corner-size: 12px;
   position: relative;
   flex: none;
@@ -521,9 +522,9 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   transition: z-index 0s linear 760ms;
 }
 @media (min-width: 640px) {
-  .landing .shelf-book { --w: 236px; --h: 340px; --t: 30px; --corner-size: 18px; }
+  .bookshop .shelf-book { --w: 236px; --h: 340px; --t: 30px; --corner-size: 18px; }
 }
-.landing .shelf-shadow {
+.bookshop .shelf-shadow {
   position: absolute; left: 6%; right: 6%; bottom: -10px; height: 26px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(40,22,8,.42), rgba(40,22,8,0));
@@ -533,9 +534,9 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   transition: transform 640ms cubic-bezier(0.45, 0, 0.55, 1), opacity 640ms cubic-bezier(0.45, 0, 0.55, 1);
 }
 @media (prefers-color-scheme: dark) {
-  .landing .shelf-shadow { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); }
+  .bookshop .shelf-shadow { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); }
 }
-.landing .book {
+.bookshop .book {
   position: relative;
   display: block;
   width: 100%;
@@ -547,16 +548,16 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   -webkit-tap-highlight-color: transparent;
   -webkit-user-drag: none;
 }
-.landing .book:focus-visible .front-cover { outline: 3px solid var(--gold); outline-offset: 4px; }
+.bookshop .book:focus-visible .front-cover { outline: 3px solid var(--gold); outline-offset: 4px; }
 /* Once open, the cover has turned away: the ring moves to the title page. */
-.landing .book:focus-visible .title-page { outline: 3px solid var(--gold); outline-offset: 3px; }
+.bookshop .book:focus-visible .title-page { outline: 3px solid var(--gold); outline-offset: 3px; }
 /* The pose turns about the foot of the book, where it meets the plank. At rest the two
    translateY put the turn back in the middle (the same pose as before); open, they go to zero, so
    the perspective grows the book from its foot: the cover that swings toward the reader rises,
    but its lower edge stays on the plank instead of sinking through it. The open perspective is
    longer (1400px) so that rising cover stays inside the strip's mask. Both poses list the same
    functions, so the browser interpolates them one by one. */
-.landing .book-3d {
+.bookshop .book-3d {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
@@ -564,18 +565,18 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   transform: translateY(calc(var(--h) / -2)) perspective(900px) rotateX(8deg) rotateY(30deg) translateY(calc(var(--h) / 2));
   transition: transform 640ms cubic-bezier(0.45, 0, 0.55, 1) 260ms;
 }
-.landing .book-face { position: absolute; display: block; }
+.bookshop .book-face { position: absolute; display: block; }
 /* The side faces only show from the front: seen from inside (a squared-up book), Chrome sorted
    them over the cover and the title page leaked through. */
-.landing .face-spine, .landing .face-top, .landing .face-pages { backface-visibility: hidden; }
-.landing .face-back {
+.bookshop .face-spine, .bookshop .face-top, .bookshop .face-pages { backface-visibility: hidden; }
+.bookshop .face-back {
   inset: 0;
   transform: translateZ(calc(var(--t) * -1));
   background-color: var(--cloth);
   background-image: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.25));
   border-radius: 2px 6px 6px 2px;
 }
-.landing .face-spine {
+.bookshop .face-spine {
   left: 0; top: 0; bottom: 0; width: var(--t);
   transform-origin: left center;
   transform: translateZ(calc(var(--t) * -1)) rotateY(-90deg);
@@ -587,14 +588,14 @@ cg-board square.move-dest:hover { background: var(--move-to); }
       transparent calc(91% - 5px), var(--gilt) calc(91% - 5px), var(--gilt) calc(91% - 4px), transparent calc(91% - 4px), transparent 91%, var(--gilt) 91%, var(--gilt) calc(91% + 1px), transparent calc(91% + 1px));
 }
 /* The page block sits a little inside the boards, as in a hardcover. */
-.landing .face-top {
+.bookshop .face-top {
   left: 4px; right: 3px; top: 3px; height: calc(var(--t) - 4px);
   transform-origin: center top;
   transform: translateZ(-2px) rotateX(-90deg);
   background: repeating-linear-gradient(180deg, var(--pages) 0 1px, var(--pages-line) 1px 2px), var(--pages);
   box-shadow: inset 0 0 5px rgba(80,50,20,.3);
 }
-.landing .face-pages {
+.bookshop .face-pages {
   right: 3px; top: 3px; bottom: 3px; width: calc(var(--t) - 4px);
   transform-origin: right center;
   transform: translateZ(-2px) rotateY(-90deg);
@@ -605,14 +606,14 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 /* The title page and the leaves. They exist only while the book is open (and a moment after,
    while it closes): at rest Chrome sometimes painted them over the cover of a book cut by the
    edge of the row. */
-.landing .title-page, .landing .leaf {
+.bookshop .title-page, .bookshop .leaf {
   position: absolute; top: 3px; bottom: 3px; left: 3px; right: 4px;
   display: block;
   background: var(--pages);
   border-radius: 0 3px 3px 0;
   visibility: hidden;
 }
-.landing .title-page {
+.bookshop .title-page {
   transform: translateZ(-1.5px);
   display: flex;
   flex-direction: column;
@@ -623,13 +624,13 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   background: linear-gradient(90deg, rgba(80,50,20,.18), rgba(80,50,20,0) 9%), var(--pages);
   transition: visibility 0s linear 900ms;
 }
-.landing .tp-imprint { font: 600 calc(var(--w) * .038)/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #8A6A3A; }
-.landing .tp-rule { width: 34%; height: 1px; background: #B99A5E; margin: 10% 0 9%; }
-.landing .tp-name { font: 500 calc(var(--w) * .095)/1.08 var(--font-display); color: var(--page-ink); text-wrap: balance; }
-.landing .tp-side { font: italic 400 calc(var(--w) * .06)/1.2 var(--font-display); color: #6E5A40; margin-top: 6%; }
-.landing .tp-go { margin-top: auto; font: 600 calc(var(--w) * .05)/1.2 var(--font-body); color: var(--cloth); }
-.landing .tp-go small { display: block; margin-bottom: 4px; font-size: .9em; font-weight: 500; color: #8A6A3A; }
-.landing .leaf {
+.bookshop .tp-imprint { font: 600 calc(var(--w) * .038)/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #8A6A3A; }
+.bookshop .tp-rule { width: 34%; height: 1px; background: #B99A5E; margin: 10% 0 9%; }
+.bookshop .tp-name { font: 500 calc(var(--w) * .095)/1.08 var(--font-display); color: var(--page-ink); text-wrap: balance; }
+.bookshop .tp-side { font: italic 400 calc(var(--w) * .06)/1.2 var(--font-display); color: #6E5A40; margin-top: 6%; }
+.bookshop .tp-go { margin-top: auto; font: 600 calc(var(--w) * .05)/1.2 var(--font-body); color: var(--cloth); }
+.bookshop .tp-go small { display: block; margin-bottom: 4px; font-size: .9em; font-weight: 500; color: #8A6A3A; }
+.bookshop .leaf {
   transform-origin: left center;
   transform: translateZ(calc(-0.3px * var(--k))) rotateY(0deg);
   background:
@@ -640,7 +641,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 }
 
 /* The front board turns on the spine's hinge: the cloth outside, the endpaper inside. */
-.landing .front-board {
+.bookshop .front-board {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
@@ -648,7 +649,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   transform: rotateY(0deg);
   transition: transform 520ms cubic-bezier(0.45, 0, 0.55, 1) 120ms;
 }
-.landing .front-inside {
+.bookshop .front-inside {
   position: absolute;
   inset: 0;
   display: block;
@@ -661,7 +662,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     var(--endpaper);
   box-shadow: inset 0 0 0 6px var(--cloth);
 }
-.landing .front-cover {
+.bookshop .front-cover {
   position: absolute;
   inset: 0;
   display: flex;
@@ -674,17 +675,17 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   box-shadow: inset 6px 0 0 rgba(0,0,0,.14), 0 14px 22px -12px rgba(40,22,8,.55);
 }
 @media (min-width: 640px) {
-  .landing .front-cover { padding: 22px 20px 18px 26px; }
+  .bookshop .front-cover { padding: 22px 20px 18px 26px; }
 }
 /* The gilt rule inside the edge of the cover. */
-.landing .front-cover::before {
+.bookshop .front-cover::before {
   content: "";
   position: absolute;
   inset: 8px 8px 8px 13px;
   border: 1px solid rgba(217,184,108,.55);
   pointer-events: none;
 }
-.landing .lang-badge {
+.bookshop .lang-badge {
   flex: none;
   padding: 2px 4px;
   border: 1px solid rgba(217,184,108,.55);
@@ -695,83 +696,152 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   text-transform: none;
 }
 @media (min-width: 640px) {
-  .landing .lang-badge { padding: 2px 5px; font-size: 9.5px; }
+  .bookshop .lang-badge { padding: 2px 5px; font-size: 9.5px; }
 }
-.landing .face-sheen, .landing .face-bevel, .landing .face-corner { pointer-events: none; }
-.landing .face-sheen {
+.bookshop .face-sheen, .bookshop .face-bevel, .bookshop .face-corner { pointer-events: none; }
+.bookshop .face-sheen {
   inset: 0;
   border-radius: inherit;
   background:
     linear-gradient(90deg, rgba(0,0,0,.30) 0, rgba(0,0,0,.06) 4px, rgba(255,255,255,.20) 7px, rgba(255,255,255,0) 11px, rgba(0,0,0,.20) 13px, rgba(0,0,0,0) 18px),
     linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 32%, rgba(0,0,0,0) 72%, rgba(0,0,0,.14) 100%);
 }
-.landing .face-bevel {
+.bookshop .face-bevel {
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset -1px 0 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.30), inset -2px 0 0 rgba(0,0,0,.18), inset 0 0 0 3px rgba(0,0,0,.06);
 }
-.landing .face-corner {
+.bookshop .face-corner {
   right: 0; width: var(--corner-size); height: var(--corner-size);
   background: linear-gradient(var(--corner-angle), transparent 50%, var(--corner) 50%);
 }
-.landing .face-corner::after {
+.bookshop .face-corner::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(var(--corner-angle), transparent 50%, rgba(217,184,108,.75) 50%, rgba(217,184,108,.75) calc(50% + 1px), transparent calc(50% + 1px));
 }
-.landing .face-corner-t { top: 0; --corner-angle: 45deg; border-top-right-radius: 6px; }
-.landing .face-corner-b { bottom: 0; --corner-angle: 135deg; border-bottom-right-radius: 6px; }
+.bookshop .face-corner-t { top: 0; --corner-angle: 45deg; border-top-right-radius: 6px; }
+.bookshop .face-corner-b { bottom: 0; --corner-angle: 135deg; border-bottom-right-radius: 6px; }
 
 /* Open: a first tap ([data-open]) or the keyboard focus; the pointer only where it hovers (on a
    phone a sticky :hover would eat the first tap). Not while the row is being dragged. */
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) { z-index: 5; transition-delay: 0s; }
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) .book-3d {
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) { z-index: 5; transition-delay: 0s; }
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .book-3d {
   transform: translateY(0px) perspective(1400px) rotateX(0deg) rotateY(4deg) translateY(0px);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) .front-board {
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .front-board {
   transform: rotateY(-128deg);
   transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) .leaf {
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .leaf {
   visibility: visible;
   transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-118deg - var(--k) * 2deg));
   transition: transform 520ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(160ms + var(--k) * 90ms), visibility 0s;
 }
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) .title-page { visibility: visible; transition-delay: 0s; }
-.landing .shelf-book:is([data-open], :has(.book:focus-visible)) .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .title-page { visibility: visible; transition-delay: 0s; }
+.bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
 @media (hover: hover) {
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover { z-index: 5; transition-delay: 0s; }
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover .book-3d {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover { z-index: 5; transition-delay: 0s; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .book-3d {
     transform: translateY(0px) perspective(1400px) rotateX(0deg) rotateY(4deg) translateY(0px);
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover .front-board {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .front-board {
     transform: rotateY(-128deg);
     transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
   }
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover .leaf {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .leaf {
     visibility: visible;
     transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-118deg - var(--k) * 2deg));
     transition: transform 520ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(160ms + var(--k) * 90ms), visibility 0s;
   }
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover .title-page { visibility: visible; transition-delay: 0s; }
-  .landing .shelf-viewport:not(.dragging) .shelf-book:hover .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .title-page { visibility: visible; transition-delay: 0s; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
 }
 
 /* Reduced motion: the row never cruises (ShelfCarousel) and the opening is shorter, about
    400 ms, the board and the book together and no leaves. Still a movement, never a cut. */
 @media (prefers-reduced-motion: reduce) {
-  .landing .shelf-book { transition-delay: 400ms; }
-  .landing .book-3d, .landing .front-board { transition: transform 400ms cubic-bezier(0.45, 0, 0.55, 1); }
-  .landing .title-page { transition-delay: 400ms; }
-  .landing :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), .shelf-viewport:not(.dragging) .shelf-book:hover) { transition-delay: 0s; }
-  .landing :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), .shelf-viewport:not(.dragging) .shelf-book:hover) .book-3d, .landing :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), .shelf-viewport:not(.dragging) .shelf-book:hover) .front-board { transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .landing .leaf, .landing :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), .shelf-viewport:not(.dragging) .shelf-book:hover) .leaf { visibility: hidden; transform: translateZ(calc(-0.3px * var(--k))); }
+  .bookshop .shelf-book { transition-delay: 400ms; }
+  .bookshop .book-3d, .bookshop .front-board { transition: transform 400ms cubic-bezier(0.45, 0, 0.55, 1); }
+  .bookshop .title-page { transition-delay: 400ms; }
+  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) { transition-delay: 0s; }
+  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .book-3d, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .front-board { transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .bookshop .leaf, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .leaf { visibility: hidden; transform: translateZ(calc(-0.3px * var(--k))); }
 }
+/* ─── The library: static shelves of the same books (/openings) ──────────
+   Each shelf is a native horizontal scroller (LibraryShelf), never moving by itself. The bay
+   bleeds into the page's gutter so the wall and the plank run edge to edge of the column; the
+   row stretches up over the heading and down behind the plank, so an open cover (which rises
+   toward the reader) is not cut by the scroller's edge. A bookend opens every row: the first
+   book's cover swings over it instead of out of the row. */
+.bookshop .library-shelf { --gutter: 16px; --bookend: 76px; }
+@media (min-width: 640px) { .bookshop .library-shelf { --gutter: 24px; --bookend: 104px; } }
+@media (min-width: 1024px) { .bookshop .library-shelf { --gutter: 32px; } }
+@media (min-width: 1536px) { .bookshop .library-shelf { --gutter: 40px; } }
+.bookshop .library-bay { position: relative; margin: 14px calc(var(--gutter) * -1) 0; }
+/* A shelf to choose from, not a shop window: the landing's books a size smaller. zoom scales the
+   layout with them (the row's widths, the lettering, the 3D depths), so nothing else changes. */
+.bookshop .library-row .shelf-book { zoom: .85; }
+@media (min-width: 640px) { .bookshop .library-row .shelf-book { zoom: .8; } }
+.bookshop .library-wall {
+  position: absolute; inset: 40px 0 18px;
+  background: var(--wall-back);
+  border-top: 1px solid var(--wall-rule);
+}
+@media (min-width: 640px) { .bookshop .library-wall { inset: 56px 0 22px; } }
+.bookshop .library-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: -64px 0 -48px;
+  padding: 80px var(--gutter) 48px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.bookshop .library-row::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .bookshop .library-row { gap: 16px; padding-top: 88px; } }
+/* The fade says the row goes on, only on the side that is cut. */
+.bookshop .library-row[data-more-after] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.bookshop .library-row[data-more-before] { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px); mask-image: linear-gradient(to right, transparent, #000 56px); }
+.bookshop .library-row[data-more-before][data-more-after] { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+/* The bookend: an L of walnut, the plate against the first book. */
+.bookshop .library-row::before {
+  content: "";
+  flex: none;
+  align-self: stretch;
+  width: var(--bookend);
+  margin-right: -4px;
+  background:
+    linear-gradient(90deg, var(--wood-lo), var(--wood-hi) 45%, var(--wood)) right bottom / 16px 52% no-repeat,
+    linear-gradient(var(--wood-hi), var(--wood-lo)) right bottom / 62% 6px no-repeat;
+  border-radius: 0 3px 0 0;
+}
+/* The silk bookmark of a book being read, sticking out of the head of the page block. */
+.bookshop .book-ribbon {
+  top: -16px; left: 64%; width: 10px; height: 40px;
+  transform: translateZ(calc(var(--t) * -0.5));
+  background: linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.12) 45%, rgba(0,0,0,.12)), var(--ribbon);
+  clip-path: polygon(0 0, 50% 22%, 100% 0, 100% 100%, 0 100%);
+}
+@media (min-width: 640px) { .bookshop .book-ribbon { top: -22px; width: 13px; height: 50px; } }
+/* The blank book at the end of a shelf: no cloth yet, only the pages and a pencilled request. */
+.bookshop .book-blank .front-cover {
+  background: var(--pages);
+  color: var(--page-ink);
+  box-shadow: inset 6px 0 0 rgba(80,50,20,.12), 0 14px 22px -12px rgba(40,22,8,.45);
+}
+.bookshop .book-blank .front-cover::before { border: 1px dashed rgba(110,80,40,.45); }
+.bookshop .book-blank { --cloth: #8A6A3A; }
+.bookshop .book.book-blank h3 { color: var(--page-ink); }
 /* The stamps of the return slip. */
-.landing .stamp {
+.bookshop .stamp {
   display: inline-block;
   font: 700 13px/1 var(--font-body);
   letter-spacing: .02em;
@@ -782,11 +852,11 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   border-radius: 3px;
   transform: rotate(-3deg);
 }
-.landing .stamp-ok { color: var(--stamp-ok); transform: rotate(2deg); }
+.bookshop .stamp-ok { color: var(--stamp-ok); transform: rotate(2deg); }
 /* The base rule colors every heading with the ink token, outside the layers, so it beats a
    text utility: the headings set on cloth and on walnut name their color here. */
-.landing .book h3 { color: var(--cover-ink); }
-.landing .on-wood h2 { color: var(--closing-ink); }
+.bookshop .book h3 { color: var(--cover-ink); }
+.bookshop .on-wood h2 { color: var(--closing-ink); }
 
 /* ─── The study notebook ───────────────────────────────────────────────
    The logged-in screens are the student's notebook (the landing is the bookshop). Paper with a
