@@ -28,7 +28,7 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
   const badRunInterval = reviewSchedule(BAD_RUN, 1)[0]
 
   return (
-    <section aria-labelledby="memoria" className="border-t border-(--wall-rule)">
+    <section aria-labelledby="memoria" className="below-fold border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[1fr_470px] gap-x-16 gap-y-12 items-center">
         <div>
           <h2 id="memoria" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.08] text-ink-900">
