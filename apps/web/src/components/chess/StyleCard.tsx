@@ -26,6 +26,8 @@ export function StyleCard({
     course: card.arrow,
     pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
     coords: false,
+    // From the side that plays the card's move, as the quiz showed it.
+    orientation: card.orientation,
   })
 
   return (

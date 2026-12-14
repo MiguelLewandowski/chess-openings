@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
   const card = styleCard(style, text, locale)
 
   const board = dataUri(
-    annotatedBoardSvg({ fen: card.fen, size: BOARD, label: card.caption, course: card.arrow, pieceHref: await ogPieces(), coords: false }),
+    annotatedBoardSvg({ fen: card.fen, size: BOARD, label: card.caption, course: card.arrow, pieceHref: await ogPieces(), coords: false, orientation: card.orientation }),
   )
   const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
   const champion = card.champion

@@ -27,4 +27,27 @@ describe('annotatedBoardSvg', () => {
     expect(svg).toContain('role="img"')
     expect(svg).toContain('aria-label="Depois de 1.e4 e6 2.d4 d5 3.e5"')
   })
+
+  // Audit 14/12: the style card of a position where Black is to move showed White at the bottom.
+  it('turns the board for Black, pieces and arrows alike', () => {
+    const black = annotatedBoardSvg({
+      fen: FRENCH,
+      size: 520,
+      label: 'x',
+      course: { from: 'c7', to: 'c5' },
+      pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
+      orientation: 'black',
+    })
+    // The black bishop on c8 is now in the sixth column of the bottom row.
+    expect(black).toContain('href="/pieces/cburnett/bbishop.svg" x="327.6" y="457.6"')
+    // The white king on e1 sits on the top row, fourth column.
+    expect(black).toContain('href="/pieces/cburnett/wking.svg" x="197.6" y="2.6"')
+    // The arrow c7-c5 starts low and points up the board.
+    const path = black.match(/<g class="arrow-course"[^>]*><path d="M([\d.]+) ([\d.]+) Q[\d. ]+ ([\d.]+) ([\d.]+)"/)
+    expect(path).not.toBeNull()
+    expect(Number(path![2])).toBeGreaterThan(Number(path![4]))
+    expect(Number(path![1])).toBeGreaterThan(260)
+    // Files read h to a along the bottom edge.
+    expect(black.indexOf('>h</text>')).toBeLessThan(black.indexOf('>a</text>'))
+  })
 })
