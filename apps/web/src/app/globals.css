@@ -441,8 +441,8 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    head and at the tail, like the spine of a turned cover. */
 .landing .book-spine {
   background-image:
-    linear-gradient(180deg, transparent 8%, var(--gilt) 8%, var(--gilt) calc(8% + 1px), transparent calc(8% + 1px), transparent calc(8% + 4px), var(--gilt) calc(8% + 4px), var(--gilt) calc(8% + 5px), transparent calc(8% + 5px),
-      transparent calc(92% - 5px), var(--gilt) calc(92% - 5px), var(--gilt) calc(92% - 4px), transparent calc(92% - 4px), transparent 92%, var(--gilt) 92%, var(--gilt) calc(92% + 1px), transparent calc(92% + 1px)),
+    linear-gradient(180deg, transparent 4%, var(--gilt) 4%, var(--gilt) calc(4% + 1px), transparent calc(4% + 1px), transparent calc(4% + 4px), var(--gilt) calc(4% + 4px), var(--gilt) calc(4% + 5px), transparent calc(4% + 5px),
+      transparent calc(96% - 5px), var(--gilt) calc(96% - 5px), var(--gilt) calc(96% - 4px), transparent calc(96% - 4px), transparent 96%, var(--gilt) 96%, var(--gilt) calc(96% + 1px), transparent calc(96% + 1px)),
     linear-gradient(90deg, rgba(0,0,0,.22), rgba(255,255,255,.08) 35%, rgba(255,255,255,.03) 60%, rgba(0,0,0,.24));
   box-shadow: 0 10px 18px -10px rgba(40,22,8,.5);
 }

@@ -121,13 +121,13 @@ function Spine({ course, detail }: { course: OpeningSummary; detail: string }) {
         aria-label={`${name}, ${detail}`}
         className={cn(
           'book book-spine flex items-center justify-center no-underline text-(--cover-ink)',
-          'w-[44px] h-[200px] sm:w-[48px] sm:h-[306px] rounded-[2px_2px_0_0]',
+          'w-[44px] h-[200px] sm:w-[48px] sm:h-[326px] rounded-[2px_2px_0_0]',
           `cloth-${clothFor(course.slug, course.isTutorial)}`,
         )}
       >
-        <span aria-hidden className="spine-text flex items-center gap-2.5 whitespace-nowrap">
-          <span className="font-display font-medium text-[14px] sm:text-[16px]">{name}</span>
-          <span className="font-body text-[10px] tracking-[0.02em] opacity-85">{detail}</span>
+        <span aria-hidden className="spine-text flex max-h-[88%] items-center gap-2.5 whitespace-nowrap">
+          <span className="min-h-0 overflow-hidden text-ellipsis font-display font-medium text-[14px] sm:text-[16px]">{name}</span>
+          <span className="shrink-0 font-body text-[10px] tracking-[0.02em] opacity-85">{detail}</span>
         </span>
       </Link>
     </li>
