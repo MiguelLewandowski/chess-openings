@@ -366,3 +366,105 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 .diag-a .diag-who { font-family: var(--font-display); font-style: italic; color: var(--color-ink-600); }
 .diag-a .diag-who b { font-style: normal; font-weight: 600; color: var(--color-ink-900); }
 .diag-a .diag-note-move { font-family: var(--font-display); font-weight: 600; }
+
+/* ─── Landing page: the bookshop ───────────────────────────────────────
+   A warmer wall than the app's paper, a walnut plank and cloth-bound books. The cloths keep
+   the same hue in both themes (a book does not change color with the light); the wall, the
+   plank and the return slip dim in the dark one. Cover text (#F8EFDC) stays at 4.5:1 or more
+   on every cloth. */
+.landing {
+  --wall: #F3EBDD;
+  --wall-back: #EADFCB;
+  --wall-rule: #D9CCB5;
+  --wood-hi: #9A6A42;
+  --wood: #7A4E2E;
+  --wood-lo: #5B3A22;
+  --gold: #D9B86C;
+  --cover-ink: #F8EFDC;
+  --slip: #F7EBCB;
+  --slip-ink: #6E4F22;
+  --slip-rule: #DCC69B;
+  --stamp: #8E2F2A;
+  --stamp-ok: #0C7052;
+  --closing: #5B3A22;
+  --closing-ink: #F3EBDD;
+  --closing-mute: #E3D3B8;
+  --cloth-green: #0C5C45;
+  --cloth-wine: #6B2A2A;
+  --cloth-navy: #22344F;
+  --cloth-plum: #4A2F4F;
+  --cloth-slate: #34463F;
+  --cloth-walnut: #5E4129;
+  --cloth-ochre: #82601F;
+  --title-em: #6B2A2A;
+}
+@media (prefers-color-scheme: dark) {
+  .landing {
+    --wall: #171411;
+    --wall-back: #1F1A15;
+    --wall-rule: #3A3129;
+    --wood-hi: #6E4A2E;
+    --wood: #523621;
+    --wood-lo: #3A2617;
+    --slip: #2A2419;
+    --slip-ink: #E3C98F;
+    --slip-rule: #4A3E2A;
+    --stamp: #F08A7E;
+    --stamp-ok: #4CC79C;
+    --closing: #241A12;
+    --closing-ink: #EEE9E0;
+    --closing-mute: #CBBFA9;
+    --title-em: #E9A49B;
+  }
+}
+.landing .cloth-green { background-color: var(--cloth-green); }
+.landing .cloth-wine { background-color: var(--cloth-wine); }
+.landing .cloth-navy { background-color: var(--cloth-navy); }
+.landing .cloth-plum { background-color: var(--cloth-plum); }
+.landing .cloth-slate { background-color: var(--cloth-slate); }
+.landing .cloth-walnut { background-color: var(--cloth-walnut); }
+.landing .cloth-ochre { background-color: var(--cloth-ochre); }
+
+/* A cloth cover: the spine's shadow on the left and a gilt rule inside the edge. */
+.landing .book-cover {
+  box-shadow: inset 6px 0 0 rgba(0,0,0,.18), inset 8px 0 0 rgba(255,255,255,.06), 0 12px 22px -10px rgba(40,22,8,.55);
+}
+.landing .book-cover::before {
+  content: "";
+  position: absolute;
+  inset: 8px 8px 8px 13px;
+  border: 1px solid rgba(217,184,108,.55);
+  pointer-events: none;
+}
+.landing .book-spine { box-shadow: inset -4px 0 0 rgba(0,0,0,.18), 0 10px 18px -10px rgba(40,22,8,.5); }
+.landing .book-spine .spine-text { writing-mode: vertical-rl; transform: rotate(180deg); }
+.landing .plank {
+  background: linear-gradient(var(--wood-hi), var(--wood) 40%, var(--wood-lo));
+  box-shadow: 0 18px 30px -10px rgba(60,35,15,.5);
+}
+/* A book lifts a little under the pointer, the way one takes it from the shelf. */
+.landing .book { transition: transform var(--dur-normal) var(--ease-out); }
+@media (hover: hover) {
+  .landing .book:hover { transform: translateY(-6px); }
+}
+.landing .book:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) {
+  .landing .book, .landing .book:hover, .landing .book:focus-visible { transition: none; transform: none; }
+}
+/* The stamps of the return slip. */
+.landing .stamp {
+  display: inline-block;
+  font: 700 13px/1 var(--font-body);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  border: 2px solid currentColor;
+  padding: 5px 8px;
+  border-radius: 3px;
+  transform: rotate(-3deg);
+}
+.landing .stamp-ok { color: var(--stamp-ok); transform: rotate(2deg); }
+/* The base rule colors every heading with the ink token, outside the layers, so it beats a
+   text utility: the headings set on cloth and on walnut name their color here. */
+.landing .book h3 { color: var(--cover-ink); }
+.landing .on-wood h2 { color: var(--closing-ink); }

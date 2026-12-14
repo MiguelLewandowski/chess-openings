@@ -1,139 +1,134 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  MATURE_INTERVAL_DAYS,
-  PRACTICE_PENALTY,
-  practiceQuality,
-  type OpeningSummary,
-  type PracticeAttempt,
-} from "@chess-openings/domain";
+import { STYLE_QUIZ, type BoardQuestion, type OpeningCover, type OpeningSummary } from "@chess-openings/domain";
 import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
-import { formatDayList, reviewSchedule, reviewsToMaster } from "@/lib/review-schedule";
-import { lessonTitleParts } from "@/lib/lesson-title";
+import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
+import { courseName } from "@/lib/course-name";
 import DemoSection from "@/components/chess/DemoSection";
-import { Badge, BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
+import { MiniBoard } from "@/components/chess/MiniBoard";
+import { Bookshelf } from "@/components/landing/Bookshelf";
+import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
+import { BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
 import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
-import { messagesFor, type Messages } from "@/i18n/messages";
-import { splitByLanguage } from "@/lib/course-language";
-import { COURSE_LANGUAGE_BADGE } from "@/lib/course-cover";
-import { branchToLanguage, sanToLanguage } from "@/lib/notation-words";
+import type { Messages } from "@/i18n/messages";
 
 type HomeText = Messages["home"];
 
-// Every number on this page comes from the domain's own rules (SM-2 and the practice score),
-// and the lesson list comes from the API, so the page cannot promise something the app does
-// not do.
-type ScoreLabel = "noMistakes" | "oneMistake" | "oneRevealed" | "mistakeAndRevealed";
-const SCORE_EXAMPLES: { label: ScoreLabel; attempt: PracticeAttempt }[] = [
-  { label: "noMistakes", attempt: { mistakes: 0, pieceHints: 0, revealedMoves: 0 } },
-  { label: "oneMistake", attempt: { mistakes: 1, pieceHints: 0, revealedMoves: 0 } },
-  { label: "oneRevealed", attempt: { mistakes: 0, pieceHints: 0, revealedMoves: 1 } },
-  { label: "mistakeAndRevealed", attempt: { mistakes: 1, pieceHints: 0, revealedMoves: 1 } },
-];
-
-const PERFECT = reviewSchedule(5, 4);
-
-// The landing page must render even with the API down: the catalog is a bonus, not the page.
-async function publishedOpenings(): Promise<OpeningSummary[]> {
-  try {
-    return await apiClient.openings.findAll();
-  } catch {
-    return [];
-  }
+// The landing page must render even with the API down: the shelf is a bonus, not the page.
+async function catalog(): Promise<{ openings: OpeningSummary[]; covers: OpeningCover[] }> {
+  const [openings, covers] = await Promise.all([
+    apiClient.openings.findAll().catch(() => [] as OpeningSummary[]),
+    apiClient.openings.covers().catch(() => [] as OpeningCover[]),
+  ]);
+  return { openings, covers };
 }
+
+const BOARD_QUESTIONS = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === "board");
+
+const firstLessonId = (opening: OpeningSummary | null) =>
+  opening ? ([...opening.lessons].sort((a, b) => a.order - b.order)[0]?.id ?? null) : null;
 
 export default async function Home() {
   // The landing page is for visitors; a signed-in user goes straight to the app.
   if (await getSession()) redirect("/profile");
 
-  const { t, locale } = await getI18n();
-  // Courses in the visitor's language; the others in a section of their own at the end, each
-  // written in its language (never mixed with the interface's).
-  const { own: openings, others } = splitByLanguage(await publishedOpenings(), locale);
-  const [titleBefore, titleAfter] = t.home.hero.title.split("{move}");
+  const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
+  const home = t.home;
+  const shelf = arrangeShelf(openings, locale);
+  const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
+  const featured = shelf.featured;
+  const firstLesson = firstLessonId(featured);
+
+  // "15 lições" in the lead only when every course on the shelf has that many.
+  const counts = new Set(shelf.covers.map((c) => c.lessons.length));
+  const lead =
+    counts.size === 1
+      ? format(home.hero.leadCount, { lessons: plural(locale, [...counts][0], home.shelf.lessons) })
+      : home.hero.lead;
+  const [titleBefore, titleAfter] = home.hero.title.split("{play}");
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink-900 font-body">
-      <header className="border-b border-border-subtle bg-surface-card/90 backdrop-blur-md sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5 no-underline" aria-label={t.home.header.home}>
-            {/* Under 480px the wordmark, the language and both buttons do not fit on one line
-                (English and Spanish buttons are longer): the CP alone. Under 360px the language
-                also shows as its icon only. */}
-            <BrandLogo className="h-8 sm:h-9 max-[479px]:hidden" />
-            <BrandSymbol className="h-9 w-9 min-[480px]:hidden" />
-          </Link>
-          <nav className="flex items-center gap-1.5 sm:gap-2">
-            <LanguageSwitcher className="max-[359px]:[&>span]:hidden" />
-            <Link href="/login" className={buttonClasses({ variant: "ghost", size: "sm", className: "whitespace-nowrap" })}>
-              {t.home.header.login}
-            </Link>
-            <Link href="/register" className={buttonClasses({ size: "sm", className: "whitespace-nowrap" })}>
-              {t.home.header.register}
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="landing min-h-screen bg-(--wall) text-ink-900 font-body">
+      <Header t={home} />
 
-      <main>
-        <DemoSection
-          intro={
-            <>
-              <h1 className="font-display italic font-medium text-[38px] sm:text-[50px] leading-[1.02] tracking-[-0.01em] text-ink-900">
-                {titleBefore}
-                <span className="moves">2.{sanToLanguage("Bc4", locale)}</span>
-                {titleAfter}
-              </h1>
-              <p className="mt-4 text-[16px] sm:text-[17px] text-ink-700 leading-relaxed max-w-[34rem]">
-                {format(t.home.hero.lead, { next: t.chess.coach.nextMove })}
-              </p>
-            </>
-          }
-          actions={
-            <div>
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <Link href="/register" className={buttonClasses({ size: "lg" })}>
-                  {t.home.hero.registerFree}
-                </Link>
-                <GuestEntryButton label={t.home.hero.guest} size="lg" />
-              </div>
-              <p className="mt-2.5 text-[13px] text-ink-500">{t.home.hero.guestNote}</p>
-              <p className="mt-5 text-[15px] text-ink-700">
-                {t.home.hero.diagnosisQuestion}{" "}
-                <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
-                  {t.home.hero.diagnosisLink}
-                </Link>
-              </p>
-              <p className="mt-2 text-[15px] text-ink-700">
-                {t.quiz.entry.question}{" "}
-                <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
-                  {t.quiz.entry.link}
-                </Link>
+      <main id="conteudo">
+        <section aria-labelledby="titulo" className="pt-12 sm:pt-[70px] text-center">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h1 id="titulo" className="font-display font-medium text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.03] tracking-[-0.01em] max-w-[900px] mx-auto text-ink-900">
+              {titleBefore}
+              <em className="text-(--title-em)">{home.hero.play}</em>
+              {titleAfter}
+            </h1>
+            <p className="mt-5 sm:mt-6 mx-auto max-w-[640px] font-display text-[19px] sm:text-[22px] leading-relaxed text-ink-700">{lead}</p>
+            <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-[18px]">
+              <GuestEntryButton
+                label={home.hero.open}
+                variant="primary"
+                size="lg"
+                next={firstLesson ? `/lessons/${firstLesson}` : undefined}
+                buttonClassName="w-full sm:w-auto"
+              />
+              <p className="text-[14px] leading-snug text-ink-500 text-center sm:text-left">
+                {home.hero.free}
+                <br className="hidden sm:block" /> {home.hero.freeHow}
               </p>
             </div>
-          }
-        />
+          </div>
+          {shelf.covers.length + shelf.before.length + shelf.after.length > 0 && (
+            <div id="estante" className="scroll-mt-4">
+              <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
+            </div>
+          )}
+        </section>
 
-        <ScheduleSection example={firstLine(openings)} t={t.home} locale={locale} />
+        <div className="pt-16 sm:pt-24">
+          <DemoSection
+            caption={home.demo.caption}
+            intro={
+              <>
+                <h2 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.06] tracking-[-0.01em] text-ink-900">
+                  {home.demo.title}
+                </h2>
+                <p className="mt-4 text-[16px] sm:text-[17px] text-ink-700 leading-relaxed max-w-[34rem]">
+                  {format(home.demo.lead, { next: t.chess.coach.nextMove })}
+                </p>
+              </>
+            }
+            actions={
+              <div>
+                <div className="flex flex-wrap gap-2.5">
+                  <GuestEntryButton label={home.closing.guest} size="md" />
+                  <Link href="/register" className={buttonClasses({ variant: "secondary", size: "md" })}>
+                    {home.closing.register}
+                  </Link>
+                </div>
+                <p className="mt-2.5 text-[13px] text-ink-500">{home.demo.guestNote}</p>
+              </div>
+            }
+          />
+        </div>
 
-        {openings.length + others.length > 0 && (
-          <CatalogSection openings={openings} others={others} otherLanguages={t.common.courseLanguage.otherLanguages} t={t.home} locale={locale} />
-        )}
+        <DiagnosisSection t={home} />
+
+        <ReturnSlipSection book={featured ? courseName(featured.name) : null} locale={locale} t={home.schedule} />
+
+        <BooksellerSection home={home} quiz={t.quiz} locale={locale} />
+
+        <Closing t={home} />
       </main>
 
-      <footer className="border-t border-border-subtle">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 text-[13px] text-ink-500">
-          <BrandLogo className="h-8" />
-          <div className="flex items-center gap-3">
+      <footer className="border-t border-(--wall-rule)">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[14px] text-ink-500">
+          <BrandLogo className="h-7" />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-display italic text-[15px]">{home.closing.colophon}</span>
             <LanguageSwitcher />
-            <Link href="/login" className="text-ink-600 hover:text-ink-900 transition-colors">
-              {t.home.header.login}
-            </Link>
           </div>
         </div>
       </footer>
@@ -141,207 +136,137 @@ export default async function Home() {
   );
 }
 
-// How the grade of a practice run becomes the next review date, with the real SM-2 numbers.
-function ScheduleSection({ example, t, locale }: { example: string | null; t: HomeText; locale: Locale }) {
-  const s = t.schedule;
+// The shop sign: sections on the left, the name in the middle, language and login on the right.
+function Header({ t }: { t: HomeText }) {
+  const link = "text-[14.5px] font-medium text-ink-700 hover:text-ink-900 no-underline rounded-[6px] focus-visible:outline-2 focus-visible:outline-accent";
   return (
-    <section className="border-t border-border-subtle bg-surface-card">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-8">
-        <div className="lg:col-span-5">
-          <h2 className="font-display font-semibold text-[30px] sm:text-[38px] leading-[1.08] text-ink-900">
-            {s.title}
+    <header className="border-b border-(--wall-rule)">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[76px] grid grid-cols-[auto_1fr] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <nav aria-label={t.header.nav} className="hidden md:flex items-center gap-6">
+          <a href="#estante" className={link}>{t.header.shelf}</a>
+          <a href="#diagnostico" className={link}>{t.header.diagnosis}</a>
+          <a href="#quiz" className={link}>{t.header.quiz}</a>
+        </nav>
+        <Link href="/" aria-label={t.header.home} className="no-underline flex flex-col items-start md:items-center">
+          <BrandLogo className="h-7 md:h-[34px] max-[359px]:hidden" />
+          <BrandSymbol className="h-9 w-9 min-[360px]:hidden" />
+          <span className="hidden md:block mt-1 font-display italic text-[13.5px] text-ink-500">{t.header.tagline}</span>
+        </Link>
+        <div className="flex items-center justify-end gap-2 sm:gap-4">
+          <LanguageSwitcher />
+          <Link href="/login" className={`${link} px-2 py-1.5`}>{t.header.login}</Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// Version 3's block: the question, the form that runs the real diagnosis, and a real card.
+async function DiagnosisSection({ t }: { t: HomeText }) {
+  const { locale } = await getI18n();
+  const text = t.diagnosis;
+  return (
+    <section id="diagnostico" aria-labelledby="diagnostico-titulo" className="scroll-mt-4 border-t border-(--wall-rule)">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-x-14 gap-y-12 items-center">
+        <div>
+          <h2 id="diagnostico-titulo" className="font-display font-medium text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.01em] text-ink-900">
+            {text.title}
           </h2>
-          <p className="mt-5 text-[16px] text-ink-700 leading-relaxed">
-            {format(s.perfect, {
-              example: example ? format(s.exampleLesson, { name: example }) : s.exampleLine,
-              days: formatDayList(PERFECT.slice(1), locale, s.days),
-            })}
-          </p>
-          <p className="mt-4 text-[15px] text-ink-500 leading-relaxed">
-            {format(s.mastered, {
-              days: formatNumber(locale, MATURE_INTERVAL_DAYS),
-              count: formatNumber(locale, reviewsToMaster(5) ?? 0),
-            })}
-          </p>
+          <p className="mt-5 font-display text-[19px] sm:text-[21px] leading-relaxed text-ink-700 max-w-[30rem]">{text.lead}</p>
+          <DiagnosisForm platform="lichess" username="" />
         </div>
-
-        <div className="lg:col-span-7 lg:pt-2">
-          <table className="w-full text-left text-[15px]">
-            <caption className="sr-only">{s.caption}</caption>
-            <thead className="text-[13px] text-ink-500 border-b border-ink-900">
-              <tr>
-                <th scope="col" className="py-2.5 pr-3 font-semibold">{s.howItWent}</th>
-                <th scope="col" className="py-2.5 px-3 font-semibold">{s.grade}</th>
-                <th scope="col" className="py-2.5 pl-3 font-semibold">{s.returnsIn}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {SCORE_EXAMPLES.map(({ label, attempt }) => {
-                const quality = practiceQuality(attempt);
-                return (
-                  <tr key={label} className="align-baseline">
-                    <td className="py-4 pr-3 text-ink-900">{s[label]}</td>
-                    <td className="py-4 px-3 font-display text-[24px] leading-none text-ink-900 oldstyle-nums">{quality}</td>
-                    <td className="py-4 pl-3 text-ink-700">
-                      {quality >= 3 ? (
-                        <span className="moves">{formatDayList(reviewSchedule(quality, 4), locale, s.days)}</span>
-                      ) : (
-                        s.untilRight
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="mt-4 text-[13px] text-ink-500 leading-relaxed">
-            {format(s.penalties, {
-              mistake: formatNumber(locale, PRACTICE_PENALTY.mistake),
-              pieceHint: formatNumber(locale, PRACTICE_PENALTY.pieceHint),
-              revealed: formatNumber(locale, PRACTICE_PENALTY.revealedMove),
-            })}
-          </p>
-        </div>
+        <figure className="relative">
+          <span className="absolute -top-3.5 left-5 z-[1] rounded-full border border-border-default bg-surface-card px-3 py-1 text-[13px] font-medium text-ink-700">
+            {text.example}
+          </span>
+          <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[14px] border border-border-default bg-[#fbfbfa] p-2 sm:p-3 shadow-lg no-underline focus-visible:outline-3 focus-visible:outline-accent">
+            {/* A plain <img>: the card is already the right size and the format of the web. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/landing/diagnostico-ericrosen-${locale}.webp`}
+              alt={text.cardAlt}
+              width={1200}
+              height={630}
+              loading="lazy"
+              decoding="async"
+              className="block w-full h-auto rounded-[8px]"
+            />
+          </Link>
+          <figcaption className="mt-3 text-[14px] text-ink-500 leading-relaxed">
+            {text.cardCaption}{" "}
+            <Link href="/diagnostico/lichess/EricRosen" className="font-semibold text-accent hover:underline underline-offset-4">
+              {text.seeFull}
+            </Link>
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
 }
 
-// The lessons published today, set like a book's table of contents: one opening per block,
-// its lessons grouped by the opponent's reply.
-function CatalogSection({
-  openings,
-  others,
-  otherLanguages,
-  t,
-  locale,
-}: {
-  openings: OpeningSummary[];
-  others: OpeningSummary[];
-  otherLanguages: string;
-  t: HomeText;
-  locale: Locale;
-}) {
+// "Ask the bookseller": the style quiz, with the three champions' positions it really asks about.
+function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messages["quiz"]; locale: Locale }) {
+  const text = home.bookseller;
   return (
-    <section className="border-t border-border-subtle">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-20 sm:pb-28">
-        <h2 className="font-display font-semibold text-[30px] sm:text-[38px] leading-[1.08] text-ink-900 max-w-2xl">
-          {t.catalog.title}
-        </h2>
-        <p className="mt-4 text-[16px] text-ink-700 leading-relaxed max-w-2xl">{t.catalog.lead}</p>
-
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14">
-          {/* Courses first; the tutorial is for whoever still needs it. */}
-          {[...openings.filter((o) => !o.isTutorial), ...openings.filter((o) => o.isTutorial)].map((opening) => (
-            <OpeningContents key={opening.id} opening={opening} t={t} locale={locale} />
-          ))}
+    <section id="quiz" aria-labelledby="quiz-titulo" className="scroll-mt-4 border-t border-(--wall-rule)">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+        <div className="text-center">
+          <h2 id="quiz-titulo" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.08] text-ink-900">{text.title}</h2>
+          <p className="mt-3 font-display text-[19px] text-ink-700">{text.lead}</p>
         </div>
-
-        {others.length > 0 && (
-          <div className={openings.length > 0 ? "mt-16 pt-10 border-t border-border-default" : "mt-12"}>
-            <h3 className="font-display font-semibold text-[24px] sm:text-[28px] text-ink-900">{otherLanguages}</h3>
-            <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-14">
-              {others.map((opening) => (
-                <OpeningContents key={opening.id} opening={opening} t={messagesFor(opening.language).home} locale={opening.language} languageBadge />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-16 pt-8 border-t border-border-default flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
-          <p className="font-display italic text-[22px] sm:text-[24px] leading-snug text-ink-900 flex-1">
-            {startHint(openings, t)}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <Link href="/register" className={buttonClasses({ size: "lg" })}>
-              {t.catalog.registerFree}
-            </Link>
-            <Link href="/login" className={buttonClasses({ variant: "secondary", size: "lg" })}>
-              {t.catalog.login}
+        <div className="mt-10 sm:mt-12 mx-auto max-w-[920px] -rotate-[0.6deg] motion-reduce:rotate-0 rounded-[3px] bg-(--slip) p-6 sm:p-9 shadow-xl grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-8 items-center">
+          <div>
+            <h3 className="font-display font-medium text-[28px] sm:text-[32px] leading-[1.1] text-ink-900">{text.quizTitle}</h3>
+            <p className="mt-3 font-display text-[18px] leading-relaxed text-ink-700">
+              {format(text.quizText, { questions: formatNumber(locale, STYLE_QUIZ.length), boards: formatNumber(locale, BOARD_QUESTIONS.length) })}
+            </p>
+            <Link href="/quiz" className={buttonClasses({ size: "lg", className: "mt-6" })}>
+              {text.quizLink}
             </Link>
           </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-type LessonGroup = { branch: string | null; names: { id: string; name: string; moves: string | null; isMoves: boolean }[] };
-
-// The first lesson of the first opening (not the tutorial), named the way the track names it:
-// "Variante da Troca", or the moves when the chapter has no name.
-function firstLesson(openings: OpeningSummary[]): { opening: OpeningSummary; name: string } | null {
-  const opening = openings.find((o) => !o.isTutorial && o.lessons.length > 0);
-  if (!opening) return null;
-  const lesson = [...opening.lessons].sort((a, b) => a.order - b.order)[0];
-  return { opening, name: lessonTitleParts(lesson.title, opening.name).name };
-}
-
-function firstLine(openings: OpeningSummary[]): string | null {
-  const first = firstLesson(openings);
-  return first ? first.name : null;
-}
-
-function startHint(openings: OpeningSummary[], t: HomeText): string {
-  const first = firstLesson(openings);
-  const tutorial = openings.find((o) => o.isTutorial);
-  if (first && tutorial) return format(t.catalog.startBoth, { lesson: first.name, tutorial: tutorial.name.split(":")[0] });
-  if (first) return format(t.catalog.startLesson, { lesson: first.name });
-  return t.catalog.startFirst;
-}
-
-function groupByBranch(opening: OpeningSummary): LessonGroup[] {
-  const groups: LessonGroup[] = [];
-  for (const lesson of [...opening.lessons].sort((a, b) => a.order - b.order)) {
-    const { name, moves } = lessonTitleParts(lesson.title, opening.name);
-    let group = groups.find((g) => g.branch === lesson.branch);
-    if (!group) {
-      group = { branch: lesson.branch, names: [] };
-      groups.push(group);
-    }
-    group.names.push({ id: lesson.id, name, moves, isMoves: !moves && /^\d/.test(name) });
-  }
-  return groups;
-}
-
-// `t` and `locale` are the course's language for a course in another one: its block reads in a
-// single language, title, counts and "Against" included.
-function OpeningContents({ opening, t, locale, languageBadge = false }: { opening: OpeningSummary; t: HomeText; locale: Locale; languageBadge?: boolean }) {
-  const groups = groupByBranch(opening);
-  const total = opening.lessons.length;
-  const branched = groups.some((g) => g.branch !== null);
-
-  return (
-    <article lang={opening.language} className={branched ? "lg:col-span-8" : "lg:col-span-4"}>
-      {languageBadge && (
-        <Badge className="mb-2">{COURSE_LANGUAGE_BADGE[opening.language]}</Badge>
-      )}
-      <h3 className="font-display font-semibold text-[24px] leading-tight text-ink-900">{opening.name}</h3>
-      <p className="text-[14px] text-ink-500 mt-0.5">
-        {plural(locale, total, t.catalog.lessons)}
-        {opening.isTutorial ? t.catalog.tutorialNote : ""}
-      </p>
-      <div className={branched ? "mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6" : "mt-5"}>
-        {groups.map((group) => (
-          <div key={group.branch ?? "all"}>
-            {group.branch && (
-              <h4 className="text-[17px] font-semibold text-ink-900 mb-1">
-                {t.catalog.against} <span className="moves">{branchToLanguage(group.branch, opening.language)}</span>
-              </h4>
-            )}
-            <ol className="text-[15px] text-ink-700 leading-[1.7]">
-              {group.names.map((lesson) => (
-                <li key={lesson.id}>
-                  {lesson.isMoves ? <span className="moves">{lesson.name}</span> : lesson.name}
-                  {lesson.moves && (
-                    <span className="moves italic text-ink-500"> {lesson.moves}</span>
-                  )}
+          <ul className="grid grid-cols-3 gap-3">
+            {BOARD_QUESTIONS.map((question) => {
+              const credit = quiz.questions[question.id as "morphy" | "fischer" | "karpov"].short;
+              return (
+                <li key={question.id} className="text-[12.5px] leading-snug text-(--slip-ink) font-medium">
+                  <MiniBoard
+                    fen={question.fen}
+                    orientation={question.sideToMove === "b" ? "black" : "white"}
+                    label={credit}
+                    className="mb-2 rounded-none border-[3px]"
+                  />
+                  {credit}
                 </li>
-              ))}
-            </ol>
-          </div>
-        ))}
+              );
+            })}
+          </ul>
+        </div>
       </div>
-    </article>
+    </section>
+  );
+}
+
+// The open door, on the walnut of the shelf.
+function Closing({ t }: { t: HomeText }) {
+  return (
+    <section aria-labelledby="fecho" className="on-wood mt-8 bg-(--closing) text-(--closing-ink) text-center">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
+        <h2 id="fecho" className="font-display font-medium text-[38px] sm:text-[58px] leading-[1.05] text-(--closing-ink)">{t.closing.title}</h2>
+        <p className="mt-4 mx-auto max-w-[560px] font-display text-[18px] sm:text-[20px] leading-relaxed text-(--closing-mute)">{t.closing.lead}</p>
+        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
+          <GuestEntryButton label={t.closing.guest} variant="primary" size="lg" />
+          <Link
+            href="/register"
+            className={buttonClasses({
+              variant: "ghost",
+              size: "lg",
+              className: "border border-(--closing-mute) text-(--closing-ink)! hover:text-(--closing-ink)! hover:bg-white/10!",
+            })}
+          >
+            {t.closing.register}
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -32,3 +32,10 @@ export function formatDayList(list: number[], locale: Locale, days: PluralForms)
   const numbers = list.map((count) => formatNumber(locale, count))
   return format(days.other, { count: new Intl.ListFormat(LOCALE_TAG[locale], { type: 'conjunction' }).format(numbers) })
 }
+
+// The calendar days of the reviews: each interval counts from the review before, so 1, 6, 16
+// and 45 days apart fall on days 1, 7, 23 and 68 after the lesson.
+export function reviewDays(intervals: number[]): number[] {
+  let day = 0
+  return intervals.map((interval) => (day += interval))
+}
