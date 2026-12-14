@@ -16,6 +16,8 @@ export interface OpeningProgress {
   firstMoves: string
   // The language the course is written in (its moves are shown in that notation).
   language: Language
+  // The tutorial (how the pieces move): shown apart from the openings, and never reviewed.
+  isTutorial: boolean
   completedLessons: number
   totalLessons: number
 }
