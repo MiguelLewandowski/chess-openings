@@ -214,8 +214,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* No margin here: this rule is unlayered and would beat utilities like mx-auto;
+   Tailwind's preflight already zeroes heading margins. */
 h1, h2, h3, h4 {
-  margin: 0;
   font-family: var(--font-display);
   letter-spacing: -0.005em;
   font-weight: 600;
