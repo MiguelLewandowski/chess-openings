@@ -35,7 +35,7 @@ export default async function RedeemPage({ params, searchParams }: RedeemPagePro
 
   return (
     <div className="min-h-screen bg-surface-app flex flex-col items-center justify-center px-4 py-8 sm:p-6">
-      <Link href="/profile" className="mb-8 flex items-center gap-2.5 no-underline hover:no-underline">
+      <Link href="/painel" className="mb-8 flex items-center gap-2.5 no-underline hover:no-underline">
         <BrandLogo className="h-10" />
       </Link>
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
