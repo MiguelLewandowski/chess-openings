@@ -259,10 +259,10 @@ export const apiClient = {
       apiFetch<void>(`/admin/course-access?${new URLSearchParams({ email, course }).toString()}`, { method: 'DELETE', token }),
   },
   progress: {
-    complete: (exerciseId: string, attempt: PracticeAttempt, token: string) =>
+    complete: (exerciseId: string, attempt: PracticeAttempt, token: string, attemptId?: string) =>
       apiFetch<ExerciseCompletion>(`/progress/${exerciseId}`, {
         method: 'POST',
-        body: JSON.stringify(attempt),
+        body: JSON.stringify({ ...attempt, attemptId }),
         token,
       }),
     dueReviews: (token: string) => apiFetch<DueReview[]>('/progress/reviews/due', { token }),

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { IsInt, Min, Max } from 'class-validator'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
 
 // The client reports what happened in the run; the domain turns it into the SM-2 quality and
 // the XP, so the scoring rule lives in one place. The upper bound only rejects nonsense.
@@ -21,6 +21,16 @@ export class CompleteExerciseDto {
   @Min(0)
   @Max(500)
   revealedMoves: number
+
+  // Optional so a page built by an older deploy, which never sends one, keeps working.
+  @ApiPropertyOptional({
+    description: 'Id the client gives the finished run. A resend with the same id returns the first answer and records nothing.',
+    format: 'uuid',
+    example: '3f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11',
+  })
+  @IsOptional()
+  @IsUUID()
+  attemptId?: string
 }
 
 export class ExerciseCompletionDto {

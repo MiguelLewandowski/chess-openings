@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common'
+import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
@@ -48,7 +49,14 @@ export class ProgressService {
     this.completeExercise = new CompleteExercise(progressRepo, userRepo)
   }
 
-  async complete(userId: string, exerciseId: string, attempt: PracticeAttempt): Promise<ExerciseCompletion> {
+  // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
+  // a run already recorded returns its first answer without touching SM-2, XP or streak.
+  async complete(userId: string, exerciseId: string, attempt: PracticeAttempt, attemptId?: string): Promise<ExerciseCompletion> {
+    if (attemptId) {
+      const recorded = await this.findSubmission(userId, attemptId, exerciseId)
+      if (recorded) return recorded
+    }
+
     const [{ quality, xpEarned, sm2Result, newStreak }, exercise] = await Promise.all([
       this.completeExercise.execute({ userId, exerciseId, attempt }),
       this.prisma.exercise.findUnique({
@@ -60,23 +68,67 @@ export class ProgressService {
     // never comes back as a review (see findDueReviews), so there is no date to show.
     const reviewable = !exercise?.lesson.opening.isTutorial
 
-    await this.prisma.$transaction([
-      this.prisma.userProgress.upsert({
-        where: { userId_exerciseId: { userId, exerciseId } },
-        create: { userId, exerciseId, ...sm2Result },
-        update: { ...sm2Result },
-      }),
-      this.prisma.user.update({
-        where: { id: userId },
-        data: { streak: newStreak, lastStudyDate: new Date(), xp: { increment: xpEarned } },
-      }),
-    ])
-
-    return {
+    const completion: ExerciseCompletion = {
       quality,
       xpEarned,
       intervalDays: reviewable ? sm2Result.interval : null,
       nextReview: reviewable ? sm2Result.nextReview.toISOString() : null,
+    }
+
+    // The submission goes first: a concurrent send of the same run waits on its unique index
+    // and fails there, before touching progress or XP, and the whole transaction rolls back.
+    const submission = attemptId
+      ? [
+          this.prisma.practiceSubmission.create({
+            data: {
+              userId,
+              attemptId,
+              exerciseId,
+              quality,
+              xpEarned,
+              intervalDays: completion.intervalDays,
+              nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+            },
+          }),
+        ]
+      : []
+
+    try {
+      await this.prisma.$transaction([
+        ...submission,
+        this.prisma.userProgress.upsert({
+          where: { userId_exerciseId: { userId, exerciseId } },
+          create: { userId, exerciseId, ...sm2Result },
+          update: { ...sm2Result },
+        }),
+        this.prisma.user.update({
+          where: { id: userId },
+          data: { streak: newStreak, lastStudyDate: new Date(), xp: { increment: xpEarned } },
+        }),
+      ])
+    } catch (error) {
+      if (attemptId && isUniqueViolation(error)) {
+        const recorded = await this.findSubmission(userId, attemptId, exerciseId)
+        if (recorded) return recorded
+      }
+      throw error
+    }
+
+    return completion
+  }
+
+  private async findSubmission(userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
+    const row = await this.prisma.practiceSubmission.findUnique({
+      where: { userId_attemptId: { userId, attemptId } },
+      select: { exerciseId: true, quality: true, xpEarned: true, intervalDays: true, nextReview: true },
+    })
+    if (!row) return null
+    if (row.exerciseId !== exerciseId) throw new ConflictException('This attemptId was already used for another exercise.')
+    return {
+      quality: row.quality,
+      xpEarned: row.xpEarned,
+      intervalDays: row.intervalDays,
+      nextReview: row.nextReview?.toISOString() ?? null,
     }
   }
 
@@ -309,4 +361,8 @@ export class ProgressService {
     })
     return [...new Set(rows.map((r) => r.exercise.lessonId))]
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 }
