@@ -3,6 +3,59 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/GameStore';
 import { completeExerciseAction } from '@/app/actions/progress.actions';
+import {
+    COMPLETION_TIMEOUT_MS,
+    browserSessionStorage,
+    clearPendingReport,
+    isStaleDeploymentError,
+    retryStep,
+    savePendingReport,
+    withTimeout,
+} from '@/lib/pending-completion';
+
+// Sends the run's report and moves the store through saving → saved | failed. The report is
+// kept in sessionStorage until the server confirms it, so a reload sends it again.
+async function recordPracticeRun(exerciseId: string) {
+    const { mistakes, pieceHints, revealedMoves, startSavingCompletion } = useGameStore.getState();
+    const storage = browserSessionStorage();
+    savePendingReport(storage, { exerciseId, mistakes, pieceHints, revealedMoves });
+    startSavingCompletion();
+
+    // Kept apart from the timeout: an answer that arrives after it still counts.
+    const request = completeExerciseAction(exerciseId, { mistakes, pieceHints, revealedMoves });
+    const stillThisRun = () => useGameStore.getState().exerciseId === exerciseId;
+
+    request.then(
+        (result) => {
+            if (!result || !stillThisRun()) return;
+            clearPendingReport(storage, exerciseId);
+            useGameStore.getState().setCompletion(result);
+        },
+        () => undefined,
+    );
+
+    try {
+        const result = await withTimeout(request, COMPLETION_TIMEOUT_MS);
+        // null: no session on the server. Nothing was recorded; the reload sends to the login.
+        if (!result && stillThisRun()) useGameStore.getState().failCompletion('error');
+    } catch (error) {
+        if (stillThisRun() && useGameStore.getState().completionStatus !== 'saved') {
+            useGameStore.getState().failCompletion(isStaleDeploymentError(error) ? 'stale' : 'error');
+        }
+    }
+}
+
+// "Try again" on the result screen: one plain resend, or a reload when the page is from an
+// older deploy (its Server Action is gone) or the resend failed too.
+export function retryRecording() {
+    const { exerciseId, completionFailure } = useGameStore.getState();
+    if (!exerciseId || !completionFailure) return;
+    if (retryStep(completionFailure) === 'reload') {
+        window.location.reload();
+        return;
+    }
+    void recordPracticeRun(exerciseId);
+}
 
 // Records a finished practice run. It only reports what happened (mistakes and hints): the
 // SM-2 quality and the XP are the domain's call, and the answer comes back for the result
@@ -22,12 +75,7 @@ export default function ProgressTracker() {
 
         if (mode !== 'practice' || !exerciseId || hasTracked.current) return;
         hasTracked.current = true;
-
-        const { mistakes, pieceHints, revealedMoves, setCompletion } = useGameStore.getState();
-        completeExerciseAction(exerciseId, { mistakes, pieceHints, revealedMoves }).then((result) => {
-            // Ignore a late answer if the student already moved on to another run.
-            if (result && useGameStore.getState().exerciseId === exerciseId) setCompletion(result);
-        });
+        void recordPracticeRun(exerciseId);
     }, [status, mode, exerciseId]);
 
     return null;
