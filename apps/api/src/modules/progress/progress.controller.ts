@@ -20,17 +20,20 @@ export class ProgressController {
   @Post(':exerciseId')
   @ApiOperation({
     summary: 'Record exercise completion',
-    description: 'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned.',
+    description:
+      'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned. With an attemptId, a resend of the same run returns the first answer and records nothing.',
   })
   @ApiParam({ name: 'exerciseId', description: 'Exercise CUID identifier' })
   @ApiResponse({ status: 201, description: 'Progress recorded.', type: ExerciseCompletionDto })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  @ApiResponse({ status: 409, description: 'The attemptId was already used for another exercise.' })
   complete(
     @Param('exerciseId') exerciseId: string,
     @Body() dto: CompleteExerciseDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.progressService.complete(req.user.userId, exerciseId, dto)
+    const { attemptId, ...attempt } = dto
+    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId)
   }
 
   @Get('reviews/due')
