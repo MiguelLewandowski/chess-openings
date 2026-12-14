@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLOTHS, arrangeShelf, clothFor, shelfCover } from '../bookshelf'
+import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, shelfCover } from '../bookshelf'
 
 const course = (slug: string, language: 'pt' | 'en' | 'es' = 'pt', isTutorial = false) => ({ slug, language, isTutorial })
 
@@ -11,19 +11,20 @@ describe('arrangeShelf', () => {
     course('caro-kann-variante-das-trocas'),
     course('abertura-do-bispo'),
   ]
+  const slugs = (items: { slug: string }[]) => items.map((c) => c.slug)
 
-  it('should face out the courses of the interface language, in slug order', () => {
-    expect(arrangeShelf(catalog, 'pt').covers.map((c) => c.slug)).toEqual([
+  it('should put every course on the shelf as a cover: tutorial, then the visitor language, then the others', () => {
+    expect(slugs(arrangeShelf(catalog, 'pt').books)).toEqual([
+      'primeiros-passos',
       'abertura-do-bispo',
       'caro-kann-variante-das-trocas',
       'defesa-francesa',
+      'caro-kann-exchange-variation',
     ])
   })
 
-  it('should shelve the tutorial by its spine before the covers and the other languages after', () => {
-    const shelf = arrangeShelf(catalog, 'pt')
-    expect(shelf.before.map((c) => c.slug)).toEqual(['primeiros-passos'])
-    expect(shelf.after.map((c) => c.slug)).toEqual(['caro-kann-exchange-variation'])
+  it('should list apart the courses of the interface language, without the tutorial', () => {
+    expect(slugs(arrangeShelf(catalog, 'pt').inLocale)).toEqual(['abertura-do-bispo', 'caro-kann-variante-das-trocas', 'defesa-francesa'])
   })
 
   it('should not depend on the order the API sends', () => {
@@ -31,21 +32,49 @@ describe('arrangeShelf', () => {
     expect(reversed).toEqual(arrangeShelf(catalog, 'pt'))
   })
 
-  it('should feature the first cover', () => {
+  it('should feature the first course of the visitor language', () => {
     expect(arrangeShelf(catalog, 'pt').featured?.slug).toBe('abertura-do-bispo')
   })
 
-  it('should face out the English course for an English visitor, the Portuguese ones going to the spines', () => {
+  it('should bring the English course forward for an English visitor', () => {
     const shelf = arrangeShelf(catalog, 'en')
-    expect(shelf.covers.map((c) => c.slug)).toEqual(['caro-kann-exchange-variation'])
-    expect(shelf.after.map((c) => c.slug)).toEqual(['abertura-do-bispo', 'caro-kann-variante-das-trocas', 'defesa-francesa'])
-    expect(shelf.before.map((c) => c.slug)).toEqual(['primeiros-passos'])
+    expect(slugs(shelf.books)).toEqual([
+      'primeiros-passos',
+      'caro-kann-exchange-variation',
+      'abertura-do-bispo',
+      'caro-kann-variante-das-trocas',
+      'defesa-francesa',
+    ])
+    expect(shelf.featured?.slug).toBe('caro-kann-exchange-variation')
+  })
+
+  it('should put the visitor tutorial before the tutorial of another language', () => {
+    const shelf = arrangeShelf([course('first-steps', 'en', true), course('primeiros-passos', 'pt', true)], 'pt')
+    expect(slugs(shelf.books)).toEqual(['primeiros-passos', 'first-steps'])
   })
 
   it('should have nothing to feature without a course', () => {
     const shelf = arrangeShelf([course('primeiros-passos', 'pt', true)], 'pt')
-    expect(shelf.covers).toEqual([])
+    expect(slugs(shelf.books)).toEqual(['primeiros-passos'])
+    expect(shelf.inLocale).toEqual([])
     expect(shelf.featured).toBeNull()
+  })
+})
+
+describe('bookCover', () => {
+  const french = { fen: 'rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', moves: '1.e4 e6', player: 'black' as const }
+
+  it('should keep the cover the API line gives', () => {
+    expect(bookCover({ isTutorial: false }, french)).toBe(french)
+  })
+
+  it('should show the starting position on the tutorial, which has no line', () => {
+    expect(bookCover({ isTutorial: true }, null)).toEqual(TUTORIAL_COVER)
+    expect(TUTORIAL_COVER.fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')).toBe(true)
+  })
+
+  it('should leave a course without a line without a board', () => {
+    expect(bookCover({ isTutorial: false }, undefined)).toBeNull()
   })
 })
 
