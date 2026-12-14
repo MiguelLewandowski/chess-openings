@@ -34,6 +34,8 @@ import { messagesFor, type Messages } from '@/i18n/messages'
 import { courseName } from '@/lib/course-name'
 import { splitByLanguage } from '@/lib/course-language'
 import { CourseLanguageBadge } from '../openings/OpeningCard'
+import { StyleCard } from '@/components/chess/StyleCard'
+import { cleanCardName, styleCard } from '@/lib/style-card'
 
 type T = Messages['profile']
 
@@ -82,6 +84,7 @@ export default async function ProfilePage() {
         </div>
 
         <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 flex flex-col gap-6">
+          <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
           <StudyPanel profile={profile} locale={locale} t={t} languageLabel={messages.common.language.label} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
         </aside>
@@ -350,6 +353,40 @@ function StudyPanel({
         </div>
         <p className="mt-1.5 text-[13px] text-ink-500 leading-snug">{t.preferences.languageHint}</p>
       </section>
+    </Card>
+  )
+}
+
+// The style card as a seal: the archetype saved by the quiz, or the invitation to take it.
+function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string | null; name: string; t: Messages['quiz']; locale: Locale }) {
+  if (!isStyleArchetype(styleArchetype)) {
+    return (
+      <Card className="p-5">
+        <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.profile.title}</h2>
+        <p className="mt-2 text-[14px] text-ink-600 leading-snug">{t.profile.invite}</p>
+        <Link href="/quiz" className="mt-3 inline-block text-[14px] font-semibold text-accent hover:underline underline-offset-4">
+          {t.profile.inviteLink}
+        </Link>
+      </Card>
+    )
+  }
+  const card = styleCard(styleArchetype, t, locale)
+  return (
+    <Card className="p-5">
+      <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.profile.title}</h2>
+      <div className="mt-4 flex gap-4 items-start">
+        <StyleCard card={card} name={name} compact labels={{ label: t.card.label, playsLike: t.card.playsLike }} className="shrink-0" />
+        <div className="min-w-0">
+          <p className="font-display font-medium text-[24px] leading-tight text-ink-900">{card.title}</p>
+          <p className="font-display italic text-[16px] text-ink-600">
+            {t.card.playsLike} {card.champion.split(' ').slice(-1)[0]}
+          </p>
+          <p className="mt-2 text-[14px] font-semibold text-accent">{card.path}</p>
+          <Link href="/quiz" className="mt-2 inline-block text-[14px] text-ink-600 underline underline-offset-4 hover:text-ink-900">
+            {t.profile.retake}
+          </Link>
+        </div>
+      </div>
     </Card>
   )
 }

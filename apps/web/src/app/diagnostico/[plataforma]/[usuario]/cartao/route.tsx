@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
@@ -16,6 +14,7 @@ import type { Messages } from '@/i18n/messages'
 import { siteUrl } from '@/lib/site-metadata'
 import { footerLayout, shortLink, textWidth, titleSize } from '@/lib/card-footer'
 import { cardDiagnosis } from '@/lib/card-diagnosis'
+import { dataUri, fromPublic, ogFonts, ogPieces } from '@/lib/og-assets'
 
 // The share card in direction A ("editorial lab"), drawn on the server: portrait for Instagram
 // (1080x1350), landscape for link previews (1200x630). Always the light palette of the kit: an
@@ -44,29 +43,8 @@ const C = {
 
 type DiagnosisText = Messages['diagnosis']
 
-// Next's standalone server runs from apps/web, so these paths hold in production too. The
-// fonts are static OFL files (the app's own are variable woff2, which the renderer does not read).
-const fromPublic = (...parts: string[]) => readFile(join(process.cwd(), 'public', ...parts))
-
-async function fonts() {
-  const [regular, medium, semibold, italic] = await Promise.all([
-    fromPublic('fonts', 'og', 'eb-garamond-latin-400-normal.woff'),
-    fromPublic('fonts', 'og', 'eb-garamond-latin-500-normal.woff'),
-    fromPublic('fonts', 'og', 'eb-garamond-latin-600-normal.woff'),
-    fromPublic('fonts', 'og', 'eb-garamond-latin-400-italic.woff'),
-  ])
-  return [
-    { name: 'Garamond', data: regular, weight: 400 as const, style: 'normal' as const },
-    { name: 'Garamond', data: medium, weight: 500 as const, style: 'normal' as const },
-    { name: 'Garamond', data: semibold, weight: 600 as const, style: 'normal' as const },
-    { name: 'Garamond', data: italic, weight: 400 as const, style: 'italic' as const },
-  ]
-}
-
 // The renderer trims spaces at the edges of each <span>: keep them as no-break spaces.
 const keepEdges = (text: string) => text.replace(/^ | $/g, '\u00a0')
-
-const dataUri = (svg: string | Buffer) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -80,20 +58,14 @@ interface Diagram {
 }
 
 async function boardImage(diagram: Diagram, size: number): Promise<string> {
-  const roles = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn']
-  const pieces = new Map<string, string>()
-  await Promise.all(
-    (['w', 'b'] as const).flatMap((color) =>
-      roles.map(async (role) => pieces.set(`${color}${role}`, dataUri(await fromPublic('pieces', 'cburnett', `${color}${role}.svg`)))),
-    ),
-  )
+  const pieceHref = await ogPieces()
   const svg = annotatedBoardSvg({
     fen: diagram.fen,
     size,
     label: diagram.line,
     played: diagram.played,
     course: diagram.course,
-    pieceHref: (color, role) => pieces.get(`${color}${role}`) ?? '',
+    pieceHref,
     coords: false,
   })
   return dataUri(svg)
@@ -171,7 +143,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
   return new ImageResponse(card, {
     width: portrait ? 1080 : 1200,
     height: portrait ? 1350 : 630,
-    fonts: await fonts(),
+    fonts: await ogFonts(),
     headers: { 'Cache-Control': cacheControl },
   })
 }
