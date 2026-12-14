@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { apiClient, type DueReview } from '@/lib/api-client'
@@ -8,6 +9,7 @@ import { loginPathFor } from '@/lib/safe-next-path'
 import { formatNextReview, percent, streakStatus } from '@/lib/profile'
 import { buildTodayPlan, hardestReview, notebooksInProgress, reviewHref, type PlanItem } from '@/lib/today-plan'
 import { lessonTitleParts } from '@/lib/lesson-title'
+import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { courseName } from '@/lib/course-name'
 import { clothFor } from '@/lib/bookshelf'
 import { cn } from '@/lib/cn'
@@ -34,10 +36,12 @@ export default async function TodayPage() {
   const { t: messages, locale } = await getI18n()
   const t = messages.today
 
-  const [profile, due] = await Promise.all([
+  const [profile, due, cookieStore] = await Promise.all([
     apiClient.progress.profile(session.apiToken),
     apiClient.progress.dueReviews(session.apiToken),
+    cookies(),
   ])
+  const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
   // A Server Component renders once per request: reading the clock here is deterministic.
   const now = new Date()
 
@@ -48,6 +52,7 @@ export default async function TodayPage() {
     styleArchetype: profile.styleArchetype,
     continueLesson: profile.continueLesson,
     due,
+    reviewedToday: reviewedToday.length,
     now,
   })
   const firstVisit = plan.stage === 'first-visit'
@@ -130,11 +135,15 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
   switch (item.kind) {
     case 'review':
       return {
-        title: plural(locale, item.count, t.review.title),
+        // "Revisar 20 de 176" when the backlog is bigger than the day's session.
+        title: item.later > 0
+          ? format(t.review.titleOf, { count: formatNumber(locale, item.count), total: formatNumber(locale, item.total) })
+          : plural(locale, item.count, t.review.title),
         detail: [
           format(t.review.minutes, { minutes: formatNumber(locale, item.minutes) }),
           item.courses.map((c) => format(t.review.fromCourse, { count: formatNumber(locale, c.count), course: courseName(c.name) })).join(', '),
-        ].join(' · '),
+          item.later > 0 ? plural(locale, item.later, t.review.later) : null,
+        ].filter(Boolean).join(' · '),
         href: item.href,
         action: t.review.action,
       }
@@ -163,6 +172,8 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
     case 'library':
       return { title: t.library.title, detail: t.library.detail, href: item.href, action: t.library.action }
     case 'reviews-done':
+      // Today's session is done but older lines are still due: they wait, without guilt.
+      if (item.later > 0) return { title: t.reviewsDone.today, detail: plural(locale, item.later, t.reviewsDone.later) }
       return {
         title: t.reviewsDone.title,
         detail: profile.reviews.nextReview

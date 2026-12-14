@@ -14,6 +14,8 @@ export const today = defineMessages(
       title: { one: 'Revisar 1 linha', other: 'Revisar {count} linhas' },
       minutes: 'uns {minutes} min',
       fromCourse: '{count} de {course}',
+      titleOf: 'Revisar {count} de {total}',
+      later: { one: 'a outra fica para amanhã', other: 'as outras {count} ficam para os próximos dias' },
       action: 'Revisar',
     },
     lesson: {
@@ -44,6 +46,8 @@ export const today = defineMessages(
     reviewsDone: {
       title: 'Revisões em dia',
       next: 'a próxima volta {when}',
+      today: 'Revisões do dia feitas',
+      later: { one: '1 linha fica para amanhã, sem pressa', other: '{count} linhas ficam para os próximos dias, sem pressa' },
     },
     studiedToday: {
       title: 'Estudar hoje',
@@ -85,6 +89,8 @@ export const today = defineMessages(
         title: { one: 'Review 1 line', other: 'Review {count} lines' },
         minutes: 'about {minutes} min',
         fromCourse: '{count} from {course}',
+        titleOf: 'Review {count} of {total}',
+        later: { one: 'the other one waits for tomorrow', other: 'the other {count} wait for the next days' },
         action: 'Review',
       },
       lesson: {
@@ -115,6 +121,8 @@ export const today = defineMessages(
       reviewsDone: {
         title: 'Reviews up to date',
         next: 'the next one comes back {when}',
+        today: "Today's reviews done",
+        later: { one: '1 line waits for tomorrow, no rush', other: '{count} lines wait for the next days, no rush' },
       },
       studiedToday: {
         title: 'Study today',
@@ -155,6 +163,8 @@ export const today = defineMessages(
         title: { one: 'Repasar 1 línea', other: 'Repasar {count} líneas' },
         minutes: 'unos {minutes} min',
         fromCourse: '{count} de {course}',
+        titleOf: 'Repasar {count} de {total}',
+        later: { one: 'la otra queda para mañana', other: 'las otras {count} quedan para los próximos días' },
         action: 'Repasar',
       },
       lesson: {
@@ -185,6 +195,8 @@ export const today = defineMessages(
       reviewsDone: {
         title: 'Repasos al día',
         next: 'el próximo vuelve {when}',
+        today: 'Repasos del día hechos',
+        later: { one: '1 línea queda para mañana, sin prisa', other: '{count} líneas quedan para los próximos días, sin prisa' },
       },
       studiedToday: {
         title: 'Estudiar hoy',
