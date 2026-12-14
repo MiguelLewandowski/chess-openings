@@ -163,7 +163,7 @@ export default function CoachConsole({
 
 // What the coach says, in the interface language for its generic lines and in the course's for
 // its comments, with the moves the way the student reads them.
-function useNarration(line: CoachLine): { text: string; language: Language } {
+export function useNarration(line: CoachLine): { text: string; language: Language } {
   const { t, locale } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
@@ -214,7 +214,7 @@ function FeedbackPanel({ text, language, watching }: { text: string; language: L
 }
 
 // Opens the current board in a free game against Stockfish, to try the position out.
-function PlayFromHere({ className }: { className?: string }) {
+export function PlayFromHere({ className }: { className?: string }) {
   const fen = useGameStore((s) => s.fen)
   const playerColor = useGameStore((s) => s.playerColor)
   const pathname = usePathname()
@@ -368,7 +368,7 @@ function RunCounters() {
 
 type ResultMessages = Messages['chess']['result']
 
-function resultTitle(m: ResultMessages, completion: ExerciseCompletion | null, reviewable: boolean): string {
+export function resultTitle(m: ResultMessages, completion: ExerciseCompletion | null, reviewable: boolean): string {
   const done = reviewable ? m.lineDone : m.lessonDone
   if (!completion) return done
   if (completion.quality === 5) return m.perfect
@@ -378,7 +378,7 @@ function resultTitle(m: ResultMessages, completion: ExerciseCompletion | null, r
 }
 
 // "amanhã", "in 3 days", "hoy": counted in calendar days, like the review schedule.
-function nextReviewText(m: ResultMessages, locale: Locale, date: string, now: Date = new Date()): string {
+export function nextReviewText(m: ResultMessages, locale: Locale, date: string, now: Date = new Date()): string {
   const days = calendarDaysBetween(now, new Date(date))
   if (days <= 0) return m.today
   if (days === 1) return m.tomorrow

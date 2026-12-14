@@ -768,4 +768,30 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     border: 1px solid rgba(217,184,108,.55);
     pointer-events: none;
   }
+  /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
+  .nb-stamp {
+    display: inline-block;
+    font: 700 11px/1 var(--font-body);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-margin-ink);
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    padding: 4px 7px 3px;
+    transform: rotate(-2deg);
+  }
+  /* Keys as a book would print them: small, outlined, quiet. */
+  .nb-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    font: 600 11px/1 var(--font-body);
+    color: var(--color-ink-600);
+    border: 1px solid var(--color-border-default);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+  }
 }
