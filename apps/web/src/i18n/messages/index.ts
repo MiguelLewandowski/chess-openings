@@ -10,6 +10,7 @@ import { profile } from './profile'
 import { admin } from './admin'
 import { lesson } from './lesson'
 import { chess } from './chess'
+import { quiz } from './quiz'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -24,6 +25,7 @@ const AREAS = {
   admin,
   lesson,
   chess,
+  quiz,
 }
 
 type Areas = typeof AREAS

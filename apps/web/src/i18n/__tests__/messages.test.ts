@@ -34,6 +34,7 @@ const SAME_EVERYWHERE = new Set([
   'Tutorial',
   'Universal',
   'Garry Kasparov',
+  'Morphy, Paris 1858',
 ])
 
 describe('messages', () => {
