@@ -13,6 +13,8 @@ import {
   type AccessMode,
   type LessonSummary,
   type OpeningChoice,
+  type OpeningCover,
+  type CoverMoveSummary,
   type OpeningDetail,
   type OpeningPathSummary,
   type OpeningStyle,
@@ -92,6 +94,40 @@ export class OpeningService {
       }
     }
     return summaries
+  }
+
+  // The main line of each course's first lesson, for the covers a visitor sees. A paid course
+  // without a free sample shows nothing of its lessons.
+  async findCovers(): Promise<OpeningCover[]> {
+    const openings = await this.prisma.opening.findMany({
+      where: { isTutorial: false, NOT: { accessMode: 'PAID', freeLessonCount: { lte: 0 } } },
+      orderBy: { slug: 'asc' },
+      select: {
+        id: true,
+        lessons: {
+          orderBy: { order: 'asc' },
+          take: 1,
+          select: {
+            branch: true,
+            exercises: {
+              where: { type: 'THEORY', cardKind: null },
+              take: 1,
+              select: {
+                initialFen: true,
+                moves: { select: { id: true, san: true, fen: true, parentId: true, isOpponentResponse: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+
+    return openings.flatMap((opening) => {
+      const lesson = opening.lessons[0]
+      const theory = lesson?.exercises[0]
+      if (!lesson || !theory) return []
+      return [{ openingId: opening.id, initialFen: theory.initialFen, branch: lesson.branch, moves: mainLine(theory.moves) }]
+    })
   }
 
   // A family slug answers with the family entry; any other slug with that opening. Either way
@@ -174,5 +210,18 @@ function familySummary(family: string, openings: OpeningRow[], chosenStyle: Open
     slug: family,
     paths,
     chosenStyle: paths.some((p) => p.style === chosenStyle) ? chosenStyle : null,
+  }
+}
+
+// The first reply at every node, read the same way the lesson screen reads its tree (in the
+// order the database returns the moves), so the cover is the line the lesson plays.
+function mainLine(moves: CoverMoveSummary[]): CoverMoveSummary[] {
+  const line: CoverMoveSummary[] = []
+  let parent: string | null = null
+  for (;;) {
+    const next = moves.find((move) => move.parentId === parent)
+    if (!next) return line
+    line.push(next)
+    parent = next.id
   }
 }

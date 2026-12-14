@@ -92,3 +92,23 @@ export class OpeningDetailDto extends OpeningResponseDto {
   @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
   track: LessonTrackDto
 }
+
+export class CoverMoveDto {
+  @ApiProperty() id: string
+  @ApiProperty({ example: 'Bc4' }) san: string
+  @ApiProperty({ description: 'Position after the move.' }) fen: string
+  @ApiProperty({ nullable: true }) parentId: string | null
+  @ApiProperty() isOpponentResponse: boolean
+}
+
+export class OpeningCoverDto {
+  @ApiProperty({ description: 'Id of the opening (for a family, of each path).' }) openingId: string
+  @ApiProperty({ nullable: true, description: 'Position before the first move; null = the starting position.' })
+  initialFen: string | null
+
+  @ApiProperty({ nullable: true, example: '2...Cf6', description: "The first lesson's branch: the cover stops right before it." })
+  branch: string | null
+
+  @ApiProperty({ type: [CoverMoveDto], description: "Main line of the first lesson's theory (first reply at every node)." })
+  moves: CoverMoveDto[]
+}
