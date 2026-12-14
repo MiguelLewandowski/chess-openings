@@ -58,8 +58,7 @@ export interface StyleCardModel {
 export function styleCard(style: StyleArchetype, t: QuizText, locale: Locale): StyleCardModel {
   const { question, option } = signatureOf(style)
   const move = quizMoveLabel(question, option.san)
-  const credit = t.questions[question.id as keyof QuizText['questions']]
-  const short = 'short' in credit ? credit.short : ''
+  const short = t.card.positions[question.id as keyof QuizText['card']['positions']] ?? ''
   return {
     style,
     title: t.archetypes[style].title,

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+ "id": "2026-12-14-quiz-perguntas-neutras",
+ "titulo": "Quiz de estilo: perguntas sem resposta certa",
+ "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/57",
+ "ambiente": "Local (pnpm dev:all, http://localhost:3000/quiz) ou a staging depois do merge em develop",
+ "geradoEm": "14/12/2026",
+ "oQueMudou": "O quiz passou de 8 para 12 perguntas: 4 posições novas de partidas de campeões (Karpov, Petrosian, Kasparov, Carlsen), em que os quatro lances ficam a menos de um quarto de peão um do outro no Stockfish, e 8 perguntas de gosto, cada uma com uma opção por estilo. A ordem das opções é embaralhada por pergunta. NÃO mudou: o visual das telas, a revelação do lance do mestre, o resultado e a carta de estilo (as posições de Morphy, Fischer e Karpov 1974 continuam na carta).",
+ "foraDoEscopo": [
+  "Avaliação das posições: está em docs/quiz/perguntas-avaliacao.md, com FEN para conferir na análise da Lichess",
+  "Gravação do estilo no perfil de quem está logado: o código não mudou",
+  "Inglês e espanhol: só conferidos por teste (todos os textos existem e não se repetem)"
+ ],
+ "fluxos": [
+  {
+   "nome": "Fazer o quiz inteiro",
+   "tipo": "principal",
+   "quem": "Visitante, em /quiz",
+   "preCondicao": "App rodando; não precisa de conta",
+   "passos": [
+    "Abra /quiz",
+    "Responda as 12 perguntas, escolhendo o que você jogaria de verdade",
+    "Nas posições, depois de escolher, clique em \"Próxima pergunta\"",
+    "Na última, clique em \"Ver o resultado\""
+   ],
+   "esperado": "O contador vai de \"pergunta 1 de 12\" a \"pergunta 12 de 12\", alternando perguntas de gosto e de tabuleiro (nunca duas posições seguidas), e o resultado mostra \"suas 12 respostas\" e uma barra com 12 traços.",
+   "verificadoPeloAgente": "Playwright headless em 1280 e 390 px: 12 perguntas, 4 opções em cada, resultado \"Você é o Atacante, como Tal\" com \"4 de 12\", sem erro no console nem aviso de hidratação."
+  },
+  {
+   "nome": "Posição sem lance óbvio",
+   "tipo": "principal",
+   "quem": "Visitante, em /quiz, pergunta 2 (Karpov x Kasparov, Lyon 1990)",
+   "preCondicao": "Quiz aberto na pergunta 2",
+   "passos": [
+    "Leia as quatro opções antes de escolher",
+    "Escolha uma que não seja 13.Bb6",
+    "Leia o texto que aparece embaixo"
+   ],
+   "esperado": "As quatro opções parecem igualmente razoáveis (nenhuma é sacrifício ou golpe); a revelação diz \"Karpov jogou 13.Bb6\", marca \"Os dois lances são jogáveis\" e a nota diz que, para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro.",
+   "verificadoPeloAgente": "Print da pergunta 2 e da revelação da pergunta 5 em docs/testes-e2e/2026-12-14-quiz-perguntas-neutras/."
+  },
+  {
+   "nome": "Ordem das opções embaralhada e estável",
+   "tipo": "principal",
+   "quem": "Visitante, em /quiz",
+   "preCondicao": "Quiz aberto",
+   "passos": [
+    "Repare em qual estilo aparece primeiro em algumas perguntas (ex.: o lance de ataque, a opção mais calma)",
+    "Recarregue a página (F5) na pergunta 1"
+   ],
+   "esperado": "O tipo de resposta que aparece em primeiro muda de pergunta para pergunta; ao recarregar, a ordem de cada pergunta é a mesma de antes (não pisca nem troca depois de carregar).",
+   "verificadoPeloAgente": ""
+  },
+  {
+   "nome": "A carta de estilo continua igual",
+   "tipo": "regressao",
+   "quem": "Visitante, no fim do quiz e em /quiz/carta/Positional",
+   "preCondicao": "Quiz terminado",
+   "passos": [
+    "No resultado, olhe a carta à direita (ou embaixo, no celular)",
+    "Abra /quiz/carta/Positional/imagem?nome=Ana"
+   ],
+   "esperado": "A carta mostra as mesmas posições de antes: Atacante com 11...Na4 (Byrne x Fischer), Arquiteto com 24.Ba7 (Karpov x Unzicker, Nice 1974).",
+   "verificadoPeloAgente": "Resultado com a carta do Atacante (11...Na4) e imagem da carta do Arquiteto (24.Ba7, Karpov x Unzicker) conferidas no navegador headless."
+  },
+  {
+   "nome": "Seção do quiz na página inicial",
+   "tipo": "regressao",
+   "quem": "Visitante deslogado, na página inicial",
+   "preCondicao": "Sem sessão aberta",
+   "passos": [
+    "Abra a página inicial e desça até \"Com quem você joga parecido?\""
+   ],
+   "esperado": "O texto diz \"12 perguntas, 4 em posições de partidas de campeões\" e aparecem três tabuleiros pequenos (Karpov x Kasparov, Timman x Petrosian, Kasparov x Kramnik), sem quebrar a grade.",
+   "verificadoPeloAgente": "HTML da página inicial contém \"12 perguntas\" e os três créditos; o layout não foi aberto em print."
+  },
+  {
+   "nome": "Pular pergunta não quebra o resultado",
+   "tipo": "negativo",
+   "quem": "Visitante, em /quiz",
+   "preCondicao": "Quiz aberto",
+   "passos": [
+    "Clique em \"pular\" em duas perguntas",
+    "Responda as outras até o fim"
+   ],
+   "esperado": "O resultado aparece normalmente, com \"suas 10 respostas\" e 10 traços na barra.",
+   "verificadoPeloAgente": ""
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

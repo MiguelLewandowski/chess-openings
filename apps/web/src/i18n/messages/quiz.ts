@@ -6,7 +6,7 @@ export const quiz = defineMessages(
   {
     meta: {
       title: 'Quiz de estilo',
-      description: 'Oito perguntas, três delas em partidas de campeões. Descubra que tipo de jogador você é e por qual caminho começar.',
+      description: 'Doze perguntas, quatro delas em partidas de campeões. Descubra que tipo de jogador você é e por qual caminho começar.',
     },
     entry: {
       question: 'Que tipo de jogador você é?',
@@ -40,6 +40,27 @@ export const quiz = defineMessages(
           defence: 'Uma defesa de 40 lances que virou vitória no fim.',
         },
       },
+      karpov1990: {
+        credit: 'Karpov contra Kasparov, Campeonato Mundial, Lyon, 1990.',
+        short: 'Karpov x Kasparov, Lyon 1990',
+        prompt: 'Reis em alas opostas e todas as peças ainda no tabuleiro.',
+        options: {
+          exf5: 'abre a posição e as linhas para as peças',
+          Bb6: 'planta o bispo em b6 e tira a dama preta de d8',
+          Kb1: 'tira o rei da diagonal antes de qualquer plano',
+          Ne2: 'termina o desenvolvimento e espera o plano dele',
+        },
+        note: 'Karpov jogou 13.Bb6 e, nos dois lances seguintes, Ne2 e Kb1. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: aqui não há lance certo, há gosto.',
+      },
+      clock: {
+        prompt: 'Dois minutos no relógio para cada um, posição igual. O que você faz?',
+        options: {
+          complicate: 'Complico. Com pouco tempo, quem calcula mais rápido leva.',
+          trade: 'Troco peças e levo para um final que eu conheço.',
+          improve: 'Melhoro a minha pior peça e deixo o erro vir dele.',
+          close: 'Fecho a posição e jogo lances seguros.',
+        },
+      },
       piece: {
         prompt: 'Qual peça você mais gosta de ver do seu lado?',
         options: {
@@ -49,23 +70,77 @@ export const quiz = defineMessages(
           rook: 'A torre do final, quando o tabuleiro esvazia.',
         },
       },
-      clock: {
-        prompt: 'Faltam cinco minutos no seu relógio e a posição está igual. O que você faz?',
+      petrosian1979: {
+        credit: 'Timman contra Petrosian, Interzonal do Rio de Janeiro, 1979.',
+        short: 'Timman x Petrosian, Rio 1979',
+        prompt: 'As pretas têm espaço na ala do rei; as brancas, na ala da dama.',
         options: {
-          complicate: 'Complico. Com pouco tempo, quem calcula mais rápido leva.',
-          trade: 'Troco peças e levo para um final que eu conheço.',
-          improve: 'Melhoro a minha pior peça e deixo o erro vir dele.',
-          close: 'Fecho a posição. Primeiro, não perder.',
+          f4: 'avança o peão, expulsa o bispo e ganha espaço',
+          Nc4: 'salta para c4 e planta o cavalo no meio do campo branco',
+          Nf6: 'traz o cavalo de volta ao centro, perto do rei',
+          Bd7: 'desenvolve o bispo e deixa as decisões para depois',
         },
+        note: 'Petrosian jogou 18...Nf6 e, no lance seguinte, f4. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: qualquer um deles serve, a escolha é de estilo.',
       },
       gambit: {
         prompt: 'O adversário oferece um peão logo na abertura. O que você faz?',
         options: {
           accept: 'Aceito. Se ele quer briga, vai ter.',
-          calculate: 'Depende da posição: calculo e decido ali.',
+          giveBack: 'Aceito e devolvo na hora certa, por uma posição melhor.',
           develop: 'Recuso e sigo desenvolvendo. O centro vale mais que o peão.',
-          decline: 'Recuso. Não dou a ninguém um ataque de graça.',
+          decline: 'Recuso com um lance que tira o veneno da ideia dele.',
         },
+      },
+      draw: {
+        prompt: 'Lance 25, posição complicada. Um adversário mais forte oferece empate.',
+        options: {
+          fight: 'Recuso. Posição complicada é onde eu gosto de estar.',
+          squeeze: 'Recuso: tenho um plano e quero ver até onde ele vai.',
+          accept: 'Aceito. Meio ponto contra alguém mais forte é um bom dia.',
+          endgame: 'Recuso, troco as damas e sigo num final sem risco.',
+        },
+      },
+      kasparov2003: {
+        credit: 'Kasparov contra Kramnik, Linares, 2003.',
+        short: 'Kasparov x Kramnik, Linares 2003',
+        prompt: 'Uma Ruy López fechada: ninguém tem pressa.',
+        options: {
+          g4: 'avança o peão g contra o roque preto',
+          Ng3: 'segue a rota do cavalo: f1, g3 e depois f5',
+          Bd2: 'desenvolve o último bispo e espera',
+          c3: 'prepara d4 para abrir o centro na hora certa',
+        },
+        note: 'Kasparov jogou 14.Ng3, e o cavalo chegou a f5 no lance seguinte. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: a diferença está no tipo de partida que cada um pede.',
+      },
+      joy: {
+        prompt: 'O que mais te dá prazer numa partida?',
+        options: {
+          attack: 'O lance em que o ataque fica imparável.',
+          plan: 'Ver o plano do lance 15 funcionar no lance 40.',
+          stop: 'Desarmar a ameaça um lance antes de ela existir.',
+          grind: 'Ganhar uma posição que todo mundo achava empatada.',
+        },
+      },
+      endgameChoice: {
+        prompt: 'Que final você queria ter na próxima partida?',
+        options: {
+          race: 'Peões passados dos dois lados: quem coroa primeiro.',
+          knight: 'Cavalo bom contra bispo ruim, com tempo para manobrar.',
+          fortress: 'Um final em que o adversário não tem por onde entrar.',
+          rooks: 'Torres e peões, quase simétrico, para espremer por 80 lances.',
+        },
+      },
+      carlsen2010: {
+        credit: 'Anand contra Carlsen, Final do Grand Slam, Bilbao, 2010.',
+        short: 'Anand x Carlsen, Bilbao 2010',
+        prompt: 'As brancas apoiaram o centro com c3 e d4. É a sua vez de decidir.',
+        options: {
+          d5: 'rompe no centro já, antes que as brancas se arrumem',
+          c5: 'ganha espaço na ala da dama e pressiona d4',
+          c6: 'segura b5 e d5 e mantém tudo protegido',
+          exd4: 'troca no centro e abre o jogo para as peças',
+        },
+        note: 'Carlsen jogou 14...c6, e a partida terminou empatada. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: o lance certo é o que combina com você.',
       },
       afterLoss: {
         prompt: 'Depois de uma derrota, o que você vai estudar?',
@@ -75,41 +150,6 @@ export const quiz = defineMessages(
           ownMistakes: 'Onde eu errei, lance por lance, para não repetir.',
           endgames: 'Finais, porque é ali que muitas partidas se decidem.',
         },
-      },
-      morphy: {
-        credit: 'Morphy contra o Duque de Brunswick e o Conde Isouard, Paris, 1858.',
-        short: 'Morphy, Paris 1858',
-        prompt: 'O bispo foi atacado.',
-        options: {
-          Nxb5: 'dá o cavalo para abrir o rei preto',
-          Bxf6: 'troca primeiro e deixa a estrutura preta torta',
-          Bd3: 'recua o bispo e mantém tudo protegido',
-        },
-        note: 'Morphy jogou 10.Nxb5 e deu mate no lance 17. O Stockfish também dá vantagem às brancas com 10.Bxf6 e igualdade com 10.Bd3.',
-      },
-      fischer: {
-        credit: 'Donald Byrne contra Bobby Fischer, Nova York, 1956.',
-        short: 'Byrne x Fischer, Nova York 1956',
-        prompt: 'As brancas atrasaram o desenvolvimento para jogar Bg5.',
-        options: {
-          Na4: 'oferece o cavalo e abre caminho até e4',
-          Bxf3: 'troca o bispo e simplifica',
-          Nbd7: 'expulsa a dama de c5 com calma',
-          h6: 'pergunta ao bispo o que ele quer',
-        },
-        note: 'Fischer, com 13 anos, jogou 11...Na4 e venceu depois de entregar a dama no lance 17. A partida ficou conhecida como o Jogo do Século.',
-      },
-      karpov: {
-        credit: 'Karpov contra Unzicker, Olimpíada de Nice, 1974.',
-        short: 'Karpov x Unzicker, Nice 1974',
-        prompt: 'Ninguém ameaça nada. Os dois lados têm tempo.',
-        options: {
-          Ba7: 'planta o bispo em a7 e tranca a coluna a',
-          Bg5: 'crava o cavalo e olha para o rei',
-          Bh6: 'troca os bispos de casa escura',
-          Nh2: 'reagrupa e prepara f4 sem pressa',
-        },
-        note: 'Karpov jogou 24.Ba7: o bispo fecha a coluna a na frente da torre preta e fica ali até o fim da partida, que Karpov venceu.',
       },
     },
     archetypes: {
@@ -155,7 +195,7 @@ export const quiz = defineMessages(
         BALANCED: 'aberturas que pedem um pouco de tudo.',
       },
       pathButton: 'Ver os cursos',
-      fun: 'É um quiz para se divertir, não um exame: oito perguntas não medem um jogador. Serve para escolher por onde começar.',
+      fun: 'É um quiz para se divertir, não um exame: doze perguntas não medem um jogador. Serve para escolher por onde começar.',
       retake: 'Refazer o quiz',
       saved: 'Guardado no seu perfil.',
       guestSave: 'Crie uma conta para guardar a carta no seu perfil.',
@@ -163,6 +203,11 @@ export const quiz = defineMessages(
       nameHint: 'Só o nome que você escrever aqui vai para a imagem e para o link.',
     },
     card: {
+      positions: {
+        morphy: 'Morphy, Paris 1858',
+        fischer: 'Byrne x Fischer, Nova York 1956',
+        karpov: 'Karpov x Unzicker, Nice 1974',
+      },
       label: 'carta de estilo',
       playsLike: 'joga como',
       caption: '{move}, {credit}. A posição desta carta.',
@@ -180,12 +225,12 @@ export const quiz = defineMessages(
     shared: {
       title: '{name} joga como {champion}',
       titleNoName: 'Carta de estilo: {name}',
-      lead: 'Esta carta saiu do quiz de estilo da Casa Philidor: oito perguntas, três delas em partidas de campeões.',
+      lead: 'Esta carta saiu do quiz de estilo da Casa Philidor: doze perguntas, quatro delas em partidas de campeões.',
       makeYours: 'Fazer o meu quiz',
     },
     profile: {
       title: 'Seu estilo',
-      invite: 'Descubra o seu estilo em oito perguntas, três delas em partidas de campeões.',
+      invite: 'Descubra o seu estilo em doze perguntas, quatro delas em partidas de campeões.',
       inviteLink: 'Fazer o quiz',
       retake: 'Refazer',
     },
@@ -194,7 +239,7 @@ export const quiz = defineMessages(
     en: {
       meta: {
         title: 'Style quiz',
-        description: "Eight questions, three of them from champions' games. Find out what kind of player you are and which path to start with.",
+        description: "Twelve questions, four of them from champions' games. Find out what kind of player you are and which path to start with.",
       },
       entry: {
         question: 'What kind of player are you?',
@@ -228,76 +273,116 @@ export const quiz = defineMessages(
             defence: 'A 40-move defence that turned into a win at the end.',
           },
         },
-        piece: {
-          prompt: 'Which piece do you most like to have on your side?',
+        karpov1990: {
+          credit: 'Karpov against Kasparov, World Championship, Lyon, 1990.',
+          short: 'Karpov vs. Kasparov, Lyon 1990',
+          prompt: 'Kings on opposite wings and every piece still on the board.',
           options: {
-            queen: 'The queen: she goes anywhere and attacks everything.',
-            knight: 'A knight planted on a square no one can drive it from.',
-            bishop: 'The bishop that guards my king.',
-            rook: 'The endgame rook, once the board empties.',
+            exf5: 'opens the position and the lines for the pieces',
+            Bb6: 'plants the bishop on b6 and drives the black queen off d8',
+            Kb1: 'takes the king off the diagonal before any plan',
+            Ne2: 'finishes development and waits for his plan',
           },
+          note: 'Karpov played 13.Bb6 and, over the next two moves, Ne2 and Kb1. For Stockfish the four moves within a quarter of a pawn of each other: there is no right move here, only taste.',
         },
         clock: {
-          prompt: 'You have five minutes on the clock and the position is equal. What do you do?',
+          prompt: 'Two minutes each on the clock, an equal position. What do you do?',
           options: {
             complicate: 'Complicate. Short on time, whoever calculates faster wins.',
             trade: 'Trade pieces and head for an endgame I know.',
-            improve: 'Improve my worst piece and let the mistake come from them.',
-            close: 'Close the position. First, do not lose.',
+            improve: 'Improve my worst piece and let the mistake come from him.',
+            close: 'Close the position and play safe moves.',
           },
+        },
+        piece: {
+          prompt: 'Which piece do you most like to have on your side?',
+          options: {
+            queen: 'The queen: goes anywhere and attacks everything.',
+            knight: 'A knight planted on a square nobody can drive it from.',
+            bishop: 'The bishop that guards my king.',
+            rook: 'The endgame rook, when the board empties.',
+          },
+        },
+        petrosian1979: {
+          credit: 'Timman against Petrosian, Rio de Janeiro Interzonal, 1979.',
+          short: 'Timman vs. Petrosian, Rio 1979',
+          prompt: 'Black has space on the kingside; White, on the queenside.',
+          options: {
+            f4: 'pushes the pawn, drives the bishop away and gains space',
+            Nc4: 'jumps to c4 and plants the knight in White\'s half',
+            Nf6: 'brings the knight back to the centre, near the king',
+            Bd7: 'develops the bishop and leaves the decisions for later',
+          },
+          note: 'Petrosian played 18...Nf6 and, on the next move, f4. For Stockfish the four moves within a quarter of a pawn of each other: any of them will do, the choice is one of style.',
         },
         gambit: {
           prompt: 'Your opponent offers a pawn early in the opening. What do you do?',
           options: {
-            accept: 'Take it. If they want a fight, they get one.',
-            calculate: 'It depends on the position: I calculate and decide right there.',
+            accept: 'Take it. If he wants a fight, he gets one.',
+            giveBack: 'Take it and give it back at the right moment, for a better position.',
             develop: 'Decline and keep developing. The centre is worth more than the pawn.',
-            decline: 'Decline. I give no one a free attack.',
+            decline: 'Decline with a move that takes the sting out of his idea.',
           },
         },
-        afterLoss: {
-          prompt: 'After a loss, what do you study?',
+        draw: {
+          prompt: 'Move 25, a complicated position. A stronger opponent offers a draw.',
           options: {
-            tactics: 'Tactics, until I see the blow before they do.',
-            masters: "Masters' games, to understand the plans.",
+            fight: 'Decline. A complicated position is where I like to be.',
+            squeeze: 'Decline: I have a plan and want to see how far it goes.',
+            accept: 'Accept. Half a point against someone stronger is a good day.',
+            endgame: 'Decline, trade queens and play on in a risk-free endgame.',
+          },
+        },
+        kasparov2003: {
+          credit: 'Kasparov against Kramnik, Linares, 2003.',
+          short: 'Kasparov vs. Kramnik, Linares 2003',
+          prompt: 'A closed Ruy Lopez: nobody is in a hurry.',
+          options: {
+            g4: 'pushes the g-pawn against Black\'s castled king',
+            Ng3: 'follows the knight\'s route: f1, g3 and then f5',
+            Bd2: 'develops the last bishop and waits',
+            c3: 'prepares d4, to open the centre at the right moment',
+          },
+          note: 'Kasparov played 14.Ng3, and the knight reached f5 on the next move. For Stockfish the four moves within a quarter of a pawn of each other: the difference is the kind of game each one asks for.',
+        },
+        joy: {
+          prompt: 'What gives you the most pleasure in a game?',
+          options: {
+            attack: 'The move where the attack becomes unstoppable.',
+            plan: 'Seeing the plan from move 15 work on move 40.',
+            stop: 'Defusing a threat one move before it exists.',
+            grind: 'Winning a position everyone thought was a draw.',
+          },
+        },
+        endgameChoice: {
+          prompt: 'Which endgame would you like to have in your next game?',
+          options: {
+            race: 'Passed pawns on both wings: who queens first.',
+            knight: 'Good knight against bad bishop, with time to manoeuvre.',
+            fortress: 'An endgame where your opponent has no way in.',
+            rooks: 'Rooks and pawns, almost symmetrical, to squeeze for 80 moves.',
+          },
+        },
+        carlsen2010: {
+          credit: 'Anand against Carlsen, Grand Slam Final, Bilbao, 2010.',
+          short: 'Anand vs. Carlsen, Bilbao 2010',
+          prompt: 'White has backed the centre with c3 and d4. Your turn to decide.',
+          options: {
+            d5: 'strikes in the centre now, before White settles',
+            c5: 'gains space on the queenside and presses on d4',
+            c6: 'holds b5 and d5 and keeps everything protected',
+            exd4: 'trades in the centre and opens the game for the pieces',
+          },
+          note: 'Carlsen played 14...c6, and the game was drawn. For Stockfish the four moves within a quarter of a pawn of each other: the right move is the one that suits you.',
+        },
+        afterLoss: {
+          prompt: 'After a loss, what do you go and study?',
+          options: {
+            tactics: 'Tactics, until I see the blow before he does.',
+            masters: 'Masters\' games, to understand the plans.',
             ownMistakes: 'Where I went wrong, move by move, so it does not happen again.',
             endgames: 'Endgames, because that is where many games are decided.',
           },
-        },
-        morphy: {
-          credit: 'Morphy against the Duke of Brunswick and Count Isouard, Paris, 1858.',
-          short: 'Morphy, Paris 1858',
-          prompt: 'Your bishop has been attacked.',
-          options: {
-            Nxb5: "gives up the knight to open Black's king",
-            Bxf6: "trades first and leaves Black's structure crooked",
-            Bd3: 'pulls the bishop back and keeps everything protected',
-          },
-          note: 'Morphy played 10.Nxb5 and gave mate on move 17. Stockfish also gives White the edge after 10.Bxf6 and equality after 10.Bd3.',
-        },
-        fischer: {
-          credit: 'Donald Byrne against Bobby Fischer, New York, 1956.',
-          short: 'Byrne vs. Fischer, New York 1956',
-          prompt: 'White delayed development to play Bg5.',
-          options: {
-            Na4: 'offers the knight and clears the way to e4',
-            Bxf3: 'trades the bishop and simplifies',
-            Nbd7: 'calmly drives the queen away from c5',
-            h6: 'asks the bishop what it wants',
-          },
-          note: 'Fischer, aged 13, played 11...Na4 and won after giving up his queen on move 17. The game became known as the Game of the Century.',
-        },
-        karpov: {
-          credit: 'Karpov against Unzicker, Nice Olympiad, 1974.',
-          short: 'Karpov vs. Unzicker, Nice 1974',
-          prompt: 'Nobody threatens anything. Both sides have time.',
-          options: {
-            Ba7: 'plants the bishop on a7 and locks the a-file',
-            Bg5: 'pins the knight and eyes the king',
-            Bh6: 'trades the dark-squared bishops',
-            Nh2: 'regroups and prepares f4 without hurry',
-          },
-          note: "Karpov played 24.Ba7: the bishop shuts the a-file in front of Black's rook and stays there until the end of the game, which Karpov won.",
         },
       },
       archetypes: {
@@ -343,7 +428,7 @@ export const quiz = defineMessages(
           BALANCED: 'openings that ask for a bit of everything.',
         },
         pathButton: 'See the courses',
-        fun: 'A quiz for fun, not an exam: eight questions do not measure a player. It helps you choose where to start.',
+        fun: 'A quiz for fun, not an exam: twelve questions do not measure a player. It helps you choose where to start.',
         retake: 'Take the quiz again',
         saved: 'Saved to your profile.',
         guestSave: 'Create an account to keep the card on your profile.',
@@ -351,6 +436,11 @@ export const quiz = defineMessages(
         nameHint: 'Only the name you type here goes into the image and the link.',
       },
       card: {
+        positions: {
+          morphy: 'Morphy, Paris 1858',
+          fischer: 'Byrne vs. Fischer, New York 1956',
+          karpov: 'Karpov vs. Unzicker, Nice 1974',
+        },
         label: 'style card',
         playsLike: 'plays like',
         caption: '{move}, {credit}. The position of this card.',
@@ -368,12 +458,12 @@ export const quiz = defineMessages(
       shared: {
         title: '{name} plays like {champion}',
         titleNoName: 'Style card: {name}',
-        lead: "This card came from the Casa Philidor style quiz: eight questions, three of them from champions' games.",
+        lead: "This card came from the Casa Philidor style quiz: twelve questions, four of them from champions' games.",
         makeYours: 'Take my quiz',
       },
       profile: {
         title: 'Your style',
-        invite: "Find out your style in eight questions, three of them from champions' games.",
+        invite: "Find out your style in twelve questions, four of them from champions' games.",
         inviteLink: 'Take the quiz',
         retake: 'Retake',
       },
@@ -381,7 +471,7 @@ export const quiz = defineMessages(
     es: {
       meta: {
         title: 'Quiz de estilo',
-        description: 'Ocho preguntas, tres de ellas en partidas de campeones. Descubre qué tipo de jugador eres y por qué camino empezar.',
+        description: 'Doce preguntas, cuatro de ellas en partidas de campeones. Descubre qué tipo de jugador eres y por qué camino empezar.',
       },
       entry: {
         question: '¿Qué tipo de jugador eres?',
@@ -415,76 +505,116 @@ export const quiz = defineMessages(
             defence: 'Una defensa de 40 jugadas que terminó en victoria.',
           },
         },
+        karpov1990: {
+          credit: 'Karpov contra Kasparov, Campeonato del Mundo, Lyon, 1990.',
+          short: 'Karpov x Kasparov, Lyon 1990',
+          prompt: 'Reyes en flancos opuestos y todas las piezas todavía en el tablero.',
+          options: {
+            exf5: 'abre la posición y las líneas para las piezas',
+            Bb6: 'planta el alfil en b6 y saca a la dama negra de d8',
+            Kb1: 'saca al rey de la diagonal antes de cualquier plan',
+            Ne2: 'termina el desarrollo y espera el plan del rival',
+          },
+          note: 'Karpov jugó 13.Bb6 y, en las dos jugadas siguientes, Ne2 y Kb1. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: aquí no hay jugada correcta, hay gusto.',
+        },
+        clock: {
+          prompt: 'Dos minutos en el reloj para cada uno, posición igualada. ¿Qué haces?',
+          options: {
+            complicate: 'Complico. Con poco tiempo, gana quien calcula más rápido.',
+            trade: 'Cambio piezas y voy a un final que conozco.',
+            improve: 'Mejoro mi peor pieza y dejo que el error venga de él.',
+            close: 'Cierro la posición y juego jugadas seguras.',
+          },
+        },
         piece: {
           prompt: '¿Qué pieza te gusta más tener de tu lado?',
           options: {
-            queen: 'La dama: va a cualquier lado y lo ataca todo.',
+            queen: 'La dama: va a cualquier parte y lo ataca todo.',
             knight: 'Un caballo plantado en una casilla de donde nadie lo echa.',
             bishop: 'El alfil que protege a mi rey.',
             rook: 'La torre del final, cuando el tablero se vacía.',
           },
         },
-        clock: {
-          prompt: 'Te quedan cinco minutos en el reloj y la posición está igualada. ¿Qué haces?',
+        petrosian1979: {
+          credit: 'Timman contra Petrosian, Interzonal de Río de Janeiro, 1979.',
+          short: 'Timman x Petrosian, Río 1979',
+          prompt: 'Las negras tienen espacio en el flanco de rey; las blancas, en el de dama.',
           options: {
-            complicate: 'Complico. Con poco tiempo, gana quien calcula más rápido.',
-            trade: 'Cambio piezas y voy a un final que conozco.',
-            improve: 'Mejoro mi peor pieza y dejo que el error venga de él.',
-            close: 'Cierro la posición. Primero, no perder.',
+            f4: 'avanza el peón, echa al alfil y gana espacio',
+            Nc4: 'salta a c4 y planta el caballo en el campo blanco',
+            Nf6: 'devuelve el caballo al centro, cerca del rey',
+            Bd7: 'desarrolla el alfil y deja las decisiones para después',
           },
+          note: 'Petrosian jugó 18...Nf6 y, en la jugada siguiente, f4. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: cualquiera sirve, la elección es de estilo.',
         },
         gambit: {
           prompt: 'El rival ofrece un peón al principio de la apertura. ¿Qué haces?',
           options: {
             accept: 'Lo acepto. Si quiere pelea, la tendrá.',
-            calculate: 'Depende de la posición: calculo y decido ahí.',
+            giveBack: 'Lo acepto y lo devuelvo en el momento justo, a cambio de una posición mejor.',
             develop: 'Lo rechazo y sigo desarrollando. El centro vale más que el peón.',
-            decline: 'Lo rechazo. No le regalo a nadie un ataque.',
+            decline: 'Lo rechazo con una jugada que le quita el veneno a su idea.',
           },
         },
+        draw: {
+          prompt: 'Jugada 25, posición complicada. Un rival más fuerte ofrece tablas.',
+          options: {
+            fight: 'Rechazo. Una posición complicada es donde me gusta estar.',
+            squeeze: 'Rechazo: tengo un plan y quiero ver hasta dónde llega.',
+            accept: 'Acepto. Medio punto contra alguien más fuerte es un buen día.',
+            endgame: 'Rechazo, cambio las damas y sigo en un final sin riesgo.',
+          },
+        },
+        kasparov2003: {
+          credit: 'Kasparov contra Kramnik, Linares, 2003.',
+          short: 'Kasparov x Kramnik, Linares 2003',
+          prompt: 'Una Ruy López cerrada: nadie tiene prisa.',
+          options: {
+            g4: 'avanza el peón g contra el enroque negro',
+            Ng3: 'sigue la ruta del caballo: f1, g3 y luego f5',
+            Bd2: 'desarrolla el último alfil y espera',
+            c3: 'prepara d4 para abrir el centro en el momento justo',
+          },
+          note: 'Kasparov jugó 14.Ng3, y el caballo llegó a f5 en la jugada siguiente. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: la diferencia está en el tipo de partida que pide cada una.',
+        },
+        joy: {
+          prompt: '¿Qué es lo que más disfrutas en una partida?',
+          options: {
+            attack: 'La jugada en la que el ataque se vuelve imparable.',
+            plan: 'Ver el plan de la jugada 15 funcionar en la jugada 40.',
+            stop: 'Desactivar la amenaza una jugada antes de que exista.',
+            grind: 'Ganar una posición que todos creían tablas.',
+          },
+        },
+        endgameChoice: {
+          prompt: '¿Qué final te gustaría tener en tu próxima partida?',
+          options: {
+            race: 'Peones pasados en los dos flancos: quién corona primero.',
+            knight: 'Caballo bueno contra alfil malo, con tiempo para maniobrar.',
+            fortress: 'Un final en el que el rival no tiene por dónde entrar.',
+            rooks: 'Torres y peones, casi simétrico, para exprimir durante 80 jugadas.',
+          },
+        },
+        carlsen2010: {
+          credit: 'Anand contra Carlsen, Final del Grand Slam, Bilbao, 2010.',
+          short: 'Anand x Carlsen, Bilbao 2010',
+          prompt: 'Las blancas apoyaron el centro con c3 y d4. Te toca decidir.',
+          options: {
+            d5: 'rompe en el centro ya, antes de que las blancas se acomoden',
+            c5: 'gana espacio en el flanco de dama y presiona d4',
+            c6: 'sujeta b5 y d5 y lo mantiene todo protegido',
+            exd4: 'cambia en el centro y abre el juego para las piezas',
+          },
+          note: 'Carlsen jugó 14...c6, y la partida terminó en tablas. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: la jugada correcta es la que va contigo.',
+        },
         afterLoss: {
-          prompt: 'Después de una derrota, ¿qué estudias?',
+          prompt: 'Después de una derrota, ¿qué vas a estudiar?',
           options: {
             tactics: 'Táctica, hasta ver el golpe antes que él.',
             masters: 'Partidas de maestros, para entender los planes.',
             ownMistakes: 'Dónde me equivoqué, jugada por jugada, para no repetirlo.',
             endgames: 'Finales, porque ahí se deciden muchas partidas.',
           },
-        },
-        morphy: {
-          credit: 'Morphy contra el Duque de Brunswick y el Conde Isouard, París, 1858.',
-          short: 'Morphy, París 1858',
-          prompt: 'Te atacaron el alfil.',
-          options: {
-            Nxb5: 'entrega el caballo para abrir al rey negro',
-            Bxf6: 'cambia primero y deja torcida la estructura negra',
-            Bd3: 'retira el alfil y lo mantiene todo protegido',
-          },
-          note: 'Morphy jugó 10.Nxb5 y dio mate en la jugada 17. Stockfish también da ventaja a las blancas con 10.Bxf6 e igualdad con 10.Bd3.',
-        },
-        fischer: {
-          credit: 'Donald Byrne contra Bobby Fischer, Nueva York, 1956.',
-          short: 'Byrne x Fischer, Nueva York 1956',
-          prompt: 'Las blancas retrasaron el desarrollo para jugar Bg5.',
-          options: {
-            Na4: 'ofrece el caballo y abre el camino hacia e4',
-            Bxf3: 'cambia el alfil y simplifica',
-            Nbd7: 'echa a la dama de c5 con calma',
-            h6: 'le pregunta al alfil qué quiere',
-          },
-          note: 'Fischer, con 13 años, jugó 11...Na4 y ganó después de entregar la dama en la jugada 17. La partida se conoce como la Partida del Siglo.',
-        },
-        karpov: {
-          credit: 'Karpov contra Unzicker, Olimpiada de Niza, 1974.',
-          short: 'Karpov x Unzicker, Niza 1974',
-          prompt: 'Nadie amenaza nada. Los dos bandos tienen tiempo.',
-          options: {
-            Ba7: 'planta el alfil en a7 y cierra la columna a',
-            Bg5: 'clava el caballo y mira al rey',
-            Bh6: 'cambia los alfiles de casillas oscuras',
-            Nh2: 'reagrupa y prepara f4 sin prisa',
-          },
-          note: 'Karpov jugó 24.Ba7: el alfil cierra la columna a delante de la torre negra y se queda ahí hasta el final de la partida, que ganó Karpov.',
         },
       },
       archetypes: {
@@ -530,7 +660,7 @@ export const quiz = defineMessages(
           BALANCED: 'aperturas que piden un poco de todo.',
         },
         pathButton: 'Ver los cursos',
-        fun: 'Es un quiz para divertirse, no un examen: ocho preguntas no miden a un jugador. Sirve para elegir por dónde empezar.',
+        fun: 'Es un quiz para divertirse, no un examen: doce preguntas no miden a un jugador. Sirve para elegir por dónde empezar.',
         retake: 'Repetir el quiz',
         saved: 'Guardado en tu perfil.',
         guestSave: 'Crea una cuenta para guardar la carta en tu perfil.',
@@ -538,6 +668,11 @@ export const quiz = defineMessages(
         nameHint: 'Solo el nombre que escribas aquí va a la imagen y al enlace.',
       },
       card: {
+        positions: {
+          morphy: 'Morphy, París 1858',
+          fischer: 'Byrne x Fischer, Nueva York 1956',
+          karpov: 'Karpov x Unzicker, Niza 1974',
+        },
         label: 'carta de estilo',
         playsLike: 'juega como',
         caption: '{move}, {credit}. La posición de esta carta.',
@@ -555,12 +690,12 @@ export const quiz = defineMessages(
       shared: {
         title: '{name} juega como {champion}',
         titleNoName: 'Carta de estilo: {name}',
-        lead: 'Esta carta salió del quiz de estilo de Casa Philidor: ocho preguntas, tres de ellas en partidas de campeones.',
+        lead: 'Esta carta salió del quiz de estilo de Casa Philidor: doce preguntas, cuatro de ellas en partidas de campeones.',
         makeYours: 'Hacer mi quiz',
       },
       profile: {
         title: 'Tu estilo',
-        invite: 'Descubre tu estilo en ocho preguntas, tres de ellas en partidas de campeones.',
+        invite: 'Descubre tu estilo en doce preguntas, cuatro de ellas en partidas de campeones.',
         inviteLink: 'Hacer el quiz',
         retake: 'Repetir',
       },

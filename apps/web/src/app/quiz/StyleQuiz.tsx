@@ -7,6 +7,7 @@ import {
   OPENING_STYLE_NAMES,
   STYLE_ARCHETYPES,
   STYLE_QUIZ,
+  optionOrder,
   quizMoveLabel,
   revealAnswer,
   scoreStyleQuiz,
@@ -26,8 +27,9 @@ import { cn } from '@/lib/cn'
 import { QuizBoard } from './QuizBoard'
 
 type QuizText = Messages['quiz']
-type BoardText = QuizText['questions']['morphy']
+type BoardText = QuizText['questions'][BoardId]
 type PreferenceText = QuizText['questions']['showOff']
+type BoardId = 'karpov1990' | 'petrosian1979' | 'kasparov2003' | 'carlsen2010'
 
 // The same key the catalog reads to sort the courses by style (OpeningCard, UserProfile).
 const STORAGE_KEY = 'chess_style_archetype'
@@ -106,7 +108,7 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
         <BoardStep
           key={question.id}
           question={question}
-          qText={text.questions[question.id as 'morphy'] as BoardText}
+          qText={text.questions[question.id as BoardId] as BoardText}
           text={text}
           chosen={answers[question.id] ?? null}
           revealed={revealed}
@@ -175,7 +177,7 @@ function BoardStep({
   headingRef: React.RefObject<HTMLHeadingElement | null>
 }) {
   const side = question.sideToMove === 'w' ? text.toMoveWhite : text.toMoveBlack
-  const options = question.options
+  const options = useMemo(() => optionOrder(question), [question])
   const chosenOption = revealed ? (options.find((o) => o.id === chosen) ?? null) : null
   const masterOption = options.find((o) => o.san === question.masterMove) ?? null
   const reveal = chosenOption ? revealAnswer(question, chosenOption.san) : null
@@ -333,7 +335,7 @@ function PreferenceStep({
         {qText.prompt}
       </h1>
       <ul className="mt-8 border-t border-border-default">
-        {question.options.map((option) => (
+        {optionOrder(question).map((option) => (
           <li key={option.id} className="border-b border-border-default">
             <button
               type="button"
