@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { STYLE_QUIZ, type BoardQuestion } from '@chess-openings/domain'
+import { STYLE_CARD_POSITIONS, STYLE_QUIZ, type BoardQuestion } from '@chess-openings/domain'
 
 // The quiz positions are data in the domain, which has no chess library: the chess is checked here.
-const boards = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === 'board')
+const boards = [...STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === 'board'), ...STYLE_CARD_POSITIONS]
 
 describe('style quiz positions', () => {
   for (const question of boards) {

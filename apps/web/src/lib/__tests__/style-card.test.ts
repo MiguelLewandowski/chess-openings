@@ -69,4 +69,15 @@ describe('quiz texts', () => {
       for (const style of STYLE_ARCHETYPES) expect(t.archetypes[style].text).toBeTruthy()
     }
   })
+
+  it('never repeats an option text inside a question', async () => {
+    const { STYLE_QUIZ } = await import('@chess-openings/domain')
+    for (const locale of ['pt', 'en', 'es'] as const) {
+      const questions = messagesFor(locale).quiz.questions as Record<string, { options: Record<string, string> }>
+      for (const question of STYLE_QUIZ) {
+        const texts = Object.values(questions[question.id].options).map((s) => s.trim().toLowerCase())
+        expect(new Set(texts).size, `${locale}.${question.id}`).toBe(texts.length)
+      }
+    }
+  })
 })
