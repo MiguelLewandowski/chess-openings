@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Eye, Lightbulb, RefreshCcw } from 'lucide-react'
 import { useGameStore, type GameStatus } from '@/store/GameStore'
@@ -14,6 +14,7 @@ import { moveLabel, type CoachLine } from '@/lib/coach-message'
 import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { practiceFeedback } from '@/lib/practice-feedback'
+import { reviewedTodayCookie } from '@/lib/review-session'
 import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './CoachConsole'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
@@ -26,10 +27,19 @@ import { NotationToggle } from './NotationToggle'
 // page is in view, so the thumb always finds them and they never cover the page's last lines.
 // Only presentation: the session's state machine and scoring live in the store and the domain.
 
-// Below the two-column layout the actions become the sticky footer.
+// Below the two-column layout the actions become the sticky footer, kept short (one button row)
+// so the board, the move and its comment fit above it.
 const ACTION_BAR =
-  'order-last sticky bottom-0 z-10 -mx-5 sm:-mx-8 px-5 sm:px-8 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur-sm border-t border-paper-edge ' +
+  'order-last sticky bottom-0 z-10 -mx-5 sm:-mx-8 px-5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur-sm border-t border-paper-edge ' +
   '@4xl:order-none @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pt-0 @4xl:pb-0 @4xl:bg-transparent @4xl:backdrop-blur-none @4xl:border-0'
+
+// A review of the day's session: the run is counted in today's tally when it ends, and the end
+// screen says how many are left (`left`, see review-session).
+export interface ReviewRun {
+  userId: string
+  exerciseId: string
+  left: number
+}
 
 interface LessonReaderProps {
   // The page's heading (course, lesson), drawn by the server.
@@ -39,11 +49,12 @@ interface LessonReaderProps {
   nextLessonUrl: string
   nextLabel: string
   reviewable: boolean
+  review?: ReviewRun
   onStartPractice?: () => void
   onRewatch?: () => void
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, onStartPractice, onRewatch }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -67,12 +78,16 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
   const stepped = Boolean(onStartPractice || onRewatch)
   const watching = mode === 'watch'
 
-  const top = (
+  const headingRow = (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">{heading}</div>
       <NotationToggle className="shrink-0" />
     </div>
   )
+  // On a phone the page opens on the move and its comment, right under the board; the lesson's
+  // name and the notation switch come after them. From the two-column layout they head the page.
+  const top = <div className="hidden @4xl:block">{headingRow}</div>
+  const bottom = <div className="mt-6 border-t border-paper-edge pt-4 @4xl:hidden">{headingRow}</div>
   const moveOf = position.total > 0 ? format(t.lesson.reader.moveOf, { current: position.current, total: position.total }) : null
 
   if (mode === 'practice' && status === 'completed') {
@@ -82,11 +97,13 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         <ChapterClosing
           comment={comment}
           reviewable={reviewable}
+          review={review}
           nextLessonUrl={nextLessonUrl}
           nextLabel={nextLabel}
           onRestart={restartExercise}
           onRewatch={onRewatch}
         />
+        {bottom}
       </div>
     )
   }
@@ -98,7 +115,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     <div className="flex flex-col">
       {top}
 
-      <p className="mt-4 @4xl:mt-6 border-t border-paper-edge pt-3 @4xl:pt-4 text-[13px] font-semibold text-ink-600">
+      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-[13px] font-semibold text-ink-600">
         {stage}
         {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
         {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
@@ -142,6 +159,8 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
       {watching && <KeyHint />}
 
+      {bottom}
+
       <LineText />
 
       {/* Not during practice: a free game from the current position would reveal the line. */}
@@ -162,7 +181,7 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
   const style = useNotationStyle()
   const text = move ? formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage) : startLabel
   return (
-    <p className={cn('mt-2 @4xl:mt-4 font-display font-semibold leading-tight', move ? 'moves text-[32px] @4xl:text-[40px] text-ink-900' : 'text-[24px] @4xl:text-[30px] text-ink-700')}>
+    <p className={cn('mt-0.5 @4xl:mt-4 font-display font-semibold leading-tight', move ? 'moves text-[28px] @4xl:text-[40px] text-ink-900' : 'text-[22px] @4xl:text-[30px] text-ink-700')}>
       {text}
     </p>
   )
@@ -183,16 +202,19 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
 
+  const ref = useRef<HTMLDivElement>(null)
+  useKeepInView(ref, `${said.text}|${verdict ?? ''}`)
+
   return (
-    <div aria-live="polite" className="mt-3">
+    <div ref={ref} aria-live="polite" className="mt-2 @4xl:mt-3">
       {verdict === 'correct' && (
-        <p className="nb-ink text-[20px] text-accent!">
+        <p className="nb-ink text-[18px] @4xl:text-[20px] text-accent!">
           <span aria-hidden>✓ </span>
           {t.chess.coach.correct}
         </p>
       )}
       {verdict === 'wrong' && (
-        <p className="nb-ink text-[20px] text-margin-ink!">
+        <p className="nb-ink text-[18px] @4xl:text-[20px] text-margin-ink!">
           {struck && (
             <>
               <s className="decoration-2">{struck}</s>
@@ -202,11 +224,26 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
           {t.chess.coach.wrong}
         </p>
       )}
-      <p className="mt-2 max-w-[60ch] font-display text-[19px] sm:text-[20px] leading-[1.65] text-ink-900">
+      <p className="mt-1 @4xl:mt-2 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[20px] @4xl:leading-[1.65] text-ink-900">
         <GlossaryText text={offLine ? t.lesson.reader.tryAgain : said.text} language={offLine ? courseLanguage : said.language} />
       </p>
     </div>
   )
+}
+
+// On a phone the board sticks under the top bar. When a new comment or verdict lands while the
+// page is scrolled down, its top could sit under the board: scroll just enough to show it.
+function useKeepInView(ref: RefObject<HTMLElement | null>, key: string) {
+  useEffect(() => {
+    const element = ref.current
+    const board = document.querySelector<HTMLElement>('[data-lesson-board]')
+    if (!element || !board || getComputedStyle(board).position !== 'sticky') return
+    const hidden = board.getBoundingClientRect().bottom - element.getBoundingClientRect().top
+    if (hidden > 0) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollBy({ top: -hidden - 8, behavior: smooth ? 'smooth' : 'auto' })
+    }
+  }, [ref, key])
 }
 
 // The line as a book prints it, the move on the board under the highlighter. In practice the
@@ -284,9 +321,10 @@ function WatchActions({
   if (status === 'completed') {
     return (
       <div className={cn(ACTION_BAR, 'mt-6 flex gap-2')}>
-        <Button variant="secondary" size="lg" onClick={onReplay} className="px-4">
+        {/* On a phone only the icon, so the main action keeps a single line. */}
+        <Button variant="secondary" size="lg" onClick={onReplay} className="px-4" title={t.chess.coach.replay}>
           <RefreshCcw className="w-4 h-4" aria-hidden />
-          {t.chess.coach.replay}
+          <span className="max-sm:sr-only">{t.chess.coach.replay}</span>
         </Button>
         {onStartPractice && (
           <Button size="lg" onClick={onStartPractice} className="flex-1">
@@ -363,6 +401,7 @@ function RunCounters() {
 function ChapterClosing({
   comment,
   reviewable,
+  review,
   nextLessonUrl,
   nextLabel,
   onRestart,
@@ -370,6 +409,7 @@ function ChapterClosing({
 }: {
   comment: CoachLine
   reviewable: boolean
+  review?: ReviewRun
   nextLessonUrl: string
   nextLabel: string
   onRestart: () => void
@@ -383,9 +423,18 @@ function ChapterClosing({
   const m = t.chess.result
   const said = useNarration(comment)
   const lastWords = !(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text
+  // The day's session ends with this review: no next one, back to the dashboard.
+  const sessionDone = review !== undefined && review.left === 0
+
+  // A saved review counts in today's tally (a cookie that dies at midnight, see review-session).
+  const saved = completion !== null
+  useEffect(() => {
+    if (!review || !saved) return
+    document.cookie = reviewedTodayCookie(document.cookie, review.userId, review.exerciseId, new Date())
+  }, [review, saved])
 
   return (
-    <section className="rise-in mt-6 flex flex-col border-t border-paper-edge pt-5" aria-labelledby="chapter-closing">
+    <section className="rise-in flex flex-col @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5" aria-labelledby="chapter-closing">
       <p className="nb-label">{t.lesson.reader.closing}</p>
       <h2 id="chapter-closing" className="mt-2 font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
         <span className="text-ink-900">{resultTitle(m, completion, reviewable)}</span>
@@ -395,6 +444,13 @@ function ChapterClosing({
           ? m.clean
           : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
       </p>
+
+      {sessionDone && (
+        <div className="mt-4 max-w-[60ch] border-l-2 border-accent pl-4">
+          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
+        </div>
+      )}
 
       {completion ? (
         <dl className={cn('mt-6 grid gap-x-8 gap-y-4', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
@@ -442,9 +498,11 @@ function ChapterClosing({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] font-semibold">
-        <Link href="/painel" className="text-accent underline-offset-4 hover:underline">
-          {t.lesson.reader.backToToday}
-        </Link>
+        {!sessionDone && (
+          <Link href="/painel" className="text-accent underline-offset-4 hover:underline">
+            {t.lesson.reader.backToToday}
+          </Link>
+        )}
         <button type="button" onClick={onRestart} className="inline-flex items-center gap-1.5 text-ink-600 hover:text-ink-900">
           <RefreshCcw className="w-4 h-4" aria-hidden />
           {m.restart}
