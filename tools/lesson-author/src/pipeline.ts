@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { mineCriticalPositions, mineTraps, type Card, type CardOptions } from './cards'
+import { dropRepeatedCards, mineCriticalPositions, mineTraps, type Card, type CardOptions } from './cards'
 import { sanToPt } from './chess/notation'
 import type { Chapter } from './chess/types'
 import { Enricher, type NodeDossier } from './enrich'
@@ -20,6 +20,9 @@ export interface PipelineDeps {
   // Level, themes and language of the course (author/teaching.ts); '' = the generic author.
   teaching?: string
   cardOptions: CardOptions
+  // Positions that already got a card in an earlier chapter of this run (see dropRepeatedCards).
+  // Without it every chapter keeps all its cards.
+  seenCards?: Set<string>
   fixRounds: number
   review: boolean
   // How many times the independent review's findings go back to the author to fix before
@@ -56,7 +59,7 @@ export interface PreparedChapter {
   report: ChapterReport
 }
 
-export type PrepareDeps = Pick<PipelineDeps, 'enricher' | 'engine' | 'explorerAvailable' | 'cardOptions' | 'log'>
+export type PrepareDeps = Pick<PipelineDeps, 'enricher' | 'engine' | 'explorerAvailable' | 'cardOptions' | 'seenCards' | 'log'>
 
 export async function prepareChapter(chapter: Chapter, deps: PrepareDeps): Promise<PreparedChapter> {
   const { log } = deps
@@ -69,13 +72,17 @@ export async function prepareChapter(chapter: Chapter, deps: PrepareDeps): Promi
   const byId = new Map(dossiers.map((d) => [d.node.id, d]))
   const main = mainline(chapter).map((n) => byId.get(n.id)!)
 
-  const cards: Card[] = deps.explorerAvailable
+  const mined: Card[] = deps.explorerAvailable
     ? [
         ...mineCriticalPositions(chapter, main, deps.cardOptions),
         ...(await mineTraps(chapter, main, deps.engine, deps.cardOptions)),
       ]
     : []
-  log(`  cartões: ${cards.length}${deps.explorerAvailable ? '' : ' (sem LICHESS_TOKEN não há dados de amadores para achá-los)'}`)
+  const cards = deps.seenCards ? dropRepeatedCards(mined, deps.seenCards) : mined
+  const repeated = mined.length - cards.length
+  log(
+    `  cartões: ${cards.length}${repeated ? ` (${repeated} repetido(s) de outra lição, descartado(s))` : ''}${deps.explorerAvailable ? '' : ' (sem LICHESS_TOKEN não há dados de amadores para achá-los)'}`,
+  )
 
   const cardDossiers: NodeDossier[] = []
   for (const card of cards) {
