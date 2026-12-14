@@ -20,6 +20,7 @@
     "lessons:draft": "pnpm --filter @chess-openings/lesson-author draft",
     "lessons:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-lessons.ts",
     "lessons:branches": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-branches.ts",
+    "lessons:update-in-place": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/update-course-in-place.ts",
     "postinstall": "prisma generate"
   },
   "prisma": {
