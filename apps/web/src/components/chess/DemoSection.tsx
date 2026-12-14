@@ -59,7 +59,7 @@ const withoutComments = (line: ExerciseMove[]) => line.map((move) => ({ ...move,
 // The lesson flow without an account, as the landing page's hero: the board on one side and, on
 // the other, the page's own words (`intro`), the coach and the way in (`actions`). The same
 // watch-then-practice a real lesson runs, and the same scoring rule at the end.
-export default function DemoSection({ intro, actions }: { intro: ReactNode; actions: ReactNode }) {
+export default function DemoSection({ intro, actions, caption }: { intro: ReactNode; actions: ReactNode; caption?: string }) {
   const { t } = useI18n()
   const [mode, setMode] = useState<SessionMode>('watch')
   const line = useMemo(() => demoLine(t.home.demo.comments), [t])
@@ -100,6 +100,7 @@ export default function DemoSection({ intro, actions }: { intro: ReactNode; acti
         <BoardFrame className="w-full max-w-[600px] lg:max-w-[min(600px,calc(100dvh-8.5rem))] mx-auto aspect-square">
           <Board />
         </BoardFrame>
+        {caption && <p className="mt-3 text-center font-display italic text-[15px] text-ink-500">{caption}</p>}
       </div>
       <div className="lg:col-start-8 lg:col-span-5 lg:row-start-2 flex flex-col gap-5">
         {panel}

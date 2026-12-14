@@ -10,6 +10,7 @@ import type {
   OpeningChoice,
   OpeningDetail,
   OpeningStyle,
+  OpeningCover,
   OpeningSummary,
   PieceColor,
   PracticeAttempt,
@@ -199,6 +200,8 @@ export const apiClient = {
   openings: {
     // The token is optional: with it, each family comes with the path the student chose.
     findAll: (token?: string) => apiFetch<OpeningSummary[]>('/openings', { token }),
+    // Public: the main line of each course's first lesson, for the landing page's covers.
+    covers: () => apiFetch<OpeningCover[]>('/openings/covers'),
     findBySlug: (slug: string, token?: string) =>
       // With a token, the trail carries the student's progress and the chosen path.
       apiFetchNullable<OpeningDetail>(`/openings/${encodeURIComponent(slug)}`, { token }),
