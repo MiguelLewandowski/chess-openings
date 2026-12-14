@@ -227,3 +227,69 @@ describe('demonstration', () => {
     expect(store().fen).toBe(START)
   })
 })
+
+describe('recording the result', () => {
+  const completion = { quality: 5, xpEarned: 20, nextReview: '2026-12-15T00:00:00.000Z' }
+
+  beforeEach(() => store().setupExercise(START, LINE, { exerciseId: 'ex' }))
+
+  it('goes from saving to saved with the answer', () => {
+    expect(store().completionStatus).toBe('idle')
+    store().startSavingCompletion()
+    expect(store().completionStatus).toBe('saving')
+    store().setCompletion(completion)
+    expect(store().completionStatus).toBe('saved')
+    expect(store().completion).toEqual(completion)
+    expect(store().completionFailure).toBeNull()
+  })
+
+  it('counts consecutive failures and remembers the last reason', () => {
+    store().startSavingCompletion()
+    store().failCompletion('error')
+    expect(store().completionStatus).toBe('failed')
+    expect(store().completionFailure).toEqual({ reason: 'error', count: 1 })
+
+    store().startSavingCompletion()
+    expect(store().completionStatus).toBe('saving')
+    store().failCompletion('stale')
+    expect(store().completionFailure).toEqual({ reason: 'stale', count: 2 })
+  })
+
+  it('accepts a late answer after a timeout', () => {
+    store().startSavingCompletion()
+    store().failCompletion('error')
+    store().setCompletion(completion)
+    expect(store().completionStatus).toBe('saved')
+    expect(store().completionFailure).toBeNull()
+  })
+
+  it('starts clean on a new run', () => {
+    store().startSavingCompletion()
+    store().failCompletion('error')
+    store().restartExercise()
+    expect(store().completionStatus).toBe('idle')
+    expect(store().completionFailure).toBeNull()
+    expect(store().completion).toBeNull()
+  })
+})
+
+describe('restoreFinishedRun', () => {
+  it('puts a practice run back at the end of the line with what it cost', () => {
+    store().setupExercise(START, LINE, { exerciseId: 'ex' })
+    store().restoreFinishedRun({ mistakes: 2, pieceHints: 1, revealedMoves: 1 })
+    expect(store().status).toBe('completed')
+    expect(store().currentNodeId).toBe('m3')
+    expect(store().fen).toBe(LINE[2].fen)
+    expect(store().mistakes).toBe(2)
+    expect(store().pieceHints).toBe(1)
+    expect(store().revealedMoves).toBe(1)
+    expect(store().comment).toEqual(coachLine.copy('lessonCompleted'))
+  })
+
+  it('does nothing in the demonstration, which records nothing', () => {
+    store().setupExercise(START, LINE, { exerciseId: 'ex', mode: 'watch' })
+    store().restoreFinishedRun({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
+    expect(store().status).toBe('idle')
+    expect(store().currentNodeId).toBeNull()
+  })
+})
