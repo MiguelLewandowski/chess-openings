@@ -28,3 +28,9 @@ export function practiceQuality({ mistakes, pieceHints, revealedMoves }: Practic
 export function practiceXp(quality: number): number {
   return quality * 2 + (quality === 5 ? PERFECT_RUN_BONUS_XP : 0)
 }
+
+// A practice before the review is due (see schedulePractice) still pays, so extra training is
+// worth doing, but only half: otherwise repeating an easy lesson would farm XP.
+export function earlyPracticeXp(quality: number): number {
+  return Math.floor(practiceXp(quality) / 2)
+}
