@@ -17,7 +17,7 @@ export const errors = defineMessages(
     },
     notFound: {
       title: 'Esta página não existe',
-      description: 'O endereço pode estar errado, ou a lição foi tirada do catálogo.',
+      description: 'O endereço pode estar errado, ou a lição foi retirada da biblioteca.',
       toDashboard: 'Ir para o painel',
       toHome: 'Ir para o início',
     },
@@ -41,7 +41,7 @@ export const errors = defineMessages(
       },
       notFound: {
         title: 'This page does not exist',
-        description: 'The address may be wrong, or the lesson was taken out of the catalog.',
+        description: 'The address may be wrong, or the lesson was taken out of the library.',
         toDashboard: 'Go to your dashboard',
         toHome: 'Go to the home page',
       },
@@ -64,7 +64,7 @@ export const errors = defineMessages(
       },
       notFound: {
         title: 'Esta página no existe',
-        description: 'La dirección puede estar mal, o la lección se retiró del catálogo.',
+        description: 'La dirección puede estar mal, o la lección se retiró de la biblioteca.',
         toDashboard: 'Ir al panel',
         toHome: 'Ir al inicio',
       },
