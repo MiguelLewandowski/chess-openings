@@ -63,7 +63,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, l
   if (weakness) {
     return {
       kind: 'weakness',
-      sentence: format(t.visual.headlineWeak, {
+      sentence: format(marginVerdict(weakness) === 'chance' ? t.visual.headlineWeakMaybe : t.visual.headlineWeak, {
         points: pointsText(weakness.pointsDiff, t, locale),
         opening: openingWith(weakness.family, weakness.color, t.sentences, locale),
       }),
@@ -77,7 +77,7 @@ export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, l
   if (strength) {
     return {
       kind: 'strength',
-      sentence: format(t.visual.headlineStrong, {
+      sentence: format(marginVerdict(strength) === 'chance' ? t.visual.headlineStrongMaybe : t.visual.headlineStrong, {
         opening: capitalize(openingWith(strength.family, strength.color, t.sentences, locale)),
         points: pointsText(strength.pointsDiff, t, locale),
       }),

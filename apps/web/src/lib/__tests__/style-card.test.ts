@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@/i18n/messages'
-import { cleanCardName, parseCardStyle, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
+import { STYLE_QUIZ, type BoardQuestion } from '@chess-openings/domain'
+import { cleanCardName, parseCardStyle, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
 
 describe('cleanCardName', () => {
   it('keeps a plain name, trimmed and with single spaces', () => {
@@ -33,6 +34,17 @@ describe('card paths', () => {
   })
 })
 
+describe('quizMove', () => {
+  const karpov = STYLE_QUIZ.find((q): q is BoardQuestion => q.id === 'karpov1990')!
+  it('numbers the move and writes it in the letters of the language (en stays English)', () => {
+    expect(quizMove(karpov, 'Kb1', 'pt')).toBe('13.Rb1')
+    expect(quizMove(karpov, 'Ne2', 'pt')).toBe('13.Ce2')
+    expect(quizMove(karpov, 'exf5', 'pt')).toBe('13.exf5')
+    expect(quizMove(karpov, 'Bb6', 'es')).toBe('13.Ab6')
+    expect(quizMove(karpov, 'Kb1', 'en')).toBe('13.Kb1')
+  })
+})
+
 describe('styleCard', () => {
   it('fills the card of the Architect with Karpov, the positional path and 24.Ba7', () => {
     const card = styleCard('Positional', messagesFor('pt').quiz, 'pt')
@@ -48,6 +60,38 @@ describe('styleCard', () => {
       ['Estrutura', 5],
       ['Defesa', 4],
     ])
+  })
+
+  it("shows the Guardian with Petrosian's own move, in Portuguese letters", () => {
+    const card = styleCard('Solid', messagesFor('pt').quiz, 'pt')
+    expect(card.move).toBe('18...Cf6')
+    expect(card.orientation).toBe('black')
+    expect(card.caption).toBe('18...Cf6, Timman x Petrosian, Rio 1979. A posição desta carta.')
+    expect(card.detail).toBe('Timman x Petrosian, Rio 1979. A posição desta carta.')
+  })
+
+  it('says what the master really played when the card shows another move (the Opera Game)', () => {
+    expect(styleCard('Universal', messagesFor('pt').quiz, 'pt').caption).toBe(
+      'Partida da Ópera, Paris 1858: Morphy jogou 10.Cxb5; o Equilibrista prefere 10.Bxf6.',
+    )
+    expect(styleCard('Universal', messagesFor('en').quiz, 'en').caption).toBe(
+      'Opera Game, Paris 1858: Morphy played 10.Nxb5; the Balancer prefers 10.Bxf6.',
+    )
+    expect(styleCard('Universal', messagesFor('es').quiz, 'es').caption).toBe(
+      'Partida de la Ópera, París 1858: Morphy jugó 10.Cxb5; el Equilibrista prefiere 10.Axf6.',
+    )
+  })
+
+  it('never credits the master with a move he did not play, in any language', async () => {
+    const { STYLE_ARCHETYPES, signatureOf } = await import('@chess-openings/domain')
+    for (const locale of ['pt', 'en', 'es'] as const) {
+      for (const style of STYLE_ARCHETYPES) {
+        const card = styleCard(style, messagesFor(locale).quiz, locale)
+        const { question, playedInGame } = signatureOf(style)
+        expect(card.caption, `${locale}.${style}`).toContain(question.master === 'Morphy' ? 'Morphy' : question.game.black)
+        if (!playedInGame) expect(card.caption, `${locale}.${style}`).toMatch(/10\.(Nxb5|Cxb5)/)
+      }
+    }
   })
 
   it('speaks the language asked for', () => {
@@ -67,6 +111,20 @@ describe('quiz texts', () => {
         expect(Object.keys(q.options).sort()).toEqual(question.options.map((o) => o.id).sort())
       }
       for (const style of STYLE_ARCHETYPES) expect(t.archetypes[style].text).toBeTruthy()
+    }
+  })
+
+  it('writes the moves of the notes in the letters of each language (pt and es: R D T C; es: A for the bishop)', () => {
+    // Golden fixture: the old Portuguese note said "Ne2 e Kb1", in English letters.
+    const englishPiece = /\b\d*\.{0,3}[KQN][a-h]?x?[a-h][1-8]/
+    expect(englishPiece.test('Karpov jogou 13.Bb6 e, nos dois lances seguintes, Ne2 e Kb1.')).toBe(true)
+    for (const locale of ['pt', 'es'] as const) {
+      const questions = messagesFor(locale).quiz.questions as Record<string, { note?: string }>
+      for (const [id, q] of Object.entries(questions)) {
+        if (!q.note) continue
+        expect(q.note, `${locale}.${id}`).not.toMatch(englishPiece)
+        if (locale === 'es') expect(q.note, `${locale}.${id}`).not.toMatch(/\b\d+\.{1,3}B[a-h]/)
+      }
     }
   })
 

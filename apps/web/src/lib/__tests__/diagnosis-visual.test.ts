@@ -88,9 +88,16 @@ describe('chooseHighlight', () => {
   it('golden: EricRosen\'s French says it can still be chance', () => {
     const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness(ERIC_FRENCH)] }), pt, 'pt')
 
+    expect(highlight.sentence).toBe('Você pode estar deixando 2,3 pontos na mesa com a Defesa Francesa.')
     expect(highlight.confidence).toBe('Ainda pode ser azar: com 13 partidas a diferença cabe na margem de erro.')
     expect(chooseHighlight(diagnosis({ weaknesses: [weakness(ERIC_FRENCH)] }), en, 'en').confidence).toBe(
       'It could still be chance: with 13 games, the gap fits inside the margin of error.',
+    )
+    expect(chooseHighlight(diagnosis({ weaknesses: [weakness(ERIC_FRENCH)] }), en, 'en').sentence).toBe(
+      'You may be leaving 2.3 points on the table with the French Defence.',
+    )
+    expect(chooseHighlight(diagnosis({ weaknesses: [weakness(ERIC_FRENCH)] }), es, 'es').sentence).toBe(
+      'Puede que estés dejando 2.3 puntos sobre la mesa jugando la Defensa Francesa.',
     )
   })
 
@@ -114,13 +121,16 @@ describe('chooseHighlight', () => {
   })
 
   it('writes one point in the singular', () => {
-    const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness({ confidence: 'moderate', pointsDiff: -1 })] }), pt, 'pt')
+    const highlight = chooseHighlight(diagnosis({ weaknesses: [weakness({ confidence: 'moderate', pointsDiff: -1, marginOfError: 0.02 })] }), pt, 'pt')
 
     expect(highlight.sentence).toBe('Você deixa 1 ponto na mesa com a Defesa Francesa.')
   })
 
   it('applies the same rule to strengths', () => {
     const lucky = stat({ family: 'Italian Game', color: 'white', pointsDiff: 2, marginOfError: 0.2, games: 16 })
+    expect(chooseHighlight(diagnosis({ strengths: [lucky] }), pt, 'pt').sentence).toBe(
+      'Com a Abertura Italiana, você pode estar fazendo 2 pontos a mais do que o rating previa.',
+    )
     expect(chooseHighlight(diagnosis({ strengths: [lucky] }), pt, 'pt').confidence).toBe(
       'Ainda pode ser azar: com 16 partidas a diferença cabe na margem de erro.',
     )
@@ -131,7 +141,7 @@ describe('chooseHighlight', () => {
   })
 
   it('celebrates the best strength when there is no weakness', () => {
-    const strength = stat({ family: 'Italian Game', color: 'white', pointsDiff: 6.04, score: 0.875 })
+    const strength = stat({ family: 'Italian Game', color: 'white', pointsDiff: 6.04, score: 0.875, marginOfError: 0.1 })
 
     expect(chooseHighlight(diagnosis({ strengths: [strength] }), pt, 'pt').sentence).toBe(
       'Com a Abertura Italiana, você faz 6 pontos a mais do que o rating previa.',

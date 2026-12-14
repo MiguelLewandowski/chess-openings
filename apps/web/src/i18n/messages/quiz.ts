@@ -50,7 +50,7 @@ export const quiz = defineMessages(
           Kb1: 'tira o rei da diagonal antes de qualquer plano',
           Ne2: 'termina o desenvolvimento e espera o plano dele',
         },
-        note: 'Karpov jogou 13.Bb6 e, nos dois lances seguintes, Ne2 e Kb1. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: aqui não há lance certo, há gosto.',
+        note: 'Karpov jogou 13.Bb6 e, nos dois lances seguintes, Ce2 e Rb1. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: aqui não há lance certo, há gosto.',
       },
       clock: {
         prompt: 'Dois minutos no relógio para cada um, posição igual. O que você faz?',
@@ -80,7 +80,7 @@ export const quiz = defineMessages(
           Nf6: 'traz o cavalo de volta ao centro, perto do rei',
           Bd7: 'desenvolve o bispo e deixa as decisões para depois',
         },
-        note: 'Petrosian jogou 18...Nf6 e, no lance seguinte, f4. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: qualquer um deles serve, a escolha é de estilo.',
+        note: 'Petrosian jogou 18...Cf6 e, no lance seguinte, f4. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: qualquer um deles serve, a escolha é de estilo.',
       },
       gambit: {
         prompt: 'O adversário oferece um peão logo na abertura. O que você faz?',
@@ -110,7 +110,7 @@ export const quiz = defineMessages(
           Bd2: 'desenvolve o último bispo e espera',
           c3: 'prepara d4 para abrir o centro na hora certa',
         },
-        note: 'Kasparov jogou 14.Ng3, e o cavalo chegou a f5 no lance seguinte. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: a diferença está no tipo de partida que cada um pede.',
+        note: 'Kasparov jogou 14.Cg3, e o cavalo chegou a f5 no lance seguinte. Para o Stockfish, os quatro lances ficam a menos de um quarto de peão um do outro: a diferença está no tipo de partida que cada um pede.',
       },
       joy: {
         prompt: 'O que mais te dá prazer numa partida?',
@@ -204,13 +204,16 @@ export const quiz = defineMessages(
     },
     card: {
       positions: {
-        morphy: 'Morphy, Paris 1858',
+        morphy: 'Partida da Ópera, Paris 1858',
         fischer: 'Byrne x Fischer, Nova York 1956',
         karpov: 'Karpov x Unzicker, Nice 1974',
+        petrosian: 'Timman x Petrosian, Rio 1979',
       },
       label: 'carta de estilo',
       playsLike: 'joga como',
       caption: '{move}, {credit}. A posição desta carta.',
+      detail: '{credit}. A posição desta carta.',
+      captionOther: '{credit}: {master} jogou {masterMove}; {name} prefere {move}.',
       path: 'Caminho {path}',
       traits: {
         initiative: 'Iniciativa',
@@ -283,7 +286,7 @@ export const quiz = defineMessages(
             Kb1: 'takes the king off the diagonal before any plan',
             Ne2: 'finishes development and waits for his plan',
           },
-          note: 'Karpov played 13.Bb6 and, over the next two moves, Ne2 and Kb1. For Stockfish the four moves within a quarter of a pawn of each other: there is no right move here, only taste.',
+          note: 'Karpov played 13.Bb6 and, over the next two moves, Ne2 and Kb1. For Stockfish the four moves are within a quarter of a pawn of each other: there is no right move here, only taste.',
         },
         clock: {
           prompt: 'Two minutes each on the clock, an equal position. What do you do?',
@@ -313,7 +316,7 @@ export const quiz = defineMessages(
             Nf6: 'brings the knight back to the centre, near the king',
             Bd7: 'develops the bishop and leaves the decisions for later',
           },
-          note: 'Petrosian played 18...Nf6 and, on the next move, f4. For Stockfish the four moves within a quarter of a pawn of each other: any of them will do, the choice is one of style.',
+          note: 'Petrosian played 18...Nf6 and, on the next move, f4. For Stockfish the four moves are within a quarter of a pawn of each other: any of them will do, the choice is one of style.',
         },
         gambit: {
           prompt: 'Your opponent offers a pawn early in the opening. What do you do?',
@@ -343,7 +346,7 @@ export const quiz = defineMessages(
             Bd2: 'develops the last bishop and waits',
             c3: 'prepares d4, to open the centre at the right moment',
           },
-          note: 'Kasparov played 14.Ng3, and the knight reached f5 on the next move. For Stockfish the four moves within a quarter of a pawn of each other: the difference is the kind of game each one asks for.',
+          note: 'Kasparov played 14.Ng3, and the knight reached f5 on the next move. For Stockfish the four moves are within a quarter of a pawn of each other: the difference is the kind of game each one asks for.',
         },
         joy: {
           prompt: 'What gives you the most pleasure in a game?',
@@ -373,7 +376,7 @@ export const quiz = defineMessages(
             c6: 'holds b5 and d5 and keeps everything protected',
             exd4: 'trades in the centre and opens the game for the pieces',
           },
-          note: 'Carlsen played 14...c6, and the game was drawn. For Stockfish the four moves within a quarter of a pawn of each other: the right move is the one that suits you.',
+          note: 'Carlsen played 14...c6, and the game was drawn. For Stockfish the four moves are within a quarter of a pawn of each other: the right move is the one that suits you.',
         },
         afterLoss: {
           prompt: 'After a loss, what do you go and study?',
@@ -437,13 +440,16 @@ export const quiz = defineMessages(
       },
       card: {
         positions: {
-          morphy: 'Morphy, Paris 1858',
+          morphy: 'Opera Game, Paris 1858',
           fischer: 'Byrne vs. Fischer, New York 1956',
           karpov: 'Karpov vs. Unzicker, Nice 1974',
+          petrosian: 'Timman vs. Petrosian, Rio 1979',
         },
         label: 'style card',
         playsLike: 'plays like',
         caption: '{move}, {credit}. The position of this card.',
+        detail: '{credit}. The position of this card.',
+        captionOther: '{credit}: {master} played {masterMove}; {name} prefers {move}.',
         path: '{path} path',
         traits: {
           initiative: 'Initiative',
@@ -515,7 +521,7 @@ export const quiz = defineMessages(
             Kb1: 'saca al rey de la diagonal antes de cualquier plan',
             Ne2: 'termina el desarrollo y espera el plan del rival',
           },
-          note: 'Karpov jugó 13.Bb6 y, en las dos jugadas siguientes, Ne2 y Kb1. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: aquí no hay jugada correcta, hay gusto.',
+          note: 'Karpov jugó 13.Ab6 y, en las dos jugadas siguientes, Ce2 y Rb1. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: aquí no hay jugada correcta, hay gusto.',
         },
         clock: {
           prompt: 'Dos minutos en el reloj para cada uno, posición igualada. ¿Qué haces?',
@@ -545,7 +551,7 @@ export const quiz = defineMessages(
             Nf6: 'devuelve el caballo al centro, cerca del rey',
             Bd7: 'desarrolla el alfil y deja las decisiones para después',
           },
-          note: 'Petrosian jugó 18...Nf6 y, en la jugada siguiente, f4. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: cualquiera sirve, la elección es de estilo.',
+          note: 'Petrosian jugó 18...Cf6 y, en la jugada siguiente, f4. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: cualquiera sirve, la elección es de estilo.',
         },
         gambit: {
           prompt: 'El rival ofrece un peón al principio de la apertura. ¿Qué haces?',
@@ -575,7 +581,7 @@ export const quiz = defineMessages(
             Bd2: 'desarrolla el último alfil y espera',
             c3: 'prepara d4 para abrir el centro en el momento justo',
           },
-          note: 'Kasparov jugó 14.Ng3, y el caballo llegó a f5 en la jugada siguiente. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: la diferencia está en el tipo de partida que pide cada una.',
+          note: 'Kasparov jugó 14.Cg3, y el caballo llegó a f5 en la jugada siguiente. Para Stockfish, las cuatro jugadas están a menos de un cuarto de peón una de otra: la diferencia está en el tipo de partida que pide cada una.',
         },
         joy: {
           prompt: '¿Qué es lo que más disfrutas en una partida?',
@@ -669,13 +675,16 @@ export const quiz = defineMessages(
       },
       card: {
         positions: {
-          morphy: 'Morphy, París 1858',
+          morphy: 'Partida de la Ópera, París 1858',
           fischer: 'Byrne x Fischer, Nueva York 1956',
           karpov: 'Karpov x Unzicker, Niza 1974',
+          petrosian: 'Timman x Petrosian, Río 1979',
         },
         label: 'carta de estilo',
         playsLike: 'juega como',
         caption: '{move}, {credit}. La posición de esta carta.',
+        detail: '{credit}. La posición de esta carta.',
+        captionOther: '{credit}: {master} jugó {masterMove}; {name} prefiere {move}.',
         path: 'Camino {path}',
         traits: {
           initiative: 'Iniciativa',
