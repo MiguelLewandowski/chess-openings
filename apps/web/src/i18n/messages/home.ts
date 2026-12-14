@@ -31,7 +31,8 @@ export const home = defineMessages(
       black: 'De pretas',
       lessons: { one: '{count} lição', other: '{count} lições' },
       position: 'Capa de {name}: a posição depois de {moves}',
-      scroll: 'Role para o lado para ver todos os livros.',
+      previous: 'Livros anteriores',
+      next: 'Próximos livros',
     },
     demo: {
       label: 'Uma lição de verdade: Abertura do Bispo',
@@ -132,7 +133,8 @@ export const home = defineMessages(
         black: 'With Black',
         lessons: { one: '{count} lesson', other: '{count} lessons' },
         position: 'Cover of {name}: the position after {moves}',
-        scroll: 'Scroll sideways to see every book.',
+        previous: 'Previous books',
+        next: 'Next books',
       },
       demo: {
         label: 'A real lesson: Bishop’s Opening',
@@ -228,7 +230,8 @@ export const home = defineMessages(
         black: 'Con negras',
         lessons: { one: '{count} lección', other: '{count} lecciones' },
         position: 'Portada de {name}: la posición después de {moves}',
-        scroll: 'Desliza hacia el lado para ver todos los libros.',
+        previous: 'Libros anteriores',
+        next: 'Libros siguientes',
       },
       demo: {
         label: 'Una lección de verdad: Apertura de Alfil',
