@@ -31,7 +31,7 @@ type BoardText = QuizText['questions'][BoardId]
 type PreferenceText = QuizText['questions']['showOff']
 type BoardId = 'karpov1990' | 'petrosian1979' | 'kasparov2003' | 'carlsen2010'
 
-// The same key the catalog reads to sort the courses by style (OpeningCard, UserProfile).
+// The same key the catalog's header reads to show the student's style (UserProfile).
 const STORAGE_KEY = 'chess_style_archetype'
 const TOTAL = STYLE_QUIZ.length
 

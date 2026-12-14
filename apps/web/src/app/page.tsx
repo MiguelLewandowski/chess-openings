@@ -54,7 +54,7 @@ export default async function Home() {
   const [titleBefore, titleAfter] = home.hero.title.split("{play}");
 
   return (
-    <div className="landing min-h-screen bg-(--wall) text-ink-900 font-body">
+    <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
       <Header t={home} />
 
       <main id="conteudo">
