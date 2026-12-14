@@ -1,7 +1,7 @@
 import { defineMessages } from '../define'
 
-// The profile: the next lesson, the openings in progress, level, reviews, streak and the
-// preferences (notation and language).
+// The profile: who the student is and how they study (level, reviews, streak, style) plus the
+// settings (notation and language). The plan for today and the notebooks live on the dashboard.
 export const profile = defineMessages(
   {
     meta: {
@@ -26,26 +26,6 @@ export const profile = defineMessages(
       future: 'ainda não chegou',
       notStudied: 'não estudou',
     },
-    continue: {
-      emptyTitle: 'Ainda não há aberturas publicadas',
-      emptyText: 'Quando houver lições, a próxima aparece aqui.',
-      finalPosition: 'Posição final da lição {title}',
-      left: {
-        one: 'Falta 1 lição em {opening}. Cada uma vale até {xp} XP.',
-        other: 'Faltam {count} lições em {opening}. Cada uma vale até {xp} XP.',
-      },
-      allDone: 'Você fez todas as lições de {opening}. Agora são as revisões que fixam as linhas.',
-      continueLesson: 'Continuar esta lição',
-      startLesson: 'Começar esta lição',
-    },
-    openings: {
-      title: 'Suas aberturas',
-      seeAll: 'Ver todas',
-      empty: 'Ainda não há aberturas publicadas.',
-      progressIn: 'Progresso em {name}',
-      allDone: 'Todas as lições feitas',
-      doneOf: { one: '{done} de {count} lição', other: '{done} de {count} lições' },
-    },
     level: {
       section: 'Nível',
       word: 'Nível',
@@ -64,6 +44,7 @@ export const profile = defineMessages(
       masteredOf: '{mastered} de {scheduled}',
     },
     preferences: {
+      title: 'Configurações',
       notation: 'Notação',
       notationLead: 'Lances em notação',
       notationSample: 'Cf3',
@@ -119,26 +100,6 @@ export const profile = defineMessages(
         future: 'not here yet',
         notStudied: 'did not study',
       },
-      continue: {
-        emptyTitle: 'No openings published yet',
-        emptyText: 'Once there are lessons, the next one shows up here.',
-        finalPosition: 'Final position of the lesson {title}',
-        left: {
-          one: '1 lesson left in {opening}. Each one is worth up to {xp} XP.',
-          other: '{count} lessons left in {opening}. Each one is worth up to {xp} XP.',
-        },
-        allDone: 'You did every lesson of {opening}. Now the reviews make the lines stick.',
-        continueLesson: 'Continue this lesson',
-        startLesson: 'Start this lesson',
-      },
-      openings: {
-        title: 'Your openings',
-        seeAll: 'See all',
-        empty: 'No openings published yet.',
-        progressIn: 'Progress in {name}',
-        allDone: 'All lessons done',
-        doneOf: { one: '{done} of {count} lesson', other: '{done} of {count} lessons' },
-      },
       level: {
         section: 'Level',
         word: 'Level',
@@ -157,6 +118,7 @@ export const profile = defineMessages(
         masteredOf: '{mastered} of {scheduled}',
       },
       preferences: {
+        title: 'Settings',
         notation: 'Notation',
         notationLead: 'Moves in notation',
         notationSample: 'Nf3',
@@ -211,26 +173,6 @@ export const profile = defineMessages(
         future: 'todavía no llega',
         notStudied: 'no estudiaste',
       },
-      continue: {
-        emptyTitle: 'Todavía no hay aperturas publicadas',
-        emptyText: 'Cuando haya lecciones, la siguiente aparecerá aquí.',
-        finalPosition: 'Posición final de la lección {title}',
-        left: {
-          one: 'Falta 1 lección en {opening}. Cada una vale hasta {xp} XP.',
-          other: 'Faltan {count} lecciones en {opening}. Cada una vale hasta {xp} XP.',
-        },
-        allDone: 'Hiciste todas las lecciones de {opening}. Ahora los repasos fijan las líneas.',
-        continueLesson: 'Continuar esta lección',
-        startLesson: 'Empezar esta lección',
-      },
-      openings: {
-        title: 'Tus aperturas',
-        seeAll: 'Ver todas',
-        empty: 'Todavía no hay aperturas publicadas.',
-        progressIn: 'Progreso en {name}',
-        allDone: 'Todas las lecciones hechas',
-        doneOf: { one: '{done} de {count} lección', other: '{done} de {count} lecciones' },
-      },
       level: {
         section: 'Nivel',
         word: 'Nivel',
@@ -249,6 +191,7 @@ export const profile = defineMessages(
         masteredOf: '{mastered} de {scheduled}',
       },
       preferences: {
+        title: 'Configuración',
         notation: 'Notación',
         notationLead: 'Jugadas en notación',
         notationSample: 'Cf3',

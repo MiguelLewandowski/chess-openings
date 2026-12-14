@@ -8,6 +8,7 @@ class OpeningProgressDto implements OpeningProgress {
   @ApiProperty({ type: [String] }) styleTags: string[]
   @ApiProperty({ example: '1.c4 e5 2.Nc3 Nf6', description: 'Opening moves of the first lesson.' }) firstMoves: string
   @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in.' }) language: Language
+  @ApiProperty({ description: 'The tutorial (how the pieces move) rather than an opening.' }) isTutorial: boolean
   @ApiProperty() completedLessons: number
   @ApiProperty() totalLessons: number
 }

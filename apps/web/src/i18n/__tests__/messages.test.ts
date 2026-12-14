@@ -32,6 +32,7 @@ const SAME_EVERYWHERE = new Set([
   '{used} of {max}',
   'Admin',
   'Tutorial',
+  'tutorial',
   'Universal',
   'Garry Kasparov',
   'Morphy, Paris 1858',

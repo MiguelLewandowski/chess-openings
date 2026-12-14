@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Flame } from 'lucide-react'
-import { isGuestEmail, practiceXp, type ContinueLesson, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { isGuestEmail, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -10,30 +10,21 @@ import { isStyleArchetype } from '@/lib/archetypes'
 import {
   formatMemberSince,
   formatNextReview,
-  lessonShortTitle,
   levelTitle,
   percent,
   streakStatus,
-  styleTagLabel,
   weekActivity,
   type StreakStatus,
 } from '@/lib/profile'
-import { MiniBoard } from '@/components/chess/MiniBoard'
-import { MoveText } from '@/components/chess/MoveText'
 import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Card, buttonClasses } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
-import { lineToLanguage } from '@/lib/notation-words'
-import { lessonTitleParts } from '@/lib/lesson-title'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
-import { messagesFor, type Messages } from '@/i18n/messages'
-import { courseName } from '@/lib/course-name'
-import { splitByLanguage } from '@/lib/course-language'
-import { CourseLanguageBadge } from '../openings/OpeningCard'
+import type { Messages } from '@/i18n/messages'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { cleanCardName, styleCard } from '@/lib/style-card'
 
@@ -70,28 +61,17 @@ export default async function ProfilePage() {
         <StreakPill streak={profile.streak} locale={locale} t={t} />
       </PageHeader>
 
-      {/* On a phone the study panel comes right after "continue", before the openings list;
-          from lg it moves to a side column spanning both rows. */}
-      <PageBody className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          {/* The card is about one lesson of one course: it speaks the course language. */}
-          <ContinueCard
-            lesson={profile.continueLesson}
-            locale={profile.continueLesson?.openingLanguage ?? locale}
-            t={messagesFor(profile.continueLesson?.openingLanguage ?? locale).profile}
-            languageBadge={Boolean(profile.continueLesson) && profile.continueLesson?.openingLanguage !== locale}
-          />
+      {/* Who you are and how you study; the plan for today lives on the dashboard (/painel). */}
+      <PageBody className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="min-w-0 flex flex-col gap-6">
+          <StudyPanel profile={profile} locale={locale} t={t} />
+          <Preferences t={t} languageLabel={messages.common.language.label} />
         </div>
 
-        <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 flex flex-col gap-6">
+        <aside className="flex flex-col gap-6">
           <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
-          <StudyPanel profile={profile} locale={locale} t={t} languageLabel={messages.common.language.label} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
         </aside>
-
-        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <OpeningsSection openings={profile.openings} locale={locale} t={t} otherLanguages={messages.common.courseLanguage.otherLanguages} />
-        </div>
       </PageBody>
     </div>
   )
@@ -116,149 +96,8 @@ function StreakPill({ streak, locale, t }: { streak: number; locale: Locale; t: 
   )
 }
 
-function ContinueCard({ lesson, locale, t, languageBadge }: { lesson: ContinueLesson | null; locale: Locale; t: T; languageBadge: boolean }) {
-  if (!lesson) {
-    return (
-      <div className="py-6">
-        <p className="font-display font-semibold text-[24px] text-ink-900">{t.continue.emptyTitle}</p>
-        <p className="text-[15px] text-ink-600 mt-1">{t.continue.emptyText}</p>
-      </div>
-    )
-  }
-
-  const title = lessonShortTitle(lesson.lessonTitle, lesson.openingName)
-  const parts = lessonTitleParts(lesson.lessonTitle, lesson.openingName)
-  const href = `/lessons/${lesson.lessonId}`
-  const left = lesson.remainingLessons
-
-  return (
-    <Card elevation="raised" className="@container p-5 sm:p-7" lang={locale}>
-      <div className="flex flex-col @lg:flex-row gap-5 @lg:gap-8 @lg:items-center">
-        <MiniBoard
-          fen={lesson.fen}
-          label={format(t.continue.finalPosition, { title })}
-          className="w-full max-w-60 mx-auto @lg:mx-0 @lg:w-48 @3xl:w-60 shrink-0"
-        />
-
-        <div className="min-w-0 flex-1">
-          {languageBadge && <CourseLanguageBadge language={lesson.openingLanguage} className="mb-2" />}
-          <h2 className="font-display font-semibold text-[30px] @3xl:text-[38px] leading-[1.05] text-ink-900">{parts.name}</h2>
-          <p className="text-[15px] text-ink-600 mt-1.5">
-            {courseName(lesson.openingName)}
-            {parts.moves && (
-              <>
-                {', '}
-                <span className="moves">
-                  <MoveText text={parts.moves} language={lesson.openingLanguage} />
-                </span>
-              </>
-            )}
-          </p>
-          <p className="text-[15px] text-ink-600 leading-relaxed mt-3 max-w-md">
-            {left > 0
-              ? plural(locale, left, t.continue.left, { opening: courseName(lesson.openingName), xp: formatNumber(locale, practiceXp(5)) })
-              : format(t.continue.allDone, { opening: courseName(lesson.openingName) })}
-          </p>
-
-          <Link href={href} className={buttonClasses({ size: 'lg', className: 'mt-6 w-full @sm:w-auto' })}>
-            {lesson.hasProgress ? t.continue.continueLesson : t.continue.startLesson}
-          </Link>
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-// The courses of the interface language first; the others below, each row in its course's
-// language with its badge, so no row mixes two languages.
-function OpeningsSection({ openings, locale, t, otherLanguages }: { openings: OpeningProgress[]; locale: Locale; t: T; otherLanguages: string }) {
-  const { own, others } = splitByLanguage(openings, locale)
-  return (
-    <section>
-      <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h2 className="font-display font-semibold text-[26px] text-ink-900">{t.openings.title}</h2>
-        <Link href="/openings" className="text-[14px] font-semibold text-accent hover:underline underline-offset-4 shrink-0">
-          {t.openings.seeAll}
-        </Link>
-      </div>
-
-      {openings.length === 0 ? (
-        <p className="text-[15px] text-ink-600">{t.openings.empty}</p>
-      ) : (
-        <>
-          {own.length > 0 && (
-            <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-              {own.map((opening) => (
-                <OpeningRow key={opening.id} opening={opening} locale={locale} t={t} />
-              ))}
-            </ul>
-          )}
-          {others.length > 0 && (
-            <>
-              <h3 className={cn('font-display font-semibold text-[20px] text-ink-900 mb-2', own.length > 0 && 'mt-8')}>{otherLanguages}</h3>
-              <ul className="divide-y divide-border-subtle border-y border-border-subtle">
-                {others.map((opening) => (
-                  <OpeningRow key={opening.id} opening={opening} locale={opening.language} t={messagesFor(opening.language).profile} languageBadge />
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      )}
-    </section>
-  )
-}
-
-// One opening per row, like a contents page: name and first moves, then how far the student went.
-function OpeningRow({ opening, locale, t, languageBadge = false }: { opening: OpeningProgress; locale: Locale; t: T; languageBadge?: boolean }) {
-  const value = percent(opening.completedLessons, opening.totalLessons)
-  const done = opening.totalLessons > 0 && opening.completedLessons === opening.totalLessons
-  const tag = opening.styleTags[0]
-
-  return (
-    <li lang={opening.language}>
-      <Link
-        href={`/openings/${opening.slug}`}
-        className="group grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_200px] gap-x-6 gap-y-2 py-4 sm:items-center"
-      >
-        <span className="min-w-0">
-          <span className="block font-display font-semibold text-[20px] text-ink-900 truncate group-hover:text-accent transition-colors">
-            {courseName(opening.name)}
-          </span>
-          {opening.firstMoves && (
-            <span className="block moves italic text-[16px] text-ink-600 truncate">
-              {/* The profile does not carry the course language yet: the line follows the interface. */}
-              <MoveText text={lineToLanguage(opening.firstMoves, opening.language)} language={opening.language} />
-            </span>
-          )}
-          {tag && <span className="block text-[13px] text-ink-500 mt-0.5">{styleTagLabel(tag, t.styleTags)}</span>}
-          {languageBadge && <CourseLanguageBadge language={opening.language} className="mt-1.5" />}
-        </span>
-        <span className="block">
-          <ProgressBar value={value} barClassName={done ? 'bg-reward' : 'bg-accent'} label={format(t.openings.progressIn, { name: courseName(opening.name) })} />
-          <span className="block mt-1.5 text-[13px] text-ink-600">
-            {done
-              ? t.openings.allDone
-              : plural(locale, opening.totalLessons, t.openings.doneOf, { done: formatNumber(locale, opening.completedLessons) })}
-          </span>
-        </span>
-      </Link>
-    </li>
-  )
-}
-
 // Level, streak and reviews in one panel: three readings of the same study, not three products.
-function StudyPanel({
-  profile,
-  locale,
-  t,
-  languageLabel,
-}: {
-  profile: UserProfile
-  locale: Locale
-  t: T
-  languageLabel: string
-}) {
+function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Locale; t: T }) {
   const { level, xpIntoLevel, xpForNextLevel } = profile.level
   const hint = STREAK_HINT[streakStatus(profile.streak, profile.lastStudyDate)]
   const week = weekActivity(profile.lastStudyDate, profile.lastRunLength, locale)
@@ -289,7 +128,7 @@ function StudyPanel({
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-display font-semibold text-[22px] text-ink-900">{t.reviews.title}</p>
           {reviews.due > 0 ? (
-            <Link href="/openings" className={buttonClasses({ size: 'sm' })}>
+            <Link href="/painel" className={buttonClasses({ size: 'sm' })}>
               {format(t.reviews.reviewNow, { count: formatNumber(locale, reviews.due) })}
             </Link>
           ) : (
@@ -338,6 +177,15 @@ function StudyPanel({
         <p className={cn('text-[13px] leading-snug mt-3', hint.className)}>{t.streak[hint.text]}</p>
       </section>
 
+    </Card>
+  )
+}
+
+// Settings: how moves are written and the language of the screens.
+function Preferences({ t, languageLabel }: { t: T; languageLabel: string }) {
+  return (
+    <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+      <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.preferences.title}</h2>
       <section aria-label={t.preferences.notation}>
         <p className="text-[14px] text-ink-700">
           {t.preferences.notationLead} (<span className="moves">{t.preferences.notationSample}</span>) {t.preferences.notationOr} (

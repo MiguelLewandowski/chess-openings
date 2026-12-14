@@ -103,6 +103,7 @@ export class ProgressService {
       },
       select: {
         nextReview: true,
+        easinessFactor: true,
         exercise: {
           select: {
             id: true,
@@ -206,6 +207,7 @@ export class ProgressService {
         styleTags: opening.styleTags,
         firstMoves,
         language: opening.language,
+        isTutorial: opening.isTutorial,
         completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
         totalLessons: opening.lessons.length,
       }
