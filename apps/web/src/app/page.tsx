@@ -36,7 +36,7 @@ const firstLessonId = (opening: OpeningSummary | null) =>
 
 export default async function Home() {
   // The landing page is for visitors; a signed-in user goes straight to the app.
-  if (await getSession()) redirect("/profile");
+  if (await getSession()) redirect("/painel");
 
   const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
   const home = t.home;

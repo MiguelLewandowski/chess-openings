@@ -9,6 +9,7 @@ import {
   KeyRound,
   ListOrdered,
   LogOut,
+  NotebookPen,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -46,8 +47,9 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/profile', label: 'profile', icon: UserRound },
+  { href: '/painel', label: 'today', icon: NotebookPen },
   { href: '/openings', label: 'openings', icon: BookOpen },
+  { href: '/profile', label: 'profile', icon: UserRound },
 ]
 
 const ADMIN_NAV: NavItem[] = [
@@ -67,13 +69,13 @@ function isActive(fullPathname: string, href: string): boolean {
 function Logo({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
-      <Link href="/profile" className="flex h-11 w-11 items-center justify-center rounded-[8px] no-underline">
+      <Link href="/painel" className="flex h-11 w-11 items-center justify-center rounded-[8px] no-underline">
         <BrandSymbol className="h-8 w-8" />
       </Link>
     )
   }
   return (
-    <Link href="/profile" className="flex items-center gap-2.5 no-underline">
+    <Link href="/painel" className="flex items-center gap-2.5 no-underline">
       <BrandLogo className="h-9" />
     </Link>
   )

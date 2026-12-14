@@ -41,7 +41,7 @@ export async function registerAction(formData: FormData) {
   }
 
   // Back to what the visitor was doing (e.g. redeeming a course code), if it came along.
-  redirect(safeNextPath(formData.get('next'), '/profile'));
+  redirect(safeNextPath(formData.get('next'), '/painel'));
 }
 
 export async function loginAction(formData: FormData) {
@@ -64,7 +64,7 @@ export async function loginAction(formData: FormData) {
     return { error: t.auth.errors.loginFailed };
   }
 
-  redirect(safeNextPath(formData.get('next'), '/profile'));
+  redirect(safeNextPath(formData.get('next'), '/painel'));
 }
 
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
@@ -81,7 +81,7 @@ export async function guestAction(next?: string) {
     return { error: t.auth.errors.guestFailed };
   }
 
-  redirect(safeNextPath(next));
+  redirect(safeNextPath(next, '/painel'));
 }
 
 export async function logoutAction() {
