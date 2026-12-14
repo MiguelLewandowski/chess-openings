@@ -46,7 +46,7 @@ export default async function Home() {
   const firstLesson = firstLessonId(featured);
 
   // "15 lições" in the lead only when every course on the shelf has that many.
-  const counts = new Set(shelf.covers.map((c) => c.lessons.length));
+  const counts = new Set(shelf.inLocale.map((c) => c.lessons.length));
   const lead =
     counts.size === 1
       ? format(home.hero.leadCount, { lessons: plural(locale, [...counts][0], home.shelf.lessons) })
@@ -80,7 +80,7 @@ export default async function Home() {
               </p>
             </div>
           </div>
-          {shelf.covers.length + shelf.before.length + shelf.after.length > 0 && (
+          {shelf.books.length > 0 && (
             <div id="estante" className="scroll-mt-4">
               <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
             </div>

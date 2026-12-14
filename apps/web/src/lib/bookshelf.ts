@@ -2,9 +2,9 @@ import type { Language, OpeningCover } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import { courseCover, type CourseCover } from './course-cover'
 
-// The landing page's shelf: the catalog as books. The courses of the visitor's language face
-// out with their cover; the tutorial and the courses written in another language stand by
-// their spine, the tutorial on the left and the other languages on the right.
+// The landing page's shelf: the catalog as books, every one facing out with its cover. The
+// tutorial comes first, then the courses written in the visitor's language, then the others
+// (which carry a small badge of their language on the cover).
 
 export interface ShelfCourse {
   slug: string
@@ -13,10 +13,10 @@ export interface ShelfCourse {
 }
 
 export interface Shelf<T extends ShelfCourse> {
-  before: T[]
-  covers: T[]
-  after: T[]
-  // The book "Abrir o primeiro livro" opens: the first cover.
+  books: T[]
+  // The courses (not tutorials) in the visitor's language: the hero counts their lessons.
+  inLocale: T[]
+  // The book "Abrir o primeiro livro" opens: the first course in the visitor's language.
   featured: T | null
 }
 
@@ -25,14 +25,13 @@ const bySlug = <T extends ShelfCourse>(items: T[]) => [...items].sort((a, b) => 
 
 export function arrangeShelf<T extends ShelfCourse>(catalog: readonly T[], locale: Locale): Shelf<T> {
   const courses = bySlug(catalog.filter((c) => !c.isTutorial))
-  const covers = courses.filter((c) => c.language === locale)
-  // The visitor's tutorial nearest the covers.
-  const before = bySlug(catalog.filter((c) => c.isTutorial)).sort((a, b) => Number(b.language === locale) - Number(a.language === locale))
+  const inLocale = courses.filter((c) => c.language === locale)
+  // The visitor's tutorial first.
+  const tutorials = bySlug(catalog.filter((c) => c.isTutorial)).sort((a, b) => Number(b.language === locale) - Number(a.language === locale))
   return {
-    before,
-    covers,
-    after: courses.filter((c) => c.language !== locale),
-    featured: covers[0] ?? null,
+    books: [...tutorials, ...inLocale, ...courses.filter((c) => c.language !== locale)],
+    inLocale,
+    featured: inLocale[0] ?? null,
   }
 }
 
@@ -66,4 +65,12 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 export function shelfCover(cover: OpeningCover | undefined): CourseCover | null {
   if (!cover || cover.moves.length === 0) return null
   return courseCover({ initialFen: cover.initialFen ?? START_FEN, moves: cover.moves }, cover.branch)
+}
+
+// The tutorial has no opening line (the API gives covers of courses only): its cover shows the
+// board as the game starts.
+export const TUTORIAL_COVER: CourseCover = { fen: START_FEN, moves: '', player: 'white' }
+
+export function bookCover(course: { isTutorial: boolean }, cover: CourseCover | null | undefined): CourseCover | null {
+  return cover ?? (course.isTutorial ? TUTORIAL_COVER : null)
 }
