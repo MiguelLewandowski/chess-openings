@@ -1,5 +1,7 @@
 'use server';
 
+import { isStyleArchetype } from '@chess-openings/domain';
+
 import { createSession, getSession, logout } from '@/lib/session';
 import { apiClient, type AuthResponse } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
@@ -91,6 +93,10 @@ export async function saveUserArchetype(archetype: string) {
   const session = await getSession();
   if (!session) {
     return { success: false, error: 'User not logged in' };
+  }
+
+  if (!isStyleArchetype(archetype)) {
+    return { success: false, error: 'Unknown archetype' };
   }
 
   try {
