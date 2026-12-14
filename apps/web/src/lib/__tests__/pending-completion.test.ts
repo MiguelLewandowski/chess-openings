@@ -3,6 +3,7 @@ import {
   clearPendingReport,
   isStaleDeploymentError,
   latchedReader,
+  newAttemptId,
   readPendingReport,
   retryStep,
   savePendingReport,
@@ -64,6 +65,38 @@ describe('pending practice report', () => {
     expect(() => savePendingReport(throwing, report)).not.toThrow()
     expect(readPendingReport(throwing, 'ex-1')).toBeNull()
     expect(() => clearPendingReport(throwing, 'ex-1')).not.toThrow()
+  })
+})
+
+describe('the run id in the pending report', () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+  it('survives the round trip through storage', () => {
+    const storage = memoryStorage()
+    const attemptId = newAttemptId()
+    savePendingReport(storage, { ...report, attemptId })
+    expect(readPendingReport(storage, 'ex-1')).toEqual({ ...report, attemptId })
+  })
+
+  it('keeps a report from an older deploy, without the id, and drops an id that is not a UUID', () => {
+    const storage = memoryStorage()
+    savePendingReport(storage, report)
+    expect(readPendingReport(storage, 'ex-1')).toEqual(report)
+    savePendingReport(storage, { ...report, attemptId: 'nope' })
+    expect(readPendingReport(storage, 'ex-1')).toEqual(report)
+  })
+
+  it('is a fresh UUID v4 each time, also where crypto.randomUUID is missing (plain http)', () => {
+    expect(newAttemptId()).toMatch(UUID)
+    expect(newAttemptId()).not.toBe(newAttemptId())
+
+    const real = globalThis.crypto
+    vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array) => real.getRandomValues(a) })
+    try {
+      expect(newAttemptId()).toMatch(UUID)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

@@ -5,6 +5,9 @@ import type { PracticeAttempt } from '@chess-openings/domain'
 // sends it again instead of making the student play the lesson over.
 export interface PendingReport extends PracticeAttempt {
   exerciseId: string
+  // Names the run, so the server records it once however many times it is sent. Absent in a
+  // report saved by an older deploy.
+  attemptId?: string
 }
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -18,6 +21,20 @@ export const COMPLETION_TIMEOUT_MS = 10_000
 const keyFor = (exerciseId: string) => `casa-philidor:pending-practice:${exerciseId}`
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const isAttemptId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value)
+
+// A random UUID v4. crypto.randomUUID exists only in secure contexts (https, localhost); a page
+// opened over plain http on the network still has getRandomValues.
+export function newAttemptId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
 // Storage can be missing (server) or throw (private mode, quota): losing the safety net is
 // better than breaking the result screen.
@@ -46,9 +63,9 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const { exerciseId: id, mistakes, pieceHints, revealedMoves } = value as Record<string, unknown>
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId } = value as Record<string, unknown>
   if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
-  return { exerciseId, mistakes, pieceHints, revealedMoves }
+  return { exerciseId, mistakes, pieceHints, revealedMoves, ...(isAttemptId(attemptId) ? { attemptId } : {}) }
 }
 
 export function readPendingReport(storage: KeyValueStorage | null, exerciseId: string): PendingReport | null {

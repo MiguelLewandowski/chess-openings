@@ -1,6 +1,6 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
-import type { CompletionFailure } from '@/lib/pending-completion'
+import { newAttemptId, type CompletionFailure } from '@/lib/pending-completion'
 import type { ExerciseCompletion, MoveSummary, PracticeAttempt } from '@chess-openings/domain'
 import { create } from 'zustand'
 
@@ -84,6 +84,9 @@ interface GameState {
   completionStatus: CompletionStatus
   // Consecutive failed attempts to record the run, and why the last one failed.
   completionFailure: CompletionFailure | null
+  // Names the finished run when it is first recorded; a resend reuses it so the server counts
+  // the run once. A new run starts without one.
+  attemptId: string | null
   setupExercise: (initialFen: string, movesTree: ExerciseMove[], options?: SetupOptions) => void
   restartExercise: () => void
   handlePlayerMove: (orig: string, dest: string) => boolean
@@ -94,9 +97,11 @@ interface GameState {
   setCompletion: (completion: ExerciseCompletion) => void
   startSavingCompletion: () => void
   failCompletion: (reason: CompletionFailure['reason']) => void
+  // The id of the finished run, created on the first call.
+  claimAttemptId: () => string
   // A finished run whose result never reached the server (the page was reloaded): back to the
   // end of the line with what it cost, so the result is recorded without playing it again.
-  restoreFinishedRun: (attempt: PracticeAttempt) => void
+  restoreFinishedRun: (attempt: PracticeAttempt & { attemptId?: string }) => void
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -119,6 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   completion: null,
   completionStatus: 'idle',
   completionFailure: null,
+  attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
     const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, mode = 'practice' } = options
@@ -158,6 +164,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       completion: null,
       completionStatus: 'idle',
       completionFailure: null,
+      attemptId: null,
     })
   },
 
@@ -296,7 +303,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   failCompletion: (reason) =>
     set((s) => ({ completionStatus: 'failed', completionFailure: { reason, count: (s.completionFailure?.count ?? 0) + 1 } })),
 
-  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves }) => {
+  claimAttemptId: () => {
+    const current = get().attemptId
+    if (current) return current
+    const attemptId = newAttemptId()
+    set({ attemptId })
+    return attemptId
+  },
+
+  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, attemptId }) => {
     const s = get()
     if (s.mode !== 'practice') return
     let last: ExerciseMove | undefined
@@ -310,6 +325,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       mistakes,
       pieceHints,
       revealedMoves,
+      attemptId: attemptId ?? null,
       comment: landingComment('completed', last, coachLine.copy('lessonCompleted'), coachLine.copy('lessonCompleted')),
     })
   },

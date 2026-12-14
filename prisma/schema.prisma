@@ -30,6 +30,7 @@ model User {
 
   // Relações
   progress          UserProgress[]
+  practiceSubmissions PracticeSubmission[]
   openingChoices    UserOpeningChoice[]
   courseAccesses    CourseAccess[]
   courseRequests    CourseRequest[]
@@ -187,6 +188,7 @@ model Exercise {
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   moves       Move[]
   progress    UserProgress[]
+  practiceSubmissions PracticeSubmission[]
 }
 
 
@@ -232,6 +234,28 @@ model UserProgress {
   updatedAt      DateTime @updatedAt
 
   @@unique([userId, exerciseId])
+}
+
+// Uma prática concluída que o cliente identificou (attemptId gerado pelo navegador). O web reenvia
+// o resultado quando a primeira resposta se perde; esta linha, gravada na mesma transação do
+// SM-2 e do XP, faz o reenvio devolver a mesma resposta em vez de contar de novo.
+model PracticeSubmission {
+  id           String    @id @default(cuid())
+  userId       String
+  attemptId    String
+  exerciseId   String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise     Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  // A resposta devolvida na primeira vez, repetida igual nos reenvios.
+  quality      Int
+  xpEarned     Int
+  intervalDays Int?
+  nextReview   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([userId, attemptId])
+  @@index([exerciseId])
 }
 
 // --- PUZZLES (Modo Punição) ---

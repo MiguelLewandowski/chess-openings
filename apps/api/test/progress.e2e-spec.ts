@@ -245,3 +245,106 @@ describe('ProgressController (e2e)', () => {
     expect(card.firstMoves).toBe('')
   })
 })
+
+// The web resends a finished run when the first answer is lost (timeout, failed request, a
+// reload after a deploy). The run's attemptId makes the resend harmless.
+describe('ProgressController idempotent completion (e2e)', () => {
+  let ctx: TestContext
+  let app: INestApplication
+  let token: string
+  let exerciseId: string
+  const ATTEMPT = '3f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11'
+  const OTHER_ATTEMPT = '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f'
+
+  beforeAll(async () => {
+    ctx = await createTestApp()
+    app = ctx.app
+  })
+
+  beforeEach(async () => {
+    await resetDatabase(ctx.prisma)
+    const register = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'student@example.com', password: 'securepass123', name: 'Student' })
+    token = register.body.token
+    const opening = await ctx.prisma.opening.create({
+      data: {
+        name: 'Italian Game',
+        slug: 'italian-game',
+        styleTags: [],
+        lessons: { create: { title: 'Giuoco Piano', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE' } } } },
+      },
+      include: { lessons: { include: { exercises: true } } },
+    })
+    exerciseId = opening.lessons[0].exercises[0].id
+  })
+
+  afterAll(() => app.close())
+
+  const send = (body: object) =>
+    request(app.getHttpServer()).post(`/api/progress/${exerciseId}`).set('Authorization', `Bearer ${token}`).send(body)
+  const userState = () => ctx.prisma.user.findUniqueOrThrow({ where: { email: 'student@example.com' }, select: { xp: true, streak: true } })
+  const progress = () => ctx.prisma.userProgress.findFirstOrThrow({ where: { exerciseId } })
+
+  it('the same attemptId twice pays the XP once, advances SM-2 once and answers the same', async () => {
+    const first = await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+    const second = await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(second.body).toEqual(first.body)
+    expect(await userState()).toEqual({ xp: 15, streak: 1 })
+    expect((await progress()).repetitions).toBe(1)
+  })
+
+  it('a resend with other counts still returns the first answer and changes nothing', async () => {
+    const first = await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+    const second = await send({ mistakes: 3, pieceHints: 2, revealedMoves: 2, attemptId: ATTEMPT })
+
+    expect(second.body).toEqual(first.body)
+    expect((await userState()).xp).toBe(15)
+  })
+
+  it('two simultaneous sends of the same attemptId record it once', async () => {
+    const [a, b] = await Promise.all([send({ ...PERFECT_RUN, attemptId: ATTEMPT }), send({ ...PERFECT_RUN, attemptId: ATTEMPT })])
+
+    expect([a.status, b.status]).toEqual([201, 201])
+    expect(b.body).toEqual(a.body)
+    expect((await userState()).xp).toBe(15)
+    expect((await progress()).repetitions).toBe(1)
+  })
+
+  it('different attemptIds are different runs and both count', async () => {
+    await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+    await send({ ...PERFECT_RUN, attemptId: OTHER_ATTEMPT })
+
+    expect((await userState()).xp).toBe(30)
+    expect((await progress()).repetitions).toBe(2)
+  })
+
+  it('without an attemptId (a page from an older deploy) every send counts, as before', async () => {
+    await send(PERFECT_RUN)
+    await send(PERFECT_RUN)
+
+    expect((await userState()).xp).toBe(30)
+  })
+
+  it('rejects an attemptId that is not a UUID → 400', async () => {
+    const res = await send({ ...PERFECT_RUN, attemptId: 'not-a-uuid' })
+    expect(res.status).toBe(400)
+  })
+
+  it('the same attemptId on another exercise → 409, nothing recorded', async () => {
+    await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+    const other = await ctx.prisma.exercise.create({
+      data: { title: 'Other', type: 'PRACTICE', lessonId: (await ctx.prisma.lesson.findFirstOrThrow()).id },
+    })
+    const res = await request(app.getHttpServer())
+      .post(`/api/progress/${other.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...PERFECT_RUN, attemptId: ATTEMPT })
+
+    expect(res.status).toBe(409)
+    expect((await userState()).xp).toBe(15)
+  })
+})
