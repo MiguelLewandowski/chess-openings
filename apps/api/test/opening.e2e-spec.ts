@@ -32,6 +32,56 @@ describe('OpeningController (e2e)', () => {
     expect(res.status).toBe(404)
   })
 
+  describe('GET /api/openings/covers', () => {
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    const AFTER_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    const AFTER_C5 = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+
+    // An opening whose first lesson's theory is 1.e4 e5, with 1...c5 as a sideline.
+    async function openingWithLine(slug: string, data: { accessMode?: 'FREE' | 'PAID'; freeLessonCount?: number } = {}) {
+      const opening = await ctx.prisma.opening.create({ data: { name: slug, slug, styleTags: [], ...data } })
+      const lesson = await ctx.prisma.lesson.create({ data: { title: 'Lesson 1', order: 1, branch: '1...e5', openingId: opening.id } })
+      // A later lesson must not be the one that gives the cover.
+      await ctx.prisma.lesson.create({ data: { title: 'Lesson 2', order: 2, openingId: opening.id } })
+      const theory = await ctx.prisma.exercise.create({ data: { title: 'Theory', type: 'THEORY', initialFen: START, lessonId: lesson.id } })
+      const e4 = await ctx.prisma.move.create({ data: { san: 'e4', fen: AFTER_E4, exerciseId: theory.id } })
+      await ctx.prisma.move.create({ data: { san: 'e5', fen: AFTER_E5, isOpponentResponse: true, parentId: e4.id, exerciseId: theory.id } })
+      await ctx.prisma.move.create({ data: { san: 'c5', fen: AFTER_C5, isOpponentResponse: true, parentId: e4.id, exerciseId: theory.id } })
+      return opening
+    }
+
+    it('without a token, gives the main line of each course first lesson', async () => {
+      const opening = await openingWithLine('kings-pawn')
+
+      const res = await request(app.getHttpServer()).get('/api/openings/covers')
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual([
+        {
+          openingId: opening.id,
+          initialFen: START,
+          branch: '1...e5',
+          moves: [
+            expect.objectContaining({ san: 'e4', fen: AFTER_E4, parentId: null, isOpponentResponse: false }),
+            expect.objectContaining({ san: 'e5', fen: AFTER_E5, isOpponentResponse: true }),
+          ],
+        },
+      ])
+      expect(res.body[0].moves[1].parentId).toBe(res.body[0].moves[0].id)
+    })
+
+    it('leaves out a paid course with no free lesson', async () => {
+      await openingWithLine('closed-course', { accessMode: 'PAID', freeLessonCount: 0 })
+      const sample = await openingWithLine('sampled-course', { accessMode: 'PAID', freeLessonCount: 1 })
+
+      const res = await request(app.getHttpServer()).get('/api/openings/covers')
+
+      expect(res.status).toBe(200)
+      expect(res.body.map((cover: { openingId: string }) => cover.openingId)).toEqual([sample.id])
+    })
+  })
+
   describe('DELETE /api/openings/:id (admin gate)', () => {
     const http = () => app.getHttpServer()
 

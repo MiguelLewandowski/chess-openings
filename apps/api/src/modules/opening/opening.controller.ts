@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Delete, Param, HttpCode, Put, Request, UseGuards } from '@nestjs/common'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { OpeningService } from './opening.service'
-import { OpeningDetailDto, OpeningResponseDto } from './dto/opening-response.dto'
+import { OpeningCoverDto, OpeningDetailDto, OpeningResponseDto } from './dto/opening-response.dto'
 import { ChooseOpeningStyleDto, OpeningChoiceDto } from './dto/choose-opening-style.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
@@ -32,6 +32,18 @@ export class OpeningController {
   @ApiResponse({ status: 200, description: 'List of openings with lessons.', type: [OpeningResponseDto] })
   findAll(@Request() req: MaybeAuthenticatedRequest) {
     return this.openingService.findAll(req.user?.userId)
+  }
+
+  // Declared before ':slug', which would otherwise take "covers" for a slug.
+  @Get('covers')
+  @ApiOperation({
+    summary: 'Cover lines of the catalog',
+    description:
+      "Public. For each course (each path of a family), the main line of its first lesson's theory, from which the landing page draws the cover. Tutorials and paid courses without a free sample are left out.",
+  })
+  @ApiResponse({ status: 200, description: 'One cover line per course.', type: [OpeningCoverDto] })
+  findCovers() {
+    return this.openingService.findCovers()
   }
 
   @Get(':slug')

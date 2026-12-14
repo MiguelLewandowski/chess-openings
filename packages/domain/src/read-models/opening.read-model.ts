@@ -88,3 +88,23 @@ export interface OpeningChoice {
   family: string
   style: OpeningStyle
 }
+
+// A move of the main line that draws a course's cover.
+export interface CoverMoveSummary {
+  id: string
+  san: string
+  fen: string
+  parentId: string | null
+  isOpponentResponse: boolean
+}
+
+// What a visitor may see of a course before entering: the main line of its first lesson's
+// theory (the first reply at every node), from which the landing page draws the cover
+// position. Public, so a paid course without a free sample has none.
+export interface OpeningCover {
+  openingId: string
+  initialFen: string | null
+  // The first lesson's branch ("2...Cf6"): the cover stops right before it.
+  branch: string | null
+  moves: CoverMoveSummary[]
+}
