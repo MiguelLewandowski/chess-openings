@@ -41,20 +41,32 @@
 </head>
 <body>
 <main id="app"></main>
-<script id="dados" type="application/json">
-{
+<script id="dados" type="application/json">{
   "id": "2026-12-14-pratica-pelo-teclado",
   "titulo": "Jogar a prática da lição só com o teclado (e com leitor de tela)",
   "pr": "",
   "ambiente": "Local (pnpm dev:all) com a conta de aluno demo do seed; depois staging",
   "geradoEm": "14/12/2026",
-  "oQueMudou": "Na prática (passo 2 da lição) há um campo 'Jogar pelo teclado' que aceita o lance escrito (Cf3, Nf3, e4, O-O, g1f3, b8=D). Ele passa pelo mesmo caminho do tabuleiro: acerto, erro, dica e XP são iguais. Leitor de tela ouve o lance do adversário e a casa da dica; 'Ler posição' lista as peças. Com mouse/toque nada muda: no celular o campo fica escondido até receber foco.",
+  "oQueMudou": "Na prática (passo 2 da lição) há uma linha discreta 'Jogar pelo teclado /', recolhida por padrão; ela abre ao clicar, ao chegar nela com Tab ou com a tecla /, e fica aberta pelo resto da visita. Dentro, o campo aceita o lance escrito (Cf3, Nf3, e4, O-O, g1f3, b8=D) e passa pelo mesmo caminho do tabuleiro: acerto, erro, dica e XP são iguais. Leitor de tela ouve o lance do adversário e a casa da dica mesmo com o painel fechado. Com mouse/toque nada muda.",
   "foraDoEscopo": [
     "Navegação por setas casa a casa no tabuleiro (não entrou no MVP: o campo de lance cobre teclado e leitor de tela)",
     "Teste com leitor de tela real (NVDA/VoiceOver): o agente conferiu só os textos aria-live no DOM",
     "Quiz, biblioteca e demonstração da landing (não mudaram)"
   ],
   "fluxos": [
+    {
+      "nome": "Recolhido por padrão e lembrado na visita",
+      "tipo": "principal",
+      "quem": "Aluno no computador, com mouse",
+      "preCondicao": "Aba nova (sessão nova), prática de uma lição aberta",
+      "passos": [
+        "Veja abaixo de 'Erros e dicas...' a linha 'Jogar pelo teclado /'",
+        "Clique nela: abre o campo e 'Ler posição'; clique de novo: fecha",
+        "Abra, recarregue a página e volte à prática"
+      ],
+      "esperado": "Começa fechada (só a linha); abre e fecha no clique; depois de recarregar na mesma aba continua aberta.",
+      "verificadoPeloAgente": "Playwright: aria-expanded false ao abrir a prática; clique abre/fecha; Tab até a linha abre; após reload na mesma aba aria-expanded = true."
+    },
     {
       "nome": "Prática inteira só com teclado",
       "tipo": "principal",
@@ -63,7 +75,7 @@
       "passos": [
         "Use as setas → para ver a linha até o fim",
         "Aperte Tab até 'Agora é sua vez' e Enter",
-        "Aperte / (barra): o cursor vai para 'Jogar pelo teclado'",
+        "Aperte / (barra): a linha 'Jogar pelo teclado' abre e o cursor vai para o campo",
         "Digite cada lance seu (ex.: e6) e Enter, esperando a resposta do adversário",
         "No fim, veja a página 'Linha concluída'"
       ],
@@ -77,11 +89,11 @@
       "preCondicao": "Prática aberta, sua vez",
       "passos": [
         "No campo, digite um lance legal fora da linha (ex.: h6) e Enter",
-        "Aperte Shift+Tab até 'Dica: qual peça?' e Enter",
+        "Aperte Shift+Tab duas vezes até 'Dica: qual peça?' e Enter",
         "Volte com / e jogue o lance certo"
       ],
       "esperado": "O lance errado aparece riscado com 'Não é esse lance' e o contador mostra '1 erro'; a dica marca a peça e o contador mostra '1 dica'.",
-      "verificadoPeloAgente": "Playwright: h6 → '1 erro'; Shift+Tab chega em 'Dica: qual peça?'; anúncio 'Dica: mova a peça de e7 (peão).' no aria-live."
+      "verificadoPeloAgente": "Playwright: h6 → '1 erro'; Shift+Tab ×2 chega em 'Dica: qual peça?'; anúncio 'Dica: mova a peça de e7 (peão).' no aria-live."
     },
     {
       "nome": "Notação portuguesa, inglesa e coordenadas",
@@ -100,7 +112,9 @@
       "tipo": "principal",
       "quem": "Aluno, na prática",
       "preCondicao": "Prática aberta",
-      "passos": ["Abaixo do campo, ative 'Ler posição' (Tab e Enter)"],
+      "passos": [
+        "Abaixo do campo, ative 'Ler posição' (Tab e Enter)"
+      ],
       "esperado": "Aparece 'Vez das pretas.' (ou brancas) e as peças por lado: 'Brancas: Rei: e1; Dama: d1; ...'.",
       "verificadoPeloAgente": "Playwright: texto 'Vez das pretas. Brancas: Rei: e1; Dama: d1; Torres: a1, h1; ...' lido do DOM."
     },
@@ -109,7 +123,10 @@
       "tipo": "negativo",
       "quem": "Aluno, na prática",
       "preCondicao": "Prática aberta, sua vez",
-      "passos": ["Digite banana e Enter", "Digite um lance impossível (ex.: e2e5) e Enter"],
+      "passos": [
+        "Digite banana e Enter",
+        "Digite um lance impossível (ex.: e2e5) e Enter"
+      ],
       "esperado": "Mensagens 'Não entendi \"banana\". Use a notação (Cf3, e4, O-O) ou as casas (g1f3).' e 'e2e5 não é um lance possível nesta posição.'; o contador de erros não sobe.",
       "verificadoPeloAgente": "Playwright: 'banana' mostrou a mensagem com aria-invalid e não contou erro."
     },
@@ -118,13 +135,16 @@
       "tipo": "regressao",
       "quem": "Aluno, no celular e no computador com mouse",
       "preCondicao": "Mesma lição",
-      "passos": ["No celular, jogue a prática tocando no tabuleiro", "No computador, arraste uma peça", "No passo 1, use ← → para ver a linha"],
+      "passos": [
+        "No celular, jogue a prática tocando no tabuleiro",
+        "No computador, arraste uma peça",
+        "No passo 1, use ← → para ver a linha"
+      ],
       "esperado": "No celular o campo de teclado não aparece; arrastar continua funcionando; ← → seguem trocando de lance na demonstração.",
       "verificadoPeloAgente": "Playwright 390 px com toque: bloco do teclado com 1 px (escondido para a vista, presente para leitor de tela)."
     }
   ]
-}
-</script>
+}</script>
 <script>
 (function () {
   const d = JSON.parse(document.getElementById("dados").textContent);

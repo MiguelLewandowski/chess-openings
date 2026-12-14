@@ -9,6 +9,8 @@ import { moveLabel } from '@/lib/coach-message'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { describePosition, hintedPiece, opponentMoveToAnnounce, parseTypedMove, type PieceGroup } from '@/lib/typed-move'
+import { ChevronDown, Keyboard } from 'lucide-react'
+import { setKeyboardMoveOpen, useKeyboardMoveOpen } from '@/lib/keyboard-move-preference'
 import { useCourseLanguage } from './CourseLanguage'
 
 // Playing the practice without a mouse, as Lichess's keyboard input does: the student types the
@@ -17,8 +19,11 @@ import { useCourseLanguage } from './CourseLanguage'
 // reaches the store: it is not a move, so it is not a mistake. The coach's verdict and comment are
 // already read out by the page (`Words`); this adds what only the board showed: the opponent's
 // reply when its comment does not name it, and the square a piece hint marks.
-// On a touch screen the form stays out of the way (visually hidden until focused), so the screen
-// reader still reaches it and the tap-and-drag layout does not change.
+// Closed by default, as one quiet line: most students use the mouse or a finger. It opens on a
+// click, when Tab reaches it, or with "/", and stays open for the visit once opened. The live
+// region sits outside the panel, so the announcements are made even while it is closed.
+// On a touch screen even that line stays out of sight until focused, so the screen reader still
+// reaches it and the tap-and-drag layout does not change.
 export function KeyboardMove() {
   const { t, locale } = useI18n()
   const k = t.chess.keyboard
@@ -38,6 +43,7 @@ export function KeyboardMove() {
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const id = useId()
+  const open = useKeyboardMoveOpen()
 
   const sideToMove = fen.split(' ')[1] === 'b' ? 'black' : 'white'
   const myTurn = mode === 'practice' && sideToMove === playerColor && (status === 'idle' || status === 'error')
@@ -48,7 +54,9 @@ export function KeyboardMove() {
       if (event.key !== '/' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       if (isTypingTarget(event.target as HTMLElement | null)) return
       event.preventDefault()
-      inputRef.current?.focus()
+      setKeyboardMoveOpen(true)
+      // The panel is shown on the next render; a hidden field cannot take focus.
+      requestAnimationFrame(() => inputRef.current?.focus())
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -86,59 +94,78 @@ export function KeyboardMove() {
 
   return (
     <div className="mt-5 [@media(pointer:coarse)]:sr-only [@media(pointer:coarse)]:focus-within:not-sr-only">
-      <form onSubmit={submit} className="flex flex-col gap-1.5" aria-describedby={`${id}-hint`}>
-        <label htmlFor={`${id}-move`} className="text-[13px] font-semibold text-ink-600">
-          {k.label}
-        </label>
-        <div className="flex gap-2">
-          <input
-            ref={inputRef}
-            id={`${id}-move`}
-            type="text"
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value)
-              if (error) setError(null)
-            }}
-            placeholder={k.placeholder}
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="send"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={`${id}-error ${id}-hint`}
-            className={cn(
-              'min-w-0 flex-1 h-10 rounded-[6px] border bg-surface-card px-3 font-mono text-[15px] text-ink-900 placeholder:text-ink-400',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              error ? 'border-margin-ink' : 'border-border-subtle',
-            )}
-          />
-          <button
-            type="submit"
-            aria-disabled={!myTurn}
-            className={cn(
-              'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-[14px] font-semibold text-ink-800',
-              'hover:bg-paper-edge/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              !myTurn && 'opacity-60',
-            )}
-          >
-            {k.play}
-          </button>
-        </div>
-        <p id={`${id}-error`} aria-live="polite" className={cn('text-[13px] leading-snug text-margin-ink', !error && 'sr-only')}>
-          {error ?? ''}
-        </p>
-        <p id={`${id}-hint`} className="text-[12px] text-ink-500 [@media(pointer:coarse)]:hidden">
-          {k.shortcut}
-        </p>
-      </form>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`${id}-panel`}
+        onClick={() => setKeyboardMoveOpen(!open)}
+        // Reached with Tab (not a click, which toggles on its own): open, the student is on the keyboard.
+        onFocus={(event) => {
+          if (!open && event.currentTarget.matches(':focus-visible')) setKeyboardMoveOpen(true)
+        }}
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-[6px] text-[13px] font-semibold text-ink-500 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <Keyboard className="h-4 w-4" aria-hidden />
+        {k.label}
+        <kbd className="nb-kbd [@media(pointer:coarse)]:hidden" aria-hidden>
+          /
+        </kbd>
+        <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+
+      <div id={`${id}-panel`} hidden={!open} className="mt-2">
+        <form onSubmit={submit} className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-move`} className="sr-only">
+            {k.field}
+          </label>
+          <div className="flex gap-2">
+            <input
+              ref={inputRef}
+              id={`${id}-move`}
+              type="text"
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value)
+                if (error) setError(null)
+              }}
+              placeholder={k.placeholder}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={`${id}-error`}
+              aria-keyshortcuts="/"
+              className={cn(
+                'min-w-0 flex-1 h-10 rounded-[6px] border bg-surface-card px-3 font-mono text-[15px] text-ink-900 placeholder:text-ink-400',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                error ? 'border-margin-ink' : 'border-border-subtle',
+              )}
+            />
+            <button
+              type="submit"
+              aria-disabled={!myTurn}
+              className={cn(
+                'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-[14px] font-semibold text-ink-800',
+                'hover:bg-paper-edge/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                !myTurn && 'opacity-60',
+              )}
+            >
+              {k.play}
+            </button>
+          </div>
+          <p id={`${id}-error`} aria-live="polite" className={cn('text-[13px] leading-snug text-margin-ink', !error && 'sr-only')}>
+            {error ?? ''}
+          </p>
+        </form>
+
+        <PositionText fen={fen} />
+      </div>
 
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
-
-      <PositionText fen={fen} />
     </div>
   )
 }

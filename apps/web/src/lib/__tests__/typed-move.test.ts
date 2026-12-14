@@ -154,5 +154,7 @@ describe('opponentMoveToAnnounce', () => {
     expect(opponentMoveToAnnounce(reply, 'thinking', { kind: 'text', text: 'x' })).toBeNull()
     expect(opponentMoveToAnnounce(mine, 'idle', { kind: 'text', text: 'x' })).toBeNull()
     expect(opponentMoveToAnnounce(undefined, 'idle', { kind: 'text', text: 'x' })).toBeNull()
+    expect(opponentMoveToAnnounce(reply, 'error', { kind: 'move', key: 'notTheory', san: 'h6', fenAfter: AFTER_E4 })).toBeNull()
+    expect(opponentMoveToAnnounce(reply, 'idle', { kind: 'copy', key: 'hintPiece' })).toBeNull()
   })
 })

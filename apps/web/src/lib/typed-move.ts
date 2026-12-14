@@ -149,13 +149,14 @@ export function hintedPiece(fen: string, san: string): { piece: PieceName; squar
 
 // The opponent's reply, to be said aloud when the coach's words do not name it (the reply has a
 // comment of its own). Null while it is still "thinking", once the student has moved, or when the
-// coach already says "Adversário jogou ...".
+// coach says something else ("Adversário jogou ...", a wrong move, a hint).
 export function opponentMoveToAnnounce<M extends { isOpponentResponse: boolean }>(
   current: M | undefined,
   status: GameStatus,
   comment: CoachLine,
 ): M | null {
   if (!current?.isOpponentResponse || status === 'thinking') return null
-  if (comment.kind === 'move' && comment.key === 'opponentPlayed') return null
-  return current
+  // Only the reply's own comment leaves it unnamed; a verdict or a hint said since is about
+  // the student's move, and repeating the reply then would be noise.
+  return comment.kind === 'text' ? current : null
 }
