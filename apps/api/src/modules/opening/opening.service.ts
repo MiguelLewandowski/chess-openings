@@ -10,6 +10,8 @@ import {
   courseKeyOf,
   familyNameOf,
   lessonTrack,
+  lessonPlanOf,
+  type LessonNote,
   type AccessMode,
   type LessonSummary,
   type OpeningChoice,
@@ -135,7 +137,27 @@ export class OpeningService {
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
     const completed = userId ? await this.progressService.findCompletedLessonIds(userId, summary.id) : []
-    return { ...summary, track: lessonTrack(summary.lessons, completed) }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(summary.lessons, completed) }
+  }
+
+  // The plan closing the theory of each completed lesson (only those: the plan of a lesson the
+  // student has not reached, or cannot open, is not served).
+  private async findNotes(lessons: LessonSummary[], completed: string[]): Promise<LessonNote[]> {
+    if (completed.length === 0) return []
+    const moves = await this.prisma.move.findMany({
+      where: {
+        exercise: { lessonId: { in: completed }, type: 'THEORY', cardKind: null },
+        coachInsights: { path: ['comment'], string_contains: 'Plan' },
+      },
+      select: { fen: true, coachInsights: true, exercise: { select: { lessonId: true } } },
+    })
+    const byLesson = new Map<string, LessonNote>()
+    for (const move of moves) {
+      const lessonId = move.exercise.lessonId
+      const plan = lessonPlanOf(commentOf(move.coachInsights))
+      if (plan && !byLesson.has(lessonId)) byLesson.set(lessonId, { lessonId, plan, fen: move.fen })
+    }
+    return lessons.flatMap((lesson) => byLesson.get(lesson.id) ?? [])
   }
 
   private async findSummaryBySlug(slug: string, userId?: string): Promise<OpeningSummary> {
@@ -211,6 +233,11 @@ function familySummary(family: string, openings: OpeningRow[], chosenStyle: Open
     paths,
     chosenStyle: paths.some((p) => p.style === chosenStyle) ? chosenStyle : null,
   }
+}
+
+function commentOf(insights: unknown): string | null {
+  if (typeof insights !== 'object' || insights === null || !('comment' in insights)) return null
+  return typeof insights.comment === 'string' ? insights.comment : null
 }
 
 // The first reply at every node, read the same way the lesson screen reads its tree (in the

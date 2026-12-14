@@ -88,9 +88,18 @@ export class OpeningResponseDto {
   @ApiProperty({ type: CourseAccessDto }) access: CourseAccessDto
 }
 
+export class LessonNoteDto {
+  @ApiProperty() lessonId: string
+  @ApiProperty({ description: 'What to do once the line is over, as the lesson closes its theory.' }) plan: string
+  @ApiProperty({ description: 'The position where the plan applies: the end of the line.' }) fen: string
+}
+
 export class OpeningDetailDto extends OpeningResponseDto {
   @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
   track: LessonTrackDto
+
+  @ApiProperty({ type: [LessonNoteDto], description: 'Plans of the lessons the logged-in student completed, in lesson order; empty without a token.' })
+  notes: LessonNoteDto[]
 }
 
 export class CoverMoveDto {

@@ -751,6 +751,23 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   /* The cloth tab of a notebook, colored like the book in the shop. */
   .nb-cloth { display: block; width: 14px; height: 40px; border-radius: 2px; box-shadow: inset 3px 0 0 rgba(0,0,0,.18); }
 
+  /* A course's cover lying flat at the head of its index: the shelf's cloth, gilt rule and
+     lettering (the same values as the landing's covers), without the 3D turn. */
+  .nb-cover {
+    --cover-ink: #F8EFDC;
+    --cover-gold: #D9B86C;
+    position: relative;
+    color: var(--cover-ink);
+    border-radius: 2px 6px 6px 2px;
+    box-shadow: inset 6px 0 0 rgba(0,0,0,.18), inset 8px 0 0 rgba(255,255,255,.06), 0 14px 22px -12px rgba(40,22,8,.55);
+  }
+  .nb-cover::before {
+    content: "";
+    position: absolute;
+    inset: 7px 7px 7px 12px;
+    border: 1px solid rgba(217,184,108,.55);
+    pointer-events: none;
+  }
   /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
   .nb-stamp {
     display: inline-block;
