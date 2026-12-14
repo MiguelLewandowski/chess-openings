@@ -1,0 +1,234 @@
+import type { LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domain'
+import type { DueReview } from '@/lib/api-client'
+import { lessonTitleParts } from './lesson-title'
+import { reviewHref } from './today-plan'
+
+// The course page as a notebook's index: the lessons numbered across the course, grouped by the
+// branch the API sends, each titled by what sets it apart from its neighbours; the one main
+// action; and the plans of the completed lessons, as the student's notes.
+
+// ─── Moves ───────────────────────────────────────────────────────────────────
+
+export interface Ply {
+  number: number
+  side: 'white' | 'black'
+  san: string
+}
+
+const NUMBERED = /^(\d+)(\.\.\.|\.)(\S+)$/
+// A bare move: castling, or a SAN with a square (any letters for the piece: the course writes
+// "Cf6", "Nf6" or "Ad3"), possibly with ?, !, +, #.
+const BARE = /^(O-O(-O)?|[A-Za-z]?[a-h]?[1-8]?x?[a-h][1-8](=[A-Za-z])?)[+#?!]*$/
+
+// "2...Cf6 3.d3 Bc5" into plies; null when the text is not moves only.
+export function parsePlies(text: string): Ply[] | null {
+  const tokens = text.trim().split(/\s+/)
+  if (tokens.length === 0 || tokens[0] === '') return null
+  const plies: Ply[] = []
+  for (const token of tokens) {
+    const numbered = NUMBERED.exec(token)
+    if (numbered && BARE.test(numbered[3])) {
+      plies.push({ number: Number(numbered[1]), side: numbered[2] === '...' ? 'black' : 'white', san: numbered[3] })
+      continue
+    }
+    const last = plies[plies.length - 1]
+    if (!last || !BARE.test(token)) return null
+    plies.push(last.side === 'white' ? { number: last.number, side: 'black', san: token } : { number: last.number + 1, side: 'white', san: token })
+  }
+  return plies
+}
+
+// Numbered the way a book writes a line: "3...Cf6 4.Cf3 Bc5".
+export function writePlies(plies: Ply[]): string {
+  return plies
+    .map((ply, index) => (ply.side === 'white' ? `${ply.number}.${ply.san}` : index === 0 ? `${ply.number}...${ply.san}` : ply.san))
+    .join(' ')
+}
+
+const samePly = (a: Ply, b: Ply) => a.number === b.number && a.side === b.side && a.san === b.san
+
+function commonLength(lines: Ply[][]): number {
+  if (lines.length === 0) return 0
+  let length = 0
+  while (lines.every((line) => line[length] && samePly(line[length], lines[0][length]))) length++
+  return length
+}
+
+// The trunk the lines share and what is left of each, renumbered. Every line keeps at least one
+// move, so a line that is the trunk itself still has a title.
+export function distinctMoves(lines: string[]): { trunk: string | null; rest: string[] } {
+  const parsed = lines.map(parsePlies)
+  if (parsed.some((p) => p === null) || parsed.length < 2) return { trunk: null, rest: lines }
+  const plies = parsed as Ply[][]
+  const cut = Math.min(commonLength(plies), ...plies.map((p) => p.length - 1))
+  return { trunk: cut > 0 ? writePlies(plies[0].slice(0, cut)) : null, rest: plies.map((p) => writePlies(p.slice(cut))) }
+}
+
+// ─── Index ───────────────────────────────────────────────────────────────────
+
+// done · current: the lesson the API suggests · open: can be studied, not the suggested one ·
+// locked: the lesson before it in the branch is not done · paywalled: past the free sample.
+export type RowState = 'done' | 'current' | 'open' | 'locked' | 'paywalled'
+
+export interface IndexRow {
+  id: string
+  // From 1 across the whole course, so "lição 5" means the same in the button and the index.
+  number: number
+  title: string
+  // The title is a line of moves (rendered as notation), not a name.
+  titleIsMoves: boolean
+  // The lesson named out of the index (the main button): the title, with what the index says
+  // around it (the branch's name, or the whole line).
+  label: string
+  // The lesson's moves under the title; null when the title already is them.
+  moves: string | null
+  trap: boolean
+  state: RowState
+}
+
+export interface IndexGroup {
+  // The opponent's reply that opens the branch ("2...Cf6"); null for a course without branches.
+  branch: string | null
+  // A name every titled lesson of the branch would repeat ("Defesa Berlinense").
+  name: string | null
+  // The moves all lessons of the branch share, when longer than the branch's own move.
+  line: string | null
+  done: number
+  total: number
+  rows: IndexRow[]
+}
+
+export interface IndexInput {
+  branches: TrackBranch[]
+  nextLessonId: string | null
+  paywalled: Set<string>
+  openingName: string
+  tutorial: boolean
+}
+
+function stateOf(lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>): RowState {
+  if (paywalled.has(lesson.id)) return 'paywalled'
+  if (lesson.state === 'DONE') return 'done'
+  if (lesson.state === 'LOCKED') return 'locked'
+  return lesson.id === nextLessonId ? 'current' : 'open'
+}
+
+const isMoves = (text: string) => parsePlies(text) !== null
+
+export function courseIndex({ branches, nextLessonId, paywalled, openingName, tutorial }: IndexInput): IndexGroup[] {
+  let number = 0
+  return branches.map((branch) => {
+    const lessons = branch.lessons.map((lesson) => {
+      const parts = lessonTitleParts(lesson.title, openingName)
+      // A title made of moves only has its moves as its name.
+      const nameIsMoves = isMoves(parts.name)
+      return { lesson, parts, nameIsMoves, line: parts.moves ?? (nameIsMoves ? parts.name : null) }
+    })
+
+    // Names that repeat inside the branch say nothing about a lesson: count them.
+    const counts = new Map<string, number>()
+    for (const { parts, nameIsMoves } of lessons) if (!nameIsMoves) counts.set(parts.name, (counts.get(parts.name) ?? 0) + 1)
+    const repeated = [...counts].filter(([, count]) => count > 1).map(([name]) => name)
+    const heading = repeated.length === 1 ? repeated[0] : null
+
+    // Lessons titled by their moves: those without a name and those whose name repeats.
+    const byMoves = lessons.filter(({ parts, nameIsMoves, line }) => line && (nameIsMoves || repeated.includes(parts.name)) && !tutorial)
+    const titles = new Map<string, string>()
+    const sets = [byMoves.filter((l) => l.nameIsMoves), ...repeated.map((name) => byMoves.filter((l) => !l.nameIsMoves && l.parts.name === name))]
+    for (const set of sets) {
+      const { rest } = distinctMoves(set.map((l) => l.line as string))
+      set.forEach((l, i) => titles.set(l.lesson.id, rest[i]))
+    }
+
+    const withMoves = lessons.map((l) => l.line).filter((line): line is string => Boolean(line))
+    const shared = withMoves.length > 1 ? commonPlies(withMoves) : null
+    const branchPlies = branch.branch ? (parsePlies(branch.branch)?.length ?? 1) : 0
+
+    const rows = lessons.map(({ lesson, parts, nameIsMoves, line }): IndexRow => {
+      const byMove = titles.get(lesson.id)
+      const label = !byMove ? parts.name : nameIsMoves ? (line ?? byMove) : `${parts.name}, ${byMove}`
+      // A repeated name other than the heading stays visible, under the moves.
+      const otherName = byMove && !isMoves(parts.name) && parts.name !== heading ? parts.name : null
+      return {
+        id: lesson.id,
+        number: ++number,
+        title: byMove ?? parts.name,
+        titleIsMoves: Boolean(byMove),
+        label,
+        moves: byMove ? otherName : parts.moves,
+        trap: !tutorial && parts.kind === 'trap',
+        state: stateOf(lesson, nextLessonId, paywalled),
+      }
+    })
+
+    return {
+      branch: branch.branch,
+      name: heading,
+      line: shared && shared.length > branchPlies ? writePlies(shared) : null,
+      done: branch.lessons.filter((l) => l.state === 'DONE').length,
+      total: branch.lessons.length,
+      rows,
+    }
+  })
+}
+
+function commonPlies(lines: string[]): Ply[] | null {
+  const parsed = lines.map(parsePlies)
+  if (parsed.some((p) => p === null)) return null
+  const plies = parsed as Ply[][]
+  return plies[0].slice(0, commonLength(plies))
+}
+
+// ─── Main action ─────────────────────────────────────────────────────────────
+
+export type CourseAction =
+  // Due reviews of this course come first: what is slipping now beats piling up new lessons.
+  | { kind: 'review'; count: number; href: string; next: IndexRow | null }
+  | { kind: 'start'; row: IndexRow }
+  | { kind: 'continue'; row: IndexRow }
+  // The next lesson is past the free sample.
+  | { kind: 'unlock'; row: IndexRow }
+  | { kind: 'finished' }
+
+// The lesson to go on with: the API's suggestion, or else the first one that can be opened.
+function nextRow(rows: IndexRow[]): IndexRow | null {
+  return rows.find((r) => r.state === 'current') ?? rows.find((r) => r.state === 'open') ?? rows.find((r) => r.state === 'paywalled') ?? null
+}
+
+export function courseAction(groups: IndexGroup[], due: DueReview[]): CourseAction {
+  const rows = groups.flatMap((g) => g.rows)
+  const ids = new Set(rows.map((r) => r.id))
+  // The API sends the due reviews oldest first.
+  const mine = due.filter((review) => ids.has(review.exercise.lesson.id))
+  const next = nextRow(rows)
+  if (mine.length > 0) return { kind: 'review', count: mine.length, href: reviewHref(mine[0]), next: next?.state === 'paywalled' ? null : next }
+  if (!next) return { kind: 'finished' }
+  if (next.state === 'paywalled') return { kind: 'unlock', row: next }
+  return rows.some((r) => r.state === 'done') ? { kind: 'continue', row: next } : { kind: 'start', row: next }
+}
+
+// ─── Notes ───────────────────────────────────────────────────────────────────
+
+export interface NotebookNote {
+  note: LessonNote
+  row: IndexRow
+  // Taped with its board (the position where the plan applies).
+  board: boolean
+}
+
+const IN_SIGHT = 3
+const BOARDS = 2
+
+// The furthest lessons first (the freshest in the student's head), three in sight and the rest
+// behind a "see all"; the first two carry their board.
+export function notebookNotes(notes: LessonNote[], groups: IndexGroup[]): { shown: NotebookNote[]; more: NotebookNote[] } {
+  const rows = new Map(groups.flatMap((g) => g.rows).map((r) => [r.id, r]))
+  const all = notes
+    .flatMap((note) => {
+      const row = rows.get(note.lessonId)
+      return row ? [{ note, row }] : []
+    })
+    .sort((a, b) => b.row.number - a.row.number)
+    .map((entry, index) => ({ ...entry, board: index < BOARDS }))
+  return { shown: all.slice(0, IN_SIGHT), more: all.slice(IN_SIGHT) }
+}

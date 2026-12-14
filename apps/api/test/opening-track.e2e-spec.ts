@@ -138,4 +138,30 @@ describe('Opening track (e2e)', () => {
     expect(res.body.style).toBe('TACTICAL')
     expect(res.body.track.branches.map((b: { branch: string }) => b.branch)).toEqual(['2...Bc5', '2...Cf6', '2...Cc6'])
   })
+  // A theory with one move closing on a plan, as lesson-author writes it.
+  async function addPlan(lessonId: string, comment: string) {
+    await ctx.prisma.exercise.create({
+      data: {
+        title: 'Theory',
+        type: 'THEORY',
+        lessonId,
+        moves: { create: [{ san: 'e4', fen: 'fen-after-e4', coachInsights: { comment, theme: 'Autor' } }] },
+      },
+    })
+  }
+
+  it('serves the plans of the completed lessons only, as the student notes', async () => {
+    const opening = await createOpening('abertura-do-bispo', BISHOP)
+    await addPlan(opening.lesson('Gambito Lewis').id, 'Atacamos f7. Plano: Rocar e\nlevar a torre para f1.')
+    await addPlan(opening.lesson('Urusov').id, 'Plano: Abrir o centro.')
+    await complete(opening.lesson('Gambito Lewis').exercises[0].id)
+
+    const student = await request(http()).get('/api/openings/abertura-do-bispo').set('Authorization', auth())
+    const visitor = await request(http()).get('/api/openings/abertura-do-bispo')
+
+    expect(student.body.notes).toEqual([
+      { lessonId: opening.lesson('Gambito Lewis').id, plan: 'Rocar e levar a torre para f1.', fen: 'fen-after-e4' },
+    ])
+    expect(visitor.body.notes).toEqual([])
+  })
 })

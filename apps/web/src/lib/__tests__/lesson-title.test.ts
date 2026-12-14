@@ -35,4 +35,15 @@ describe('lessonTitleParts', () => {
   it('should keep a dashed title without moves whole', () => {
     expect(lessonTitleParts('Plano — ala do rei', opening)).toEqual({ kind: 'line', name: 'Plano — ala do rei', moves: null })
   })
+  it('should split "<moves>: <name>", the shape of the Caro-Kann chapters', () => {
+    expect(lessonTitleParts('6...Bg4 7.Db3 Dd7: o cavalo salta para e5', opening)).toEqual({
+      kind: 'line',
+      name: 'O cavalo salta para e5',
+      moves: '6...Bg4 7.Db3 Dd7',
+    })
+    expect(lessonTitleParts('6...Bg4 7.Db3: 7...Dc8 e a armadilha de 7...b6', opening).name).toBe('7...Dc8 e a armadilha de 7...b6')
+  })
+  it('should not capitalize a name that starts with a move', () => {
+    expect(lessonTitleParts('4...Cf6 5.c3 Bg4 6.Db3 Dc7: h3 e Ce2', opening).name).toBe('h3 e Ce2')
+  })
 })
