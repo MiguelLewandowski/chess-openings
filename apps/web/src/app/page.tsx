@@ -204,7 +204,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
   );
 }
 
-// "Ask the bookseller": the style quiz, with the three champions' positions it really asks about.
+// "Ask the bookseller": the style quiz, with three of the champions' positions it really asks about.
 function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messages["quiz"]; locale: Locale }) {
   const text = home.bookseller;
   return (
@@ -225,8 +225,8 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
             </Link>
           </div>
           <ul className="grid grid-cols-3 gap-3">
-            {BOARD_QUESTIONS.map((question) => {
-              const credit = quiz.questions[question.id as "morphy" | "fischer" | "karpov"].short;
+            {BOARD_QUESTIONS.slice(0, 3).map((question) => {
+              const credit = (quiz.questions as Record<string, { short?: string }>)[question.id]?.short ?? "";
               return (
                 <li key={question.id} className="text-[12.5px] leading-snug text-(--slip-ink) font-medium">
                   <MiniBoard
