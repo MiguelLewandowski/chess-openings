@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+  "id": "2026-12-14-pratica-pelo-teclado",
+  "titulo": "Jogar a prática da lição só com o teclado (e com leitor de tela)",
+  "pr": "",
+  "ambiente": "Local (pnpm dev:all) com a conta de aluno demo do seed; depois staging",
+  "geradoEm": "14/12/2026",
+  "oQueMudou": "Na prática (passo 2 da lição) há um campo 'Jogar pelo teclado' que aceita o lance escrito (Cf3, Nf3, e4, O-O, g1f3, b8=D). Ele passa pelo mesmo caminho do tabuleiro: acerto, erro, dica e XP são iguais. Leitor de tela ouve o lance do adversário e a casa da dica; 'Ler posição' lista as peças. Com mouse/toque nada muda: no celular o campo fica escondido até receber foco.",
+  "foraDoEscopo": [
+    "Navegação por setas casa a casa no tabuleiro (não entrou no MVP: o campo de lance cobre teclado e leitor de tela)",
+    "Teste com leitor de tela real (NVDA/VoiceOver): o agente conferiu só os textos aria-live no DOM",
+    "Quiz, biblioteca e demonstração da landing (não mudaram)"
+  ],
+  "fluxos": [
+    {
+      "nome": "Prática inteira só com teclado",
+      "tipo": "principal",
+      "quem": "Aluno, numa lição (ex.: Defesa Francesa, Variante da Troca)",
+      "preCondicao": "Logado com a conta de aluno demo; lição aberta no passo 1 'Veja a linha'",
+      "passos": [
+        "Use as setas → para ver a linha até o fim",
+        "Aperte Tab até 'Agora é sua vez' e Enter",
+        "Aperte / (barra): o cursor vai para 'Jogar pelo teclado'",
+        "Digite cada lance seu (ex.: e6) e Enter, esperando a resposta do adversário",
+        "No fim, veja a página 'Linha concluída'"
+      ],
+      "esperado": "Cada lance certo mostra '✓ Certo!' e o adversário responde; ao terminar aparece 'Linha concluída' com o XP, e o foco fica no título (Tab segue dali).",
+      "verificadoPeloAgente": "Playwright headless local: lição Defesa Francesa jogada até 'Linha concluída' só com teclado; foco final em #chapter-closing."
+    },
+    {
+      "nome": "Errar de propósito e pedir dica pelo teclado",
+      "tipo": "principal",
+      "quem": "Aluno, na prática",
+      "preCondicao": "Prática aberta, sua vez",
+      "passos": [
+        "No campo, digite um lance legal fora da linha (ex.: h6) e Enter",
+        "Aperte Shift+Tab até 'Dica: qual peça?' e Enter",
+        "Volte com / e jogue o lance certo"
+      ],
+      "esperado": "O lance errado aparece riscado com 'Não é esse lance' e o contador mostra '1 erro'; a dica marca a peça e o contador mostra '1 dica'.",
+      "verificadoPeloAgente": "Playwright: h6 → '1 erro'; Shift+Tab chega em 'Dica: qual peça?'; anúncio 'Dica: mova a peça de e7 (peão).' no aria-live."
+    },
+    {
+      "nome": "Notação portuguesa, inglesa e coordenadas",
+      "tipo": "principal",
+      "quem": "Aluno, na prática",
+      "preCondicao": "Prática com um lance de cavalo seu (ex.: Cf6 na Francesa)",
+      "passos": [
+        "Quando for jogar o cavalo, digite Nf6 (inglês) em vez de Cf6",
+        "Numa repetição, digite as casas (ex.: g8f6)"
+      ],
+      "esperado": "As duas formas valem como o mesmo lance certo.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Ler posição",
+      "tipo": "principal",
+      "quem": "Aluno, na prática",
+      "preCondicao": "Prática aberta",
+      "passos": ["Abaixo do campo, ative 'Ler posição' (Tab e Enter)"],
+      "esperado": "Aparece 'Vez das pretas.' (ou brancas) e as peças por lado: 'Brancas: Rei: e1; Dama: d1; ...'.",
+      "verificadoPeloAgente": "Playwright: texto 'Vez das pretas. Brancas: Rei: e1; Dama: d1; Torres: a1, h1; ...' lido do DOM."
+    },
+    {
+      "nome": "Texto que não é lance não vira erro",
+      "tipo": "negativo",
+      "quem": "Aluno, na prática",
+      "preCondicao": "Prática aberta, sua vez",
+      "passos": ["Digite banana e Enter", "Digite um lance impossível (ex.: e2e5) e Enter"],
+      "esperado": "Mensagens 'Não entendi \"banana\". Use a notação (Cf3, e4, O-O) ou as casas (g1f3).' e 'e2e5 não é um lance possível nesta posição.'; o contador de erros não sobe.",
+      "verificadoPeloAgente": "Playwright: 'banana' mostrou a mensagem com aria-invalid e não contou erro."
+    },
+    {
+      "nome": "Mouse e celular continuam iguais",
+      "tipo": "regressao",
+      "quem": "Aluno, no celular e no computador com mouse",
+      "preCondicao": "Mesma lição",
+      "passos": ["No celular, jogue a prática tocando no tabuleiro", "No computador, arraste uma peça", "No passo 1, use ← → para ver a linha"],
+      "esperado": "No celular o campo de teclado não aparece; arrastar continua funcionando; ← → seguem trocando de lance na demonstração.",
+      "verificadoPeloAgente": "Playwright 390 px com toque: bloco do teclado com 1 px (escondido para a vista, presente para leitor de tela)."
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>
