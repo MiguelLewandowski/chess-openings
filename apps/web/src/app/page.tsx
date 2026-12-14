@@ -34,6 +34,8 @@ const BOARD_QUESTIONS = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === 
 const firstLessonId = (opening: OpeningSummary | null) =>
   opening ? ([...opening.lessons].sort((a, b) => a.order - b.order)[0]?.id ?? null) : null;
 
+// No loading.tsx here (nor at the root, which would wrap this page): the landing is sent in one
+// piece, so the phone paints the hero as soon as it arrives instead of after the whole page.
 export default async function Home() {
   // The landing page is for visitors; a signed-in user goes straight to the app.
   if (await getSession()) redirect("/painel");
@@ -55,6 +57,10 @@ export default async function Home() {
 
   return (
     <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
+      {/* The first paint waits until the parser reaches the demo, past the hero and the shelf:
+          painting a half-arrived header or book and then completing it would shift the layout.
+          React hoists this into <head>; browsers without rel=expect just paint as they parse. */}
+      <link rel="expect" href="#demo" blocking="render" />
       <Header t={home} />
 
       <main id="conteudo">
