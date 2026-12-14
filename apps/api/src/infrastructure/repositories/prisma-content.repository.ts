@@ -81,7 +81,7 @@ export class PrismaContentRepository implements IContentRepository {
     )
   }
 }
-function collectMoves(
+export function collectMoves(
   nodes: IngestMoveNode[],
   exerciseId: string,
   parentId: string | null,
