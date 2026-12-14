@@ -9,7 +9,9 @@ import { cn } from '@/lib/cn'
 // itself, where the student is looking: a red ring and a small nudge for a wrong move, a green
 // ring for a right one. The ring is keyed by the move, so each one replays the animation; the
 // nudge goes through the Web Animations API, since re-keying the frame would rebuild the board.
-export default function BoardFrame({ children, className }: { children: ReactNode; className?: string }) {
+// `inked`: the lesson's notebook answers in its pen colors (green ink, the margin's red ink)
+// rather than the alarm red.
+export default function BoardFrame({ children, className, inked = false }: { children: ReactNode; className?: string; inked?: boolean }) {
   const feedback = useGameStore((s) =>
     practiceFeedback({
       status: s.status,
@@ -48,7 +50,7 @@ export default function BoardFrame({ children, className }: { children: ReactNod
           aria-hidden
           className={cn(
             'board-flash pointer-events-none absolute -inset-1 rounded-[15px] ring-4',
-            flash === 'wrong' ? 'ring-danger' : 'ring-success',
+            flash === 'wrong' ? (inked ? 'ring-margin-ink/70' : 'ring-danger') : inked ? 'ring-accent/70' : 'ring-success',
           )}
         />
       )}
