@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn'
 import { moveLabel } from '@/lib/coach-message'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
-import { describePosition, hintedPiece, parseTypedMove, type PieceGroup } from '@/lib/typed-move'
+import { describePosition, hintedPiece, opponentMoveToAnnounce, parseTypedMove, type PieceGroup } from '@/lib/typed-move'
 import { useCourseLanguage } from './CourseLanguage'
 
 // Playing the practice without a mouse, as Lichess's keyboard input does: the student types the
@@ -59,9 +59,8 @@ export function KeyboardMove() {
 
   // Said once per change by the polite live region below.
   let announcement = ''
-  if (current?.isOpponentResponse && status !== 'thinking' && !(comment.kind === 'move' && comment.key === 'opponentPlayed')) {
-    announcement = format(k.opponent, { move: named(current.san, current.fen) })
-  }
+  const reply = opponentMoveToAnnounce(current, status, comment)
+  if (reply) announcement = format(k.opponent, { move: named(reply.san, reply.fen) })
   if (hintLevel === 1) {
     const next = exerciseMoves.find((m) => m.parentId === currentNodeId)
     const hinted = next ? hintedPiece(fen, next.san) : null

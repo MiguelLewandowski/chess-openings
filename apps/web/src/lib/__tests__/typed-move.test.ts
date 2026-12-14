@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describePosition, hintedPiece, parseTypedMove } from '@/lib/typed-move'
+import { describePosition, hintedPiece, opponentMoveToAnnounce, parseTypedMove } from '@/lib/typed-move'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5: White can castle short.
@@ -138,5 +138,21 @@ describe('hintedPiece', () => {
 
   it('is null when the move cannot be played', () => {
     expect(hintedPiece(START, 'Nf6')).toBeNull()
+  })
+})
+
+describe('opponentMoveToAnnounce', () => {
+  const reply = { san: 'e5', fen: AFTER_E4, isOpponentResponse: true }
+  const mine = { ...reply, isOpponentResponse: false }
+
+  it('names the reply when the coach speaks about something else', () => {
+    expect(opponentMoveToAnnounce(reply, 'idle', { kind: 'text', text: 'A ideia é...' })).toBe(reply)
+  })
+
+  it('stays quiet when the coach already names it, while it thinks, or after the student moves', () => {
+    expect(opponentMoveToAnnounce(reply, 'idle', { kind: 'move', key: 'opponentPlayed', san: 'e5', fenAfter: AFTER_E4 })).toBeNull()
+    expect(opponentMoveToAnnounce(reply, 'thinking', { kind: 'text', text: 'x' })).toBeNull()
+    expect(opponentMoveToAnnounce(mine, 'idle', { kind: 'text', text: 'x' })).toBeNull()
+    expect(opponentMoveToAnnounce(undefined, 'idle', { kind: 'text', text: 'x' })).toBeNull()
   })
 })

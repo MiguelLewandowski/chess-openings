@@ -1,6 +1,8 @@
 import { Chess, type Move, type PieceSymbol } from 'chess.js'
 import type { Language } from '@chess-openings/domain'
 import { sanToLanguage } from './notation-words'
+import type { CoachLine } from './coach-message'
+import type { GameStatus } from '@/store/GameStore'
 
 // A move typed on the keyboard (the practice's way to play without a mouse, as Lichess's
 // "keyboard move" input): SAN in the letters of any of the three languages, or coordinates.
@@ -143,4 +145,17 @@ export function hintedPiece(fen: string, san: string): { piece: PieceName; squar
   } catch {
     return null
   }
+}
+
+// The opponent's reply, to be said aloud when the coach's words do not name it (the reply has a
+// comment of its own). Null while it is still "thinking", once the student has moved, or when the
+// coach already says "Adversário jogou ...".
+export function opponentMoveToAnnounce<M extends { isOpponentResponse: boolean }>(
+  current: M | undefined,
+  status: GameStatus,
+  comment: CoachLine,
+): M | null {
+  if (!current?.isOpponentResponse || status === 'thinking') return null
+  if (comment.kind === 'move' && comment.key === 'opponentPlayed') return null
+  return current
 }
