@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { guestTokenOf, notFoundHome } from '../account'
+import { guestTokenOf, notFoundHome, resetTokenFrom } from '../account'
 
 describe('guestTokenOf', () => {
   it('hands over the API token of a guest session, so the sign-up keeps its progress', () => {
@@ -16,5 +16,17 @@ describe('notFoundHome', () => {
   it('sends someone signed in to the dashboard and anyone else to the landing page', () => {
     expect(notFoundHome(true)).toBe('/painel')
     expect(notFoundHome(false)).toBe('/')
+  })
+})
+
+describe('resetTokenFrom', () => {
+  it('takes the token from the query, trimmed', () => {
+    expect(resetTokenFrom(' abc_-123 ')).toBe('abc_-123')
+  })
+
+  it('ignores a missing, repeated or oversized token', () => {
+    expect(resetTokenFrom(undefined)).toBe('')
+    expect(resetTokenFrom(['a', 'b'])).toBe('')
+    expect(resetTokenFrom('x'.repeat(201))).toBe('')
   })
 })
