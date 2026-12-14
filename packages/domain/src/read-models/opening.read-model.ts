@@ -82,6 +82,17 @@ export interface OpeningPathSummary {
 // student's progress; without a student nothing is done.
 export interface OpeningDetail extends OpeningSummary {
   track: LessonTrack
+  // The plans of the lessons the logged-in student completed, in lesson order; empty for a
+  // visitor, a student who completed none, or lessons without a plan.
+  notes: LessonNote[]
+}
+
+// A completed lesson's plan (see lessonPlanOf) and the position where it applies: the end of the
+// line the lesson teaches.
+export interface LessonNote {
+  lessonId: string
+  plan: string
+  fen: string
 }
 
 export interface OpeningChoice {
