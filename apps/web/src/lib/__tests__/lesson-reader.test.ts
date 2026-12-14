@@ -98,6 +98,11 @@ describe('evaluationWords', () => {
     expect(evaluationWords({ kind: 'cp', cp: -310 }, 'pt')).toEqual({ level: 'decisive', side: 'black', value: '−3,1' })
   })
 
+  it('calls −1,9 a clear edge for Black, not a decisive one (audit 14/12, French L9 6...f5)', () => {
+    expect(evaluationWords({ kind: 'cp', cp: -190 }, 'pt')).toEqual({ level: 'clear', side: 'black', value: '−1,9' })
+    expect(evaluationWords({ kind: 'cp', cp: -177 }, 'pt')).toEqual({ level: 'clear', side: 'black', value: '−1,8' })
+  })
+
   it('puts the thresholds on the better side', () => {
     expect(evaluationWords({ kind: 'cp', cp: 30 }, 'pt').level).toBe('equal')
     expect(evaluationWords({ kind: 'cp', cp: 100 }, 'pt').level).toBe('slight')
