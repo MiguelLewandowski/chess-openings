@@ -22,6 +22,7 @@ export const auth = defineMessages(
       submit: 'Entrar',
       noAccount: 'Não tem uma conta?',
       createOne: 'Crie uma',
+      guestCarry: 'Você está como visitante. Ao entrar, o que fez até agora é somado à sua conta.',
     },
     register: {
       title: 'Criar conta',
@@ -29,6 +30,7 @@ export const auth = defineMessages(
       submit: 'Criar conta',
       hasAccount: 'Já tem uma conta?',
       login: 'Entrar',
+      guestCarry: 'Você está como visitante. O que fez até agora vai junto para a conta nova.',
     },
     guest: {
       enter: 'Entrar como visitante',
@@ -67,6 +69,7 @@ export const auth = defineMessages(
         submit: 'Log in',
         noAccount: 'No account yet?',
         createOne: 'Create one',
+        guestCarry: 'You are browsing as a guest. When you log in, what you did so far is added to your account.',
       },
       register: {
         title: 'Create account',
@@ -74,6 +77,7 @@ export const auth = defineMessages(
         submit: 'Create account',
         hasAccount: 'Already have an account?',
         login: 'Log in',
+        guestCarry: 'You are browsing as a guest. What you did so far comes along to the new account.',
       },
       guest: {
         enter: 'Continue as guest',
@@ -111,6 +115,7 @@ export const auth = defineMessages(
         submit: 'Entrar',
         noAccount: '¿No tienes cuenta?',
         createOne: 'Crea una',
+        guestCarry: 'Estás como invitado. Al entrar, lo que hiciste hasta ahora se suma a tu cuenta.',
       },
       register: {
         title: 'Crear cuenta',
@@ -118,6 +123,7 @@ export const auth = defineMessages(
         submit: 'Crear cuenta',
         hasAccount: '¿Ya tienes cuenta?',
         login: 'Entrar',
+        guestCarry: 'Estás como invitado. Lo que hiciste hasta ahora pasa a la cuenta nueva.',
       },
       guest: {
         enter: 'Entrar como invitado',
