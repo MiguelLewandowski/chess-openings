@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client'
+import { Prisma } from '@prisma/client'
 import type { IngestExerciseData, IngestMoveNode, IngestStudyData } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { collectMoves, orderedIds } from './prisma-content.repository'
@@ -84,6 +84,26 @@ export class StructureMismatchError extends Error {
 // lessons and exercises, exercise type or card kind) aborts: the update is only safe when the
 // students' progress still points to the same lesson.
 export function planInPlaceUpdate(stored: StoredOpening, next: IngestStudyData): InPlacePlan {
+  assertSameStructure(stored, next)
+
+  const exercises: ExerciseChange[] = []
+  const branches: LessonBranchChange[] = []
+  let unchanged = 0
+  stored.lessons.forEach((lesson, i) => {
+    const nextLesson = next.lessons[i]
+    if (lesson.branch !== nextLesson.branch) {
+      branches.push({ lessonId: lesson.id, title: lesson.title, before: lesson.branch, after: nextLesson.branch })
+    }
+    lesson.exercises.forEach((exercise, j) => {
+      const change = diffExercise(lesson.title, exercise, nextLesson.exercises[j])
+      if (change) exercises.push(change)
+      else unchanged++
+    })
+  })
+  return { openingId: stored.id, exercises, branches, unchanged }
+}
+
+function assertSameStructure(stored: StoredOpening, next: IngestStudyData): void {
   const problems: string[] = []
   if (stored.lessons.length !== next.lessons.length) {
     problems.push(`lições: ${stored.lessons.length} no banco, ${next.lessons.length} no PGN`)
@@ -104,23 +124,136 @@ export function planInPlaceUpdate(stored: StoredOpening, next: IngestStudyData):
     })
   })
   if (problems.length > 0) throw new StructureMismatchError(problems)
+}
 
-  const exercises: ExerciseChange[] = []
-  const branches: LessonBranchChange[] = []
-  let unchanged = 0
+// --- Text-only mode -------------------------------------------------------------------------
+// For a course whose moves stay the same and only its words change (a comment, an arrow, a
+// card's question). Every Move keeps its row and id; only coachInsights and visualMarkers of
+// the moves that changed, and the title and description of the exercises that changed, are
+// written. Moves pair by their path of SANs from the exercise's first move, and the trees must
+// be identical (same moves, same order of variations, same starting position): a different
+// move is not a text fix, and aborts.
+
+export interface MoveTextChange {
+  moveId: string
+  label: string
+  at: string
+  before: { comment: string | null; visualMarkers: string }
+  after: { comment: string | null; visualMarkers: string }
+  data: { coachInsights: IngestMoveNode['coachInsights']; visualMarkers: IngestMoveNode['visualMarkers'] }
+}
+
+export interface ExerciseTextChange {
+  exerciseId: string
+  label: string
+  before: { title: string; description: string | null }
+  after: { title: string; description: string | null }
+}
+
+export interface TextPlan {
+  openingId: string
+  moves: MoveTextChange[]
+  exercises: ExerciseTextChange[]
+}
+
+export function planTextUpdate(stored: StoredOpening, next: IngestStudyData): TextPlan {
+  assertSameStructure(stored, next)
+  const problems: string[] = []
+  const moves: MoveTextChange[] = []
+  const exercises: ExerciseTextChange[] = []
+
   stored.lessons.forEach((lesson, i) => {
-    const nextLesson = next.lessons[i]
-    if (lesson.branch !== nextLesson.branch) {
-      branches.push({ lessonId: lesson.id, title: lesson.title, before: lesson.branch, after: nextLesson.branch })
-    }
     lesson.exercises.forEach((exercise, j) => {
-      const change = diffExercise(lesson.title, exercise, nextLesson.exercises[j])
-      if (change) exercises.push(change)
-      else unchanged++
+      const nextExercise = next.lessons[i].exercises[j]
+      const label = `${lesson.title} › ${exercise.title}`
+      if (exercise.initialFen !== nextExercise.initialFen) {
+        problems.push(`${label}: posição inicial mudou (${exercise.initialFen} → ${nextExercise.initialFen})`)
+        return
+      }
+      const storedPaths = storedMovePaths(exercise.moves)
+      const nextPaths = ingestMovePaths(nextExercise.moves)
+      const storedKeys = storedPaths.map((p) => p.at)
+      const nextKeys = nextPaths.map((p) => p.at)
+      if (storedKeys.join('|') !== nextKeys.join('|')) {
+        const firstDiff = storedKeys.findIndex((k, n) => k !== nextKeys[n])
+        const where = firstDiff >= 0 ? firstDiff : storedKeys.length
+        problems.push(`${label}: lances diferentes a partir de "${storedKeys[where] ?? '(fim)'}" no banco / "${nextKeys[where] ?? '(fim)'}" no PGN`)
+        return
+      }
+      if (exercise.title !== nextExercise.title || exercise.description !== nextExercise.description) {
+        exercises.push({
+          exerciseId: exercise.id,
+          label,
+          before: { title: exercise.title, description: exercise.description },
+          after: { title: nextExercise.title, description: nextExercise.description },
+        })
+      }
+      storedPaths.forEach((s, n) => {
+        const node = nextPaths[n].node
+        const beforeInsights = canonical(s.move.coachInsights)
+        const afterInsights = canonical(node.coachInsights)
+        const beforeMarkers = canonical(s.move.visualMarkers)
+        const afterMarkers = canonical(node.visualMarkers)
+        if (beforeInsights === afterInsights && beforeMarkers === afterMarkers) return
+        moves.push({
+          moveId: s.move.id,
+          label,
+          at: s.at,
+          before: { comment: commentText(beforeInsights), visualMarkers: beforeMarkers },
+          after: { comment: commentText(afterInsights), visualMarkers: afterMarkers },
+          data: { coachInsights: node.coachInsights ?? null, visualMarkers: node.visualMarkers ?? null },
+        })
+      })
     })
   })
-  return { openingId: stored.id, exercises, branches, unchanged }
+  if (problems.length > 0) throw new StructureMismatchError(problems)
+  return { openingId: stored.id, moves, exercises }
 }
+
+// Moves in preorder (children in the order the lesson endpoint shows them), each with the
+// SANs that lead to it.
+function storedMovePaths(moves: StoredMove[]): { at: string; move: StoredMove }[] {
+  const sorted = [...moves].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const out: { at: string; move: StoredMove }[] = []
+  const visit = (parentId: string | null, at: string) => {
+    for (const move of sorted.filter((m) => m.parentId === parentId)) {
+      const path = at ? `${at} ${move.san}` : move.san
+      out.push({ at: path, move })
+      visit(move.id, path)
+    }
+  }
+  visit(null, '')
+  return out
+}
+
+function ingestMovePaths(nodes: IngestMoveNode[], at = ''): { at: string; node: IngestMoveNode }[] {
+  return nodes.flatMap((node) => {
+    const path = at ? `${at} ${node.san}` : node.san
+    return [{ at: path, node }, ...ingestMovePaths(node.children, path)]
+  })
+}
+
+// One transaction; ids, moves and engine data stay as they are.
+export async function applyTextUpdate(prisma: PrismaService, plan: TextPlan): Promise<void> {
+  if (plan.moves.length === 0 && plan.exercises.length === 0) return
+  await prisma.$transaction(
+    async (tx) => {
+      for (const change of plan.exercises) {
+        await tx.exercise.update({ where: { id: change.exerciseId }, data: { title: change.after.title, description: change.after.description } })
+      }
+      for (const change of plan.moves) {
+        await tx.move.update({
+          where: { id: change.moveId },
+          data: { coachInsights: jsonOrNull(change.data.coachInsights), visualMarkers: jsonOrNull(change.data.visualMarkers) },
+        })
+      }
+    },
+    { timeout: 120_000 },
+  )
+}
+
+const jsonOrNull = (value: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull =>
+  value === null || value === undefined ? Prisma.DbNull : (JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue)
 
 const kindOf = (e: { type: string; cardKind: string | null }): string => (e.cardKind ? `${e.type}/${e.cardKind}` : e.type)
 
