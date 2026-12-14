@@ -1,9 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
+import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import LessonReader from './LessonReader'
 import ProgressTracker from './ProgressTracker'
+
+const subscribeNothing = () => () => {}
 
 export interface SessionExercise {
   id: string
@@ -33,9 +36,19 @@ export default function LessonSession({
   // False for a tutorial lesson, which never comes back as a review.
   reviewable?: boolean
 }) {
-  const [mode, setMode] = useState<SessionMode>(watch ? 'watch' : 'practice')
+  // A practice run finished on this tab whose result never reached the server (a deploy came
+  // in mid-lesson, the network dropped): the page opens at its end and records it again. The
+  // first report seen is kept for the life of the page: once it is saved it leaves storage,
+  // and the page must not fall back to the demonstration when the Server Action refreshes it.
+  const readPending = useMemo(() => latchedReader(() => readPendingRaw(browserSessionStorage(), practice.id)), [practice.id])
+  const pendingRaw = useSyncExternalStore(subscribeNothing, readPending, () => null)
+  const pending = useMemo(() => parsePendingReport(pendingRaw, practice.id), [pendingRaw, practice.id])
+  const [chosenMode, setMode] = useState<SessionMode | null>(null)
+  const mode: SessionMode = chosenMode ?? (watch && !pending ? 'watch' : 'practice')
   const setupExercise = useGameStore((s) => s.setupExercise)
+  const restoreFinishedRun = useGameStore((s) => s.restoreFinishedRun)
   const initializedFor = useRef<string | null>(null)
+  const restored = useRef(false)
 
   const exercise = mode === 'watch' && watch ? watch : practice
 
@@ -47,7 +60,11 @@ export default function LessonSession({
     if (initializedFor.current === key) return
     initializedFor.current = key
     setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode })
-  }, [mode, exercise, setupExercise])
+    if (mode === 'practice' && pending && !restored.current) {
+      restored.current = true
+      restoreFinishedRun(pending)
+    }
+  }, [mode, exercise, setupExercise, pending, restoreFinishedRun])
 
   // Changing stage happens from buttons below the board. On a phone the board is then scrolled
   // out of view, and the student would play blind: bring the page back to the top, where the

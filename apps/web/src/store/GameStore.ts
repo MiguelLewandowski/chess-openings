@@ -1,6 +1,7 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
-import type { ExerciseCompletion, MoveSummary } from '@chess-openings/domain'
+import type { CompletionFailure } from '@/lib/pending-completion'
+import type { ExerciseCompletion, MoveSummary, PracticeAttempt } from '@chess-openings/domain'
 import { create } from 'zustand'
 
 export type ExerciseMove = MoveSummary
@@ -19,6 +20,10 @@ export type SessionMode = 'watch' | 'practice'
 
 // 0: no hint · 1: the piece to move is marked · 2: the whole move is shown.
 export type HintLevel = 0 | 1 | 2
+
+// Recording a finished practice run on the server. Its own lifecycle, separate from `status`:
+// the board is already `completed` while the result is saving, saved or failed.
+export type CompletionStatus = 'idle' | 'saving' | 'saved' | 'failed'
 
 const firstChild = (moves: ExerciseMove[], parentId: string | null) =>
   moves.find((m) => m.parentId === parentId)
@@ -76,6 +81,9 @@ interface GameState {
   hintLevel: HintLevel
   // Filled once the server has recorded a finished practice run.
   completion: ExerciseCompletion | null
+  completionStatus: CompletionStatus
+  // Consecutive failed attempts to record the run, and why the last one failed.
+  completionFailure: CompletionFailure | null
   setupExercise: (initialFen: string, movesTree: ExerciseMove[], options?: SetupOptions) => void
   restartExercise: () => void
   handlePlayerMove: (orig: string, dest: string) => boolean
@@ -84,6 +92,11 @@ interface GameState {
   commitOpponentMove: () => void
   playPreviousMove: () => void
   setCompletion: (completion: ExerciseCompletion) => void
+  startSavingCompletion: () => void
+  failCompletion: (reason: CompletionFailure['reason']) => void
+  // A finished run whose result never reached the server (the page was reloaded): back to the
+  // end of the line with what it cost, so the result is recorded without playing it again.
+  restoreFinishedRun: (attempt: PracticeAttempt) => void
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -104,6 +117,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   revealedMoves: 0,
   hintLevel: 0,
   completion: null,
+  completionStatus: 'idle',
+  completionFailure: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
     const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, mode = 'practice' } = options
@@ -141,6 +156,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       revealedMoves: 0,
       hintLevel: 0,
       completion: null,
+      completionStatus: 'idle',
+      completionFailure: null,
     })
   },
 
@@ -272,5 +289,28 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  setCompletion: (completion) => set({ completion }),
+  setCompletion: (completion) => set({ completion, completionStatus: 'saved', completionFailure: null }),
+
+  startSavingCompletion: () => set({ completionStatus: 'saving' }),
+
+  failCompletion: (reason) =>
+    set((s) => ({ completionStatus: 'failed', completionFailure: { reason, count: (s.completionFailure?.count ?? 0) + 1 } })),
+
+  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves }) => {
+    const s = get()
+    if (s.mode !== 'practice') return
+    let last: ExerciseMove | undefined
+    for (let next = firstChild(s.exerciseMoves, null); next; next = firstChild(s.exerciseMoves, next.id)) last = next
+    if (!last) return
+    set({
+      fen: last.fen,
+      currentNodeId: last.id,
+      status: 'completed',
+      hintLevel: 0,
+      mistakes,
+      pieceHints,
+      revealedMoves,
+      comment: landingComment('completed', last, coachLine.copy('lessonCompleted'), coachLine.copy('lessonCompleted')),
+    })
+  },
 }))

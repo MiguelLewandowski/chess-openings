@@ -1,0 +1,109 @@
+import type { PracticeAttempt } from '@chess-openings/domain'
+
+// A finished practice run whose result the server has not confirmed yet. It is kept in the
+// tab's sessionStorage so that a reload (the way out of a page left behind by a new deploy)
+// sends it again instead of making the student play the lesson over.
+export interface PendingReport extends PracticeAttempt {
+  exerciseId: string
+}
+
+export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+// Why the last attempt to record the result failed. "stale" is a page from another deploy,
+// whose Server Action no longer exists: only a reload fixes it.
+export type CompletionFailure = { reason: 'stale' | 'error'; count: number }
+
+export const COMPLETION_TIMEOUT_MS = 10_000
+
+const keyFor = (exerciseId: string) => `casa-philidor:pending-practice:${exerciseId}`
+
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+
+// Storage can be missing (server) or throw (private mode, quota): losing the safety net is
+// better than breaking the result screen.
+export function savePendingReport(storage: KeyValueStorage | null, report: PendingReport): void {
+  try {
+    storage?.setItem(keyFor(report.exerciseId), JSON.stringify(report))
+  } catch {
+    // ignore
+  }
+}
+
+export function readPendingRaw(storage: KeyValueStorage | null, exerciseId: string): string | null {
+  try {
+    return storage?.getItem(keyFor(exerciseId)) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function parsePendingReport(raw: string | null, exerciseId: string): PendingReport | null {
+  if (!raw) return null
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (typeof value !== 'object' || value === null) return null
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves } = value as Record<string, unknown>
+  if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
+  return { exerciseId, mistakes, pieceHints, revealedMoves }
+}
+
+export function readPendingReport(storage: KeyValueStorage | null, exerciseId: string): PendingReport | null {
+  return parsePendingReport(readPendingRaw(storage, exerciseId), exerciseId)
+}
+
+// Reads until something is found, then keeps returning it: a page that resumed a pending run
+// stays on it after the report is saved and leaves storage.
+export function latchedReader(read: () => string | null): () => string | null {
+  let found: string | null = null
+  return () => (found ??= read())
+}
+
+export function clearPendingReport(storage: KeyValueStorage | null, exerciseId: string): void {
+  try {
+    storage?.removeItem(keyFor(exerciseId))
+  } catch {
+    // ignore
+  }
+}
+
+// Next.js throws UnrecognizedActionError ('Server Action "…" was not found on the server') on
+// the client when the page was built by another deploy; the server logs "older or newer
+// deployment".
+export function isStaleDeploymentError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  return error.name === 'UnrecognizedActionError' || /Server Action|older or newer deployment/i.test(error.message)
+}
+
+// What "Try again" does: one plain resend after an ordinary failure; a reload when the page is
+// from another deploy or the resend failed too (the pending report makes the reload resend).
+export function retryStep(failure: CompletionFailure): 'resend' | 'reload' {
+  return failure.reason === 'stale' || failure.count >= 2 ? 'reload' : 'resend'
+}
+
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timed out after ${ms} ms`)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+export function browserSessionStorage(): KeyValueStorage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage
+  } catch {
+    return null
+  }
+}

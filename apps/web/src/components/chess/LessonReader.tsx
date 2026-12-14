@@ -15,6 +15,7 @@ import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { practiceFeedback } from '@/lib/practice-feedback'
 import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './CoachConsole'
+import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
 import { NotationToggle } from './NotationToggle'
@@ -375,6 +376,7 @@ function ChapterClosing({
   onRewatch?: () => void
 }) {
   const completion = useGameStore((s) => s.completion)
+  const completionStatus = useGameStore((s) => s.completionStatus)
   const mistakes = useGameStore((s) => s.mistakes)
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const { t, locale } = useI18n()
@@ -409,6 +411,15 @@ function ChapterClosing({
             </div>
           )}
         </dl>
+      ) : completionStatus === 'failed' ? (
+        <div className="mt-6 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
+          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{m.notSavedHint}</p>
+          <Button variant="secondary" className="mt-3" onClick={retryRecording}>
+            <RefreshCcw className="w-4 h-4" aria-hidden />
+            {m.saveAgain}
+          </Button>
+        </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4" aria-live="polite" aria-busy>
           <span className="sr-only">{m.computing}</span>
