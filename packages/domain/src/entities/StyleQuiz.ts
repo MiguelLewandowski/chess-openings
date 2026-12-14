@@ -178,7 +178,20 @@ export const STYLE_CARD_POSITIONS: readonly BoardQuestion[] = [
     game: { white: 'Morphy', black: 'Brunswick & Isouard', place: 'Paris', year: 1858 },
     master: 'Morphy',
     masterMove: 'Nxb5',
-    options: [move('Nxb5', 'c3', 'b5', 'Aggressive'), move('Bxf6', 'g5', 'f6', 'Universal'), move('Bd3', 'c4', 'd3', 'Solid')],
+    options: [move('Nxb5', 'c3', 'b5', 'Aggressive'), move('Bxf6', 'g5', 'f6', 'Universal')],
+  },
+  {
+    // Petrosian's own move, so the Guardian's card shows what its champion played. Same game as
+    // the quiz question, kept apart so the card does not change when the questions do.
+    kind: 'board',
+    id: 'petrosian',
+    fen: 'r1bq1rk1/6bp/pn1p4/1p1Ppp1n/1P6/1BN1BP2/P2QN1PP/2R2RK1 b - - 3 18',
+    moveNumber: 18,
+    sideToMove: 'b',
+    game: { white: 'Timman', black: 'Petrosian', place: 'Rio de Janeiro', year: 1979 },
+    master: 'Petrosian',
+    masterMove: 'Nf6',
+    options: [move('Nf6', 'h5', 'f6', 'Solid')],
   },
   {
     kind: 'board',
@@ -253,20 +266,21 @@ export const ARCHETYPE_TRAITS: Record<StyleArchetype, StyleTraits> = {
   Universal: { initiative: 3, calculation: 4, structure: 4, defence: 3 },
 }
 
-// The position printed on the card: a quiz move of the archetype's own style.
+// The position printed on the card: a move of the archetype's own style. Where the master played
+// another move (Universal: Morphy took on b5), the card has to say so (`playedInGame`).
 const SIGNATURE: Record<StyleArchetype, { question: string; san: string }> = {
   Aggressive: { question: 'fischer', san: 'Na4' },
   Positional: { question: 'karpov', san: 'Ba7' },
-  Solid: { question: 'morphy', san: 'Bd3' },
+  Solid: { question: 'petrosian', san: 'Nf6' },
   Universal: { question: 'morphy', san: 'Bxf6' },
 }
 
-export function signatureOf(style: StyleArchetype): { question: BoardQuestion; option: QuizMoveOption } {
+export function signatureOf(style: StyleArchetype): { question: BoardQuestion; option: QuizMoveOption; playedInGame: boolean } {
   const { question: id, san } = SIGNATURE[style]
   const question = STYLE_CARD_POSITIONS.find((q) => q.id === id)
   const option = question?.options.find((o) => o.san === san)
   if (!question || !option) throw new Error(`No signature position for ${style}`)
-  return { question, option }
+  return { question, option, playedInGame: option.san === question.masterMove }
 }
 
 // When points are level: more answers wins; then the calmer style, Universal first (a level

@@ -172,12 +172,19 @@ describe('archetype data', () => {
 
   it('keeps the card positions of each archetype (the card does not change with the questions)', () => {
     const moves = Object.fromEntries(STYLE_ARCHETYPES.map((style) => [style, `${signatureOf(style).question.id} ${signatureOf(style).option.san}`]))
-    expect(moves).toEqual({ Aggressive: 'fischer Na4', Positional: 'karpov Ba7', Solid: 'morphy Bd3', Universal: 'morphy Bxf6' })
+    expect(moves).toEqual({ Aggressive: 'fischer Na4', Positional: 'karpov Ba7', Solid: 'petrosian Nf6', Universal: 'morphy Bxf6' })
     for (const style of STYLE_ARCHETYPES) {
       const { question, option } = signatureOf(style)
       expect(question.options).toContain(option)
       expect(primaryStyle(option.weights)).toBe(style)
     }
+  })
+
+  it('prints on the card, for each archetype but one, a move its master really played', () => {
+    // The Universal card shows the Opera Game with the archetype's own choice (10.Bxf6), not
+    // Morphy's (10.Nxb5): the caption has to say so, and it can tell by this flag.
+    const played = Object.fromEntries(STYLE_ARCHETYPES.map((style) => [style, signatureOf(style).playedInGame]))
+    expect(played).toEqual({ Aggressive: true, Positional: true, Solid: true, Universal: false })
   })
 
   it('recognizes the stored keys only', () => {

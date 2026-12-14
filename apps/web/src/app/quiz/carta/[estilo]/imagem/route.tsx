@@ -62,7 +62,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
         <div style={{ position: 'absolute', left: 768, right: 104, top: 444, display: 'flex', flexDirection: 'column' }}>
           <span style={{ fontSize: 46, fontWeight: 600, color: C.green }}>{card.move}</span>
           <span style={{ fontSize: 24, lineHeight: 1.35, fontStyle: 'italic', color: C.ink2, marginTop: 10, paddingBottom: 24, borderBottom: `2px solid ${C.rule}` }}>
-            {card.caption.replace(`${card.move}, `, '')}
+            {card.detail}
           </span>
           {card.traits.map((trait) => (
             <div key={trait.key} style={{ display: 'flex', flexDirection: 'column', marginTop: 26 }}>

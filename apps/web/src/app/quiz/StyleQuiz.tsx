@@ -8,7 +8,6 @@ import {
   STYLE_ARCHETYPES,
   STYLE_QUIZ,
   optionOrder,
-  quizMoveLabel,
   revealAnswer,
   scoreStyleQuiz,
   type BoardQuestion,
@@ -22,7 +21,8 @@ import { buttonClasses } from '@/components/ui'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { saveUserArchetype } from '@/app/actions/auth.actions'
 import { ShareActions } from '@/app/diagnostico/ShareActions'
-import { cleanCardName, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
+import { cleanCardName, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
+import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { cn } from '@/lib/cn'
 import { QuizBoard } from './QuizBoard'
 
@@ -181,7 +181,9 @@ function BoardStep({
   const chosenOption = revealed ? (options.find((o) => o.id === chosen) ?? null) : null
   const masterOption = options.find((o) => o.san === question.masterMove) ?? null
   const reveal = chosenOption ? revealAnswer(question, chosenOption.san) : null
-  const masterLabel = quizMoveLabel(question, question.masterMove)
+  const { locale } = useI18n()
+  const notation = useNotationStyle()
+  const masterLabel = quizMove(question, question.masterMove, locale)
   const arrows = useMemo(() => options.map((o) => ({ from: o.from, to: o.to })), [options])
   const optionNotes = qText.options as Record<string, string>
   const masterAt = qText.credit.indexOf(question.master)
@@ -214,7 +216,7 @@ function BoardStep({
         >
           {reveal && chosenOption ? (
             reveal.matchesMaster ? (
-              <Reveal template={text.revealSame} move={quizMoveLabel(question, chosenOption.san)} master={question.master} />
+              <Reveal template={text.revealSame} move={quizMove(question, chosenOption.san, locale)} master={question.master} />
             ) : (
               <Reveal template={text.revealOther} move={masterLabel} master={question.master} />
             )
@@ -258,7 +260,7 @@ function BoardStep({
                   )}
                 >
                   <span className={cn('font-display font-semibold text-[22px] sm:text-[26px]', isChosen ? 'text-accent' : 'text-ink-900')}>
-                    {quizMoveLabel(question, option.san)}
+                    {quizMove(question, option.san, locale)}
                   </span>
                   <span className="text-[16px] sm:text-[17px] font-display text-ink-700 leading-snug">
                     {optionNotes[option.id]}
@@ -279,7 +281,7 @@ function BoardStep({
         {reveal && (
           <div className="mt-6">
             <p className="border-l border-border-strong pl-4 font-display text-[18px] sm:text-[19px] leading-relaxed text-ink-700 max-w-[46ch]">
-              {qText.note}
+              {formatMoves(qText.note, notation, locale)}
               {reveal.bothPlayable && <> {text.bothPlayable}</>}
             </p>
             <button type="button" onClick={onNext} className={buttonClasses({ size: 'lg', className: 'mt-6' })}>
