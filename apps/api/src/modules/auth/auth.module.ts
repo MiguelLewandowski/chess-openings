@@ -6,6 +6,8 @@ import { AuthService } from './auth.service'
 import { JwtStrategy } from './jwt.strategy'
 import { JwtAuthGuard } from './jwt-auth.guard'
 import { getSessionSecret } from '../../common/env'
+import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/prisma-guest-account.repository'
+import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
 
 @Module({
   imports: [
@@ -21,7 +23,13 @@ import { getSessionSecret } from '../../common/env'
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtAuthGuard],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    JwtAuthGuard,
+    PrismaGuestAccountRepository,
+    BcryptPasswordHasher,
+  ],
   exports: [JwtAuthGuard, JwtModule, PassportModule],
 })
 export class AuthModule {}

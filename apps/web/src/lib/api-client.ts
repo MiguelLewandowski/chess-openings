@@ -80,6 +80,10 @@ async function visitorHeaders(): Promise<Record<string, string>> {
 
 type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
 
+// The guest session that sends a sign-up or login. Not `token`: a wrong password there is a 401
+// about the credentials, not about the session.
+const asGuest = (guestToken?: string): HeadersInit => (guestToken ? { Authorization: `Bearer ${guestToken}` } : {})
+
 async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
   const { token, ...init } = options
   const headers = new Headers(init.headers)
@@ -271,15 +275,17 @@ export const apiClient = {
     profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
   },
   auth: {
-    register: (email: string, password: string, name?: string) =>
+    register: (email: string, password: string, name?: string, guestToken?: string) =>
       apiFetch<AuthResponse>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ email, password, name }),
+        headers: asGuest(guestToken),
       }),
-    login: (email: string, password: string) =>
+    login: (email: string, password: string, guestToken?: string) =>
       apiFetch<AuthResponse>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
+        headers: asGuest(guestToken),
       }),
     guest: () => apiFetch<AuthResponse>('/auth/guest', { method: 'POST' }),
     updateProfile: (styleArchetype: string, token: string) =>
