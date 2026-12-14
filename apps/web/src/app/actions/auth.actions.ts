@@ -7,6 +7,7 @@ import { apiClient, type AuthResponse } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
+import { guestTokenOf } from '@/lib/account';
 
 async function startSession({ token, user }: AuthResponse) {
   await createSession({
@@ -30,7 +31,8 @@ export async function registerAction(formData: FormData) {
   }
 
   try {
-    const auth = await apiClient.auth.register(email, password, name);
+    // From a guest session the guest itself becomes the account, progress and all.
+    const auth = await apiClient.auth.register(email, password, name, guestTokenOf(await getSession()));
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 409')) {
@@ -54,7 +56,8 @@ export async function loginAction(formData: FormData) {
   }
 
   try {
-    const auth = await apiClient.auth.login(email, password);
+    // From a guest session the guest's progress is folded into the account.
+    const auth = await apiClient.auth.login(email, password, guestTokenOf(await getSession()));
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 401')) {

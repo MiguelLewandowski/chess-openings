@@ -3,7 +3,9 @@ import { JwtService } from '@nestjs/jwt'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import * as bcrypt from 'bcryptjs'
 import { randomBytes, randomUUID } from 'crypto'
-import { currentStreak, GUEST_NAME, guestEmail } from '@chess-openings/domain'
+import { ClaimGuestAccount, EmailTakenError, GUEST_NAME, MergeGuestIntoAccount, currentStreak, guestEmail } from '@chess-openings/domain'
+import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/prisma-guest-account.repository'
+import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
 import type { RegisterDto } from './dto/register.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { AuthResponseDto, UserDto } from './dto/auth-response.dto'
@@ -21,12 +23,37 @@ type UserRecord = {
 
 @Injectable()
 export class AuthService {
+  private readonly claimGuest: ClaimGuestAccount
+  private readonly mergeGuest: MergeGuestIntoAccount
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
-  ) {}
+    guestAccounts: PrismaGuestAccountRepository,
+    hasher: BcryptPasswordHasher,
+  ) {
+    this.claimGuest = new ClaimGuestAccount(guestAccounts, hasher)
+    this.mergeGuest = new MergeGuestIntoAccount(guestAccounts)
+  }
 
-  async register(dto: RegisterDto): Promise<AuthResponseDto> {
+  // `currentUserId` is whoever is signed in when the form is sent. A guest becomes the new
+  // account in place, keeping everything done as a guest; anyone else gets a fresh account.
+  async register(dto: RegisterDto, currentUserId?: string): Promise<AuthResponseDto> {
+    if (currentUserId) {
+      try {
+        const { claimed } = await this.claimGuest.execute({
+          guestUserId: currentUserId,
+          email: dto.email,
+          password: dto.password,
+          name: dto.name ?? null,
+        })
+        if (claimed) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: currentUserId } }))
+      } catch (error) {
+        if (error instanceof EmailTakenError) throw new ConflictException('Email already in use.')
+        throw error
+      }
+    }
+
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } })
     if (existing) throw new ConflictException('Email already in use.')
 
@@ -38,12 +65,18 @@ export class AuthService {
     return this.buildAuthResponse(user)
   }
 
-  async login(dto: LoginDto): Promise<AuthResponseDto> {
+  // Logging in while browsing as a guest folds the guest's progress into the account.
+  async login(dto: LoginDto, currentUserId?: string): Promise<AuthResponseDto> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } })
     if (!user?.password) throw new UnauthorizedException('Invalid credentials.')
 
     const valid = await bcrypt.compare(dto.password, user.password)
     if (!valid) throw new UnauthorizedException('Invalid credentials.')
+
+    if (currentUserId) {
+      const { merged } = await this.mergeGuest.execute({ guestUserId: currentUserId, accountUserId: user.id })
+      if (merged) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
+    }
 
     return this.buildAuthResponse(user)
   }
