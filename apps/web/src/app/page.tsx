@@ -93,7 +93,7 @@ export default async function Home() {
           )}
         </section>
 
-        <div className="pt-16 sm:pt-24">
+        <div className="below-fold pt-16 sm:pt-24">
           <DemoSection
             caption={home.demo.caption}
             intro={
@@ -172,7 +172,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
   const { locale } = await getI18n();
   const text = t.diagnosis;
   return (
-    <section id="diagnostico" aria-labelledby="diagnostico-titulo" className="scroll-mt-4 border-t border-(--wall-rule)">
+    <section id="diagnostico" aria-labelledby="diagnostico-titulo" className="below-fold scroll-mt-4 border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-x-14 gap-y-12 items-center">
         <div>
           <h2 id="diagnostico-titulo" className="font-display font-medium text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.01em] text-ink-900">
@@ -214,7 +214,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
 function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messages["quiz"]; locale: Locale }) {
   const text = home.bookseller;
   return (
-    <section id="quiz" aria-labelledby="quiz-titulo" className="scroll-mt-4 border-t border-(--wall-rule)">
+    <section id="quiz" aria-labelledby="quiz-titulo" className="below-fold scroll-mt-4 border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <div className="text-center">
           <h2 id="quiz-titulo" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.08] text-ink-900">{text.title}</h2>
@@ -255,7 +255,7 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
 // The open door, on the walnut of the shelf.
 function Closing({ t }: { t: HomeText }) {
   return (
-    <section aria-labelledby="fecho" className="on-wood mt-8 bg-(--closing) text-(--closing-ink) text-center">
+    <section aria-labelledby="fecho" className="below-fold on-wood mt-8 bg-(--closing) text-(--closing-ink) text-center">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
         <h2 id="fecho" className="font-display font-medium text-[38px] sm:text-[58px] leading-[1.05] text-(--closing-ink)">{t.closing.title}</h2>
         <p className="mt-4 mx-auto max-w-[560px] font-display text-[18px] sm:text-[20px] leading-relaxed text-(--closing-mute)">{t.closing.lead}</p>
