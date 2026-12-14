@@ -114,10 +114,16 @@ export default async function OpeningsCatalogPage() {
             <PageBody className="mx-auto w-full max-w-6xl">
                 {session && dueReviews.length > 0 && <DueToday reviews={dueReviews} />}
 
-                <p className="mb-6 text-[14px] text-ink-600">
+                <p className="mb-2 text-[14px] text-ink-600">
                     {t.catalog.diagnosisPrompt}{" "}
                     <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
                         {t.catalog.diagnosisLink}
+                    </Link>
+                </p>
+                <p className="mb-6 text-[14px] text-ink-600">
+                    {messages.quiz.entry.question}{" "}
+                    <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
+                        {messages.quiz.entry.link}
                     </Link>
                 </p>
 

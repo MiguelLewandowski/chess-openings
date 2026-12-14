@@ -109,6 +109,12 @@ export default async function Home() {
                   {t.home.hero.diagnosisLink}
                 </Link>
               </p>
+              <p className="mt-2 text-[15px] text-ink-700">
+                {t.quiz.entry.question}{" "}
+                <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
+                  {t.quiz.entry.link}
+                </Link>
+              </p>
             </div>
           }
         />
