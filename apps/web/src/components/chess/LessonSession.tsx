@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
-import { Card } from '@/components/ui'
-import CoachConsole from './CoachConsole'
+import LessonReader from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 
 export interface SessionExercise {
@@ -21,7 +20,12 @@ export default function LessonSession({
   nextUrl,
   nextLabel,
   reviewable = true,
+  heading,
+  margin,
 }: {
+  // The page's heading and margin notes, drawn by the server around the reader.
+  heading: ReactNode
+  margin?: ReactNode
   watch: SessionExercise | null
   practice: SessionExercise
   nextUrl: string
@@ -60,16 +64,22 @@ export default function LessonSession({
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && s.mode === mode)
   if (!ready) {
-    return <Card aria-busy className="h-72 animate-pulse bg-surface-sunken" />
+    return (
+      <div aria-busy className="flex flex-col">
+        {heading}
+        <div className="mt-6 h-64 rounded-[6px] bg-paper-edge/50 animate-pulse" />
+      </div>
+    )
   }
 
   return (
     <>
       <ProgressTracker />
-      <CoachConsole
+      <LessonReader
+        heading={heading}
+        margin={margin}
         nextLessonUrl={nextUrl}
         nextLabel={nextLabel}
-        tracksProgress
         reviewable={reviewable}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}

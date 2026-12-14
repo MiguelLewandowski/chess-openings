@@ -3,7 +3,8 @@ import { cache } from "react"
 import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
 import LessonSession from "@/components/chess/LessonSession"
-import LessonEvalBar from "@/components/chess/LessonEvalBar"
+import DiagramCaption from "@/components/chess/DiagramCaption"
+import { NotebookSheet } from "@/components/notebook"
 import { MoveText } from "@/components/chess/MoveText"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
@@ -15,7 +16,6 @@ import { PageBody, PageHeader } from "@/components/layout/Page"
 import { LessonCards } from "@/components/chess/LessonCards"
 import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
-import { Badge } from "@/components/ui"
 import { lessonShortTitle } from "@/lib/profile"
 import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
@@ -117,77 +117,86 @@ export default async function LessonPage({
         intro: exercise.description,
     })
 
+    // "Lição 3" counts the course's lessons in order, as the course index numbers them.
+    const lessonNumber = [...lesson.opening.lessons].sort((a, b) => a.order - b.order).findIndex(l => l.id === lesson.id) + 1
+    const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
+
+    const heading = (
+        <div>
+            {/* On a phone the page starts right under the board: only the lesson's name, so the
+                move and its comment come into view above the footer. */}
+            <p className="hidden @4xl:block mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+                {courseName(lesson.opening.name)}
+                {branch && (
+                    <>
+                        {" · "}
+                        <span className="moves normal-case tracking-normal italic"><MoveText text={branch} /></span>
+                    </>
+                )}
+                {lessonNumber > 0 && <>{" · "}{format(t.lesson.reader.lessonNumber, { number: lessonNumber })}</>}
+            </p>
+            <h1 className="font-display font-semibold text-[21px] @4xl:text-[30px] leading-tight">
+                <span className="text-ink-900">{titleParts.name}</span>
+            </h1>
+            {titleParts.moves && (
+                <p className="hidden @4xl:block moves mt-0.5 italic text-[15px] text-ink-600">
+                    <MoveText text={titleParts.moves} />
+                </p>
+            )}
+            {(titleParts.kind === 'trap' || (isCard && selectedExercise.cardKind)) && (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {isCard && selectedExercise.cardKind
+                        ? <span className="nb-stamp">{t.chess.cardKind[selectedExercise.cardKind]}</span>
+                        : <span className="nb-stamp">{t.chess.cardKind.TRAP}</span>}
+                    {isCard && (
+                        <Link href={`/lessons/${lesson.id}`} className="text-[13px] font-semibold text-accent hover:underline underline-offset-4">
+                            {t.lesson.backToLesson}
+                        </Link>
+                    )}
+                </div>
+            )}
+        </div>
+    )
+
     return (
         <CourseScreenFrame screen={screen}>
             <div className="flex-1">
-                <PageHeader sticky={false}>
-                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                        <Link
-                            href={`/openings/${lesson.opening.slug}`}
-                            aria-label={format(t.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
-                            className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
-                        >
-                            <ChevronLeft className="w-5 h-5" aria-hidden />
-                        </Link>
-                        <div className="min-w-0">
-                            <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">
-                                {titleParts.name}
-                            </h1>
-                            <p className="text-[13px] text-ink-600 truncate">
-                                {courseName(lesson.opening.name)}
-                                {titleParts.moves && (
-                                    <>
-                                        {", "}
-                                        <span className="moves italic">
-                                            <MoveText text={titleParts.moves} />
-                                        </span>
-                                    </>
-                                )}
-                            </p>
-                        </div>
-                    </div>
+                {/* The board is the page's illustration, with its caption; beside it (below it on a
+                    phone) the page itself, on plain paper. The board grows with the space but never
+                    past the visible height, so the whole position always fits on screen. */}
+                <PageBody compact className="mx-auto w-full max-w-[1360px]">
+                    <Link
+                        href={`/openings/${lesson.opening.slug}`}
+                        aria-label={format(t.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
+                        className="mb-3 sm:mb-4 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[14px] font-semibold text-ink-600 hover:text-ink-900 transition-colors"
+                    >
+                        <ChevronLeft className="w-4 h-4" aria-hidden />
+                        {courseName(lesson.opening.name)}
+                    </Link>
 
-                    {isCard && selectedExercise.cardKind ? (
-                        <div className="flex items-center gap-2 shrink-0">
-                            <Badge tone={selectedExercise.cardKind === 'TRAP' ? 'danger' : 'reward'}>
-                                {t.chess.cardKind[selectedExercise.cardKind]}
-                            </Badge>
-                            <Link
-                                href={`/lessons/${lesson.id}`}
-                                className="hidden sm:inline text-[13px] font-semibold text-accent hover:underline underline-offset-4"
-                            >
-                                {t.lesson.backToLesson}
-                            </Link>
-                        </div>
-                    ) : null}
-                </PageHeader>
+                    <div className="grid grid-cols-1 gap-5 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
+                        <figure className="m-0 flex justify-center min-w-0">
+                            <div className="w-full max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
+                                <BoardFrame inked className="w-full aspect-square">
+                                    <Board />
+                                </BoardFrame>
+                                <DiagramCaption />
+                            </div>
+                        </figure>
 
-                {/* Side by side once the page is wide enough for a useful board next to the coach.
-                    The board grows with the space but never past the visible height, so the whole
-                    position always fits on screen; on a phone the coach starts right below it. */}
-                <PageBody compact className="grid grid-cols-1 gap-4 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] @7xl:grid-cols-[minmax(0,1fr)_480px] @4xl:gap-8 @4xl:items-start">
-                    <div className="flex justify-center min-w-0">
-                        {/* The evaluation bar sits above the board on phones and beside it from sm up,
-                            taking its width from the board's, so the height limit still holds. */}
-                        <div className="w-full max-w-[calc(100dvh-12rem)] lg:max-w-[calc(100dvh-9rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
-                            <LessonEvalBar />
-                            <BoardFrame className="w-full sm:flex-1 min-w-0 aspect-square">
-                                <Board />
-                            </BoardFrame>
-                        </div>
-                    </div>
-
-                    <div className="min-w-0 @4xl:sticky @4xl:top-6 flex flex-col gap-4">
-                        {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
-                        <LessonSession
-                            key={selectedExercise.id}
-                            watch={watchExercise ? toSession(watchExercise) : null}
-                            practice={toSession(selectedExercise)}
-                            nextUrl={next.url}
-                            nextLabel={next.label}
-                            reviewable={!lesson.opening.isTutorial}
-                        />
-                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
+                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-5 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
+                            {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
+                            <LessonSession
+                                key={selectedExercise.id}
+                                heading={heading}
+                                margin={<LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />}
+                                watch={watchExercise ? toSession(watchExercise) : null}
+                                practice={toSession(selectedExercise)}
+                                nextUrl={next.url}
+                                nextLabel={next.label}
+                                reviewable={!lesson.opening.isTutorial}
+                            />
+                        </NotebookSheet>
                     </div>
                 </PageBody>
             </div>
