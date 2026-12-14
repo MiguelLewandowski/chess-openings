@@ -19,8 +19,9 @@ type T = Messages["openings"];
 
 // Where the student picks how to play a family: the same first moves, a different choice of
 // our own moves. Every path keeps its progress, so the screen shows how far each one went.
-// `t` and `locale` are the course's: the screen speaks the language of the course.
-export async function PathChoice({ opening, token, locale, t }: { opening: OpeningSummary; token: string | null; locale: Locale; t: T }) {
+// `t` and `locale` are the course's: the screen speaks the language of the course. `nav` is the
+// interface's, for the way back, which belongs to the app.
+export async function PathChoice({ opening, token, locale, t, nav }: { opening: OpeningSummary; token: string | null; locale: Locale; t: T; nav: T }) {
   const family = opening.family ?? opening.slug;
   const current = opening.chosenStyle;
   const trackHref = `/openings/${encodeURIComponent(family)}`;
@@ -33,7 +34,7 @@ export async function PathChoice({ opening, token, locale, t }: { opening: Openi
     <div className="flex-1">
       <OpeningHeader
         backHref={current ? trackHref : "/openings"}
-        backLabel={current ? t.track.backToTrack : t.track.backToCatalog}
+        backLabel={current ? nav.track.backToTrack : nav.track.backToCatalog}
         subtitle={current ? t.paths.switchSubtitle : t.paths.chooseSubtitle}
         language={opening.language}
       >

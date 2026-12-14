@@ -293,3 +293,24 @@ describe('restoreFinishedRun', () => {
     expect(store().currentNodeId).toBeNull()
   })
 })
+
+describe('a move typed on the keyboard', () => {
+  // White pawn on b7; the line promotes to a knight (b8=N).
+  const PROMO_FEN = 'r3k3/1P6/8/8/8/8/8/4K3 w - - 0 1'
+  const PROMO_LINE: ExerciseMove[] = [
+    { id: 'p1', san: 'b8=N', fen: 'rN2k3/8/8/8/8/8/8/4K3 b - - 0 1', parentId: null, isOpponentResponse: false, coachInsights: null, visualMarkers: null },
+  ]
+
+  it('promotes to the piece typed, not always to a queen', () => {
+    store().setupExercise(PROMO_FEN, PROMO_LINE)
+    expect(store().handlePlayerMove('b7', 'b8', 'q')).toBe(false)
+    expect(store().mistakes).toBe(1)
+    expect(store().handlePlayerMove('b7', 'b8', 'n')).toBe(true)
+    expect(store().status).toBe('completed')
+  })
+
+  it('still promotes to a queen when no piece is given (the board)', () => {
+    store().setupExercise(PROMO_FEN, [{ ...PROMO_LINE[0], san: 'b8=Q+', fen: 'rQ2k3/8/8/8/8/8/8/4K3 b - - 0 1' }])
+    expect(store().handlePlayerMove('b7', 'b8')).toBe(true)
+  })
+})

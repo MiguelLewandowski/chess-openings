@@ -106,6 +106,31 @@ describe('coursePromise', () => {
     )
   })
 
+  // Audit 14/12, U8: "Variante Boi, Defesa Berlinense e O sacrifício em f7".
+  it('lowers the article of a name that goes in the middle of the sentence, not proper names', () => {
+    const lessons = [
+      { name: 'A estrutura Carlsbad', branch: null },
+      { name: 'Variante Boi', branch: null },
+      { name: 'O sacrifício em f7', branch: null },
+    ]
+    expect(coursePromise(lessons, null, 'pt', messagesFor('pt').openings.cover)).toBe(
+      'A estrutura Carlsbad, Variante Boi e o sacrifício em f7.',
+    )
+    const english = [
+      { name: 'The Carlsbad structure', branch: null },
+      { name: 'The queen trade', branch: null },
+      { name: 'An early h3', branch: null },
+    ]
+    expect(coursePromise(english, null, 'en', messagesFor('en').openings.cover)).toBe(
+      'The Carlsbad structure, the queen trade, and an early h3.',
+    )
+    const spanish = [
+      { name: 'Ataque Fegatello', branch: null },
+      { name: 'La trampa de Légal', branch: null },
+    ]
+    expect(coursePromise(spanish, null, 'es', messagesFor('es').openings.cover)).toBe('Ataque Fegatello y la trampa de Légal.')
+  })
+
   it('says nothing when the lessons have neither names nor branches', () => {
     expect(coursePromise([{ name: '1.e4 e5', branch: null }], null, 'pt', messagesFor('pt').openings.cover)).toBeNull()
   })

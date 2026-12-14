@@ -1,6 +1,7 @@
 import { boardFromFen, type PieceType } from './fen'
 
-// The diagram of the diagnosis, as a chess book prints it: White at the bottom, the square the
+// The diagram of the diagnosis, as a chess book prints it: White at the bottom (or Black, for a
+// position seen from Black's side, like the style card of a Black move), the square the
 // player's piece leaves tinted, a dashed red arrow for the player's move and a green one for
 // the course's. A plain SVG string, so the page and the share image (next/og) draw the same.
 
@@ -26,20 +27,26 @@ export interface AnnotatedBoard {
   coordFont?: string
   // The share image has no font for text inside an SVG: it leaves the coordinates out.
   coords?: boolean
+  // The side at the bottom; White by default.
+  orientation?: 'white' | 'black'
 }
 
 const round = (n: number) => Math.round(n * 10) / 10
 
-function center(square: string, s: number): [number, number] {
-  const file = square.charCodeAt(0) - 97
-  const rank = Number(square[1])
-  return [file * s + s / 2, (8 - rank) * s + s / 2]
+// Column and row on screen of a square (file 0-7 from a, rank 1-8), from the side at the bottom.
+function cell(file: number, rank: number, flip: boolean): [number, number] {
+  return flip ? [7 - file, rank - 1] : [file, 8 - rank]
+}
+
+function center(square: string, s: number, flip: boolean): [number, number] {
+  const [col, row] = cell(square.charCodeAt(0) - 97, Number(square[1]), flip)
+  return [col * s + s / 2, row * s + s / 2]
 }
 
 // A pen stroke: a slight bow and an open head of two strokes.
-function handArrow(from: string, to: string, s: number, opts: { color: string; width: number; bow: number; dashed: boolean; cls: string }) {
-  const [x1, y1] = center(from, s)
-  const [x2, y2] = center(to, s)
+function handArrow(from: string, to: string, s: number, flip: boolean, opts: { color: string; width: number; bow: number; dashed: boolean; cls: string }) {
+  const [x1, y1] = center(from, s, flip)
+  const [x2, y2] = center(to, s, flip)
   const ang = Math.atan2(y2 - y1, x2 - x1)
   const len = Math.hypot(x2 - x1, y2 - y1)
   const bow = opts.bow * len
@@ -67,6 +74,8 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
   const c = BOARD_COLORS
   const font = board.coordFont ?? 'monospace'
   const coord = round(size / 46)
+  const flip = board.orientation === 'black'
+  const files = flip ? 'hgfedcba' : 'abcdefgh'
   let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${board.label}">`
 
   for (let r = 0; r < 8; r++) {
@@ -75,28 +84,30 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
     }
   }
   if (board.played) {
-    const [hx, hy] = center(board.played.from, s)
+    const [hx, hy] = center(board.played.from, s, flip)
     out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.loss}" opacity="0.22"/>`
   }
 
   for (let i = 0; board.coords !== false && i < 8; i++) {
-    out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${'abcdefgh'[i]}</text>`
-    out += `<text x="4" y="${round(i * s + coord + 2)}" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnLight : c.coordOnDark}">${8 - i}</text>`
+    out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${files[i]}</text>`
+    out += `<text x="4" y="${round(i * s + coord + 2)}" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnLight : c.coordOnDark}">${flip ? i + 1 : 8 - i}</text>`
   }
 
   const pad = s * 0.04
+  // boardFromFen lists the ranks from the 8th down.
   boardFromFen(board.fen).forEach((rank, r) =>
     rank.forEach((piece, f) => {
       if (!piece) return
-      out += `<image href="${board.pieceHref(piece.color, ROLE[piece.type])}" x="${round(f * s + pad)}" y="${round(r * s + pad)}" width="${round(s - 2 * pad)}" height="${round(s - 2 * pad)}"/>`
+      const [col, row] = cell(f, 8 - r, flip)
+      out += `<image href="${board.pieceHref(piece.color, ROLE[piece.type])}" x="${round(col * s + pad)}" y="${round(row * s + pad)}" width="${round(s - 2 * pad)}" height="${round(s - 2 * pad)}"/>`
     }),
   )
 
   if (board.played) {
-    out += handArrow(board.played.from, board.played.to, s, { color: c.loss, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
+    out += handArrow(board.played.from, board.played.to, s, flip, { color: c.loss, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
   }
   if (board.course) {
-    out += handArrow(board.course.from, board.course.to, s, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })
+    out += handArrow(board.course.from, board.course.to, s, flip, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })
   }
   return `${out}</svg>`
 }

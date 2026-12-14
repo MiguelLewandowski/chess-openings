@@ -89,7 +89,8 @@ interface GameState {
   attemptId: string | null
   setupExercise: (initialFen: string, movesTree: ExerciseMove[], options?: SetupOptions) => void
   restartExercise: () => void
-  handlePlayerMove: (orig: string, dest: string) => boolean
+  // `promotion`: the piece a typed move asks for; the board always promotes to a queen.
+  handlePlayerMove: (orig: string, dest: string, promotion?: 'q' | 'r' | 'b' | 'n') => boolean
   requestHint: () => void
   playNextMove: () => void
   commitOpponentMove: () => void
@@ -179,11 +180,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
   },
 
-  handlePlayerMove: (orig, dest) => {
+  handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
     if (s.mode !== 'practice') return false
 
-    const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion: 'q' })
+    const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
       set({ status: 'error', comment: coachLine.copy('illegalMove') })
       return false

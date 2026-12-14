@@ -70,18 +70,36 @@ describe('ProgressController (e2e)', () => {
     expect(res.status).toBe(400)
   })
 
-  it('Second completion grows the SM-2 interval', async () => {
+  it('A completion once the review is due grows the SM-2 interval', async () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`
 
     await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
     const afterFirst = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
+    await ctx.prisma.userProgress.updateMany({ where: { exerciseId }, data: { nextReview: new Date(Date.now() - 86_400_000) } })
 
-    await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+    const res = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
     const afterSecond = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
 
+    expect(res.body).toMatchObject({ xpEarned: 15, intervalDays: 6 })
     expect(afterSecond!.interval).toBeGreaterThan(afterFirst!.interval)
     expect(afterSecond!.repetitions).toBe(2)
+  })
+
+  // Audit 14/12, U4: redoing a lesson on the same day turned "tomorrow" into "in 6 days".
+  it('Redoing the lesson before the review is due keeps the review date and pays half XP', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const oneSlip = { ...PERFECT_RUN, mistakes: 1 }
+
+    const first = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(oneSlip)
+    const second = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(oneSlip)
+    const progress = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
+
+    expect(first.body).toMatchObject({ quality: 4, xpEarned: 8, intervalDays: 1 })
+    expect(second.body).toMatchObject({ quality: 4, xpEarned: 4, intervalDays: 1, nextReview: first.body.nextReview })
+    expect(progress).toMatchObject({ repetitions: 1, interval: 1 })
+    expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: progress!.userId } })).xp).toBe(12)
   })
 
   it('A run with too much help fails the line: review tomorrow and less XP', async () => {
@@ -314,19 +332,20 @@ describe('ProgressController idempotent completion (e2e)', () => {
     expect((await progress()).repetitions).toBe(1)
   })
 
+  // The second run is an early practice (same day): it counts, at half XP, and leaves SM-2 alone.
   it('different attemptIds are different runs and both count', async () => {
     await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
     await send({ ...PERFECT_RUN, attemptId: OTHER_ATTEMPT })
 
-    expect((await userState()).xp).toBe(30)
-    expect((await progress()).repetitions).toBe(2)
+    expect((await userState()).xp).toBe(22)
+    expect((await ctx.prisma.practiceSubmission.count())).toBe(2)
   })
 
   it('without an attemptId (a page from an older deploy) every send counts, as before', async () => {
     await send(PERFECT_RUN)
     await send(PERFECT_RUN)
 
-    expect((await userState()).xp).toBe(30)
+    expect((await userState()).xp).toBe(22)
   })
 
   it('rejects an attemptId that is not a UUID → 400', async () => {

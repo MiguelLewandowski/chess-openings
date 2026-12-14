@@ -69,7 +69,7 @@ export default async function LessonPage({
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
         return (
             <CourseScreenFrame screen={screen}>
-                <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} />
+                <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
             </CourseScreenFrame>
         )
     }
@@ -182,7 +182,7 @@ export default async function LessonPage({
                 <PageBody compact className="mx-auto w-full max-w-[1360px]">
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
-                        aria-label={format(t.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
+                        aria-label={format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
                         className="mb-1 sm:mb-4 inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[14px] font-semibold text-ink-600 hover:text-ink-900 transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" aria-hidden />
@@ -231,14 +231,15 @@ async function reviewInQueue(exerciseId: string, token: string, userId: string) 
     return reviewQueueAfter(due, exerciseId, [...reviewed, exerciseId])
 }
 
-function LockedLesson({ course, canRedeem, t: lockedLesson }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson'] }) {
+// `backLabel` names the header's way out in the interface language; the rest speaks the course's.
+function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
     return (
         <div className="flex-1">
             <PageHeader sticky={false}>
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link
                         href={`/openings/${course.slug}`}
-                        aria-label={`${lockedLesson.back}: ${courseName(course.name)}`}
+                        aria-label={`${backLabel}: ${courseName(course.name)}`}
                         className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" aria-hidden />

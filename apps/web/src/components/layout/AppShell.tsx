@@ -58,7 +58,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
 ]
 
-// Lessons are reached from the openings catalog, so they keep "Aberturas" highlighted. The
+// Lessons are reached from the library, so they keep "Biblioteca" highlighted. The
 // address may carry the language prefix (/en/openings) when the visitor came from a link.
 function isActive(fullPathname: string, href: string): boolean {
   const { pathname } = splitLocalePrefix(fullPathname)

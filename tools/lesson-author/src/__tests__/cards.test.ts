@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { chainFromSans, DEFAULT_CARDS, mineCriticalPositions, mineTraps } from '../cards'
+import { chainFromSans, DEFAULT_CARDS, dropRepeatedCards, mineCriticalPositions, mineTraps, type Card } from '../cards'
 import { materialAfter } from '../enrich'
 import { mainline, readChapters } from '../pgn/read'
 import type { ExplorerResult } from '../sources/explorer'
@@ -105,3 +105,35 @@ describe('materialAfter', () => {
   })
 })
 
+
+describe('dropRepeatedCards', () => {
+  const card = (id: string, initialFen: string): Card => ({
+    id,
+    kind: 'CRITICAL',
+    title: `Crítica: ${id}`,
+    reason: '',
+    initialFen,
+    studentColor: 'w',
+    roots: [],
+    sourceNodeId: id,
+    score: 1,
+  })
+  const after5Nf6 = 'rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4'
+
+  it('should keep a card only the first time its position shows up in the course', () => {
+    const seen = new Set<string>()
+
+    const first = dropRepeatedCards([card('L1', after5Nf6)], seen)
+    // Same position reached again in a later lesson, with other move counters.
+    const second = dropRepeatedCards([card('L2', after5Nf6.replace(/2 4$/, '4 5')), card('L2b', 'k7/8/8/8/8/8/8/K7 w - - 0 1')], seen)
+
+    expect(first.map((c) => c.id)).toEqual(['L1'])
+    expect(second.map((c) => c.id)).toEqual(['L2b'])
+  })
+
+  it('should drop a repeated position inside the same lesson too', () => {
+    const kept = dropRepeatedCards([card('a', after5Nf6), card('b', after5Nf6)], new Set())
+
+    expect(kept.map((c) => c.id)).toEqual(['a'])
+  })
+})

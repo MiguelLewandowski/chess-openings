@@ -16,10 +16,17 @@ describe('courseScreen (the language of a course screen)', () => {
     expect(screen.t.openings.track.against).toBe('Contra')
   })
 
-  it('warns, in the interface language, when the course is in another one', () => {
-    expect(courseScreen('en', 'pt').notice).toBe('This course is in Portuguese')
-    expect(courseScreen('pt', 'en').notice).toBe('Este curso é em inglês')
-    expect(courseScreen('es', 'pt').notice).toBe('Este curso es en portugués')
+  it('warns, in the interface language, when the book is in another one', () => {
+    expect(courseScreen('en', 'pt').notice).toBe('This book is in Portuguese')
+    expect(courseScreen('pt', 'en').notice).toBe('Este livro é em inglês')
+    expect(courseScreen('es', 'pt').notice).toBe('Este libro está en portugués')
+  })
+
+  // Audit 14/12, U7: "Back to the catalog" on an English course seen with the interface in pt.
+  it('keeps the way out of the course in the interface language', () => {
+    const screen = courseScreen('pt', 'en')
+    expect(screen.nav.openings.track.backToCatalog).toBe('Voltar à biblioteca')
+    expect(screen.t.openings.track.backToCatalog).toBe('Back to the library')
   })
 
   it('says nothing when the course is in the interface language', () => {

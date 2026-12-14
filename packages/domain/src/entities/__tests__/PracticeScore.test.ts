@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { practiceQuality, practiceXp } from '../PracticeScore'
+import { earlyPracticeXp, practiceQuality, practiceXp } from '../PracticeScore'
 
 const attempt = (mistakes = 0, pieceHints = 0, revealedMoves = 0) => ({ mistakes, pieceHints, revealedMoves })
 
@@ -35,5 +35,13 @@ describe('practiceXp', () => {
 
   it('should pay nothing at quality 0', () => {
     expect(practiceXp(0)).toBe(0)
+  })
+})
+
+describe('earlyPracticeXp', () => {
+  it('should pay half the XP, rounded down, for a practice before the review is due', () => {
+    expect(earlyPracticeXp(5)).toBe(7)
+    expect(earlyPracticeXp(4)).toBe(4)
+    expect(earlyPracticeXp(0)).toBe(0)
   })
 })

@@ -15,7 +15,7 @@ import {
   type StyleQuizResult,
 } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
-import { format } from '@/i18n/format'
+import { format, plural } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 import { buttonClasses } from '@/components/ui'
 import { StyleCard } from '@/components/chess/StyleCard'
@@ -24,6 +24,7 @@ import { ShareActions } from '@/app/diagnostico/ShareActions'
 import { cleanCardName, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { cn } from '@/lib/cn'
+import { firstSkipped, nextQuestion, quizTally } from '@/lib/style-quiz-flow'
 import { QuizBoard } from './QuizBoard'
 
 type QuizText = Messages['quiz']
@@ -34,6 +35,7 @@ type BoardId = 'karpov1990' | 'petrosian1979' | 'kasparov2003' | 'carlsen2010'
 // The same key the catalog's header reads to show the student's style (UserProfile).
 const STORAGE_KEY = 'chess_style_archetype'
 const TOTAL = STYLE_QUIZ.length
+const QUESTION_IDS = STYLE_QUIZ.map((q) => q.id)
 
 export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaultName: string }) {
   const { t } = useI18n()
@@ -43,6 +45,8 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
   const [revealed, setRevealed] = useState(false)
   const [result, setResult] = useState<StyleQuizResult | null>(null)
   const [saved, setSaved] = useState(false)
+  // Back from a provisional result to answer only the skipped questions.
+  const [onlySkipped, setOnlySkipped] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Each new screen (question, reveal, result) moves the focus to its heading, so a screen
@@ -74,10 +78,11 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
   const advance = useCallback(
     (final: Record<string, string>) => {
       setRevealed(false)
-      if (index + 1 >= TOTAL) finish(final)
-      else setIndex(index + 1)
+      const next = nextQuestion(index, final, QUESTION_IDS, onlySkipped)
+      if (next === null) finish(final)
+      else setIndex(next)
     },
-    [index, finish],
+    [index, finish, onlySkipped],
   )
 
   const question = STYLE_QUIZ[index]
@@ -95,10 +100,21 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
     setRevealed(false)
     setResult(null)
     setSaved(false)
+    setOnlySkipped(false)
+  }
+
+  function answerSkipped() {
+    const first = firstSkipped(answers, QUESTION_IDS)
+    if (first === null) return
+    setIndex(first)
+    setOnlySkipped(true)
+    setRevealed(false)
+    setResult(null)
+    setSaved(false)
   }
 
   if (result) {
-    return <QuizResult result={result} text={text} signedIn={signedIn} saved={saved} defaultName={defaultName} onRestart={restart} headingRef={headingRef} />
+    return <QuizResult result={result} text={text} signedIn={signedIn} saved={saved} defaultName={defaultName} onRestart={restart} onAnswerSkipped={answerSkipped} headingRef={headingRef} />
   }
 
   return (
@@ -114,7 +130,7 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
           revealed={revealed}
           onChoose={choose}
           onNext={() => advance(answers)}
-          last={index + 1 === TOTAL}
+          last={nextQuestion(index, answers, QUESTION_IDS, onlySkipped) === null}
           headingRef={headingRef}
         />
       ) : (
@@ -361,6 +377,7 @@ function QuizResult({
   saved,
   defaultName,
   onRestart,
+  onAnswerSkipped,
   headingRef,
 }: {
   result: StyleQuizResult
@@ -369,6 +386,7 @@ function QuizResult({
   saved: boolean
   defaultName: string
   onRestart: () => void
+  onAnswerSkipped: () => void
   headingRef: React.RefObject<HTMLHeadingElement | null>
 }) {
   const { locale } = useI18n()
@@ -378,6 +396,7 @@ function QuizResult({
   const card = styleCard(style, text, locale)
   const clean = cleanCardName(name)
   const winners = result.picks.filter((p) => p === style).length
+  const tally = quizTally(result.picks.length, TOTAL)
   const others = STYLE_ARCHETYPES.filter((s) => s !== style)
     .map((s) => ({ s, n: result.picks.filter((p) => p === s).length }))
     .filter((o) => o.n > 0)
@@ -394,7 +413,7 @@ function QuizResult({
               <b>{clean}</b>,{' '}
             </>
           )}
-          {format(text.result.kicker, { count: result.picks.length })}
+          {plural(locale, tally.answered, text.result.kicker)}
         </p>
         <h1
           ref={headingRef}
@@ -411,7 +430,7 @@ function QuizResult({
         {result.picks.length > 0 && (
           <div className="mt-8">
             <p className="font-display font-semibold text-[24px] text-accent">
-              {format(text.result.count, { count: winners, total: TOTAL, name: archetype.short })}
+              {format(text.result.count, { count: winners, total: tally.answered, name: archetype.short })}
             </p>
             <div className="mt-2 flex gap-1" aria-hidden>
               {result.picks.map((p, i) => (
@@ -424,6 +443,20 @@ function QuizResult({
                 <span>{format(text.result.others, { list: others.map((o) => `${text.archetypes[o.s].short} ${o.n}`).join(', ') })}</span>
               )}
             </p>
+          </div>
+        )}
+
+        {tally.provisional && (
+          <div role="note" className="mt-6 border-l-2 border-warning pl-4">
+            <p className="font-display font-semibold text-[18px] text-ink-900">{text.result.provisionalTitle}</p>
+            <p className="mt-1 font-display text-[16px] text-ink-700">{plural(locale, tally.answered, text.result.provisional)}</p>
+            <button
+              type="button"
+              onClick={onAnswerSkipped}
+              className={buttonClasses({ variant: 'secondary', className: 'mt-3' })}
+            >
+              {plural(locale, tally.skipped, text.result.answerSkipped)}
+            </button>
           </div>
         )}
 

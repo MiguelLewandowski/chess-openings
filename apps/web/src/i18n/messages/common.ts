@@ -12,7 +12,7 @@ export const common = defineMessages(
       main: 'Navegação principal',
       today: 'Hoje',
       profile: 'Perfil',
-      openings: 'Aberturas',
+      openings: 'Biblioteca',
       admin: 'Administração',
       importStudy: 'Importar estudo',
       accessCodes: 'Códigos de acesso',
@@ -37,7 +37,7 @@ export const common = defineMessages(
     },
     // A course screen in another language than the interface says so on top, in the interface one.
     courseLanguage: {
-      notice: { pt: 'Este curso é em português', en: 'Este curso é em inglês', es: 'Este curso é em espanhol' },
+      notice: { pt: 'Este livro é em português', en: 'Este livro é em inglês', es: 'Este livro é em espanhol' },
       otherLanguages: 'Em outros idiomas',
     },
   },
@@ -52,7 +52,7 @@ export const common = defineMessages(
         main: 'Main navigation',
         today: 'Today',
         profile: 'Profile',
-        openings: 'Openings',
+        openings: 'Library',
         admin: 'Admin',
         importStudy: 'Import study',
         accessCodes: 'Access codes',
@@ -76,7 +76,7 @@ export const common = defineMessages(
         choose: 'Choose the language',
       },
       courseLanguage: {
-        notice: { pt: 'This course is in Portuguese', en: 'This course is in English', es: 'This course is in Spanish' },
+        notice: { pt: 'This book is in Portuguese', en: 'This book is in English', es: 'This book is in Spanish' },
         otherLanguages: 'In other languages',
       },
     },
@@ -90,7 +90,7 @@ export const common = defineMessages(
         main: 'Navegación principal',
         today: 'Hoy',
         profile: 'Perfil',
-        openings: 'Aperturas',
+        openings: 'Biblioteca',
         admin: 'Administración',
         importStudy: 'Importar estudio',
         accessCodes: 'Códigos de acceso',
@@ -114,7 +114,7 @@ export const common = defineMessages(
         choose: 'Elegir el idioma',
       },
       courseLanguage: {
-        notice: { pt: 'Este curso es en portugués', en: 'Este curso es en inglés', es: 'Este curso es en español' },
+        notice: { pt: 'Este libro está en portugués', en: 'Este libro está en inglés', es: 'Este libro está en español' },
         otherLanguages: 'En otros idiomas',
       },
     },

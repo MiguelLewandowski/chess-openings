@@ -36,7 +36,7 @@ export const admin = defineMessages(
       unexpected: 'Ocorreu um erro inesperado',
       success: 'Sucesso!',
       error: 'Ocorreu um erro',
-      backToCatalog: 'Voltar à galeria',
+      backToCatalog: 'Voltar à biblioteca',
     },
     requests: {
       title: 'Pedidos de curso',
@@ -92,7 +92,7 @@ export const admin = defineMessages(
         unexpected: 'Something unexpected went wrong',
         success: 'Done!',
         error: 'Something went wrong',
-        backToCatalog: 'Back to the catalog',
+        backToCatalog: 'Back to the library',
       },
       requests: {
         title: 'Course requests',
@@ -147,7 +147,7 @@ export const admin = defineMessages(
         unexpected: 'Ocurrió un error inesperado',
         success: '¡Listo!',
         error: 'Ocurrió un error',
-        backToCatalog: 'Volver a la galería',
+        backToCatalog: 'Volver a la biblioteca',
       },
       requests: {
         title: 'Solicitudes de curso',
