@@ -19,6 +19,7 @@ import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './Coach
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
+import { KeyboardMove } from './KeyboardMove'
 import { NotationToggle } from './NotationToggle'
 
 // The lesson's page in the notebook: the move on the board written large, its comment set like
@@ -156,6 +157,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
         </p>
       )}
+      {!watching && <KeyboardMove />}
 
       {watching && <KeyHint />}
 
@@ -426,6 +428,13 @@ function ChapterClosing({
   // The day's session ends with this review: no next one, back to the dashboard.
   const sessionDone = review !== undefined && review.left === 0
 
+  // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
+  // so the screen reader reads it and Tab goes on from here instead of from the top of the page.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body || document.activeElement === null) headingRef.current?.focus({ preventScroll: true })
+  }, [])
+
   // A saved review counts in today's tally (a cookie that dies at midnight, see review-session).
   const saved = completion !== null
   useEffect(() => {
@@ -436,7 +445,7 @@ function ChapterClosing({
   return (
     <section className="rise-in flex flex-col @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5" aria-labelledby="chapter-closing">
       <p className="nb-label">{t.lesson.reader.closing}</p>
-      <h2 id="chapter-closing" className="mt-2 font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
+      <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="mt-2 focus:outline-none font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
         <span className="text-ink-900">{resultTitle(m, completion, reviewable)}</span>
       </h2>
       <p className="mt-1 text-[15px] text-ink-600">
