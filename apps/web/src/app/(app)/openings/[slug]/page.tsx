@@ -36,14 +36,14 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   const opening = await findOpening(slug, session?.apiToken);
   if (!opening) notFound();
 
-  // The whole screen speaks the course language; the menu around it keeps the interface one.
+  // The whole screen speaks the course language; the menu and the way back keep the interface one.
   const screen = courseScreen((await getI18n()).locale, opening.language);
   const { t, locale } = screen;
 
   if (openingView(opening, { switching: query.trocar !== undefined }) === "choose") {
     return (
       <CourseScreenFrame screen={screen}>
-        <PathChoice opening={opening} token={session?.apiToken ?? null} locale={locale} t={t.openings} />
+        <PathChoice opening={opening} token={session?.apiToken ?? null} locale={locale} t={t.openings} nav={screen.nav.openings} />
       </CourseScreenFrame>
     );
   }
@@ -65,6 +65,7 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
         interfaceLocale={screen.interfaceLocale}
         locale={locale}
         messages={t}
+        nav={screen.nav}
       />
     </CourseScreenFrame>
   );

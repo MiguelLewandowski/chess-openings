@@ -40,6 +40,7 @@ export function CourseNotebook({
   interfaceLocale,
   locale,
   messages,
+  nav,
 }: {
   opening: OpeningDetail
   cover: CourseCover | null
@@ -50,6 +51,8 @@ export function CourseNotebook({
   // The course's language: the whole screen speaks it.
   locale: Locale
   messages: Messages
+  // The interface's messages: the way back to the library belongs to the app, not to the book.
+  nav: Messages
 }) {
   const t = messages.openings.course
   const track = messages.openings.track
@@ -74,10 +77,11 @@ export function CourseNotebook({
       <div className="mx-auto max-w-[1180px]">
         <Link
           href="/openings"
+          lang={interfaceLocale}
           className="inline-flex items-center gap-1 px-2 -ml-1 h-9 rounded-full text-[14px] font-medium text-ink-600 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden />
-          {track.backToCatalog}
+          {nav.openings.track.backToCatalog}
         </Link>
 
         <header className="mt-3 sm:mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 sm:gap-x-10 gap-y-5 items-start sm:items-end px-2 sm:px-0">
