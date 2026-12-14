@@ -550,11 +550,18 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 .landing .book:focus-visible .front-cover { outline: 3px solid var(--gold); outline-offset: 4px; }
 /* Once open, the cover has turned away: the ring moves to the title page. */
 .landing .book:focus-visible .title-page { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* The pose turns about the foot of the book, where it meets the plank. At rest the two
+   translateY put the turn back in the middle (the same pose as before); open, they go to zero, so
+   the perspective grows the book from its foot: the cover that swings toward the reader rises,
+   but its lower edge stays on the plank instead of sinking through it. The open perspective is
+   longer (1400px) so that rising cover stays inside the strip's mask. Both poses list the same
+   functions, so the browser interpolates them one by one. */
 .landing .book-3d {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(8deg) rotateY(30deg);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(var(--h) / -2)) perspective(900px) rotateX(8deg) rotateY(30deg) translateY(calc(var(--h) / 2));
   transition: transform 640ms cubic-bezier(0.45, 0, 0.55, 1) 260ms;
 }
 .landing .book-face { position: absolute; display: block; }
@@ -720,7 +727,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    phone a sticky :hover would eat the first tap). Not while the row is being dragged. */
 .landing .shelf-book:is([data-open], :has(.book:focus-visible)) { z-index: 5; transition-delay: 0s; }
 .landing .shelf-book:is([data-open], :has(.book:focus-visible)) .book-3d {
-  transform: perspective(900px) translateY(-8px) rotateX(0deg) rotateY(4deg);
+  transform: translateY(0px) perspective(1400px) rotateX(0deg) rotateY(4deg) translateY(0px);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .landing .shelf-book:is([data-open], :has(.book:focus-visible)) .front-board {
@@ -737,7 +744,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 @media (hover: hover) {
   .landing .shelf-viewport:not(.dragging) .shelf-book:hover { z-index: 5; transition-delay: 0s; }
   .landing .shelf-viewport:not(.dragging) .shelf-book:hover .book-3d {
-    transform: perspective(900px) translateY(-8px) rotateX(0deg) rotateY(4deg);
+    transform: translateY(0px) perspective(1400px) rotateX(0deg) rotateY(4deg) translateY(0px);
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .landing .shelf-viewport:not(.dragging) .shelf-book:hover .front-board {
