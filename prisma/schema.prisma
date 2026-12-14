@@ -27,6 +27,8 @@ model User {
   streak            Int            @default(0)
   lastStudyDate     DateTime?
   createdAt         DateTime       @default(now())
+  // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
+  sessionVersion    Int            @default(0)
 
   // Relações
   progress          UserProgress[]
@@ -35,8 +37,23 @@ model User {
   courseAccesses    CourseAccess[]
   courseRequests    CourseRequest[]
   accessCodes       AccessCode[]
+  passwordResetTokens PasswordResetToken[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
+}
+
+// Link de "Esqueci minha senha": vale 1 h e uma vez. Guarda só o SHA-256 do token; o token puro
+// existe apenas no e-mail.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // --- NÚCLEO PEDAGÓGICO (ESTRUTURA DE CONTEÚDO) ---

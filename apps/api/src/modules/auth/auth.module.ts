@@ -7,7 +7,10 @@ import { JwtStrategy } from './jwt.strategy'
 import { JwtAuthGuard } from './jwt-auth.guard'
 import { getSessionSecret } from '../../common/env'
 import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/prisma-guest-account.repository'
+import { PrismaPasswordResetRepository } from '../../infrastructure/repositories/prisma-password-reset.repository'
 import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
+import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
+import { mailerProvider } from '../../infrastructure/services/mailer'
 
 @Module({
   imports: [
@@ -28,7 +31,10 @@ import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-passw
     JwtStrategy,
     JwtAuthGuard,
     PrismaGuestAccountRepository,
+    PrismaPasswordResetRepository,
     BcryptPasswordHasher,
+    SecretTokensService,
+    mailerProvider,
   ],
   exports: [JwtAuthGuard, JwtModule, PassportModule],
 })
