@@ -1,9 +1,29 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common'
+import { Inject, Injectable, Logger, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import * as bcrypt from 'bcryptjs'
 import { randomBytes, randomUUID } from 'crypto'
-import { currentStreak, GUEST_NAME, guestEmail } from '@chess-openings/domain'
+import {
+  ClaimGuestAccount,
+  DEFAULT_LANGUAGE,
+  EmailTakenError,
+  GUEST_NAME,
+  InvalidResetTokenError,
+  MergeGuestIntoAccount,
+  PasswordTooShortError,
+  RequestPasswordReset,
+  ResetPassword,
+  currentStreak,
+  guestEmail,
+  type IMailer,
+  type Language,
+} from '@chess-openings/domain'
+import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/prisma-guest-account.repository'
+import { PrismaPasswordResetRepository } from '../../infrastructure/repositories/prisma-password-reset.repository'
+import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
+import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
+import { MAILER } from '../../infrastructure/services/mailer'
+import { getWebOrigin } from '../../common/env'
 import type { RegisterDto } from './dto/register.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { AuthResponseDto, UserDto } from './dto/auth-response.dto'
@@ -17,16 +37,50 @@ type UserRecord = {
   xp: number
   streak: number
   lastStudyDate: Date | null
+  sessionVersion: number
 }
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name)
+  private readonly claimGuest: ClaimGuestAccount
+  private readonly mergeGuest: MergeGuestIntoAccount
+  private readonly requestReset: RequestPasswordReset
+  private readonly resetPasswordUseCase: ResetPassword
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
-  ) {}
+    guestAccounts: PrismaGuestAccountRepository,
+    passwordResets: PrismaPasswordResetRepository,
+    hasher: BcryptPasswordHasher,
+    secrets: SecretTokensService,
+    @Inject(MAILER) mailer: IMailer,
+  ) {
+    this.claimGuest = new ClaimGuestAccount(guestAccounts, hasher)
+    this.mergeGuest = new MergeGuestIntoAccount(guestAccounts)
+    this.requestReset = new RequestPasswordReset(passwordResets, secrets, mailer)
+    this.resetPasswordUseCase = new ResetPassword(passwordResets, secrets, hasher)
+  }
 
-  async register(dto: RegisterDto): Promise<AuthResponseDto> {
+  // `currentUserId` is whoever is signed in when the form is sent. A guest becomes the new
+  // account in place, keeping everything done as a guest; anyone else gets a fresh account.
+  async register(dto: RegisterDto, currentUserId?: string): Promise<AuthResponseDto> {
+    if (currentUserId) {
+      try {
+        const { claimed } = await this.claimGuest.execute({
+          guestUserId: currentUserId,
+          email: dto.email,
+          password: dto.password,
+          name: dto.name ?? null,
+        })
+        if (claimed) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: currentUserId } }))
+      } catch (error) {
+        if (error instanceof EmailTakenError) throw new ConflictException('Email already in use.')
+        throw error
+      }
+    }
+
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } })
     if (existing) throw new ConflictException('Email already in use.')
 
@@ -38,12 +92,18 @@ export class AuthService {
     return this.buildAuthResponse(user)
   }
 
-  async login(dto: LoginDto): Promise<AuthResponseDto> {
+  // Logging in while browsing as a guest folds the guest's progress into the account.
+  async login(dto: LoginDto, currentUserId?: string): Promise<AuthResponseDto> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } })
     if (!user?.password) throw new UnauthorizedException('Invalid credentials.')
 
     const valid = await bcrypt.compare(dto.password, user.password)
     if (!valid) throw new UnauthorizedException('Invalid credentials.')
+
+    if (currentUserId) {
+      const { merged } = await this.mergeGuest.execute({ guestUserId: currentUserId, accountUserId: user.id })
+      if (merged) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
+    }
 
     return this.buildAuthResponse(user)
   }
@@ -60,6 +120,25 @@ export class AuthService {
     return this.buildAuthResponse(user)
   }
 
+  // Answers before the e-mail goes out and the same way for every address: how long the
+  // request takes must not tell whether the account exists. A failed send is only logged.
+  forgotPassword(email: string, language: Language = DEFAULT_LANGUAGE): Promise<void> {
+    return this.requestReset.execute({ email, language, resetUrlBase: getWebOrigin() }).catch((error: unknown) => {
+      this.logger.error(`Password reset e-mail failed: ${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    try {
+      await this.resetPasswordUseCase.execute({ token, newPassword: password })
+    } catch (error) {
+      if (error instanceof InvalidResetTokenError || error instanceof PasswordTooShortError) {
+        throw new BadRequestException(error.message)
+      }
+      throw error
+    }
+  }
+
   async findById(userId: string): Promise<UserDto> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } })
     if (!user) throw new UnauthorizedException('User not found.')
@@ -74,8 +153,9 @@ export class AuthService {
     return this.toUserDto(user)
   }
 
+  // `sv` ties the token to the password it was issued under (see JwtStrategy).
   private buildAuthResponse(user: UserRecord): AuthResponseDto {
-    const token = this.jwt.sign({ sub: user.id, email: user.email, role: user.role })
+    const token = this.jwt.sign({ sub: user.id, email: user.email, role: user.role, sv: user.sessionVersion })
     return { token, user: this.toUserDto(user) }
   }
 

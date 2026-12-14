@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getI18n } from "@/i18n/server";
 
-// The page is a client component (it holds the form state), so its title lives here.
+// The page title; the form state lives in the client component the page renders.
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t.auth.register.title };

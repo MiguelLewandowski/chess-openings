@@ -122,4 +122,16 @@ describe('Rate limit per visitor (e2e)', () => {
     expect((await forCard(fromWebServer(), 'previa')).status).toBe(200)
     expect((await cached(fromWebServer(), 'previa')).status).toBe(200)
   })
+
+  // Each call may send an e-mail: 3 per 15 minutes per visitor, the tightest limit in the API.
+  it('forgot-password allows 3 requests per visitor, then answers 429', async () => {
+    const ask = () =>
+      request(app.getHttpServer())
+        .post('/api/auth/forgot-password')
+        .set(fromVisitor('203.0.113.7'))
+        .send({ email: 'ninguem@example.com' })
+
+    for (let i = 0; i < 3; i++) expect((await ask()).status).toBe(202)
+    expect((await ask()).status).toBe(429)
+  })
 })

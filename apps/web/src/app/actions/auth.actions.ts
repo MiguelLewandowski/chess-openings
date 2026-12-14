@@ -7,6 +7,8 @@ import { apiClient, type AuthResponse } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
+import { guestTokenOf } from '@/lib/account';
+import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 
 async function startSession({ token, user }: AuthResponse) {
   await createSession({
@@ -30,7 +32,8 @@ export async function registerAction(formData: FormData) {
   }
 
   try {
-    const auth = await apiClient.auth.register(email, password, name);
+    // From a guest session the guest itself becomes the account, progress and all.
+    const auth = await apiClient.auth.register(email, password, name, guestTokenOf(await getSession()));
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 409')) {
@@ -54,7 +57,8 @@ export async function loginAction(formData: FormData) {
   }
 
   try {
-    const auth = await apiClient.auth.login(email, password);
+    // From a guest session the guest's progress is folded into the account.
+    const auth = await apiClient.auth.login(email, password, guestTokenOf(await getSession()));
     await startSession(auth);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 401')) {
@@ -82,6 +86,54 @@ export async function guestAction(next?: string) {
   }
 
   redirect(safeNextPath(next, '/painel'));
+}
+
+// Same answer whatever the e-mail: the page never says whether an account exists.
+export async function forgotPasswordAction(formData: FormData): Promise<{ sent: true } | { error: string }> {
+  const email = String(formData.get('email') ?? '').trim();
+  const { t, locale } = await getI18n();
+  if (!email) return { error: t.auth.validation.email };
+
+  try {
+    await apiClient.auth.forgotPassword(email, locale);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('API error 429')) {
+      return { error: t.auth.forgot.tooMany };
+    }
+    if (error instanceof Error && error.message.startsWith('API error 400')) {
+      return { error: t.auth.validation.email };
+    }
+    console.error('Forgot password error:', error);
+    return { error: t.auth.forgot.failed };
+  }
+  return { sent: true };
+}
+
+export async function resetPasswordAction(formData: FormData): Promise<{ error: string; invalidLink?: boolean } | undefined> {
+  const token = String(formData.get('token') ?? '');
+  const password = String(formData.get('password') ?? '');
+  const confirm = String(formData.get('confirm') ?? '');
+  const { t } = await getI18n();
+
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: t.auth.validation.passwordShort };
+  if (password !== confirm) return { error: t.auth.validation.passwordMismatch };
+
+  try {
+    await apiClient.auth.resetPassword(token, password);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('API error 400')) {
+      return { error: t.auth.reset.invalidLink, invalidLink: true };
+    }
+    if (error instanceof Error && error.message.startsWith('API error 429')) {
+      return { error: t.auth.forgot.tooMany };
+    }
+    console.error('Reset password error:', error);
+    return { error: t.auth.reset.failed };
+  }
+
+  // Every session of the account died with the old password, this browser's included.
+  await logout();
+  redirect('/login?senha=redefinida');
 }
 
 export async function logoutAction() {

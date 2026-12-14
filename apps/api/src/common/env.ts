@@ -1,3 +1,5 @@
+import { MAIL_SENDER } from '@chess-openings/domain'
+
 // Environment access with a hard failure in production.
 //
 // Every secret used to have an inline fallback (`?? 'chess-dev-secret'`). That made a
@@ -49,3 +51,23 @@ export function getGameSourceDeadlineMs(): number {
   const value = Number(process.env.GAME_SOURCE_DEADLINE_MS)
   return Number.isFinite(value) && value > 0 ? value : GAME_SOURCE_DEADLINE_MS_DEFAULT
 }
+
+// Outgoing e-mail (password reset). Read only in production, by the SMTP mailer, on the first
+// send; development and tests use the in-memory mailer and never need them.
+export interface SmtpConfig {
+  host: string
+  port: number
+  user: string
+  pass: string
+}
+
+export function getSmtpConfig(): SmtpConfig {
+  return {
+    host: requireEnv('SMTP_HOST', 'localhost'),
+    port: Number(requireEnv('SMTP_PORT', '587')),
+    user: requireEnv('SMTP_USER', ''),
+    pass: requireEnv('SMTP_PASS', ''),
+  }
+}
+
+export const getMailFrom = (): string => requireEnv('MAIL_FROM', MAIL_SENDER)
