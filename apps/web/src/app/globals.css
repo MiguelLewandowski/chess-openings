@@ -437,20 +437,130 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   border: 1px solid rgba(217,184,108,.55);
   pointer-events: none;
 }
-.landing .book-spine { box-shadow: inset -4px 0 0 rgba(0,0,0,.18), 0 10px 18px -10px rgba(40,22,8,.5); }
+/* A book standing by its spine: cloth rounded by the light, with a pair of gilt rules at the
+   head and at the tail, like the spine of a turned cover. */
+.landing .book-spine {
+  background-image:
+    linear-gradient(180deg, transparent 8%, var(--gilt) 8%, var(--gilt) calc(8% + 1px), transparent calc(8% + 1px), transparent calc(8% + 4px), var(--gilt) calc(8% + 4px), var(--gilt) calc(8% + 5px), transparent calc(8% + 5px),
+      transparent calc(92% - 5px), var(--gilt) calc(92% - 5px), var(--gilt) calc(92% - 4px), transparent calc(92% - 4px), transparent 92%, var(--gilt) 92%, var(--gilt) calc(92% + 1px), transparent calc(92% + 1px)),
+    linear-gradient(90deg, rgba(0,0,0,.22), rgba(255,255,255,.08) 35%, rgba(255,255,255,.03) 60%, rgba(0,0,0,.24));
+  box-shadow: 0 10px 18px -10px rgba(40,22,8,.5);
+}
 .landing .book-spine .spine-text { writing-mode: vertical-rl; transform: rotate(180deg); }
 .landing .plank {
   background: linear-gradient(var(--wood-hi), var(--wood) 40%, var(--wood-lo));
-  box-shadow: 0 18px 30px -10px rgba(60,35,15,.5);
+  box-shadow: inset 0 5px 6px -3px rgba(0,0,0,.35), 0 18px 30px -10px rgba(60,35,15,.5);
 }
-/* A book lifts a little under the pointer, the way one takes it from the shelf. */
+
+/* The shelf's row fades at an edge only while more books hide behind it (ShelfCarousel sets
+   data-fade). A mask, so the fade works over the wall, the books and either theme. */
+.landing .shelf-track {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+.landing .shelf-track[data-fade~="start"] { --fade-start: 28px; }
+.landing .shelf-track[data-fade~="end"] { --fade-end: 28px; }
+@media (min-width: 640px) {
+  .landing .shelf-track[data-fade~="start"] { --fade-start: 64px; }
+  .landing .shelf-track[data-fade~="end"] { --fade-end: 64px; }
+}
+
+/* A cover stands turned, showing its cloth spine on the left and the top of the cream pages;
+   it squares up and lifts under the pointer or the keyboard focus, the way one takes a book
+   to look at it. The other faces are spans inside the link (--t is the book's thickness). The
+   hardcover finish sits on the front board: a bevel and leather corners with a gilt rule. */
+.landing { --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; }
+@media (prefers-color-scheme: dark) {
+  .landing { --pages: #D9CCB0; --pages-line: #BFAE8A; }
+}
 .landing .book { transition: transform var(--dur-normal) var(--ease-out); }
+.landing .book-cover {
+  --t: 20px;
+  --corner-size: 12px;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(8deg) rotateY(30deg);
+  transition-duration: 320ms;
+  box-shadow: inset 6px 0 0 rgba(0,0,0,.14), 0 14px 22px -12px rgba(40,22,8,.55);
+}
+@media (min-width: 640px) {
+  .landing .book-cover { --t: 30px; --corner-size: 18px; }
+}
+.landing .book-face { position: absolute; display: block; }
+.landing .face-spine {
+  left: 0; top: 0; bottom: 0; width: var(--t);
+  transform-origin: left center;
+  transform: translateZ(calc(var(--t) * -1)) rotateY(-90deg);
+  background-color: inherit;
+  border-radius: 2px;
+  background-image:
+    linear-gradient(90deg, rgba(0,0,0,.38), rgba(255,255,255,.10) 30%, rgba(255,255,255,.04) 55%, rgba(0,0,0,.34)),
+    linear-gradient(180deg, transparent 9%, var(--gilt) 9%, var(--gilt) calc(9% + 1px), transparent calc(9% + 1px), transparent calc(9% + 4px), var(--gilt) calc(9% + 4px), var(--gilt) calc(9% + 5px), transparent calc(9% + 5px),
+      transparent calc(91% - 5px), var(--gilt) calc(91% - 5px), var(--gilt) calc(91% - 4px), transparent calc(91% - 4px), transparent 91%, var(--gilt) 91%, var(--gilt) calc(91% + 1px), transparent calc(91% + 1px));
+}
+/* The page block sits a little inside the boards, as in a hardcover. */
+.landing .face-top {
+  left: 4px; right: 3px; top: 3px; height: calc(var(--t) - 4px);
+  transform-origin: center top;
+  transform: translateZ(-2px) rotateX(-90deg);
+  background: repeating-linear-gradient(180deg, var(--pages) 0 1px, var(--pages-line) 1px 2px), var(--pages);
+  box-shadow: inset 0 0 5px rgba(80,50,20,.3);
+}
+.landing .face-pages {
+  right: 3px; top: 3px; bottom: 3px; width: calc(var(--t) - 4px);
+  transform-origin: right center;
+  transform: translateZ(-2px) rotateY(-90deg);
+  background: repeating-linear-gradient(90deg, var(--pages) 0 1px, var(--pages-line) 1px 2px), var(--pages);
+  box-shadow: inset 0 0 6px rgba(80,50,20,.35);
+}
+.landing .face-back {
+  inset: 0;
+  transform: translateZ(calc(var(--t) * -1));
+  background-color: inherit;
+  background-image: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.25));
+  border-radius: inherit;
+}
+.landing .face-sheen, .landing .face-bevel, .landing .face-corner { pointer-events: none; }
+.landing .face-sheen {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.30) 0, rgba(0,0,0,.06) 4px, rgba(255,255,255,.20) 7px, rgba(255,255,255,0) 11px, rgba(0,0,0,.20) 13px, rgba(0,0,0,0) 18px),
+    linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 32%, rgba(0,0,0,0) 72%, rgba(0,0,0,.14) 100%);
+}
+.landing .face-bevel {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset -1px 0 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.30), inset -2px 0 0 rgba(0,0,0,.18), inset 0 0 0 3px rgba(0,0,0,.06);
+}
+.landing .face-corner {
+  right: 0; width: var(--corner-size); height: var(--corner-size);
+  background: linear-gradient(var(--corner-angle), transparent 50%, var(--corner) 50%);
+}
+.landing .face-corner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--corner-angle), transparent 50%, rgba(217,184,108,.75) 50%, rgba(217,184,108,.75) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.landing .face-corner-t { top: 0; --corner-angle: 45deg; border-top-right-radius: 6px; }
+.landing .face-corner-b { bottom: 0; --corner-angle: 135deg; border-bottom-right-radius: 6px; }
+
+/* A spine lifts a little under the pointer; a cover squares up and lifts. The hover is read on
+   the list item, which does not turn, so the pointer does not fall off the moving book. */
 @media (hover: hover) {
   .landing .book:hover { transform: translateY(-6px); }
+  .landing .shelf-book:hover > .book-cover { transform: perspective(900px) translateY(-8px) rotateX(0) rotateY(0); }
 }
 .landing .book:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; transform: translateY(-6px); }
+.landing .book-cover:focus-visible { transform: perspective(900px) translateY(-8px) rotateX(0) rotateY(0); }
+/* Reduced motion: the turned pose stays (a still image); the change on hover/focus is instant
+   and without the lift. */
 @media (prefers-reduced-motion: reduce) {
-  .landing .book, .landing .book:hover, .landing .book:focus-visible { transition: none; transform: none; }
+  .landing .book { transition: none; }
+  .landing .book-spine:hover, .landing .book-spine:focus-visible { transform: none; }
+  .landing .shelf-book:hover > .book-cover, .landing .book-cover:focus-visible { transform: perspective(900px) rotateX(0) rotateY(0); }
 }
 /* The stamps of the return slip. */
 .landing .stamp {
