@@ -5,9 +5,9 @@
 [ChapterName "O peão"]
 [Orientation "white"]
 [SetUp "1"]
-[FEN "7k/8/3p4/8/8/8/4P3/4K3 w - - 0 1"]
+[FEN "7k/8/3p4/8/5P2/8/4P3/4K3 w - - 0 1"]
 
-1. e4 {No primeiro lance, o peão pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {No xadrez cada lado joga uma vez: agora o rei preto se mexe.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. [%cal Ge4e5]} Kf7 {O rei preto anda de novo.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
+1. e4 {No primeiro lance, o peão pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {No xadrez cada lado joga uma vez: agora o rei preto se mexe.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. O peão de f4 o protege. [%cal Ge4e5]} Kf7 {O rei preto anda de novo.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
 
 [Event "Primeiros passos: como as peças se movem: O peão | Prática: avance e capture"]
 [Site "?"]
@@ -16,9 +16,9 @@
 [ChapterName "O peão | Prática: avance e capture"]
 [Orientation "white"]
 [SetUp "1"]
-[FEN "7k/8/4p3/8/8/8/3P4/4K3 w - - 0 1"]
+[FEN "7k/8/4p3/8/2P5/8/3P4/4K3 w - - 0 1"]
 
-{Seu peão ainda não saiu do lugar. Avance-o duas casas de uma vez.} 1. d4 {Isso! No primeiro lance o peão pode andar duas casas.} 1... Kg8 {O rei preto andou. Agora avance o peão só uma casa.} 2. d5 {Muito bem: uma casa de cada vez.} 2... Kh8 {O peão preto de e6 está na diagonal do seu peão. Capture-o!} 3. dxe6 {Perfeito: o peão anda para a frente, mas captura na diagonal.} *
+{Seu peão de d2 ainda não saiu do lugar. Avance-o duas casas de uma vez.} 1. d4 {Isso! No primeiro lance o peão pode andar duas casas.} 1... Kg8 {O rei preto andou. Agora avance o mesmo peão só uma casa: o peão de c4 o protege.} 2. d5 {Muito bem: uma casa de cada vez.} 2... Kh8 {O peão preto de e6 está na diagonal do seu peão. Capture-o!} 3. dxe6 {Perfeito: o peão anda para a frente, mas captura na diagonal.} *
 
 [Event "Primeiros passos: como as peças se movem: A torre"]
 [Site "?"]
@@ -38,9 +38,9 @@
 [ChapterName "A torre | Prática: capture e mova"]
 [Orientation "white"]
 [SetUp "1"]
-[FEN "6k1/p7/8/8/8/8/8/R3K3 w - - 0 1"]
+[FEN "8/p7/8/7k/8/8/8/R3K3 w - - 0 1"]
 
-{Capture o peão de a7 com a sua torre.} 1. Rxa7 {Isso! A torre subiu a coluna inteira de uma vez.} 1... Kf8 {Agora mova a torre para o lado: qualquer casa da mesma fileira, à direita dela.} 2. Rb7 {Isso! A torre anda em linha reta quantas casas quiser.} (2. Rc7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rd7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Re7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rf7+ {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rg7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rh7 {Isso! A torre anda em linha reta quantas casas quiser.}) *
+{Capture o peão de a7 com a sua torre.} 1. Rxa7 {Isso! A torre subiu a coluna inteira de uma vez.} 1... Kh4 {Agora mova a torre para o lado: qualquer casa da mesma fileira, à direita dela.} 2. Rb7 {Isso! A torre anda em linha reta quantas casas quiser.} (2. Rc7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rd7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Re7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rf7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rg7 {Isso! A torre anda em linha reta quantas casas quiser.}) (2. Rh7+ {Isso! A torre anda em linha reta quantas casas quiser.}) *
 
 [Event "Primeiros passos: como as peças se movem: O bispo"]
 [Site "?"]
@@ -60,9 +60,9 @@
 [ChapterName "O bispo | Prática: capture e mova"]
 [Orientation "white"]
 [SetUp "1"]
-[FEN "7k/8/8/6p1/8/8/8/2B1K3 w - - 0 1"]
+[FEN "k7/8/8/6p1/8/8/8/2B1K3 w - - 0 1"]
 
-{Capture o peão de g5 com o bispo.} 1. Bxg5 {Isso! Pela diagonal.} 1... Kg7 {Agora mova o bispo para qualquer casa aonde ele consiga ir.} 2. Bf4 {Isso! O bispo sempre anda na diagonal.} (2. Be3 {Isso! O bispo sempre anda na diagonal.}) (2. Bd2 {Isso! O bispo sempre anda na diagonal.}) (2. Bc1 {Isso! O bispo sempre anda na diagonal.}) (2. Bh4 {Isso! O bispo sempre anda na diagonal.}) (2. Bh6+ {Isso! O bispo sempre anda na diagonal.}) (2. Bf6+ {Isso! O bispo sempre anda na diagonal.}) (2. Be7 {Isso! O bispo sempre anda na diagonal.}) (2. Bd8 {Isso! O bispo sempre anda na diagonal.}) *
+{Capture o peão de g5 com o bispo.} 1. Bxg5 {Isso! Pela diagonal.} 1... Kb7 {Agora mova o bispo para qualquer casa aonde ele consiga ir.} 2. Bf4 {Isso! O bispo sempre anda na diagonal.} (2. Be3 {Isso! O bispo sempre anda na diagonal.}) (2. Bd2 {Isso! O bispo sempre anda na diagonal.}) (2. Bc1 {Isso! O bispo sempre anda na diagonal.}) (2. Bh4 {Isso! O bispo sempre anda na diagonal.}) (2. Bh6 {Isso! O bispo sempre anda na diagonal.}) (2. Bf6 {Isso! O bispo sempre anda na diagonal.}) (2. Be7 {Isso! O bispo sempre anda na diagonal.}) (2. Bd8 {Isso! O bispo sempre anda na diagonal.}) *
 
 [Event "Primeiros passos: como as peças se movem: A dama"]
 [Site "?"]

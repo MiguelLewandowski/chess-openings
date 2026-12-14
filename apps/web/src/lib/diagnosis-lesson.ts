@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { fenAfterMoves, numberedLine, openingLabel, openingOwner, percent } from './diagnosis'
 import { sanToLanguage } from './notation-words'
+import { marginVerdict } from './diagnosis-visual'
 
 type DiagnosisText = Messages['diagnosis']
 
@@ -82,12 +83,17 @@ export function lessonOf(weakness: OpeningWeakness, t: DiagnosisText, locale: Lo
 
   const short = shortOpening(weakness.family, locale)
   const owner = openingOwner(weakness.family)
+  // "Se perde" only when the whole 95% band is below the rating's prediction; otherwise the
+  // title would convict and the line under it ("could still be chance") take it back.
+  const firm = marginVerdict(weakness) === 'below'
   let title: string | null = null
   if (short) {
     if (owner !== null && owner !== weakness.color) {
-      title = format(v.lossAgainst, { opening: `${short.article} ${short.name}`, move })
+      title = format(firm ? v.lossAgainst : v.lossAgainstMaybe, { opening: `${short.article} ${short.name}`, move })
     } else {
-      title = format(FEMININE.has(short.article) ? v.lossOwnF : v.lossOwnM, { opening: short.name, move })
+      const feminine = FEMININE.has(short.article)
+      const template = firm ? (feminine ? v.lossOwnF : v.lossOwnM) : feminine ? v.lossOwnMaybeF : v.lossOwnMaybeM
+      title = format(template, { opening: short.name, move })
     }
   }
 

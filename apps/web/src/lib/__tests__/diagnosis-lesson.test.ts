@@ -54,10 +54,20 @@ describe('shortOpening', () => {
 })
 
 describe('lessonOf', () => {
-  it('golden: EricRosen\'s French is lost on the third move, in the three languages', () => {
-    expect(lessonOf(ERIC_FRENCH, pt, 'pt')?.title).toBe('Sua Francesa se perde no terceiro lance.')
-    expect(lessonOf(ERIC_FRENCH, en, 'en')?.title).toBe('Your French goes wrong on move 3.')
-    expect(lessonOf(ERIC_FRENCH, es, 'es')?.title).toBe('Tu Francesa se pierde en la tercera jugada.')
+  // Golden (audit of 14/12): the page said "Sua Francesa se perde no terceiro lance" and, under
+  // it, "ainda pode ser azar". With a band that crosses zero the title only raises the suspicion.
+  it('golden: EricRosen\'s French (band crosses zero) only may be costing points on the third move', () => {
+    expect(lessonOf(ERIC_FRENCH, pt, 'pt')?.title).toBe('Sua Francesa pode estar te custando pontos no terceiro lance.')
+    expect(lessonOf(ERIC_FRENCH, en, 'en')?.title).toBe('Your French may be costing you points on move 3.')
+    expect(lessonOf(ERIC_FRENCH, es, 'es')?.title).toBe('Tu Francesa puede estar costándote puntos en la tercera jugada.')
+  })
+
+  it('states the loss only when the whole band is below what the rating predicted', () => {
+    // −7 points ± 6 in 38 games: the band runs from −13 to −1.
+    const clear = { ...ERIC_FRENCH, games: 38, pointsDiff: -7, marginOfError: 0.159 }
+    expect(lessonOf(clear, pt, 'pt')?.title).toBe('Sua Francesa se perde no terceiro lance.')
+    expect(lessonOf(clear, en, 'en')?.title).toBe('Your French goes wrong on move 3.')
+    expect(lessonOf(clear, es, 'es')?.title).toBe('Tu Francesa se pierde en la tercera jugada.')
   })
 
   it('draws the position before the player\'s move, with both moves as squares', () => {
@@ -81,15 +91,19 @@ describe('lessonOf', () => {
   it('says "against" when the lost opening is the opponent\'s', () => {
     const kia = withDeviation(['Nf3', 'd5', 'g3'], 'Nc6', ['Nf6'], { family: "King's Indian Attack", color: 'black' })
 
-    expect(lessonOf(kia, pt, 'pt')?.title).toBe('Contra o Ataque Índio do Rei, você se perde no segundo lance.')
-    expect(lessonOf(kia, en, 'en')?.title).toBe("Against the King's Indian Attack, you go wrong on move 2.")
+    expect(lessonOf(kia, pt, 'pt')?.title).toBe('Contra o Ataque Índio do Rei, você pode estar perdendo pontos no segundo lance.')
+    expect(lessonOf(kia, en, 'en')?.title).toBe("Against the King's Indian Attack, you may be losing points on move 2.")
+    expect(lessonOf(kia, es, 'es')?.title).toBe('Contra el Ataque Indio de Rey, puede que estés perdiendo puntos en la segunda jugada.')
+    const clear = { ...kia, games: 38, pointsDiff: -7, marginOfError: 0.159 }
+    expect(lessonOf(clear, pt, 'pt')?.title).toBe('Contra o Ataque Índio do Rei, você se perde no segundo lance.')
   })
 
   it('uses the masculine possessive and a numeral past the tenth move', () => {
     const line = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O', 'Nf3', 'h6', 'Bh4', 'b6', 'cxd5', 'Nxd5', 'Bxe7', 'Qxe7', 'Nxd5', 'exd5', 'Rc1', 'Be6', 'Qa4']
     const qgd = withDeviation(line, 'c5', ['a6'], { family: "Queen's Gambit Declined", color: 'black' })
 
-    expect(lessonOf(qgd, pt, 'pt')?.title).toBe('Seu Gambito da Dama Recusado se perde no 12º lance.')
+    expect(lessonOf(qgd, pt, 'pt')?.title).toBe('Seu Gambito da Dama Recusado pode estar te custando pontos no 12º lance.')
+    expect(lessonOf({ ...qgd, games: 38, pointsDiff: -7, marginOfError: 0.159 }, pt, 'pt')?.title).toBe('Seu Gambito da Dama Recusado se perde no 12º lance.')
   })
 
   it('has nothing to show without a deviation from a course', () => {
