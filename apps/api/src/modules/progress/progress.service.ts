@@ -4,10 +4,14 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findActivePaths } from '../../infrastructure/due-reviews.query'
+import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import {
   ACHIEVEMENTS,
   CompleteExercise,
+  CompletePomodoro,
   InvalidDailyGoalError,
+  calendarDaysBetween,
+  type PomodoroOutcome,
   MATURE_INTERVAL_DAYS,
   SetDailyGoal,
   dailyGoalProgress,
@@ -54,14 +58,65 @@ interface ProfileOpening {
 export class ProgressService {
   private readonly completeExercise: CompleteExercise
   private readonly setDailyGoal: SetDailyGoal
+  private readonly completePomodoro: CompletePomodoro
 
   constructor(
     private readonly prisma: PrismaService,
     progressRepo: PrismaUserProgressRepository,
     userRepo: PrismaUserRepository,
+    pomodoroRepo: PrismaPomodoroRepository,
   ) {
     this.completeExercise = new CompleteExercise(progressRepo, userRepo)
     this.setDailyGoal = new SetDailyGoal(userRepo)
+    this.completePomodoro = new CompletePomodoro(pomodoroRepo, userRepo)
+  }
+
+  // A focus block the browser says is over. A counted one is stored with its XP in one
+  // transaction; the unique start makes a second tab's claim of the same block a no-op.
+  async finishPomodoro(userId: string, startedAt: Date, endedAt: Date): Promise<PomodoroOutcome> {
+    const now = new Date()
+    const [result, unlockedBefore, pomodorosBefore] = await Promise.all([
+      this.completePomodoro.execute({ userId, startedAt, endedAt }, now),
+      this.prisma.userAchievement.findMany({ where: { userId }, select: { key: true } }),
+      this.prisma.pomodoroSession.count({ where: { userId } }),
+    ])
+    const { verdict } = result
+    let newAchievements: AchievementKey[] = []
+
+    if (verdict.counted) {
+      const before = new Set(unlockedBefore.map((a) => a.key))
+      newAchievements = reachedAchievements({
+        lessonsCompleted: 0,
+        streak: 0,
+        perfectRuns: 0,
+        goalsReached: result.dailyGoal.reached ? 1 : 0,
+        coursesFinished: 0,
+        level: result.levelAfter.level,
+        pomodoros: pomodorosBefore + 1,
+      }).filter((key) => !before.has(key))
+      try {
+        await this.prisma.$transaction([
+          this.prisma.pomodoroSession.create({ data: { userId, startedAt, endedAt, xpEarned: verdict.xp } }),
+          this.prisma.user.update({
+            where: { id: userId },
+            data: { xp: { increment: verdict.xp }, dailyXp: result.dailyXp, dailyXpDate: result.dailyXpDate },
+          }),
+          this.prisma.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true }),
+        ])
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error
+        // Already claimed (another tab): nothing new to pay.
+        return { counted: false, xpEarned: 0, reason: 'overlap', today: await this.findToday(userId, now), newAchievements: [] }
+      }
+    }
+
+    return {
+      counted: verdict.counted,
+      xpEarned: verdict.xp,
+      reason: verdict.counted ? null : verdict.reason,
+      today: await this.findToday(userId, now),
+      newAchievements,
+    }
   }
 
   async chooseDailyGoal(userId: string, goal: number): Promise<TodaySummary> {
@@ -76,12 +131,24 @@ export class ProgressService {
 
   // The day at a glance for the top of every page: one row, no joins.
   async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { streak: true, lastStudyDate: true, streakFreezes: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
-    })
+    const [user, pomodorosToday] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { streak: true, lastStudyDate: true, streakFreezes: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
+      }),
+      this.countPomodorosToday(userId, now),
+    ])
     if (!user) throw new UnauthorizedException('User not found.')
-    return todaySummary(user, now)
+    return todaySummary(user, now, pomodorosToday)
+  }
+
+  // Counted on the same calendar as the rest (calendarDaysBetween): the recent ones, filtered.
+  private async countPomodorosToday(userId: string, now: Date): Promise<number> {
+    const recent = await this.prisma.pomodoroSession.findMany({
+      where: { userId, endedAt: { gte: new Date(now.getTime() - 36 * 3_600_000) } },
+      select: { endedAt: true },
+    })
+    return recent.filter((p) => calendarDaysBetween(p.endedAt, now) === 0).length
   }
 
   // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
@@ -92,7 +159,7 @@ export class ProgressService {
       if (recorded) return recorded
     }
 
-    const [result, exercise, unlockedBefore] = await Promise.all([
+    const [result, exercise, unlockedBefore, pomodoros] = await Promise.all([
       this.completeExercise.execute({ userId, exerciseId, attempt }),
       this.prisma.exercise.findUnique({
         where: { id: exerciseId },
@@ -103,6 +170,7 @@ export class ProgressService {
         },
       }),
       this.prisma.userAchievement.findMany({ where: { userId }, select: { key: true } }),
+      this.prisma.pomodoroSession.count({ where: { userId } }),
     ])
     const { quality, xpEarned, sm2Result, newStreak } = result
     // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial just
@@ -121,6 +189,7 @@ export class ProgressService {
       goalsReached: result.dailyGoal.reached ? 1 : 0,
       coursesFinished: course && course.totalLessons > 0 && course.completedLessons >= course.totalLessons ? 1 : 0,
       level: result.levelAfter.level,
+      pomodoros,
     }
     // Monotonic counters (see AchievementStats) plus the stored rows: what is reached now and
     // was not before is new. A counter that only looks at this run (a perfect run) is safe
@@ -258,7 +327,7 @@ export class ProgressService {
   }
 
   async findProfile(userId: string): Promise<UserProfile> {
-    const [user, openings, progress, paths] = await Promise.all([
+    const [user, openings, progress, paths, pomodoros, pomodorosToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -319,6 +388,8 @@ export class ProgressService {
         },
       }),
       this.findActivePaths(userId),
+      this.prisma.pomodoroSession.count({ where: { userId } }),
+      this.countPomodorosToday(userId, new Date()),
     ])
     if (!user) throw new UnauthorizedException('User not found.')
 
@@ -360,7 +431,7 @@ export class ProgressService {
     })
 
     const lessonsCompleted = openingProgress.reduce((sum, o) => sum + o.completedLessons, 0)
-    const today = todaySummary(user, now)
+    const today = todaySummary(user, now, pomodorosToday)
     const level = levelFromXp(user.xp)
     // Oldest first; milestones of the same run in the order of ACHIEVEMENTS.
     const order = (key: string) => ACHIEVEMENTS.findIndex((a) => a.key === key)
@@ -375,6 +446,7 @@ export class ProgressService {
       goalsReached: unlockedKeys.includes('daily-goal') ? 1 : 0,
       coursesFinished: openingProgress.filter((o) => o.totalLessons > 0 && o.completedLessons >= o.totalLessons).length,
       level: level.level,
+      pomodoros,
     }
 
     return {
@@ -473,12 +545,13 @@ interface HabitRow {
   dailyGoal: number | null
 }
 
-function todaySummary(user: HabitRow, now: Date): TodaySummary {
+function todaySummary(user: HabitRow, now: Date, pomodorosToday: number): TodaySummary {
   return {
     dailyGoal: dailyGoalProgress(xpEarnedToday(user, now), effectiveDailyGoal(user.dailyGoal)),
     goalChosen: user.dailyGoal !== null,
     streak: currentStreak(user.lastStudyDate, user.streak, now, user.streakFreezes),
     streakFreezes: user.streakFreezes,
+    pomodorosToday,
   }
 }
 

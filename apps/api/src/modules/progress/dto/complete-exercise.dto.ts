@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
+import { IsDateString, IsIn, IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
 import { DAILY_GOAL_OPTIONS, type CompletionCelebration } from '@chess-openings/domain'
 
 // The client reports what happened in the run; the domain turns it into the SM-2 quality and
@@ -65,4 +65,14 @@ export class DailyGoalDto {
   @ApiProperty({ description: 'XP to aim for each day.', enum: DAILY_GOAL_OPTIONS, example: 20 })
   @IsIn(DAILY_GOAL_OPTIONS)
   goal: number
+}
+
+export class FinishPomodoroDto {
+  @ApiProperty({ description: 'When the focus block started (ISO 8601).', example: '2026-12-15T10:00:00.000Z' })
+  @IsDateString()
+  startedAt: string
+
+  @ApiProperty({ description: 'When the focus block ended (ISO 8601).', example: '2026-12-15T10:25:00.000Z' })
+  @IsDateString()
+  endedAt: string
 }

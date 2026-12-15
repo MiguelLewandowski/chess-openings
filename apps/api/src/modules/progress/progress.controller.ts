@@ -1,7 +1,7 @@
 import { Controller, Post, Get, Patch, Param, Body, UseGuards, Request, HttpCode } from '@nestjs/common'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
-import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto } from './dto/complete-exercise.dto'
+import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto } from './dto/due-review.dto'
 import { UserProfileDto } from './dto/user-profile.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -34,6 +34,19 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   dailyGoal(@Body() dto: DailyGoalDto, @Request() req: AuthenticatedRequest) {
     return this.progressService.chooseDailyGoal(req.user.userId, dto.goal)
+  }
+
+  @Post('pomodoro')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Finish a focus block (pomodoro)',
+    description: 'Pays a small XP bonus when the block lasted at least 15 minutes, is over and had an exercise finished in it. Otherwise counted is false with the reason.',
+  })
+  @ApiResponse({ status: 200, description: 'Outcome of the block.' })
+  @ApiResponse({ status: 400, description: 'Invalid dates.' })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  pomodoro(@Body() dto: FinishPomodoroDto, @Request() req: AuthenticatedRequest) {
+    return this.progressService.finishPomodoro(req.user.userId, new Date(dto.startedAt), new Date(dto.endedAt))
   }
 
   @Post(':exerciseId')
