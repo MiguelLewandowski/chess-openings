@@ -25,9 +25,9 @@ const ebGaramond = localFont({
 });
 
 // Small capitals for labels and chapter numerals (identity 6). Cormorant SC has no variable cut:
-// only the 600 weight is shipped, cut to latin like the others (15 KB). Not preloaded: the only
-// labels on the landing's first screen are the small lines on the covers, inside boxes of fixed
-// size, so swapping them in moves nothing; the hero text keeps the request queue to itself.
+// only the 600 weight is shipped, cut to latin like the others (15 KB). Not preloaded and kept
+// off the landing's first screen (the covers use Garamond's own small capitals): fetching it
+// while the hero painted cost about 10% of the phone's LCP.
 const cormorantSc = localFont({
   src: "../fonts/cormorant-sc/CormorantSC-latin-600.woff2",
   weight: "600",

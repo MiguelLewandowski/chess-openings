@@ -373,6 +373,16 @@ h1, h2, h3, h4 {
   text-transform: lowercase;
   line-height: 1.2;
 }
+/* The same small capitals drawn by EB Garamond itself (its own small-cap glyphs). For the
+   landing's first screen (the covers on the shelf): it needs no second font there, and fetching
+   Cormorant SC while the hero paints cost about 10% of the phone's LCP. */
+@utility smallcaps-garamond {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: .07em;
+  font-variant-caps: all-small-caps;
+  line-height: 1.2;
+}
 /* A text link of the identity: the pen's blue, underlined. */
 @utility link-pen {
   color: var(--color-pen);
@@ -732,7 +742,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   background: linear-gradient(90deg, rgba(80,50,20,.18), rgba(80,50,20,0) 9%), var(--pages);
   transition: visibility 0s linear 900ms;
 }
-.bookshop .tp-imprint { font: 600 calc(var(--w) * .05)/1 var(--font-label); letter-spacing: .12em; text-transform: lowercase; color: #8A6A3A; }
+.bookshop .tp-imprint { font: 600 calc(var(--w) * .05)/1 var(--font-display); font-variant-caps: all-small-caps; letter-spacing: .12em; color: #8A6A3A; }
 .bookshop .tp-rule { width: 34%; height: 1px; background: #B99A5E; margin: 10% 0 9%; }
 .bookshop .tp-name { font: 500 calc(var(--w) * .095)/1.08 var(--font-display); color: var(--page-ink); text-wrap: balance; }
 .bookshop .tp-side { font: italic 400 calc(var(--w) * .06)/1.2 var(--font-display); color: #6E5A40; margin-top: 6%; }

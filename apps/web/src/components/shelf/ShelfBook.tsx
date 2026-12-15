@@ -135,7 +135,7 @@ function CoverLettering({
   return (
     <>
       {(side || badge) && (
-        <span className="smallcaps flex items-start justify-between gap-1.5 text-[12px] sm:text-[14px] text-(--gold)">
+        <span className="smallcaps-garamond flex items-start justify-between gap-1.5 text-[12px] sm:text-[14px] text-(--gold)">
           <span>{side}</span>
           {badge && (
             <span lang={language} className="lang-badge">
