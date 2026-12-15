@@ -5,6 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
+import { firstLessonHref } from "@/lib/first-visit";
 import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
@@ -31,9 +32,6 @@ async function catalog(): Promise<{ openings: OpeningSummary[]; covers: OpeningC
 
 const BOARD_QUESTIONS = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === "board");
 
-const firstLessonId = (opening: OpeningSummary | null) =>
-  opening ? ([...opening.lessons].sort((a, b) => a.order - b.order)[0]?.id ?? null) : null;
-
 // No loading.tsx here (nor at the root, which would wrap this page): the landing is sent in one
 // piece, so the phone paints the hero as soon as it arrives instead of after the whole page.
 export default async function Home() {
@@ -45,7 +43,11 @@ export default async function Home() {
   const shelf = arrangeShelf(openings, locale);
   const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
   const featured = shelf.featured;
-  const firstLesson = firstLessonId(featured);
+  // The main button plays the first lesson of the first book, guided, with no screen between;
+  // the one who does not know the moves yet gets the tutorial's first lesson instead.
+  const firstLesson = firstLessonHref(featured);
+  const tutorial = shelf.books.find((book) => book.isTutorial) ?? null;
+  const firstSteps = firstLessonHref(tutorial);
 
   // "15 lições" in the lead only when every course on the shelf has that many.
   const counts = new Set(shelf.inLocale.map((c) => c.lessons.length));
@@ -77,7 +79,7 @@ export default async function Home() {
                 label={home.hero.open}
                 variant="primary"
                 size="lg"
-                next={firstLesson ? `/lessons/${firstLesson}` : undefined}
+                next={firstLesson}
                 buttonClassName="w-full sm:w-auto"
               />
               <p className="text-[14px] leading-snug text-ink-500 text-center sm:text-left">
@@ -85,6 +87,18 @@ export default async function Home() {
                 <br className="hidden sm:block" /> {home.hero.freeHow}
               </p>
             </div>
+            {firstSteps && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-[14px] text-ink-500">
+                <span>{home.hero.beginner}</span>
+                <GuestEntryButton
+                  label={home.hero.beginnerLink}
+                  variant="ghost"
+                  size="sm"
+                  next={firstSteps}
+                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-[14px]! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                />
+              </div>
+            )}
           </div>
           {shelf.books.length > 0 && (
             <div id="estante" className="scroll-mt-4">

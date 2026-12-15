@@ -21,9 +21,13 @@ export const home = defineMessages(
       // {lessons} is "15 lições" when every course on the shelf has the same number of lessons.
       leadCount: 'Cada curso é um livro de {lessons} comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
       lead: 'Cada curso é um livro de lições comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
-      open: 'Abrir o primeiro livro',
-      free: 'Grátis e sem cadastro.',
-      freeHow: 'Entre como visitante.',
+      // The first lesson of the first book, played right away as a guest.
+      open: 'Jogar a primeira lição',
+      free: 'Um minuto, grátis e sem cadastro.',
+      freeHow: 'Você joga primeiro e decide depois.',
+      // For someone who does not know how the pieces move yet: the tutorial instead.
+      beginner: 'Nunca jogou xadrez?',
+      beginnerLink: 'Comece pelos movimentos das peças',
     },
     shelf: {
       label: 'A estante: os cursos',
@@ -128,9 +132,11 @@ export const home = defineMessages(
         play: 'play',
         leadCount: 'Each course is a book of {lessons}, explained move by move. The difference: the page opens again on the day you were about to forget it.',
         lead: 'Each course is a book of lessons, explained move by move. The difference: the page opens again on the day you were about to forget it.',
-        open: 'Open the first book',
-        free: 'Free, no sign-up.',
-        freeHow: 'Come in as a guest.',
+        open: 'Play the first lesson',
+        free: 'One minute, free, no sign-up.',
+        freeHow: 'You play first and decide later.',
+        beginner: 'Never played chess?',
+        beginnerLink: 'Start with how the pieces move',
       },
       shelf: {
         label: 'The shelf: the courses',
@@ -230,9 +236,11 @@ export const home = defineMessages(
         play: 'juegas',
         leadCount: 'Cada curso es un libro de {lessons} comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
         lead: 'Cada curso es un libro de lecciones comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
-        open: 'Abrir el primer libro',
-        free: 'Gratis y sin registro.',
-        freeHow: 'Entra como invitado.',
+        open: 'Jugar la primera lección',
+        free: 'Un minuto, gratis y sin registro.',
+        freeHow: 'Juegas primero y decides después.',
+        beginner: '¿Nunca jugaste al ajedrez?',
+        beginnerLink: 'Empieza por cómo se mueven las piezas',
       },
       shelf: {
         label: 'La estantería: los cursos',

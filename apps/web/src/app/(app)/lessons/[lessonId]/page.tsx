@@ -32,6 +32,8 @@ import type { DueReview } from "@/lib/api-client"
 import { reviewHref } from "@/lib/today-plan"
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/lib/review-session"
 import { plural } from "@/i18n/format"
+import { isGuidedVisit } from "@/lib/first-visit"
+import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -52,7 +54,8 @@ export default async function LessonPage({
 }: {
     params: Promise<{ lessonId: string }>
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
-    searchParams: Promise<{ exercise?: string }>
+    // `primeira` marks the first lesson of a first visit, which starts guided (see first-visit).
+    searchParams: Promise<{ exercise?: string; primeira?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -63,7 +66,7 @@ export default async function LessonPage({
     const outcome = await findLesson(resolvedParams.lessonId, session.apiToken)
     if (!outcome) notFound()
     // The API refused a paid lesson: offer to unlock the course instead of an error.
-    const interfaceLocale = (await getI18n()).locale
+    const { locale: interfaceLocale, t: interfaceT } = await getI18n()
     if (outcome.status === 'locked') {
         // An API without the course language (older deploy) leaves the screen in the interface one.
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
@@ -213,6 +216,8 @@ export default async function LessonPage({
                                 nextUrl={next.url}
                                 nextLabel={next.label}
                                 reviewable={!lesson.opening.isTutorial}
+                                guided={isGuidedVisit(resolvedSearch)}
+                                closingNote={isGuestEmail(session.email) ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                             />
                         </NotebookSheet>

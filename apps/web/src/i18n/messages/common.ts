@@ -30,6 +30,10 @@ export const common = defineMessages(
       notice: 'Você está como visitante',
       noticeDetail: ': o progresso fica só neste navegador',
       createAccount: 'Criar conta',
+      // The invitation at the end of a guest's lesson.
+      saveTitle: 'Guarde o que você aprendeu',
+      saveBody: 'Como visitante, o progresso fica só neste navegador. Com uma conta grátis, o XP e a revisão marcada vão junto para qualquer aparelho.',
+      save: 'Salvar meu progresso',
     },
     language: {
       label: 'Idioma',
@@ -70,6 +74,9 @@ export const common = defineMessages(
         notice: 'You are browsing as a guest',
         noticeDetail: ': your progress stays in this browser only',
         createAccount: 'Create account',
+        saveTitle: 'Keep what you learned',
+        saveBody: 'As a guest, your progress stays in this browser only. With a free account, the XP and the scheduled review go with you to any device.',
+        save: 'Save my progress',
       },
       language: {
         label: 'Language',
@@ -108,6 +115,9 @@ export const common = defineMessages(
         notice: 'Estás como invitado',
         noticeDetail: ': tu progreso queda solo en este navegador',
         createAccount: 'Crear cuenta',
+        saveTitle: 'Guarda lo que aprendiste',
+        saveBody: 'Como invitado, el progreso queda solo en este navegador. Con una cuenta gratis, la XP y el repaso programado te siguen a cualquier dispositivo.',
+        save: 'Guardar mi progreso',
       },
       language: {
         label: 'Idioma',

@@ -51,11 +51,13 @@ interface LessonReaderProps {
   nextLabel: string
   reviewable: boolean
   review?: ReviewRun
+  // Under the result on the end screen (the guest's invitation to keep the progress).
+  closingNote?: ReactNode
   onStartPractice?: () => void
   onRewatch?: () => void
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, onStartPractice, onRewatch }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -101,6 +103,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           review={review}
           nextLessonUrl={nextLessonUrl}
           nextLabel={nextLabel}
+          note={closingNote}
           onRestart={restartExercise}
           onRewatch={onRewatch}
         />
@@ -406,6 +409,7 @@ function ChapterClosing({
   review,
   nextLessonUrl,
   nextLabel,
+  note,
   onRestart,
   onRewatch,
 }: {
@@ -414,6 +418,7 @@ function ChapterClosing({
   review?: ReviewRun
   nextLessonUrl: string
   nextLabel: string
+  note?: ReactNode
   onRestart: () => void
   onRewatch?: () => void
 }) {
@@ -498,6 +503,8 @@ function ChapterClosing({
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}
+
+      {note}
 
       <div className={cn(ACTION_BAR, 'mt-7')}>
         <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
