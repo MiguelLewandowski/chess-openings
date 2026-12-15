@@ -35,6 +35,10 @@ describe('nextAchievement', () => {
     expect(nextAchievement(none, [])).toMatchObject({ key: 'first-lesson', current: 0, target: 1 })
   })
 
+  it('should skip a milestone already reached even if it was never stored', () => {
+    expect(nextAchievement({ ...none, lessonsCompleted: 12, streak: 1 }, [])?.key).not.toMatch(/first-lesson|lessons-10/)
+  })
+
   it('should be null when everything is unlocked', () => {
     expect(nextAchievement(none, ACHIEVEMENTS.map((a) => a.key))).toBeNull()
   })
