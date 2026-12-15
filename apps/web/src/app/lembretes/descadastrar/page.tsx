@@ -9,8 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.reminders.unsubscribe.title, robots: { index: false } }
 }
 
-// Opened from the link at the bottom of the reminder e-mail. The reminders go off as the page
-// opens (one click, no login); the page then offers to turn them back on.
+// Opened from the link at the bottom of the reminder e-mail. Opening it changes nothing: link
+// scanners (even the ones that run JavaScript) open every link in a mailbox. Only the button
+// turns the reminders off. The mail client's own one-click button posts to ./one-click instead.
 export default async function UnsubscribePage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   const { token } = await searchParams
   const { t } = await getI18n()

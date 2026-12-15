@@ -5,12 +5,13 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { reminderLinkFailure, type ReminderLinkOutcome } from '@/lib/study-reminders'
 
-// From the link in the e-mail: no session, the signed token is the proof.
-export async function changeRemindersByLinkAction(token: string, enabled: boolean): Promise<ReminderLinkOutcome> {
+// From the link in the e-mail: no session, the signed token is the proof. Off only; turning the
+// reminders back on is done from the profile, logged in.
+export async function unsubscribeByLinkAction(token: string): Promise<ReminderLinkOutcome> {
   if (!token) return 'invalid'
   try {
-    await (enabled ? apiClient.reminders.resubscribe(token) : apiClient.reminders.unsubscribe(token))
-    return enabled ? 'on' : 'off'
+    await apiClient.reminders.unsubscribe(token)
+    return 'off'
   } catch (error) {
     const failure = reminderLinkFailure(error)
     if (failure === 'failed') console.error('Study reminder link error:', error)

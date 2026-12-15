@@ -1,44 +1,25 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
-import { changeRemindersByLinkAction } from '@/app/actions/reminders.actions'
+import { unsubscribeByLinkAction } from '@/app/actions/reminders.actions'
 import { FormError, FormNote, submitClasses } from '@/components/auth/AuthScreen'
 import { useI18n } from '@/i18n/client'
 import type { ReminderLinkOutcome } from '@/lib/study-reminders'
 
-type Status = ReminderLinkOutcome | 'working'
+type Status = ReminderLinkOutcome | 'idle' | 'working'
+
+const profileLinkClasses = 'mt-3 block text-center text-[14px] font-semibold text-accent hover:underline underline-offset-4'
 
 export function UnsubscribeCard({ token }: { token: string }) {
   const { t: messages } = useI18n()
   const t = messages.reminders.unsubscribe
-  const [status, setStatus] = useState<Status>(token ? 'working' : 'invalid')
-  const [wanted, setWanted] = useState(false)
-  const started = useRef(false)
+  const [status, setStatus] = useState<Status>(token ? 'idle' : 'invalid')
 
-  // Runs once per page view (the ref survives React's double effect in development). Done in the
-  // browser, not while rendering on the server: a link scanner that only fetches the page does
-  // not turn anyone's reminders off.
-  useEffect(() => {
-    if (!token || started.current) return
-    started.current = true
-    void changeRemindersByLinkAction(token, false).then(setStatus)
-  }, [token])
-
-  const change = (enabled: boolean) => {
-    setWanted(enabled)
+  const stop = () => {
     setStatus('working')
-    void changeRemindersByLinkAction(token, enabled).then(setStatus)
-  }
-
-  if (status === 'working') {
-    return (
-      <p className="flex items-center gap-2 text-ink-600 text-[15px]" role="status">
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-        {t.working}
-      </p>
-    )
+    void unsubscribeByLinkAction(token).then(setStatus)
   }
 
   if (status === 'invalid') {
@@ -52,32 +33,24 @@ export function UnsubscribeCard({ token }: { token: string }) {
     )
   }
 
-  if (status === 'failed') {
+  if (status === 'off') {
     return (
-      <>
-        <FormError message={t.failed} />
-        <button type="button" onClick={() => change(wanted)} className={submitClasses}>
-          {t.retry}
-        </button>
-      </>
+      <div role="status">
+        <FormNote>{t.off}</FormNote>
+        <p className="text-ink-600 text-[14px]">{t.backOn}</p>
+        <Link href="/profile" className={profileLinkClasses}>
+          {t.openProfile}
+        </Link>
+      </div>
     )
   }
 
-  const off = status === 'off'
   return (
     <>
-      <div role="status">
-        <FormNote>{off ? t.off : t.on}</FormNote>
-      </div>
-      {off ? (
-        <button type="button" onClick={() => change(true)} className={submitClasses}>
-          {t.resubscribe}
-        </button>
-      ) : (
-        <Link href="/painel" className={submitClasses}>
-          {t.goToApp}
-        </Link>
-      )}
+      {status === 'failed' && <FormError message={t.failed} />}
+      <button type="button" onClick={stop} disabled={status === 'working'} className={submitClasses}>
+        {status === 'working' ? <Loader2 className="w-4 h-4 animate-spin" aria-label={t.working} /> : t.stop}
+      </button>
     </>
   )
 }

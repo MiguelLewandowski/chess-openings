@@ -5,16 +5,14 @@ export const reminders = defineMessages(
   {
     unsubscribe: {
       title: 'Lembretes por e-mail',
-      lead: 'Os avisos de revisão que a Casa Philidor manda por e-mail.',
+      lead: 'Quer parar de receber os avisos de revisão que a Casa Philidor manda por e-mail?',
+      stop: 'Parar os lembretes',
       working: 'Só um instante...',
       off: 'Pronto: você não vai mais receber lembretes de revisão por e-mail.',
-      on: 'Lembretes ligados de novo. No máximo um por dia, à noite, quando houver revisões esperando.',
-      resubscribe: 'Voltar a receber',
-      goToApp: 'Ir para as revisões',
+      backOn: 'Para voltar a receber, ative em Perfil > Configurações.',
       invalid: 'Este link não é válido. Você pode ligar ou desligar os lembretes no seu perfil.',
       openProfile: 'Abrir meu perfil',
       failed: 'Não deu para concluir agora. Tente de novo em alguns minutos.',
-      retry: 'Tentar de novo',
     },
     profile: {
       label: 'Lembretes por e-mail',
@@ -28,16 +26,14 @@ export const reminders = defineMessages(
     en: {
       unsubscribe: {
         title: 'E-mail reminders',
-        lead: 'The review reminders Casa Philidor sends by e-mail.',
+        lead: 'Do you want to stop the review reminders Casa Philidor sends by e-mail?',
+        stop: 'Stop the reminders',
         working: 'Just a moment...',
         off: "Done: you won't get review reminders by e-mail anymore.",
-        on: 'Reminders are back on. At most one a day, in the evening, when reviews are waiting.',
-        resubscribe: 'Turn them back on',
-        goToApp: 'Go to my reviews',
+        backOn: 'To get them again, turn them on in Profile > Settings.',
         invalid: 'This link is not valid. You can turn the reminders on or off in your profile.',
         openProfile: 'Open my profile',
         failed: "We couldn't finish this now. Try again in a few minutes.",
-        retry: 'Try again',
       },
       profile: {
         label: 'E-mail reminders',
@@ -50,16 +46,14 @@ export const reminders = defineMessages(
     es: {
       unsubscribe: {
         title: 'Recordatorios por correo',
-        lead: 'Los avisos de repaso que Casa Philidor envía por correo.',
+        lead: '¿Quieres dejar de recibir los avisos de repaso que Casa Philidor envía por correo?',
+        stop: 'Detener los recordatorios',
         working: 'Un momento...',
         off: 'Listo: ya no vas a recibir recordatorios de repaso por correo.',
-        on: 'Recordatorios activados de nuevo. Como máximo uno al día, por la noche, cuando haya repasos esperando.',
-        resubscribe: 'Volver a recibirlos',
-        goToApp: 'Ir a los repasos',
+        backOn: 'Para volver a recibirlos, actívalos en Perfil > Configuración.',
         invalid: 'Este enlace no es válido. Puedes activar o desactivar los recordatorios en tu perfil.',
         openProfile: 'Abrir mi perfil',
         failed: 'No se pudo completar ahora. Inténtalo de nuevo en unos minutos.',
-        retry: 'Intentar de nuevo',
       },
       profile: {
         label: 'Recordatorios por correo',

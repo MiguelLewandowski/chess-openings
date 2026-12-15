@@ -281,11 +281,10 @@ export const apiClient = {
     profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
   },
   reminders: {
-    // No session: the signed token from the e-mail link is the proof.
+    // No session: the signed token from the e-mail link is the proof. It only turns them off;
+    // back on is from the profile.
     unsubscribe: (token: string) =>
       apiFetch<void>('/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
-    resubscribe: (token: string) =>
-      apiFetch<void>('/reminders/resubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
     preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
