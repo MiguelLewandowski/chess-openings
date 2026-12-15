@@ -6,6 +6,29 @@ import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { PATHNAME_HEADER } from '@/lib/request-path'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
+import { apiClient } from '@/lib/api-client'
+import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
+import { deskSummary, type DeskSummary } from '@/lib/shell-desk'
+
+type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>
+
+// The drawer of the menu ("Na mesa hoje") and the count of pending reviews. Not awaited: the shell
+// draws at once and these stream in. Without the API the drawer simply shows less.
+async function loadDesk(session: Session): Promise<DeskSummary | null> {
+  try {
+    const [profile, cookieStore] = await Promise.all([apiClient.progress.profile(session.apiToken), cookies()])
+    const reviewed = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
+    return deskSummary({
+      dueCount: profile.reviews.due,
+      reviewedToday: reviewed.length,
+      streak: profile.streak,
+      xp: profile.xp,
+      level: profile.level,
+    })
+  } catch {
+    return null
+  }
+}
 
 // Every page here is per user, so none can be prerendered at build time. Declaring it keeps
 // `next build` from trying (and calling the API, whose address only exists at runtime).
@@ -24,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
       initialCollapsed={sidebarCollapsed}
+      desk={loadDesk(session)}
     >
       {children}
     </AppShell>
