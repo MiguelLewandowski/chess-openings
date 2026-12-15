@@ -85,6 +85,9 @@ type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string 
 
 export const EXPIRED_SESSION_PATH = '/sessao-expirada'
 
+// The owner's numbers are not worth a wait: an event that takes longer is dropped.
+const EVENT_TIMEOUT_MS = 2_000
+
 // The guest session that sends a sign-up or login. Not `token`: a wrong password there is a 401
 // about the credentials, not about the session.
 const asGuest = (guestToken?: string): HeadersInit => (guestToken ? { Authorization: `Bearer ${guestToken}` } : {})
@@ -254,7 +257,8 @@ export const apiClient = {
   events: {
     // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
     record: (input: { type: 'visit' | 'lesson_start'; lessonId?: string; userAgent?: string }, token?: string) =>
-      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token }),
+      // Server actions of one page run one after another: a slow API must not hold the rest.
+      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
   },
   admin: {
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
