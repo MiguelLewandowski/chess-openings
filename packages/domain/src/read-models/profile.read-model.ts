@@ -5,6 +5,22 @@ import type { Language } from '../entities/Language'
 // because this shape crosses HTTP.
 
 import type { LevelProgress } from '../entities/Level'
+import type { DailyGoalProgress } from '../entities/DailyGoal'
+import type { AchievementKey, AchievementProgress } from '../entities/Achievement'
+
+export interface UnlockedAchievement {
+  key: AchievementKey
+  unlockedAt: string
+}
+
+// The day at a glance, small enough to load on every page of the app (the goal ring at the top).
+export interface TodaySummary {
+  dailyGoal: DailyGoalProgress
+  // False while the student is on the default goal.
+  goalChosen: boolean
+  streak: number
+  streakFreezes: number
+}
 
 export interface OpeningProgress {
   id: string
@@ -63,6 +79,9 @@ export interface UserProfile {
   lessonsCompleted: number
   totalLessons: number
   reviews: ReviewStats
+  today: TodaySummary
+  achievements: UnlockedAchievement[]
+  nextAchievement: AchievementProgress | null
   continueLesson: ContinueLesson | null
   openings: OpeningProgress[]
 }

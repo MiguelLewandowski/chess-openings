@@ -1,0 +1,62 @@
+// Milestones of real study, never of time spent in the app. Each one is reached once and kept
+// (the API stores when), so they are defined by a target on a counter of the student's study.
+export interface AchievementStats {
+  lessonsCompleted: number
+  streak: number
+  // Runs with no mistake and no hint.
+  perfectRuns: number
+  // Days the daily goal was reached.
+  goalsReached: number
+  coursesFinished: number
+  level: number
+}
+
+export type AchievementMetric = keyof AchievementStats
+
+export const ACHIEVEMENTS = [
+  { key: 'first-lesson', metric: 'lessonsCompleted', target: 1 },
+  { key: 'streak-3', metric: 'streak', target: 3 },
+  { key: 'perfect-run', metric: 'perfectRuns', target: 1 },
+  { key: 'daily-goal', metric: 'goalsReached', target: 1 },
+  { key: 'streak-7', metric: 'streak', target: 7 },
+  { key: 'lessons-10', metric: 'lessonsCompleted', target: 10 },
+  { key: 'level-5', metric: 'level', target: 5 },
+  { key: 'course-finished', metric: 'coursesFinished', target: 1 },
+  { key: 'streak-30', metric: 'streak', target: 30 },
+  { key: 'lessons-50', metric: 'lessonsCompleted', target: 50 },
+  { key: 'level-10', metric: 'level', target: 10 },
+] as const satisfies readonly { key: string; metric: AchievementMetric; target: number }[]
+
+export type AchievementKey = (typeof ACHIEVEMENTS)[number]['key']
+
+export function isAchievementKey(value: string): value is AchievementKey {
+  return ACHIEVEMENTS.some((a) => a.key === value)
+}
+
+// Every milestone the stats reach now, in the list's order.
+export function reachedAchievements(stats: AchievementStats): AchievementKey[] {
+  return ACHIEVEMENTS.filter((a) => stats[a.metric] >= a.target).map((a) => a.key)
+}
+
+export interface AchievementProgress {
+  key: AchievementKey
+  current: number
+  target: number
+}
+
+// The locked milestone closest to done (largest share of its target), to show what comes next:
+// right after a reward is when motivation drops, and a visible next step brings it back.
+export function nextAchievement(stats: AchievementStats, unlocked: readonly string[]): AchievementProgress | null {
+  let best: AchievementProgress | null = null
+  let bestShare = -1
+  for (const a of ACHIEVEMENTS) {
+    if (unlocked.includes(a.key)) continue
+    const current = Math.min(stats[a.metric], a.target)
+    const share = current / a.target
+    if (share > bestShare) {
+      best = { key: a.key, current, target: a.target }
+      bestShare = share
+    }
+  }
+  return best
+}

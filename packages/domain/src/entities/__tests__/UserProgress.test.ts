@@ -77,6 +77,11 @@ describe('currentStreak', () => {
   it('should return 0 once a whole day was missed', () => {
     expect(currentStreak(new Date(2026, 8, 24, 23, 59), 4, now)).toBe(0)
   })
+
+  it('should keep the streak while the missed days are covered by streak freezes', () => {
+    expect(currentStreak(new Date(2026, 8, 24, 10, 0), 4, now, 1)).toBe(4)
+    expect(currentStreak(new Date(2026, 8, 23, 10, 0), 4, now, 1)).toBe(0)
+  })
 })
 
 describe('schedulePractice', () => {
