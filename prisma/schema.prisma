@@ -328,12 +328,13 @@ model ProductEvent {
   day       String           // YYYY-MM-DD no horário de Brasília
   key       String           @unique // dedupe: ver metrics/ProductEvent.ts no domínio
   visitor   String?          // só na visita: hash com o sal do dia
+  address   String?          // só na visita: hash do sal do dia com o endereço, para o limite por endereço
   userId    String?
   lessonId  String?          // sem chave estrangeira: um curso reimportado não apaga o histórico
   createdAt DateTime         @default(now())
   user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([type, day])
+  @@index([type, day, address])
   @@index([userId])
 }
 

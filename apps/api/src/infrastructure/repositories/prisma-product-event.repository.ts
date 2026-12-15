@@ -21,4 +21,12 @@ export class PrismaProductEventRepository implements IProductEventRepository {
     })
     return count === 1
   }
+
+  countVisitors(day: string, address: string): Promise<number> {
+    return this.prisma.productEvent.count({ where: { type: 'VISIT', day, address } })
+  }
+
+  async lessonExists(lessonId: string): Promise<boolean> {
+    return (await this.prisma.lesson.count({ where: { id: lessonId } })) > 0
+  }
 }

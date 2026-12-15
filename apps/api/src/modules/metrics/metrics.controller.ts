@@ -21,11 +21,11 @@ interface MaybeAuthenticatedRequest {
 export class EventsController {
   constructor(private readonly metrics: MetricsService) {}
 
-  // Called once per page view at most; 30 a minute per visitor leaves room for fast browsing.
+  // One visit per page load and one start per lesson opened: 10 a minute is plenty for a person.
   @Post()
   @HttpCode(204)
   @UseGuards(OptionalJwtAuthGuard)
-  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({
     summary: 'Record a visit or a lesson start, for the owner numbers',
     description: 'A visit is counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start needs a session.',

@@ -35,6 +35,14 @@ describe('Owner numbers (e2e)', () => {
     return { token: login.body.token, id: reg.body.user.id }
   }
 
+  async function lesson(): Promise<string> {
+    const opening = await ctx.prisma.opening.create({
+      data: { name: 'Italiana', slug: 'italiana', lessons: { create: [{ title: 'Lição 1', order: 1 }] } },
+      include: { lessons: true },
+    })
+    return opening.lessons[0].id
+  }
+
   describe('POST /api/events', () => {
     it('counts a visit once a day per visitor and keeps neither the IP nor the browser', async () => {
       expect((await send({ type: 'visit', userAgent: CHROME }, fromVisitor('203.0.113.5'))).status).toBe(204)
@@ -48,6 +56,20 @@ describe('Owner numbers (e2e)', () => {
         expect(JSON.stringify(row)).not.toMatch(/203\.0\.113\.5|198\.51\.100\.9|Chrome/)
       }
       expect(await ctx.prisma.visitorSalt.count()).toBe(1)
+      expect(rows.every((row) => row.address !== null)).toBe(true)
+    })
+
+    it('counts at most five browsers from one address a day', async () => {
+      for (let i = 0; i < 7; i++) await send({ type: 'visit', userAgent: `${CHROME} ${i}` }, fromVisitor('203.0.113.5'))
+      await send({ type: 'visit', userAgent: CHROME }, fromVisitor('198.51.100.9'))
+      expect(await ctx.prisma.productEvent.count({ where: { type: 'VISIT' } })).toBe(6)
+    })
+
+    it('does not create a salt for a day older than the newest one', async () => {
+      await ctx.prisma.visitorSalt.create({ data: { day: '2999-01-01', salt: 'future' } })
+      expect((await send({ type: 'visit', userAgent: CHROME }, fromVisitor('203.0.113.5'))).status).toBe(204)
+      expect(await ctx.prisma.productEvent.count()).toBe(0)
+      expect(await ctx.prisma.visitorSalt.findMany({ select: { day: true } })).toEqual([{ day: '2999-01-01' }])
     })
 
     it('does not count robots', async () => {
@@ -60,12 +82,19 @@ describe('Owner numbers (e2e)', () => {
 
       const { token, id } = await account('aluno@gmail.com')
       const auth = { Authorization: `Bearer ${token}` }
-      expect((await send({ type: 'lesson_start', lessonId: 'l1' }, auth)).status).toBe(204)
-      expect((await send({ type: 'lesson_start', lessonId: 'l1' }, auth)).status).toBe(204)
+      const lessonId = await lesson()
+      expect((await send({ type: 'lesson_start', lessonId }, auth)).status).toBe(204)
+      expect((await send({ type: 'lesson_start', lessonId }, auth)).status).toBe(204)
 
       expect(await ctx.prisma.productEvent.findMany({ where: { type: 'LESSON_START' } })).toEqual([
-        expect.objectContaining({ userId: id, lessonId: 'l1' }),
+        expect.objectContaining({ userId: id, lessonId }),
       ])
+    })
+
+    it('refuses the start of a lesson that does not exist', async () => {
+      const { token } = await account('aluno@gmail.com')
+      expect((await send({ type: 'lesson_start', lessonId: 'nao-existe' }, { Authorization: `Bearer ${token}` })).status).toBe(400)
+      expect(await ctx.prisma.productEvent.count({ where: { type: 'LESSON_START' } })).toBe(0)
     })
 
     it('refuses an unknown type and a sign-up sent by a client', async () => {
@@ -118,6 +147,29 @@ describe('Owner numbers (e2e)', () => {
       ])
       expect(res.body.totals).toMatchObject({ visitors: 1, signups: 1 })
       expect(res.body.trackingSince.visits).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    })
+
+    it('throws away the salts of past days when the numbers are read', async () => {
+      const { token } = await account('dono@gmail.com', 'ADMIN')
+      await ctx.prisma.visitorSalt.create({ data: { day: '2000-01-01', salt: 'old' } })
+      expect((await read(token)).status).toBe(200)
+      expect(await ctx.prisma.visitorSalt.count({ where: { day: '2000-01-01' } })).toBe(0)
+    })
+
+    it('counts reviews and completions with the history before the window', async () => {
+      const { token } = await account('dono@gmail.com', 'ADMIN')
+      const { id } = await account('aluna@gmail.com')
+      const lessonId = await lesson()
+      const exercise = await ctx.prisma.exercise.create({ data: { title: 'Prática', lessonId } })
+      const old = new Date(Date.now() - 200 * 24 * 60 * 60 * 1000)
+      // Finished in the past, reviewed today: a review, not a new completed lesson.
+      await ctx.prisma.practiceSubmission.create({ data: { userId: id, attemptId: 'a1', exerciseId: exercise.id, quality: 5, xpEarned: 10, createdAt: old } })
+      await ctx.prisma.practiceSubmission.create({ data: { userId: id, attemptId: 'a2', exerciseId: exercise.id, quality: 5, xpEarned: 5 } })
+      await ctx.prisma.userProgress.create({ data: { userId: id, exerciseId: exercise.id } })
+
+      const res = await read(token, '?days=7')
+      expect(res.body.totals).toMatchObject({ reviews: 1, lessonsCompleted: 0 })
+      expect(res.body.dropOff).toEqual([expect.objectContaining({ lessonId, started: 1, completed: 1, stopped: 0 })])
     })
 
     it('accepts only 7, 30 or 90 days', async () => {
