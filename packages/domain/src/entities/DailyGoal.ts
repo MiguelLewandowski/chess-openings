@@ -1,4 +1,4 @@
-import { calendarDaysBetween } from './UserProgress'
+import { studyDaysBetween } from './StudyDay'
 
 // The student picks how much to study per day, in XP. A perfect line pays 15 XP, so the
 // options read as "about one line", "two", "three" and "a session". Duolingo learned that tying
@@ -26,7 +26,7 @@ export interface DailyXp {
 
 export function xpEarnedToday({ dailyXp, dailyXpDate }: DailyXp, now: Date = new Date()): number {
   if (!dailyXpDate) return 0
-  return calendarDaysBetween(dailyXpDate, now) === 0 ? dailyXp : 0
+  return studyDaysBetween(dailyXpDate, now) === 0 ? dailyXp : 0
 }
 
 export function addDailyXp(stored: DailyXp, earned: number, now: Date = new Date()): { dailyXp: number; dailyXpDate: Date } {

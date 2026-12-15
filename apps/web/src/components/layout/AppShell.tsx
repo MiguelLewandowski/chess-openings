@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   BookOpen,
+  ChartColumn,
   Download,
   KeyRound,
   ListOrdered,
@@ -58,6 +59,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/admin/import', label: 'importStudy', icon: Download },
   { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
+  { href: '/admin/numeros', label: 'metrics', icon: ChartColumn },
 ]
 
 // Lessons are reached from the library, so they keep "Biblioteca" highlighted. The

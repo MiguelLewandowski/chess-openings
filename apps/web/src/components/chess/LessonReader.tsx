@@ -54,11 +54,13 @@ interface LessonReaderProps {
   nextLabel: string
   reviewable: boolean
   review?: ReviewRun
+  // Under the result on the end screen (the guest's invitation to keep the progress).
+  closingNote?: ReactNode
   onStartPractice?: () => void
   onRewatch?: () => void
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, onStartPractice, onRewatch }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -105,6 +107,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           review={review}
           nextLessonUrl={nextLessonUrl}
           nextLabel={nextLabel}
+          note={closingNote}
           onRestart={restartExercise}
           onRewatch={onRewatch}
         />
@@ -203,10 +206,11 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const style = useNotationStyle()
   const said = useNarration(comment)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
+  const guided = useGameStore((s) => s.guided)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
-  const verdict = watching ? null : feedback
+  const verdict = watching && !guided ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
@@ -416,6 +420,7 @@ function ChapterClosing({
   review,
   nextLessonUrl,
   nextLabel,
+  note,
   onRestart,
   onRewatch,
 }: {
@@ -424,6 +429,7 @@ function ChapterClosing({
   review?: ReviewRun
   nextLessonUrl: string
   nextLabel: string
+  note?: ReactNode
   onRestart: () => void
   onRewatch?: () => void
 }) {
@@ -507,6 +513,8 @@ function ChapterClosing({
           <div className="h-[64px] rounded-[6px] bg-paper-edge/60 animate-pulse" />
         </div>
       )}
+
+      {note}
 
       {lastWords && (
         <p className="mt-6 max-w-[60ch] font-display text-[18px] leading-[1.65] text-ink-800">

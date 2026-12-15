@@ -33,6 +33,9 @@ import {
   type UserProfile,
 } from '@chess-openings/domain'
 
+// Days saved by a streak freeze kept on the user (the profile draws the current week).
+const FROZEN_DAYS_KEPT = 14
+
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
 const OPENING_PREVIEW_PLIES = 4
@@ -52,15 +55,12 @@ interface ProfileOpening {
 
 @Injectable()
 export class ProgressService {
-  private readonly completeExercise: CompleteExercise
   private readonly setDailyGoal: SetDailyGoal
 
   constructor(
     private readonly prisma: PrismaService,
-    progressRepo: PrismaUserProgressRepository,
     userRepo: PrismaUserRepository,
   ) {
-    this.completeExercise = new CompleteExercise(progressRepo, userRepo)
     this.setDailyGoal = new SetDailyGoal(userRepo)
   }
 
@@ -88,31 +88,58 @@ export class ProgressService {
   // a run already recorded returns its first answer without touching SM-2, XP or streak.
   async complete(userId: string, exerciseId: string, attempt: PracticeAttempt, attemptId?: string): Promise<ExerciseCompletion> {
     if (attemptId) {
-      const recorded = await this.findSubmission(userId, attemptId, exerciseId)
+      const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
       if (recorded) return recorded
     }
 
-    const [result, exercise, unlockedBefore] = await Promise.all([
-      this.completeExercise.execute({ userId, exerciseId, attempt }),
-      this.prisma.exercise.findUnique({
-        where: { id: exerciseId },
-        select: {
-          cardKind: true,
-          lessonId: true,
-          lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
-        },
-      }),
-      this.prisma.userAchievement.findMany({ where: { userId }, select: { key: true } }),
-    ])
+    try {
+      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, attemptId), { timeout: 15_000 })
+    } catch (error) {
+      if (attemptId && isUniqueViolation(error)) {
+        const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
+        if (recorded) return recorded
+      }
+      throw error
+    }
+  }
+
+  // One run, read and written under a lock on the student's row: two runs finishing at once (two
+  // tabs, a resend) queue here instead of both reading the same daily XP, streak and freezes and
+  // the last write winning.
+  private async recordRun(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    exerciseId: string,
+    attempt: PracticeAttempt,
+    attemptId?: string,
+  ): Promise<ExerciseCompletion> {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+    if (attemptId) {
+      const recorded = await this.findSubmission(tx, userId, attemptId, exerciseId)
+      if (recorded) return recorded
+    }
+
+    const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
+    const result = await completeExercise.execute({ userId, exerciseId, attempt })
+    const exercise = await tx.exercise.findUnique({
+      where: { id: exerciseId },
+      select: {
+        cardKind: true,
+        lessonId: true,
+        lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
+      },
+    })
+    const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
+    const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
     const { quality, xpEarned, sm2Result, newStreak } = result
     // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial just
     // never comes back as a review (see findDueReviews), so there is no date to show.
     const reviewable = !exercise?.lesson.opening.isTutorial
 
     // The lessons done once this run is recorded: a card does not complete its lesson.
-    const completedLessons = await this.completedLessonSet(userId)
+    const completedLessons = await this.completedLessonSet(tx, userId)
     if (exercise && exercise.cardKind === null) completedLessons.add(exercise.lessonId)
-    const course = exercise ? await this.courseProgress(userId, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons) : null
+    const course = exercise ? await this.courseProgress(tx, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons) : null
 
     const stats: AchievementStats = {
       lessonsCompleted: completedLessons.size,
@@ -148,61 +175,46 @@ export class ProgressService {
       },
     }
 
-    // The submission goes first: a concurrent send of the same run waits on its unique index
-    // and fails there, before touching progress or XP, and the whole transaction rolls back.
-    const submission = attemptId
-      ? [
-          this.prisma.practiceSubmission.create({
-            data: {
-              userId,
-              attemptId,
-              exerciseId,
-              quality,
-              xpEarned,
-              intervalDays: completion.intervalDays,
-              nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
-            },
-          }),
-        ]
-      : []
-
-    try {
-      await this.prisma.$transaction([
-        ...submission,
-        this.prisma.userProgress.upsert({
-          where: { userId_exerciseId: { userId, exerciseId } },
-          create: { userId, exerciseId, ...sm2Result },
-          update: { ...sm2Result },
-        }),
-        this.prisma.user.update({
-          where: { id: userId },
-          data: {
-            streak: newStreak,
-            streakFreezes: result.streak.freezes,
-            lastStudyDate: result.dailyXpDate,
-            xp: { increment: xpEarned },
-            dailyXp: result.dailyXp,
-            dailyXpDate: result.dailyXpDate,
-          },
-        }),
-        this.prisma.userAchievement.createMany({
-          data: newAchievements.map((key) => ({ userId, key })),
-          skipDuplicates: true,
-        }),
-      ])
-    } catch (error) {
-      if (attemptId && isUniqueViolation(error)) {
-        const recorded = await this.findSubmission(userId, attemptId, exerciseId)
-        if (recorded) return recorded
-      }
-      throw error
+    // The submission goes first: a concurrent send of the same run fails on its unique index
+    // before touching progress or XP, and the whole transaction rolls back.
+    if (attemptId) {
+      await tx.practiceSubmission.create({
+        data: {
+          userId,
+          attemptId,
+          exerciseId,
+          quality,
+          xpEarned,
+          intervalDays: completion.intervalDays,
+          nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+        },
+      })
     }
+    await tx.userProgress.upsert({
+      where: { userId_exerciseId: { userId, exerciseId } },
+      create: { userId, exerciseId, ...sm2Result },
+      update: { ...sm2Result },
+    })
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        streak: newStreak,
+        streakFreezes: result.streak.freezes,
+        // The days a freeze saved, for the week on the profile (the last two weeks are enough).
+        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        lastStudyDate: result.dailyXpDate,
+        xp: { increment: xpEarned },
+        dailyXp: result.dailyXp,
+        dailyXpDate: result.dailyXpDate,
+      },
+    })
+    await tx.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true })
 
     return completion
   }
 
-  private async findSubmission(userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
-    const row = await this.prisma.practiceSubmission.findUnique({
+  private async findSubmission(db: Prisma.TransactionClient, userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
+    const row = await db.practiceSubmission.findUnique({
       where: { userId_attemptId: { userId, attemptId } },
       select: { exerciseId: true, quality: true, xpEarned: true, intervalDays: true, nextReview: true },
     })
@@ -217,16 +229,16 @@ export class ProgressService {
   }
 
   // Lessons completed by the user, by the same rule as findCompletedLessonIds.
-  private async completedLessonSet(userId: string): Promise<Set<string>> {
-    const rows = await this.prisma.userProgress.findMany({
+  private async completedLessonSet(db: Prisma.TransactionClient, userId: string): Promise<Set<string>> {
+    const rows = await db.userProgress.findMany({
       where: { userId, exercise: { cardKind: null } },
       select: { exercise: { select: { lessonId: true } } },
     })
     return new Set(rows.map((r) => r.exercise.lessonId))
   }
 
-  private async courseProgress(userId: string, openingId: string, totalLessons: number, completed: Set<string>) {
-    const lessons = await this.prisma.lesson.findMany({ where: { openingId }, select: { id: true } })
+  private async courseProgress(db: Prisma.TransactionClient, openingId: string, totalLessons: number, completed: Set<string>) {
+    const lessons = await db.lesson.findMany({ where: { openingId }, select: { id: true } })
     return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
   }
 
@@ -273,6 +285,7 @@ export class ProgressService {
           dailyXp: true,
           dailyXpDate: true,
           dailyGoal: true,
+          frozenDays: true,
           achievements: { select: { key: true, unlockedAt: true }, orderBy: { unlockedAt: 'asc' } },
         },
       }),
@@ -387,6 +400,7 @@ export class ProgressService {
       streak: today.streak,
       lastRunLength: user.streak,
       lastStudyDate: user.lastStudyDate?.toISOString() ?? null,
+      frozenDays: user.frozenDays,
       lessonsCompleted,
       totalLessons: openingProgress.reduce((sum, o) => sum + o.totalLessons, 0),
       reviews: {

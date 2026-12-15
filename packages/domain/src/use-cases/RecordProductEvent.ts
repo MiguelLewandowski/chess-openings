@@ -1,0 +1,66 @@
+import { MAX_VISITORS_PER_ADDRESS, isLikelyBot, metricsDay, type ProductEvent, type ProductEventType } from '../metrics/ProductEvent'
+import type { IProductEventRepository } from '../repositories/IProductEventRepository'
+import type { IVisitorHasher } from '../services/IVisitorHasher'
+
+export class InvalidProductEventError extends Error {
+  constructor(reason: string) {
+    super(`Evento inválido: ${reason}`)
+  }
+}
+
+export interface RecordProductEventInput {
+  type: ProductEventType
+  userId?: string | null
+  lessonId?: string | null
+  // Only for a visit, and only to compute the day's hash: neither is stored.
+  ip?: string | null
+  userAgent?: string | null
+}
+
+// Records one usage event for the owner's numbers, at most once per key (see ProductEvent).
+export class RecordProductEvent {
+  constructor(
+    private readonly events: IProductEventRepository,
+    private readonly visitors: IVisitorHasher,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async execute(input: RecordProductEventInput): Promise<{ recorded: boolean }> {
+    const day = metricsDay(this.now())
+    const event = await this.build(day, input)
+    if (!event) return { recorded: false }
+    return { recorded: await this.events.recordOnce(event) }
+  }
+
+  private async build(day: string, input: RecordProductEventInput): Promise<ProductEvent | null> {
+    switch (input.type) {
+      case 'visit': {
+        if (!input.ip) throw new InvalidProductEventError('visita sem endereço')
+        if (isLikelyBot(input.userAgent)) return null
+        const hashes = await this.visitors.hash(day, input.ip, input.userAgent ?? '')
+        if (!hashes) return null
+        const { visitor, address } = hashes
+        if ((await this.events.countVisitors(day, address)) >= MAX_VISITORS_PER_ADDRESS) return null
+        return { type: 'visit', day, key: `visit:${day}:${visitor}`, visitor, address, userId: null, lessonId: null }
+      }
+      case 'lesson_start': {
+        if (!input.userId) throw new InvalidProductEventError('início de lição sem conta')
+        if (!input.lessonId) throw new InvalidProductEventError('início de lição sem lição')
+        if (!(await this.events.lessonExists(input.lessonId))) throw new InvalidProductEventError('lição inexistente')
+        return {
+          type: 'lesson_start',
+          day,
+          key: `lesson_start:${day}:${input.userId}:${input.lessonId}`,
+          visitor: null,
+          address: null,
+          userId: input.userId,
+          lessonId: input.lessonId,
+        }
+      }
+      case 'signup': {
+        if (!input.userId) throw new InvalidProductEventError('cadastro sem conta')
+        return { type: 'signup', day, key: `signup:${input.userId}`, visitor: null, address: null, userId: input.userId, lessonId: null }
+      }
+    }
+  }
+}

@@ -33,6 +33,8 @@ model User {
   // XP do dia e o dia a que pertence: um dia novo começa do zero sem rotina noturna.
   dailyXp           Int            @default(0)
   dailyXpDate       DateTime?
+  // Dias (AAAA-MM-DD, Brasília) salvos por um protetor: não foram estudados, só não quebraram a sequência.
+  frozenDays        String[]       @default([])
   createdAt         DateTime       @default(now())
   // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
   sessionVersion    Int            @default(0)
@@ -49,6 +51,7 @@ model User {
   courseRequests    CourseRequest[]
   accessCodes       AccessCode[]
   passwordResetTokens PasswordResetToken[]
+  productEvents     ProductEvent[]
   studyRemindersSent StudyReminderSent[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
@@ -346,3 +349,37 @@ model Enrollment {
   @@unique([studentId, classroomId])
 }
 
+
+// --- NÚMEROS DO DONO (/admin/numeros) ---
+
+enum ProductEventType {
+  VISIT        // uma visita por visitante e dia; o visitante é um hash do dia, sem conta
+  LESSON_START // uma abertura de lição por conta, lição e dia
+  SIGNUP       // o cadastro de uma conta (uma vez)
+}
+
+// O mínimo para o painel de números: o que o resto do banco não registra (visita, início de
+// lição, dia do cadastro). Nada de IP, navegador ou página.
+model ProductEvent {
+  id        String           @id @default(cuid())
+  type      ProductEventType
+  day       String           // YYYY-MM-DD no horário de Brasília
+  key       String           @unique // dedupe: ver metrics/ProductEvent.ts no domínio
+  visitor   String?          // só na visita: hash com o sal do dia
+  address   String?          // só na visita: hash do sal do dia com o endereço, para o limite por endereço
+  userId    String?
+  lessonId  String?          // sem chave estrangeira: um curso reimportado não apaga o histórico
+  createdAt DateTime         @default(now())
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([type, day, address])
+  @@index([userId])
+}
+
+// O sal do dia que embaralha o endereço do visitante. O de ontem é apagado: depois disso o
+// hash de ontem não pode mais ser refeito a partir de um IP.
+model VisitorSalt {
+  day       String   @id
+  salt      String
+  createdAt DateTime @default(now())
+}
