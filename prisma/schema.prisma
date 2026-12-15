@@ -46,6 +46,7 @@ model User {
   progress          UserProgress[]
   practiceSubmissions PracticeSubmission[]
   achievements      UserAchievement[]
+  pomodoros         PomodoroSession[]
   openingChoices    UserOpeningChoice[]
   courseAccesses    CourseAccess[]
   courseRequests    CourseRequest[]
@@ -312,6 +313,21 @@ model UserAchievement {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, key])
+}
+
+// Bloco de foco (pomodoro) que contou: terminou e teve exercício concluído dentro. Só os que
+// contam são gravados; o início único por aluno faz o reenvio de outra aba não pagar de novo.
+model PomodoroSession {
+  id        String   @id @default(cuid())
+  userId    String
+  startedAt DateTime
+  endedAt   DateTime
+  xpEarned  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, startedAt])
+  @@index([userId, endedAt])
 }
 
 // --- PUZZLES (Modo Punição) ---

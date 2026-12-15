@@ -206,6 +206,66 @@ describe('ProgressController (e2e)', () => {
     expect(res.body.nextAchievement).toMatchObject({ key: 'streak-3', current: 1, target: 3 })
   })
 
+  describe('pomodoro', () => {
+    const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+    const focus = { startedAt: minutesAgo(26), endedAt: minutesAgo(1) }
+
+    it('A finished focus with an exercise in it pays the bonus once, even if claimed twice', async () => {
+      const http = app.getHttpServer()
+      const auth = `Bearer ${token}`
+      await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId: '3f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11' })
+      // The run was recorded now; pull it inside the focus window.
+      await ctx.prisma.practiceSubmission.updateMany({ data: { createdAt: new Date(Date.now() - 10 * 60_000) } })
+
+      const first = await request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(focus)
+      const again = await request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(focus)
+
+      expect(first.status).toBe(200)
+      expect(first.body).toMatchObject({ counted: true, xpEarned: 5, reason: null, today: { pomodorosToday: 1, dailyGoal: { xp: 20 } } })
+      expect(first.body.newAchievements).toContain('pomodoro-1')
+      expect(again.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'overlap', today: { pomodorosToday: 1 } })
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+      expect(user.xp).toBe(20)
+    })
+
+    it('Simultaneous claims of overlapping focus blocks pay only one bonus', async () => {
+      const http = app.getHttpServer()
+      const auth = `Bearer ${token}`
+      await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId: '5f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11' })
+      await ctx.prisma.practiceSubmission.updateMany({ data: { createdAt: new Date(Date.now() - 10 * 60_000) } })
+      // Different starts (the unique index alone would not stop them), all over the same minutes.
+      const claims = [0, 1, 2, 3, 4, 5].map((s) => ({ startedAt: new Date(Date.now() - 26 * 60_000 - s * 1000).toISOString(), endedAt: minutesAgo(1) }))
+
+      const answers = await Promise.all(claims.map((claim) => request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(claim)))
+
+      expect(answers.filter((res) => res.body.counted === true)).toHaveLength(1)
+      expect(await ctx.prisma.pomodoroSession.count()).toBe(1)
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+      expect(user.xp).toBe(20)
+    })
+
+    it('A focus with no exercise finished pays nothing and says why', async () => {
+      const res = await request(app.getHttpServer()).post('/api/progress/pomodoro').set('Authorization', `Bearer ${token}`).send(focus)
+
+      expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'no-practice', today: { pomodorosToday: 0 } })
+      expect(await ctx.prisma.pomodoroSession.count()).toBe(0)
+    })
+
+    it('A focus that has not ended yet is refused', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/progress/pomodoro')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ startedAt: minutesAgo(5), endedAt: new Date(Date.now() + 20 * 60_000).toISOString() })
+
+      expect(res.body).toMatchObject({ counted: false, reason: 'not-finished' })
+    })
+
+    it('Invalid dates → 400', async () => {
+      const res = await request(app.getHttpServer()).post('/api/progress/pomodoro').set('Authorization', `Bearer ${token}`).send({ startedAt: 'ontem' })
+      expect(res.status).toBe(400)
+    })
+  })
+
   it('Runs finishing at the same time all count: no lost update of the daily XP', async () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`

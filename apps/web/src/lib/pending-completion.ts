@@ -63,9 +63,16 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId } = value as Record<string, unknown>
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo } = value as Record<string, unknown>
   if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
-  return { exerciseId, mistakes, pieceHints, revealedMoves, ...(isAttemptId(attemptId) ? { attemptId } : {}) }
+  return {
+    exerciseId,
+    mistakes,
+    pieceHints,
+    revealedMoves,
+    ...(isCount(bestCombo) ? { bestCombo } : {}),
+    ...(isAttemptId(attemptId) ? { attemptId } : {}),
+  }
 }
 
 export function readPendingReport(storage: KeyValueStorage | null, exerciseId: string): PendingReport | null {
