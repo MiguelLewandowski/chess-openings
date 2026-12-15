@@ -23,7 +23,9 @@ export default function Error({
 
   return (
     <div className="flex-1 min-h-[60vh] flex items-center justify-center px-4">
+      <div className="w-full max-w-lg rounded-[2px] bg-surface-card shadow-(--shadow-paper)">
       <EmptyState
+        className="py-9! sm:px-8"
         title={t.errors.route.title}
         description={t.errors.route.description}
         action={
@@ -35,6 +37,7 @@ export default function Error({
           </div>
         }
       />
+      </div>
     </div>
   )
 }

@@ -10,11 +10,13 @@ export default async function NotFound() {
   const [{ t }, session] = await Promise.all([getI18n(), getSession()])
   const home = notFoundHome(Boolean(session))
   return (
-    <div className="flex-1 min-h-[60vh] flex flex-col items-center justify-center gap-6 px-4 py-10">
+    <div className="flex-1 min-h-[60vh] flex flex-col items-center justify-center gap-7 px-4 py-10">
       <Link href="/" className="no-underline hover:no-underline">
         <BrandLogo className="h-9" />
       </Link>
+      <div className="w-full max-w-lg rounded-[2px] bg-surface-card shadow-(--shadow-paper)">
       <EmptyState
+        className="py-9! sm:px-8"
         title={t.errors.notFound.title}
         description={t.errors.notFound.description}
         action={
@@ -23,6 +25,7 @@ export default async function NotFound() {
           </Link>
         }
       />
+      </div>
     </div>
   )
 }
