@@ -33,10 +33,11 @@ const findNode = (moves: ExerciseMove[], id: string | null) =>
 
 // Status quando o tabuleiro chega em `nodeId` e o controle volta para o jogador. Na prática o
 // adversário responde sozinho, então a vez dele já entra em "thinking".
-function nextStatus(moves: ExerciseMove[], nodeId: string | null, mode: SessionMode): GameStatus {
+// A guided demonstration answers by itself, like the practice: the student plays the line.
+function nextStatus(moves: ExerciseMove[], nodeId: string | null, mode: SessionMode, guided = false): GameStatus {
   const next = firstChild(moves, nodeId)
   if (!next) return 'completed'
-  if (mode === 'watch') return 'idle'
+  if (mode === 'watch' && !guided) return 'idle'
   return next.isOpponentResponse ? 'thinking' : 'idle'
 }
 
@@ -56,6 +57,9 @@ export interface SetupOptions {
   autoPlayFirst?: boolean
   intro?: string | null
   mode?: SessionMode
+  // Demonstration only: the student plays the line's moves on the board, the next one drawn as
+  // an arrow (the first lesson of a first visit). The practice is always from memory.
+  guided?: boolean
 }
 
 interface GameState {
@@ -74,6 +78,8 @@ interface GameState {
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
+  // See SetupOptions.guided.
+  guided: boolean
   // What the practice run cost; the domain turns these into the SM-2 quality and the XP.
   mistakes: number
   pieceHints: number
@@ -118,6 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   exerciseId: null,
   autoPlayFirst: false,
   intro: null,
+  guided: false,
   mistakes: 0,
   pieceHints: 0,
   revealedMoves: 0,
@@ -129,6 +136,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setupExercise: (initialFen, movesTree, options = {}) => {
     const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, mode = 'practice' } = options
+    const guided = mode === 'watch' && options.guided === true
     const firstMove = firstChild(movesTree, null)
     // The side to move plays the first move: that is the student unless the first move is
     // flagged as the opponent's. Reading it from the FEN covers exercises that start
@@ -139,7 +147,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const initialComment = autoPlayFirst
       ? coachLine.copy('watchBlunder')
       : mode === 'watch'
-        ? coachLine.copy('watchStart')
+        ? coachLine.copy(guided ? 'guidedStart' : 'watchStart')
         : intro
           ? coachLine.text(intro)
           : coachLine.copy('yourTurn')
@@ -154,10 +162,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerColor,
       mode,
       // A line that opens with the opponent's move (a Black repertoire) starts with its reply.
-      status: autoPlayFirst ? 'waiting' : mode === 'practice' && firstMove?.isOpponentResponse ? 'thinking' : 'idle',
+      status: autoPlayFirst ? 'waiting' : (mode === 'practice' || guided) && firstMove?.isOpponentResponse ? 'thinking' : 'idle',
       exerciseId: exerciseId ?? null,
       autoPlayFirst,
       intro,
+      guided,
       mistakes: 0,
       pieceHints: 0,
       revealedMoves: 0,
@@ -177,12 +186,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       autoPlayFirst: s.autoPlayFirst,
       intro: s.intro,
       mode: s.mode,
+      guided: s.guided,
     })
   },
 
   handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
-    if (s.mode !== 'practice') return false
+    if (s.mode !== 'practice' && !s.guided) return false
 
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
@@ -193,17 +203,20 @@ export const useGameStore = create<GameState>((set, get) => ({
     const san = result.moveDetails.san
     const expected = s.exerciseMoves.find((m) => m.san === san && m.parentId === s.currentNodeId)
     if (!expected) {
+      // Also counted in a guided demonstration, so the board answers each miss; it is never
+      // scored there, and the practice starts again from zero.
       set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), mistakes: s.mistakes + 1 })
       return false
     }
 
-    const status = nextStatus(s.exerciseMoves, expected.id, s.mode)
+    const status = nextStatus(s.exerciseMoves, expected.id, s.mode, s.guided)
+    const done = coachLine.copy(s.mode === 'watch' ? 'watchDone' : 'lessonCompleted')
     set({
       fen: result.newFen,
       currentNodeId: expected.id,
       status,
       hintLevel: 0,
-      comment: landingComment(status, expected, coachLine.move('goodMove', san, result.newFen), coachLine.copy('lessonCompleted')),
+      comment: landingComment(status, expected, coachLine.move('goodMove', san, result.newFen), done),
     })
     return true
   },
@@ -246,7 +259,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Só a demonstração avança sozinha; na prática o aluno precisa jogar (ou pedir dica).
     if (s.mode !== 'watch') return
-    const status = nextStatus(s.exerciseMoves, next.id, s.mode)
+    const status = nextStatus(s.exerciseMoves, next.id, s.mode, s.guided)
     const fallback = coachLine.move(next.isOpponentResponse ? 'opponentMove' : 'lineMove', next.san, next.fen)
     set({
       fen: next.fen,
@@ -263,12 +276,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next) return
 
-    const status = nextStatus(s.exerciseMoves, next.id, s.mode)
+    const status = nextStatus(s.exerciseMoves, next.id, s.mode, s.guided)
+    const done = coachLine.copy(s.mode === 'watch' ? 'watchDone' : 'lessonCompleted')
     set({
       fen: next.fen,
       currentNodeId: next.id,
       status,
-      comment: landingComment(status, next, coachLine.move('opponentPlayed', next.san, next.fen), coachLine.copy('lessonCompleted')),
+      comment: landingComment(status, next, coachLine.move('opponentPlayed', next.san, next.fen), done),
     })
   },
 
@@ -280,8 +294,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     const current = findNode(s.exerciseMoves, s.currentNodeId)
     if (!current) return
 
+    // A guided demonstration answers by itself: back on the opponent's turn, it plays again.
+    const statusAt = (nodeId: string | null): GameStatus => (s.guided ? nextStatus(s.exerciseMoves, nodeId, s.mode, true) : 'idle')
+
     if (current.parentId === null) {
-      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, status: 'idle' })
+      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, status: statusAt(null) })
       return
     }
 
@@ -293,7 +310,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       fen: prev.fen,
       currentNodeId: prev.id,
       comment: prevComment ? coachLine.text(prevComment) : coachLine.move('previousMove', prev.san, prev.fen),
-      status: 'idle',
+      status: statusAt(prev.id),
     })
   },
 

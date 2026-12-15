@@ -24,6 +24,7 @@ import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-passw
 import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
 import { MAILER } from '../../infrastructure/services/mailer'
 import { getWebOrigin } from '../../common/env'
+import { MetricsService } from '../metrics/metrics.service'
 import type { RegisterDto } from './dto/register.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { AuthResponseDto, UserDto } from './dto/auth-response.dto'
@@ -56,6 +57,7 @@ export class AuthService {
     hasher: BcryptPasswordHasher,
     secrets: SecretTokensService,
     @Inject(MAILER) mailer: IMailer,
+    private readonly metrics: MetricsService,
   ) {
     this.claimGuest = new ClaimGuestAccount(guestAccounts, hasher)
     this.mergeGuest = new MergeGuestIntoAccount(guestAccounts)
@@ -74,7 +76,10 @@ export class AuthService {
           password: dto.password,
           name: dto.name ?? null,
         })
-        if (claimed) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: currentUserId } }))
+        if (claimed) {
+          await this.recordSignup(currentUserId)
+          return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: currentUserId } }))
+        }
       } catch (error) {
         if (error instanceof EmailTakenError) throw new ConflictException('Email already in use.')
         throw error
@@ -89,7 +94,15 @@ export class AuthService {
       data: { email: dto.email, password: hashed, name: dto.name },
     })
 
+    await this.recordSignup(user.id)
     return this.buildAuthResponse(user)
+  }
+
+  // Only feeds the owner's numbers: a failure there must never fail the sign-up.
+  private async recordSignup(userId: string): Promise<void> {
+    await this.metrics.record({ type: 'signup', userId }).catch((error: unknown) => {
+      this.logger.warn(`Sign-up not counted: ${error instanceof Error ? error.message : String(error)}`)
+    })
   }
 
   // Logging in while browsing as a guest folds the guest's progress into the account.

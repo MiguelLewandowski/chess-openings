@@ -26,6 +26,8 @@ export default function LessonSession({
   review,
   heading,
   margin,
+  guided = false,
+  closingNote,
 }: {
   // The page's heading and margin notes, drawn by the server around the reader.
   heading: ReactNode
@@ -38,6 +40,10 @@ export default function LessonSession({
   reviewable?: boolean
   // Set when this run is a review of the day's session (see review-session).
   review?: ReviewRun
+  // The first lesson of a first visit: the demonstration is played on the board (see GameStore).
+  guided?: boolean
+  // Shown on the end screen under the result (the guest's invitation to keep the progress).
+  closingNote?: ReactNode
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -65,12 +71,12 @@ export default function LessonSession({
     const key = `${mode}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode })
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode, guided })
     if (mode === 'practice' && pending && !restored.current) {
       restored.current = true
       restoreFinishedRun(pending)
     }
-  }, [mode, exercise, setupExercise, pending, restoreFinishedRun])
+  }, [mode, exercise, setupExercise, pending, restoreFinishedRun, guided])
 
   // Changing stage happens from buttons below the board. On a phone the board is then scrolled
   // out of view, and the student would play blind: bring the page back to the top, where the
@@ -105,6 +111,7 @@ export default function LessonSession({
         nextLabel={reviewWay?.nextLabel ?? nextLabel}
         reviewable={reviewable}
         review={reviewWay?.review}
+        closingNote={closingNote}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
       />

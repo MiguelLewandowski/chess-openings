@@ -14,6 +14,8 @@ import type {
   OpeningSummary,
   PieceColor,
   PracticeAttempt,
+  ProductMetrics,
+  MetricsPeriod,
   UserProfile,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
@@ -82,6 +84,9 @@ async function visitorHeaders(): Promise<Record<string, string>> {
 type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
 
 export const EXPIRED_SESSION_PATH = '/sessao-expirada'
+
+// The owner's numbers are not worth a wait: an event that takes longer is dropped.
+const EVENT_TIMEOUT_MS = 2_000
 
 // The guest session that sends a sign-up or login. Not `token`: a wrong password there is a 401
 // about the credentials, not about the session.
@@ -249,7 +254,14 @@ export const apiClient = {
     create: (input: { family: string; color: PieceColor; platform: GamePlatform; language: Language }, token?: string) =>
       apiFetch<{ created: boolean }>('/course-requests', { method: 'POST', body: JSON.stringify(input), token }),
   },
+  events: {
+    // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
+    record: (input: { type: 'visit' | 'lesson_start'; lessonId?: string; userAgent?: string }, token?: string) =>
+      // Server actions of one page run one after another: a slow API must not hold the rest.
+      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
+  },
   admin: {
+    metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
       input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },
@@ -279,6 +291,15 @@ export const apiClient = {
     completedLessons: (openingId: string, token: string) =>
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
     profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
+  },
+  reminders: {
+    // No session: the signed token from the e-mail link is the proof. It only turns them off;
+    // back on is from the profile.
+    unsubscribe: (token: string) =>
+      apiFetch<void>('/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
+    preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
+    setPreference: (enabled: boolean, token: string) =>
+      apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
   },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>

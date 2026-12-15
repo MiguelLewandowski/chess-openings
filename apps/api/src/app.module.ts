@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { ThrottlerModule } from '@nestjs/throttler'
+import { ScheduleModule } from '@nestjs/schedule'
 import { ClientIpThrottlerGuard } from './common/client-ip-throttler.guard'
 import { OpeningModule } from './modules/opening/opening.module'
 import { LessonModule } from './modules/lesson/lesson.module'
@@ -13,13 +14,19 @@ import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
 import { AccessModule } from './modules/access/access.module'
 import { CourseRequestModule } from './modules/course-request/course-request.module'
+import { MetricsModule } from './modules/metrics/metrics.module'
+import { RemindersModule } from './modules/reminders/reminders.module'
 import { PrismaModule } from './infrastructure/prisma.module'
+import { isStudyReminderSchedulerEnabled } from './common/env'
 
 @Module({
   imports: [
     // Baseline limit for every route; the expensive/abusable ones tighten it with
     // @Throttle on the handler (auth) or skip it entirely where a burst is legitimate.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    // Only where the study reminder runs: without it no cron timer exists, so development and
+    // the test suite (which boots the app in every file) never schedule anything.
+    ...(isStudyReminderSchedulerEnabled() ? [ScheduleModule.forRoot()] : []),
     PrismaModule,
     OpeningModule,
     LessonModule,
@@ -32,6 +39,8 @@ import { PrismaModule } from './infrastructure/prisma.module'
     DiagnosisModule,
     AccessModule,
     CourseRequestModule,
+    MetricsModule,
+    RemindersModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.
   providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],

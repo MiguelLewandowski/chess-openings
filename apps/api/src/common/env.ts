@@ -71,3 +71,16 @@ export function getSmtpConfig(): SmtpConfig {
 }
 
 export const getMailFrom = (): string => requireEnv('MAIL_FROM', MAIL_SENDER)
+
+// Not a secret: test accounts of the owner to leave out of the numbers (/admin/numeros), as a
+// comma-separated list of e-mails. Admins, demo accounts and test domains are already left out.
+export function getMetricsExcludedEmails(): string[] {
+  return (process.env.METRICS_EXCLUDED_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim())
+    .filter(Boolean)
+}
+
+// The evening study reminder (see RemindersScheduler). Off unless set to "true": development and
+// the test suite never mail anyone, and production turns it on deliberately.
+export const isStudyReminderSchedulerEnabled = (): boolean => process.env.STUDY_REMINDERS_ENABLED === 'true'

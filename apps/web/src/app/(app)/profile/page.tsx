@@ -27,6 +27,7 @@ import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { cleanCardName, styleCard } from '@/lib/style-card'
+import { StudyRemindersSwitch } from './StudyRemindersSwitch'
 
 type T = Messages['profile']
 
@@ -51,6 +52,8 @@ export default async function ProfilePage() {
   const profile = await apiClient.progress.profile(session.apiToken)
   // A guest's name is stored in Portuguese by the API; the screen names the guest in its language.
   const isGuest = isGuestEmail(profile.email)
+  // A guest has no real e-mail, so there is nothing to switch.
+  const reminders = isGuest ? null : await apiClient.reminders.preference(session.apiToken)
   const displayName = isGuest ? messages.common.guest.name : profile.name || profile.email
   const firstName = isGuest ? displayName : (profile.name?.split(' ')[0] ?? displayName)
 
@@ -65,7 +68,7 @@ export default async function ProfilePage() {
       <PageBody className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 flex flex-col gap-6">
           <StudyPanel profile={profile} locale={locale} t={t} />
-          <Preferences t={t} languageLabel={messages.common.language.label} />
+          <Preferences t={t} languageLabel={messages.common.language.label} reminders={reminders} remindersT={messages.reminders.profile} />
         </div>
 
         <aside className="flex flex-col gap-6">
@@ -181,8 +184,18 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
   )
 }
 
-// Settings: how moves are written and the language of the screens.
-function Preferences({ t, languageLabel }: { t: T; languageLabel: string }) {
+// Settings: how moves are written, the language of the screens and the review e-mail.
+function Preferences({
+  t,
+  languageLabel,
+  reminders,
+  remindersT,
+}: {
+  t: T
+  languageLabel: string
+  reminders: { enabled: boolean } | null
+  remindersT: Messages['reminders']['profile']
+}) {
   return (
     <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
       <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.preferences.title}</h2>
@@ -201,6 +214,16 @@ function Preferences({ t, languageLabel }: { t: T; languageLabel: string }) {
         </div>
         <p className="mt-1.5 text-[13px] text-ink-500 leading-snug">{t.preferences.languageHint}</p>
       </section>
+
+      {reminders && (
+        <section aria-label={remindersT.label}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[14px] font-semibold text-ink-900">{remindersT.label}</p>
+            <StudyRemindersSwitch initial={reminders.enabled} />
+          </div>
+          <p className="mt-1.5 text-[13px] text-ink-500 leading-snug">{remindersT.hint}</p>
+        </section>
+      )}
     </Card>
   )
 }
