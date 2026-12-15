@@ -10,11 +10,13 @@ import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/
 import { PrismaPasswordResetRepository } from '../../infrastructure/repositories/prisma-password-reset.repository'
 import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
 import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
+import { MetricsModule } from '../metrics/metrics.module'
 import { MailerModule } from '../../infrastructure/mailer.module'
 
 @Module({
   imports: [
     PassportModule,
+    MetricsModule,
     MailerModule,
     JwtModule.registerAsync({
       // Async so the secret is read when the module initializes, not when this file is

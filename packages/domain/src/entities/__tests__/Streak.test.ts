@@ -10,6 +10,7 @@ describe('advanceStreak', () => {
       streak: 1,
       freezes: 0,
       usedFreezes: 0,
+      frozenDays: [],
       earnedFreeze: false,
     })
   })
@@ -27,6 +28,7 @@ describe('advanceStreak', () => {
       streak: 5,
       freezes: 0,
       usedFreezes: 1,
+      frozenDays: ['2026-12-14'],
       earnedFreeze: false,
     })
   })
@@ -41,6 +43,7 @@ describe('advanceStreak', () => {
       streak: 1,
       freezes: 2,
       usedFreezes: 0,
+      frozenDays: [],
       earnedFreeze: false,
     })
   })

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { comboFrequency, parseSoundSetting } from '@/lib/sound'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { comboFrequency, parseSoundSetting, sounds } from '@/lib/sound'
 
 describe('parseSoundSetting', () => {
   it('is on unless the student turned it off', () => {
@@ -22,5 +22,19 @@ describe('comboFrequency', () => {
 
   it('treats no combo like the first note', () => {
     expect(comboFrequency(0)).toBe(comboFrequency(1))
+  })
+})
+
+describe('sounds', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('stays silent, without throwing, when the browser refuses an audio context', () => {
+    vi.stubGlobal('window', {
+      localStorage: { getItem: () => null },
+      AudioContext: function Refuse() {
+        throw new Error('NotAllowedError')
+      },
+    })
+    expect(() => sounds.correct(1)).not.toThrow()
   })
 })

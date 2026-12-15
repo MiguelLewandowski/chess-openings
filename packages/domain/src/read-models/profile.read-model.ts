@@ -88,6 +88,8 @@ export interface UserProfile {
   // `streak` it survives a missed day, which lets the UI redraw the days of that run.
   lastRunLength: number
   lastStudyDate: string | null
+  // Days (YYYY-MM-DD, Brasília) a streak freeze saved: inside the run, but not studied.
+  frozenDays: string[]
   lessonsCompleted: number
   totalLessons: number
   reviews: ReviewStats

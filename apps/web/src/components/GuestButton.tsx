@@ -15,6 +15,7 @@ export function GuestEntryButton({
   size,
   variant = 'secondary',
   next,
+  guided = false,
   className,
   buttonClassName,
 }: {
@@ -24,6 +25,8 @@ export function GuestEntryButton({
   variant?: ButtonVariant;
   // Where to land after entering; the catalog when absent.
   next?: string;
+  // Opens `next` (a lesson) guided, as the first lesson of a first visit (see first-visit).
+  guided?: boolean;
   className?: string;
   // Extra classes for the button itself (className styles the wrapper).
   buttonClassName?: string;
@@ -35,7 +38,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction(next);
+      const result = await guestAction(next, guided);
       if (result?.error) setError(result.error);
     });
   };

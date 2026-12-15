@@ -1,4 +1,5 @@
 import { Controller, Post, Get, Patch, Param, Body, UseGuards, Request, HttpCode } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
@@ -38,6 +39,8 @@ export class ProgressController {
 
   @Post('pomodoro')
   @HttpCode(200)
+  // A focus lasts 15 minutes at least: more than a few claims a minute is a script, not a student.
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
   @ApiOperation({
     summary: 'Finish a focus block (pomodoro)',
     description: 'Pays a small XP bonus when the block lasted at least 15 minutes, is over and had an exercise finished in it. Otherwise counted is false with the reason.',

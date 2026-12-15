@@ -54,7 +54,8 @@ export function nextAchievement(stats: AchievementStats, unlocked: readonly stri
   let best: AchievementProgress | null = null
   let bestShare = -1
   for (const a of ACHIEVEMENTS) {
-    if (unlocked.includes(a.key)) continue
+    // Already reached but not stored yet (an old student before the backfill): not "next".
+    if (unlocked.includes(a.key) || stats[a.metric] >= a.target) continue
     const current = Math.min(stats[a.metric], a.target)
     // Everyone starts at level 1: count the levels climbed, not the one given.
     const floor = a.metric === 'level' ? 1 : 0

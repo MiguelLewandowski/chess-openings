@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">{"id": "2026-12-15-primeira-visita", "titulo": "Primeira visita: da landing a um lance jogado, sem cadastro", "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/95", "ambiente": "Local (web http://localhost:3000 com a API e um banco local com o curso Abertura do Bispo e o tutorial Primeiros passos) ou o preview do PR. Nunca produção.", "geradoEm": "15/12/2026", "oQueMudou": "O botão principal da landing agora se chama \"Jogar a primeira lição\" e leva direto, como visitante, à lição 1 do primeiro livro, já guiada: a seta mostra o lance, você o joga no tabuleiro e o adversário responde sozinho. Quem nunca jogou tem o link \"Comece pelos movimentos das peças\", que abre o tutorial do mesmo jeito. No fim da lição, o visitante vê o convite \"Guarde o que você aprendeu\" com o botão \"Salvar meu progresso\". NÃO mudou: lição aberta por outro caminho (curso, painel, revisão, cartão) continua com a demonstração comum, que só anda pelos botões; a prática continua de memória e a pontuação é a mesma. Entrada: o livro da lição 1 é fixo por idioma (pt: Abertura do Bispo, caminho equilibrado; en: Caro-Kann Exchange, caminho balanced); se faltar ou estiver fechado, abre o primeiro curso que um visitante pode abrir. O link do tutorial prefere o tutorial no idioma da página.", "foraDoEscopo": ["Medidas de velocidade (LCP, CLS, TBT): feitas por script e postas no PR, não neste roteiro.", "Inglês e espanhol: os textos novos existem nos três idiomas, mas o roteiro cobre só o português.", "Telas de gamificação e de métricas, que outros PRs estão mexendo."], "fluxos": [{"nome": "Landing até o primeiro lance, no celular", "tipo": "principal", "quem": "Visitante sem login, no celular (ou no navegador com a largura de 390 px)", "preCondicao": "Janela anônima, sem sessão.", "passos": ["Abra a página inicial.", "Toque em \"Jogar a primeira lição\".", "Na lição, veja a seta amarela do peão de e2 para e4 e o texto \"Sua vez: arraste a peça pelo caminho da seta\".", "Arraste (ou toque e2 e depois e4) o peão pela seta."], "esperado": "Sem nenhuma tela entre a landing e a lição, o peão vai para e4, o contador mostra \"lance 1 de 9\" e, em seguida, as pretas respondem sozinhas e o contador vai para \"lance 2 de 9\".", "verificadoPeloAgente": "Playwright headless em 390 px e 1280 px, build de produção local: URL da lição com ?primeira=1, lance aceito e resposta automática do adversário (prints 390-2 e 390-3)."}, {"nome": "Terminar a lição e salvar o progresso", "tipo": "principal", "quem": "O mesmo visitante do fluxo anterior", "preCondicao": "Lição 1 aberta pelo botão da landing.", "passos": ["Siga a seta até o fim da linha (o adversário responde sozinho).", "Toque em \"Agora é sua vez\" e jogue a linha de memória.", "No fecho do capítulo, veja o XP e logo abaixo o quadro \"Guarde o que você aprendeu\".", "Toque em \"Salvar meu progresso\", preencha nome, um e-mail de teste e a senha e toque em \"Criar conta\"."], "esperado": "O cadastro avisa que o que você fez vai junto para a conta; depois de criar, você cai no curso Abertura do Bispo e a faixa \"Você está como visitante\" some.", "verificadoPeloAgente": "Playwright em 390 e 1280: XP exibido, convite visível, cadastro com e-mail @example.com redirecionou para /openings/abertura-do-bispo sem a faixa de visitante (prints 4 a 7)."}, {"nome": "Quem nunca jogou vai para os movimentos das peças", "tipo": "principal", "quem": "Visitante sem login", "preCondicao": "Janela anônima.", "passos": ["Na página inicial, abaixo do botão principal, toque em \"Comece pelos movimentos das peças\"."], "esperado": "Abre a lição \"O peão\" do tutorial, guiada, com a seta e o texto \"Sua vez: arraste a peça pelo caminho da seta\".", "verificadoPeloAgente": "Playwright em 390 e 1280: abriu \"O peão\" com o texto guiado (print 8)."}, {"nome": "Lição aberta por outro caminho continua como antes", "tipo": "regressao", "quem": "Visitante ou aluno logado", "preCondicao": "Estar logado (visitante serve).", "passos": ["Abra o curso Abertura do Bispo pelo menu e entre na lição 1 pelo índice do curso.", "Tente arrastar o peão de e2 para e4."], "esperado": "A lição mostra \"Observe a linha lance a lance\", não há seta e o peão volta para a casa: a demonstração só anda pelo botão \"Próximo lance\".", "verificadoPeloAgente": "Playwright: a mesma lição sem ?primeira=1 abriu com \"Observe a linha lance a lance\". O lance recusado no tabuleiro foi provado por teste de unidade do store, não no navegador."}, {"nome": "Lance fora da linha no modo guiado", "tipo": "negativo", "quem": "Visitante na lição guiada", "preCondicao": "Lição 1 aberta pelo botão da landing, antes do primeiro lance.", "passos": ["Em vez de seguir a seta, jogue o peão de d2 para d4."], "esperado": "O tabuleiro ganha um anel vermelho e balança, o peão volta para d2 e aparece \"1.d4 (riscado) · Não é esse lance\" com \"Tente de novo ou peça uma dica.\"; a demonstração não pontua e a prática começa do zero.", "verificadoPeloAgente": "Playwright 390: anel de erro no tabuleiro e \"Não é esse lance\" após 1.d4 (print 390-9-lance-errado)."}, {"nome": "Aluno logado não vê o convite", "tipo": "regressao", "quem": "Aluno com conta", "preCondicao": "Conta de teste local (pnpm db:seed cria contas de demonstração).", "passos": ["Entre com a conta e termine a prática de qualquer lição."], "esperado": "O fecho do capítulo mostra o XP e a próxima lição, sem o quadro \"Guarde o que você aprendeu\".", "verificadoPeloAgente": ""}, {"nome": "Voltar lance no modo guiado não trava o tabuleiro", "tipo": "regressao", "quem": "Visitante na lição guiada", "preCondicao": "Lição 1 aberta pelo botão da landing, depois de jogar 1.e4 pela seta e o adversário responder.", "passos": ["Toque no botão de voltar (seta para a esquerda) duas vezes, até a posição inicial.", "Jogue de novo o lance da seta."], "esperado": "Ao voltar, a seta reaparece e o tabuleiro aceita o lance; se a volta cair na vez do adversário, ele joga sozinho de novo.", "verificadoPeloAgente": "Playwright 390: depois de 1.e4 e da resposta, voltou duas vezes até \"lance 0 de 9\" e o tabuleiro aceitou 1.e4 de novo."}]}</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
+import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 import type { IPomodoroRepository } from '@chess-openings/domain'
 
 @Injectable()
 export class PrismaPomodoroRepository implements IPomodoroRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: Prisma.TransactionClient) {}
 
   // Practice runs are recorded with an attemptId by the web (PracticeSubmission), which carries
   // the moment of recording.
