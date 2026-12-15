@@ -181,21 +181,26 @@ describe('studyReminderEmail', () => {
 describe('ChangeStudyReminders', () => {
   it('turns the reminders off with a valid signed token, no login', async () => {
     const { change, enabled } = fakes([])
-    await change.byToken('signed-ana', false)
+    await change.unsubscribeByToken('signed-ana')
     expect(enabled.ana).toBe(false)
-    await change.byToken('signed-ana', true)
-    expect(enabled.ana).toBe(true)
+  })
+
+  it('offers no way to turn them back on with the token: only the logged-in profile can', () => {
+    const { change } = fakes([])
+    expect(Object.getOwnPropertyNames(Object.getPrototypeOf(change)).sort()).toEqual(['constructor', 'forUser', 'unsubscribeByToken'])
   })
 
   it('refuses a forged token or one for an account that no longer exists', async () => {
     const { change } = fakes([])
-    await expect(change.byToken('forged', false)).rejects.toBeInstanceOf(InvalidUnsubscribeTokenError)
-    await expect(change.byToken('signed-ghost', false)).rejects.toBeInstanceOf(InvalidUnsubscribeTokenError)
+    await expect(change.unsubscribeByToken('forged')).rejects.toBeInstanceOf(InvalidUnsubscribeTokenError)
+    await expect(change.unsubscribeByToken('signed-ghost')).rejects.toBeInstanceOf(InvalidUnsubscribeTokenError)
   })
 
-  it('lets the logged-in student switch them from the profile', async () => {
+  it('lets the logged-in student switch them off and back on from the profile', async () => {
     const { change, enabled } = fakes([])
     await change.forUser('bia', false)
     expect(enabled.bia).toBe(false)
+    await change.forUser('bia', true)
+    expect(enabled.bia).toBe(true)
   })
 })

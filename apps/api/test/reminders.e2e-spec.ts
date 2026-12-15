@@ -96,7 +96,7 @@ describe('Study reminders (e2e)', () => {
       expect(mailer.outbox).toHaveLength(0)
     })
 
-    it('turns them back on from the same link', async () => {
+    it('cannot turn them back on with the link: only the profile, logged in, can', async () => {
       const { userId } = await studentWithDueReview()
       await reminders.sendDue()
       const token = tokenFrom(mailer.outbox[0].text)
@@ -104,8 +104,18 @@ describe('Study reminders (e2e)', () => {
       await request(http()).post('/api/reminders/unsubscribe').send({ token })
       const res = await request(http()).post('/api/reminders/resubscribe').send({ token })
 
-      expect(res.status).toBe(204)
-      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: userId } })).studyReminders).toBe(true)
+      expect(res.status).toBe(404)
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: userId } })).studyReminders).toBe(false)
+    })
+
+    it('is idempotent: the same link twice still answers 204', async () => {
+      await studentWithDueReview()
+      await reminders.sendDue()
+      const token = tokenFrom(mailer.outbox[0].text)
+
+      const first = await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      const second = await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      expect([first.status, second.status]).toEqual([204, 204])
     })
 
     it('refuses a forged token', async () => {

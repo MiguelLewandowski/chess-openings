@@ -34,9 +34,9 @@ export class RemindersService {
     return result
   }
 
-  async changeByToken(token: string, enabled: boolean): Promise<void> {
+  async unsubscribeByToken(token: string): Promise<void> {
     try {
-      await this.changeReminders.byToken(token, enabled)
+      await this.changeReminders.unsubscribeByToken(token)
     } catch (error) {
       if (error instanceof InvalidUnsubscribeTokenError) throw new BadRequestException(error.message)
       throw error

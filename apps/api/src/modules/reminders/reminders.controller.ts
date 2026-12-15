@@ -14,26 +14,18 @@ interface AuthenticatedRequest extends Request {
 export class RemindersController {
   constructor(private readonly reminders: RemindersService) {}
 
-  // No login: the signed token in the link is the proof. Also what the web forwards the mail
-  // client's one-click unsubscribe (RFC 8058) to.
+  // No login: the signed token in the link is the proof, and it can only turn the reminders off
+  // (back on is from the profile). Also where the web forwards the mail client's one-click
+  // unsubscribe (RFC 8058). Idempotent and guarded by the signature, so the limit is loose: a
+  // mail client retrying must not be refused.
   @Post('unsubscribe')
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 60 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Turn the study reminder e-mail off with the link from the e-mail' })
   @ApiResponse({ status: 204, description: 'Reminders off.' })
   @ApiResponse({ status: 400, description: 'Invalid link.' })
   unsubscribe(@Body() dto: ReminderTokenDto) {
-    return this.reminders.changeByToken(dto.token, false)
-  }
-
-  @Post('resubscribe')
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Turn the study reminder e-mail back on, from the unsubscribe page' })
-  @ApiResponse({ status: 204, description: 'Reminders on.' })
-  @ApiResponse({ status: 400, description: 'Invalid link.' })
-  resubscribe(@Body() dto: ReminderTokenDto) {
-    return this.reminders.changeByToken(dto.token, true)
+    return this.reminders.unsubscribeByToken(dto.token)
   }
 
   @Get('preference')

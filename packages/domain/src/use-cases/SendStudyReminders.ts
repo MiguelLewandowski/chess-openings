@@ -64,7 +64,8 @@ export class SendStudyReminders {
         })
         result.sent++
       } catch {
-        // Frees the day so a later run (a retry or tomorrow's catch-up) is not blocked by it.
+        // Frees the day only so a second run on the same evening could try again. There is no
+        // catch-up: a day whose e-mail failed is not resent the next day, the cadence just moves on.
         await this.reminders.release(candidate.userId, today)
         result.failed++
       }

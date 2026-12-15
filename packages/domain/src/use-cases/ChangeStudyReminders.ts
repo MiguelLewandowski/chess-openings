@@ -8,17 +8,18 @@ export class InvalidUnsubscribeTokenError extends Error {
   }
 }
 
-// Turns the study reminders on or off: from the link in the e-mail (signed token, no login)
-// or from the profile (logged in).
+// The link in the e-mail (signed token, no login) can only turn the reminders off: a token
+// forwarded or leaked must not be able to sign anyone back up. Turning them back on is done
+// from the profile, logged in.
 export class ChangeStudyReminders {
   constructor(
     private readonly reminders: IStudyReminderRepository,
     private readonly tokens: IUnsubscribeTokens,
   ) {}
 
-  async byToken(token: string, enabled: boolean): Promise<void> {
+  async unsubscribeByToken(token: string): Promise<void> {
     const userId = this.tokens.verify(token)
-    if (!userId || !(await this.reminders.setEnabled(userId, enabled))) throw new InvalidUnsubscribeTokenError()
+    if (!userId || !(await this.reminders.setEnabled(userId, false))) throw new InvalidUnsubscribeTokenError()
   }
 
   async forUser(userId: string, enabled: boolean): Promise<void> {
