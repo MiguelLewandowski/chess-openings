@@ -10,11 +10,12 @@ import { PrismaGuestAccountRepository } from '../../infrastructure/repositories/
 import { PrismaPasswordResetRepository } from '../../infrastructure/repositories/prisma-password-reset.repository'
 import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
 import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
-import { mailerProvider } from '../../infrastructure/services/mailer'
+import { MailerModule } from '../../infrastructure/mailer.module'
 
 @Module({
   imports: [
     PassportModule,
+    MailerModule,
     JwtModule.registerAsync({
       // Async so the secret is read when the module initializes, not when this file is
       // imported — otherwise a missing variable would throw during module resolution and
@@ -34,7 +35,6 @@ import { mailerProvider } from '../../infrastructure/services/mailer'
     PrismaPasswordResetRepository,
     BcryptPasswordHasher,
     SecretTokensService,
-    mailerProvider,
   ],
   exports: [JwtAuthGuard, JwtModule, PassportModule],
 })

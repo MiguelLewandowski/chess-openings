@@ -12,13 +12,13 @@ export const MAILER = Symbol('MAILER')
 export class SmtpMailer implements IMailer {
   private transporter: Transporter | null = null
 
-  async send({ to, subject, text }: MailMessage): Promise<void> {
+  async send({ to, subject, text, html, headers }: MailMessage): Promise<void> {
     if (!this.transporter) {
       const { host, port, user, pass } = getSmtpConfig()
       // 465 speaks TLS from the start; any other port (587) upgrades with STARTTLS.
       this.transporter = createTransport({ host, port, secure: port === 465, auth: { user, pass } })
     }
-    await this.transporter.sendMail({ from: getMailFrom(), to, subject, text })
+    await this.transporter.sendMail({ from: getMailFrom(), to, subject, text, html, headers })
   }
 }
 
