@@ -42,7 +42,7 @@ export default function BoardFrame({ children, className, inked = false }: { chi
   return (
     <div
       ref={frameRef}
-      className={cn('relative rounded-[12px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)', className)}
+      className={cn('relative rounded-[10px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)', className)}
     >
       <div className="relative h-full w-full overflow-hidden rounded-[7px]">{children}</div>
       {flash && (

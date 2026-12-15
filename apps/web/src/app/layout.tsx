@@ -24,12 +24,28 @@ const ebGaramond = localFont({
   display: "swap",
 });
 
+// Small capitals for labels and chapter numerals (identity 6). Cormorant SC has no variable cut:
+// only the 600 weight is shipped, cut to latin like the others (15 KB). Not preloaded: the only
+// labels on the landing's first screen are the small lines on the covers, inside boxes of fixed
+// size, so swapping them in moves nothing; the hero text keeps the request queue to itself.
+const cormorantSc = localFont({
+  src: "../fonts/cormorant-sc/CormorantSC-latin-600.woff2",
+  weight: "600",
+  style: "normal",
+  variable: "--font-cormorant-sc",
+  display: "swap",
+  preload: false,
+});
+
+// The sans of the previous identity. Everything is set in Garamond now; it stays declared for the
+// few places that ask for `font-sans` and is never preloaded (a browser fetches it only if used).
 const publicSans = localFont({
   src: "../fonts/public-sans/PublicSans-latin-wght.woff2",
   weight: "400 700",
   style: "normal",
   variable: "--font-public-sans",
   display: "swap",
+  preload: false,
 });
 
 const jetbrainsMono = localFont({
@@ -56,7 +72,7 @@ export default async function RootLayout({
   return (
     <html
       lang={LOCALE_TAG[locale]}
-      className={`h-full ${ebGaramond.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
+      className={`h-full ${ebGaramond.variable} ${cormorantSc.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-surface-app text-ink-900 antialiased font-body">
         <I18nProvider locale={locale} messages={t}>

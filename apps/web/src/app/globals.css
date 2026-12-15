@@ -1,237 +1,328 @@
-/* As fontes são servidas do próprio repo (src/fonts, woff2 variáveis com licença OFL) via
-   next/font/local no layout.tsx, que expõe as variáveis --font-eb-garamond / --font-public-sans /
-   --font-jetbrains-mono. Nada é buscado no Google durante o build. */
+/* The fonts are served from the repo (src/fonts, woff2 with the OFL license) via next/font/local
+   in layout.tsx, which exposes --font-eb-garamond / --font-cormorant-sc / --font-public-sans /
+   --font-jetbrains-mono. Nothing is fetched from Google, at build time or at run time. */
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.brown.css";
 @import "chessground/assets/chessground.cburnett.css";
 
-/* ─── Design tokens ─────────────────────────────────────────────────
-   Casa Philidor: the green of the logo's C on warm paper, next to a walnut board.
-   The Tailwind theme below holds the light values; the dark block at the end of this section
-   overrides the same --color-* variables, so every utility (bg-surface-card, text-accent…)
-   follows the system theme without a `dark:` variant anywhere. Contrast pairs are listed in
-   the PR (all text pairs at least 4.5:1 in both themes). */
+/* ─── Design tokens: identity 6, "Síntese" ────────────────────────────
+   Source: docs/estudio/prototipos/identidades/i6/tokens.css. Five materials, one job each:
+     WOOD (walnut)  = the frame. Sidebar, public header, the shelf, a board's frame. Never the
+                      body of a page.
+     LEATHER        = where you act. The primary button, "your turn".
+     PAPER          = where you read and play. Every content surface.
+     RIBBON (red)   = "you are here". The current page, the current lesson, a pending count.
+     BRASS          = "you earned it". XP, level, streak. Never on an ordinary button.
+   The Tailwind theme below keeps the semantic names the app already used (bg-surface-card,
+   text-ink-900, border-border-subtle…) pointing at these materials, plus the material colors
+   themselves (bg-wood, text-on-wood, bg-brass, bg-ribbon, bg-leather…). The dark block at the
+   end of this section overrides the same variables, so no utility needs a `dark:` variant. */
 :root {
   color-scheme: light;
 
-  /* Brand green scale. 600 is the C of the logo on light backgrounds, 500 the C on dark ones.
-     Text and filled buttons use 700 on light paper: 600 stays under 4.5:1 on the cream. */
-  --green-50:  #EEF6F1;
-  --green-100: #DCEDE4;
-  --green-200: #B5DBC8;
-  --green-300: #7FC6A6;
-  --green-400: #34B98D;
-  --green-500: #1FA57A;
-  --green-600: #0F8460;
-  --green-700: #0C7052;
-  --green-800: #095A42;
-  --green-900: #073F2F;
-
-  /* Board: walnut */
-  --board-light: #EAD9BC;
-  --board-dark:  #946540;
-  --board-frame: #5C3E27;
+  /* Board: walnut and the squares of the i6 board. */
+  --board-light: #EBD8B2;
+  --board-dark:  #9A6B45;
+  --board-frame: #4B3121;
   --piece-white:      #FBFAF6;
   --piece-white-edge: rgba(20,16,10,.55);
   --piece-black:      #25201A;
   --piece-black-edge: rgba(255,255,255,.14);
-  --move-from:   rgba(15,132,96,.38);
-  --move-to:     rgba(15,132,96,.46);
-  --move-last:   rgba(245,166,35,.34);
+  --move-from:   rgba(31,90,67,.36);
+  --move-to:     rgba(31,90,67,.46);
+  --move-last:   rgba(214,160,40,.45);
 
-  --focus-ring: rgba(12,112,82,.40);
-  --shadow-board: 0 8px 28px rgba(48,32,16,.22), 0 2px 8px rgba(48,32,16,.12);
+  --focus: #23395B;
+  --focus-ring: rgba(35,57,91,.35);
+  --shadow-board: 0 8px 28px rgba(48,30,14,.22), 0 2px 8px rgba(48,30,14,.12);
   --shadow-focus: 0 0 0 3px var(--focus-ring);
 
-  --dur-fast:   120ms;
-  --dur-normal: 180ms;
+  --dur-fast:   140ms;
+  --dur-normal: 240ms;
   --ease-out:   cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-paper: cubic-bezier(.65, 0, .35, 1);
 
-  --sidebar-width: 248px;
-  --topbar-height: 64px;
+  --sidebar-width: 276px;
+  --topbar-height: 56px;
+  --tabbar-height: 64px;
+
+  /* Walnut grain: thin fibres, wide bands and one long knot. CSS only, no image. */
+  --grain-shadow: rgba(0,0,0,.075);
+  --grain-light: rgba(255,236,200,.05);
+  --grain-knot: rgba(0,0,0,.10);
+  --texture-grain:
+    radial-gradient(ellipse 38% 3.5% at 28% 36%, var(--grain-knot), transparent 70%),
+    radial-gradient(ellipse 30% 2.5% at 72% 71%, var(--grain-knot), transparent 70%),
+    repeating-linear-gradient(177deg, var(--grain-shadow) 0 1px, transparent 1px 6px, var(--grain-light) 6px 7px, transparent 7px 17px),
+    repeating-linear-gradient(181.5deg, transparent 0 31px, var(--grain-shadow) 31px 34px, transparent 34px 57px, var(--grain-light) 57px 59px, transparent 59px 83px);
+  --texture-paper: radial-gradient(rgba(120,90,40,.045) .8px, transparent 1.2px) 0 0 / 5px 5px;
+  --wood-surface: var(--texture-grain), linear-gradient(180deg, var(--color-wood-high), var(--color-wood) 55%, var(--color-wood-low));
+  --wood-side: var(--texture-grain), linear-gradient(90deg, var(--color-wood-low), var(--color-wood) 14%, var(--color-wood-high) 62%, var(--color-wood) 100%);
+  --wood-deep: var(--texture-grain), linear-gradient(180deg, var(--color-wood-deep), var(--color-wood-low));
+  --brass-metal: radial-gradient(circle at 35% 30%, #F3DA9C, #C9A04F 55%, #8F6A26);
+  /* The desk lamp: barely there by day. */
+  --lamp: rgba(255,214,150,.30);
+
+  --shadow-paper: 0 1px 0 var(--color-border-subtle), 0 2px 6px rgba(58,38,20,.10);
+  --shadow-stack: 0 2px 0 var(--color-border-subtle), 0 4px 0 var(--color-surface-card), 0 5px 0 var(--color-border-subtle), 0 16px 30px rgba(48,30,14,.18);
+  --shadow-frame: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -4px 0 rgba(0,0,0,.20), 0 8px 22px rgba(48,30,14,.22);
+  --shadow-button: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.2);
+  --shadow-drawer: inset 0 2px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.06);
 }
 
 /* ─── Tailwind v4 theme ─────────────────────────────────────────── */
 @theme {
+  /* EB Garamond for everything (titles, text, buttons); Cormorant SC only for small-cap labels
+     and the chapter numerals, always written in lowercase. */
   --font-display: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
-  --font-body:    var(--font-public-sans), system-ui, sans-serif;
+  --font-body:    var(--font-eb-garamond), Georgia, "Times New Roman", serif;
+  --font-label:   var(--font-cormorant-sc), var(--font-eb-garamond), Georgia, serif;
+  --font-sans:    var(--font-public-sans), system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  /* Paper: warm cream, a step lighter than the board's light squares so the board reads as
-     an object on the page. */
-  --color-surface-app:    #F6F0E4;
-  --color-surface-card:   #FFFCF6;
-  --color-surface-raised: #FBF7EF;
-  --color-surface-sunken: #EEE6D6;
-  --color-surface-inverse: #1A1814;
+  /* Paper. app = the room, card = a sheet, raised = a sheet under the lamp, sunken = a recess
+     (move list, hovered row). */
+  --color-surface-app:    #F3EADA;
+  --color-surface-card:   #FBF6EA;
+  --color-surface-raised: #FFFCF4;
+  --color-surface-sunken: #EEE3D0;
+  --color-surface-inverse: #1F1A14;
 
-  /* Ink: warm grays (they carried a blue cast that fought the paper). */
-  --color-ink-900: #1A1814;
-  --color-ink-800: #2A2621;
-  --color-ink-700: #3D3831;
-  --color-ink-600: #524C43;
-  --color-ink-500: #655E53;
-  --color-ink-400: #6B6458;
-  --color-ink-300: #B9AF9F;
-  --color-ink-200: #DED5C5;
-  --color-ink-100: #EAE2D3;
-  --color-ink-50:  #F4EFE6;
+  /* Ink: 900 is the text, 600 the secondary text, 500/400 the quiet text (all at 4.5:1 or more
+     on the paper); 300 and below are rules and fills, never text. */
+  --color-ink-900: #1F1A14;
+  --color-ink-800: #2E271F;
+  --color-ink-700: #433A2F;
+  --color-ink-600: #594D3F;
+  --color-ink-500: #5F5242;
+  --color-ink-400: #6B5D4B;
+  --color-ink-300: #B6A383;
+  --color-ink-200: #E2D4B8;
+  --color-ink-100: #EAE0CC;
+  --color-ink-50:  #F1E9DA;
 
   --color-brand: #0F8460;
 
-  --color-accent:        #0C7052;
-  --color-accent-hover:  #095A42;
-  --color-accent-soft:   #DCEDE4;
-  --color-accent-subtle: #EEF6F1;
+  /* Leather green: the primary action and the text links of the app. */
+  --color-accent:        #1F5A43;
+  --color-accent-hover:  #184835;
+  --color-accent-soft:   #DCE5D5;
+  --color-accent-subtle: #EBEFE2;
   /* Text on any saturated fill (accent, success, danger buttons). */
-  --color-on-accent:     #FFFFFF;
+  --color-on-accent:     #FBF6EA;
+  /* The leather of the primary button. By day the same green as the accent; at night it stays a
+     deep leather with cream lettering, while the accent lifts to a lighter green for text. */
+  --color-act:           #1F5A43;
+  --color-act-hover:     #184835;
+  --color-on-act:        #FBF6EA;
 
-  --color-reward:        #F5A623;
-  --color-reward-strong: #8C5A0D;
-  --color-reward-soft:   #FBE8C4;
-  --color-reward-subtle: #FEF6E7;
-  --color-on-reward:     #3A2708;
+  /* Brass: XP, level, streak. reward-strong is brass dark enough for text on paper. */
+  --color-reward:        #C39A4A;
+  --color-reward-strong: #7A5A1C;
+  --color-reward-soft:   #F1E2BE;
+  --color-reward-subtle: #F7EDD6;
+  --color-on-reward:     #2A1C0C;
 
-  --color-success:        #0E7555;
-  --color-success-soft:   #DFEFE6;
-  --color-success-strong: #0A5E44;
-  --color-danger:         #BC3429;
-  --color-danger-soft:    #F8E3DF;
-  --color-danger-strong:  #9E2A21;
-  --color-warning:        #C27A0B;
-  --color-warning-soft:   #F9EACB;
-  --color-warning-strong: #8F5C0C;
+  --color-success:        #2F6B3C;
+  --color-success-soft:   #DFE9DA;
+  --color-success-strong: #24552F;
+  --color-danger:         #A3302A;
+  --color-danger-soft:    #F4DFD9;
+  --color-danger-strong:  #8A2621;
+  --color-warning:        #8A5A12;
+  --color-warning-soft:   #F4E5C4;
+  --color-warning-strong: #6E470D;
 
-  /* Diagnosis chart: points below / above the expected score, and a gap that fits in chance.
-     Pair checked with the dataviz validator (CVD ΔE 7.6: legal because the side of the zero
-     line and the signed label also carry it). */
-  --color-chart-below:  #BC3429;
-  --color-chart-above:  #0F8460;
-  --color-chart-chance: #B9AF9F;
+  /* Diagnosis chart: points below / above the expected score, and a gap that fits in chance. */
+  --color-chart-below:  #A3302A;
+  --color-chart-above:  #1F5A43;
+  --color-chart-chance: #B6A383;
 
-  --color-border-subtle:  #EAE2D3;
-  --color-border-default: #DED5C5;
-  --color-border-strong:  #B9AF9F;
+  /* Rules of the page. strong is the outline of a field or a secondary button (3.6:1). */
+  --color-border-subtle:  #E2D4B8;
+  --color-border-default: #CDBB98;
+  --color-border-strong:  #8F7A5A;
   /* Behind the phone menu: always a dimming layer, in both themes. */
-  --color-scrim: rgba(26,24,20,.45);
+  --color-scrim: rgba(31,26,20,.5);
 
   /* The two sides of the evaluation bar: the pieces' own colors. */
   --color-piece-white: #FBFAF6;
   --color-piece-black: #25201A;
 
   /* The study notebook (logged-in screens): paper, its ruling and red margin, the blue pen,
-     the highlighter and the tape. Margin-ink is the margin's red dark enough for text (6.5:1 on
-     the paper); pen is 11.8:1. */
-  --color-paper:        #FCF8EF;
-  --color-paper-edge:   #E9E0CF;
-  --color-paper-rule:   #E8DFCE;
+     the highlighter and the tape. */
+  --color-paper:        #FBF6EA;
+  --color-paper-edge:   #E2D4B8;
+  --color-paper-rule:   #E2D4B8;
   --color-paper-margin: #DDA9A1;
-  --color-margin-ink:   #9A3A31;
-  --color-pen:          #22344F;
-  --color-highlight:    rgba(245,214,96,.55);
+  --color-margin-ink:   #9B2A24;
+  --color-pen:          #23395B;
+  --color-highlight:    rgba(240,205,90,.5);
   --color-tape:         rgba(240,226,190,.75);
   --color-tape-edge:    rgba(205,184,140,.6);
 
-  /* Book cloths, the same as the landing's shelf: a course keeps its color from the shop to
-     the notebook. A cloth does not change with the light, so there is no dark value. */
+  /* The materials themselves. */
+  --color-wood:          #4B3121;
+  --color-wood-high:     #6A4630;
+  --color-wood-low:      #2F1E14;
+  --color-wood-deep:     #24170E;
+  --color-on-wood:       #F2E6CC;
+  --color-on-wood-muted: #D2BD98;
+  --color-leather:       #1F4D3A;
+  --color-leather-high:  #2A6650;
+  --color-leather-low:   #163829;
+  --color-paper-live:    #FFFCF4;
+  --color-paper-kraft:   #D8C29C;
+  /* brass is only a rule, a rim or a fill; brass-light is brass text on wood or leather; brass-ink
+     is brass text on paper. */
+  --color-brass:         #C39A4A;
+  --color-brass-light:   #E6C887;
+  --color-brass-ink:     #7A5A1C;
+  --color-on-brass:      #2A1C0C;
+  --color-ribbon:        #9B2A24;
+  --color-on-ribbon:     #FBF6EA;
+  /* The ribbon's red as text on paper. */
+  --color-ribbon-ink:    #9B2A24;
+
+  /* Book cloths, the same on the shelf and in the notebook: a course keeps its color from the
+     shop to the notebook. A cloth does not change with the light, so there is no dark value. */
   --color-cloth-green:  #0C5C45;
   --color-cloth-wine:   #6B2A2A;
   --color-cloth-navy:   #22344F;
   --color-cloth-plum:   #4A2F4F;
   --color-cloth-slate:  #34463F;
   --color-cloth-walnut: #5E4129;
-  --color-cloth-ochre:  #82601F;
+  --color-cloth-ochre:  #6B4D15;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* paper (2px) for a sheet or a cover, piece (6px) for a button, a field or a menu item,
+     frame (10px) for a walnut piece. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-paper: 2px;
+  --radius-piece: 6px;
+  --radius-frame: 10px;
 
   /* Shadows tinted with the walnut brown instead of a cold gray. */
-  --shadow-sm: 0 1px 2px rgba(48,32,16,.07), 0 1px 3px rgba(48,32,16,.05);
-  --shadow-md: 0 2px 6px rgba(48,32,16,.09), 0 1px 3px rgba(48,32,16,.05);
-  --shadow-lg: 0 6px 18px rgba(48,32,16,.11), 0 2px 6px rgba(48,32,16,.06);
-  --shadow-xl: 0 16px 40px rgba(48,32,16,.16), 0 4px 12px rgba(48,32,16,.08);
+  --shadow-sm: 0 1px 0 rgba(58,38,20,.08), 0 1px 3px rgba(58,38,20,.08);
+  --shadow-md: 0 1px 0 #E2D4B8, 0 2px 6px rgba(58,38,20,.10);
+  --shadow-lg: 0 6px 18px rgba(48,30,14,.13), 0 2px 6px rgba(48,30,14,.07);
+  --shadow-xl: 0 18px 40px rgba(40,24,10,.22), 0 4px 10px rgba(40,24,10,.12);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Dark: a lamp-lit study rather than a black screen. Green lifts to the logo's dark-mode C;
-   text on filled buttons turns dark, since white stays under 4.5:1 on that green. */
+/* Night: the same room with the desk lamp on. The walnut is lighter than the background (it
+   would vanish into the black otherwise) and the grain gains a light fibre. Leather turns into a
+   lighter green as text and as a fill (with dark text on it); brass and ribbon lift to read on
+   the dark paper. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
 
-    --color-surface-app:    #161411;
-    --color-surface-card:   #1F1C18;
-    --color-surface-raised: #25221D;
-    --color-surface-sunken: #110F0D;
-    --color-surface-inverse: #EEE9E0;
+    --board-light: #D6BE93;
+    --board-dark:  #8A5E3B;
+    --board-frame: #3F2918;
+    --shadow-board: 0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+    --focus: #EACB88;
+    --focus-ring: rgba(234,203,136,.45);
+    --move-from:  rgba(114,184,150,.40);
+    --move-to:    rgba(114,184,150,.50);
 
-    --color-ink-900: #EEE9E0;
-    --color-ink-800: #DDD6CA;
-    --color-ink-700: #CBC4B7;
-    --color-ink-600: #B3AB9E;
-    --color-ink-500: #A39B8E;
-    --color-ink-400: #968E81;
-    --color-ink-300: #5E584F;
-    --color-ink-200: #3A352F;
-    --color-ink-100: #2C2823;
-    --color-ink-50:  #221F1B;
+    --grain-shadow: rgba(0,0,0,.28);
+    --grain-light: rgba(255,210,150,.075);
+    --grain-knot: rgba(0,0,0,.30);
+    --texture-paper: radial-gradient(rgba(255,230,190,.025) .8px, transparent 1.2px) 0 0 / 5px 5px;
+    --lamp: rgba(255,186,100,.16);
+    --shadow-paper: 0 1px 0 rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.35);
+    --shadow-stack: 0 2px 0 #1A140E, 0 4px 0 var(--color-surface-card), 0 5px 0 #1A140E, 0 16px 30px rgba(0,0,0,.5);
+    --shadow-frame: inset 0 1px 0 rgba(255,230,190,.08), inset 0 -4px 0 rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.45);
+
+    --color-surface-app:    #15100B;
+    --color-surface-card:   #231C15;
+    --color-surface-raised: #2B231A;
+    --color-surface-sunken: #1C1610;
+    --color-surface-inverse: #EFE5D2;
+
+    --color-ink-900: #EFE5D2;
+    --color-ink-800: #E2D6C0;
+    --color-ink-700: #D5C7AE;
+    --color-ink-600: #C9BBA2;
+    --color-ink-500: #B5A68C;
+    --color-ink-400: #AE9F86;
+    --color-ink-300: #5E5040;
+    --color-ink-200: #3A2F24;
+    --color-ink-100: #2E251C;
+    --color-ink-50:  #211A13;
 
     --color-brand: #1FA57A;
 
-    --color-accent:        #1FA57A;
-    --color-accent-hover:  #34B98D;
-    --color-accent-soft:   #13291F;
-    --color-accent-subtle: #17201B;
-    --color-on-accent:     #0C0B09;
+    --color-accent:        #72B896;
+    --color-accent-hover:  #8AC8A9;
+    --color-accent-soft:   #1B2E24;
+    --color-accent-subtle: #18221B;
+    --color-on-accent:     #10140F;
+    --color-act:           #2E7257;
+    --color-act-hover:     #368166;
+    --color-on-act:        #FBF3E2;
 
-    --color-reward-strong: #F2B650;
+    --color-reward:        #B88E45;
+    --color-reward-strong: #DDB86A;
     --color-reward-soft:   #33260F;
     --color-reward-subtle: #251D10;
     --color-on-reward:     #2A1C05;
 
-    --color-success:        #1FA57A;
-    --color-success-soft:   #13291F;
-    --color-success-strong: #4CC79C;
-    --color-danger:         #E5584C;
-    --color-chart-below:  #E5584C;
-    --color-chart-above:  #1FA57A;
-    --color-chart-chance: #5E584F;
+    --color-success:        #8CCB9C;
+    --color-success-soft:   #16261A;
+    --color-success-strong: #A6D9B3;
+    --color-danger:         #F0897E;
     --color-danger-soft:    #2D1714;
-    --color-danger-strong:  #F28B80;
-    --color-warning:        #E8A13A;
+    --color-danger-strong:  #F5A59C;
+    --color-warning:        #E6B860;
     --color-warning-soft:   #33260F;
-    --color-warning-strong: #F0B65C;
+    --color-warning-strong: #F0C878;
+    --color-chart-below:  #F0897E;
+    --color-chart-above:  #72B896;
+    --color-chart-chance: #5E5040;
 
-    --color-border-subtle:  #2C2823;
-    --color-border-default: #3A352F;
-    --color-border-strong:  #5E584F;
+    --color-border-subtle:  #3A2F24;
+    --color-border-default: #4A3D2F;
+    --color-border-strong:  #8A7760;
     --color-scrim: rgba(0,0,0,.6);
 
-    /* The notebook under a desk lamp: dark paper, faint ruling, the margin's red and the pen's
-       blue lifted to read on it (8.4:1 and 9.6:1). */
-    --color-paper:        #1E1B17;
-    --color-paper-edge:   #141210;
-    --color-paper-rule:   #2B2721;
+    --color-paper:        #231C15;
+    --color-paper-edge:   #15100B;
+    --color-paper-rule:   #3A2F24;
     --color-paper-margin: #5E302B;
-    --color-margin-ink:   #E9A49B;
-    --color-pen:          #AFC3E3;
-    --color-highlight:    rgba(214,168,48,.30);
+    --color-margin-ink:   #F0897E;
+    --color-pen:          #A9BEE0;
+    --color-highlight:    rgba(214,170,60,.28);
     --color-tape:         rgba(150,130,90,.38);
     --color-tape-edge:    rgba(190,165,115,.35);
 
-    --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
-    --shadow-md: 0 2px 6px rgba(0,0,0,.40), 0 1px 3px rgba(0,0,0,.30);
-    --shadow-lg: 0 6px 18px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.30);
-    --shadow-xl: 0 16px 40px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.35);
-    --shadow-board: 0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+    --color-wood:          #3F2918;
+    --color-wood-high:     #573A23;
+    --color-wood-low:      #2A1B10;
+    --color-wood-deep:     #1C120A;
+    --color-on-wood:       #F0E3C8;
+    --color-on-wood-muted: #CDB896;
+    --color-leather:       #1D4636;
+    --color-leather-high:  #275C47;
+    --color-leather-low:   #12301F;
+    --color-paper-live:    #2B231A;
+    --color-paper-kraft:   #5A4A33;
+    --color-brass:         #B88E45;
+    --color-brass-light:   #EACB88;
+    --color-brass-ink:     #DDB86A;
+    --color-ribbon:        #A83A31;
+    --color-ribbon-ink:    #F0897E;
 
-    --focus-ring: rgba(31,165,122,.55);
-    --move-from:  rgba(31,165,122,.40);
-    --move-to:    rgba(31,165,122,.50);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.35);
+    --shadow-md: 0 1px 0 rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.35);
+    --shadow-lg: 0 6px 18px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.30);
+    --shadow-xl: 0 18px 40px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35);
   }
 }
 
@@ -247,6 +338,7 @@ body {
   background: var(--color-surface-app);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-variant-numeric: lining-nums;
 }
 
 /* No margin here: this rule is unlayered and would beat utilities like mx-auto;
@@ -270,15 +362,34 @@ h1, h2, h3, h4 {
   a:not([class]):hover { text-decoration: underline; }
 }
 
-::selection { background: var(--color-accent-soft); color: var(--color-ink-900); }
+::selection { background: var(--color-highlight); color: var(--color-ink-900); }
+
+/* Small capitals: a label or a chapter numeral, set in Cormorant SC and written in lowercase (the
+   face draws the lowercase as small capitals). Only where it helps to find one's place. */
+@utility smallcaps {
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: lowercase;
+  line-height: 1.2;
+}
+/* A text link of the identity: the pen's blue, underlined. */
+@utility link-pen {
+  color: var(--color-pen);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  &:hover { text-decoration-thickness: 2px; }
+}
 
 /* The style longhands: the `text-wrap` shorthand also resets wrapping and undid `truncate`. */
 h1, h2, h3 { text-wrap-style: balance; }
 p { text-wrap-style: pretty; }
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
@@ -410,49 +521,30 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    plank and the return slip dim in the dark one. Cover text (#F8EFDC) stays at 4.5:1 or more
    on every cloth. */
 .bookshop {
-  --wall: #F3EBDD;
-  --wall-back: #EADFCB;
-  --wall-rule: #D9CCB5;
-  --wood-hi: #9A6A42;
-  --wood: #7A4E2E;
-  --wood-lo: #5B3A22;
+  --wall: var(--color-surface-app);
+  --wall-back: var(--color-surface-sunken);
+  --wall-rule: var(--color-border-subtle);
+  --wood-hi: var(--color-wood-high);
+  --wood: var(--color-wood);
+  --wood-lo: var(--color-wood-low);
   --gold: #D9B86C;
   --cover-ink: #F8EFDC;
-  --slip: #F7EBCB;
-  --slip-ink: #6E4F22;
-  --slip-rule: #DCC69B;
-  --stamp: #8E2F2A;
-  --stamp-ok: #0C7052;
-  --closing: #5B3A22;
-  --closing-ink: #F3EBDD;
-  --closing-mute: #E3D3B8;
-  --cloth-green: #0C5C45;
-  --cloth-wine: #6B2A2A;
-  --cloth-navy: #22344F;
-  --cloth-plum: #4A2F4F;
-  --cloth-slate: #34463F;
-  --cloth-walnut: #5E4129;
-  --cloth-ochre: #82601F;
-  --title-em: #6B2A2A;
-}
-@media (prefers-color-scheme: dark) {
-  .bookshop {
-    --wall: #171411;
-    --wall-back: #1F1A15;
-    --wall-rule: #3A3129;
-    --wood-hi: #6E4A2E;
-    --wood: #523621;
-    --wood-lo: #3A2617;
-    --slip: #2A2419;
-    --slip-ink: #E3C98F;
-    --slip-rule: #4A3E2A;
-    --stamp: #F08A7E;
-    --stamp-ok: #4CC79C;
-    --closing: #241A12;
-    --closing-ink: #EEE9E0;
-    --closing-mute: #CBBFA9;
-    --title-em: #E9A49B;
-  }
+  --slip: var(--color-surface-card);
+  --slip-ink: var(--color-brass-ink);
+  --slip-rule: var(--color-border-default);
+  --stamp: var(--color-ribbon-ink);
+  --stamp-ok: var(--color-accent);
+  --closing: var(--color-wood);
+  --closing-ink: var(--color-on-wood);
+  --closing-mute: var(--color-on-wood-muted);
+  --cloth-green: var(--color-cloth-green);
+  --cloth-wine: var(--color-cloth-wine);
+  --cloth-navy: var(--color-cloth-navy);
+  --cloth-plum: var(--color-cloth-plum);
+  --cloth-slate: var(--color-cloth-slate);
+  --cloth-walnut: var(--color-cloth-walnut);
+  --cloth-ochre: var(--color-cloth-ochre);
+  --title-em: var(--color-brass-ink);
 }
 .bookshop .cloth-green { background-color: var(--cloth-green); }
 .bookshop .cloth-wine { background-color: var(--cloth-wine); }
@@ -473,8 +565,14 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 }
 
 .bookshop .plank {
-  background: linear-gradient(var(--wood-hi), var(--wood) 40%, var(--wood-lo));
-  box-shadow: inset 0 5px 6px -3px rgba(0,0,0,.35), 0 18px 30px -10px rgba(60,35,15,.5);
+  background: var(--wood-surface);
+  box-shadow: inset 0 1px 0 rgba(255,236,200,.12), inset 0 -4px 0 rgba(0,0,0,.2), 0 18px 30px -10px rgba(60,35,15,.5);
+}
+/* The back of the landing's bookcase: deep walnut with the grain, lit by the lamp at the upper
+   right, shadowed under the top of the case. The one ornament of the landing's first screen. */
+.bookshop .shelf-cabinet {
+  background: radial-gradient(80% 70% at 85% 0%, var(--lamp), transparent 65%), var(--wood-deep);
+  box-shadow: inset 0 10px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(195,154,74,.35);
 }
 
 /* ─── Shelf books: the landing's endless row and the books that open ──────
@@ -485,7 +583,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    Leaving, the leaves fall back, the board closes and only then the book turns back, slower and
    with an in-out curve, so it settles instead of snapping. Only transform and opacity animate
    (visibility and z-index just switch, with delays). */
-.bookshop { --ribbon: #A8322A; --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
+.bookshop { --ribbon: var(--color-ribbon); --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
 @media (prefers-color-scheme: dark) {
   .bookshop { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; }
 }
@@ -634,7 +732,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   background: linear-gradient(90deg, rgba(80,50,20,.18), rgba(80,50,20,0) 9%), var(--pages);
   transition: visibility 0s linear 900ms;
 }
-.bookshop .tp-imprint { font: 600 calc(var(--w) * .038)/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #8A6A3A; }
+.bookshop .tp-imprint { font: 600 calc(var(--w) * .05)/1 var(--font-label); letter-spacing: .12em; text-transform: lowercase; color: #8A6A3A; }
 .bookshop .tp-rule { width: 34%; height: 1px; background: #B99A5E; margin: 10% 0 9%; }
 .bookshop .tp-name { font: 500 calc(var(--w) * .095)/1.08 var(--font-display); color: var(--page-ink); text-wrap: balance; }
 .bookshop .tp-side { font: italic 400 calc(var(--w) * .06)/1.2 var(--font-display); color: #6E5A40; margin-top: 6%; }
@@ -1056,4 +1154,95 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   [data-lesson-sheet] :is(a, button, input, select, textarea, [tabindex]) {
     scroll-margin-top: calc(3.5rem + min(100vw - 2rem, max(13rem, 100dvh - 26rem)) + 4rem);
   }
+}
+
+/* ─── The shell (identity 6) ────────────────────────────────────────────
+   The menu is the book's table of contents in walnut: chapters with a numeral, a dotted leader
+   and a count, the red ribbon on the current page, and the drawer "Na mesa hoje" at its foot. On
+   a phone, a walnut header on top and dictionary tabs at the bottom. The walnut is the one
+   ornament of the frame; everything inside it stays plain paper. Focus rings turn brass on wood. */
+@layer components {
+  .wood-side {
+    --focus: var(--color-brass-light);
+    color: var(--color-on-wood);
+    background: radial-gradient(120% 34% at 0% 0%, var(--lamp), transparent 70%), var(--wood-side);
+    box-shadow: inset -1px 0 0 rgba(0,0,0,.5), inset -4px 0 0 rgba(195,154,74,.25), 4px 0 14px rgba(40,24,10,.18);
+  }
+  .wood-bar {
+    --focus: var(--color-brass-light);
+    color: var(--color-on-wood);
+    background: var(--wood-surface);
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,.35), inset 0 -3px 0 rgba(195,154,74,.35), 0 2px 8px rgba(0,0,0,.2);
+  }
+  .wood-tabs {
+    --focus: var(--color-brass-light);
+    background: var(--wood-surface);
+    box-shadow: inset 0 3px 0 rgba(195,154,74,.35), 0 -4px 12px rgba(0,0,0,.18);
+  }
+
+  /* A chapter of the contents. The leader is a dotted rule between the name and the count. */
+  .toc-leader { border-bottom: 1.5px dotted rgba(230,200,135,.45); transform: translateY(-5px); }
+  /* The ribbon hanging over the current chapter; it slides down when the page changes. */
+  .toc-link[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    top: -6px;
+    width: 11px;
+    height: calc(100% + 18px);
+    background: var(--color-ribbon);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+    box-shadow: 0 2px 2px rgba(0,0,0,.3);
+    animation: ribbon-down 240ms var(--ease-out) both;
+  }
+  .toc-rail[aria-current="page"]::before { left: -14px; top: -4px; height: calc(100% + 12px); width: 9px; }
+  @keyframes ribbon-down { from { clip-path: polygon(0 0, 100% 0, 100% 0, 50% 0, 0 0); } }
+
+  /* The drawer: a recess in the walnut with a brass pull. */
+  .desk-drawer {
+    position: relative;
+    background: var(--wood-deep);
+    box-shadow: var(--shadow-drawer);
+  }
+  .desk-drawer::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 46px;
+    height: 7px;
+    margin-left: -23px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #F0D497, #B48A3C);
+    box-shadow: 0 1px 1px rgba(0,0,0,.5);
+  }
+  /* A thin brass rule with the filled part: the day's reviews and the level. */
+  .brass-track { position: relative; display: block; height: 6px; border-radius: 2px; background: rgba(255,240,210,.12); box-shadow: inset 0 0 0 1px rgba(195,154,74,.35); overflow: hidden; }
+  .brass-track > span { position: absolute; inset: 0 auto 0 0; background: var(--color-brass); border-radius: 0 2px 2px 0; }
+  .brass-disc { background: var(--brass-metal); color: var(--color-on-brass); box-shadow: inset 0 0 0 2px rgba(255,240,200,.45), 0 1px 2px rgba(0,0,0,.4); }
+
+  /* Dictionary tabs: the current one rises out of the wood as a paper tab with the ribbon. */
+  .dict-tab { background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); color: var(--color-on-wood-muted); }
+  .dict-tab[aria-current="page"] {
+    margin-top: -10px;
+    padding-top: 16px;
+    background: var(--color-surface-card);
+    color: var(--color-ink-900);
+    box-shadow: 0 -3px 6px rgba(0,0,0,.18), inset 0 0 0 1px var(--color-border-default);
+  }
+  .dict-tab[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 9px;
+    width: 9px;
+    height: 20px;
+    background: var(--color-ribbon);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  }
+  .dict-numeral { color: var(--color-brass-light); }
+  .dict-tab[aria-current="page"] .dict-numeral { color: var(--color-ribbon-ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc-link[aria-current="page"]::before { animation: none; }
 }
