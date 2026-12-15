@@ -9,7 +9,8 @@ import {
   xpEarnedToday,
 } from '../DailyGoal'
 
-const now = new Date(2026, 11, 15, 20, 0)
+// Brasília wall-clock times: the study day follows America/Sao_Paulo whatever the machine's TZ.
+const now = new Date('2026-12-15T20:00:00-03:00')
 
 describe('isDailyGoalOption', () => {
   it('should accept only the offered goals', () => {
@@ -36,21 +37,21 @@ describe('xpEarnedToday', () => {
   })
 
   it('should keep the XP earned earlier the same day', () => {
-    expect(xpEarnedToday({ dailyXp: 12, dailyXpDate: new Date(2026, 11, 15, 0, 5) }, now)).toBe(12)
+    expect(xpEarnedToday({ dailyXp: 12, dailyXpDate: new Date('2026-12-15T00:05:00-03:00') }, now)).toBe(12)
   })
 
   it('should start from 0 on a new day', () => {
-    expect(xpEarnedToday({ dailyXp: 40, dailyXpDate: new Date(2026, 11, 14, 23, 59) }, now)).toBe(0)
+    expect(xpEarnedToday({ dailyXp: 40, dailyXpDate: new Date('2026-12-14T23:59:00-03:00') }, now)).toBe(0)
   })
 })
 
 describe('addDailyXp', () => {
   it('should add to the same day', () => {
-    expect(addDailyXp({ dailyXp: 12, dailyXpDate: new Date(2026, 11, 15, 8, 0) }, 6, now)).toEqual({ dailyXp: 18, dailyXpDate: now })
+    expect(addDailyXp({ dailyXp: 12, dailyXpDate: new Date('2026-12-15T08:00:00-03:00') }, 6, now)).toEqual({ dailyXp: 18, dailyXpDate: now })
   })
 
   it('should restart the count on a new day', () => {
-    expect(addDailyXp({ dailyXp: 40, dailyXpDate: new Date(2026, 11, 14, 8, 0) }, 6, now)).toEqual({ dailyXp: 6, dailyXpDate: now })
+    expect(addDailyXp({ dailyXp: 40, dailyXpDate: new Date('2026-12-14T08:00:00-03:00') }, 6, now)).toEqual({ dailyXp: 6, dailyXpDate: now })
   })
 })
 
