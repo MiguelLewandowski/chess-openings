@@ -83,7 +83,10 @@ Leia o `.txt` inteiro. Cada linha vem com comentários `//` (frequência, avalia
    principal.
 4. **Títulos.** Traduza os nomes da Lichess para o português ("Berlin Defense" → "Defesa
    Berlinense", "Philidor Counterattack" → "Contra-ataque Philidor") e deixe-os curtos. Nunca
-   use `|` num título (é o separador dos cartões).
+   use `|` num título (é o separador dos cartões). O título conta a ideia, não só o lance:
+   "2...d6" vira "Defesa Philidor: as pretas fecham o centro"; o lance pode vir junto
+   ("2.d4 d5 3.Cc3 — Variante Winawer"), nunca sozinho. Nome que existe em outra abertura ganha
+   contexto: "Defesa Berlinense (na Abertura do Bispo)". O verificador reprova título que é só lance.
 5. **Ordem.** Linhas mais comuns primeiro; cada armadilha perto do capítulo do qual ela sai.
 
 ## 5. Validar e apresentar

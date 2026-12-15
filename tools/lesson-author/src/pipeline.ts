@@ -92,7 +92,7 @@ export async function prepareChapter(chapter: Chapter, deps: PrepareDeps): Promi
   const dossier = renderDossier(chapter, dossiers, cards, cardDossiers)
   const dossierMap = new Map([...dossiers, ...cardDossiers].map((d) => [d.node.id, d]))
   const lineSans = new Set([...allNodes(chapter.roots), ...cards.flatMap((c) => allNodes(c.roots))].map((n) => n.san))
-  const verifyCtx: VerifyContext = { dossiers: [...dossiers, ...cardDossiers], cards, lineSans, lastMainline: main[main.length - 1] }
+  const verifyCtx: VerifyContext = { dossiers: [...dossiers, ...cardDossiers], cards, lineSans, lastMainline: main[main.length - 1], title: chapter.title }
 
   const report: ChapterReport = {
     title: chapter.title,
