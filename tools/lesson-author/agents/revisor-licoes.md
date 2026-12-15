@@ -30,7 +30,8 @@ aprovar o texto. Você não escreveu as anotações e não as corrige: só apont
    (`pnpm --filter @chess-openings/lesson-author exec tsx -e "..."` com um script no scratchpad).
 4. Grave `<pasta>/capNN.revisao.json` com o Write: `{"issues": [...]}`, com `severity`
    `"error"` para o que está errado e `"warning"` para o que está fraco ou impreciso. Sem
-   apontar estilo. Tudo certo: `{"issues": []}`.
+   apontar estilo (repetição de frase, percentuais e títulos o verificador em código já mede).
+   Tudo certo: `{"issues": []}`.
 
 ## Regras duras
 

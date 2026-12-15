@@ -94,6 +94,15 @@ describe('verifyAnnotation', () => {
     expect(verifyAnnotation(good(), ctx)).toEqual([])
   })
 
+  it('should flag the evaluation said as a refrain and a lesson named only by a move', () => {
+    const annotation = good()
+    annotation.notes = annotation.notes.map((n) => ({ ...n, claims: [claim({ kind: 'evaluation', verdict: 'balanced' })] }))
+    const issues = verifyAnnotation(annotation, { ...ctx, title: '2...d6' })
+    expect(issues.find((i) => i.nodeId === 'estilo')?.message).toMatch(/dão a avaliação da posição \(máximo 3/)
+    expect(issues.find((i) => i.nodeId === 'titulo')?.message).toMatch(/"2...d6" é só um lance/)
+    expect(verifyAnnotation(good(), { ...ctx, title: 'A estrutura Carlsbad' })).toEqual([])
+  })
+
   it('should report missing notes, forbidden words and bad arrows', () => {
     const annotation = good()
     annotation.notes.pop()

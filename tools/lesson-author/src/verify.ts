@@ -5,6 +5,7 @@ import { sanFromPt, sanToPt } from './chess/notation'
 import type { LineNode } from './chess/types'
 import type { NodeDossier } from './enrich'
 import type { ChapterAnnotation, Claim, MoveNote } from './author/schema'
+import { styleProblems } from './style'
 
 export interface Issue {
   nodeId: string
@@ -16,10 +17,14 @@ export interface VerifyContext {
   cards: Card[]
   lineSans: Set<string> // every move of the chapter tree and of its cards
   lastMainline: NodeDossier | undefined
+  title?: string // the chapter's title; checked so a lesson is not named only by a move
 }
 
 const MAX_COMMENT_CHARS = 420
 const MAX_ARROWS = 3
+// Stating the evaluation on every move is what made "as brancas seguem um pouco melhor" appear
+// 53 times in one course: say it when it changes, not as a refrain.
+export const MAX_EVALUATION_NOTES = 3
 const FORBIDDEN = /stockfish|\bengine\b|\bmotor\b|computador|centipe|\bcp\b|[+-]\d+[.,]\d+/i
 
 // A move token as a Brazilian chess text writes it: optional move number, then a piece
@@ -216,6 +221,17 @@ export function verifyAnnotation(annotation: ChapterAnnotation, ctx: VerifyConte
     for (const problem of checkTokens(planText, ctx.lastMainline, allowedMovesFor(ctx.lastMainline, ctx.lineSans))) {
       issues.push({ nodeId: 'plan', message: `plano: ${problem}` })
     }
+  }
+
+  const evaluations = annotation.notes.filter((n) => n.claims.some((c) => c.kind === 'evaluation')).length
+  if (evaluations > MAX_EVALUATION_NOTES) {
+    issues.push({
+      nodeId: 'estilo',
+      message: `${evaluations} comentários dão a avaliação da posição (máximo ${MAX_EVALUATION_NOTES} por capítulo): fale dela só quando muda, não como refrão`,
+    })
+  }
+  for (const message of styleProblems(annotation.notes.map((n) => n.comment), ctx.title)) {
+    issues.push({ nodeId: message.startsWith('o título') ? 'titulo' : 'estilo', message })
   }
 
   return issues
