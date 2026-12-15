@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
-import { firstLessonPath } from "@/lib/first-visit";
+import { entryLessonPath, tutorialPath } from "@/lib/first-visit";
 import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
@@ -43,11 +43,10 @@ export default async function Home() {
   const shelf = arrangeShelf(openings, locale);
   const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
   const featured = shelf.featured;
-  // The main button plays the first lesson of the first book, guided, with no screen between;
+  // The main button plays the first lesson of the entry book, guided, with no screen between;
   // the one who does not know the moves yet gets the tutorial's first lesson instead.
-  const firstLesson = firstLessonPath(featured);
-  const tutorial = shelf.books.find((book) => book.isTutorial) ?? null;
-  const firstSteps = firstLessonPath(tutorial);
+  const firstLesson = entryLessonPath(shelf.books, locale);
+  const firstSteps = tutorialPath(shelf.books, locale);
 
   // "15 lições" in the lead only when every course on the shelf has that many.
   const counts = new Set(shelf.inLocale.map((c) => c.lessons.length));
