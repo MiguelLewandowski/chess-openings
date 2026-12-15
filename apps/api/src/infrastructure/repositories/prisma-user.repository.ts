@@ -9,7 +9,15 @@ export class PrismaUserRepository implements IUserRepository {
   findStreak(userId: string): Promise<UserStreak | null> {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: { streak: true, lastStudyDate: true },
+      select: {
+        streak: true,
+        lastStudyDate: true,
+        streakFreezes: true,
+        xp: true,
+        dailyXp: true,
+        dailyXpDate: true,
+        dailyGoal: true,
+      },
     })
   }
 
@@ -18,5 +26,9 @@ export class PrismaUserRepository implements IUserRepository {
       where: { id: userId },
       data: { streak, lastStudyDate: new Date(), xp: { increment: xpIncrement } },
     })
+  }
+
+  async saveDailyGoal(userId: string, goal: number): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data: { dailyGoal: goal } })
   }
 }

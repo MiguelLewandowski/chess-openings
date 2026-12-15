@@ -26,6 +26,13 @@ model User {
   xp                Int            @default(0)
   streak            Int            @default(0)
   lastStudyDate     DateTime?
+  // Protetores de ofensiva: ganhos a cada 7 dias seguidos (máx. 2), gastos sozinhos num dia perdido.
+  streakFreezes     Int            @default(0)
+  // Meta diária escolhida (10/20/30/50 XP); nula enquanto o aluno não escolheu.
+  dailyGoal         Int?
+  // XP do dia e o dia a que pertence: um dia novo começa do zero sem rotina noturna.
+  dailyXp           Int            @default(0)
+  dailyXpDate       DateTime?
   createdAt         DateTime       @default(now())
   // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
   sessionVersion    Int            @default(0)
@@ -36,6 +43,7 @@ model User {
   // Relações
   progress          UserProgress[]
   practiceSubmissions PracticeSubmission[]
+  achievements      UserAchievement[]
   openingChoices    UserOpeningChoice[]
   courseAccesses    CourseAccess[]
   courseRequests    CourseRequest[]
@@ -289,6 +297,18 @@ model PracticeSubmission {
 
   @@unique([userId, attemptId])
   @@index([exerciseId])
+}
+
+// Marco alcançado (primeira lição, 7 dias seguidos...). A chave vem do domínio (ACHIEVEMENTS);
+// guardar a data permite mostrar "novo" só na vez em que foi alcançado.
+model UserAchievement {
+  id         String   @id @default(cuid())
+  userId     String
+  key        String
+  unlockedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
 }
 
 // --- PUZZLES (Modo Punição) ---

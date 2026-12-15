@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { LANGUAGES, type ContinueLesson, type Language, type LevelProgress, type OpeningProgress, type ReviewStats, type UserProfile } from '@chess-openings/domain'
+import { LANGUAGES, type AchievementProgress, type TodaySummary, type UnlockedAchievement, type ContinueLesson, type Language, type LevelProgress, type OpeningProgress, type ReviewStats, type UserProfile } from '@chess-openings/domain'
 
 class OpeningProgressDto implements OpeningProgress {
   @ApiProperty() id: string
@@ -50,6 +50,9 @@ export class UserProfileDto implements UserProfile {
   @ApiProperty() lessonsCompleted: number
   @ApiProperty() totalLessons: number
   @ApiProperty({ type: ReviewStatsDto }) reviews: ReviewStatsDto
+  @ApiProperty({ type: Object, description: "The day's goal, streak and freezes (same as GET /progress/today)." }) today: TodaySummary
+  @ApiProperty({ type: [Object], description: 'Milestones reached, oldest first.' }) achievements: UnlockedAchievement[]
+  @ApiProperty({ type: Object, nullable: true, description: 'The locked milestone closest to done.' }) nextAchievement: AchievementProgress | null
   @ApiProperty({ type: ContinueLessonDto, nullable: true }) continueLesson: ContinueLessonDto | null
   @ApiProperty({ type: [OpeningProgressDto] }) openings: OpeningProgressDto[]
 }
