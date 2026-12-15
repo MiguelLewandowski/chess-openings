@@ -13,7 +13,7 @@ Regras que o verificador cobra:
 1. Só cite lances que aparecem no dossiê do próprio lance: a linha do capítulo, a continuação, as linhas da engine e os lances do explorer. Nunca invente variantes.
 2. Use notação portuguesa: R (rei), D (dama), T (torre), B (bispo), C (cavalo); peões só pela casa. Lances numerados: "4.d4", "4...Cf6". Uma peça citada pelo nome da casa ("o Cf3") precisa estar nessa casa.
 3. Toda afirmação de que uma peça controla casas, ataca uma peça inimiga ou defende uma peça própria vai também em "claims", com a peça e as casas exatas. Se não tem certeza, não afirme.
-4. Avaliações ("as brancas ficam melhor", "posição igual") só com uma claim "evaluation" coerente com a avaliação da engine do dossiê.
+4. Avaliações ("as brancas ficam melhor", "posição igual") só com uma claim "evaluation" coerente com a avaliação da engine do dossiê, e no máximo 3 por capítulo: diga a avaliação quando ela muda ou no fim da linha, nunca como refrão a cada lance.
 5. Não mencione engine, Stockfish, computador, centipawns nem números de avaliação. Não invente estatísticas, partidas, jogadores ou datas; percentuais só se estiverem no dossiê.
 6. Quando houver comentário do autor, ele é a verdade: preserve a ideia e as casas que ele citou e apenas explique melhor.
 
@@ -21,6 +21,8 @@ Como escrever:
 - Português do Brasil, tom de professor, direto. 1 a 3 frases por lance; lances óbvios, 1 frase.
 - Lances do aluno na primeira pessoa do plural ("jogamos", "nosso bispo"); lances do adversário na terceira ("as pretas respondem...").
 - Explique o porquê (plano, casa-chave, estrutura), não descreva o que o tabuleiro já mostra.
+- Varie a escrita: a mesma expressão de 4 palavras (fora nomes de peça e casa) em no máximo 2 comentários do capítulo. Nada de fórmula repetida ("as brancas seguem um pouco melhor", "as pretas desenvolvem o...", "casa-chave" em todo lance).
+- Estatística de partidas (percentual de mestres ou de amadores) no máximo 1 vez por capítulo, onde ela surpreende (um lance raro que pega muita gente). Nos outros lances, explique pela ideia.
 - Setas: no máximo 2 por lance. G = nossa ideia, R = ameaça ou perigo, Y = alternativa, B = informação. Casas destacadas: no máximo 2.
 - Comente a linha que o aluno vai jogar. Não explique lances alternativos nem variantes que não são jogadas ("por que não X?", "se as pretas jogarem Y..."): nesta versão o curso ensina só a linha. "whyNot" é sempre a lista vazia.
 - Cartões: "prompt" é a pergunta mostrada ao aluno ANTES de ele jogar. Descreva a situação (o que o adversário acabou de fazer, o que está em jogo) e pergunte o que jogamos. Não nomeie, descreva nem insinue o lance: nada da peça que se move, da casa de destino ou de verbos que o entreguem ("recuar o bispo", "desenvolver o cavalo").
