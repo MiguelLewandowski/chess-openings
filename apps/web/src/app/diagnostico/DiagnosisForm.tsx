@@ -11,9 +11,9 @@ export default async function DiagnosisForm({ platform, username }: { platform: 
   const { t } = await getI18n()
   const text = t.diagnosis.form
   return (
-    <form action="/diagnostico" method="get" className="mt-8 rounded-[14px] border border-border-default bg-surface-card p-4 sm:p-5 shadow-sm">
+    <form action="/diagnostico" method="get" className="mt-8 rounded-[2px] bg-surface-card p-4 sm:p-5 shadow-(--shadow-paper)">
       <fieldset>
-        <legend className="text-[13px] font-semibold text-ink-700 mb-2">{text.where}</legend>
+        <legend className="smallcaps text-[16px] text-ink-600 mb-2">{text.where}</legend>
         <div className="grid grid-cols-2 gap-2">
           {PLATFORMS.map((value) => (
             <label
@@ -27,7 +27,7 @@ export default async function DiagnosisForm({ platform, username }: { platform: 
         </div>
       </fieldset>
 
-      <label htmlFor="usuario" className="block text-[13px] font-semibold text-ink-700 mt-4 mb-2">
+      <label htmlFor="usuario" className="smallcaps block text-[16px] text-ink-600 mt-4 mb-2">
         {text.username}
       </label>
       <div className="flex flex-col sm:flex-row gap-2">
@@ -48,7 +48,7 @@ export default async function DiagnosisForm({ platform, username }: { platform: 
           {text.submit}
         </button>
       </div>
-      <p className="mt-3 text-[13px] text-ink-400 leading-relaxed">
+      <p className="mt-3 text-[15px] text-ink-500 leading-relaxed">
         {format(text.note, PLATFORM_LABEL)}
       </p>
     </form>
