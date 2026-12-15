@@ -4,6 +4,7 @@ import { siteMetadata } from "@/lib/site-metadata";
 import { getI18n, getPathname } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/client";
 import { LOCALE_TAG } from "@/i18n/locales";
+import { VisitBeacon } from "@/components/metrics/VisitBeacon";
 import "./globals.css";
 
 // Fonts are served from the repo (src/fonts, OFL) instead of next/font/google: fetching them
@@ -61,6 +62,7 @@ export default async function RootLayout({
         <I18nProvider locale={locale} messages={t}>
           {children}
         </I18nProvider>
+        <VisitBeacon />
       </body>
     </html>
   );
