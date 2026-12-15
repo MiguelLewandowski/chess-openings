@@ -16,6 +16,7 @@ import type {
   PracticeAttempt,
   UserProfile,
   TodaySummary,
+  PomodoroOutcome,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -283,6 +284,8 @@ export const apiClient = {
     today: (token: string) => apiFetch<TodaySummary>('/progress/today', { token }),
     setDailyGoal: (goal: number, token: string) =>
       apiFetch<TodaySummary>('/progress/daily-goal', { method: 'PATCH', body: JSON.stringify({ goal }), token }),
+    finishPomodoro: (startedAt: string, endedAt: string, token: string) =>
+      apiFetch<PomodoroOutcome>('/progress/pomodoro', { method: 'POST', body: JSON.stringify({ startedAt, endedAt }), token }),
   },
   reminders: {
     // No session: the signed token from the e-mail link is the proof. It only turns them off;

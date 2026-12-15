@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { DAILY_GOAL_OPTIONS, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { setDailyGoalAction } from '@/app/actions/progress.actions'
 import { GoalRing } from '@/components/habit/GoalRing'
+import { PomodoroCard } from '@/components/habit/Pomodoro'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -91,6 +92,12 @@ export default async function TodayPage() {
           >
             <MarginLabel as="p">{t.margin.title}</MarginLabel>
             <GoalNote profile={profile} locale={locale} h={messages.habit} />
+            <section aria-labelledby="pomodoro" className="mb-6">
+              <MarginLabel as="h2" id="pomodoro">{messages.habit.pomodoro.title}</MarginLabel>
+              <div className="mt-2">
+                <PomodoroCard pomodorosToday={profile.today.pomodorosToday} />
+              </div>
+            </section>
             <StreakNote profile={profile} now={now} locale={locale} t={t} h={messages.habit} />
             <AchievementsNote profile={profile} locale={locale} h={messages.habit} />
             <SlippedNote review={hardestReview(due)} t={t} />
