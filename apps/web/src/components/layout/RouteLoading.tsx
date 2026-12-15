@@ -11,11 +11,11 @@ export default async function Loading() {
   return (
     <div className="flex-1 min-h-[60vh] flex flex-col items-center justify-center gap-4">
       <div
-        className="w-10 h-10 rounded-full border-[3px] border-border-default border-t-accent animate-spin"
+        className="w-10 h-10 rounded-full border-[3px] border-border-default border-t-brass animate-spin"
         role="status"
         aria-label={t.errors.loading.label}
       />
-      <p className="text-ink-500 text-[14px]">{t.errors.loading.text}</p>
+      <p className="text-ink-600 text-[17px] italic">{t.errors.loading.text}</p>
     </div>
   )
 }

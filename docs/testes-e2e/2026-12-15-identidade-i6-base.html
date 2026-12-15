@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{"id": "2026-12-15-identidade-i6-base", "titulo": "Identidade i6, fase 1: cores e fontes novas, menu como sumário em nogueira, entrar dividido e a estante no armário", "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/101", "ambiente": "Local (pnpm dev:all com banco local e as contas do pnpm db:seed) ou o preview do PR. Nunca produção.", "geradoEm": "15/12/2026", "oQueMudou": "O site inteiro passa a usar as cores e fontes da i6 (papel, nogueira, couro, latão, fita; EB Garamond e Cormorant SC). O menu do app vira o sumário do livro em nogueira, com a gaveta Na mesa hoje; no celular, cabeçalho em nogueira e abas embaixo. Entrar, cadastro e as páginas de senha ficam na tela dividida; a landing põe a estante animada dentro de um armário de nogueira e ganha os três passos. Não mudou: o desenho do painel, biblioteca, curso, lição e fim de lição (fase 2), nem regra de pontuação, SM-2 ou API.", "foraDoEscopo": ["Redesenho do painel, biblioteca, curso, lição, fim de lição e conquistas: fase 2. Aqui só conferimos que herdaram as cores sem quebrar.", "Relógio de estudo (pomodoro): o lugar dele na gaveta está reservado, sem botão.", "Troca manual de tema claro/escuro: o site segue o tema do sistema, como antes."], "fluxos": [{"nome": "Landing: a estante anda, o livro abre e folheia", "tipo": "principal", "quem": "Visitante sem login, em /", "preCondicao": "Aba anônima. Testar no computador e no celular (ou no modo celular do navegador).", "passos": ["Abra a página inicial e espere a estante começar a andar sozinha", "No computador, pare o mouse sobre um livro; no celular, toque uma vez num livro", "Toque de novo no mesmo livro (celular) ou clique nele (computador)", "Volte e role até os três passos e clique em \"Pausar a estante\""], "esperado": "O livro se endireita, a capa abre, as folhas viram até a folha de rosto e o pé do livro fica sobre a tábua; o segundo toque leva ao curso (ou ao login, para visitante). Abaixo da estante aparecem os passos i, ii e iii; \"Pausar a estante\" para o movimento.", "verificadoPeloAgente": "Playwright headless: hover em 1280 e toque em 390 abrem o livro (prints); 1 toque marcou data-open, o 2º toque foi para /login?next=/openings/caro-kann-variante-das-trocas."}, {"nome": "Menu do computador: sumário, fita, contador e gaveta", "tipo": "principal", "quem": "aluno@chess.dev (senha do seed local), em /painel com a janela larga", "preCondicao": "pnpm db:seed e pnpm db:seed:reviews no banco local, para haver revisões pendentes.", "passos": ["Entre com a conta de demonstração", "Confira o menu em nogueira à esquerda: i Hoje, ii Biblioteca, iii Perfil", "Clique em \"Biblioteca\" e depois em \"Hoje\"", "Olhe a gaveta \"Na mesa hoje\" no pé do menu", "Aperte a tecla [ e depois [ de novo"], "esperado": "A fita vermelha desce na página atual; ao lado de Hoje aparece o número de revisões da sessão do dia (o mesmo do \"Revisar N\" do painel); a gaveta mostra Revisões de hoje, Sequência e nome com Nível e XP; a tecla [ recolhe o menu para a faixa com i, ii, iii e expande de volta.", "verificadoPeloAgente": "Playwright 1280: fita em Hoje, contador 20, gaveta com \"0 de 20\", \"1 dia\", \"Nível 3\", \"430 XP\"; largura 276 → 72 → 276 px com [."}, {"nome": "Celular: cabeçalho, abas de dicionário e menu", "tipo": "principal", "quem": "aluno@chess.dev, no celular (ou janela de 390 px)", "preCondicao": "Mesmo usuário do fluxo anterior.", "passos": ["Entre e veja o topo e o pé da tela", "Toque em \"Biblioteca\" nas abas de baixo", "Toque no botão de menu (três traços) no topo", "Feche com o X e abra uma lição"], "esperado": "No topo, a marca e o nome da seção em itálico; embaixo, três abas (i Hoje, ii Biblioteca, iii Perfil) com a atual subindo em papel e com a fita; o menu abre com idioma, gaveta e Sair; dentro da lição as abas somem e o rodapé da lição fica livre.", "verificadoPeloAgente": "Playwright 390: abas presentes no painel com contador, gaveta do menu visível, 0 abas na página da lição."}, {"nome": "Entrar, criar conta e esqueci a senha", "tipo": "principal", "quem": "Visitante, em /login, /register e /esqueci-senha", "preCondicao": "Aba anônima.", "passos": ["Abra /login na janela larga e depois no celular", "Entre com aluno@chess.dev", "Saia, abra /register e /esqueci-senha"], "esperado": "No computador, à esquerda o painel de nogueira com a chamada da casa e uma fileira de livros; à direita a ficha em papel com título, campos com rótulo em versalete e botões da i6. No celular só a ficha. Entrar leva ao painel.", "verificadoPeloAgente": "Playwright 1280 e 390, claro e escuro: prints de login e cadastro; login com a conta do seed chegou em /painel."}, {"nome": "Lição e biblioteca continuam funcionando com as cores novas", "tipo": "regressao", "quem": "aluno@chess.dev", "preCondicao": "Nenhuma.", "passos": ["Abra a Biblioteca e passe o mouse num livro", "Abra uma lição e jogue o primeiro lance", "Troque o sistema para o tema escuro e recarregue"], "esperado": "Tabuleiro, livros e textos aparecem inteiros nas cores novas; o botão principal é verde couro com letra creme nos dois temas; nada some no escuro.", "verificadoPeloAgente": "Prints de biblioteca, perfil e lição em 1280 e 390, claro e escuro; tabuleiro renderizado."}, {"nome": "Senha errada e endereço que não existe", "tipo": "negativo", "quem": "Qualquer pessoa", "preCondicao": "Nenhuma.", "passos": ["Em /login, entre com aluno@chess.dev e a senha \"errada123\"", "Abra /nao-existe"], "esperado": "Aparece \"Credenciais inválidas.\" em vermelho acima do formulário; o endereço inexistente mostra \"Esta página não existe\" numa folha de papel com o botão \"Ir para o início\".", "verificadoPeloAgente": "Playwright: mensagem \"Credenciais inválidas.\" lida do alerta; print do 404 em 390 escuro."}]}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

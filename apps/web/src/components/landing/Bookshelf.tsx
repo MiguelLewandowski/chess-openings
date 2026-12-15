@@ -27,8 +27,9 @@ export function Bookshelf({
 }) {
   return (
     <div className="relative mt-1 sm:mt-5">
-      {/* The wall starts a little below the tops of the books: 44px of controls, the row's top padding, then 24px. */}
-      <div aria-hidden className="absolute inset-x-0 top-[92px] sm:top-[100px] bottom-[22px] sm:bottom-[26px] bg-(--wall-back) border-t border-(--wall-rule)" />
+      {/* The back of the walnut bookcase starts a little below the tops of the books: 44px of
+          controls, the row's top padding, then 24px. The lamp lights its upper right corner. */}
+      <div aria-hidden className="shelf-cabinet absolute inset-x-0 top-[92px] sm:top-[100px] bottom-[22px] sm:bottom-[26px]" />
       <ShelfCarousel label={t.label} carousel={t.carousel} previous={t.previous} next={t.next} pause={t.pause} resume={t.resume}>
         {shelf.books.map((course) => (
           <Book key={course.id} course={course} cover={bookCover(course, covers.get(course.id))} locale={locale} t={t} />

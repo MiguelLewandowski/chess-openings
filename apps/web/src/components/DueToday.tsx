@@ -41,7 +41,7 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                 </div>
                 <Link
                     href={`/lessons/${first.exercise.lesson.id}?exercise=${first.exercise.id}`}
-                    className={buttonClasses({ variant: 'warning', size: 'lg', className: 'shrink-0' })}
+                    className={buttonClasses({ size: 'lg', className: 'shrink-0' })}
                 >
                     {t.start}
                 </Link>

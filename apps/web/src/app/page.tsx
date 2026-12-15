@@ -10,7 +10,9 @@ import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
-import { BrandLogo, BrandSymbol, buttonClasses } from "@/components/ui";
+import { BrandLogo, buttonClasses } from "@/components/ui";
+import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
+import { toRoman } from "@/lib/shell-desk";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
@@ -82,7 +84,7 @@ export default async function Home() {
                 guided
                 buttonClassName="w-full sm:w-auto"
               />
-              <p className="text-[14px] leading-snug text-ink-500 text-center sm:text-left">
+              <p className="text-[16px] leading-snug text-ink-600 text-center sm:text-left">
                 {home.hero.free}
                 <br className="hidden sm:block" /> {home.hero.freeHow}
               </p>
@@ -108,6 +110,8 @@ export default async function Home() {
           )}
         </section>
 
+        <Steps t={home} />
+
         <div className="below-fold pt-16 sm:pt-24">
           <DemoSection
             caption={home.demo.caption}
@@ -129,7 +133,7 @@ export default async function Home() {
                     {home.closing.register}
                   </Link>
                 </div>
-                <p className="mt-2.5 text-[13px] text-ink-500">{home.demo.guestNote}</p>
+                <p className="mt-2.5 text-[15px] text-ink-600">{home.demo.guestNote}</p>
               </div>
             }
           />
@@ -145,7 +149,7 @@ export default async function Home() {
       </main>
 
       <footer className="border-t border-(--wall-rule)">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[14px] text-ink-500">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[16px] text-ink-600">
           <BrandLogo className="h-7" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="font-display italic text-[15px]">{home.closing.colophon}</span>
@@ -157,28 +161,40 @@ export default async function Home() {
   );
 }
 
-// The shop sign: sections on the left, the name in the middle, language and login on the right.
+// The shop sign on walnut: the name on the left; the page's sections, the language and the way in
+// on the right.
 function Header({ t }: { t: HomeText }) {
-  const link = "text-[14.5px] font-medium text-ink-700 hover:text-ink-900 no-underline rounded-[6px] focus-visible:outline-2 focus-visible:outline-accent";
   return (
-    <header className="border-b border-(--wall-rule)">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[76px] grid grid-cols-[auto_1fr] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <nav aria-label={t.header.nav} className="hidden md:flex items-center gap-6">
-          <a href="#estante" className={link}>{t.header.shelf}</a>
-          <a href="#diagnostico" className={link}>{t.header.diagnosis}</a>
-          <a href="#quiz" className={link}>{t.header.quiz}</a>
-        </nav>
-        <Link href="/" aria-label={t.header.home} className="no-underline flex flex-col items-start md:items-center">
-          <BrandLogo className="h-7 md:h-[34px] max-[359px]:hidden" />
-          <BrandSymbol className="h-9 w-9 min-[360px]:hidden" />
-          <span className="hidden md:block mt-1 font-display italic text-[13.5px] text-ink-500">{t.header.tagline}</span>
-        </Link>
-        <div className="flex items-center justify-end gap-2 sm:gap-4">
-          <LanguageSwitcher />
-          <Link href="/login" className={`${link} px-2 py-1.5`}>{t.header.login}</Link>
-        </div>
+    <PublicHeader homeLabel={t.header.home}>
+      <nav aria-label={t.header.nav} className="hidden md:flex items-center gap-1 lg:gap-3">
+        <a href="#estante" className={publicHeaderLink}>{t.header.shelf}</a>
+        <a href="#diagnostico" className={publicHeaderLink}>{t.header.diagnosis}</a>
+        <a href="#quiz" className={publicHeaderLink}>{t.header.quiz}</a>
+      </nav>
+      <Link href="/login" className={`${publicHeaderLink} font-semibold`}>{t.header.login}</Link>
+    </PublicHeader>
+  );
+}
+
+// How it works: three sheets numbered like a book's chapters, right under the shelf.
+function Steps({ t }: { t: HomeText }) {
+  return (
+    <section aria-labelledby="como-funciona" className="below-fold [contain-intrinsic-size:auto_320px]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
+        <h2 id="como-funciona" className="sr-only">{t.steps.label}</h2>
+        <ol className="grid gap-4 md:grid-cols-3 md:gap-5">
+          {t.steps.items.map((step, index) => (
+            <li key={step.title} className="rounded-[2px] bg-surface-card px-5 pt-4 pb-5 shadow-(--shadow-paper)">
+              <span aria-hidden className="smallcaps-garamond block text-[30px] leading-none text-brass-ink">
+                {toRoman(index + 1).toLowerCase()}
+              </span>
+              <h3 className="mt-2 font-display text-[23px] font-semibold leading-tight text-ink-900">{step.title}</h3>
+              <p className="mt-1.5 text-[17px] leading-snug text-ink-600">{step.text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
-    </header>
+    </section>
   );
 }
 
@@ -197,10 +213,10 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
           <DiagnosisForm platform="lichess" username="" />
         </div>
         <figure className="relative">
-          <span className="absolute -top-3.5 left-5 z-[1] rounded-full border border-border-default bg-surface-card px-3 py-1 text-[13px] font-medium text-ink-700">
+          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-[15px] font-medium text-ink-700">
             {text.example}
           </span>
-          <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[14px] border border-border-default bg-[#fbfbfa] p-2 sm:p-3 shadow-lg no-underline focus-visible:outline-3 focus-visible:outline-accent">
+          <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[3px] bg-[#fbfbfa] p-2 sm:p-3 shadow-(--shadow-stack) no-underline">
             {/* A plain <img>: the card is already the right size and the format of the web. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -213,9 +229,9 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
               className="block w-full h-auto rounded-[8px]"
             />
           </Link>
-          <figcaption className="mt-3 text-[14px] text-ink-500 leading-relaxed">
+          <figcaption className="mt-3 text-[16px] text-ink-600 leading-relaxed">
             {text.cardCaption}{" "}
-            <Link href="/diagnostico/lichess/EricRosen" className="font-semibold text-accent hover:underline underline-offset-4">
+            <Link href="/diagnostico/lichess/EricRosen" className="link-pen">
               {text.seeFull}
             </Link>
           </figcaption>
@@ -249,7 +265,7 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
             {BOARD_QUESTIONS.slice(0, 3).map((question) => {
               const credit = (quiz.questions as Record<string, { short?: string }>)[question.id]?.short ?? "";
               return (
-                <li key={question.id} className="text-[12.5px] leading-snug text-(--slip-ink) font-medium">
+                <li key={question.id} className="text-[14px] leading-snug text-(--slip-ink) font-medium">
                   <MiniBoard
                     fen={question.fen}
                     orientation={question.sideToMove === "b" ? "black" : "white"}

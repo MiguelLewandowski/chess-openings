@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { forgotPasswordAction } from '@/app/actions/auth.actions';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, submitClasses } from '@/components/auth/AuthScreen';
+import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
 
 export function ForgotPasswordForm() {
@@ -54,8 +54,8 @@ export function ForgotPasswordForm() {
         </form>
       )}
 
-      <p className="text-center mt-6 text-[13px]">
-        <Link href="/login" className="text-accent font-semibold hover:underline underline-offset-4">
+      <p className="text-center mt-6 text-[16px]">
+        <Link href="/login" className="link-pen">
           {t.auth.forgot.back}
         </Link>
       </p>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { unsubscribeByLinkAction } from '@/app/actions/reminders.actions'
-import { FormError, FormNote, submitClasses } from '@/components/auth/AuthScreen'
+import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts'
 import { useI18n } from '@/i18n/client'
 import type { ReminderLinkOutcome } from '@/lib/study-reminders'
 

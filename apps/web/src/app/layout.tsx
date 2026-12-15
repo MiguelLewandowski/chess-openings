@@ -24,12 +24,15 @@ const ebGaramond = localFont({
   display: "swap",
 });
 
+// The sans of the previous identity. Everything is set in Garamond now; it stays declared for the
+// few places that ask for `font-sans` and is never preloaded (a browser fetches it only if used).
 const publicSans = localFont({
   src: "../fonts/public-sans/PublicSans-latin-wght.woff2",
   weight: "400 700",
   style: "normal",
   variable: "--font-public-sans",
   display: "swap",
+  preload: false,
 });
 
 const jetbrainsMono = localFont({
