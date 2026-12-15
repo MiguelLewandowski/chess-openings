@@ -9,7 +9,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { hintShapes, toBoardShapes } from '@/lib/board-shapes'
 
 export default function Board() {
-  const { fen, status, mode, playerColor, currentNodeId, exerciseMoves, hintLevel } = useGameStore()
+  const { fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel } = useGameStore()
   const boardRef = useRef<HTMLDivElement>(null)
 
   const cgRef = useRef<Api | null>(null)
@@ -51,10 +51,12 @@ export default function Board() {
 
     const isWhiteTurn = fen.split(' ')[1] === 'w'
     const color = isWhiteTurn ? 'white' : 'black'
-    // In the demonstration the student only watches; the pieces move through the controls.
-    const canMove = mode === 'practice' && color === playerColor && (status === 'idle' || status === 'error')
+    // In the demonstration the student only watches and the pieces move through the controls,
+    // unless it is guided: then the student plays the line's move, drawn as an arrow.
+    const canMove = (mode === 'practice' || guided) && color === playerColor && (status === 'idle' || status === 'error')
     const currentMove = exerciseMoves.find((m) => m.id === currentNodeId)
     const nextMove = exerciseMoves.find((m) => m.parentId === currentNodeId)
+    const arrowLevel = mode === 'watch' && guided && canMove && !nextMove?.isOpponentResponse ? 2 : hintLevel
 
     cgRef.current.set({
       fen,
@@ -71,10 +73,10 @@ export default function Board() {
       drawable: {
         enabled: true,
         visible: true,
-        autoShapes: [...toBoardShapes(currentMove?.visualMarkers), ...hintShapes(fen, nextMove?.san, hintLevel)],
+        autoShapes: [...toBoardShapes(currentMove?.visualMarkers), ...hintShapes(fen, nextMove?.san, arrowLevel)],
       },
     })
-  }, [fen, status, mode, playerColor, currentNodeId, exerciseMoves, hintLevel])
+  }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel])
 
   return (
     <div className="flex flex-col items-center w-full h-full bg-surface-card">

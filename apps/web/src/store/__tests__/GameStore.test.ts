@@ -228,6 +228,70 @@ describe('demonstration', () => {
   })
 })
 
+// The first lesson of a first visit: the student plays the line's own moves on the board, with
+// the next move drawn as an arrow, instead of only pressing "next". Nothing is recorded.
+describe('guided demonstration', () => {
+  beforeEach(() => store().setupExercise(START, LINE, { mode: 'watch', guided: true }))
+
+  it('opens with the "play the arrow" prompt', () => {
+    expect(store().guided).toBe(true)
+    expect(store().status).toBe('idle')
+    expect(store().comment).toEqual(coachLine.copy('guidedStart'))
+  })
+
+  it('accepts the line move on the board and lets the opponent answer by itself', () => {
+    expect(store().handlePlayerMove('e2', 'e4')).toBe(true)
+    expect(store().currentNodeId).toBe('m1')
+    expect(store().status).toBe('thinking')
+
+    store().commitOpponentMove()
+    expect(store().currentNodeId).toBe('m2')
+    expect(store().status).toBe('idle')
+  })
+
+  it('refuses a move off the line without counting a mistake', () => {
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
+    expect(store().currentNodeId).toBeNull()
+    expect(store().status).toBe('error')
+    expect(store().mistakes).toBe(0)
+  })
+
+  it('ends with the demonstration closing, ready for the practice from memory', () => {
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    store().handlePlayerMove('g1', 'f3')
+    expect(store().status).toBe('completed')
+    expect(store().comment).toEqual(coachLine.copy('watchDone'))
+  })
+
+  it('still steps through with the controls', () => {
+    store().playNextMove()
+    expect(store().currentNodeId).toBe('m1')
+    expect(store().status).toBe('thinking')
+  })
+
+  it('keeps being guided after a restart', () => {
+    store().handlePlayerMove('e2', 'e4')
+    store().restartExercise()
+    expect(store().guided).toBe(true)
+    expect(store().currentNodeId).toBeNull()
+  })
+
+  it('is never guided in practice, which stays from memory', () => {
+    store().setupExercise(START, LINE, { mode: 'practice', guided: true })
+    expect(store().guided).toBe(false)
+  })
+})
+
+describe('plain demonstration', () => {
+  it('does not take moves from the board', () => {
+    store().setupExercise(START, LINE, { mode: 'watch' })
+    expect(store().guided).toBe(false)
+    expect(store().handlePlayerMove('e2', 'e4')).toBe(false)
+    expect(store().currentNodeId).toBeNull()
+  })
+})
+
 describe('recording the result', () => {
   const completion = { quality: 5, xpEarned: 20, nextReview: '2026-12-15T00:00:00.000Z' }
 
