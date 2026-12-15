@@ -4,7 +4,7 @@ import type { ProductEvent } from '../../metrics/ProductEvent'
 import type { IProductEventRepository } from '../../repositories/IProductEventRepository'
 import type { IVisitorHasher } from '../../services/IVisitorHasher'
 
-function fakes() {
+function fakes({ lessons = ['l1', 'l2'], saltAvailable = true }: { lessons?: string[]; saltAvailable?: boolean } = {}) {
   const stored: ProductEvent[] = []
   const hashed: { day: string; ip: string; userAgent: string }[] = []
   const events: IProductEventRepository = {
@@ -13,11 +13,14 @@ function fakes() {
       stored.push(event)
       return true
     },
+    countVisitors: async (day, address) => stored.filter((s) => s.type === 'visit' && s.day === day && s.address === address).length,
+    lessonExists: async (lessonId) => lessons.includes(lessonId),
   }
   const hasher: IVisitorHasher = {
     hash: async (day, ip, userAgent) => {
       hashed.push({ day, ip, userAgent })
-      return `h-${day}-${ip.length}-${userAgent.length}`
+      if (!saltAvailable) return null
+      return { visitor: `h-${day}-${ip.length}-${userAgent}`, address: `a-${day}-${ip.length}` }
     },
   }
   return { events, hasher, stored, hashed }
@@ -38,6 +41,7 @@ describe('RecordProductEvent', () => {
     expect(hashed[0]).toEqual({ day: '2026-12-14', ip: '203.0.113.5', userAgent: CHROME })
     expect(stored).toHaveLength(1)
     expect(stored[0]).toMatchObject({ type: 'visit', day: '2026-12-14', userId: null, lessonId: null })
+    expect(stored[0].address).toBe('a-2026-12-14-11')
     expect(JSON.stringify(stored[0])).not.toContain('203.0.113.5')
   })
 
@@ -53,6 +57,29 @@ describe('RecordProductEvent', () => {
     for (const userAgent of ['Googlebot/2.1', 'facebookexternalhit/1.1', 'Mozilla/5.0 HeadlessChrome/131.0', 'WhatsApp/2.23', '']) {
       expect(await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent })).toEqual({ recorded: false })
     }
+    expect(stored).toHaveLength(0)
+  })
+
+  it('stops counting new browsers from one address after five a day', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher, at('2026-12-14T15:00:00Z'))
+    for (let i = 0; i < 7; i++) await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent: `${CHROME} ${i}` })
+    expect(stored).toHaveLength(5)
+    // Another address still counts.
+    expect(await record.execute({ type: 'visit', ip: '198.51.100.77', userAgent: CHROME })).toEqual({ recorded: true })
+  })
+
+  it('does not count a visit when the day has no salt (a late request after the day turned)', async () => {
+    const { events, hasher, stored } = fakes({ saltAvailable: false })
+    expect(await new RecordProductEvent(events, hasher).execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME })).toEqual({ recorded: false })
+    expect(stored).toHaveLength(0)
+  })
+
+  it('refuses the start of a lesson that does not exist', async () => {
+    const { events, hasher, stored } = fakes({ lessons: ['l1'] })
+    await expect(new RecordProductEvent(events, hasher).execute({ type: 'lesson_start', userId: 'u1', lessonId: 'nope' })).rejects.toBeInstanceOf(
+      InvalidProductEventError,
+    )
     expect(stored).toHaveLength(0)
   })
 

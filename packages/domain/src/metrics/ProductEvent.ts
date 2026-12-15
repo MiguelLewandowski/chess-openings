@@ -11,9 +11,15 @@ export interface ProductEvent {
   // Dedupe key: one visit per visitor a day, one start per account and lesson a day, one sign-up.
   key: string
   visitor: string | null
+  // Only on a visit: hash of the day's salt and the address alone, to cap browsers per address.
+  address: string | null
   userId: string | null
   lessonId: string | null
 }
+
+// More browsers than this from one address in a day stop counting: a script rotating user
+// agents cannot inflate the visitors. A household or an office rarely goes past it.
+export const MAX_VISITORS_PER_ADDRESS = 5
 
 // The owner reads the numbers in Brasília time. Brazil has had no daylight saving time since
 // 2019, so a fixed offset is exact and needs no time zone database.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeProductMetrics, type MetricsInput } from '../ProductMetrics'
+import { computeProductMetrics, metricsLookback, type MetricsInput } from '../ProductMetrics'
 
 // Noon in Brasília (15:00 UTC) of a given day, so every date lands on the day it names.
 const d = (day: string) => new Date(`${day}T15:00:00Z`)
@@ -126,6 +126,27 @@ describe('computeProductMetrics', () => {
     // A, B and C. Only A's week 1 is over (12-08..12-14), and A was back on 12-09.
     expect(week).toEqual({ weekStart: '2026-11-30', size: 3, weeks: [{ returned: 1, eligible: 1 }, null, null, null] })
     expect(retention.find((cohort) => cohort.weekStart === '2026-12-07')).toEqual({ weekStart: '2026-12-07', size: 1, weeks: [null, null, null, null] })
+  })
+
+  it('knows what was practised before the loaded range: a review there, not a new completion', () => {
+    // G finished lesson 2 in September (before the range) and reviews it on 12-12.
+    const input = fixture()
+    input.accounts.push({ id: 'G', email: 'g@gmail.com', role: 'STUDENT', createdAt: d('2026-09-01'), registeredAt: null })
+    input.practices.push({ userId: 'G', exerciseId: 'e2', lessonId: 'l2', main: true, at: d('2026-12-12') })
+    input.progress.push({ userId: 'G', exerciseId: 'e2', lessonId: 'l2', main: true, updatedAt: d('2026-12-12') })
+    input.practicedBefore = [{ userId: 'G', exerciseId: 'e2', lessonId: 'l2', main: true }]
+
+    const metrics = computeProductMetrics(input)
+    expect(metrics.totals.reviews).toBe(4)
+    expect(metrics.totals.lessonsCompleted).toBe(4)
+    expect(metrics.dropOff.find((row) => row.lessonId === 'l2')).toMatchObject({ started: 2, completed: 2, stopped: 0 })
+  })
+
+  it('loads from the earliest day any number needs: the window or the oldest weekly cohort', () => {
+    // 30 days from 2026-12-15 start on 11-16; 5 cohorts start on Monday 11-16 too. Midnight in Brasília.
+    expect(metricsLookback(new Date('2026-12-15T15:00:00Z'), 30).toISOString()).toBe('2026-11-16T03:00:00.000Z')
+    // 7 days start on 12-09, but the 4 cohorts go back to Monday 11-23.
+    expect(metricsLookback(new Date('2026-12-15T15:00:00Z'), 7).toISOString()).toBe('2026-11-23T03:00:00.000Z')
   })
 
   it('leaves out the addresses listed as tests', () => {

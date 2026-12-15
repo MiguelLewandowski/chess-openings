@@ -45,6 +45,15 @@ export interface MetricsProgress {
   updatedAt: Date
 }
 
+// An exercise the person had already practised before the loaded range (see metricsLookback):
+// a practice of it inside the range is a review, and its lesson is not a new completion.
+export interface MetricsPriorPractice {
+  userId: string
+  exerciseId: string
+  lessonId: string
+  main: boolean
+}
+
 export interface MetricsInput {
   now: Date
   days: number
@@ -54,6 +63,7 @@ export interface MetricsInput {
   lessonStarts: { userId: string; lessonId: string; at: Date }[]
   practices: MetricsPractice[]
   progress: MetricsProgress[]
+  practicedBefore?: MetricsPriorPractice[]
   excludedEmails?: readonly string[]
   trackingSince?: ProductMetrics['trackingSince']
 }
@@ -64,6 +74,26 @@ const GUEST_FIRST_MS = 60_000
 const GONE_AFTER_DAYS = 7
 const TOP_COURSES = 8
 const TOP_DROP_OFF = 10
+const BRASILIA_MIDNIGHT_UTC_HOURS = 3
+
+function windowStart(now: Date, days: number): string {
+  return addDays(metricsDay(now), -(days - 1))
+}
+
+function cohortWeeks(days: number): number {
+  return Math.min(12, Math.max(4, Math.ceil(days / 7)))
+}
+
+// The first moment any number of the page needs: the start of the window or of the oldest
+// weekly cohort, whichever is earlier (Brasília midnight). Practices and lesson starts are read
+// from here on; what came before is summarised in `practicedBefore`.
+export function metricsLookback(now: Date, days: number): Date {
+  const today = metricsDay(now)
+  const oldestCohort = addDays(weekStart(today), -7 * (cohortWeeks(days) - 1))
+  const from = windowStart(now, days)
+  const first = oldestCohort < from ? oldestCohort : from
+  return new Date(`${first}T${String(BRASILIA_MIDNIGHT_UTC_HOURS).padStart(2, '0')}:00:00Z`)
+}
 
 interface Activity {
   day: string
@@ -73,7 +103,7 @@ interface Activity {
 
 export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   const today = metricsDay(input.now)
-  const from = addDays(today, -(input.days - 1))
+  const from = windowStart(input.now, input.days)
   const inWindow = (day: string) => day >= from && day <= today
 
   const accounts = input.accounts.filter((account) => !isInternalAccount(account, input.excludedEmails))
@@ -81,6 +111,7 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   const lessonStarts = input.lessonStarts.filter((row) => counted.has(row.userId))
   const practices = input.practices.filter((row) => counted.has(row.userId))
   const progress = input.progress.filter((row) => counted.has(row.userId))
+  const practicedBefore = (input.practicedBefore ?? []).filter((row) => counted.has(row.userId))
   const lessons = new Map(input.lessons.map((lesson) => [lesson.id, lesson]))
 
   // Every trace of studying, per person.
@@ -96,14 +127,23 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
 
   // When each person first completed each lesson: the first main practice, or, for lessons
   // done before practices were logged, the progress row's date.
+  // A lesson already completed before the loaded range is completed, with no date in it.
   const completions = new Map<string, { userId: string; lessonId: string; at: number }>()
+  const doneBefore = new Set(practicedBefore.filter((row) => row.main).map((row) => `${row.userId}|${row.lessonId}`))
+  for (const key of doneBefore) {
+    const [userId, lessonId] = key.split('|')
+    completions.set(key, { userId, lessonId, at: Number.NEGATIVE_INFINITY })
+  }
   const complete = (userId: string, lessonId: string, at: Date, override: boolean) => {
     const key = `${userId}|${lessonId}`
     const known = completions.get(key)
+    if (doneBefore.has(key)) return
     if (!known || (override && at.getTime() < known.at)) completions.set(key, { userId, lessonId, at: at.getTime() })
   }
   for (const row of practices) if (row.main) complete(row.userId, row.lessonId, row.at, true)
-  const loggedLessons = new Set(practices.filter((row) => row.main).map((row) => `${row.userId}|${row.lessonId}`))
+  const loggedLessons = new Set(
+    [...practices, ...practicedBefore].filter((row) => row.main).map((row) => `${row.userId}|${row.lessonId}`),
+  )
   for (const row of progress) {
     if (row.main && !loggedLessons.has(`${row.userId}|${row.lessonId}`)) complete(row.userId, row.lessonId, row.updatedAt, true)
   }
@@ -157,9 +197,9 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
     if (beganAsGuest(account)) bump(metricsDay(account.createdAt), 'guestAccounts')
     if (registered(account)) bump(registeredDay(account), 'signups')
   }
-  for (const completion of completions.values()) bump(metricsDay(new Date(completion.at)), 'lessonsCompleted')
+  for (const completion of completions.values()) if (Number.isFinite(completion.at)) bump(metricsDay(new Date(completion.at)), 'lessonsCompleted')
   // A review is a practice of an exercise the person had already done before.
-  const seen = new Set<string>()
+  const seen = new Set(practicedBefore.map((row) => `${row.userId}|${row.exerciseId}`))
   for (const row of [...practices].sort((a, b) => a.at.getTime() - b.at.getTime())) {
     const key = `${row.userId}|${row.exerciseId}`
     if (seen.has(key)) bump(metricsDay(row.at), 'reviews')
@@ -236,7 +276,7 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
     .slice(0, TOP_DROP_OFF)
 
   // --- Weekly cohorts by the week the account was created; day 0 is the creation day.
-  const weeks = Math.min(12, Math.max(4, Math.ceil(input.days / 7)))
+  const weeks = cohortWeeks(input.days)
   const lastWeek = weekStart(today)
   const retention: RetentionCohort[] = []
   for (let w = weeks - 1; w >= 0; w--) {

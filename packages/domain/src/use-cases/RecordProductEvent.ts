@@ -1,4 +1,4 @@
-import { isLikelyBot, metricsDay, type ProductEvent, type ProductEventType } from '../metrics/ProductEvent'
+import { MAX_VISITORS_PER_ADDRESS, isLikelyBot, metricsDay, type ProductEvent, type ProductEventType } from '../metrics/ProductEvent'
 import type { IProductEventRepository } from '../repositories/IProductEventRepository'
 import type { IVisitorHasher } from '../services/IVisitorHasher'
 
@@ -37,24 +37,29 @@ export class RecordProductEvent {
       case 'visit': {
         if (!input.ip) throw new InvalidProductEventError('visita sem endereço')
         if (isLikelyBot(input.userAgent)) return null
-        const visitor = await this.visitors.hash(day, input.ip, input.userAgent ?? '')
-        return { type: 'visit', day, key: `visit:${day}:${visitor}`, visitor, userId: null, lessonId: null }
+        const hashes = await this.visitors.hash(day, input.ip, input.userAgent ?? '')
+        if (!hashes) return null
+        const { visitor, address } = hashes
+        if ((await this.events.countVisitors(day, address)) >= MAX_VISITORS_PER_ADDRESS) return null
+        return { type: 'visit', day, key: `visit:${day}:${visitor}`, visitor, address, userId: null, lessonId: null }
       }
       case 'lesson_start': {
         if (!input.userId) throw new InvalidProductEventError('início de lição sem conta')
         if (!input.lessonId) throw new InvalidProductEventError('início de lição sem lição')
+        if (!(await this.events.lessonExists(input.lessonId))) throw new InvalidProductEventError('lição inexistente')
         return {
           type: 'lesson_start',
           day,
           key: `lesson_start:${day}:${input.userId}:${input.lessonId}`,
           visitor: null,
+          address: null,
           userId: input.userId,
           lessonId: input.lessonId,
         }
       }
       case 'signup': {
         if (!input.userId) throw new InvalidProductEventError('cadastro sem conta')
-        return { type: 'signup', day, key: `signup:${input.userId}`, visitor: null, userId: input.userId, lessonId: null }
+        return { type: 'signup', day, key: `signup:${input.userId}`, visitor: null, address: null, userId: input.userId, lessonId: null }
       }
     }
   }
