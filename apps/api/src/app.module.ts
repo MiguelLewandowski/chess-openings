@@ -14,6 +14,7 @@ import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
 import { AccessModule } from './modules/access/access.module'
 import { CourseRequestModule } from './modules/course-request/course-request.module'
+import { MetricsModule } from './modules/metrics/metrics.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
 import { PrismaModule } from './infrastructure/prisma.module'
 import { isStudyReminderSchedulerEnabled } from './common/env'
@@ -38,6 +39,7 @@ import { isStudyReminderSchedulerEnabled } from './common/env'
     DiagnosisModule,
     AccessModule,
     CourseRequestModule,
+    MetricsModule,
     RemindersModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.

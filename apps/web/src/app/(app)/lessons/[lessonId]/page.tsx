@@ -3,6 +3,7 @@ import { cache } from "react"
 import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
 import LessonSession from "@/components/chess/LessonSession"
+import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import DiagramCaption from "@/components/chess/DiagramCaption"
 import { NotebookSheet } from "@/components/notebook"
 import { MoveText } from "@/components/chess/MoveText"
@@ -206,6 +207,7 @@ export default async function LessonPage({
                         </figure>
 
                         <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
+                            <LessonStartBeacon lessonId={lesson.id} />
                             {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                             <LessonSession
                                 key={selectedExercise.id}
