@@ -1,41 +1,71 @@
 import Link from 'next/link';
-import { BrandLogo } from '@/components/ui';
-import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { PublicHeader, publicHeaderLink } from '@/components/layout/PublicHeader';
+import { getI18n } from '@/i18n/server';
 
-// The frame shared by log in, sign up and the two password pages: logo, language and one card.
-export function AuthScreen({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
+// Cloth spines along the foot of the welcome panel: plain books, no titles. The heights vary
+// the way a real shelf does.
+const SPINES = [
+  { cloth: 'bg-cloth-green', h: 140, w: 38 },
+  { cloth: 'bg-cloth-navy', h: 128, w: 34 },
+  { cloth: 'bg-cloth-wine', h: 146, w: 38 },
+  { cloth: 'bg-cloth-plum', h: 134, w: 36 },
+  { cloth: 'bg-cloth-ochre', h: 118, w: 32 },
+  { cloth: 'bg-cloth-slate', h: 138, w: 30 },
+];
+
+// The frame shared by log in, sign up and the two password pages (identity 6): the walnut bar on
+// top, then a split screen. On the left, from 900px up, the shop's welcome on walnut with a row
+// of books; on the right, the form on a sheet of paper. On a phone only the form shows, so the
+// fields are on the first screen.
+export async function AuthScreen({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
+  const { t } = await getI18n();
+  const hero = t.home.hero;
+  const [before, after] = hero.title.split('{play}');
   return (
-    <div className="relative min-h-screen bg-surface-app flex flex-col items-center justify-center px-4 pt-14 pb-8 sm:p-6">
-      <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
-        <LanguageSwitcher />
+    <div className="flex min-h-screen flex-col bg-surface-app">
+      <PublicHeader homeLabel={t.home.header.home}>
+        <Link href="/" className={`${publicHeaderLink} max-sm:hidden`}>
+          {t.home.header.home}
+        </Link>
+      </PublicHeader>
+
+      <div className="grid flex-1 min-[900px]:grid-cols-2">
+        <div
+          aria-hidden
+          className="wood-side relative hidden flex-col justify-between gap-10 overflow-hidden px-12 pt-14 min-[900px]:flex"
+        >
+          <div className="max-w-[26em]">
+            <p className="font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.01em] text-on-wood">
+              {before}
+              <em className="font-medium text-brass-light">{hero.play}</em>
+              {after}
+            </p>
+            <p className="mt-4 text-[19px] leading-relaxed text-on-wood-muted">{hero.lead}</p>
+          </div>
+          <div>
+            <div className="flex items-end gap-1 px-1.5">
+              {SPINES.map((spine, index) => (
+                <span
+                  key={index}
+                  className={`${spine.cloth} block rounded-t-[3px] shadow-[inset_0_10px_0_-7px_rgba(217,184,108,.7),inset_0_-14px_0_-11px_rgba(217,184,108,.7),2px_0_3px_rgba(0,0,0,.3)]`}
+                  style={{ height: spine.h, width: spine.w }}
+                />
+              ))}
+            </div>
+            <div className="-mx-12 h-3.5 bg-wood-deep shadow-[inset_0_2px_0_rgba(195,154,74,.35)]" />
+          </div>
+        </div>
+
+        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-12">
+          <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-6 pb-7 shadow-(--shadow-stack) sm:px-7">
+            <div className="mb-5 border-b border-ribbon pb-3">
+              <h1 className="font-display text-[32px] font-semibold leading-[1.05] text-ink-900">{title}</h1>
+            </div>
+            <p className="mb-6 text-[17px] leading-snug text-ink-600">{lead}</p>
+            {children}
+          </main>
+        </div>
       </div>
-      <Link href="/" className="mb-8 flex items-center gap-2.5 no-underline hover:no-underline">
-        <BrandLogo className="h-10" />
-      </Link>
-
-      <main className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
-        <h1 className="font-display font-semibold text-[30px] sm:text-[32px] text-ink-900 mb-1">{title}</h1>
-        <p className="text-ink-600 text-[15px] mb-7">{lead}</p>
-        {children}
-      </main>
     </div>
   );
 }
-
-// The red line above a form, read out by screen readers as soon as it appears.
-export function FormError({ message }: { message: string }) {
-  if (!message) return null;
-  return (
-    <div role="alert" className="bg-danger-soft border border-danger/20 text-danger text-[13px] font-medium p-3.5 rounded-[8px] mb-5">
-      {message}
-    </div>
-  );
-}
-
-// A neutral note above a form (guest progress coming along, password changed).
-export function FormNote({ children }: { children: React.ReactNode }) {
-  return <p className="bg-accent-soft text-accent text-[14px] font-medium p-3.5 rounded-[8px] mb-5">{children}</p>;
-}
-
-export const submitClasses =
-  'w-full mt-2 h-10 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-on-accent rounded-[8px] text-[14px] font-semibold transition-[background-color,box-shadow,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed';

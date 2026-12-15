@@ -8,6 +8,7 @@ export function GoalRing({
   stroke = 4,
   label,
   className,
+  trackClassName = 'stroke-surface-sunken',
   children,
 }: {
   ratio: number
@@ -15,6 +16,8 @@ export function GoalRing({
   stroke?: number
   label: string
   className?: string
+  // The empty part of the ring; on walnut it needs a lighter stroke than the paper's recess.
+  trackClassName?: string
   children?: React.ReactNode
 }) {
   const radius = (size - stroke) / 2
@@ -25,7 +28,7 @@ export function GoalRing({
   return (
     <span role="img" aria-label={label} className={cn('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-surface-sunken" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className={trackClassName} />
         <circle
           cx={size / 2}
           cy={size / 2}

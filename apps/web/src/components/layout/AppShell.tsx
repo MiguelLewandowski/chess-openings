@@ -1,20 +1,17 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  BookOpen,
   ChartColumn,
   Download,
   KeyRound,
   ListOrdered,
   LogOut,
-  NotebookPen,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  UserRound,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -22,12 +19,14 @@ import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { TodayBadge } from '@/components/habit/TodayBadge'
+import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
 import type { TodaySummary } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
+import { format, formatNumber, plural } from '@/i18n/format'
 import { splitLocalePrefix } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
+import { toRoman, type DeskSummary } from '@/lib/shell-desk'
 import {
   isSidebarShortcut,
   readSidebarCollapsed,
@@ -44,19 +43,27 @@ export interface ShellUser {
 
 type NavLabel = keyof Messages['common']['nav']
 
-interface NavItem {
+// The chapters of the contents, numbered in this order. `counter` puts today's pending reviews
+// beside the chapter, in the ribbon's red.
+interface Chapter {
+  href: string
+  label: NavLabel
+  counter?: 'reviews'
+}
+
+const CHAPTERS: Chapter[] = [
+  { href: '/painel', label: 'today', counter: 'reviews' },
+  { href: '/openings', label: 'openings' },
+  { href: '/profile', label: 'profile' },
+]
+
+interface AdminItem {
   href: string
   label: NavLabel
   icon: LucideIcon
 }
 
-const NAV: NavItem[] = [
-  { href: '/painel', label: 'today', icon: NotebookPen },
-  { href: '/openings', label: 'openings', icon: BookOpen },
-  { href: '/profile', label: 'profile', icon: UserRound },
-]
-
-const ADMIN_NAV: NavItem[] = [
+const ADMIN_NAV: AdminItem[] = [
   { href: '/admin/import', label: 'importStudy', icon: Download },
   { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
@@ -71,28 +78,19 @@ function isActive(fullPathname: string, href: string): boolean {
   return pathname.startsWith(href)
 }
 
-function Logo({ compact = false }: { compact?: boolean }) {
-  if (compact) {
-    return (
-      <Link href="/painel" className="flex h-11 w-11 items-center justify-center rounded-[8px] no-underline">
-        <BrandSymbol className="h-8 w-8" />
-      </Link>
-    )
-  }
-  return (
-    <Link href="/painel" className="flex items-center gap-2.5 no-underline">
-      <BrandLogo className="h-9" />
-    </Link>
-  )
+// The lesson keeps the whole phone screen: its own sticky footer holds the actions, and a second
+// bar at the bottom would hide the board's last rank.
+function isLesson(fullPathname: string): boolean {
+  return splitLocalePrefix(fullPathname).pathname.startsWith('/lessons')
 }
 
-// The rail's label: shown beside the icon on hover or keyboard focus. The control carries the
+// The rail's label: shown beside the control on hover or keyboard focus. The control carries the
 // same text as its aria-label, so this copy is hidden from screen readers.
-function RailTip({ children }: { children: React.ReactNode }) {
+function RailTip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-ink-900 px-2 py-1 text-[12px] font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-[14px] font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
     >
       {children}
     </span>
@@ -102,28 +100,119 @@ function RailTip({ children }: { children: React.ReactNode }) {
 function GuestNotice() {
   const { t } = useI18n()
   return (
-    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[13px] text-ink-600">
+    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[15px] text-ink-600">
       {t.common.guest.notice}<span className="hidden sm:inline">{t.common.guest.noticeDetail}</span>.{' '}
-      <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
+      <Link href="/register" className="link-pen">
         {t.common.guest.createAccount}
       </Link>
     </p>
   )
 }
 
-interface NavLinkProps {
-  item: NavItem
+type DeskPromise = Promise<DeskSummary | null>
+
+// The day's goal as a brass ring on walnut, a link to the dashboard (where the goal is changed).
+function WoodGoalRing({ today, size = 34 }: { today: TodaySummary; size?: number }) {
+  const { t, locale } = useI18n()
+  const { dailyGoal } = today
+  const label = format(t.habit.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
+  return (
+    <GoalRing ratio={dailyGoal.ratio} size={size} stroke={3.5} label={label} trackClassName="stroke-white/15">
+      {dailyGoal.reached && <span className="text-[12px] font-bold text-brass-light">✓</span>}
+    </GoalRing>
+  )
+}
+
+// The count beside a chapter. It waits for the desk data without holding the menu back.
+function ChapterCount({ desk, variant }: { desk: DeskPromise; variant: 'toc' | 'rail' | 'tab' }) {
+  const { t, locale } = useI18n()
+  const summary = use(desk)
+  const count = summary?.pendingReviews ?? 0
+  if (count === 0) return null
+  return (
+    <>
+      <span
+        aria-hidden
+        className={cn(
+          'rounded-full bg-ribbon text-on-ribbon font-semibold tabular-nums text-center',
+          variant === 'toc' && 'min-w-6 h-[22px] px-1.5 text-[14px] leading-[22px]',
+          variant === 'rail' && 'absolute -top-1 -right-1 min-w-5 h-5 px-1 text-[12px] leading-5',
+          variant === 'tab' && 'absolute top-1.5 left-[calc(50%+10px)] min-w-[18px] h-[18px] px-1 text-[12px] leading-[18px]',
+        )}
+      >
+        {formatNumber(locale, count)}
+      </span>
+      <span className="sr-only">, {plural(locale, count, t.common.desk.pending)}</span>
+    </>
+  )
+}
+
+interface ChapterLinkProps {
+  chapter: Chapter
+  index: number
   pathname: string
   onNavigate: () => void
   collapsed: boolean
+  desk: DeskPromise
 }
 
-function NavLink({ item, pathname, onNavigate, collapsed }: NavLinkProps) {
+function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: ChapterLinkProps) {
+  const { t } = useI18n()
+  const active = isActive(pathname, chapter.href)
+  const label = t.common.nav[chapter.label]
+  const numeral = toRoman(index + 1).toLowerCase()
+  const count = chapter.counter ? (
+    <Suspense fallback={null}>
+      <ChapterCount desk={desk} variant={collapsed ? 'rail' : 'toc'} />
+    </Suspense>
+  ) : null
+
+  if (collapsed) {
+    return (
+      <Link
+        href={chapter.href}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'toc-link toc-rail group relative flex h-11 w-11 items-center justify-center rounded-[6px] smallcaps text-[19px] transition-colors duration-150',
+          active ? 'text-brass-light bg-white/[.09] ring-1 ring-inset ring-brass/35' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
+        )}
+      >
+        <span aria-hidden>{numeral}</span>
+        <span className="sr-only">{label}</span>
+        {count}
+        <RailTip>{label}</RailTip>
+      </Link>
+    )
+  }
+
+  return (
+    <Link
+      href={chapter.href}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'toc-link relative grid min-h-11 grid-cols-[26px_auto_minmax(12px,1fr)_auto] items-baseline gap-2 rounded-[4px] pl-2 pr-2.5 pt-[11px] pb-[9px] text-[18px] leading-tight no-underline transition-colors duration-150',
+        active
+          ? 'text-brass-light font-semibold bg-white/[.09] ring-1 ring-inset ring-brass/35'
+          : 'text-on-wood hover:bg-white/[.07]',
+      )}
+    >
+      <span aria-hidden className={cn('smallcaps text-right text-[16px]', active ? 'text-brass-light' : 'text-on-wood-muted')}>
+        {numeral}
+      </span>
+      <span>{label}</span>
+      <span aria-hidden className="toc-leader" />
+      <span className="flex justify-end">{count}</span>
+    </Link>
+  )
+}
+
+function AdminLink({ item, pathname, onNavigate, collapsed }: { item: AdminItem; pathname: string; onNavigate: () => void; collapsed: boolean }) {
   const { t } = useI18n()
   const active = isActive(pathname, item.href)
   const Icon = item.icon
   const label = t.common.nav[item.label]
-
   return (
     <Link
       href={item.href}
@@ -131,14 +220,12 @@ function NavLink({ item, pathname, onNavigate, collapsed }: NavLinkProps) {
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        'group relative flex items-center rounded-[8px] text-[14px] transition-[background-color,color,transform] duration-150 ease-(--ease-out) motion-safe:active:scale-[0.98]',
-        collapsed ? 'h-11 w-11 justify-center' : 'gap-3 px-2.5 py-2.5',
-        active
-          ? 'bg-accent-soft text-accent font-semibold'
-          : 'text-ink-500 font-medium hover:bg-surface-sunken hover:text-ink-900',
+        'group relative flex items-center rounded-[6px] text-[16px] no-underline transition-colors duration-150',
+        collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 gap-3 px-2.5 py-2',
+        active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
       )}
     >
-      <Icon aria-hidden className="w-[18px] h-[18px] shrink-0" />
+      <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
       {collapsed ? <RailTip>{label}</RailTip> : label}
     </Link>
   )
@@ -159,13 +246,125 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       aria-expanded={!collapsed}
       aria-controls={SIDEBAR_ID}
       aria-keyshortcuts="["
-      className="group relative h-11 w-11 shrink-0 rounded-[8px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
+      className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] text-on-wood-muted transition-colors hover:bg-white/10 hover:text-on-wood"
     >
-      <Icon aria-hidden className="w-[18px] h-[18px]" />
+      <Icon aria-hidden className="h-[18px] w-[18px]" strokeWidth={1.6} />
       <RailTip>
         {label} <kbd className="ml-1 font-mono opacity-70">[</kbd>
       </RailTip>
     </button>
+  )
+}
+
+// "Na mesa hoje": the day's reviews, the streak and the level, from the data the app already
+// has. `extra` is the place kept for what comes next (the study timer); nothing is drawn for it
+// until it exists.
+function DeskDrawer({
+  desk,
+  today,
+  user,
+  onNavigate,
+  extra,
+}: {
+  desk: DeskPromise
+  today: TodaySummary | null
+  user: ShellUser
+  onNavigate: () => void
+  extra?: ReactNode
+}) {
+  const { t, locale } = useI18n()
+  const summary = use(desk)
+  const text = t.common.desk
+  const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
+
+  return (
+    <section aria-label={text.title} className="desk-drawer grid gap-3 rounded-[6px] px-3 pt-[22px] pb-3">
+      <p className="smallcaps text-center text-[15px] text-brass-light">{text.title}</p>
+      {today && (
+        <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
+          <WoodGoalRing today={today} />
+          <span className="grid gap-0.5 leading-tight">
+            <span className="text-[16px] text-on-wood-muted">{t.habit.goal.title}</span>
+            <span className="text-[16px] font-semibold tabular-nums text-on-wood">
+              {format(t.habit.goal.progress, { xp: formatNumber(locale, today.dailyGoal.xp), goal: formatNumber(locale, today.dailyGoal.goal) })}
+            </span>
+          </span>
+        </Link>
+      )}
+      {summary && (
+        <>
+          <div className="grid gap-1.5">
+            <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
+              <span>{text.reviews}</span>
+              <span className="tabular-nums">
+                {summary.reviewsTotal > 0 ? (
+                  format(text.reviewsDone, {
+                    done: formatNumber(locale, summary.reviewsDone),
+                    total: formatNumber(locale, summary.reviewsTotal),
+                  })
+                ) : (
+                  <span className="italic">{text.noReviews}</span>
+                )}
+              </span>
+            </p>
+            {summary.reviewsTotal > 0 && (
+              <span
+                className="brass-track"
+                role="progressbar"
+                aria-label={text.reviews}
+                aria-valuemin={0}
+                aria-valuemax={summary.reviewsTotal}
+                aria-valuenow={summary.reviewsDone}
+              >
+                <span style={{ width: `${Math.round((summary.reviewsDone / summary.reviewsTotal) * 100)}%` }} />
+              </span>
+            )}
+          </div>
+        </>
+      )}
+      {(today || summary) && (
+        <div className="grid gap-0.5">
+          <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
+            <span>{text.streak}</span>
+            <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
+          </p>
+          {today && today.streakFreezes > 0 && (
+            <p className="text-right text-[14px] text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
+          )}
+        </div>
+      )}
+      {extra ?? <PomodoroChip tone="wood" />}
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        className="group flex items-center gap-2.5 rounded-[4px] bg-white/[.05] p-2 no-underline ring-1 ring-inset ring-brass/30 transition-colors hover:bg-white/[.09]"
+      >
+        <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
+          {displayName.charAt(0).toUpperCase()}
+        </span>
+        <span className="grid min-w-0 flex-1 gap-1">
+          <span className="truncate text-[16px] font-semibold leading-tight text-on-wood">{displayName}</span>
+          {summary && (
+            <>
+              <span className="flex justify-between gap-2 text-[14px] leading-none text-on-wood-muted">
+                <span>{format(text.level, { level: formatNumber(locale, summary.level) })}</span>
+                <span className="tabular-nums text-brass-light">{format(text.xp, { xp: formatNumber(locale, summary.xp) })}</span>
+              </span>
+              <span
+                className="brass-track"
+                role="progressbar"
+                aria-label={format(text.toNext, { xp: formatNumber(locale, summary.xpToNext), level: formatNumber(locale, summary.level + 1) })}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={summary.levelPercent}
+              >
+                <span style={{ width: `${summary.levelPercent}%` }} />
+              </span>
+            </>
+          )}
+        </span>
+      </Link>
+    </section>
   )
 }
 
@@ -174,144 +373,137 @@ interface SidebarContentProps {
   today: TodaySummary | null
   pathname: string
   onNavigate: () => void
+  desk: DeskPromise
+  deskExtra?: ReactNode
   // Only the desktop sidebar collapses; the phone drawer always shows the full menu.
   collapsed?: boolean
   onToggle?: () => void
 }
 
-function SidebarContent({ user, today, pathname, onNavigate, collapsed = false, onToggle }: SidebarContentProps) {
+function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
-  // A guest's name is stored in Portuguese by the API; the menu names the guest in its language.
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
-  const initial = displayName.charAt(0).toUpperCase()
 
   if (collapsed) {
     return (
-      <div className="flex flex-col items-center h-full px-3.5 py-5">
-        <Logo compact />
+      <div className="flex h-full flex-col items-center px-3.5 py-5">
+        <Link href="/painel" aria-label="Casa Philidor" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline">
+          <BrandSymbol tone="wood" className="h-9 w-9" />
+        </Link>
         {onToggle && (
-          <div className="pt-2 pb-3">
+          <div className="pt-2 pb-4">
             <CollapseToggle collapsed onToggle={onToggle} />
           </div>
         )}
 
-        <nav className="flex flex-col items-center gap-0.5" aria-label={t.common.nav.main}>
-          {NAV.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
-          ))}
-
+        <nav aria-label={t.common.nav.main}>
+          <ol className="flex flex-col items-center gap-1">
+            {CHAPTERS.map((chapter, index) => (
+              <li key={chapter.href}>
+                <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed desk={desk} />
+              </li>
+            ))}
+          </ol>
           {user.isAdmin && (
             <>
-              <div role="separator" aria-label={t.common.nav.admin} className="my-3 h-px w-8 bg-border-subtle" />
-              {ADMIN_NAV.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
-              ))}
+              <div role="separator" aria-label={t.common.nav.admin} className="mx-auto my-3 h-px w-8 bg-brass/40" />
+              <ul className="flex flex-col items-center gap-0.5">
+                {ADMIN_NAV.map((item) => (
+                  <li key={item.href}>
+                    <AdminLink item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </nav>
 
         {today && (
-          <div className="mt-4 flex flex-col items-center">
-            <TodayBadge today={today} compact className="flex-col !gap-0.5" />
-          </div>
+          <Link href="/painel" onClick={onNavigate} className="group relative mt-5 flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
+            <WoodGoalRing today={today} size={32} />
+          </Link>
         )}
-        <PomodoroChip compact className="mt-2" />
+        <PomodoroChip compact tone="wood" className="mt-1" />
 
         <div className="flex-1" />
 
         <div className="group relative mb-2">
-          <LanguageSwitcher compact />
+          <LanguageSwitcher compact tone="wood" />
           <RailTip>{t.common.language.choose}</RailTip>
         </div>
 
-        <div className="flex flex-col items-center gap-1 p-0.5 rounded-[10px] bg-surface-sunken">
-          <Link
-            href="/profile"
-            onClick={onNavigate}
-            aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
-            className="group relative h-11 w-11 rounded-[8px] flex items-center justify-center hover:bg-surface-card transition-colors"
+        <Link
+          href="/profile"
+          onClick={onNavigate}
+          aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
+          className="group relative flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10"
+        >
+          <span aria-hidden className="brass-disc flex h-9 w-9 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
+            {displayName.charAt(0).toUpperCase()}
+          </span>
+          <RailTip>{displayName}</RailTip>
+        </Link>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            aria-label={t.common.nav.logout}
+            className="group relative flex h-11 w-11 items-center justify-center rounded-[6px] text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
           >
-            <span
-              aria-hidden
-              className="w-9 h-9 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
-            >
-              {initial}
-            </span>
-            <RailTip>{displayName}</RailTip>
-          </Link>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              aria-label={t.common.nav.logout}
-              className="group relative h-11 w-11 rounded-[8px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-card transition-colors"
-            >
-              <LogOut aria-hidden className="w-4 h-4" />
-              <RailTip>{t.common.nav.logout}</RailTip>
-            </button>
-          </form>
-        </div>
+            <LogOut aria-hidden className="h-4 w-4" strokeWidth={1.6} />
+            <RailTip>{t.common.nav.logout}</RailTip>
+          </button>
+        </form>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-full px-3.5 py-5">
-      <div className="flex items-center justify-between gap-2 pl-2 pb-5">
-        <Logo />
+    <div className="flex h-full flex-col overflow-y-auto px-4 pt-5 pb-4">
+      <div className="flex items-center justify-between gap-2 pb-6 pl-1">
+        <Link href="/painel" onClick={onNavigate} className="no-underline">
+          <BrandLogo tone="wood" className="h-8" />
+        </Link>
         {onToggle && <CollapseToggle collapsed={false} onToggle={onToggle} />}
       </div>
 
-      <nav className="flex flex-col gap-0.5" aria-label={t.common.nav.main}>
-        {NAV.map((item) => (
-          <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
-        ))}
+      <nav aria-label={t.common.nav.main}>
+        <ol className="grid gap-0.5 pl-1">
+          {CHAPTERS.map((chapter, index) => (
+            <li key={chapter.href}>
+              <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed={false} desk={desk} />
+            </li>
+          ))}
+        </ol>
 
         {user.isAdmin && (
           <>
-            <p className="px-2.5 pt-5 pb-1.5 text-[13px] font-semibold text-ink-500">
-              {t.common.nav.admin}
-            </p>
-            {ADMIN_NAV.map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
-            ))}
+            <p className="smallcaps px-2.5 pt-6 pb-1.5 text-[15px] text-on-wood-muted">{t.common.nav.admin}</p>
+            <ul className="grid gap-0.5">
+              {ADMIN_NAV.map((item) => (
+                <li key={item.href}>
+                  <AdminLink item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </nav>
 
-      {today && <TodayBadge today={today} className="mt-5 self-start" />}
-      <PomodoroChip className="mt-1 self-start" />
+      <div className="min-h-6 flex-1" />
 
-      <div className="flex-1" />
+      <Suspense fallback={null}>
+        <DeskDrawer desk={desk} today={today} user={user} onNavigate={onNavigate} extra={deskExtra} />
+      </Suspense>
 
-      <LanguageSwitcher className="self-start mb-2 ml-1" />
-
-      <div className="flex items-center gap-1 p-1.5 rounded-[8px] bg-surface-sunken">
-        <Link
-          href="/profile"
-          onClick={onNavigate}
-          title={t.common.nav.viewProfile}
-          className="flex items-center gap-2.5 min-w-0 flex-1 p-1 rounded-[6px] hover:bg-surface-card transition-colors"
-        >
-          <div
-            aria-hidden
-            className="w-9 h-9 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center font-display font-semibold text-[17px]"
-          >
-            {initial}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-ink-900 truncate">{displayName}</p>
-            {/* A guest's e-mail is synthetic; showing it would only confuse. */}
-            {user.name && !user.isGuest && <p className="text-[12px] text-ink-500 truncate">{user.email}</p>}
-          </div>
-        </Link>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <LanguageSwitcher tone="wood" />
         <form action={logoutAction}>
           <button
             type="submit"
-            title={t.common.nav.logout}
-            aria-label={t.common.nav.logout}
-            className="w-8 h-8 shrink-0 rounded-[6px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-card transition-colors"
+            className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-[15px] text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut aria-hidden className="h-4 w-4" strokeWidth={1.6} />
+            {t.common.nav.logout}
           </button>
         </form>
       </div>
@@ -319,18 +511,55 @@ function SidebarContent({ user, today, pathname, onNavigate, collapsed = false, 
   )
 }
 
+// The phone's dictionary tabs: the same chapters, the current one raised as paper with the ribbon.
+function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
+  const { t } = useI18n()
+  return (
+    <nav
+      aria-label={t.common.nav.main}
+      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+    >
+      {CHAPTERS.map((chapter, index) => {
+        const active = isActive(pathname, chapter.href)
+        return (
+          <Link
+            key={chapter.href}
+            href={chapter.href}
+            aria-current={active ? 'page' : undefined}
+            className="dict-tab relative grid min-h-[58px] content-center justify-items-center gap-0.5 rounded-b-[10px] px-0.5 pt-2 pb-1.5 no-underline"
+          >
+            <span aria-hidden className="dict-numeral smallcaps text-[17px] leading-none">
+              {toRoman(index + 1).toLowerCase()}
+            </span>
+            <span className={cn('text-[14px] leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
+            {chapter.counter && (
+              <Suspense fallback={null}>
+                <ChapterCount desk={desk} variant="tab" />
+              </Suspense>
+            )}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
 interface AppShellProps {
   user: ShellUser
-  // The day's goal and streak for the badge at the top; null when the API could not answer.
+  // The day's goal, streak and freezes; null when the API could not answer.
   today: TodaySummary | null
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean
-  children: React.ReactNode
+  // Today's reviews, streak and level, still loading: the shell draws at once and fills them in.
+  desk: DeskPromise
+  // What the drawer "Na mesa hoje" shows under the streak; the focus timer when absent.
+  deskExtra?: ReactNode
+  children: ReactNode
 }
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
-export default function AppShell({ user, today, initialCollapsed, children }: AppShellProps) {
+export default function AppShell({ user, today, initialCollapsed, desk, deskExtra, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -341,6 +570,10 @@ export default function AppShell({ user, today, initialCollapsed, children }: Ap
     () => initialCollapsed,
   )
   const toggleSidebar = () => setSidebarCollapsed(!collapsed)
+  const showTabs = !isLesson(pathname)
+  const current =
+    CHAPTERS.find((chapter) => isActive(pathname, chapter.href))?.label ??
+    ADMIN_NAV.find((item) => isActive(pathname, item.href))?.label
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -372,7 +605,7 @@ export default function AppShell({ user, today, initialCollapsed, children }: Ap
       <aside
         id={SIDEBAR_ID}
         className={cn(
-          'hidden lg:block shrink-0 sticky top-0 z-30 h-screen border-r border-border-subtle bg-surface-card transition-[width] duration-200 ease-(--ease-out) motion-reduce:transition-none',
+          'wood-side hidden lg:block shrink-0 sticky top-0 z-30 h-screen transition-[width] duration-200 ease-(--ease-out) motion-reduce:transition-none',
           collapsed ? 'w-18' : 'w-(--sidebar-width) overflow-hidden',
         )}
       >
@@ -382,6 +615,8 @@ export default function AppShell({ user, today, initialCollapsed, children }: Ap
             today={today}
             pathname={pathname}
             onNavigate={closeDrawer}
+            desk={desk}
+            deskExtra={deskExtra}
             collapsed={collapsed}
             onToggle={toggleSidebar}
           />
@@ -391,43 +626,58 @@ export default function AppShell({ user, today, initialCollapsed, children }: Ap
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t.common.nav.menu}>
           <div className="drawer-backdrop absolute inset-0 bg-scrim" onClick={closeDrawer} />
-          <aside id="app-drawer" className="drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] bg-surface-card shadow-xl">
+          <aside id="app-drawer" className="wood-side drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] shadow-xl">
             <button
               type="button"
               onClick={closeDrawer}
               aria-label={t.common.nav.closeMenu}
-              className="absolute top-4 right-3 w-8 h-8 rounded-[6px] flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-sunken"
+              className="absolute top-5 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-[6px] text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
-            <SidebarContent user={user} today={today} pathname={pathname} onNavigate={closeDrawer} />
+            <SidebarContent user={user} today={today} pathname={pathname} onNavigate={closeDrawer} desk={desk} deskExtra={deskExtra} />
           </aside>
         </div>
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Below lg, PageHeader sticks at top-14 so it sits under this bar. */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 flex items-center gap-3 px-4 border-b border-border-subtle bg-surface-card/90 backdrop-blur-md">
+        <header className="wood-bar lg:hidden sticky top-0 z-30 flex h-14 items-center gap-2.5 pl-3 pr-2">
+          <Link href="/painel" aria-label="Casa Philidor" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline">
+            <BrandSymbol tone="wood" className="h-9 w-9" />
+          </Link>
+          <p className="min-w-0 flex-1 truncate font-display text-[18px] italic leading-tight">
+            {current ? t.common.nav[current] : null}
+          </p>
+          <PomodoroChip compact tone="wood" />
+          {today && (
+            <Link href="/painel" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
+              <WoodGoalRing today={today} size={30} />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={t.common.nav.openMenu}
             aria-expanded={drawerOpen}
             aria-controls="app-drawer"
-            className="w-9 h-9 -ml-1.5 rounded-[8px] flex items-center justify-center text-ink-700 hover:bg-surface-sunken"
+            className="flex h-11 w-11 items-center justify-center rounded-[6px] text-brass-light hover:bg-white/10"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="h-5 w-5" strokeWidth={1.6} />
           </button>
-          <Logo />
-          <div className="ml-auto flex items-center gap-1">
-            <PomodoroChip compact />
-            {today && <TodayBadge today={today} compact />}
-          </div>
         </header>
 
         {user.isGuest && <GuestNotice />}
 
         {children}
+
+        {showTabs && (
+          <>
+            {/* Room for the fixed tabs, so the end of the page is not hidden under them. */}
+            <div aria-hidden className="lg:hidden h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] shrink-0" />
+            <TabBar pathname={pathname} desk={desk} />
+          </>
+        )}
       </div>
       <PomodoroEngine />
     </div>

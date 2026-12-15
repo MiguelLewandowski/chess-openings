@@ -51,14 +51,14 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
         <figure className="relative mx-auto w-full max-w-[470px] rotate-1 sm:rotate-2 motion-reduce:rotate-0 rounded-[3px] bg-(--slip) px-5 sm:px-8 pt-7 pb-7 shadow-xl">
           <div aria-hidden className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 -rotate-2 bg-(--wall-back)/80 shadow-sm" />
           <figcaption className="text-center">
-            <span className="block font-body text-[12.5px] font-semibold uppercase tracking-[0.04em] text-(--slip-ink)">{t.slip}</span>
+            <span className="smallcaps-garamond block text-[16px] text-(--slip-ink)">{t.slip}</span>
             <span className="mt-2 block font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">
               {book ? format(t.book, { name: book }) : t.bookFallback}
             </span>
           </figcaption>
           <table className="mt-5 w-full border-collapse font-body">
             <thead>
-              <tr className="border-b-[1.5px] border-(--slip-ink)/50 text-left text-[11.5px] font-semibold text-(--slip-ink)">
+              <tr className="border-b-[1.5px] border-(--slip-ink)/50 text-left text-[14px] font-semibold text-(--slip-ink)">
                 <th scope="col" className="py-2 pr-2">{t.howYouPlayed}</th>
                 <th scope="col" className="py-2 pl-2">{t.nextReview}</th>
               </tr>
@@ -86,7 +86,7 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
               </tr>
             </tbody>
           </table>
-          <p className="mt-4 font-body text-[12.5px] leading-relaxed text-(--slip-ink)">
+          <p className="mt-4 font-body text-[15px] leading-relaxed text-(--slip-ink)">
             {format(t.footnote, { days: numbers(locale, reviewDays(PERFECT)), intervals: numbers(locale, ONE_MISTAKE) })}
           </p>
         </figure>

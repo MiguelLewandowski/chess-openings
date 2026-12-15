@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 import { resetPasswordAction } from '@/app/actions/auth.actions';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, submitClasses } from '@/components/auth/AuthScreen';
+import { FormError, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
 
 export function ResetPasswordForm({ token }: { token: string }) {

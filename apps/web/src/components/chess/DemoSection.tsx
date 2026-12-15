@@ -69,7 +69,7 @@ export function DemoStill({
     <>
       <div ref={boardRef} className={DEMO_BOARD_COLUMN}>
         {/* BoardFrame and Board at rest. */}
-        <div className={cn('relative rounded-[12px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)', DEMO_BOARD_FRAME)}>
+        <div className={cn('relative rounded-[10px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)', DEMO_BOARD_FRAME)}>
           <div className="relative h-full w-full overflow-hidden rounded-[7px]">
             <div className="flex flex-col items-center w-full h-full bg-surface-card">
               <div className="w-full h-full mx-auto" />

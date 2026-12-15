@@ -36,7 +36,7 @@ export default function GlobalError({
 
   return (
     <html lang={LOCALE_TAG[locale]}>
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#F6F0E4', color: '#1A1814' }}>
+      <body style={{ margin: 0, fontFamily: '"EB Garamond", Georgia, "Times New Roman", serif', background: '#F3EADA', color: '#1F1A14' }}>
         <div
           style={{
             minHeight: '100vh',
@@ -49,19 +49,21 @@ export default function GlobalError({
             textAlign: 'center',
           }}
         >
-          <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>{t.title}</h1>
-          <p style={{ color: '#655E53', maxWidth: '420px', margin: 0, lineHeight: 1.6 }}>
+          <h1 style={{ fontSize: '30px', fontWeight: 600, margin: 0 }}>{t.title}</h1>
+          <p style={{ color: '#594D3F', maxWidth: '420px', margin: 0, lineHeight: 1.6, fontSize: '17px' }}>
             {t.description}
           </p>
           <button
             onClick={reset}
             style={{
-              height: '40px',
-              padding: '0 20px',
+              height: '46px',
+              padding: '0 22px',
               border: 'none',
-              borderRadius: '8px',
-              background: '#0C7052',
-              color: '#fff',
+              borderRadius: '6px',
+              background: '#1F5A43',
+              color: '#FBF6EA',
+              fontFamily: 'inherit',
+              fontSize: '17px',
               fontWeight: 600,
               cursor: 'pointer',
             }}

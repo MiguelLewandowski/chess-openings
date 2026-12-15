@@ -3,10 +3,12 @@ import type { HTMLAttributes } from 'react'
 
 export type CardElevation = 'flat' | 'raised' | 'elevated'
 
+// A sheet of paper (identity 6): square corners and a paper shadow instead of a border; the
+// elevated one is a small stack of sheets.
 const elevations: Record<CardElevation, string> = {
   flat:     'border border-border-subtle',
-  raised:   'border border-border-subtle shadow-sm',
-  elevated: 'border border-border-default shadow-md',
+  raised:   'shadow-(--shadow-paper)',
+  elevated: 'shadow-(--shadow-stack)',
 }
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -18,7 +20,7 @@ export function Card({ elevation = 'raised', accent, className, ...props }: Card
   return (
     <div
       className={cn(
-        'bg-surface-card rounded-[12px]',
+        'bg-surface-card rounded-[3px]',
         elevations[elevation],
         accent && 'border-t-2 border-t-accent',
         className,

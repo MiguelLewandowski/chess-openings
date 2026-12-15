@@ -559,9 +559,8 @@ export function ShelfCarousel({
             type="button"
             onClick={togglePause}
             className={cn(
-              'pointer-events-auto inline-flex h-11 items-center rounded-full border border-(--wall-rule) bg-(--wall) px-4 font-body text-[13px] font-medium text-ink-900',
-              'shadow-[0_2px_8px_-4px_rgba(40,22,8,.35)] cursor-pointer',
-              'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--gold)',
+              'pointer-events-auto inline-flex h-11 items-center rounded-[6px] bg-surface-card px-4 font-body text-[16px] font-medium text-ink-900',
+              'shadow-[inset_0_0_0_1px_var(--color-border-strong)] cursor-pointer hover:bg-surface-raised',
             )}
           >
             {paused ? resume : pause}

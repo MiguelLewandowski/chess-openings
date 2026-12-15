@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { registerAction } from '@/app/actions/auth.actions';
 import GuestButton from '@/components/GuestButton';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, submitClasses } from '@/components/auth/AuthScreen';
+import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
 import type { Messages } from '@/i18n/messages';
 
@@ -108,9 +108,9 @@ export function RegisterForm({ next, isGuest }: { next: string; isGuest: boolean
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && <GuestButton />}
 
-      <p className="text-center mt-6 text-ink-500 text-[13px]">
+      <p className="text-center mt-6 text-ink-600 text-[16px]">
         {t.auth.register.hasAccount}{' '}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-accent font-semibold hover:underline underline-offset-4">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="link-pen">
           {t.auth.register.login}
         </Link>
       </p>
