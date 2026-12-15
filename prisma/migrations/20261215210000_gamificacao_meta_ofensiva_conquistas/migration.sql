@@ -2,6 +2,7 @@
 ALTER TABLE "User" ADD COLUMN     "dailyGoal" INTEGER,
 ADD COLUMN     "dailyXp" INTEGER NOT NULL DEFAULT 0,
 ADD COLUMN     "dailyXpDate" TIMESTAMP(3),
+ADD COLUMN     "frozenDays" TEXT[] DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN     "streakFreezes" INTEGER NOT NULL DEFAULT 0;
 
 -- CreateTable

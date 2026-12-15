@@ -206,6 +206,20 @@ describe('ProgressController (e2e)', () => {
     expect(res.body.nextAchievement).toMatchObject({ key: 'streak-3', current: 1, target: 3 })
   })
 
+  it('Runs finishing at the same time all count: no lost update of the daily XP', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444']
+
+    const answers = await Promise.all(ids.map((attemptId) => request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId })))
+
+    const paid = answers.reduce((sum, res) => sum + (res.body.xpEarned as number), 0)
+    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+    expect(answers.map((res) => res.status)).toEqual([201, 201, 201, 201])
+    expect(user.xp).toBe(paid)
+    expect(user.dailyXp).toBe(paid)
+  })
+
   it('GET /api/progress/profile without token → 401', async () => {
     const res = await request(app.getHttpServer()).get('/api/progress/profile')
     expect(res.status).toBe(401)

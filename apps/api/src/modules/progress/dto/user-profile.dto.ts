@@ -47,6 +47,7 @@ export class UserProfileDto implements UserProfile {
   @ApiProperty({ description: 'Consecutive study days; 0 once a day was missed.' }) streak: number
   @ApiProperty({ description: 'Length of the last run of study days, ending on lastStudyDate.' }) lastRunLength: number
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) lastStudyDate: string | null
+  @ApiProperty({ type: [String], description: 'Days (YYYY-MM-DD, Brasília) a streak freeze saved.' }) frozenDays: string[]
   @ApiProperty() lessonsCompleted: number
   @ApiProperty() totalLessons: number
   @ApiProperty({ type: ReviewStatsDto }) reviews: ReviewStatsDto
