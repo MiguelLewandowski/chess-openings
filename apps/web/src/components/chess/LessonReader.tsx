@@ -498,13 +498,13 @@ function ChapterClosing({
         </div>
       )}
 
+      {note}
+
       {lastWords && (
         <p className="mt-6 max-w-[60ch] font-display text-[18px] leading-[1.65] text-ink-800">
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}
-
-      {note}
 
       <div className={cn(ACTION_BAR, 'mt-7')}>
         <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>

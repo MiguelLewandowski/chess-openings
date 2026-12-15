@@ -18,7 +18,7 @@ export function GuestSaveInvite({
         {t.saveTitle}
       </h3>
       <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{t.saveBody}</p>
-      <Link href={`/register?next=${encodeURIComponent(next)}`} className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3' })}>
+      <Link href={`/register?next=${encodeURIComponent(next)}`} className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full sm:w-auto' })}>
         {t.save}
       </Link>
     </aside>
