@@ -13,7 +13,7 @@ export default async function DiagnosisForm({ platform, username }: { platform: 
   return (
     <form action="/diagnostico" method="get" className="mt-8 rounded-[2px] bg-surface-card p-4 sm:p-5 shadow-(--shadow-paper)">
       <fieldset>
-        <legend className="smallcaps text-[16px] text-ink-600 mb-2">{text.where}</legend>
+        <legend className="smallcaps-garamond text-[16px] text-ink-600 mb-2">{text.where}</legend>
         <div className="grid grid-cols-2 gap-2">
           {PLATFORMS.map((value) => (
             <label
@@ -27,7 +27,7 @@ export default async function DiagnosisForm({ platform, username }: { platform: 
         </div>
       </fieldset>
 
-      <label htmlFor="usuario" className="smallcaps block text-[16px] text-ink-600 mt-4 mb-2">
+      <label htmlFor="usuario" className="smallcaps-garamond block text-[16px] text-ink-600 mt-4 mb-2">
         {text.username}
       </label>
       <div className="flex flex-col sm:flex-row gap-2">

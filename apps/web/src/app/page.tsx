@@ -185,7 +185,7 @@ function Steps({ t }: { t: HomeText }) {
         <ol className="grid gap-4 md:grid-cols-3 md:gap-5">
           {t.steps.items.map((step, index) => (
             <li key={step.title} className="rounded-[2px] bg-surface-card px-5 pt-4 pb-5 shadow-(--shadow-paper)">
-              <span aria-hidden className="smallcaps block text-[30px] leading-none text-brass-ink">
+              <span aria-hidden className="smallcaps-garamond block text-[30px] leading-none text-brass-ink">
                 {toRoman(index + 1).toLowerCase()}
               </span>
               <h3 className="mt-2 font-display text-[23px] font-semibold leading-tight text-ink-900">{step.title}</h3>

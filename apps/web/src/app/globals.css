@@ -1,6 +1,6 @@
 /* The fonts are served from the repo (src/fonts, woff2 with the OFL license) via next/font/local
-   in layout.tsx, which exposes --font-eb-garamond / --font-cormorant-sc / --font-public-sans /
-   --font-jetbrains-mono. Nothing is fetched from Google, at build time or at run time. */
+   in layout.tsx, which exposes --font-eb-garamond / --font-public-sans /
+   --font-jetbrains-mono; the shell's Cormorant SC (--font-cormorant-sc) comes from (app)/layout.tsx. Nothing is fetched from Google, at build time or at run time. */
 @import "tailwindcss";
 @import "chessground/assets/chessground.base.css";
 @import "chessground/assets/chessground.brown.css";
@@ -77,7 +77,7 @@
      and the chapter numerals, always written in lowercase. */
   --font-display: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
   --font-body:    var(--font-eb-garamond), Georgia, "Times New Roman", serif;
-  --font-label:   var(--font-cormorant-sc), var(--font-eb-garamond), Georgia, serif;
+  --font-label:   var(--font-eb-garamond), Georgia, serif;
   --font-sans:    var(--font-public-sans), system-ui, sans-serif;
   --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
 
@@ -365,9 +365,12 @@ h1, h2, h3, h4 {
 ::selection { background: var(--color-highlight); color: var(--color-ink-900); }
 
 /* Small capitals: a label or a chapter numeral, set in Cormorant SC and written in lowercase (the
-   face draws the lowercase as small capitals). Only where it helps to find one's place. */
+   face draws the lowercase as small capitals). Only where it helps to find one's place. The font
+   variable is set by the logged-in layout only, so it is read here, where it exists, and not
+   through a theme token resolved at :root (where it is undefined). Public pages use
+   smallcaps-garamond. */
 @utility smallcaps {
-  font-family: var(--font-label);
+  font-family: var(--font-cormorant-sc, var(--font-eb-garamond)), Georgia, serif;
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: lowercase;

@@ -51,7 +51,7 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
         <figure className="relative mx-auto w-full max-w-[470px] rotate-1 sm:rotate-2 motion-reduce:rotate-0 rounded-[3px] bg-(--slip) px-5 sm:px-8 pt-7 pb-7 shadow-xl">
           <div aria-hidden className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 -rotate-2 bg-(--wall-back)/80 shadow-sm" />
           <figcaption className="text-center">
-            <span className="smallcaps block text-[16px] text-(--slip-ink)">{t.slip}</span>
+            <span className="smallcaps-garamond block text-[16px] text-(--slip-ink)">{t.slip}</span>
             <span className="mt-2 block font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">
               {book ? format(t.book, { name: book }) : t.bookFallback}
             </span>

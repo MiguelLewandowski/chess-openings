@@ -1,4 +1,5 @@
 import { cookies, headers } from 'next/headers'
+import localFont from 'next/font/local'
 import { redirect, unstable_rethrow } from 'next/navigation'
 import { isGuestEmail } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
@@ -9,6 +10,19 @@ import { PATHNAME_HEADER } from '@/lib/request-path'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { deskSummary, type DeskSummary } from '@/lib/shell-desk'
+
+// Small capitals of the shell (chapter numerals, the drawer's labels), identity 6. Only the logged-in
+// screens load it: the public pages use EB Garamond's own small capitals, so the landing never
+// fetches a second face (fetching it while the hero painted cost about 10% of the phone's LCP).
+// Cormorant SC has no variable cut; the 600 weight is shipped, cut to latin (15 KB).
+const cormorantSc = localFont({
+  src: '../../fonts/cormorant-sc/CormorantSC-latin-600.woff2',
+  weight: '600',
+  style: 'normal',
+  variable: '--font-cormorant-sc',
+  display: 'swap',
+  preload: false,
+})
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>
 
@@ -49,6 +63,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   })
 
   return (
+    // `contents`: the wrapper only carries the font variable; the shell keeps the body's layout.
+    <div className={`contents ${cormorantSc.variable}`}>
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
       today={today}
@@ -57,5 +73,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
       {children}
     </AppShell>
+    </div>
   )
 }
