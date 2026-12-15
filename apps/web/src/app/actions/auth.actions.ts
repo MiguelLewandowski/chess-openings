@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
 import { guestTokenOf } from '@/lib/account';
+import { guidedPath } from '@/lib/first-visit';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 
 async function startSession({ token, user }: AuthResponse) {
@@ -73,7 +74,7 @@ export async function loginAction(formData: FormData) {
 
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
 // diagnosis) instead of the catalog.
-export async function guestAction(next?: string) {
+export async function guestAction(next?: string, guided = false) {
   const { t } = await getI18n();
   try {
     await startSession(await apiClient.auth.guest());
@@ -85,7 +86,8 @@ export async function guestAction(next?: string) {
     return { error: t.auth.errors.guestFailed };
   }
 
-  redirect(safeNextPath(next, '/painel'));
+  const destination = safeNextPath(next, '/painel');
+  redirect(guided ? guidedPath(destination) : destination);
 }
 
 // Same answer whatever the e-mail: the page never says whether an account exists.

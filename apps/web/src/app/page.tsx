@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
-import { firstLessonHref } from "@/lib/first-visit";
+import { firstLessonPath } from "@/lib/first-visit";
 import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
@@ -45,9 +45,9 @@ export default async function Home() {
   const featured = shelf.featured;
   // The main button plays the first lesson of the first book, guided, with no screen between;
   // the one who does not know the moves yet gets the tutorial's first lesson instead.
-  const firstLesson = firstLessonHref(featured);
+  const firstLesson = firstLessonPath(featured);
   const tutorial = shelf.books.find((book) => book.isTutorial) ?? null;
-  const firstSteps = firstLessonHref(tutorial);
+  const firstSteps = firstLessonPath(tutorial);
 
   // "15 lições" in the lead only when every course on the shelf has that many.
   const counts = new Set(shelf.inLocale.map((c) => c.lessons.length));
@@ -80,6 +80,7 @@ export default async function Home() {
                 variant="primary"
                 size="lg"
                 next={firstLesson}
+                guided
                 buttonClassName="w-full sm:w-auto"
               />
               <p className="text-[14px] leading-snug text-ink-500 text-center sm:text-left">
@@ -95,6 +96,7 @@ export default async function Home() {
                   variant="ghost"
                   size="sm"
                   next={firstSteps}
+                  guided
                   buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-[14px]! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
                 />
               </div>

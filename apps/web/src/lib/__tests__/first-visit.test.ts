@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { firstLessonHref, isGuidedVisit } from '@/lib/first-visit'
+import { firstLessonPath, guidedPath, isGuidedVisit } from '@/lib/first-visit'
 
 const course = (lessons: { id: string; order: number }[]) => ({ lessons })
 
-describe('firstLessonHref', () => {
-  it('opens the course lesson with the lowest order, guided', () => {
-    expect(firstLessonHref(course([{ id: 'b', order: 2 }, { id: 'a', order: 1 }]))).toBe('/lessons/a?primeira=1')
+describe('firstLessonPath', () => {
+  it('opens the course lesson with the lowest order', () => {
+    expect(firstLessonPath(course([{ id: 'b', order: 2 }, { id: 'a', order: 1 }]))).toBe('/lessons/a')
   })
 
   it('has nowhere to go without a course or without lessons', () => {
-    expect(firstLessonHref(null)).toBeUndefined()
-    expect(firstLessonHref(course([]))).toBeUndefined()
+    expect(firstLessonPath(null)).toBeUndefined()
+    expect(firstLessonPath(course([]))).toBeUndefined()
+  })
+})
+
+describe('guidedPath', () => {
+  it('marks a lesson as the first one of a first visit', () => {
+    expect(guidedPath('/lessons/a')).toBe('/lessons/a?primeira=1')
+  })
+
+  it('leaves any other page as it is', () => {
+    expect(guidedPath('/painel')).toBe('/painel')
+    expect(guidedPath('/openings/abertura-do-bispo')).toBe('/openings/abertura-do-bispo')
   })
 })
 

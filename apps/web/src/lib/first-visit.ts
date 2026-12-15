@@ -4,9 +4,14 @@
 
 export const FIRST_LESSON_PARAM = 'primeira'
 
-export function firstLessonHref(course: { lessons: readonly { id: string; order: number }[] } | null): string | undefined {
+export function firstLessonPath(course: { lessons: readonly { id: string; order: number }[] } | null): string | undefined {
   const first = course ? [...course.lessons].sort((a, b) => a.order - b.order)[0] : undefined
-  return first ? `/lessons/${first.id}?${FIRST_LESSON_PARAM}=1` : undefined
+  return first ? `/lessons/${first.id}` : undefined
+}
+
+// Added after the destination passed safeNextPath, which accepts no query by design.
+export function guidedPath(path: string): string {
+  return path.startsWith('/lessons/') ? `${path}?${FIRST_LESSON_PARAM}=1` : path
 }
 
 // A requested exercise is a review or a card: recall from memory, never guided.
