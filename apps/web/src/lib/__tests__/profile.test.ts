@@ -73,6 +73,12 @@ describe('weekActivity', () => {
     expect(studied).toEqual([false, false, false, true, true, true, false])
   })
 
+  it('should show a day saved by a streak freeze apart, without counting it as studied', () => {
+    const week = weekActivity(iso(26, 8), 3, 'pt', now, ['2026-09-25'])
+    expect(week.map((d) => d.studied)).toEqual([false, false, true, true, false, true, false])
+    expect(week.map((d) => d.frozen)).toEqual([false, false, false, false, true, false, false])
+  })
+
   it('should keep a broken run visible on the days it happened', () => {
     const studied = weekActivity(iso(23), 2, 'pt', now).map((d) => d.studied)
     expect(studied).toEqual([false, true, true, false, false, false, false])

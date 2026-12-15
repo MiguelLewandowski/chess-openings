@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { CompleteExercise } from '../CompleteExercise'
 import type { IUserProgressRepository } from '../../repositories/IUserProgressRepository'
-import type { IUserRepository } from '../../repositories/IUserRepository'
+import type { IUserRepository, UserStreak } from '../../repositories/IUserRepository'
+import { DEFAULT_DAILY_GOAL } from '../../entities/DailyGoal'
+import { COMBO_STEP, PERFECT_RUN_BONUS_XP, type PracticeAttempt } from '../../entities/PracticeScore'
 import type { SM2Result } from '../../entities/UserProgress'
 
 const perfect = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
@@ -9,7 +11,13 @@ const oneSlip = { mistakes: 1, pieceHints: 0, revealedMoves: 0 }
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000)
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000)
 
-function makeRepos(options?: { existing?: SM2Result | null; lastStudyDate?: Date | null }) {
+interface RepoOptions {
+  existing?: SM2Result | null
+  lastStudyDate?: Date | null
+  user?: Partial<UserStreak>
+}
+
+function makeRepos(options?: RepoOptions) {
   const progressRepo: IUserProgressRepository = {
     findByUserAndExercise: vi.fn().mockResolvedValue(options?.existing ?? null),
     upsert: vi.fn().mockResolvedValue(undefined),
@@ -18,7 +26,14 @@ function makeRepos(options?: { existing?: SM2Result | null; lastStudyDate?: Date
     findStreak: vi.fn().mockResolvedValue({
       streak: 3,
       lastStudyDate: options?.lastStudyDate ?? null,
+      streakFreezes: 0,
+      xp: 0,
+      dailyXp: 0,
+      dailyXpDate: null,
+      dailyGoal: null,
+      ...options?.user,
     }),
+    saveDailyGoal: vi.fn().mockResolvedValue(undefined),
     updateProgress: vi.fn().mockResolvedValue(undefined),
   }
   return { progressRepo, userRepo }
@@ -70,7 +85,6 @@ describe('CompleteExercise', () => {
     yesterday.setDate(yesterday.getDate() - 1)
     const { progressRepo, userRepo } = makeRepos({ lastStudyDate: yesterday })
     // override streak to 3 so we can verify increment
-    ;(userRepo.findStreak as ReturnType<typeof vi.fn>).mockResolvedValue({ streak: 3, lastStudyDate: yesterday })
     const useCase = new CompleteExercise(progressRepo, userRepo)
 
     const { newStreak } = await useCase.execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: perfect })
@@ -140,5 +154,47 @@ describe('CompleteExercise', () => {
 
     expect(sm2Result).toMatchObject({ repetitions: 0, interval: 1 })
     expect(sm2Result.nextReview.getTime()).toBeLessThan(existing.nextReview.getTime())
+  })
+
+  describe('celebration', () => {
+    const run = (options?: RepoOptions, attempt: PracticeAttempt = perfect) => {
+      const { progressRepo, userRepo } = makeRepos(options)
+      return new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt })
+    }
+
+    it('should pay the combo bonus on top and itemise the XP', async () => {
+      const result = await run(undefined, { ...perfect, bestCombo: COMBO_STEP })
+
+      expect(result.xpEarned).toBe(10 + PERFECT_RUN_BONUS_XP + 1)
+      expect(result.xpBreakdown).toEqual({ base: 10, perfectBonus: PERFECT_RUN_BONUS_XP, comboBonus: 1, total: result.xpEarned })
+    })
+
+    it('should add the run to the XP of the day and tell when it crossed the goal', async () => {
+      const result = await run({ user: { dailyXp: 10, dailyXpDate: new Date(), dailyGoal: 20 } })
+
+      expect(result.dailyXp).toBe(25)
+      expect(result.dailyGoal).toEqual({ xp: 25, goal: 20, ratio: 1, reached: true, reachedNow: true })
+    })
+
+    it('should use the default goal while the student has not chosen one', async () => {
+      const result = await run()
+
+      expect(result.dailyGoal.goal).toBe(DEFAULT_DAILY_GOAL)
+    })
+
+    it('should report the level before and after, so the screen can show a level-up', async () => {
+      const result = await run({ user: { xp: 95 } })
+
+      expect(result.levelBefore.level).toBe(1)
+      expect(result.levelAfter.level).toBe(2)
+      expect(result.levelAfter.xpIntoLevel).toBe(10)
+    })
+
+    it('should spend a streak freeze to keep the streak after a missed day', async () => {
+      const result = await run({ lastStudyDate: daysAgo(2), user: { streak: 5, streakFreezes: 1 } })
+
+      expect(result.newStreak).toBe(6)
+      expect(result.streak).toMatchObject({ freezes: 0, usedFreezes: 1, earnedFreeze: false })
+    })
   })
 })

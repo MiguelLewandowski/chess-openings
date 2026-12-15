@@ -4,6 +4,11 @@ import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const PERFECT_RUN = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
 
+// A resend answers what was recorded; the celebration belongs to the first answer only.
+function recorded(body: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'celebration'))
+}
+
 describe('ProgressController (e2e)', () => {
   let ctx: TestContext
   let app: INestApplication
@@ -115,6 +120,164 @@ describe('ProgressController (e2e)', () => {
     expect(res.body).toMatchObject({ quality: 2, xpEarned: 4, intervalDays: 1 })
     const progress = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
     expect(progress?.repetitions).toBe(0)
+  })
+
+  it('A completion carries the celebration: XP parts, level, daily goal, streak, milestones and the course', async () => {
+    const res = await request(app.getHttpServer())
+      .post(`/api/progress/${exerciseId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...PERFECT_RUN, bestCombo: 8 })
+
+    expect(res.status).toBe(201)
+    expect(res.body.xpEarned).toBe(17)
+    expect(res.body.celebration).toMatchObject({
+      xpBreakdown: { base: 10, perfectBonus: 5, comboBonus: 2, total: 17 },
+      levelBefore: { level: 1, xpIntoLevel: 0 },
+      levelAfter: { level: 1, xpIntoLevel: 17 },
+      dailyGoal: { xp: 17, goal: 20, reached: false, reachedNow: false },
+      streak: 1,
+      newAchievements: ['first-lesson', 'perfect-run', 'course-finished'],
+      course: { completedLessons: 1, totalLessons: 1 },
+    })
+    const unlocked = await ctx.prisma.userAchievement.findMany({ select: { key: true } })
+    expect(unlocked.map((a) => a.key).sort()).toEqual(['course-finished', 'first-lesson', 'perfect-run'])
+  })
+
+  it('A milestone is celebrated once: the next run does not list it again', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+
+    const again = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+
+    // 15 + 7 XP crosses the default goal of 20: that one is new, the first run's are not.
+    expect(again.body.celebration.newAchievements).toEqual(['daily-goal'])
+  })
+
+  it('Reaching the daily goal is told on the run that crosses it and unlocks its milestone', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    await request(http).patch('/api/progress/daily-goal').set('Authorization', auth).send({ goal: 10 })
+
+    const res = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+
+    expect(res.body.celebration.dailyGoal).toMatchObject({ xp: 15, goal: 10, reached: true, reachedNow: true })
+    expect(res.body.celebration.newAchievements).toContain('daily-goal')
+  })
+
+  it('PATCH /api/progress/daily-goal saves an offered goal and refuses any other', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+
+    const ok = await request(http).patch('/api/progress/daily-goal').set('Authorization', auth).send({ goal: 50 })
+    const bad = await request(http).patch('/api/progress/daily-goal').set('Authorization', auth).send({ goal: 15 })
+    const today = await request(http).get('/api/progress/today').set('Authorization', auth)
+
+    expect(ok.status).toBe(200)
+    expect(bad.status).toBe(400)
+    expect(today.body).toMatchObject({ dailyGoal: { xp: 0, goal: 50, reached: false }, goalChosen: true, streak: 0 })
+  })
+
+  it('A missed day is covered by a streak freeze earned before', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+    await ctx.prisma.user.update({
+      where: { id: user.id },
+      data: { streak: 5, streakFreezes: 1, lastStudyDate: new Date(Date.now() - 2 * 86_400_000) },
+    })
+
+    const profileBefore = await request(http).get('/api/progress/profile').set('Authorization', auth)
+    const res = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+
+    expect(profileBefore.body.streak).toBe(5)
+    expect(res.body.celebration).toMatchObject({ streak: 6, streakFreezes: 0, usedFreezes: 1 })
+  })
+
+  it('GET /api/progress/profile lists the milestones and the day\'s goal', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+
+    const res = await request(http).get('/api/progress/profile').set('Authorization', auth)
+
+    expect(res.body.today).toMatchObject({ dailyGoal: { xp: 15, goal: 20 }, goalChosen: false, streak: 1, streakFreezes: 0 })
+    expect(res.body.achievements.map((a: { key: string }) => a.key)).toEqual(['first-lesson', 'perfect-run', 'course-finished'])
+    expect(res.body.nextAchievement).toMatchObject({ key: 'streak-3', current: 1, target: 3 })
+  })
+
+  describe('pomodoro', () => {
+    const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+    const focus = { startedAt: minutesAgo(26), endedAt: minutesAgo(1) }
+
+    it('A finished focus with an exercise in it pays the bonus once, even if claimed twice', async () => {
+      const http = app.getHttpServer()
+      const auth = `Bearer ${token}`
+      await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId: '3f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11' })
+      // The run was recorded now; pull it inside the focus window.
+      await ctx.prisma.practiceSubmission.updateMany({ data: { createdAt: new Date(Date.now() - 10 * 60_000) } })
+
+      const first = await request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(focus)
+      const again = await request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(focus)
+
+      expect(first.status).toBe(200)
+      expect(first.body).toMatchObject({ counted: true, xpEarned: 5, reason: null, today: { pomodorosToday: 1, dailyGoal: { xp: 20 } } })
+      expect(first.body.newAchievements).toContain('pomodoro-1')
+      expect(again.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'overlap', today: { pomodorosToday: 1 } })
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+      expect(user.xp).toBe(20)
+    })
+
+    it('Simultaneous claims of overlapping focus blocks pay only one bonus', async () => {
+      const http = app.getHttpServer()
+      const auth = `Bearer ${token}`
+      await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId: '5f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11' })
+      await ctx.prisma.practiceSubmission.updateMany({ data: { createdAt: new Date(Date.now() - 10 * 60_000) } })
+      // Different starts (the unique index alone would not stop them), all over the same minutes.
+      const claims = [0, 1, 2, 3, 4, 5].map((s) => ({ startedAt: new Date(Date.now() - 26 * 60_000 - s * 1000).toISOString(), endedAt: minutesAgo(1) }))
+
+      const answers = await Promise.all(claims.map((claim) => request(http).post('/api/progress/pomodoro').set('Authorization', auth).send(claim)))
+
+      expect(answers.filter((res) => res.body.counted === true)).toHaveLength(1)
+      expect(await ctx.prisma.pomodoroSession.count()).toBe(1)
+      const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+      expect(user.xp).toBe(20)
+    })
+
+    it('A focus with no exercise finished pays nothing and says why', async () => {
+      const res = await request(app.getHttpServer()).post('/api/progress/pomodoro').set('Authorization', `Bearer ${token}`).send(focus)
+
+      expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'no-practice', today: { pomodorosToday: 0 } })
+      expect(await ctx.prisma.pomodoroSession.count()).toBe(0)
+    })
+
+    it('A focus that has not ended yet is refused', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/progress/pomodoro')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ startedAt: minutesAgo(5), endedAt: new Date(Date.now() + 20 * 60_000).toISOString() })
+
+      expect(res.body).toMatchObject({ counted: false, reason: 'not-finished' })
+    })
+
+    it('Invalid dates → 400', async () => {
+      const res = await request(app.getHttpServer()).post('/api/progress/pomodoro').set('Authorization', `Bearer ${token}`).send({ startedAt: 'ontem' })
+      expect(res.status).toBe(400)
+    })
+  })
+
+  it('Runs finishing at the same time all count: no lost update of the daily XP', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const ids = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444']
+
+    const answers = await Promise.all(ids.map((attemptId) => request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ ...PERFECT_RUN, attemptId })))
+
+    const paid = answers.reduce((sum, res) => sum + (res.body.xpEarned as number), 0)
+    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+    expect(answers.map((res) => res.status)).toEqual([201, 201, 201, 201])
+    expect(user.xp).toBe(paid)
+    expect(user.dailyXp).toBe(paid)
   })
 
   it('GET /api/progress/profile without token → 401', async () => {
@@ -310,7 +473,7 @@ describe('ProgressController idempotent completion (e2e)', () => {
 
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
-    expect(second.body).toEqual(first.body)
+    expect(second.body).toEqual(recorded(first.body))
     expect(await userState()).toEqual({ xp: 15, streak: 1 })
     expect((await progress()).repetitions).toBe(1)
   })
@@ -319,7 +482,7 @@ describe('ProgressController idempotent completion (e2e)', () => {
     const first = await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
     const second = await send({ mistakes: 3, pieceHints: 2, revealedMoves: 2, attemptId: ATTEMPT })
 
-    expect(second.body).toEqual(first.body)
+    expect(second.body).toEqual(recorded(first.body))
     expect((await userState()).xp).toBe(15)
   })
 
@@ -327,7 +490,7 @@ describe('ProgressController idempotent completion (e2e)', () => {
     const [a, b] = await Promise.all([send({ ...PERFECT_RUN, attemptId: ATTEMPT }), send({ ...PERFECT_RUN, attemptId: ATTEMPT })])
 
     expect([a.status, b.status]).toEqual([201, 201])
-    expect(b.body).toEqual(a.body)
+    expect(recorded(b.body)).toEqual(recorded(a.body))
     expect((await userState()).xp).toBe(15)
     expect((await progress()).repetitions).toBe(1)
   })

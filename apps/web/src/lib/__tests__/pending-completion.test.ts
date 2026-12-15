@@ -33,6 +33,12 @@ describe('pending practice report', () => {
     expect(readPendingReport(storage, 'ex-1')).toBeNull()
   })
 
+  it('keeps the combo of the run, so a resend still pays it', () => {
+    const storage = memoryStorage()
+    savePendingReport(storage, { ...report, bestCombo: 6 })
+    expect(readPendingReport(storage, 'ex-1')?.bestCombo).toBe(6)
+  })
+
   it('keeps one report per exercise', () => {
     const storage = memoryStorage()
     savePendingReport(storage, report)

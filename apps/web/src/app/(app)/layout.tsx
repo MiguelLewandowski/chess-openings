@@ -1,12 +1,12 @@
 import { cookies, headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { isGuestEmail } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
+import { apiClient } from '@/lib/api-client'
 import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { PATHNAME_HEADER } from '@/lib/request-path'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
-import { apiClient } from '@/lib/api-client'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { deskSummary, type DeskSummary } from '@/lib/shell-desk'
 
@@ -42,10 +42,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // The cookie lets the server draw the sidebar at the width the student left it, with no jump.
   const sidebarCollapsed = parseSidebarCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value) ?? false
+  // One small row from the API; the shell works without it if the API stumbles.
+  const today = await apiClient.progress.today(session.apiToken).catch((error: unknown) => {
+    unstable_rethrow(error)
+    return null
+  })
 
   return (
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
+      today={today}
       initialCollapsed={sidebarCollapsed}
       desk={loadDesk(session)}
     >

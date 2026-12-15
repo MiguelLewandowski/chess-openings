@@ -19,6 +19,9 @@ import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { GoalRing } from '@/components/habit/GoalRing'
+import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
+import type { TodaySummary } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
 import { format, formatNumber, plural } from '@/i18n/format'
 import { splitLocalePrefix } from '@/i18n/negotiate'
@@ -107,6 +110,18 @@ function GuestNotice() {
 }
 
 type DeskPromise = Promise<DeskSummary | null>
+
+// The day's goal as a brass ring on walnut, a link to the dashboard (where the goal is changed).
+function WoodGoalRing({ today, size = 34 }: { today: TodaySummary; size?: number }) {
+  const { t, locale } = useI18n()
+  const { dailyGoal } = today
+  const label = format(t.habit.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
+  return (
+    <GoalRing ratio={dailyGoal.ratio} size={size} stroke={3.5} label={label} trackClassName="stroke-white/15">
+      {dailyGoal.reached && <span className="text-[12px] font-bold text-brass-light">✓</span>}
+    </GoalRing>
+  )
+}
 
 // The count beside a chapter. It waits for the desk data without holding the menu back.
 function ChapterCount({ desk, variant }: { desk: DeskPromise; variant: 'toc' | 'rail' | 'tab' }) {
@@ -244,7 +259,19 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 // "Na mesa hoje": the day's reviews, the streak and the level, from the data the app already
 // has. `extra` is the place kept for what comes next (the study timer); nothing is drawn for it
 // until it exists.
-function DeskDrawer({ desk, user, onNavigate, extra }: { desk: DeskPromise; user: ShellUser; onNavigate: () => void; extra?: ReactNode }) {
+function DeskDrawer({
+  desk,
+  today,
+  user,
+  onNavigate,
+  extra,
+}: {
+  desk: DeskPromise
+  today: TodaySummary | null
+  user: ShellUser
+  onNavigate: () => void
+  extra?: ReactNode
+}) {
   const { t, locale } = useI18n()
   const summary = use(desk)
   const text = t.common.desk
@@ -253,6 +280,17 @@ function DeskDrawer({ desk, user, onNavigate, extra }: { desk: DeskPromise; user
   return (
     <section aria-label={text.title} className="desk-drawer grid gap-3 rounded-[6px] px-3 pt-[22px] pb-3">
       <p className="smallcaps text-center text-[15px] text-brass-light">{text.title}</p>
+      {today && (
+        <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
+          <WoodGoalRing today={today} />
+          <span className="grid gap-0.5 leading-tight">
+            <span className="text-[16px] text-on-wood-muted">{t.habit.goal.title}</span>
+            <span className="text-[16px] font-semibold tabular-nums text-on-wood">
+              {format(t.habit.goal.progress, { xp: formatNumber(locale, today.dailyGoal.xp), goal: formatNumber(locale, today.dailyGoal.goal) })}
+            </span>
+          </span>
+        </Link>
+      )}
       {summary && (
         <>
           <div className="grid gap-1.5">
@@ -282,13 +320,20 @@ function DeskDrawer({ desk, user, onNavigate, extra }: { desk: DeskPromise; user
               </span>
             )}
           </div>
-          <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
-            <span>{text.streak}</span>
-            <b className="font-semibold tabular-nums text-on-wood">{plural(locale, summary.streak, text.days)}</b>
-          </p>
         </>
       )}
-      {extra}
+      {(today || summary) && (
+        <div className="grid gap-0.5">
+          <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
+            <span>{text.streak}</span>
+            <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
+          </p>
+          {today && today.streakFreezes > 0 && (
+            <p className="text-right text-[14px] text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
+          )}
+        </div>
+      )}
+      {extra ?? <PomodoroChip tone="wood" />}
       <Link
         href="/profile"
         onClick={onNavigate}
@@ -325,6 +370,7 @@ function DeskDrawer({ desk, user, onNavigate, extra }: { desk: DeskPromise; user
 
 interface SidebarContentProps {
   user: ShellUser
+  today: TodaySummary | null
   pathname: string
   onNavigate: () => void
   desk: DeskPromise
@@ -334,7 +380,7 @@ interface SidebarContentProps {
   onToggle?: () => void
 }
 
-function SidebarContent({ user, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
+function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
@@ -371,6 +417,13 @@ function SidebarContent({ user, pathname, onNavigate, desk, deskExtra, collapsed
             </>
           )}
         </nav>
+
+        {today && (
+          <Link href="/painel" onClick={onNavigate} className="group relative mt-5 flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
+            <WoodGoalRing today={today} size={32} />
+          </Link>
+        )}
+        <PomodoroChip compact tone="wood" className="mt-1" />
 
         <div className="flex-1" />
 
@@ -439,7 +492,7 @@ function SidebarContent({ user, pathname, onNavigate, desk, deskExtra, collapsed
       <div className="min-h-6 flex-1" />
 
       <Suspense fallback={null}>
-        <DeskDrawer desk={desk} user={user} onNavigate={onNavigate} extra={deskExtra} />
+        <DeskDrawer desk={desk} today={today} user={user} onNavigate={onNavigate} extra={deskExtra} />
       </Suspense>
 
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -493,18 +546,20 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
 
 interface AppShellProps {
   user: ShellUser
+  // The day's goal, streak and freezes; null when the API could not answer.
+  today: TodaySummary | null
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean
   // Today's reviews, streak and level, still loading: the shell draws at once and fills them in.
   desk: DeskPromise
-  // Kept for the study timer, drawn inside the drawer "Na mesa hoje".
+  // What the drawer "Na mesa hoje" shows under the streak; the focus timer when absent.
   deskExtra?: ReactNode
   children: ReactNode
 }
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
-export default function AppShell({ user, initialCollapsed, desk, deskExtra, children }: AppShellProps) {
+export default function AppShell({ user, today, initialCollapsed, desk, deskExtra, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -557,6 +612,7 @@ export default function AppShell({ user, initialCollapsed, desk, deskExtra, chil
         <div className={cn('h-full', collapsed ? 'w-18' : 'w-(--sidebar-width)')}>
           <SidebarContent
             user={user}
+            today={today}
             pathname={pathname}
             onNavigate={closeDrawer}
             desk={desk}
@@ -579,7 +635,7 @@ export default function AppShell({ user, initialCollapsed, desk, deskExtra, chil
             >
               <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
-            <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} desk={desk} deskExtra={deskExtra} />
+            <SidebarContent user={user} today={today} pathname={pathname} onNavigate={closeDrawer} desk={desk} deskExtra={deskExtra} />
           </aside>
         </div>
       )}
@@ -593,6 +649,12 @@ export default function AppShell({ user, initialCollapsed, desk, deskExtra, chil
           <p className="min-w-0 flex-1 truncate font-display text-[18px] italic leading-tight">
             {current ? t.common.nav[current] : null}
           </p>
+          <PomodoroChip compact tone="wood" />
+          {today && (
+            <Link href="/painel" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
+              <WoodGoalRing today={today} size={30} />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -617,6 +679,7 @@ export default function AppShell({ user, initialCollapsed, desk, deskExtra, chil
           </>
         )}
       </div>
+      <PomodoroEngine />
     </div>
   )
 }

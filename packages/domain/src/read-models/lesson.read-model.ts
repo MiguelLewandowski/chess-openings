@@ -1,3 +1,7 @@
+import type { PracticeXpBreakdown } from '../entities/PracticeScore'
+import type { LevelProgress } from '../entities/Level'
+import type { DailyGoalProgress } from '../entities/DailyGoal'
+import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
 import type { LessonSummary } from './opening.read-model'
 
@@ -47,9 +51,30 @@ export interface LessonDetail {
 // Returned when a practice run is recorded, so the completion screen can show what it earned.
 // `nextReview` is an ISO string because this shape crosses HTTP; it and `intervalDays` are null
 // for a tutorial, which is never brought back for review.
+// What the result screen celebrates, beyond the XP: where the points came from, the level, the
+// daily goal, the streak, milestones reached and how far the course is.
+export interface CompletionCelebration {
+  xpBreakdown: PracticeXpBreakdown
+  earlyPractice: boolean
+  levelBefore: LevelProgress
+  levelAfter: LevelProgress
+  dailyGoal: DailyGoalProgress
+  streak: number
+  streakFreezes: number
+  earnedFreeze: boolean
+  usedFreezes: number
+  // Unlocked by this run, in the order of ACHIEVEMENTS.
+  newAchievements: AchievementKey[]
+  // Lessons of this exercise's course done after this run.
+  course: { completedLessons: number; totalLessons: number }
+}
+
 export interface ExerciseCompletion {
   quality: number
   xpEarned: number
   intervalDays: number | null
   nextReview: string | null
+  // Only on the first answer: a resend of a run already recorded returns the stored result
+  // without it (the moment has passed, and recomputing it would read a later state).
+  celebration?: CompletionCelebration
 }

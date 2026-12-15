@@ -1,4 +1,4 @@
-import { calendarDaysBetween } from '@chess-openings/domain'
+import { brasiliaDay, calendarDaysBetween } from '@chess-openings/domain'
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 import { formatDate } from '@/i18n/format'
 
@@ -20,31 +20,52 @@ export interface WeekDay {
   label: string
   name: string
   studied: boolean
+  // Saved by a streak freeze: inside the run, but not a study day.
+  frozen: boolean
   isToday: boolean
   isFuture: boolean
 }
 
 // The current week, Monday first, with the day names of the interface language. No daily
 // history is stored, but the last run of study days is exact: `runLength` consecutive days
-// ending on `lastStudyDate`.
+// ending on `lastStudyDate`, where the days a streak freeze saved (`frozenDays`, Brasília dates)
+// sit inside the run without counting as studied.
 export function weekActivity(
   lastStudyDate: string | null,
   runLength: number,
   locale: Locale,
   now: Date = new Date(),
+  frozenDays: readonly string[] = [],
 ): WeekDay[] {
   const mondayOffset = (now.getDay() + 6) % 7
   const last = lastStudyDate ? new Date(lastStudyDate) : null
+
+  // Walk back from the last study day: a frozen day is passed over, every other one is studied.
+  const studiedDays = new Set<string>()
+  const savedDays = new Set<string>()
+  if (last) {
+    let left = runLength
+    for (let back = 0; left > 0 && back < runLength + frozenDays.length + 1; back++) {
+      const key = brasiliaDay(new Date(last.getTime() - back * 86_400_000))
+      if (frozenDays.includes(key)) savedDays.add(key)
+      else {
+        studiedDays.add(key)
+        left--
+      }
+    }
+  }
 
   return Array.from({ length: 7 }, (_, index) => {
     const day = new Date(now)
     day.setDate(now.getDate() - mondayOffset + index)
     const daysBeforeLast = last ? calendarDaysBetween(day, last) : -1
+    const key = brasiliaDay(day)
 
     return {
       label: formatDate(locale, day, { weekday: 'narrow' }),
       name: formatDate(locale, day, { weekday: 'long' }),
-      studied: daysBeforeLast >= 0 && daysBeforeLast < runLength,
+      studied: daysBeforeLast >= 0 && studiedDays.has(key),
+      frozen: daysBeforeLast >= 0 && savedDays.has(key),
       isToday: index === mondayOffset,
       isFuture: index > mondayOffset,
     }

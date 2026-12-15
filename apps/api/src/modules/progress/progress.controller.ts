@@ -1,7 +1,8 @@
-import { Controller, Post, Get, Param, Body, UseGuards, Request } from '@nestjs/common'
+import { Controller, Post, Get, Patch, Param, Body, UseGuards, Request, HttpCode } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
-import { CompleteExerciseDto, ExerciseCompletionDto } from './dto/complete-exercise.dto'
+import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto } from './dto/due-review.dto'
 import { UserProfileDto } from './dto/user-profile.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -16,6 +17,40 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth()
 export class ProgressController {
   constructor(private readonly progressService: ProgressService) {}
+
+  // Declared before ':exerciseId' routes so the static paths win.
+  @Get('today')
+  @ApiOperation({ summary: "The day's goal and streak", description: 'XP earned today against the daily goal, the streak and its freezes. One row: cheap enough for every page.' })
+  @ApiResponse({ status: 200, description: 'Today summary.' })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  today(@Request() req: AuthenticatedRequest) {
+    return this.progressService.findToday(req.user.userId)
+  }
+
+  @Patch('daily-goal')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Choose the daily goal', description: 'One of 10, 20, 30 or 50 XP a day. Returns the updated day summary.' })
+  @ApiResponse({ status: 200, description: 'Goal saved.' })
+  @ApiResponse({ status: 400, description: 'Not one of the offered goals.' })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  dailyGoal(@Body() dto: DailyGoalDto, @Request() req: AuthenticatedRequest) {
+    return this.progressService.chooseDailyGoal(req.user.userId, dto.goal)
+  }
+
+  @Post('pomodoro')
+  @HttpCode(200)
+  // A focus lasts 15 minutes at least: more than a few claims a minute is a script, not a student.
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  @ApiOperation({
+    summary: 'Finish a focus block (pomodoro)',
+    description: 'Pays a small XP bonus when the block lasted at least 15 minutes, is over and had an exercise finished in it. Otherwise counted is false with the reason.',
+  })
+  @ApiResponse({ status: 200, description: 'Outcome of the block.' })
+  @ApiResponse({ status: 400, description: 'Invalid dates.' })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  pomodoro(@Body() dto: FinishPomodoroDto, @Request() req: AuthenticatedRequest) {
+    return this.progressService.finishPomodoro(req.user.userId, new Date(dto.startedAt), new Date(dto.endedAt))
+  }
 
   @Post(':exerciseId')
   @ApiOperation({
