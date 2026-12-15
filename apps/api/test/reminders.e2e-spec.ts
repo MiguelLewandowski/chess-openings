@@ -1,0 +1,154 @@
+import request from 'supertest'
+import type { INestApplication } from '@nestjs/common'
+import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { DevMailer, MAILER } from '../src/infrastructure/services/mailer'
+import { RemindersService } from '../src/modules/reminders/reminders.service'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const tokenFrom = (text: string): string => {
+  const match = /\/lembretes\/descadastrar\?token=([^\s]+)/.exec(text)
+  if (!match) throw new Error(`No unsubscribe link in: ${text}`)
+  return decodeURIComponent(match[1])
+}
+
+describe('Study reminders (e2e)', () => {
+  let ctx: TestContext
+  let app: INestApplication
+  let mailer: DevMailer
+  let reminders: RemindersService
+  let exerciseId: string
+
+  beforeAll(async () => {
+    ctx = await createTestApp()
+    app = ctx.app
+    mailer = app.get<DevMailer>(MAILER)
+    reminders = app.get(RemindersService)
+  })
+
+  beforeEach(async () => {
+    await resetDatabase(ctx.prisma)
+    mailer.outbox.length = 0
+    const opening = await ctx.prisma.opening.create({
+      data: {
+        name: 'Abertura Italiana',
+        slug: 'abertura-italiana',
+        styleTags: [],
+        lessons: { create: { title: 'Giuoco Piano', order: 1, exercises: { create: [{ title: 'Practice 1' }] } } },
+      },
+      include: { lessons: { include: { exercises: true } } },
+    })
+    exerciseId = opening.lessons[0].exercises[0].id
+  })
+
+  afterAll(() => app.close())
+
+  const http = () => app.getHttpServer()
+
+  // An account that studied yesterday and has one review due now: day 1 of the cadence.
+  async function studentWithDueReview(email = 'ana@example.com') {
+    const res = await request(http()).post('/api/auth/register').send({ email, password: 'securepass123', name: 'Ana' })
+    const userId = res.body.user.id as string
+    await ctx.prisma.user.update({ where: { id: userId }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })
+    await ctx.prisma.userProgress.create({ data: { userId, exerciseId, nextReview: new Date(Date.now() - 60_000) } })
+    return { userId, token: res.body.token as string }
+  }
+
+  it('mails a student with a due review once a day, with the one-click unsubscribe headers', async () => {
+    await studentWithDueReview()
+
+    const first = await reminders.sendDue()
+    const second = await reminders.sendDue()
+
+    expect(first).toEqual({ sent: 1, failed: 0 })
+    expect(second).toEqual({ sent: 0, failed: 0 })
+    expect(mailer.outbox).toHaveLength(1)
+    const [mail] = mailer.outbox
+    expect(mail).toMatchObject({ to: 'ana@example.com', subject: '1 revisão esperando por você' })
+    expect(mail.text).toContain('Abertura Italiana')
+    expect(mail.html).toContain('/painel')
+    expect(mail.headers?.['List-Unsubscribe']).toMatch(/^<http:\/\/localhost:3000\/lembretes\/descadastrar\/one-click\?token=.+>$/)
+    expect(mail.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
+  })
+
+  it('never mails a guest account', async () => {
+    const guest = await request(http()).post('/api/auth/guest')
+    await ctx.prisma.user.update({ where: { id: guest.body.user.id }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })
+    await ctx.prisma.userProgress.create({ data: { userId: guest.body.user.id, exerciseId, nextReview: new Date(Date.now() - 60_000) } })
+
+    await reminders.sendDue()
+    expect(mailer.outbox).toHaveLength(0)
+  })
+
+  describe('unsubscribe link', () => {
+    it('turns the reminders off without login, and the next run skips the student', async () => {
+      const { userId } = await studentWithDueReview()
+      await reminders.sendDue()
+      const token = tokenFrom(mailer.outbox[0].text)
+
+      const res = await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      expect(res.status).toBe(204)
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: userId } })).studyReminders).toBe(false)
+
+      await ctx.prisma.studyReminderSent.deleteMany()
+      mailer.outbox.length = 0
+      await reminders.sendDue()
+      expect(mailer.outbox).toHaveLength(0)
+    })
+
+    it('cannot turn them back on with the link: only the profile, logged in, can', async () => {
+      const { userId } = await studentWithDueReview()
+      await reminders.sendDue()
+      const token = tokenFrom(mailer.outbox[0].text)
+
+      await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      const res = await request(http()).post('/api/reminders/resubscribe').send({ token })
+
+      expect(res.status).toBe(404)
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: userId } })).studyReminders).toBe(false)
+    })
+
+    it('is idempotent: the same link twice still answers 204', async () => {
+      await studentWithDueReview()
+      await reminders.sendDue()
+      const token = tokenFrom(mailer.outbox[0].text)
+
+      const first = await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      const second = await request(http()).post('/api/reminders/unsubscribe').send({ token })
+      expect([first.status, second.status]).toEqual([204, 204])
+    })
+
+    it('refuses a forged token', async () => {
+      const { userId } = await studentWithDueReview()
+      const res = await request(http()).post('/api/reminders/unsubscribe').send({ token: `${userId}.forged` })
+
+      expect(res.status).toBe(400)
+      expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: userId } })).studyReminders).toBe(true)
+    })
+
+    it('refuses a request without a token', async () => {
+      const res = await request(http()).post('/api/reminders/unsubscribe').send({})
+      expect(res.status).toBe(400)
+    })
+  })
+
+  describe('preference in the profile', () => {
+    it('reads and switches the preference of the signed-in student', async () => {
+      const { token } = await studentWithDueReview()
+      const auth = { Authorization: `Bearer ${token}` }
+
+      const before = await request(http()).get('/api/reminders/preference').set(auth)
+      const off = await request(http()).put('/api/reminders/preference').set(auth).send({ enabled: false })
+      const after = await request(http()).get('/api/reminders/preference').set(auth)
+
+      expect(before.body).toEqual({ enabled: true })
+      expect(off.body).toEqual({ enabled: false })
+      expect(after.body).toEqual({ enabled: false })
+    })
+
+    it('requires login', async () => {
+      const res = await request(http()).get('/api/reminders/preference')
+      expect(res.status).toBe(401)
+    })
+  })
+})

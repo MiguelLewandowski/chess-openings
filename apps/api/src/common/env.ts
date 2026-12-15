@@ -80,3 +80,7 @@ export function getMetricsExcludedEmails(): string[] {
     .map((email) => email.trim())
     .filter(Boolean)
 }
+
+// The evening study reminder (see RemindersScheduler). Off unless set to "true": development and
+// the test suite never mail anyone, and production turns it on deliberately.
+export const isStudyReminderSchedulerEnabled = (): boolean => process.env.STUDY_REMINDERS_ENABLED === 'true'

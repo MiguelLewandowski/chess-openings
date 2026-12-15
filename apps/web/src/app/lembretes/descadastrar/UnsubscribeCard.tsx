@@ -1,0 +1,56 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { Loader2 } from 'lucide-react'
+import { unsubscribeByLinkAction } from '@/app/actions/reminders.actions'
+import { FormError, FormNote, submitClasses } from '@/components/auth/AuthScreen'
+import { useI18n } from '@/i18n/client'
+import type { ReminderLinkOutcome } from '@/lib/study-reminders'
+
+type Status = ReminderLinkOutcome | 'idle' | 'working'
+
+const profileLinkClasses = 'mt-3 block text-center text-[14px] font-semibold text-accent hover:underline underline-offset-4'
+
+export function UnsubscribeCard({ token }: { token: string }) {
+  const { t: messages } = useI18n()
+  const t = messages.reminders.unsubscribe
+  const [status, setStatus] = useState<Status>(token ? 'idle' : 'invalid')
+
+  const stop = () => {
+    setStatus('working')
+    void unsubscribeByLinkAction(token).then(setStatus)
+  }
+
+  if (status === 'invalid') {
+    return (
+      <>
+        <FormError message={t.invalid} />
+        <Link href="/profile" className={submitClasses}>
+          {t.openProfile}
+        </Link>
+      </>
+    )
+  }
+
+  if (status === 'off') {
+    return (
+      <div role="status">
+        <FormNote>{t.off}</FormNote>
+        <p className="text-ink-600 text-[14px]">{t.backOn}</p>
+        <Link href="/profile" className={profileLinkClasses}>
+          {t.openProfile}
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {status === 'failed' && <FormError message={t.failed} />}
+      <button type="button" onClick={stop} disabled={status === 'working'} className={submitClasses}>
+        {status === 'working' ? <Loader2 className="w-4 h-4 animate-spin" aria-label={t.working} /> : t.stop}
+      </button>
+    </>
+  )
+}

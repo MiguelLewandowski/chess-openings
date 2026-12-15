@@ -1,0 +1,24 @@
+import type { Language } from '../entities/Language'
+
+// A student who opted in to reminders and has at least one review due now.
+export interface ReminderCandidate {
+  userId: string
+  email: string
+  name: string | null
+  lastStudyDate: Date | null
+  dueCount: number
+  oldestDue: Date
+  // The course with the most due reviews: the one the e-mail names.
+  courseName: string
+  courseLanguage: Language
+}
+
+export interface IStudyReminderRepository {
+  findCandidates(now: Date): Promise<ReminderCandidate[]>
+  /** Records the reminder of `day` (Brasília YYYY-MM-DD). False when that day was already taken. */
+  claim(userId: string, day: string): Promise<boolean>
+  /** Undoes a claim whose e-mail failed. */
+  release(userId: string, day: string): Promise<void>
+  /** False when the account does not exist. */
+  setEnabled(userId: string, enabled: boolean): Promise<boolean>
+}

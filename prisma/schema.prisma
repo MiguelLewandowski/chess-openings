@@ -29,6 +29,9 @@ model User {
   createdAt         DateTime       @default(now())
   // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
   sessionVersion    Int            @default(0)
+  // Lembrete por e-mail de revisões vencidas. Ligado por padrão; o aluno desliga pelo link do
+  // e-mail (sem login) ou no perfil.
+  studyReminders    Boolean        @default(true)
 
   // Relações
   progress          UserProgress[]
@@ -39,6 +42,7 @@ model User {
   accessCodes       AccessCode[]
   passwordResetTokens PasswordResetToken[]
   productEvents     ProductEvent[]
+  studyRemindersSent StudyReminderSent[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -55,6 +59,18 @@ model PasswordResetToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Um lembrete de revisão por aluno e dia (calendário de Brasília). A linha é gravada antes do
+// envio: o unique impede o segundo e-mail se o agendador rodar duas vezes ou em duas instâncias.
+model StudyReminderSent {
+  id        String   @id @default(cuid())
+  userId    String
+  day       String   // YYYY-MM-DD no fuso de Brasília
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
 }
 
 // --- NÚCLEO PEDAGÓGICO (ESTRUTURA DE CONTEÚDO) ---
