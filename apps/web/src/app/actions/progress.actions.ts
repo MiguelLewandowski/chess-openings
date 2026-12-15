@@ -3,7 +3,7 @@
 import { getSession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
 import { apiClient } from '@/lib/api-client'
-import type { ExerciseCompletion, PracticeAttempt } from '@chess-openings/domain'
+import { isDailyGoalOption, type ExerciseCompletion, type PracticeAttempt } from '@chess-openings/domain'
 
 // attemptId names the run: sending it again returns the first answer instead of counting twice.
 export async function completeExerciseAction(
@@ -17,4 +17,15 @@ export async function completeExerciseAction(
   const completion = await apiClient.progress.complete(exerciseId, attempt, session.apiToken, attemptId)
   revalidatePath('/openings')
   return completion
+}
+
+// The goal picker on the dashboard: a plain form, so it works before the page is interactive.
+export async function setDailyGoalAction(formData: FormData): Promise<void> {
+  const session = await getSession()
+  if (!session) return
+  const goal = Number(formData.get('goal'))
+  if (!isDailyGoalOption(goal)) return
+
+  await apiClient.progress.setDailyGoal(goal, session.apiToken)
+  revalidatePath('/painel')
 }

@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { DAILY_GOAL_OPTIONS, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { setDailyGoalAction } from '@/app/actions/progress.actions'
+import { GoalRing } from '@/components/habit/GoalRing'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -88,7 +90,9 @@ export default async function TodayPage() {
             className="min-w-0 border-t border-dashed border-ink-300 pt-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-8"
           >
             <MarginLabel as="p">{t.margin.title}</MarginLabel>
-            <StreakNote profile={profile} now={now} locale={locale} t={t} />
+            <GoalNote profile={profile} locale={locale} h={messages.habit} />
+            <StreakNote profile={profile} now={now} locale={locale} t={t} h={messages.habit} />
+            <AchievementsNote profile={profile} locale={locale} h={messages.habit} />
             <SlippedNote review={hardestReview(due)} t={t} />
           </aside>
         </div>
@@ -185,7 +189,97 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
   }
 }
 
-function StreakNote({ profile, now, locale, t }: { profile: UserProfile; now: Date; locale: Locale; t: T }) {
+type H = Messages['habit']
+
+// The day's goal: a ring that closes as the XP comes in, and the choice of goal behind a
+// disclosure (a plain form, so it works before the page is interactive).
+function GoalNote({ profile, locale, h }: { profile: UserProfile; locale: Locale; h: H }) {
+  const { dailyGoal, goalChosen } = profile.today
+  const label = format(h.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
+
+  return (
+    <section aria-labelledby="meta-do-dia" className="mt-1 mb-6">
+      <div className="flex items-center gap-4">
+        <GoalRing ratio={dailyGoal.ratio} size={64} stroke={6} label={label}>
+          <span className={cn('font-display font-semibold text-[17px] tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
+            {formatNumber(locale, dailyGoal.xp)}
+          </span>
+        </GoalRing>
+        <div className="min-w-0">
+          <h2 id="meta-do-dia" className="nb-ink text-[19px] leading-8">{h.goal.title}</h2>
+          <p className={cn('text-[15px] font-semibold tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
+            {format(dailyGoal.reached ? h.goal.over : h.goal.progress, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })}
+          </p>
+          <p className="text-[13px] text-ink-600">
+            {dailyGoal.reached ? h.goal.reached : format(h.goal.left, { xp: formatNumber(locale, dailyGoal.goal - dailyGoal.xp) })}
+          </p>
+        </div>
+      </div>
+      <details className="mt-2">
+        <summary className="cursor-pointer list-none text-[14px] font-semibold text-accent hover:underline underline-offset-4">
+          {goalChosen ? h.goal.change : h.goal.choose}
+        </summary>
+        <form action={setDailyGoalAction} className="mt-2 grid grid-cols-2 gap-2">
+          {DAILY_GOAL_OPTIONS.map((goal) => {
+            const selected = goal === dailyGoal.goal
+            return (
+              <button
+                key={goal}
+                type="submit"
+                name="goal"
+                value={goal}
+                aria-pressed={selected}
+                aria-label={format(h.goal.option, { label: h.goal.options[goal], xp: formatNumber(locale, goal) })}
+                className={cn(
+                  'rounded-[8px] border px-2 py-2 text-left transition-colors',
+                  selected ? 'border-accent bg-accent-soft' : 'border-border-default bg-surface-card hover:border-accent',
+                )}
+              >
+                <span className="block text-[14px] font-semibold text-ink-900">{h.goal.options[goal]}</span>
+                <span className="block text-[12px] text-ink-600 tabular-nums">{formatNumber(locale, goal)} XP</span>
+              </button>
+            )
+          })}
+        </form>
+        <p className="mt-2 text-[12px] text-ink-500">{h.goal.hint}</p>
+      </details>
+    </section>
+  )
+}
+
+// Milestones reached, as stamps in the margin, and the closest one still to come.
+function AchievementsNote({ profile, locale, h }: { profile: UserProfile; locale: Locale; h: H }) {
+  const next = profile.nextAchievement
+  return (
+    <section aria-labelledby="conquistas" className="mt-8">
+      <MarginLabel as="h2" id="conquistas">{h.achievements.title}</MarginLabel>
+      {profile.achievements.length === 0 ? (
+        <p className="nb-ink text-[18px] leading-9 mt-1">{h.achievements.empty}</p>
+      ) : (
+        <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-3">
+          {profile.achievements.map(({ key }) => (
+            <li key={key} title={h.achievements.items[key].detail}>
+              <span className="nb-stamp">{h.achievements.items[key].name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {next && (
+        <div className="mt-4">
+          <p className="text-[14px] text-ink-700">{format(h.achievements.next, { name: h.achievements.items[next.key].name })}</p>
+          <div className="mt-1 flex items-center gap-2">
+            <PencilProgress value={percent(next.current, next.target)} label={h.achievements.items[next.key].detail} className="flex-1 max-w-[200px]" />
+            <span className="text-[12px] font-semibold text-ink-600 tabular-nums">
+              {format(h.achievements.nextProgress, { current: formatNumber(locale, next.current), target: formatNumber(locale, next.target) })}
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function StreakNote({ profile, now, locale, t, h }: { profile: UserProfile; now: Date; locale: Locale; t: T; h: H }) {
   const status = streakStatus(profile.streak, profile.lastStudyDate, now)
   const count = profile.streak
   const text =
@@ -206,6 +300,9 @@ function StreakNote({ profile, now, locale, t }: { profile: UserProfile; now: Da
         />
       )}
       <p className="nb-ink text-[18px] leading-9">{text}</p>
+      <p className="mt-1 text-[13px] text-ink-600">
+        {profile.today.streakFreezes > 0 ? plural(locale, profile.today.streakFreezes, h.freezes.held) : h.freezes.none}
+      </p>
     </div>
   )
 }

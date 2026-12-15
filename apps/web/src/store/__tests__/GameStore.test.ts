@@ -314,3 +314,38 @@ describe('a move typed on the keyboard', () => {
     expect(store().handlePlayerMove('b7', 'b8')).toBe(true)
   })
 })
+
+describe('combo', () => {
+  beforeEach(() => store().setupExercise(START, LINE))
+
+  it('counts the student moves played right in a row', () => {
+    reachNf3()
+    expect(store().combo).toBe(1)
+    store().handlePlayerMove('g1', 'f3')
+    expect(store().combo).toBe(2)
+    expect(store().bestCombo).toBe(2)
+  })
+
+  it('breaks on a mistake but keeps the best run', () => {
+    reachNf3()
+    store().handlePlayerMove('d2', 'd4')
+    expect(store().combo).toBe(0)
+    expect(store().bestCombo).toBe(1)
+  })
+
+  it('does not count a move played after a hint', () => {
+    reachNf3()
+    store().requestHint()
+    expect(store().combo).toBe(0)
+    store().handlePlayerMove('g1', 'f3')
+    expect(store().combo).toBe(0)
+    expect(store().bestCombo).toBe(1)
+  })
+
+  it('starts again from zero on restart', () => {
+    reachNf3()
+    store().restartExercise()
+    expect(store().combo).toBe(0)
+    expect(store().bestCombo).toBe(0)
+  })
+})

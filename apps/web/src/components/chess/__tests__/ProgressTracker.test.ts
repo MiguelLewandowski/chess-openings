@@ -47,7 +47,7 @@ describe('the run id sent with the result', () => {
     expect(readPendingReport(storage, 'ex')?.attemptId).toMatch(UUID)
     await run
 
-    expect(completeExerciseAction).toHaveBeenCalledWith('ex', { mistakes: 1, pieceHints: 0, revealedMoves: 0 }, expect.stringMatching(UUID))
+    expect(completeExerciseAction).toHaveBeenCalledWith('ex', { mistakes: 1, pieceHints: 0, revealedMoves: 0, bestCombo: 1 }, expect.stringMatching(UUID))
     expect(store().completionStatus).toBe('saved')
   })
 
