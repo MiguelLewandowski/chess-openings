@@ -1,0 +1,29 @@
+'use server'
+
+import { headers } from 'next/headers'
+import { apiClient } from '@/lib/api-client'
+import { getSession } from '@/lib/session'
+
+// Both feed only the owner's numbers (/admin/numeros): they never fail the page and never
+// count the owner. The API keeps neither the IP nor the browser, only the day's hash.
+
+export async function recordVisit(): Promise<void> {
+  const session = await getSession()
+  if (session?.role === 'ADMIN') return
+  try {
+    const userAgent = (await headers()).get('user-agent')?.slice(0, 512) ?? undefined
+    await apiClient.events.record({ type: 'visit', userAgent })
+  } catch (error) {
+    console.error('Visit not counted:', error)
+  }
+}
+
+export async function recordLessonStart(lessonId: string): Promise<void> {
+  const session = await getSession()
+  if (!session || session.role === 'ADMIN') return
+  try {
+    await apiClient.events.record({ type: 'lesson_start', lessonId }, session.apiToken)
+  } catch (error) {
+    console.error('Lesson start not counted:', error)
+  }
+}

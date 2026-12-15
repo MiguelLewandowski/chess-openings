@@ -14,6 +14,8 @@ import type {
   OpeningSummary,
   PieceColor,
   PracticeAttempt,
+  ProductMetrics,
+  MetricsPeriod,
   UserProfile,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
@@ -249,7 +251,13 @@ export const apiClient = {
     create: (input: { family: string; color: PieceColor; platform: GamePlatform; language: Language }, token?: string) =>
       apiFetch<{ created: boolean }>('/course-requests', { method: 'POST', body: JSON.stringify(input), token }),
   },
+  events: {
+    // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
+    record: (input: { type: 'visit' | 'lesson_start'; lessonId?: string; userAgent?: string }, token?: string) =>
+      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token }),
+  },
   admin: {
+    metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
       input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },
