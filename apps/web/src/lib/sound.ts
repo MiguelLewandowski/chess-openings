@@ -63,7 +63,14 @@ function audio(): AudioContext | null {
   if (typeof window === 'undefined' || !readSoundOn()) return null
   const Ctor = window.AudioContext
   if (!Ctor) return null
-  context ??= new Ctor()
+  if (!context) {
+    // Some browsers refuse a new context (too many open, blocked by policy): no sound, no error.
+    try {
+      context = new Ctor()
+    } catch {
+      return null
+    }
+  }
   // Browsers start the context suspended until a user gesture; a move or a click is one.
   if (context.state === 'suspended') void context.resume()
   return context
