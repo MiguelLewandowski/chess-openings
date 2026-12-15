@@ -8,13 +8,15 @@ export type PracticeFeedback = 'opponent' | 'turn' | 'correct' | 'wrong' | 'done
 interface FeedbackInput {
   status: GameStatus
   mode: SessionMode
+  // A guided demonstration takes moves from the board: it answers them like a practice.
+  guided?: boolean
   hintLevel: HintLevel
   currentNodeId: string | null
   moves: { id: string; parentId: string | null; isOpponentResponse: boolean }[]
 }
 
-export function practiceFeedback({ status, mode, hintLevel, currentNodeId, moves }: FeedbackInput): PracticeFeedback | null {
-  if (mode !== 'practice') return null
+export function practiceFeedback({ status, mode, guided = false, hintLevel, currentNodeId, moves }: FeedbackInput): PracticeFeedback | null {
+  if (mode !== 'practice' && !guided) return null
   if (status === 'completed') return 'done'
   if (status === 'error') return 'wrong'
 

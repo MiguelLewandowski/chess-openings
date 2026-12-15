@@ -14,6 +14,11 @@ describe('practiceFeedback', () => {
     expect(practiceFeedback({ ...base, mode: 'watch', status: 'idle', currentNodeId: 'w1' })).toBeNull()
   })
 
+  it('should answer the moves of a guided demonstration like a practice', () => {
+    expect(practiceFeedback({ ...base, mode: 'watch', guided: true, status: 'error', currentNodeId: 'w1' })).toBe('wrong')
+    expect(practiceFeedback({ ...base, mode: 'watch', guided: true, status: 'thinking', currentNodeId: 'b1' })).toBe('correct')
+  })
+
   it('should wait for the opponent at the start of the run', () => {
     expect(practiceFeedback({ ...base, status: 'thinking', currentNodeId: null })).toBe('opponent')
   })
