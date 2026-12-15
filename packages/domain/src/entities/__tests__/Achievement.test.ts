@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { ACHIEVEMENTS, isAchievementKey, nextAchievement, reachedAchievements, type AchievementStats } from '../Achievement'
 
-const none: AchievementStats = { lessonsCompleted: 0, streak: 0, perfectRuns: 0, goalsReached: 0, coursesFinished: 0, level: 1 }
+const none: AchievementStats = { lessonsCompleted: 0, streak: 0, perfectRuns: 0, goalsReached: 0, coursesFinished: 0, level: 1, pomodoros: 0 }
 
 describe('reachedAchievements', () => {
   it('should unlock nothing before any study', () => {
@@ -10,6 +10,10 @@ describe('reachedAchievements', () => {
 
   it('should unlock the first lesson', () => {
     expect(reachedAchievements({ ...none, lessonsCompleted: 1, streak: 1 })).toEqual(['first-lesson'])
+  })
+
+  it('should unlock the first pomodoro', () => {
+    expect(reachedAchievements({ ...none, pomodoros: 1 })).toEqual(['pomodoro-1'])
   })
 
   it('should unlock every milestone whose target the stats reach', () => {

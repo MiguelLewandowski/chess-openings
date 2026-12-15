@@ -23,6 +23,7 @@ import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { TodayBadge } from '@/components/habit/TodayBadge'
+import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
 import type { TodaySummary } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
 import { splitLocalePrefix } from '@/i18n/negotiate'
@@ -214,6 +215,7 @@ function SidebarContent({ user, today, pathname, onNavigate, collapsed = false, 
             <TodayBadge today={today} compact className="flex-col !gap-0.5" />
           </div>
         )}
+        <PomodoroChip compact className="mt-2" />
 
         <div className="flex-1" />
 
@@ -277,6 +279,7 @@ function SidebarContent({ user, today, pathname, onNavigate, collapsed = false, 
       </nav>
 
       {today && <TodayBadge today={today} className="mt-5 self-start" />}
+      <PomodoroChip className="mt-1 self-start" />
 
       <div className="flex-1" />
 
@@ -416,13 +419,17 @@ export default function AppShell({ user, today, initialCollapsed, children }: Ap
             <Menu className="w-5 h-5" />
           </button>
           <Logo />
-          {today && <TodayBadge today={today} compact className="ml-auto" />}
+          <div className="ml-auto flex items-center gap-1">
+            <PomodoroChip compact />
+            {today && <TodayBadge today={today} compact />}
+          </div>
         </header>
 
         {user.isGuest && <GuestNotice />}
 
         {children}
       </div>
+      <PomodoroEngine />
     </div>
   )
 }
