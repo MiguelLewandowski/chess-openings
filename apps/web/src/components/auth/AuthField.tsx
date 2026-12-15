@@ -19,7 +19,7 @@ export function AuthField({
   const errorId = `${id}-error`;
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold text-ink-700 mb-1.5">
+      <label htmlFor={id} className="smallcaps mb-1 block text-[16px] text-ink-600">
         {label}
       </label>
       <input
@@ -29,13 +29,13 @@ export function AuthField({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cn(
-          'w-full bg-surface-app border rounded-[8px] px-4 h-10 text-[14px] text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-[background-color,border-color,box-shadow] duration-150',
-          error ? 'border-danger' : 'border-border-default',
+          'h-[46px] w-full rounded-[6px] border bg-paper-live px-3 text-[18px] text-ink-900 placeholder:italic placeholder:text-ink-400 transition-[border-color] duration-150 focus-visible:border-(--focus) focus-visible:outline-offset-1',
+          error ? 'border-danger' : 'border-border-strong',
         )}
         {...input}
       />
       {error && (
-        <p id={errorId} className="mt-1 text-[12px] text-danger font-medium">
+        <p id={errorId} className="mt-1 text-[15px] text-danger font-medium">
           {error}
         </p>
       )}
