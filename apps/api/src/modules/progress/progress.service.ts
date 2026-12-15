@@ -3,10 +3,10 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { dueReviewsWhere, findActivePaths } from '../../infrastructure/due-reviews.query'
 import {
   CompleteExercise,
   MATURE_INTERVAL_DAYS,
-  activePaths,
   currentStreak,
   lessonTrack,
   levelFromXp,
@@ -135,24 +135,7 @@ export class ProgressService {
   async findDueReviews(userId: string) {
     const paths = await this.findActivePaths(userId)
     return this.prisma.userProgress.findMany({
-      where: {
-        userId,
-        nextReview: { lte: new Date() },
-        // No repetitions filter: a lapsed card (SM-2 resets repetitions to 0 on
-        // a failure) must still resurface once its 1-day interval elapses. Rows
-        // only exist after a real attempt, so there are no untouched cards to leak.
-        exercise: {
-          type: 'PRACTICE',
-          lesson: {
-            opening: {
-              isTutorial: false,
-              // Only the active path of each family (see activePaths): mixing paths would drill
-              // contradictory moves in the same position.
-              OR: [{ family: null }, ...paths.map(({ family, style }) => ({ family, style }))],
-            },
-          },
-        },
-      },
+      where: dueReviewsWhere(userId, paths, new Date()),
       select: {
         nextReview: true,
         easinessFactor: true,
@@ -329,22 +312,8 @@ export class ProgressService {
   }
 
   // The chosen paths plus, in a family without a choice, its only practiced path.
-  private async findActivePaths(userId: string) {
-    const [chosen, practiced] = await Promise.all([
-      this.prisma.userOpeningChoice.findMany({ where: { userId }, select: { family: true, style: true } }),
-      this.prisma.opening.findMany({
-        where: {
-          family: { not: null },
-          style: { not: null },
-          lessons: { some: { exercises: { some: { progress: { some: { userId } } } } } },
-        },
-        select: { family: true, style: true },
-      }),
-    ])
-    return activePaths(
-      chosen,
-      practiced.flatMap(({ family, style }) => (family !== null && style !== null ? [{ family, style }] : [])),
-    )
+  private findActivePaths(userId: string) {
+    return findActivePaths(this.prisma, userId)
   }
 
   // A lesson is completed once its theory or its main practice was finished at least once

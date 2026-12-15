@@ -280,6 +280,15 @@ export const apiClient = {
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
     profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
   },
+  reminders: {
+    // No session: the signed token from the e-mail link is the proof. It only turns them off;
+    // back on is from the profile.
+    unsubscribe: (token: string) =>
+      apiFetch<void>('/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
+    preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
+    setPreference: (enabled: boolean, token: string) =>
+      apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
+  },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>
       apiFetch<AuthResponse>('/auth/register', {

@@ -1,0 +1,45 @@
+import type { Prisma } from '@prisma/client'
+import { activePaths, type PathKey } from '@chess-openings/domain'
+import type { PrismaService } from './prisma.service'
+
+// Shared by the review queue (ProgressService) and the study reminder, so the e-mail counts
+// exactly the reviews the student will find when they open the app.
+
+export async function findActivePaths(prisma: PrismaService, userId: string): Promise<PathKey[]> {
+  const [chosen, practiced] = await Promise.all([
+    prisma.userOpeningChoice.findMany({ where: { userId }, select: { family: true, style: true } }),
+    prisma.opening.findMany({
+      where: {
+        family: { not: null },
+        style: { not: null },
+        lessons: { some: { exercises: { some: { progress: { some: { userId } } } } } },
+      },
+      select: { family: true, style: true },
+    }),
+  ])
+  return activePaths(
+    chosen,
+    practiced.flatMap(({ family, style }) => (family !== null && style !== null ? [{ family, style }] : [])),
+  )
+}
+
+export function dueReviewsWhere(userId: string, paths: readonly PathKey[], now: Date): Prisma.UserProgressWhereInput {
+  return {
+    userId,
+    nextReview: { lte: now },
+    // No repetitions filter: a lapsed card (SM-2 resets repetitions to 0 on
+    // a failure) must still resurface once its 1-day interval elapses. Rows
+    // only exist after a real attempt, so there are no untouched cards to leak.
+    exercise: {
+      type: 'PRACTICE',
+      lesson: {
+        opening: {
+          isTutorial: false,
+          // Only the active path of each family (see activePaths): mixing paths would drill
+          // contradictory moves in the same position.
+          OR: [{ family: null }, ...paths.map(({ family, style }) => ({ family, style }))],
+        },
+      },
+    },
+  }
+}
