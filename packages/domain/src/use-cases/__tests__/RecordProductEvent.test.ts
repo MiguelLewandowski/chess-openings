@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'vitest'
+import { InvalidProductEventError, RecordProductEvent } from '../RecordProductEvent'
+import type { ProductEvent } from '../../metrics/ProductEvent'
+import type { IProductEventRepository } from '../../repositories/IProductEventRepository'
+import type { IVisitorHasher } from '../../services/IVisitorHasher'
+
+function fakes() {
+  const stored: ProductEvent[] = []
+  const hashed: { day: string; ip: string; userAgent: string }[] = []
+  const events: IProductEventRepository = {
+    recordOnce: async (event) => {
+      if (stored.some((s) => s.key === event.key)) return false
+      stored.push(event)
+      return true
+    },
+  }
+  const hasher: IVisitorHasher = {
+    hash: async (day, ip, userAgent) => {
+      hashed.push({ day, ip, userAgent })
+      return `h-${day}-${ip.length}-${userAgent.length}`
+    },
+  }
+  return { events, hasher, stored, hashed }
+}
+
+const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+const at = (iso: string) => () => new Date(iso)
+
+describe('RecordProductEvent', () => {
+  it('counts a visit once a day per visitor, by the Brasília day, without keeping the IP', async () => {
+    const { events, hasher, stored, hashed } = fakes()
+    // 01:30 UTC on the 15th is still the 14th in Brasília (UTC-3).
+    const record = new RecordProductEvent(events, hasher, at('2026-12-15T01:30:00Z'))
+
+    expect(await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME })).toEqual({ recorded: true })
+    expect(await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME })).toEqual({ recorded: false })
+
+    expect(hashed[0]).toEqual({ day: '2026-12-14', ip: '203.0.113.5', userAgent: CHROME })
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toMatchObject({ type: 'visit', day: '2026-12-14', userId: null, lessonId: null })
+    expect(JSON.stringify(stored[0])).not.toContain('203.0.113.5')
+  })
+
+  it('does not link a visit to the account, even when the visitor is signed in', async () => {
+    const { events, hasher, stored } = fakes()
+    await new RecordProductEvent(events, hasher).execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME, userId: 'u1' })
+    expect(stored[0].userId).toBeNull()
+  })
+
+  it('ignores robots and link previews', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher)
+    for (const userAgent of ['Googlebot/2.1', 'facebookexternalhit/1.1', 'Mozilla/5.0 HeadlessChrome/131.0', 'WhatsApp/2.23', '']) {
+      expect(await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent })).toEqual({ recorded: false })
+    }
+    expect(stored).toHaveLength(0)
+  })
+
+  it('counts a lesson start once a day per account and lesson', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher, at('2026-12-14T15:00:00Z'))
+
+    expect(await record.execute({ type: 'lesson_start', userId: 'u1', lessonId: 'l1' })).toEqual({ recorded: true })
+    expect(await record.execute({ type: 'lesson_start', userId: 'u1', lessonId: 'l1' })).toEqual({ recorded: false })
+    expect(await record.execute({ type: 'lesson_start', userId: 'u1', lessonId: 'l2' })).toEqual({ recorded: true })
+
+    expect(stored.map((e) => [e.type, e.userId, e.lessonId, e.visitor])).toEqual([
+      ['lesson_start', 'u1', 'l1', null],
+      ['lesson_start', 'u1', 'l2', null],
+    ])
+  })
+
+  it('counts the sign-up of an account once', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher)
+    expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: true })
+    expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: false })
+    expect(stored).toHaveLength(1)
+  })
+
+  it.each([
+    ['a visit without address', { type: 'visit' as const, userAgent: CHROME }],
+    ['a lesson start without account', { type: 'lesson_start' as const, lessonId: 'l1' }],
+    ['a lesson start without lesson', { type: 'lesson_start' as const, userId: 'u1' }],
+    ['a sign-up without account', { type: 'signup' as const }],
+  ])('refuses %s', async (_case, input) => {
+    const { events, hasher } = fakes()
+    await expect(new RecordProductEvent(events, hasher).execute(input)).rejects.toBeInstanceOf(InvalidProductEventError)
+  })
+})

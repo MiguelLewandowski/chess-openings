@@ -1,0 +1,136 @@
+import { describe, it, expect } from 'vitest'
+import { computeProductMetrics, type MetricsInput } from '../ProductMetrics'
+
+// Noon in Brasília (15:00 UTC) of a given day, so every date lands on the day it names.
+const d = (day: string) => new Date(`${day}T15:00:00Z`)
+
+// A 30-day window ending on Tuesday 2026-12-15: it starts on 2026-11-16.
+//   A: guest on 12-01, finishes lesson 1, signs up on 12-02, back on 12-02 and 12-09. The whole funnel.
+//   B: guest on 12-03, finishes lesson 1, practises a card on 12-04, never signs up, then disappears.
+//   C: signs up straight away on 12-05, opens lesson 1 and never finishes it.
+//   D: guest on 12-10 who did nothing.
+//   E: the admin. Everything E does stays out.
+//   F: an older account (October) still studying: counts in the daily numbers, not in the funnel.
+function fixture(): MetricsInput {
+  return {
+    now: new Date('2026-12-15T15:00:00Z'),
+    days: 30,
+    visitsByDay: [
+      { day: '2026-11-01', visitors: 100 },
+      { day: '2026-12-01', visitors: 10 },
+      { day: '2026-12-03', visitors: 5 },
+    ],
+    accounts: [
+      { id: 'A', email: 'visitante-a@visitante.invalid', role: 'STUDENT', createdAt: d('2026-12-01'), registeredAt: null },
+      { id: 'B', email: 'visitante-b@visitante.invalid', role: 'STUDENT', createdAt: d('2026-12-03'), registeredAt: null },
+      { id: 'C', email: 'c@gmail.com', role: 'STUDENT', createdAt: d('2026-12-05'), registeredAt: null },
+      { id: 'D', email: 'visitante-d@visitante.invalid', role: 'STUDENT', createdAt: d('2026-12-10'), registeredAt: null },
+      { id: 'E', email: 'dono@gmail.com', role: 'ADMIN', createdAt: d('2026-12-05'), registeredAt: null },
+      { id: 'F', email: 'f@gmail.com', role: 'STUDENT', createdAt: d('2026-10-01'), registeredAt: null },
+    ].map((account) =>
+      // A signed up later: the e-mail is real by now and the sign-up has its own date.
+      account.id === 'A' ? { ...account, email: 'a@gmail.com', registeredAt: d('2026-12-02') } : account,
+    ),
+    lessons: [
+      { id: 'l1', title: 'Lição 1', order: 1, course: 'Italiana' },
+      { id: 'l2', title: 'Lição 2', order: 2, course: 'Italiana' },
+    ],
+    lessonStarts: [
+      { userId: 'A', lessonId: 'l1', at: d('2026-12-01') },
+      { userId: 'B', lessonId: 'l1', at: d('2026-12-03') },
+      { userId: 'C', lessonId: 'l1', at: d('2026-12-05') },
+      { userId: 'E', lessonId: 'l1', at: d('2026-12-05') },
+      { userId: 'F', lessonId: 'l2', at: d('2026-12-10') },
+    ],
+    practices: [
+      { userId: 'A', exerciseId: 'e1', lessonId: 'l1', main: true, at: d('2026-12-01') },
+      { userId: 'A', exerciseId: 'e1', lessonId: 'l1', main: true, at: d('2026-12-02') },
+      { userId: 'A', exerciseId: 'e1', lessonId: 'l1', main: true, at: d('2026-12-09') },
+      { userId: 'B', exerciseId: 'e1', lessonId: 'l1', main: true, at: d('2026-12-03') },
+      { userId: 'B', exerciseId: 'c1', lessonId: 'l1', main: false, at: d('2026-12-04') },
+      { userId: 'E', exerciseId: 'e1', lessonId: 'l1', main: true, at: d('2026-12-05') },
+      { userId: 'F', exerciseId: 'e2', lessonId: 'l2', main: true, at: d('2026-12-10') },
+      { userId: 'F', exerciseId: 'e2', lessonId: 'l2', main: true, at: d('2026-12-11') },
+    ],
+    progress: [
+      { userId: 'A', exerciseId: 'e1', lessonId: 'l1', main: true, updatedAt: d('2026-12-09') },
+      { userId: 'B', exerciseId: 'e1', lessonId: 'l1', main: true, updatedAt: d('2026-12-03') },
+      { userId: 'B', exerciseId: 'c1', lessonId: 'l1', main: false, updatedAt: d('2026-12-04') },
+      { userId: 'E', exerciseId: 'e1', lessonId: 'l1', main: true, updatedAt: d('2026-12-05') },
+      { userId: 'F', exerciseId: 'e2', lessonId: 'l2', main: true, updatedAt: d('2026-12-11') },
+      // From before practices were logged: the progress row is the only trace of when it was done.
+      { userId: 'F', exerciseId: 'e1', lessonId: 'l1', main: true, updatedAt: d('2026-11-20') },
+    ],
+  }
+}
+
+describe('computeProductMetrics', () => {
+  it('names the window: the last N Brasília days, today included', () => {
+    const metrics = computeProductMetrics(fixture())
+    expect(metrics).toMatchObject({ days: 30, from: '2026-11-16', to: '2026-12-15' })
+    expect(metrics.daily).toHaveLength(30)
+    expect(metrics.daily[0].day).toBe('2026-11-16')
+    expect(metrics.daily[29].day).toBe('2026-12-15')
+  })
+
+  it('builds the funnel of the accounts created in the window, each step inside the previous one', () => {
+    const { funnel } = computeProductMetrics(fixture())
+    expect(funnel.map((step) => [step.key, step.count])).toEqual([
+      ['visitors', 15],
+      ['startedLesson', 3], // A, B, C
+      ['completedLesson', 2], // A, B
+      ['registered', 1], // A (C signed up but never finished a lesson)
+      ['returnedDay1', 1], // A, on 12-02
+      ['returnedWeek1', 1], // A, on 12-09 (day 8)
+    ])
+    expect(funnel[1].rateFromPrevious).toBeCloseTo(0.2)
+    expect(funnel[2].rateFromPrevious).toBeCloseTo(2 / 3)
+    expect(funnel[3].rateFromPrevious).toBeCloseTo(0.5)
+  })
+
+  it('has no conversion rate when the previous step is zero', () => {
+    const input = { ...fixture(), visitsByDay: [] }
+    expect(computeProductMetrics(input).funnel[1].rateFromPrevious).toBeNull()
+  })
+
+  it('counts the daily numbers of everyone but the internal accounts', () => {
+    const { totals, daily } = computeProductMetrics(fixture())
+    expect(totals).toEqual({
+      visitors: 15,
+      guestAccounts: 3, // A, B, D (A started as a guest)
+      signups: 2, // A on 12-02, C on 12-05
+      lessonsCompleted: 4, // A and B lesson 1, F lesson 1 (on 11-20, from progress) and lesson 2
+      reviews: 3, // A twice, F once; B's first go at a card is not a review
+    })
+    const day = (key: string) => daily.find((row) => row.day === key)
+    expect(day('2026-12-02')).toMatchObject({ signups: 1, reviews: 1, lessonsCompleted: 0 })
+    expect(day('2026-11-20')).toMatchObject({ lessonsCompleted: 1 })
+  })
+
+  it('ranks the courses by how many people studied them in the window', () => {
+    expect(computeProductMetrics(fixture()).courses).toEqual([{ course: 'Italiana', learners: 4, practices: 7 }])
+  })
+
+  it('shows where people stop: started but not finished, and the last lesson of who disappeared', () => {
+    const { dropOff } = computeProductMetrics(fixture())
+    expect(dropOff).toEqual([
+      { lessonId: 'l1', lessonTitle: 'Lição 1', course: 'Italiana', order: 1, started: 4, completed: 3, stopped: 1, leftAfter: 2 },
+      { lessonId: 'l2', lessonTitle: 'Lição 2', course: 'Italiana', order: 2, started: 1, completed: 1, stopped: 0, leftAfter: 0 },
+    ])
+  })
+
+  it('builds weekly cohorts and leaves empty the weeks that have not ended for anyone yet', () => {
+    const { retention } = computeProductMetrics(fixture())
+    expect(retention.map((cohort) => cohort.weekStart)).toEqual(['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])
+    const week = retention.find((cohort) => cohort.weekStart === '2026-11-30')
+    // A, B and C. Only A's week 1 is over (12-08..12-14), and A was back on 12-09.
+    expect(week).toEqual({ weekStart: '2026-11-30', size: 3, weeks: [{ returned: 1, eligible: 1 }, null, null, null] })
+    expect(retention.find((cohort) => cohort.weekStart === '2026-12-07')).toEqual({ weekStart: '2026-12-07', size: 1, weeks: [null, null, null, null] })
+  })
+
+  it('leaves out the addresses listed as tests', () => {
+    const metrics = computeProductMetrics({ ...fixture(), excludedEmails: ['a@gmail.com'] })
+    expect(metrics.funnel[1].count).toBe(2)
+    expect(metrics.totals.reviews).toBe(1)
+  })
+})
