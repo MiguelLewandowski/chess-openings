@@ -200,9 +200,10 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const style = useNotationStyle()
   const said = useNarration(comment)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
-  const verdict = watching ? null : feedback
+  const guided = useGameStore((s) => s.guided)
+  const verdict = watching && !guided ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null

@@ -203,9 +203,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const san = result.moveDetails.san
     const expected = s.exerciseMoves.find((m) => m.san === san && m.parentId === s.currentNodeId)
     if (!expected) {
-      // The demonstration keeps no score: a wrong move there only asks again.
-      const mistakes = s.mode === 'practice' ? s.mistakes + 1 : s.mistakes
-      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), mistakes })
+      // Also counted in a guided demonstration, so the board answers each miss; it is never
+      // scored there, and the practice starts again from zero.
+      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), mistakes: s.mistakes + 1 })
       return false
     }
 
@@ -294,8 +294,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     const current = findNode(s.exerciseMoves, s.currentNodeId)
     if (!current) return
 
+    // A guided demonstration answers by itself: back on the opponent's turn, it plays again.
+    const statusAt = (nodeId: string | null): GameStatus => (s.guided ? nextStatus(s.exerciseMoves, nodeId, s.mode, true) : 'idle')
+
     if (current.parentId === null) {
-      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, status: 'idle' })
+      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, status: statusAt(null) })
       return
     }
 
@@ -307,7 +310,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       fen: prev.fen,
       currentNodeId: prev.id,
       comment: prevComment ? coachLine.text(prevComment) : coachLine.move('previousMove', prev.san, prev.fen),
-      status: 'idle',
+      status: statusAt(prev.id),
     })
   },
 
