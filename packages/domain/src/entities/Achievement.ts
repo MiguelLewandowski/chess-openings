@@ -52,7 +52,9 @@ export function nextAchievement(stats: AchievementStats, unlocked: readonly stri
   for (const a of ACHIEVEMENTS) {
     if (unlocked.includes(a.key)) continue
     const current = Math.min(stats[a.metric], a.target)
-    const share = current / a.target
+    // Everyone starts at level 1: count the levels climbed, not the one given.
+    const floor = a.metric === 'level' ? 1 : 0
+    const share = (current - floor) / (a.target - floor)
     if (share > bestShare) {
       best = { key: a.key, current, target: a.target }
       bestShare = share

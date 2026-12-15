@@ -31,6 +31,10 @@ describe('nextAchievement', () => {
     })
   })
 
+  it('should point a new student to the first lesson, not to a level they start at', () => {
+    expect(nextAchievement(none, [])).toMatchObject({ key: 'first-lesson', current: 0, target: 1 })
+  })
+
   it('should be null when everything is unlocked', () => {
     expect(nextAchievement(none, ACHIEVEMENTS.map((a) => a.key))).toBeNull()
   })
