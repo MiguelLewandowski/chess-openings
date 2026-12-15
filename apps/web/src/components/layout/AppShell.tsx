@@ -22,6 +22,9 @@ import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { TodayBadge } from '@/components/habit/TodayBadge'
+import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
+import type { TodaySummary } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
 import { splitLocalePrefix } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
@@ -168,6 +171,7 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 
 interface SidebarContentProps {
   user: ShellUser
+  today: TodaySummary | null
   pathname: string
   onNavigate: () => void
   // Only the desktop sidebar collapses; the phone drawer always shows the full menu.
@@ -175,7 +179,7 @@ interface SidebarContentProps {
   onToggle?: () => void
 }
 
-function SidebarContent({ user, pathname, onNavigate, collapsed = false, onToggle }: SidebarContentProps) {
+function SidebarContent({ user, today, pathname, onNavigate, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   // A guest's name is stored in Portuguese by the API; the menu names the guest in its language.
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
@@ -205,6 +209,13 @@ function SidebarContent({ user, pathname, onNavigate, collapsed = false, onToggl
             </>
           )}
         </nav>
+
+        {today && (
+          <div className="mt-4 flex flex-col items-center">
+            <TodayBadge today={today} compact className="flex-col !gap-0.5" />
+          </div>
+        )}
+        <PomodoroChip compact className="mt-2" />
 
         <div className="flex-1" />
 
@@ -267,6 +278,9 @@ function SidebarContent({ user, pathname, onNavigate, collapsed = false, onToggl
         )}
       </nav>
 
+      {today && <TodayBadge today={today} className="mt-5 self-start" />}
+      <PomodoroChip className="mt-1 self-start" />
+
       <div className="flex-1" />
 
       <LanguageSwitcher className="self-start mb-2 ml-1" />
@@ -307,6 +321,8 @@ function SidebarContent({ user, pathname, onNavigate, collapsed = false, onToggl
 
 interface AppShellProps {
   user: ShellUser
+  // The day's goal and streak for the badge at the top; null when the API could not answer.
+  today: TodaySummary | null
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean
   children: React.ReactNode
@@ -314,7 +330,7 @@ interface AppShellProps {
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
-export default function AppShell({ user, initialCollapsed, children }: AppShellProps) {
+export default function AppShell({ user, today, initialCollapsed, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -363,6 +379,7 @@ export default function AppShell({ user, initialCollapsed, children }: AppShellP
         <div className={cn('h-full', collapsed ? 'w-18' : 'w-(--sidebar-width)')}>
           <SidebarContent
             user={user}
+            today={today}
             pathname={pathname}
             onNavigate={closeDrawer}
             collapsed={collapsed}
@@ -383,7 +400,7 @@ export default function AppShell({ user, initialCollapsed, children }: AppShellP
             >
               <X className="w-5 h-5" />
             </button>
-            <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} />
+            <SidebarContent user={user} today={today} pathname={pathname} onNavigate={closeDrawer} />
           </aside>
         </div>
       )}
@@ -402,12 +419,17 @@ export default function AppShell({ user, initialCollapsed, children }: AppShellP
             <Menu className="w-5 h-5" />
           </button>
           <Logo />
+          <div className="ml-auto flex items-center gap-1">
+            <PomodoroChip compact />
+            {today && <TodayBadge today={today} compact />}
+          </div>
         </header>
 
         {user.isGuest && <GuestNotice />}
 
         {children}
       </div>
+      <PomodoroEngine />
     </div>
   )
 }

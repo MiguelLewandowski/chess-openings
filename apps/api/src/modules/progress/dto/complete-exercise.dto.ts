@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
+import { IsDateString, IsIn, IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
+import { DAILY_GOAL_OPTIONS, type CompletionCelebration } from '@chess-openings/domain'
 
 // The client reports what happened in the run; the domain turns it into the SM-2 quality and
 // the XP, so the scoring rule lives in one place. The upper bound only rejects nonsense.
@@ -23,6 +24,13 @@ export class CompleteExerciseDto {
   revealedMoves: number
 
   // Optional so a page built by an older deploy, which never sends one, keeps working.
+  @ApiPropertyOptional({ description: 'Longest run of correct moves in a row (combo); pays a small capped bonus.', minimum: 0, example: 6 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(500)
+  bestCombo?: number
+
   @ApiPropertyOptional({
     description: 'Id the client gives the finished run. A resend with the same id returns the first answer and records nothing.',
     format: 'uuid',
@@ -45,4 +53,26 @@ export class ExerciseCompletionDto {
 
   @ApiProperty({ description: 'Next review date (ISO 8601); null for a tutorial.', example: '2026-10-03T12:00:00.000Z', nullable: true, type: String })
   nextReview: string | null
+
+  @ApiPropertyOptional({
+    description: 'What the result screen celebrates (XP parts, level before/after, daily goal, streak, new milestones, course progress). Absent on a resend of a recorded run.',
+    type: Object,
+  })
+  celebration?: CompletionCelebration
+}
+
+export class DailyGoalDto {
+  @ApiProperty({ description: 'XP to aim for each day.', enum: DAILY_GOAL_OPTIONS, example: 20 })
+  @IsIn(DAILY_GOAL_OPTIONS)
+  goal: number
+}
+
+export class FinishPomodoroDto {
+  @ApiProperty({ description: 'When the focus block started (ISO 8601).', example: '2026-12-15T10:00:00.000Z' })
+  @IsDateString()
+  startedAt: string
+
+  @ApiProperty({ description: 'When the focus block ended (ISO 8601).', example: '2026-12-15T10:25:00.000Z' })
+  @IsDateString()
+  endedAt: string
 }

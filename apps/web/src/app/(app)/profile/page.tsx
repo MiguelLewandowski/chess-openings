@@ -103,8 +103,9 @@ function StreakPill({ streak, locale, t }: { streak: number; locale: Locale; t: 
 function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Locale; t: T }) {
   const { level, xpIntoLevel, xpForNextLevel } = profile.level
   const hint = STREAK_HINT[streakStatus(profile.streak, profile.lastStudyDate)]
-  const week = weekActivity(profile.lastStudyDate, profile.lastRunLength, locale)
+  const week = weekActivity(profile.lastStudyDate, profile.lastRunLength, locale, new Date(), profile.frozenDays)
   const { reviews } = profile
+  const frozenLabel = t.streak.frozen
 
   return (
     <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
@@ -165,12 +166,15 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
           {week.map((day) => (
             <li key={day.name} className="flex flex-col items-center gap-1">
               <span
-                aria-label={`${day.name}: ${day.studied ? t.streak.studied : day.isFuture ? t.streak.future : t.streak.notStudied}`}
+                aria-label={`${day.name}: ${day.studied ? t.streak.studied : day.frozen ? frozenLabel : day.isFuture ? t.streak.future : t.streak.notStudied}`}
+                title={day.frozen ? frozenLabel : undefined}
                 className={cn(
                   'w-7 h-7 rounded-full',
                   day.studied && 'bg-reward',
-                  !day.studied && day.isToday && 'border-2 border-reward',
-                  !day.studied && !day.isToday && 'bg-surface-sunken',
+                  // Saved by a freeze: held, not studied. A dashed ring in the accent, not the reward.
+                  day.frozen && 'border-2 border-dashed border-accent bg-accent-subtle',
+                  !day.studied && !day.frozen && day.isToday && 'border-2 border-reward',
+                  !day.studied && !day.frozen && !day.isToday && 'bg-surface-sunken',
                 )}
               />
               <span className={cn('text-[12px]', day.isToday ? 'font-semibold text-ink-900' : 'text-ink-500')}>{day.label}</span>

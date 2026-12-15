@@ -21,6 +21,9 @@ import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
 import { KeyboardMove } from './KeyboardMove'
 import { NotationToggle } from './NotationToggle'
+import { SoundToggle } from '@/components/habit/SoundToggle'
+import { ComboChip, PracticeCelebration } from '@/components/habit/PracticeCelebration'
+import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 
 // The lesson's page in the notebook: the move on the board written large, its comment set like
 // a book's text, the line with the current move highlighted and the one thing to do next. On a
@@ -64,6 +67,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
   const position = linePosition(line, currentNodeId)
 
   useOpponentReveal()
+  usePracticeSounds()
 
   // ← → turn the page, but never while typing, with a modifier (browser shortcuts) or when
   // something else already handled the key.
@@ -124,6 +128,8 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
         {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
         {!watching && <RunCounters />}
+        {!watching && <ComboChip className="ml-2 align-middle" />}
+        {!watching && <SoundToggle className="ml-1 -my-1 align-middle" />}
       </p>
 
       <CurrentMove
@@ -203,6 +209,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const guided = useGameStore((s) => s.guided)
+  const currentNodeId = useGameStore((s) => s.currentNodeId)
   const verdict = watching && !guided ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
@@ -214,9 +221,12 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   return (
     <div ref={ref} aria-live="polite" className="mt-2 @4xl:mt-3">
       {verdict === 'correct' && (
-        <p className="nb-ink text-[18px] @4xl:text-[20px] text-accent!">
-          <span aria-hidden>✓ </span>
-          {t.chess.coach.correct}
+        // A new key per right move replays the pop and the warm flash behind the tick.
+        <p key={currentNodeId ?? 'start'} className="nb-ink text-[18px] @4xl:text-[20px] text-accent!">
+          <span className="habit-pop habit-glow inline-block rounded-[6px] px-1.5 -mx-1.5">
+            <span aria-hidden>✓ </span>
+            {t.chess.coach.correct}
+          </span>
         </p>
       )}
       {verdict === 'wrong' && (
@@ -467,7 +477,12 @@ function ChapterClosing({
         </div>
       )}
 
-      {completion ? (
+      {completion?.celebration ? (
+        <PracticeCelebration
+          celebration={completion.celebration}
+          nextReview={completion.nextReview ? nextReviewText(m, locale, completion.nextReview) : null}
+        />
+      ) : completion ? (
         <dl className={cn('mt-6 grid gap-x-8 gap-y-4', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
           <div>
             <dt className="text-[13px] text-ink-500">{m.earned}</dt>

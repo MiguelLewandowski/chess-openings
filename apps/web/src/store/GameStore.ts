@@ -84,6 +84,10 @@ interface GameState {
   mistakes: number
   pieceHints: number
   revealedMoves: number
+  // Student moves played right in a row (no mistake, no hint), and the longest such run. The
+  // domain pays a small bonus for the best one; the screen shows the current one.
+  combo: number
+  bestCombo: number
   hintLevel: HintLevel
   // Filled once the server has recorded a finished practice run.
   completion: ExerciseCompletion | null
@@ -128,6 +132,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   mistakes: 0,
   pieceHints: 0,
   revealedMoves: 0,
+  combo: 0,
+  bestCombo: 0,
   hintLevel: 0,
   completion: null,
   completionStatus: 'idle',
@@ -170,6 +176,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       mistakes: 0,
       pieceHints: 0,
       revealedMoves: 0,
+      combo: 0,
+      bestCombo: 0,
       hintLevel: 0,
       completion: null,
       completionStatus: 'idle',
@@ -205,16 +213,20 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!expected) {
       // Also counted in a guided demonstration, so the board answers each miss; it is never
       // scored there, and the practice starts again from zero.
-      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), mistakes: s.mistakes + 1 })
+      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), mistakes: s.mistakes + 1, combo: 0 })
       return false
     }
 
     const status = nextStatus(s.exerciseMoves, expected.id, s.mode, s.guided)
     const done = coachLine.copy(s.mode === 'watch' ? 'watchDone' : 'lessonCompleted')
+    // A move found with a hint is not the student's own: it neither grows nor restarts the combo.
+    const combo = s.hintLevel === 0 ? s.combo + 1 : 0
     set({
       fen: result.newFen,
       currentNodeId: expected.id,
       status,
+      combo,
+      bestCombo: Math.max(s.bestCombo, combo),
       hintLevel: 0,
       comment: landingComment(status, expected, coachLine.move('goodMove', san, result.newFen), done),
     })
@@ -229,7 +241,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!next || next.isOpponentResponse) return
 
     if (s.hintLevel === 0) {
-      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, status: 'idle', comment: coachLine.copy('hintPiece') })
+      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, combo: 0, status: 'idle', comment: coachLine.copy('hintPiece') })
     } else if (s.hintLevel === 1) {
       // Revealing the move replaces the piece hint that led to it, so it costs what a
       // revealed move costs, not both.
@@ -329,7 +341,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     return attemptId
   },
 
-  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, attemptId }) => {
+  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, bestCombo = 0, attemptId }) => {
     const s = get()
     if (s.mode !== 'practice') return
     let last: ExerciseMove | undefined
@@ -343,6 +355,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       mistakes,
       pieceHints,
       revealedMoves,
+      combo: 0,
+      bestCombo,
       attemptId: attemptId ?? null,
       comment: landingComment('completed', last, coachLine.copy('lessonCompleted'), coachLine.copy('lessonCompleted')),
     })

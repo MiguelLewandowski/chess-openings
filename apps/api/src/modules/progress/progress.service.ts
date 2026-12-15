@@ -1,12 +1,29 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findActivePaths } from '../../infrastructure/due-reviews.query'
+import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import {
+  ACHIEVEMENTS,
   CompleteExercise,
+  CompletePomodoro,
+  InvalidDailyGoalError,
+  studyDaysBetween,
+  type PomodoroOutcome,
   MATURE_INTERVAL_DAYS,
+  SetDailyGoal,
+  dailyGoalProgress,
+  effectiveDailyGoal,
+  isAchievementKey,
+  nextAchievement,
+  reachedAchievements,
+  xpEarnedToday,
+  type AchievementKey,
+  type AchievementStats,
+  type TodaySummary,
+  type UnlockedAchievement,
   currentStreak,
   lessonTrack,
   levelFromXp,
@@ -19,6 +36,9 @@ import {
   type PracticeAttempt,
   type UserProfile,
 } from '@chess-openings/domain'
+
+// Days saved by a streak freeze kept on the user (the profile draws the current week).
+const FROZEN_DAYS_KEPT = 14
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
@@ -39,86 +59,231 @@ interface ProfileOpening {
 
 @Injectable()
 export class ProgressService {
-  private readonly completeExercise: CompleteExercise
+  private readonly setDailyGoal: SetDailyGoal
 
   constructor(
     private readonly prisma: PrismaService,
-    progressRepo: PrismaUserProgressRepository,
     userRepo: PrismaUserRepository,
   ) {
-    this.completeExercise = new CompleteExercise(progressRepo, userRepo)
+    this.setDailyGoal = new SetDailyGoal(userRepo)
+  }
+
+  // A focus block the browser says is over. A counted one is stored with its XP in one
+  // transaction; the unique start makes a second tab's claim of the same block a no-op.
+  async finishPomodoro(userId: string, startedAt: Date, endedAt: Date): Promise<PomodoroOutcome> {
+    const now = new Date()
+    try {
+      const outcome = await this.prisma.$transaction((tx) => this.claimPomodoro(tx, userId, startedAt, endedAt, now), { timeout: 15_000 })
+      return { ...outcome, today: await this.findToday(userId, now) }
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error
+      // Same start already stored (another tab got there first): nothing new to pay.
+      return { counted: false, xpEarned: 0, reason: 'overlap', today: await this.findToday(userId, now), newAchievements: [] }
+    }
+  }
+
+  // Under a lock on the student's row, like a practice run: parallel claims queue, so the overlap
+  // check sees the focus another claim has just stored, and only one of them is paid.
+  private async claimPomodoro(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    startedAt: Date,
+    endedAt: Date,
+    now: Date,
+  ): Promise<Omit<PomodoroOutcome, 'today'>> {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+    const completePomodoro = new CompletePomodoro(new PrismaPomodoroRepository(tx), new PrismaUserRepository(tx))
+    const result = await completePomodoro.execute({ userId, startedAt, endedAt }, now)
+    const { verdict } = result
+    if (!verdict.counted) return { counted: false, xpEarned: 0, reason: verdict.reason, newAchievements: [] }
+
+    const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
+    const pomodorosBefore = await tx.pomodoroSession.count({ where: { userId } })
+    const before = new Set(unlockedBefore.map((a) => a.key))
+    const newAchievements = reachedAchievements({
+      lessonsCompleted: 0,
+      streak: 0,
+      perfectRuns: 0,
+      goalsReached: result.dailyGoal.reached ? 1 : 0,
+      coursesFinished: 0,
+      level: result.levelAfter.level,
+      pomodoros: pomodorosBefore + 1,
+    }).filter((key) => !before.has(key))
+
+    await tx.pomodoroSession.create({ data: { userId, startedAt, endedAt, xpEarned: verdict.xp } })
+    await tx.user.update({
+      where: { id: userId },
+      data: { xp: { increment: verdict.xp }, dailyXp: result.dailyXp, dailyXpDate: result.dailyXpDate },
+    })
+    await tx.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true })
+    return { counted: true, xpEarned: verdict.xp, reason: null, newAchievements }
+  }
+
+  async chooseDailyGoal(userId: string, goal: number): Promise<TodaySummary> {
+    try {
+      await this.setDailyGoal.execute(userId, goal)
+    } catch (error) {
+      if (error instanceof InvalidDailyGoalError) throw new BadRequestException(error.message)
+      throw error
+    }
+    return this.findToday(userId)
+  }
+
+  // The day at a glance for the top of every page: one row, no joins.
+  async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {
+    const [user, pomodorosToday] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { streak: true, lastStudyDate: true, streakFreezes: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
+      }),
+      this.countPomodorosToday(userId, now),
+    ])
+    if (!user) throw new UnauthorizedException('User not found.')
+    return todaySummary(user, now, pomodorosToday)
+  }
+
+  // Counted on the Brasília calendar, like the rest of the day (see StudyDay).
+  private async countPomodorosToday(userId: string, now: Date): Promise<number> {
+    const recent = await this.prisma.pomodoroSession.findMany({
+      where: { userId, endedAt: { gte: new Date(now.getTime() - 36 * 3_600_000) } },
+      select: { endedAt: true },
+    })
+    return recent.filter((p) => studyDaysBetween(p.endedAt, now) === 0).length
   }
 
   // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
   // a run already recorded returns its first answer without touching SM-2, XP or streak.
   async complete(userId: string, exerciseId: string, attempt: PracticeAttempt, attemptId?: string): Promise<ExerciseCompletion> {
     if (attemptId) {
-      const recorded = await this.findSubmission(userId, attemptId, exerciseId)
+      const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
       if (recorded) return recorded
     }
 
-    const [{ quality, xpEarned, sm2Result, newStreak }, exercise] = await Promise.all([
-      this.completeExercise.execute({ userId, exerciseId, attempt }),
-      this.prisma.exercise.findUnique({
-        where: { id: exerciseId },
-        select: { lesson: { select: { opening: { select: { isTutorial: true } } } } },
-      }),
-    ])
+    try {
+      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, attemptId), { timeout: 15_000 })
+    } catch (error) {
+      if (attemptId && isUniqueViolation(error)) {
+        const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
+        if (recorded) return recorded
+      }
+      throw error
+    }
+  }
+
+  // One run, read and written under a lock on the student's row: two runs finishing at once (two
+  // tabs, a resend) queue here instead of both reading the same daily XP, streak and freezes and
+  // the last write winning.
+  private async recordRun(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    exerciseId: string,
+    attempt: PracticeAttempt,
+    attemptId?: string,
+  ): Promise<ExerciseCompletion> {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+    if (attemptId) {
+      const recorded = await this.findSubmission(tx, userId, attemptId, exerciseId)
+      if (recorded) return recorded
+    }
+
+    const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
+    const result = await completeExercise.execute({ userId, exerciseId, attempt })
+    const exercise = await tx.exercise.findUnique({
+      where: { id: exerciseId },
+      select: {
+        cardKind: true,
+        lessonId: true,
+        lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
+      },
+    })
+    const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
+    const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
+    const pomodoros = await tx.pomodoroSession.count({ where: { userId } })
+    const { quality, xpEarned, sm2Result, newStreak } = result
     // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial just
     // never comes back as a review (see findDueReviews), so there is no date to show.
     const reviewable = !exercise?.lesson.opening.isTutorial
+
+    // The lessons done once this run is recorded: a card does not complete its lesson.
+    const completedLessons = await this.completedLessonSet(tx, userId)
+    if (exercise && exercise.cardKind === null) completedLessons.add(exercise.lessonId)
+    const course = exercise ? await this.courseProgress(tx, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons) : null
+
+    const stats: AchievementStats = {
+      lessonsCompleted: completedLessons.size,
+      streak: newStreak,
+      perfectRuns: quality === 5 ? 1 : 0,
+      goalsReached: result.dailyGoal.reached ? 1 : 0,
+      coursesFinished: course && course.totalLessons > 0 && course.completedLessons >= course.totalLessons ? 1 : 0,
+      level: result.levelAfter.level,
+      pomodoros,
+    }
+    // Monotonic counters (see AchievementStats) plus the stored rows: what is reached now and
+    // was not before is new. A counter that only looks at this run (a perfect run) is safe
+    // because the row, once written, is never removed.
+    const before = new Set(unlockedBefore.map((a) => a.key))
+    const newAchievements: AchievementKey[] = reachedAchievements(stats).filter((key) => !before.has(key))
 
     const completion: ExerciseCompletion = {
       quality,
       xpEarned,
       intervalDays: reviewable ? sm2Result.interval : null,
       nextReview: reviewable ? sm2Result.nextReview.toISOString() : null,
+      celebration: {
+        xpBreakdown: result.xpBreakdown,
+        earlyPractice: result.earlyPractice,
+        levelBefore: result.levelBefore,
+        levelAfter: result.levelAfter,
+        dailyGoal: result.dailyGoal,
+        streak: newStreak,
+        streakFreezes: result.streak.freezes,
+        earnedFreeze: result.streak.earnedFreeze,
+        usedFreezes: result.streak.usedFreezes,
+        newAchievements,
+        course: course ?? { completedLessons: 0, totalLessons: 0 },
+      },
     }
 
-    // The submission goes first: a concurrent send of the same run waits on its unique index
-    // and fails there, before touching progress or XP, and the whole transaction rolls back.
-    const submission = attemptId
-      ? [
-          this.prisma.practiceSubmission.create({
-            data: {
-              userId,
-              attemptId,
-              exerciseId,
-              quality,
-              xpEarned,
-              intervalDays: completion.intervalDays,
-              nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
-            },
-          }),
-        ]
-      : []
-
-    try {
-      await this.prisma.$transaction([
-        ...submission,
-        this.prisma.userProgress.upsert({
-          where: { userId_exerciseId: { userId, exerciseId } },
-          create: { userId, exerciseId, ...sm2Result },
-          update: { ...sm2Result },
-        }),
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { streak: newStreak, lastStudyDate: new Date(), xp: { increment: xpEarned } },
-        }),
-      ])
-    } catch (error) {
-      if (attemptId && isUniqueViolation(error)) {
-        const recorded = await this.findSubmission(userId, attemptId, exerciseId)
-        if (recorded) return recorded
-      }
-      throw error
+    // The submission goes first: a concurrent send of the same run fails on its unique index
+    // before touching progress or XP, and the whole transaction rolls back.
+    if (attemptId) {
+      await tx.practiceSubmission.create({
+        data: {
+          userId,
+          attemptId,
+          exerciseId,
+          quality,
+          xpEarned,
+          intervalDays: completion.intervalDays,
+          nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+        },
+      })
     }
+    await tx.userProgress.upsert({
+      where: { userId_exerciseId: { userId, exerciseId } },
+      create: { userId, exerciseId, ...sm2Result },
+      update: { ...sm2Result },
+    })
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        streak: newStreak,
+        streakFreezes: result.streak.freezes,
+        // The days a freeze saved, for the week on the profile (the last two weeks are enough).
+        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        lastStudyDate: result.dailyXpDate,
+        xp: { increment: xpEarned },
+        dailyXp: result.dailyXp,
+        dailyXpDate: result.dailyXpDate,
+      },
+    })
+    await tx.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true })
 
     return completion
   }
 
-  private async findSubmission(userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
-    const row = await this.prisma.practiceSubmission.findUnique({
+  private async findSubmission(db: Prisma.TransactionClient, userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
+    const row = await db.practiceSubmission.findUnique({
       where: { userId_attemptId: { userId, attemptId } },
       select: { exerciseId: true, quality: true, xpEarned: true, intervalDays: true, nextReview: true },
     })
@@ -130,6 +295,20 @@ export class ProgressService {
       intervalDays: row.intervalDays,
       nextReview: row.nextReview?.toISOString() ?? null,
     }
+  }
+
+  // Lessons completed by the user, by the same rule as findCompletedLessonIds.
+  private async completedLessonSet(db: Prisma.TransactionClient, userId: string): Promise<Set<string>> {
+    const rows = await db.userProgress.findMany({
+      where: { userId, exercise: { cardKind: null } },
+      select: { exercise: { select: { lessonId: true } } },
+    })
+    return new Set(rows.map((r) => r.exercise.lessonId))
+  }
+
+  private async courseProgress(db: Prisma.TransactionClient, openingId: string, totalLessons: number, completed: Set<string>) {
+    const lessons = await db.lesson.findMany({ where: { openingId }, select: { id: true } })
+    return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
   }
 
   async findDueReviews(userId: string) {
@@ -160,10 +339,24 @@ export class ProgressService {
   }
 
   async findProfile(userId: string): Promise<UserProfile> {
-    const [user, openings, progress, paths] = await Promise.all([
+    const [user, openings, progress, paths, pomodoros, pomodorosToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { name: true, email: true, styleArchetype: true, createdAt: true, xp: true, streak: true, lastStudyDate: true },
+        select: {
+          name: true,
+          email: true,
+          styleArchetype: true,
+          createdAt: true,
+          xp: true,
+          streak: true,
+          lastStudyDate: true,
+          streakFreezes: true,
+          dailyXp: true,
+          dailyXpDate: true,
+          dailyGoal: true,
+          frozenDays: true,
+          achievements: { select: { key: true, unlockedAt: true }, orderBy: { unlockedAt: 'asc' } },
+        },
       }),
       this.prisma.opening.findMany({
         select: {
@@ -208,6 +401,8 @@ export class ProgressService {
         },
       }),
       this.findActivePaths(userId),
+      this.prisma.pomodoroSession.count({ where: { userId } }),
+      this.countPomodorosToday(userId, new Date()),
     ])
     if (!user) throw new UnauthorizedException('User not found.')
 
@@ -248,17 +443,37 @@ export class ProgressService {
       }
     })
 
+    const lessonsCompleted = openingProgress.reduce((sum, o) => sum + o.completedLessons, 0)
+    const today = todaySummary(user, now, pomodorosToday)
+    const level = levelFromXp(user.xp)
+    // Oldest first; milestones of the same run in the order of ACHIEVEMENTS.
+    const order = (key: string) => ACHIEVEMENTS.findIndex((a) => a.key === key)
+    const achievements: UnlockedAchievement[] = user.achievements
+      .flatMap(({ key, unlockedAt }) => (isAchievementKey(key) ? [{ key, unlockedAt: unlockedAt.toISOString() }] : []))
+      .sort((a, b) => a.unlockedAt.localeCompare(b.unlockedAt) || order(a.key) - order(b.key))
+    const unlockedKeys = achievements.map((a) => a.key)
+    const stats: AchievementStats = {
+      lessonsCompleted,
+      streak: today.streak,
+      perfectRuns: unlockedKeys.includes('perfect-run') ? 1 : 0,
+      goalsReached: unlockedKeys.includes('daily-goal') ? 1 : 0,
+      coursesFinished: openingProgress.filter((o) => o.totalLessons > 0 && o.completedLessons >= o.totalLessons).length,
+      level: level.level,
+      pomodoros,
+    }
+
     return {
       name: user.name,
       email: user.email,
       styleArchetype: user.styleArchetype,
       memberSince: user.createdAt.toISOString(),
       xp: user.xp,
-      level: levelFromXp(user.xp),
-      streak: currentStreak(user.lastStudyDate, user.streak),
+      level,
+      streak: today.streak,
       lastRunLength: user.streak,
       lastStudyDate: user.lastStudyDate?.toISOString() ?? null,
-      lessonsCompleted: openingProgress.reduce((sum, o) => sum + o.completedLessons, 0),
+      frozenDays: user.frozenDays,
+      lessonsCompleted,
       totalLessons: openingProgress.reduce((sum, o) => sum + o.totalLessons, 0),
       reviews: {
         due: practice.filter((p) => p.nextReview <= now).length,
@@ -266,6 +481,9 @@ export class ProgressService {
         mastered: practice.filter((p) => p.interval >= MATURE_INTERVAL_DAYS).length,
         nextReview: upcoming[0]?.toISOString() ?? null,
       },
+      today,
+      achievements,
+      nextAchievement: nextAchievement(stats, unlockedKeys),
       continueLesson: this.pickContinueLesson(openings, progress, completedLessonIds),
       openings: openingProgress,
     }
@@ -329,6 +547,25 @@ export class ProgressService {
       select: { exercise: { select: { lessonId: true } } },
     })
     return [...new Set(rows.map((r) => r.exercise.lessonId))]
+  }
+}
+
+interface HabitRow {
+  streak: number
+  lastStudyDate: Date | null
+  streakFreezes: number
+  dailyXp: number
+  dailyXpDate: Date | null
+  dailyGoal: number | null
+}
+
+function todaySummary(user: HabitRow, now: Date, pomodorosToday: number): TodaySummary {
+  return {
+    dailyGoal: dailyGoalProgress(xpEarnedToday(user, now), effectiveDailyGoal(user.dailyGoal)),
+    goalChosen: user.dailyGoal !== null,
+    streak: currentStreak(user.lastStudyDate, user.streak, now, user.streakFreezes),
+    streakFreezes: user.streakFreezes,
+    pomodorosToday,
   }
 }
 

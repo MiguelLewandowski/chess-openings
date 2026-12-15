@@ -27,9 +27,9 @@ export function CheckBox({ done = false, className }: { done?: boolean; classNam
 
 // A small label in the margin's red ("Na margem", "A que mais escapou"). The text sits in an
 // inner span: the global heading rule (unlayered) would otherwise repaint it in ink.
-export function MarginLabel({ children, as: Tag = 'h2', className }: { children: ReactNode; as?: 'h2' | 'h3' | 'p'; className?: string }) {
+export function MarginLabel({ children, as: Tag = 'h2', className, id }: { children: ReactNode; as?: 'h2' | 'h3' | 'p'; className?: string; id?: string }) {
   return (
-    <Tag className={className}>
+    <Tag id={id} className={className}>
       <span className="nb-label">{children}</span>
     </Tag>
   )
