@@ -16,15 +16,15 @@ import {
 // Sends the run's report and moves the store through saving → saved | failed. The report is
 // kept in sessionStorage until the server confirms it, so a reload sends it again.
 export async function recordPracticeRun(exerciseId: string) {
-    const { mistakes, pieceHints, revealedMoves, startSavingCompletion, claimAttemptId } = useGameStore.getState();
+    const { mistakes, pieceHints, revealedMoves, bestCombo, startSavingCompletion, claimAttemptId } = useGameStore.getState();
     // The same id on every send of this run (resend, reload): the server records it once.
     const attemptId = claimAttemptId();
     const storage = browserSessionStorage();
-    savePendingReport(storage, { exerciseId, mistakes, pieceHints, revealedMoves, attemptId });
+    savePendingReport(storage, { exerciseId, mistakes, pieceHints, revealedMoves, bestCombo, attemptId });
     startSavingCompletion();
 
     // Kept apart from the timeout: an answer that arrives after it still counts.
-    const request = completeExerciseAction(exerciseId, { mistakes, pieceHints, revealedMoves }, attemptId);
+    const request = completeExerciseAction(exerciseId, { mistakes, pieceHints, revealedMoves, bestCombo }, attemptId);
     const stillThisRun = () => useGameStore.getState().exerciseId === exerciseId;
 
     request.then(

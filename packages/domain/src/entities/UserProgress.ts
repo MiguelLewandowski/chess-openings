@@ -1,3 +1,5 @@
+import { studyDaysBetween } from './StudyDay'
+
 export interface SM2State {
   easinessFactor: number
   interval: number
@@ -84,8 +86,9 @@ export function calcStreak(lastStudyDate: Date | null, currentStreak: number): n
 
 // The stored streak is only recalculated when an exercise is completed, so after a missed
 // day the database still holds the old count. This is the value to show: a streak survives
-// until the end of the day after the last study session, then it is broken.
-export function currentStreak(lastStudyDate: Date | null, storedStreak: number, now: Date = new Date()): number {
+// until the end of the day after the last study session (Brasília calendar), then it is broken. Each streak freeze
+// held covers one more missed day (see advanceStreak, which spends them on the next study day).
+export function currentStreak(lastStudyDate: Date | null, storedStreak: number, now: Date = new Date(), freezes = 0): number {
   if (!lastStudyDate) return 0
-  return calendarDaysBetween(lastStudyDate, now) <= 1 ? storedStreak : 0
+  return studyDaysBetween(lastStudyDate, now) <= 1 + freezes ? storedStreak : 0
 }
