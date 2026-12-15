@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
 import { AccessModule } from './modules/access/access.module'
 import { CourseRequestModule } from './modules/course-request/course-request.module'
+import { MetricsModule } from './modules/metrics/metrics.module'
 import { PrismaModule } from './infrastructure/prisma.module'
 
 @Module({
@@ -32,6 +33,7 @@ import { PrismaModule } from './infrastructure/prisma.module'
     DiagnosisModule,
     AccessModule,
     CourseRequestModule,
+    MetricsModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.
   providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],
