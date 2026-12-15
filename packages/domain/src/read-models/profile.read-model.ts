@@ -20,6 +20,18 @@ export interface TodaySummary {
   goalChosen: boolean
   streak: number
   streakFreezes: number
+  // Focus blocks counted today.
+  pomodorosToday: number
+}
+
+// The answer to a finished focus block.
+export interface PomodoroOutcome {
+  counted: boolean
+  xpEarned: number
+  // Why it did not count (see PomodoroRefusal).
+  reason: string | null
+  today: TodaySummary
+  newAchievements: AchievementKey[]
 }
 
 export interface OpeningProgress {
