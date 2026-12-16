@@ -19,11 +19,11 @@ const variants: Record<ButtonVariant, string> = {
 }
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3.5 text-[15px]',
+  sm: 'h-9 px-3.5 text-caption',
   // 44px on touch screens, 42px from sm up.
-  md: 'h-11 sm:h-[42px] px-5 text-[16px]',
-  lg: 'h-12 px-6 text-[17px]',
-  icon: 'h-11 w-11 sm:h-10 sm:w-10 text-[15px]',
+  md: 'h-11 sm:h-[42px] px-5 text-caption',
+  lg: 'h-12 px-6 text-body',
+  icon: 'h-11 w-11 sm:h-10 sm:w-10 text-caption',
 }
 
 // `cn` only joins classes (no tailwind-merge), so a `className` cannot override a size's height

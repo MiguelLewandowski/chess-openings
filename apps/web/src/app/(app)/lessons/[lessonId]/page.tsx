@@ -127,9 +127,9 @@ export default async function LessonPage({
             <CourseScreenFrame screen={screen}>
             <div className="flex-1 flex items-center justify-center p-8">
                 <div className="bg-surface-card border border-border-default rounded-[16px] p-8 max-w-md w-full text-center shadow-md">
-                    <h2 className="font-display font-semibold text-[22px] text-ink-900 mb-2">{t.lesson.incomplete.title}</h2>
-                    <p className="text-ink-500 text-[14px]">{t.lesson.incomplete.body}</p>
-                    <Link href={`/openings/${lesson.opening.slug}`} className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4">
+                    <h2 className="font-display font-semibold text-sub text-ink-900 mb-2">{t.lesson.incomplete.title}</h2>
+                    <p className="text-ink-500 text-caption">{t.lesson.incomplete.body}</p>
+                    <Link href={`/openings/${lesson.opening.slug}`} className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4">
                         <ChevronRight className="w-4 h-4 rotate-180" />
                         {t.lesson.backToPath}
                     </Link>
@@ -154,7 +154,7 @@ export default async function LessonPage({
         <div>
             {/* On a phone the page starts right under the board: only the lesson's name, so the
                 move and its comment come into view above the footer. */}
-            <p className="hidden @4xl:block mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+            <p className="hidden @4xl:block mb-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-ink-500">
                 {courseName(lesson.opening.name)}
                 {branch && (
                     <>
@@ -164,11 +164,11 @@ export default async function LessonPage({
                 )}
                 {lessonNumber > 0 && <>{" · "}{format(t.lesson.reader.lessonNumber, { number: lessonNumber })}</>}
             </p>
-            <h1 className="font-display font-semibold text-[21px] @4xl:text-[30px] leading-tight">
+            <h1 className="font-display font-semibold text-sub @4xl:text-title leading-tight">
                 <span className="text-ink-900">{titleParts.name}</span>
             </h1>
             {titleParts.moves && (
-                <p className="hidden @4xl:block moves mt-0.5 italic text-[15px] text-ink-600">
+                <p className="hidden @4xl:block moves mt-0.5 italic text-caption text-ink-600">
                     <MoveText text={titleParts.moves} />
                 </p>
             )}
@@ -178,7 +178,7 @@ export default async function LessonPage({
                         ? <span className="nb-stamp">{t.chess.cardKind[selectedExercise.cardKind]}</span>
                         : <span className="nb-stamp">{t.chess.cardKind.TRAP}</span>}
                     {isCard && (
-                        <Link href={`/lessons/${lesson.id}`} className="text-[13px] font-semibold text-accent hover:underline underline-offset-4">
+                        <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
                             {t.lesson.backToLesson}
                         </Link>
                     )}
@@ -200,7 +200,7 @@ export default async function LessonPage({
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
                         aria-label={format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
-                        className="mb-1 sm:mb-4 inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[14px] font-semibold text-ink-600 hover:text-ink-900 transition-colors"
+                        className="mb-1 sm:mb-4 inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" aria-hidden />
                         {courseName(lesson.opening.name)}
@@ -264,14 +264,14 @@ function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { cours
                     >
                         <ChevronLeft className="w-5 h-5" aria-hidden />
                     </Link>
-                    <h1 className="font-display font-semibold text-[18px] sm:text-[21px] text-ink-900 truncate">{courseName(course.name)}</h1>
+                    <h1 className="font-display font-semibold text-body sm:text-sub text-ink-900 truncate">{courseName(course.name)}</h1>
                 </div>
             </PageHeader>
             <PageBody className="mx-auto w-full max-w-2xl">
                 <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} />
                 <Link
                     href={`/openings/${course.slug}`}
-                    className="mt-6 inline-flex items-center gap-2 text-accent text-[14px] font-semibold hover:underline underline-offset-4"
+                    className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4"
                 >
                     <ChevronLeft className="w-4 h-4" aria-hidden />
                     {lockedLesson.back}

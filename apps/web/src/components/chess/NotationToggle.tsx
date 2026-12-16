@@ -31,7 +31,7 @@ export function NotationToggle({ className }: { className?: string }) {
             title={t.chess.notation[option.title]}
             onClick={() => setNotationStyle(option.value)}
             className={cn(
-              'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              'rounded-full px-2.5 py-1 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               selected ? 'bg-surface-card text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-900',
             )}
           >
