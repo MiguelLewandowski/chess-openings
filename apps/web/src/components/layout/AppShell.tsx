@@ -54,6 +54,7 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
+  { href: '/conquistas', label: 'achievements' },
   { href: '/profile', label: 'profile' },
 ]
 
@@ -90,7 +91,7 @@ function RailTip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-[14px] font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-caption font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
     >
       {children}
     </span>
@@ -100,7 +101,7 @@ function RailTip({ children }: { children: ReactNode }) {
 function GuestNotice() {
   const { t } = useI18n()
   return (
-    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[15px] text-ink-600">
+    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-caption text-ink-600">
       {t.common.guest.notice}<span className="hidden sm:inline">{t.common.guest.noticeDetail}</span>.{' '}
       <Link href="/register" className="link-pen">
         {t.common.guest.createAccount}
@@ -118,7 +119,7 @@ function WoodGoalRing({ today, size = 34 }: { today: TodaySummary; size?: number
   const label = format(t.habit.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
   return (
     <GoalRing ratio={dailyGoal.ratio} size={size} stroke={3.5} label={label} trackClassName="stroke-white/15">
-      {dailyGoal.reached && <span className="text-[12px] font-bold text-brass-light">✓</span>}
+      {dailyGoal.reached && <span className="text-caption font-bold text-brass-light">✓</span>}
     </GoalRing>
   )
 }
@@ -135,9 +136,9 @@ function ChapterCount({ desk, variant }: { desk: DeskPromise; variant: 'toc' | '
         aria-hidden
         className={cn(
           'rounded-full bg-ribbon text-on-ribbon font-semibold tabular-nums text-center',
-          variant === 'toc' && 'min-w-6 h-[22px] px-1.5 text-[14px] leading-[22px]',
-          variant === 'rail' && 'absolute -top-1 -right-1 min-w-5 h-5 px-1 text-[12px] leading-5',
-          variant === 'tab' && 'absolute top-1.5 left-[calc(50%+10px)] min-w-[18px] h-[18px] px-1 text-[12px] leading-[18px]',
+          variant === 'toc' && 'min-w-6 h-[22px] px-1.5 text-caption leading-[22px]',
+          variant === 'rail' && 'absolute -top-1 -right-1 min-w-5 h-5 px-1 text-caption leading-5',
+          variant === 'tab' && 'absolute top-1.5 left-[calc(50%+10px)] min-w-[18px] h-[18px] px-1 text-caption leading-[18px]',
         )}
       >
         {formatNumber(locale, count)}
@@ -174,7 +175,7 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
         onClick={onNavigate}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'toc-link toc-rail group relative flex h-11 w-11 items-center justify-center rounded-[6px] smallcaps text-[19px] transition-colors duration-150',
+          'toc-link toc-rail group relative flex h-11 w-11 items-center justify-center rounded-[6px] smallcaps text-body transition-colors duration-150',
           active ? 'text-brass-light bg-white/[.09] ring-1 ring-inset ring-brass/35' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
         )}
       >
@@ -192,13 +193,13 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'toc-link relative grid min-h-11 grid-cols-[26px_auto_minmax(12px,1fr)_auto] items-baseline gap-2 rounded-[4px] pl-2 pr-2.5 pt-[11px] pb-[9px] text-[18px] leading-tight no-underline transition-colors duration-150',
+        'toc-link relative grid min-h-11 grid-cols-[26px_auto_minmax(12px,1fr)_auto] items-baseline gap-2 rounded-[4px] pl-2 pr-2.5 pt-[11px] pb-[9px] text-body leading-tight no-underline transition-colors duration-150',
         active
           ? 'text-brass-light font-semibold bg-white/[.09] ring-1 ring-inset ring-brass/35'
           : 'text-on-wood hover:bg-white/[.07]',
       )}
     >
-      <span aria-hidden className={cn('smallcaps text-right text-[16px]', active ? 'text-brass-light' : 'text-on-wood-muted')}>
+      <span aria-hidden className={cn('smallcaps text-right text-caption', active ? 'text-brass-light' : 'text-on-wood-muted')}>
         {numeral}
       </span>
       <span>{label}</span>
@@ -220,7 +221,7 @@ function AdminLink({ item, pathname, onNavigate, collapsed }: { item: AdminItem;
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        'group relative flex items-center rounded-[6px] text-[16px] no-underline transition-colors duration-150',
+        'group relative flex items-center rounded-[6px] text-caption no-underline transition-colors duration-150',
         collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 gap-3 px-2.5 py-2',
         active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
       )}
@@ -279,76 +280,42 @@ function DeskDrawer({
 
   return (
     <section aria-label={text.title} className="desk-drawer grid gap-3 rounded-[6px] px-3 pt-[22px] pb-3">
-      <p className="smallcaps text-center text-[15px] text-brass-light">{text.title}</p>
+      <p className="smallcaps text-center text-caption text-on-wood">{text.title}</p>
       {today && (
         <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
           <WoodGoalRing today={today} />
           <span className="grid gap-0.5 leading-tight">
-            <span className="text-[16px] text-on-wood-muted">{t.habit.goal.title}</span>
-            <span className="text-[16px] font-semibold tabular-nums text-on-wood">
+            <span className="text-caption text-on-wood-muted">{t.habit.goal.title}</span>
+            <span className="text-caption font-semibold tabular-nums text-on-wood">
               {format(t.habit.goal.progress, { xp: formatNumber(locale, today.dailyGoal.xp), goal: formatNumber(locale, today.dailyGoal.goal) })}
             </span>
           </span>
         </Link>
       )}
-      {summary && (
-        <>
-          <div className="grid gap-1.5">
-            <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
-              <span>{text.reviews}</span>
-              <span className="tabular-nums">
-                {summary.reviewsTotal > 0 ? (
-                  format(text.reviewsDone, {
-                    done: formatNumber(locale, summary.reviewsDone),
-                    total: formatNumber(locale, summary.reviewsTotal),
-                  })
-                ) : (
-                  <span className="italic">{text.noReviews}</span>
-                )}
-              </span>
-            </p>
-            {summary.reviewsTotal > 0 && (
-              <span
-                className="brass-track"
-                role="progressbar"
-                aria-label={text.reviews}
-                aria-valuemin={0}
-                aria-valuemax={summary.reviewsTotal}
-                aria-valuenow={summary.reviewsDone}
-              >
-                <span style={{ width: `${Math.round((summary.reviewsDone / summary.reviewsTotal) * 100)}%` }} />
-              </span>
-            )}
-          </div>
-        </>
-      )}
       {(today || summary) && (
         <div className="grid gap-0.5">
-          <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
+          <p className="flex items-baseline justify-between gap-2 text-caption text-on-wood-muted">
             <span>{text.streak}</span>
             <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
           </p>
-          {today && today.streakFreezes > 0 && (
-            <p className="text-right text-[14px] text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
-          )}
         </div>
       )}
       {extra ?? <PomodoroChip tone="wood" />}
       <Link
-        href="/profile"
+        href="/conquistas"
         onClick={onNavigate}
         className="group flex items-center gap-2.5 rounded-[4px] bg-white/[.05] p-2 no-underline ring-1 ring-inset ring-brass/30 transition-colors hover:bg-white/[.09]"
       >
-        <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
+        <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-body font-semibold italic">
           {displayName.charAt(0).toUpperCase()}
         </span>
         <span className="grid min-w-0 flex-1 gap-1">
-          <span className="truncate text-[16px] font-semibold leading-tight text-on-wood">{displayName}</span>
+          <span className="truncate text-caption font-semibold leading-tight text-on-wood">{displayName}</span>
           {summary && (
             <>
-              <span className="flex justify-between gap-2 text-[14px] leading-none text-on-wood-muted">
+              <span className="flex justify-between gap-2 text-caption leading-none text-on-wood-muted">
                 <span>{format(text.level, { level: formatNumber(locale, summary.level) })}</span>
-                <span className="tabular-nums text-brass-light">{format(text.xp, { xp: formatNumber(locale, summary.xp) })}</span>
+                <span className="tabular-nums text-on-wood">{format(text.xp, { xp: formatNumber(locale, summary.xp) })}</span>
               </span>
               <span
                 className="brass-track"
@@ -438,7 +405,7 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
           aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
           className="group relative flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10"
         >
-          <span aria-hidden className="brass-disc flex h-9 w-9 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
+          <span aria-hidden className="brass-disc flex h-9 w-9 items-center justify-center rounded-full font-display text-body font-semibold italic">
             {displayName.charAt(0).toUpperCase()}
           </span>
           <RailTip>{displayName}</RailTip>
@@ -477,7 +444,7 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
 
         {user.isAdmin && (
           <>
-            <p className="smallcaps px-2.5 pt-6 pb-1.5 text-[15px] text-on-wood-muted">{t.common.nav.admin}</p>
+            <p className="smallcaps px-2.5 pt-6 pb-1.5 text-caption text-on-wood-muted">{t.common.nav.admin}</p>
             <ul className="grid gap-0.5">
               {ADMIN_NAV.map((item) => (
                 <li key={item.href}>
@@ -500,7 +467,7 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-[15px] text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
+            className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-caption text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
           >
             <LogOut aria-hidden className="h-4 w-4" strokeWidth={1.6} />
             {t.common.nav.logout}
@@ -517,7 +484,7 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
     >
       {CHAPTERS.map((chapter, index) => {
         const active = isActive(pathname, chapter.href)
@@ -528,10 +495,10 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
             aria-current={active ? 'page' : undefined}
             className="dict-tab relative grid min-h-[58px] content-center justify-items-center gap-0.5 rounded-b-[10px] px-0.5 pt-2 pb-1.5 no-underline"
           >
-            <span aria-hidden className="dict-numeral smallcaps text-[17px] leading-none">
+            <span aria-hidden className="dict-numeral smallcaps text-body leading-none">
               {toRoman(index + 1).toLowerCase()}
             </span>
-            <span className={cn('text-[14px] leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
+            <span className={cn('text-caption leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
             {chapter.counter && (
               <Suspense fallback={null}>
                 <ChapterCount desk={desk} variant="tab" />
@@ -646,7 +613,7 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
           <Link href="/painel" aria-label="Casa Philidor" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline">
             <BrandSymbol tone="wood" className="h-9 w-9" />
           </Link>
-          <p className="min-w-0 flex-1 truncate font-display text-[18px] italic leading-tight">
+          <p className="min-w-0 flex-1 truncate font-display text-body italic leading-tight">
             {current ? t.common.nav[current] : null}
           </p>
           <PomodoroChip compact tone="wood" />
