@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
 import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, shelfCover } from '../bookshelf'
 
 const course = (slug: string, language: 'pt' | 'en' | 'es' = 'pt', isTutorial = false) => ({ slug, language, isTutorial })
@@ -51,6 +52,11 @@ describe('arrangeShelf', () => {
   it('should put the visitor tutorial before the tutorial of another language', () => {
     const shelf = arrangeShelf([course('first-steps', 'en', true), course('primeiros-passos', 'pt', true)], 'pt')
     expect(slugs(shelf.books)).toEqual(['primeiros-passos', 'first-steps'])
+  })
+
+  it('should shelve the tutorials in the order a beginner takes them, not by slug', () => {
+    const shelf = arrangeShelf([course(FUNDAMENTALS_SLUG, 'pt', true), course('abertura-do-bispo'), course(FIRST_STEPS_SLUG, 'pt', true)], 'pt')
+    expect(slugs(shelf.books)).toEqual([FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, 'abertura-do-bispo'])
   })
 
   it('should have nothing to feature without a course', () => {

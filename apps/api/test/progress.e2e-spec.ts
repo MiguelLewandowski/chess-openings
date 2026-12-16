@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
@@ -424,6 +425,42 @@ describe('ProgressController (e2e)', () => {
     const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)
     const card = profile.body.openings.find((o: { slug: string }) => o.slug === 'primeiros-passos')
     expect(card.firstMoves).toBe('')
+  })
+
+  it('The tutorials go in the order a beginner takes them, and a finished one hands over to the next', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    // By name "Fundamentos" comes first; the beginner needs how the pieces move first.
+    const tutorial = (name: string, slug: string) =>
+      ctx.prisma.opening.create({
+        data: {
+          name,
+          slug,
+          styleTags: [],
+          isTutorial: true,
+          lessons: { create: { title: 'Lição', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE', initialFen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1' } } } },
+        },
+        include: { lessons: { include: { exercises: true } } },
+      })
+    const fundamentals = await tutorial('Fundamentos: do primeiro lance à primeira abertura', FUNDAMENTALS_SLUG)
+    const firstSteps = await tutorial('Primeiros passos: como as peças se movem', FIRST_STEPS_SLUG)
+    for (const course of [firstSteps, fundamentals]) {
+      await ctx.prisma.move.create({ data: { san: 'Ra8#', fen: 'fen-after-ra8', exerciseId: course.lessons[0].exercises[0].id } })
+    }
+
+    const catalog = await request(http).get('/api/openings')
+    expect(catalog.body.map((o: { slug: string }) => o.slug)).toEqual([FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, 'italian-game'])
+
+    const continueSlug = async () =>
+      (await request(http).get('/api/progress/profile').set('Authorization', auth)).body.continueLesson?.openingSlug ?? null
+    expect(await continueSlug()).toBe(FIRST_STEPS_SLUG)
+
+    await request(http).post(`/api/progress/${firstSteps.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(await continueSlug()).toBe(FUNDAMENTALS_SLUG)
+
+    // After the last tutorial there is no suggestion: the plan of the day sends to the catalog.
+    await request(http).post(`/api/progress/${fundamentals.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(await continueSlug()).toBeNull()
   })
 })
 
