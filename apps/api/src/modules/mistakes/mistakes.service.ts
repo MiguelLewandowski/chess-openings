@@ -68,8 +68,8 @@ export class MistakesService {
     this.saveMistakes = new SaveGameMistakes(sources, positions, mistakes)
   }
 
-  async games(platform: GamePlatform, username: string): Promise<MistakeGames> {
-    return this.fromPlatform(() => this.loadGames.execute(platform, username))
+  async games(platform: GamePlatform, username: string, gaveUp?: () => boolean): Promise<MistakeGames> {
+    return this.fromPlatform(() => this.loadGames.execute(platform, username, gaveUp))
   }
 
   async save(userId: string, platform: GamePlatform, username: string, found: FoundGameMistake[]): Promise<SavedGameMistakes> {

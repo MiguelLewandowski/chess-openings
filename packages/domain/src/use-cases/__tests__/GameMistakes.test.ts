@@ -56,6 +56,13 @@ function repo(saved = 1): IGameMistakeRepository & { stored: NewGameMistake[] } 
 }
 
 describe('LoadMistakeGames', () => {
+  it('should pass on that the student gave up, so a queued request is never sent', async () => {
+    const { sources, source } = sourcesWith([game()])
+    const gaveUp = () => true
+    await new LoadMistakeGames(sources).execute('lichess', 'someone', gaveUp)
+    expect(source.recentGames).toHaveBeenCalledWith(expect.objectContaining({ gaveUp }))
+  })
+
   it('should ask the platform for whole recent games and hand them over without storing', async () => {
     const { sources, source } = sourcesWith([game({ plyEvals: [{ cp: 20, mate: null, best: null }] })])
     const loaded = await new LoadMistakeGames(sources).execute('lichess', 'someone')
@@ -72,7 +79,7 @@ describe('SaveGameMistakes', () => {
     const { sources } = sourcesWith([game()])
     const r = repo()
     const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'someone', found: [found()] })
-    expect(result).toEqual({ saved: 1, rejected: 0 })
+    expect(result).toEqual({ saved: 1, rejected: 0, refused: { gameGone: 0, notConfirmed: 0, overLimit: 0 } })
     expect(r.stored[0]).toMatchObject({ fen: 'fen-6', playedMove: 'p6', playedSan: 'Nxe5', bestMove: 'x1', gameUrl: 'https://lichess.org/g1', kind: 'hung-piece' })
   })
 
@@ -80,7 +87,8 @@ describe('SaveGameMistakes', () => {
     const { sources } = sourcesWith([game()])
     const r = repo()
     const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'x', found: [found({ gameId: 'other' })] })
-    expect(result).toEqual({ saved: 0, rejected: 1 })
+    // The student is told why: the game is no longer among the last ones.
+    expect(result).toEqual({ saved: 0, rejected: 1, refused: { gameGone: 1, notConfirmed: 0, overLimit: 0 } })
     expect(r.saveNew).not.toHaveBeenCalled()
   })
 
@@ -93,7 +101,7 @@ describe('SaveGameMistakes', () => {
       username: 'x',
       found: [found({ ply: 5 }), found({ ply: 40 }), found({ bestMove: 'zz' }), found({ bestMove: 'p6' }), found({ kind: 'blunder' }), found({ ply: -2 })],
     })
-    expect(result).toEqual({ saved: 0, rejected: 6 })
+    expect(result).toEqual({ saved: 0, rejected: 6, refused: { gameGone: 0, notConfirmed: 6, overLimit: 0 } })
   })
 
   it('should take Black\'s moves for a player with Black, and keep a few per game', async () => {
@@ -103,6 +111,7 @@ describe('SaveGameMistakes', () => {
     const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'x', found: plies.map((ply) => found({ ply })) })
     expect(r.stored).toHaveLength(MISTAKES_PER_GAME)
     expect(result.rejected).toBe(plies.length - MISTAKES_PER_GAME)
+    expect(result.refused.overLimit).toBe(plies.length - MISTAKES_PER_GAME)
   })
 })
 

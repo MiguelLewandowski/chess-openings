@@ -39,8 +39,16 @@ export interface FoundGameMistake {
 export interface SavedGameMistakes {
   // New cards stored; already known ones (same game and move) are not counted twice.
   saved: number
-  // Found mistakes the server could not confirm against the game (or past the import's limit).
+  // Found mistakes not kept, in all and by reason, so the student knows why.
   rejected: number
+  refused: {
+    // The game is no longer among the player's last ones (new games pushed it out).
+    gameGone: number
+    // The move or position did not match the real game.
+    notConfirmed: number
+    // Past the limit per game or per search.
+    overLimit: number
+  }
 }
 
 export interface GameMistakeCard {

@@ -15,6 +15,7 @@ import {
   MAX_WHOLE_GAME_PLIES,
   PARTIAL_GAMES_CACHE_TTL_MS,
   PlatformClient,
+  WHOLE_GAMES_CACHE_TTL_MS,
   TtlCache,
 } from './game-source-http'
 
@@ -65,7 +66,7 @@ export class ChessComGamesSource implements IGameHistorySource {
 
     const startedAt = Date.now()
     const base = `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games`
-    const archivesBody = await this.client.get(`${base}/archives`, 'application/json')
+    const archivesBody = await this.client.get(`${base}/archives`, 'application/json', query.gaveUp)
     if (archivesBody === null) throw new PlayerNotFoundError('chesscom', query.username)
 
     const archives = (JSON.parse(archivesBody) as { archives: string[] }).archives
@@ -79,7 +80,7 @@ export class ChessComGamesSource implements IGameHistorySource {
       }
       let monthBody: string | null
       try {
-        monthBody = await this.client.get(monthUrl, 'application/json')
+        monthBody = await this.client.get(monthUrl, 'application/json', query.gaveUp)
       } catch (error) {
         if (!(error instanceof GameSourceUnavailableError) || games.length === 0) throw error
         complete = false
@@ -90,7 +91,7 @@ export class ChessComGamesSource implements IGameHistorySource {
     }
 
     const history = { games: games.slice(0, query.maxGames), complete }
-    this.cache.set(key, history, complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    this.cache.set(key, history, !complete ? PARTIAL_GAMES_CACHE_TTL_MS : whole ? WHOLE_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
     return history
   }
 }

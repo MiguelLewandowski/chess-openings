@@ -59,25 +59,45 @@ export async function readLinesUntil(body: ReadableStream<Uint8Array>, deadlineM
   return { lines, end: 'done' }
 }
 
+// The whole app shares one queue per platform. Past these, a request is refused at once with a
+// time to come back, instead of waiting minutes behind the others (a slow Lichess export takes
+// up to the deadline). Chess.com reads a month per request, so it gets more per minute.
+export interface PlatformLimits {
+  maxPending: number
+  perMinute: number
+}
+
+export const PLATFORM_LIMITS: Record<GamePlatform, PlatformLimits> = {
+  lichess: { maxPending: 4, perMinute: 30 },
+  chesscom: { maxPending: 6, perMinute: 120 },
+}
+
+// A caller that may give up while its request waits (the browser closed the connection).
+export type GaveUp = () => boolean
+
 /**
  * HTTP access to one platform: one request at a time (both platforms ask for serial access),
- * a timeout, and a cooldown after a 429 so the app stops knocking while the platform is
- * throttling it.
+ * a timeout, a cooldown after a 429 so the app stops knocking while the platform is throttling
+ * it, a short queue and a ceiling per minute.
  */
 export class PlatformClient {
   private queue: Promise<unknown> = Promise.resolve()
   private blockedUntil = 0
+  private pending = 0
+  // When each request of the last minute was taken.
+  private recent: number[] = []
 
   constructor(
     private readonly platform: GamePlatform,
     private readonly now: () => number = Date.now,
     // How long a streamed export may take, counted from the request, before it is cut short.
     readonly deadlineMs: number = getGameSourceDeadlineMs(),
+    private readonly limits: PlatformLimits = PLATFORM_LIMITS[platform],
   ) {}
 
   /** Runs `request` after the ones already queued. A 404 resolves as null. */
-  get(url: string, accept: string): Promise<string | null> {
-    return this.enqueue(() => this.fetchText(url, accept))
+  get(url: string, accept: string, gaveUp?: GaveUp): Promise<string | null> {
+    return this.enqueue(() => this.fetchText(url, accept), gaveUp)
   }
 
   /**
@@ -85,15 +105,40 @@ export class PlatformClient {
    * when the body ends within the deadline, and the lines read so far (complete: false) when
    * it does not. Fails only when nothing at all arrived. A 404 resolves as null.
    */
-  getLines(url: string, accept: string): Promise<{ lines: string[]; complete: boolean } | null> {
-    return this.enqueue(() => this.fetchLines(url, accept))
+  getLines(url: string, accept: string, gaveUp?: GaveUp): Promise<{ lines: string[]; complete: boolean } | null> {
+    return this.enqueue(() => this.fetchLines(url, accept), gaveUp)
   }
 
-  private enqueue<T>(request: () => Promise<T>): Promise<T> {
-    const run = this.queue.then(request)
+  private enqueue<T>(request: () => Promise<T>, gaveUp: GaveUp = () => false): Promise<T> {
+    const refusal = this.refusal()
+    if (refusal) return Promise.reject(refusal)
+    this.pending += 1
+    this.recent.push(this.now())
+    const run = this.queue
+      .then(() => {
+        if (gaveUp()) throw new GameSourceUnavailableError(this.platform, 'cancelled')
+        return request()
+      })
+      .finally(() => {
+        this.pending -= 1
+      })
     // The queue must survive a failed request.
     this.queue = run.catch(() => undefined)
     return run
+  }
+
+  // Why a new request cannot be taken now, with when to try again; null when it can.
+  private refusal(): GameSourceUnavailableError | null {
+    const now = this.now()
+    this.recent = this.recent.filter((at) => now - at < 60_000)
+    if (this.pending >= this.limits.maxPending) {
+      // A request ahead takes up to the deadline, usually far less: ~15 s each is the estimate.
+      return new GameSourceUnavailableError(this.platform, 'busy', Math.ceil((this.pending * Math.min(this.deadlineMs, 15_000)) / 1000))
+    }
+    if (this.recent.length >= this.limits.perMinute) {
+      return new GameSourceUnavailableError(this.platform, 'busy', Math.max(1, Math.ceil((this.recent[0] + 60_000 - now) / 1000)))
+    }
+    return null
   }
 
   private async fetchText(url: string, accept: string): Promise<string | null> {
@@ -191,6 +236,10 @@ export class TtlCache<T> {
 // Public game data changes as the player keeps playing; ten minutes spares the platforms a
 // repeated diagnosis without showing a stale one for long.
 export const GAMES_CACHE_TTL_MS = 10 * 60_000
+// Whole games are read for "learn from your mistakes": the search, then the save of what the
+// browser found minutes later. Half an hour keeps the save on the same games the student analysed
+// (a new game played meanwhile would push an old one out of the last 20).
+export const WHOLE_GAMES_CACHE_TTL_MS = 30 * 60_000
 // A partial answer (the platform was slow) is kept only long enough to spare a double click:
 // the next try after it may find the platform faster and read more games.
 export const PARTIAL_GAMES_CACHE_TTL_MS = 60_000
