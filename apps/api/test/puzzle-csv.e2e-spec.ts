@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream'
+import * as zlib from 'node:zlib'
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { PuzzleSampler, SkippableFrameFilter, parsePuzzleRow, zstdCompress, zstdDecoder } from '../scripts/puzzle-csv'
@@ -32,7 +33,11 @@ async function readAll(input: Buffer, chunk: number): Promise<string> {
   return text
 }
 
-describe('SkippableFrameFilter', () => {
+// Node only reads zstd from 22.15 on; the CI runs Node 20, where the importer refuses to start
+// anyway. The filter is exercised where the import actually runs.
+const zlibHasZstd = typeof (zlib as { createZstdDecompress?: unknown }).createZstdDecompress === 'function'
+
+;(zlibHasZstd ? describe : describe.skip)('SkippableFrameFilter', () => {
   it('should let Node decode a pzstd file, whatever the chunk size', async () => {
     const file = pzstdLike(`${HEADER}\n`, `${ROW}\n`, 'third frame\n')
     for (const size of [3, 7, 64, 100_000]) {
