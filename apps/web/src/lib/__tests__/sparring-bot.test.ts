@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest'
+import { BOT_LEVELS, botLevel, chooseBotMove, collectCandidates, parseCandidateLine, scoreFromUci, seededRandom, type Candidate } from '../sparring-bot'
+
+const candidates: Candidate[] = [
+  { move: 'e2e4', score: 30 },
+  { move: 'd2d4', score: 25 },
+  { move: 'g1f3', score: 20 },
+  { move: 'a2a4', score: -150 },
+]
+const legalMoves = ['e2e4', 'd2d4', 'g1f3', 'a2a4', 'h2h4', 'b1a3']
+
+function tally(level: { temperatureCp: number; slipRate: number }, trials = 4000, seed = 7) {
+  const random = seededRandom(seed)
+  const counts = new Map<string, number>()
+  for (let i = 0; i < trials; i++) {
+    const move = chooseBotMove({ candidates, legalMoves, level, random })!
+    counts.set(move, (counts.get(move) ?? 0) + 1)
+  }
+  return (move: string) => (counts.get(move) ?? 0) / trials
+}
+
+describe('chooseBotMove', () => {
+  it('should play the best candidate at zero temperature and no slips', () => {
+    const share = tally({ temperatureCp: 0, slipRate: 0 })
+    expect(share('e2e4')).toBe(1)
+  })
+
+  it('should pick worse candidates more often the higher the temperature, and a bad one rarely', () => {
+    const cold = tally({ temperatureCp: 10, slipRate: 0 })
+    const warm = tally({ temperatureCp: 200, slipRate: 0 })
+    expect(cold('e2e4')).toBeGreaterThan(warm('e2e4'))
+    expect(warm('a2a4')).toBeGreaterThan(cold('a2a4'))
+    expect(warm('a2a4')).toBeLessThan(0.2)
+  })
+
+  it('should play a thoughtless move about as often as its slip rate says', () => {
+    const share = tally({ temperatureCp: 0, slipRate: 0.3 })
+    // Slips land on any legal move, the non-candidates included.
+    const offList = share('h2h4') + share('b1a3')
+    expect(offList).toBeGreaterThan(0.06)
+    expect(offList).toBeLessThan(0.14)
+  })
+
+  it('should fall back to a legal move when the engine gave no candidate, and to nothing with no move', () => {
+    expect(legalMoves).toContain(chooseBotMove({ candidates: [], legalMoves, level: { temperatureCp: 0, slipRate: 0 }, random: () => 0.5 }))
+    expect(chooseBotMove({ candidates, legalMoves: [], level: { temperatureCp: 0, slipRate: 0 }, random: () => 0.5 })).toBeNull()
+  })
+})
+
+describe('BOT_LEVELS', () => {
+  it('should get steadier from the weakest level to the strongest', () => {
+    for (let i = 1; i < BOT_LEVELS.length; i++) {
+      expect(BOT_LEVELS[i].rating).toBeGreaterThan(BOT_LEVELS[i - 1].rating)
+      expect(BOT_LEVELS[i].slipRate).toBeLessThanOrEqual(BOT_LEVELS[i - 1].slipRate)
+      expect(BOT_LEVELS[i].temperatureCp).toBeLessThanOrEqual(BOT_LEVELS[i - 1].temperatureCp)
+      expect(BOT_LEVELS[i].depth).toBeGreaterThanOrEqual(BOT_LEVELS[i - 1].depth)
+    }
+  })
+
+  it('should fall back to the default level for an unknown key', () => {
+    expect(botLevel('nope').key).toBe('l600')
+  })
+})
+
+describe('reading the engine', () => {
+  it('should read a MultiPV line and ignore bounds', () => {
+    expect(parseCandidateLine('info depth 6 seldepth 7 multipv 2 score cp 18 nodes 7119 nps 48428 time 147 pv d2d4 g8f6 g1f3')).toEqual({
+      depth: 6,
+      index: 2,
+      candidate: { move: 'd2d4', score: 18 },
+    })
+    expect(parseCandidateLine('info depth 6 multipv 1 score cp 18 lowerbound nodes 10 pv d2d4')).toBeNull()
+    expect(parseCandidateLine('info string NNUE evaluation enabled')).toBeNull()
+  })
+
+  it('should rank a quick mate above a slow one, and being mated late above being mated soon', () => {
+    expect(scoreFromUci('mate', 1)).toBeGreaterThan(scoreFromUci('mate', 3))
+    expect(scoreFromUci('mate', 3)).toBeGreaterThan(scoreFromUci('cp', 900))
+    expect(scoreFromUci('mate', -5)).toBeGreaterThan(scoreFromUci('mate', -1))
+    expect(scoreFromUci('mate', -5)).toBeLessThan(scoreFromUci('cp', -900))
+  })
+
+  it('should keep the candidates of the deepest depth, best first', () => {
+    const lines = [
+      'info depth 1 seldepth 1 multipv 1 score cp 50 nodes 20 pv e2e4',
+      'info depth 2 seldepth 2 multipv 1 score cp 22 nodes 90 pv e2e4 e7e5',
+      'info depth 2 seldepth 2 multipv 2 score cp 35 nodes 90 pv d2d4 d7d5',
+      'bestmove d2d4',
+    ]
+    expect(collectCandidates(lines)).toEqual([
+      { move: 'd2d4', score: 35 },
+      { move: 'e2e4', score: 22 },
+    ])
+  })
+})
