@@ -6,6 +6,7 @@ export const habit = defineMessages(
   {
     combo: 'Combo ×{count}',
     comboTitle: 'Lances certos seguidos, sem erro e sem dica',
+    comboShort: 'seguidos',
     sound: {
       on: 'Som ligado',
       off: 'Som desligado',
@@ -27,6 +28,18 @@ export const habit = defineMessages(
       freezeUsed: { one: 'Um protetor segurou sua sequência no dia que faltou.', other: '{count} protetores seguraram sua sequência.' },
       course: 'Curso: {done} de {total} lições',
       newAchievement: { one: 'Conquista nova', other: '{count} conquistas novas' },
+      newOne: 'Nova conquista: {name}',
+      craftLevel: '{craft} · nível {level}',
+      toCraft: '{xp} XP para {craft}',
+      topCraft: 'O ofício mais alto da casa',
+      craftUp: 'Agora você é {craft}',
+      details: 'Ver detalhes',
+      total: 'Total',
+      account: 'A conta',
+    },
+    crafts: {
+      title: 'Ofícios',
+      names: { apprentice: 'Aprendiz', copyist: 'Copista', annotator: 'Anotador', reviewer: 'Revisor', master: 'Mestre' },
     },
     goal: {
       title: 'Meta do dia',
@@ -34,6 +47,7 @@ export const habit = defineMessages(
       over: '{xp} XP (meta: {goal})',
       reached: 'Meta batida. O que vier agora é bônus.',
       left: 'Faltam {xp} XP',
+      of: 'de {goal} XP',
       change: 'Mudar a meta',
       choose: 'Escolha quanto estudar por dia',
       hint: 'Uma linha perfeita vale 15 XP.',
@@ -45,6 +59,9 @@ export const habit = defineMessages(
     pomodoro: {
       title: 'Foco (pomodoro)',
       intro: 'Blocos de foco com uma pausa curta. Um bloco completo com pelo menos um exercício concluído vale +{xp} XP.',
+      worth: 'Um bloco com exercício feito vale +{xp} XP.',
+      ready: 'pronto',
+      lengths: 'Duração do bloco',
       start: 'Começar foco de {minutes} min',
       startShort: 'Foco',
       startTitle: 'Começar um bloco de foco de {minutes} min',
@@ -66,6 +83,15 @@ export const habit = defineMessages(
     freezes: {
       held: { one: '1 protetor de ofensiva guardado', other: '{count} protetores de ofensiva guardados' },
       none: 'A cada 7 dias seguidos você ganha um protetor: ele segura a sequência num dia que faltar.',
+    },
+    page: {
+      title: 'Conquistas',
+      earned: 'Conquistadas',
+      onTheWay: 'A caminho',
+      none: 'A primeira chega quando você terminar uma lição.',
+      allEarned: 'Todas as conquistas já são suas.',
+      xpTotal: '{xp} XP no total',
+      seeAll: 'Ver as {count} conquistas',
     },
     achievements: {
       title: 'Conquistas',
@@ -93,6 +119,7 @@ export const habit = defineMessages(
     en: {
       combo: 'Combo ×{count}',
       comboTitle: 'Right moves in a row, with no mistake and no hint',
+      comboShort: 'in a row',
       sound: {
         on: 'Sound on',
         off: 'Sound off',
@@ -114,6 +141,18 @@ export const habit = defineMessages(
         freezeUsed: { one: 'A streak freeze covered the day you missed.', other: '{count} streak freezes covered the days you missed.' },
         course: 'Course: {done} of {total} lessons',
         newAchievement: { one: 'New milestone', other: '{count} new milestones' },
+        newOne: 'New milestone: {name}',
+        craftLevel: '{craft} · level {level}',
+        toCraft: '{xp} XP to {craft}',
+        topCraft: 'The highest craft of the house',
+        craftUp: 'You are now {craft}',
+        details: 'See details',
+        total: 'Total',
+        account: 'The account',
+      },
+      crafts: {
+        title: 'Crafts',
+        names: { apprentice: 'Apprentice', copyist: 'Copyist', annotator: 'Annotator', reviewer: 'Reviewer', master: 'Master' },
       },
       goal: {
         title: 'Daily goal',
@@ -121,6 +160,7 @@ export const habit = defineMessages(
         over: '{xp} XP (goal: {goal})',
         reached: 'Goal reached. Anything more is a bonus.',
         left: '{xp} XP to go',
+        of: 'of {goal} XP',
         change: 'Change the goal',
         choose: 'Choose how much to study each day',
         hint: 'A perfect line is worth 15 XP.',
@@ -132,6 +172,9 @@ export const habit = defineMessages(
       pomodoro: {
         title: 'Focus (pomodoro)',
         intro: 'Focus blocks with a short break. A full block with at least one exercise finished in it is worth +{xp} XP.',
+        worth: 'A block with an exercise done is worth +{xp} XP.',
+        ready: 'ready',
+        lengths: 'Block length',
         start: 'Start a {minutes}-minute focus',
         startShort: 'Focus',
         startTitle: 'Start a {minutes}-minute focus block',
@@ -153,6 +196,15 @@ export const habit = defineMessages(
       freezes: {
         held: { one: '1 streak freeze saved', other: '{count} streak freezes saved' },
         none: 'Every 7 days in a row earns a streak freeze: it keeps your streak on a day you miss.',
+      },
+      page: {
+        title: 'Milestones',
+        earned: 'Reached',
+        onTheWay: 'On the way',
+        none: 'The first one comes when you finish a lesson.',
+        allEarned: 'Every milestone is already yours.',
+        xpTotal: '{xp} XP in all',
+        seeAll: 'See all {count} milestones',
       },
       achievements: {
         title: 'Milestones',
@@ -179,6 +231,7 @@ export const habit = defineMessages(
     es: {
       combo: 'Combo ×{count}',
       comboTitle: 'Jugadas correctas seguidas, sin error y sin pista',
+      comboShort: 'seguidos',
       sound: {
         on: 'Sonido activado',
         off: 'Sonido desactivado',
@@ -200,6 +253,18 @@ export const habit = defineMessages(
         freezeUsed: { one: 'Un protector mantuvo tu racha el día que faltaste.', other: '{count} protectores mantuvieron tu racha.' },
         course: 'Curso: {done} de {total} lecciones',
         newAchievement: { one: 'Logro nuevo', other: '{count} logros nuevos' },
+        newOne: 'Nuevo logro: {name}',
+        craftLevel: '{craft} · nivel {level}',
+        toCraft: '{xp} XP para {craft}',
+        topCraft: 'El oficio más alto de la casa',
+        craftUp: 'Ahora eres {craft}',
+        details: 'Ver detalles',
+        total: 'Total',
+        account: 'La cuenta',
+      },
+      crafts: {
+        title: 'Oficios',
+        names: { apprentice: 'Aprendiz', copyist: 'Copista', annotator: 'Anotador', reviewer: 'Revisor', master: 'Maestro' },
       },
       goal: {
         title: 'Meta del día',
@@ -207,6 +272,7 @@ export const habit = defineMessages(
         over: '{xp} XP (meta: {goal})',
         reached: 'Meta cumplida. Lo que venga ahora es extra.',
         left: 'Faltan {xp} XP',
+        of: 'de {goal} XP',
         change: 'Cambiar la meta',
         choose: 'Elige cuánto estudiar por día',
         hint: 'Una línea perfecta vale 15 XP.',
@@ -218,6 +284,9 @@ export const habit = defineMessages(
       pomodoro: {
         title: 'Foco (pomodoro)',
         intro: 'Bloques de foco con una pausa corta. Un bloque completo con al menos un ejercicio terminado vale +{xp} XP.',
+        worth: 'Un bloque con un ejercicio hecho vale +{xp} XP.',
+        ready: 'listo',
+        lengths: 'Duración del bloque',
         start: 'Empezar foco de {minutes} min',
         startShort: 'Foco',
         startTitle: 'Empezar un bloque de foco de {minutes} min',
@@ -239,6 +308,15 @@ export const habit = defineMessages(
       freezes: {
         held: { one: '1 protector de racha guardado', other: '{count} protectores de racha guardados' },
         none: 'Cada 7 días seguidos ganas un protector: mantiene tu racha un día que faltes.',
+      },
+      page: {
+        title: 'Logros',
+        earned: 'Conseguidos',
+        onTheWay: 'En camino',
+        none: 'El primero llega cuando termines una lección.',
+        allEarned: 'Todos los logros ya son tuyos.',
+        xpTotal: '{xp} XP en total',
+        seeAll: 'Ver los {count} logros',
       },
       achievements: {
         title: 'Logros',
