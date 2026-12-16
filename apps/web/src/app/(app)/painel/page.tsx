@@ -39,10 +39,12 @@ export default async function TodayPage() {
   const { t: messages, locale } = await getI18n()
   const t = messages.today
 
-  const [profile, due, cookieStore] = await Promise.all([
+  const [profile, due, cookieStore, daily] = await Promise.all([
     apiClient.progress.profile(session.apiToken),
     apiClient.progress.dueReviews(session.apiToken),
     cookies(),
+    // A side task: without it (an empty puzzle table, an API hiccup) the plan stays as it is.
+    apiClient.puzzles.daily(session.apiToken).catch(() => null),
   ])
   const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
   // A Server Component renders once per request: reading the clock here is deterministic.
@@ -77,6 +79,7 @@ export default async function TodayPage() {
               {plan.items.map((item, index) => (
                 <PlanRow key={item.kind} item={item} primary={index === 0 && !item.done} profile={profile} locale={locale} t={t} />
               ))}
+              {daily && <DailyPuzzleRow done={daily.result !== null} t={messages.puzzle.today} doneLabel={t.doneLabel} />}
             </ul>
           </section>
 
@@ -129,6 +132,30 @@ function PlanRow({ item, primary, profile, locale, t }: { item: PlanItem; primar
           )}
         >
           {content.action}
+        </Link>
+      )}
+    </li>
+  )
+}
+
+// The puzzle of the day closes the plan, never first: the lesson and the reviews come before it.
+function DailyPuzzleRow({ done, t, doneLabel }: { done: boolean; t: Messages['puzzle']['today']; doneLabel: string }) {
+  return (
+    <li className="grid grid-cols-[36px_minmax(0,1fr)] sm:grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 sm:min-h-[72px]">
+      <CheckBox done={done} />
+      <div className="min-w-0">
+        <p className={cn('font-display font-medium text-[21px] sm:text-[25px] leading-[1.25] text-ink-900', done && 'nb-done')}>
+          {done ? t.done : t.title}
+          {done && <span className="sr-only"> ({doneLabel})</span>}
+        </p>
+        <p className={cn('text-[14px] sm:text-[15px] text-ink-600 mt-0.5', done && 'text-ink-500')}>{t.detail}</p>
+      </div>
+      {!done && (
+        <Link
+          href="/treino/jogar?modo=diario"
+          className="col-span-2 sm:col-span-1 justify-self-start sm:justify-self-end px-1 text-[15px] font-semibold text-accent hover:underline underline-offset-4"
+        >
+          {t.action}
         </Link>
       )}
     </li>

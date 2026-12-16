@@ -11,6 +11,7 @@ export const common = defineMessages(
     nav: {
       main: 'Navegação principal',
       today: 'Hoje',
+      training: 'Treino tático',
       profile: 'Perfil',
       openings: 'Biblioteca',
       admin: 'Administração',
@@ -69,6 +70,7 @@ export const common = defineMessages(
       nav: {
         main: 'Main navigation',
         today: 'Today',
+        training: 'Tactics',
         profile: 'Profile',
         openings: 'Library',
         admin: 'Admin',
@@ -123,6 +125,7 @@ export const common = defineMessages(
       nav: {
         main: 'Navegación principal',
         today: 'Hoy',
+        training: 'Táctica',
         profile: 'Perfil',
         openings: 'Biblioteca',
         admin: 'Administración',

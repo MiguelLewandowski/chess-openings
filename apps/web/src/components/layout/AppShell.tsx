@@ -54,6 +54,7 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
+  { href: '/treino', label: 'training' },
   { href: '/profile', label: 'profile' },
 ]
 
