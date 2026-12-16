@@ -21,8 +21,10 @@ type Phase = 'playing' | 'saving' | 'done' | 'unsaved'
 
 // The training run: one puzzle after another from the chosen source, the rating moving on
 // screen after each answer. The board plays like a lesson practice (same store, same keyboard
-// input); the API rates the answer and picks the next puzzle, so nothing of the database comes
-// to the browser but the puzzle on the board and the next one.
+// input). Each puzzle comes with its solution, as on Lichess: the board checks every move on the
+// spot, with no round trip. So the browser could read the answer; what keeps it from becoming an
+// XP farm is on the API (only served puzzles count, not faster than 2 s, a daily XP cap, rated
+// once). Of the database only the puzzle on the board and the next one reach the browser.
 export function PuzzleTrainer({
   initial,
   player,
@@ -199,6 +201,8 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttempt
     if (outcome.xpEarned > 0) {
       lines.push({ text: format(p.xp, { xp: outcome.xpEarned }), tone: 'gain' })
       if (outcome.comboBonus > 0) lines.push({ text: format(p.combo, { xp: outcome.comboBonus, count: outcome.solvedInARow }), tone: 'gain' })
+    } else if (outcome.dailyCapReached) {
+      lines.push({ text: t.puzzle.rushPlay.dailyCap })
     } else if (outcome.rated && outcome.result !== 'failed') {
       lines.push({ text: p.noXp })
     }

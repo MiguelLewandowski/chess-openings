@@ -116,6 +116,9 @@ export const puzzle = defineMessages(
     },
     rushPlay: {
       start: 'Começar',
+      loading: 'Separando os puzzles…',
+      startFailed: 'Não deu para começar a corrida. Tente de novo.',
+      dailyCap: 'Você já ganhou o máximo de XP de puzzles hoje; o treino segue valendo rating.',
       ready: '3 minutos, três erros e acabou. Os puzzles começam fáceis e vão subindo.',
       time: 'Tempo',
       score: 'Acertos',
@@ -250,6 +253,9 @@ export const puzzle = defineMessages(
       },
       rushPlay: {
         start: 'Start',
+        loading: 'Picking the puzzles…',
+        startFailed: 'The run could not start. Try again.',
+        dailyCap: 'You already earned today\'s most puzzle XP; training still counts for your rating.',
         ready: '3 minutes, three mistakes and it is over. Puzzles start easy and climb.',
         time: 'Time',
         score: 'Solved',
@@ -383,6 +389,9 @@ export const puzzle = defineMessages(
       },
       rushPlay: {
         start: 'Empezar',
+        loading: 'Eligiendo los problemas…',
+        startFailed: 'No se pudo empezar la carrera. Inténtalo de nuevo.',
+        dailyCap: 'Ya ganaste el máximo de XP de problemas hoy; el entrenamiento sigue contando para tu rating.',
         ready: '3 minutos, tres errores y se acabó. Los problemas empiezan fáciles y van subiendo.',
         time: 'Tiempo',
         score: 'Aciertos',

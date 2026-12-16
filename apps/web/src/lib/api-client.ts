@@ -256,15 +256,16 @@ export const apiClient = {
       return apiFetch<PuzzleNext>(`/puzzles/next?${params.toString()}`, { token })
     },
     daily: (token: string) => apiFetch<PuzzleDaily | null>('/puzzles/daily', { token }),
-    rush: (token: string) => apiFetch<PuzzleRushStart>('/puzzles/rush', { token }),
+    // Opens a run on the API (start time and puzzles served), checked again at the finish.
+    startRush: (token: string) => apiFetch<PuzzleRushStart>('/puzzles/rush', { method: 'POST', token }),
     attempt: (puzzleId: string, run: PuzzleRun, attemptId: string, source: PuzzleSource, token: string) =>
       apiFetch<PuzzleAttemptOutcome>(`/puzzles/${encodeURIComponent(puzzleId)}/attempts`, {
         method: 'POST',
         body: JSON.stringify({ ...run, attemptId, source }),
         token,
       }),
-    finishRush: (score: number, attemptId: string, token: string) =>
-      apiFetch<PuzzleRushOutcome>('/puzzles/rush', { method: 'POST', body: JSON.stringify({ score, attemptId }), token }),
+    finishRush: (runId: string, score: number, token: string) =>
+      apiFetch<PuzzleRushOutcome>(`/puzzles/rush/${encodeURIComponent(runId)}/finish`, { method: 'POST', body: JSON.stringify({ score }), token }),
   },
   lessons: {
     open: openLesson,

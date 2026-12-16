@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { PageBody } from '@/components/layout/Page'
 import { PuzzleRush } from '@/components/puzzle/PuzzleRush'
-import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { getI18n } from '@/i18n/server'
@@ -14,12 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.puzzle.meta.rush }
 }
 
-// The quick mode. The run's puzzles come with the page (one query on the API): the clock must
-// never wait for the network.
-export default async function PuzzleRushPage({ searchParams }: { searchParams: Promise<{ r?: string }> }) {
+// The quick mode. The run (and its puzzles) is opened on "Start", not on the page load: the API
+// times the run from when it served the puzzles.
+export default async function PuzzleRushPage() {
   const session = await getSession()
   if (!session) redirect(loginPathFor('/treino/rapido'))
-  const [{ r }, { t }, rush] = await Promise.all([searchParams, getI18n(), apiClient.puzzles.rush(session.apiToken)])
+  const { t } = await getI18n()
 
   return (
     <div className="flex-1">
@@ -29,8 +28,7 @@ export default async function PuzzleRushPage({ searchParams }: { searchParams: P
           {t.puzzle.heading}
         </Link>
         <h1 className="sr-only">{t.puzzle.meta.rush}</h1>
-        {/* A new run (?r=…) gets a fresh batch and starts the clock at once. */}
-        <PuzzleRush key={r ?? 'first'} puzzles={rush.puzzles} best={rush.best} autoStart={Boolean(r)} />
+        <PuzzleRush />
       </PageBody>
     </div>
   )
