@@ -18,7 +18,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/3n4/r7/8/8/3Q2K1 w - - 0 1"]
 
-{Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.} 1. Qxa4 {Isso! A torre vale 5, o cavalo vale 3.} 1... Nb4 {O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.} 2. Qxb4 {Perfeito: peça sem defesa é ponto de graça.} *
+{Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.} 1. Qxa4 {Isso! A torre vale 5, o cavalo vale 3.} 1... Nb4 {O cavalo saiu de d5, mas parou numa casa que ninguém defende. Capture-o também.} 2. Qxb4 {Perfeito: peça sem defesa é ponto de graça.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: Trocas boas e trocas ruins"]
 [Site "?"]

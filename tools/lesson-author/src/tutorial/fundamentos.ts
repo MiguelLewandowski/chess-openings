@@ -40,7 +40,7 @@ export const FUNDAMENTOS: Tutorial = {
             accept: ['Qxa4'],
             comment: 'Isso! A torre vale 5, o cavalo vale 3.',
             engine: 'best',
-            reply: { san: 'Nb4', comment: 'O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.' },
+            reply: { san: 'Nb4', comment: 'O cavalo saiu de d5, mas parou numa casa que ninguém defende. Capture-o também.' },
           },
           { accept: ['Qxb4'], comment: 'Perfeito: peça sem defesa é ponto de graça.' },
         ],
