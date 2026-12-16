@@ -1,0 +1,197 @@
+# Sistema Londres
+cor: brancas
+nivel: 3
+idioma: pt
+temas: sistema-londres
+
+// Rascunho gerado por lessons:draft — lances do adversário pelo que se joga na faixa de
+// rating abaixo; nossos lances pela engine (preferindo os dos mestres) ou pelo repertório base.
+// início: 1.d4 | adversários: 1000–1599 (Lichess, blitz/rápidas/clássicas)
+// respostas com ≥ 5% das partidas, até 4 por posição, até o lance 11
+// estilo equilibrado: nosso lance é o dos mestres, trocado pelo tático quando rende 40 centésimos
+// a mais de erro do adversário (até 30 pior que o melhor); --erro-cp 80, --min-alcance 0.001
+// base: só o esqueleto do sistema (2.Bf4 contra 1...d5, 1...Cf6, 1...e6, 1...g6, 1...f5 e
+// 1...d6; 3.e3 em seguida; 4.Bg3 contra ...Bd6); o resto veio dos dados
+// gerado em 2026-12-16
+//
+// Revisão (2026-12-16): o rascunho (16 capítulos, 146 linhas) foi reagrupado por posição, porque
+// quase tudo no Londres transpõe (1...e6 2.Bf4 d5 = 1...d5 2.Bf4 e6; 2...Cf6 3.e3 Cc6 =
+// 2...Cc6 3.e3 Cf6; 2...Bf5 3.e3 Cc6 = 2...Cc6 3.e3 Bf5). Cortado o capítulo "1...Cf6 2.Bf4 d5"
+// (todas as linhas transpõem para outros capítulos) e linhas repetidas por transposição. Onde o
+// rascunho deu dois lances nossos para a mesma posição (5.Bd3 Bg6: 6.O-O e 6.h4), ficou 6.h4.
+// As armadilhas do Gambito Englund, do cavalo em b4, de 6...b6, de 3...f6 e de 5...b5 foram
+// estendidas com rascunhos separados com as mesmas opções (--min-alcance 0.01, --ate-lance 14),
+// com --inicio no fim da linha de punição do rascunho principal.
+// Ficaram de fora: 1...c5, 1...f5, 1...g6, 1...d6 e 1...Cc6 de primeira (abaixo do corte de 5%
+// das respostas a 1.d4 na faixa) e a linha 2...d6 3.e3 c6 4.Cd2 (uma linha só, sem ideia nova).
+
+## 1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h
+// 8.7% das partidas passam por 2...e6 (mais 9.6% pela ordem 1...e6 2.Bf4 d5)
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Bxg3 5.hxg3 Cf6 6.Cd2 Cc6 7.Cgf3
+// escolha tática: 7.Bd3 (o adversário entrega 1.76 em média)
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Bxg3 5.hxg3 Cf6 6.Cd2 O-O 7.Bd3
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Cf6 5.Cd2 O-O 6.Cgf3
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Cf6 5.Cd2 Bxg3 6.hxg3
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Bxg3 5.hxg3 h6 6.g4
+1.d4 d5 2.Bf4 e6 3.e3 Bd6 4.Bg3 Bxg3 5.hxg3 Cc6 6.Cf3 Cf6 7.c4
+
+## 1...d5 2.Bf4 e6 3.e3 c5: a pirâmide c3-d4-e3 e a dama em b6
+// 8.7% das partidas passam por 2...e6; ...c5 é a resposta mais incômoda ao Londres
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 Cc6 5.Cf3 Cf6 6.Cbd2
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 Cc6 5.Cf3 Db6 6.Db3
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 cxd4 5.exd4 Cc6 6.Cd2
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 Cf6 5.Cd2
+// 5...b5? — 68% dos jogadores de 1000–1599 jogam; depois dele, +1.39 para nós
+// 6...Bd7? — 33% dos jogadores de 1000–1599 jogam; depois dele, +3.43 para nós
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 c4 5.b3 b5 6.a4 Bd7 7.axb5
+// 6...bxa4? — 14% dos jogadores de 1000–1599 jogam; depois dele, +3.79 para nós
+1.d4 d5 2.Bf4 e6 3.e3 c5 4.c3 c4 5.b3 b5 6.a4 bxa4 7.bxc4
+// escolha tática: 6.Db3 (o adversário entrega 0.88 em média)
+1.d4 d5 2.Bf4 Cf6 3.e3 c5 4.c3 Cc6 5.Cd2 Bf5 6.Db3
+
+## 1...d5 2.Bf4 Cf6 3.e3 e6: o esquema completo do Londres
+// 2.9% das partidas passam por aqui (mais as ordens 1...Cf6 2.Bf4 d5 e 1...e6 2.Bf4 Cf6)
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 Bd6 5.Bg3 O-O 6.Cbd2
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 Bd6 5.Bg3 Bxg3 6.hxg3
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 Bd6 5.Bg3 Ce4 6.Bd3
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 Bd6 5.Bg3 Cc6 6.c4
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 Be7 5.Cbd2 O-O 6.c3
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 c5 5.c3 Cc6 6.Cbd2
+1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3 c5 5.c3 cxd4 6.exd4
+
+## 1...e6 e 1...Cf6 2.Bf4 e6: o mesmo plano por outra ordem
+// 9.6% das partidas começam com 1...e6 e 2.4% com 1...Cf6 2.Bf4 e6
+1.d4 e6 2.Bf4 c5 3.e3 cxd4 4.exd4 Cc6 5.c3
+1.d4 e6 2.Bf4 c5 3.e3 Cc6 4.c3
+1.d4 e6 2.Bf4 d6 3.Cf3 Cf6 4.e3
+1.d4 e6 2.Bf4 d6 3.Cf3 h6 4.e4
+1.d4 Cf6 2.Bf4 e6 3.e3 c5 4.c3
+1.d4 Cf6 2.Bf4 e6 3.e3 Be7 4.c4
+
+## 1...d5 2.Bf4 Bf5: o bispo de d3 desafia o bispo de f5
+// 7.4% das partidas passam por 2...Bf5 (mais 2.1% pela ordem 2...Cf6 3.e3 Bf5)
+1.d4 d5 2.Bf4 Bf5 3.e3 e6 4.Cf3 Cf6 5.Bd3 Bxd3 6.Dxd3
+1.d4 d5 2.Bf4 Cf6 3.e3 Bf5 4.Cf3 e6 5.Bd3 Bxd3 6.Dxd3 Bd6 7.Bxd6 Dxd6 8.O-O
+// escolha tática: 6.h4 (o adversário entrega 1.01 em média)
+1.d4 d5 2.Bf4 Bf5 3.e3 Cf6 4.Cf3 e6 5.Bd3 Bg6 6.h4
+1.d4 d5 2.Bf4 Bf5 3.e3 e6 4.Cf3 Cf6 5.Bd3 Bd6 6.Bxf5
+1.d4 d5 2.Bf4 Cf6 3.e3 Bf5 4.Cf3 e6 5.Bd3 Ce4 6.O-O
+1.d4 d5 2.Bf4 Bf5 3.e3 e6 4.Cf3 c5 5.Bb5+ Cc6 6.O-O
+1.d4 d5 2.Bf4 Bf5 3.e3 e6 4.Cf3 Bd6 5.Bg3 Bxg3 6.hxg3 Cf6 7.c4
+// escolha tática: 5.cxd5 (o adversário entrega 0.51 em média)
+1.d4 d5 2.Bf4 Bf5 3.e3 a6 4.c4 e6 5.cxd5
+
+## 2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5
+// 4.9% das partidas passam por 2...Cc6 3.e3 Bf5 (mesma posição de 2...Bf5 3.e3 Cc6)
+// escolha tática: 6.c5 (o adversário entrega 1.29 em média), 7.Db3 (o adversário entrega 1.54 em média)
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Cf6 6.c5 Be7 7.Db3
+// escolha tática: 8.Cg3 (o adversário entrega 1.03 em média)
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Bb4 6.cxd5 exd5 7.Ce2 Cf6 8.Cg3 Bg6 9.Be2
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Bb4 6.cxd5 Dxd5 7.Ce2
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Bd6 6.cxd5
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 dxc4 5.Bxc4 e6 6.Cc3 Bb4 7.Ce2 Cf6 8.a3
+// escolha tática: 6.Cc3 (o adversário entrega 1.06 em média)
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 dxc4 5.Bxc4 Cf6 6.Cc3 e6 7.Cf3
+
+## Armadilha: o cavalo em b4 e o xeque em a4
+// 5...Cb4 depois de 4.c4 (pelas ordens 2...Bf5 3.e3 Cc6 e 2...Cc6 3.e3 Bf5)
+// 5...Cc6? — 84% dos jogadores de 1000–1599 jogam; depois dele, +3.90 para nós
+1.d4 d5 2.Bf4 Bf5 3.e3 Cc6 4.c4 Cb4 5.Da4+ Cc6 6.cxd5 Dxd5 7.Cc3 Da5 8.Dxa5 Cxa5 9.Bxc7 Cc6 10.d5
+// 9...Cc4? — 22% dos jogadores de 1000–1599 jogam; depois dele, +7.39 para nós
+1.d4 d5 2.Bf4 Bf5 3.e3 Cc6 4.c4 Cb4 5.Da4+ Cc6 6.cxd5 Dxd5 7.Cc3 Da5 8.Dxa5 Cxa5 9.Bxc7 Cc4 10.Bxc4
+// 7...Dd7? — 27% dos jogadores de 1000–1599 jogam; depois dele, +6.50 para nós
+1.d4 d5 2.Bf4 Bf5 3.e3 Cc6 4.c4 Cb4 5.Da4+ Cc6 6.cxd5 Dxd5 7.Cc3 Dd7 8.d5
+// 7...Dd8? — 9% dos jogadores de 1000–1599 jogam; depois dele, +7.64 para nós
+1.d4 d5 2.Bf4 Bf5 3.e3 Cc6 4.c4 Cb4 5.Da4+ Cc6 6.cxd5 Dxd5 7.Cc3 Dd8 8.d5
+// 6...Bd7? — 7% dos jogadores de 1000–1599 jogam; depois dele, +8.11 para nós
+1.d4 d5 2.Bf4 Bf5 3.e3 Cc6 4.c4 Cb4 5.Da4+ Cc6 6.cxd5 Bd7 7.dxc6
+// 5...Cb4? — 15% dos jogadores de 1000–1599 jogam; depois dele, +4.35 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 dxc4 5.Bxc4 Cb4 6.Da4+
+
+## Armadilha: 6...b6 e a cravada em b5
+// 6...b6? — 25% dos jogadores de 1000–1599 jogam; depois dele, +8.12 para nós
+// 7...Dd7? — 89% dos jogadores de 1000–1599 jogam; depois dele, +8.71 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Cf6 6.c5 b6 7.Bb5 Dd7 8.Da4
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Cf6 6.c5 b6 7.Bb5 bxc5 8.Bxc6+ Cd7 9.Cf3
+1.d4 d5 2.Bf4 Cc6 3.e3 Bf5 4.c4 e6 5.Cc3 Cf6 6.c5 b6 7.Bb5 bxc5 8.Bxc6+ Re7 9.Cf3
+
+## Armadilha: o Gambito Englund e a dama gulosa
+// 1...e5? — 7% dos jogadores de 1000–1599 jogam; depois dele, +1.49 para nós
+// 12...Cxd5? — 49% dos jogadores de 1000–1599 jogam; depois dele, +5.64 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Bb4 7.Tb1 Da3 8.Cd5 Bxd2+ 9.Dxd2 Dxa2 10.Td1 Rd8 11.e4 Cge7 12.Be2 Cxd5 13.exd5
+// 10...Dxa2? — 61% dos jogadores de 1000–1599 jogam; depois dele, +4.60 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Bb4 7.Tb1 Da3 8.Cd5 Bxd2+ 9.Dxd2 Rd8 10.e4 Dxa2 11.Td1
+// 10...Cge7? — 13% dos jogadores de 1000–1599 jogam; depois dele, +7.56 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Bb4 7.Tb1 Da3 8.Cd5 Bxd2+ 9.Dxd2 Dxa2 10.Td1 Cge7 11.Cxc7+
+// 9...Da5? — 5% dos jogadores de 1000–1599 jogam; depois dele, +8.07 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Bb4 7.Tb1 Da3 8.Cd5 Bxd2+ 9.Dxd2 Da5 10.Dxa5
+// 6...Cb4? — 33% dos jogadores de 1000–1599 jogam; depois dele, +3.99 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Cb4 7.Cd4
+// 8...Da5? — 7% dos jogadores de 1000–1599 jogam; depois dele, +8.16 para nós
+1.d4 e5 2.dxe5 Cc6 3.Cf3 De7 4.Bf4 Db4+ 5.Bd2 Dxb2 6.Cc3 Bb4 7.Tb1 Da3 8.Cd5 Da5 9.Cxb4
+
+## 2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo
+// 6.3% das partidas passam por 2...Cc6 3.e3 Cf6 (mais 3.1% pela ordem 2...Cf6 3.e3 Cc6)
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bxf3 6.Dxf3 e6 7.Cd2 Bd6 8.Bb5
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bxf3 6.Dxf3 e6 7.Cd2 Bb4 8.c3
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bxf3 6.Dxf3 Ce4 7.Bd3
+// escolha tática: 6.Bb5 (o adversário entrega 0.70 em média), 7.Cbd2 (o adversário entrega 0.78 em média)
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bh5 6.Bb5 e6 7.Cbd2
+// 6...Dd7? — 21% dos jogadores de 1000–1599 jogam; depois dele, +2.78 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bh5 6.Bb5 Dd7 7.g4
+// 8...e6? — 60% dos jogadores de 1000–1599 jogam; depois dele, +1.94 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bh5 6.Bb5 a6 7.Bxc6+ bxc6 8.c4 e6 9.Da4 Dd7 10.Ce5
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bg4 5.h3 Bf5 6.Bb5
+
+## 2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5
+// 6.3% das partidas passam por 2...Cc6 3.e3 Cf6 (mais 2.1% pela ordem 2...Cf6 3.e3 Bf5 4.Cf3 Cc6)
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 e6 6.Ce5 a6 7.Ba4
+// 6...Bd6? — 35% dos jogadores de 1000–1599 jogam; depois dele, +1.62 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 e6 6.Ce5 Bd6 7.Cxc6 bxc6 8.Bxc6+
+// 5...Dd7? — 18% dos jogadores de 1000–1599 jogam; depois dele, +1.76 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 Dd7 6.Ce5 De6 7.Cc3
+// 8...Dd7? — 72% dos jogadores de 1000–1599 jogam; depois dele, +5.90 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 a6 6.Bxc6+ bxc6 7.c4 e6 8.Da4 Dd7 9.Ce5
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 a6 6.Bxc6+ bxc6 7.c4 dxc4 8.Da4
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 Bf5 5.Bb5 Bd7 6.c3
+
+## 2...Cc6 3.e3 Cf6 4.Cf3 e6: o cavalo salta para e5
+// 6.3% das partidas passam por 2...Cc6 3.e3 Cf6 (mais 2% pela ordem 2...Cc6 3.e3 e6)
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Bd6 6.Ce5 O-O 7.Bd3
+// 6...Cxe5? — 19% dos jogadores de 1000–1599 jogam; depois dele, +5.59 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Bd6 6.Ce5 Cxe5 7.dxe5
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Bd6 6.Ce5 Bxe5 7.dxe5
+// 6...Ba5? — 56% dos jogadores de 1000–1599 jogam; depois dele, +1.69 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Bb4 6.c3 Ba5 7.Bb5 Bd7 8.a4
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Bb4 6.c3 Bd6 7.Bd3 Bxf4 8.exf4
+1.d4 d5 2.Bf4 Cc6 3.e3 Cf6 4.Cf3 e6 5.Cbd2 Be7 6.c3 O-O 7.Bd3
+// escolha tática: 5.c3 (o adversário entrega 0.52 em média)
+1.d4 d5 2.Bf4 Cc6 3.e3 e6 4.Cf3 Bb4+ 5.c3
+
+## Armadilha: 3...f6 e o xeque em h5
+// 1.6% das partidas passam por 2...Cc6 3.e3 f6
+// 4...e5? — 81% dos jogadores de 1000–1599 jogam; depois dele, +2.00 para nós
+// 8...fxe3? — 56% dos jogadores de 1000–1599 jogam; depois dele, +6.21 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 f6 4.Bd3 e5 5.Dh5+ g6 6.Bxg6+ hxg6 7.Dxh8 exf4 8.Dxg8 fxe3 9.Dxg6+
+// 7...Cge7? — 16% dos jogadores de 1000–1599 jogam; depois dele, +6.48 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 f6 4.Bd3 e5 5.Dh5+ g6 6.Bxg6+ hxg6 7.Dxh8 Cge7 8.dxe5
+// 7...fxe5? — 49% dos jogadores de 1000–1599 jogam; depois dele, +6.22 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 f6 4.Bd3 e5 5.Dh5+ g6 6.Bxg6+ Re7 7.dxe5 fxe5 8.Bxe5
+// 6...Rd7? — 11% dos jogadores de 1000–1599 jogam; depois dele, +5.42 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 f6 4.Bd3 e5 5.Dh5+ g6 6.Bxg6+ Rd7 7.dxe5
+// 4...g5? — 7% dos jogadores de 1000–1599 jogam; depois dele, +3.24 para nós
+1.d4 d5 2.Bf4 Cc6 3.e3 f6 4.Bd3 g5 5.Dh5+
+
+## 1...Cf6 2.Bf4 g6: o fianchetto e o lance h3
+// 3.4% das partidas passam por aqui
+1.d4 Cf6 2.Bf4 g6 3.e3 Bg7 4.Cf3 O-O 5.Be2 d6 6.h3 Cbd7 7.O-O Te8 8.c3
+1.d4 Cf6 2.Bf4 g6 3.e3 Bg7 4.Cf3 O-O 5.Be2 d6 6.h3 Cc6 7.O-O
+1.d4 Cf6 2.Bf4 g6 3.e3 Bg7 4.Cf3 O-O 5.Be2 d6 6.h3 c5 7.c3
+1.d4 Cf6 2.Bf4 g6 3.e3 Bg7 4.Cf3 O-O 5.Be2 d5 6.O-O
+1.d4 Cf6 2.Bf4 g6 3.e3 Bg7 4.Cf3 d5 5.h3 O-O 6.Be2
+
+## 1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio
+// 1.8% das partidas passam por aqui
+1.d4 Cf6 2.Bf4 d6 3.e3 g6 4.Cf3 Bg7 5.h3 O-O 6.Be2 Cbd7 7.O-O
+1.d4 Cf6 2.Bf4 d6 3.e3 Cbd7 4.Cf3
+1.d4 Cf6 2.Bf4 d6 3.e3 Cc6 4.Cf3

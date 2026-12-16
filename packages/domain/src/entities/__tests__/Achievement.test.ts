@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { ACHIEVEMENTS, isAchievementKey, nextAchievement, reachedAchievements, type AchievementStats } from '../Achievement'
 
-const none: AchievementStats = { lessonsCompleted: 0, streak: 0, perfectRuns: 0, goalsReached: 0, coursesFinished: 0, level: 1, pomodoros: 0, sparringGames: 0, gameReviews: 0 }
+const none: AchievementStats = { lessonsCompleted: 0, streak: 0, perfectRuns: 0, goalsReached: 0, coursesFinished: 0, level: 1, pomodoros: 0, puzzlesSolved: 0, sparringGames: 0, gameReviews: 0 }
 
 describe('reachedAchievements', () => {
   it('should unlock nothing before any study', () => {

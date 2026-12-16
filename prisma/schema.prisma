@@ -55,6 +55,10 @@ model User {
   passwordResetTokens PasswordResetToken[]
   productEvents     ProductEvent[]
   studyRemindersSent StudyReminderSent[]
+  puzzleProfile     PuzzleProfile?
+  puzzleAttempts    PuzzleAttempt[]
+  puzzleRushRuns    PuzzleRushRun[]
+  puzzleServes      PuzzleServe[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -355,16 +359,101 @@ model SparringGame {
   @@index([userId, createdAt])
 }
 
-// --- PUZZLES (Modo Punição) ---
+// --- PUZZLES (treino tático) ---
 
+// Puzzle do banco aberto da Lichess (CC0), importado por `pnpm puzzles:import`. Formato da
+// Lichess: o FEN é a posição ANTES do lance do adversário; `moves` começa por esse lance (o erro
+// que o aluno pune) e a solução vem depois, alternando aluno e adversário.
 model Puzzle {
-  id          String  @id @default(cuid())
-  lichessId   String  @unique
-  fen         String  // FEN depois do erro adversário (vez do jogador)
-  moves       String  // Solução completa em UCI separada por espaços
-  rating      Int
-  openingTags String? // Ex: "B12_Caro-Kann_Defense_Advance_Variation"
-  themes      String  // Ex: "fork pin opening"
+  id              String          @id @default(cuid())
+  lichessId       String          @unique
+  fen             String
+  moves           String          // UCI separado por espaços; o primeiro é do adversário
+  rating          Int
+  ratingDeviation Int             @default(0)
+  popularity      Int             @default(0)
+  nbPlays         Int             @default(0)
+  themes          String[]        // Ex.: ["fork", "middlegame", "short"]
+  openingTags     String[]        // Ex.: ["Italian_Game", "Italian_Game_Classical_Variation"]
+  // Chave aleatória (0 a 2^31-1): sorteia um puzzle numa faixa de rating sem ORDER BY random().
+  seed            Int             @default(0)
+  // Faixa de 50 pontos (rating ÷ 50): o sorteio percorre só as faixas da janela, na ordem do seed.
+  band            Int
+  attempts        PuzzleAttempt[]
+  serves          PuzzleServe[]
+
+  @@index([seed])
+  @@index([band, seed])
+  @@index([openingTags], type: Gin)
+}
+
+// O rating de puzzle do aluno (Elo com K variável, ver PuzzleRating no domínio) e o recorde do
+// modo rápido. Linha criada na primeira tentativa.
+model PuzzleProfile {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating        Int
+  ratedAttempts Int      @default(0)
+  rushBest      Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+// Cada puzzle terminado. O attemptId torna o envio idempotente, como em PracticeSubmission: um
+// reenvio devolve a primeira resposta sem pagar de novo.
+model PuzzleAttempt {
+  id           String   @id @default(cuid())
+  userId       String
+  attemptId    String
+  puzzleId     String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Restrict: reimportar ou limpar puzzles não pode apagar o histórico do aluno.
+  puzzle       Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Restrict)
+  // solved | solved-with-hint | failed
+  result       String
+  // Só a primeira tentativa num puzzle mexe no rating.
+  rated        Boolean
+  ratingBefore Int
+  ratingAfter  Int
+  xpEarned     Int
+  comboBonus   Int      @default(0)
+  solvedInARow Int      @default(0)
+  // De onde veio: adaptive | theme | openings | daily
+  source       String
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, attemptId])
+  @@index([userId, createdAt])
+  @@index([userId, puzzleId])
+}
+
+// Uma corrida do modo rápido (3 min). A API a abre ao entregar os puzzles (início e quais foram
+// servidos) e a fecha uma vez só, dentro do relógio e com placar até o número servido. Não mexe
+// no rating; paga pouco XP, com teto diário.
+model PuzzleRushRun {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt  DateTime  @default(now())
+  puzzleIds  String[]
+  finishedAt DateTime?
+  score      Int?
+  best       Int?
+  newBest    Boolean?
+  xpEarned   Int       @default(0)
+
+  @@index([userId, finishedAt])
+}
+
+// Quando a API entregou um puzzle ao aluno: só vale resposta de puzzle servido, e não antes de
+// um tempo mínimo (ver PuzzleLimits no domínio).
+model PuzzleServe {
+  userId   String
+  puzzleId String
+  servedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  puzzle   Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, puzzleId])
 }
 
 // --- SISTEMA DE GESTÃO (B2B / PROFESSORES) ---

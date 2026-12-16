@@ -1,0 +1,1459 @@
+[Event "1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Começamos pelo peão da dama, que ocupa o centro e já vigia e5 e c5. Todo o Londres se apoia
+nesse peão de d4: as outras peças vão se arrumar ao redor dele. [%cal Gd4e5]} 1... d5 {As pretas
+respondem no espelho e disputam a casa e4, que o peão de d5 passa a controlar. Com os peões centrais
+travados um diante do outro, o jogo tende a ser mais lento e posicional.} 2. Bf4 {Aqui está a
+assinatura do Londres: o bispo de casas escuras sai antes do peão de e3, para não ficar preso atrás
+da cadeia de peões. De f4 ele vigia e5 e olha para c7. [%cal Gf4e5]} 2... e6 {As pretas abrem
+caminho para o bispo de f8, que pode ir a d6 e enfrentar o nosso. Em troca, o bispo de c8 fica
+fechado atrás dos peões de d5 e e6, ambos em casas claras: é um candidato a bispo ruim. [%cal
+Bf8d6]} 3. e3 {Só agora o peão vai a e3: com o bispo já fora, ele não tranca ninguém. O e3 sustenta
+o d4, protege o bispo de f4 e libera a diagonal do bispo de f1.} 3... Bd6 {As pretas oferecem a
+troca de bispos: o de d6 encara o nosso de f4 pela diagonal. A ideia é eliminar a peça mais ativa do
+Londres, justamente a que vigia e5. [%cal Rd6f4]} 4. Bg3 {Recuamos para g3, a resposta típica a
+...Bd6: o bispo segue vivo na mesma diagonal e continua de olho em e5. Se as pretas trocarem, o peão
+de h2 recaptura e a coluna h se abre para a nossa torre. [%cal Gg3d6]} 4... Bxg3 {As pretas trocam
+mesmo assim, algo raro entre mestres (3%) e comum entre amadores (33%). A troca tem um custo: o
+bispo de g3, atacado pelos peões de f2 e h2, será recapturado e a coluna h ficará semiaberta para
+nós. [%cal Gh2g3]} (4... Nf6 {As pretas preferem desenvolver o cavalo e manter a tensão entre os
+bispos de d6 e g3: a troca pode vir depois, no momento que elas escolherem. [%cal Bd6g3]} 5. Nd2
+{Não temos pressa de resolver a tensão: o cavalo vai a d2, onde disputa e4 com o cavalo de f6 e
+deixa f3 livre para o colega de g1. [%cal Gd2e4]} 5... O-O {As pretas rocam e deixam a decisão sobre
+os bispos para depois. O rei preto em g8 fica do lado onde, no Londres, costumamos atacar com Bd3 e
+o cavalo em e5.} (5... Bxg3 {Agora sim as pretas trocam em g3, com o nosso cavalo já em d2. O bispo
+preto está atacado pelos peões de f2 e h2, e a recaptura é obrigatória. [%cal Gh2g3]} 6. hxg3
+{Recapturamos para longe da borda, como na linha principal, e a Th1 ganha a coluna semiaberta. O
+próximo passo é trazer o outro cavalo a f3 e, quando der, saltar para e5. [%cal Bh1h7]}) 6. Ngf3 {O
+esquema está quase de pé: peões em d4 e e3, bispo em g3 e cavalos em d2 e f3. Ainda faltam o bispo
+de f1 sair (d3 é a casa típica) e o roque; o Cf3 já fica pronto para saltar a e5. [%cal Gf3e5]}) 5.
+hxg3 {Recapturamos com o peão de h, em direção ao centro. Os peões dobrados em g2 e g3 pesam pouco
+aqui; em troca, a Th1 já enxerga o h7 pela coluna semiaberta, sem precisar sair do lugar. [%cal
+Gh1h7]} 5... Nf6 {O cavalo preto vai à sua melhor casa: controla e4 e, de quebra, protege o peão de
+h7, justamente o ponto que a nossa torre mira pela coluna h. [%csl Yh7]} (5... h6 {As pretas
+empurram o peão para h6, mas ele continua na mira da Th1. Pior: vira um gancho, pois o nosso peão de
+g3 pode avançar até g5 e trocar nele, abrindo linhas na ala do rei. [%cal Gg3g5,Gh1h6]} 6. g4 {O
+...h6 nos deu um alvo, e agora o peão dobrado começa a explorá-lo: ganha espaço, tira f5 e h5 das
+peças pretas e prepara g5 contra o h6. A vantagem, ainda que pequena, segue nossa. [%cal Gg4g5]})
+(5... Nc6 {Aqui as pretas trazem primeiro o cavalo da dama, que ataca o d4 e disputa e5. O nosso
+peão central está bem guardado pelo e3 e pela dama de d1. [%cal Rc6d4]} 6. Nf3 {Contra o cavalo de
+c6, o nosso cavalo do rei vai direto a f3: reforça o d4 e equilibra a briga por e5. [%cal Gf3e5]}
+6... Nf6 {O cavalo de g8 completa a dupla preta: de f6 ele controla e4 e guarda o h7 contra a nossa
+torre.} 7. c4 {Com o cavalo de f3 no lugar, abrimos a ala da dama com c4, a ruptura que ataca o d5 e
+ganha espaço. O bispo de f1 protege o peão de c4, e os próximos passos naturais são Cbd2 e Bd3.
+[%cal Gc4d5]}) 6. Nd2 {Seguimos o esquema: o cavalo da dama vai a d2, onde não bloqueia o peão da
+coluna c e disputa e4 com o cavalo de f6. A casa f3 fica reservada para o outro cavalo. [%cal
+Gd2e4]} 6... Nc6 {O segundo cavalo preto entra no jogo, ataca o nosso d4 e vigia e5. Por enquanto o
+d4 só tem o e3 como defensor, porque a dama de d1 está bloqueada pelo cavalo de d2. [%cal Rc6d4]}
+(6... O-O {As pretas rocam pequeno logo cedo, levando o rei justamente para o lado onde a nossa
+coluna h já está semiaberta. Isso nos convida a apontar mais peças para h7. [%cal Bh1h7]} 7. Bd3
+{Este é o bispo de ataque do Londres: de d3 ele mira h7, o mesmo peão que a Th1 enxerga pela coluna
+h. Duas peças nossas já apontam para o roque preto. [%cal Gd3h7,Gh1h7] [%csl Rh7]}) 7. Ngf3 {Com o
+cavalo em f3, o d4 ganha um segundo defensor e e5 passa a ser vigiado também pelo cavalo. É a casa
+do salto típico do Londres: no momento certo, ele pula para e5. O bispo de f1 e o roque ainda
+esperam, mas com a coluna h de bônus as brancas já ficam um pouco melhores. [%cal Gf3e5] [%csl Ge5]}
+{Plano: Nosso plano é terminar o desenvolvimento com Bd3 ou Bb5, abrir a ala da dama com a ruptura
+c4 e levar a torre a c1; quando der, o cavalo salta para e5. A coluna h semiaberta fica guardada
+como trunfo se as pretas fizerem o roque pequeno. Já as pretas querem pôr a dama em e7 ou d6, rocar
+e dar vida ao bispo de c8, preso atrás do peão de e6.} *
+
+[Event "1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h | Crítica: após 6...Cc6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h | Crítica: após 6...Cc6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqk2r/ppp2ppp/2n1pn2/3p4/3P4/4P1P1/PPPN1PP1/R2QKBNR w KQkq - 3 7"]
+
+{As pretas desenvolveram os dois cavalos, e o de c6 já pressiona o nosso centro. Como continuamos o
+esquema do Londres?} 7. Ngf3 {O cavalo de g1 vai a f3 para reforçar o d4, atacado pelo cavalo de c6,
+e para vigiar e5. Repare no g da notação: como os dois cavalos alcançam f3, é preciso dizer qual
+deles se move. [%cal Gf3e5]} *
+
+[Event "1...d5 2.Bf4 e6 3.e3 c5: a pirâmide c3-d4-e3 e a dama em b6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 e6 3.e3 c5: a pirâmide c3-d4-e3 e a dama em b6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Começamos pelo peão da dama, que ocupa o centro e já vigia e5 e c5. A casa e5 vai ser o ponto
+de apoio de todo o esquema do Londres. [%csl Ge5]} 1... d5 {As pretas respondem no espelho: o peão
+de d5 trava o nosso d4 e controla e4 e c4.} 2. Bf4 {Este é o lance que dá nome ao Sistema Londres: o
+bispo sai antes do e3, para não ficar preso atrás da cadeia de peões. De f4 ele olha para e5 e para
+o peão de c7. [%cal Gf4c7] [%csl Ge5]} 2... e6 {Com e6 as pretas reforçam o d5 e liberam o bispo de
+f8. O custo é o bispo de c8, fechado atrás da cadeia d5-e6: é o futuro bispo ruim das pretas. [%csl
+Bc8]} (2... Nf6 {Aqui as pretas tiram primeiro o cavalo do rei, que vigia e4, e deixam o peão de e7
+em casa. O nosso esquema não muda.} 3. e3 {Mesmo plano: com o bispo fora, e3 fecha a cadeia sem
+custo, apoiando o d4 e o bispo de f4.} 3... c5 {Pressão imediata no d4 pelo peão de c. Como o e7
+ainda não andou, o bispo de c8 tem a diagonal livre e pode sair antes de ficar preso. [%cal Rc5d4]}
+4. c3 {Montamos a pirâmide também aqui: o c3 apoia o d4, e uma troca em d4 seria respondida com
+peão, sem perder o centro.} 4... Nc6 {O cavalo de c6 se junta ao peão de c5 contra o d4, e o bispo
+de c8 continua pronto para sair.} 5. Nd2 {Desta vez o cavalo da dama vai a d2 antes do outro,
+controlando e4 e b3. A casa b3 vai ser importante já no próximo lance da nossa dama.} 5... Bf5 {As
+pretas tiram o bispo de c8 antes de ...e6, no estilo do nosso próprio Londres. O detalhe é que o b7
+perdeu o seu defensor, e a nossa dama pode explorar isso. [%csl Gb7]} 6. Qb3 {É o golpe da dama em
+b6 virado a nosso favor: a dama de b3 ataca o b7, que ficou sem defensor, e ainda pressiona o d5. As
+pretas precisam gastar um lance para proteger o b7. [%cal Gb3b7]}) 3. e3 {Agora sim o e3: com o
+bispo já fora, o peão não tranca ninguém e ainda protege o d4 e o próprio bispo de f4. A diagonal do
+bispo de f1 também se abre.} 3... c5 {As pretas atacam o d4 pelo lado, como numa Francesa. O lance
+também abre o caminho da dama para b6, de onde ela olharia para o b2, que ficou sem o bispo de c1
+para defendê-lo. [%cal Rc5d4] [%csl Rb2]} 4. c3 {Completamos a pirâmide c3-d4-e3: o d4 agora tem
+dois peões por trás e quase não pode ser atacado com proveito. De quebra, a dama ganha a diagonal
+d1-a4, que leva a b3. [%cal Gc3d4,Ge3d4]} 4... Nc6 {Mais um atacante sobre o d4: agora o peão de c5
+e o cavalo de c6 batem nele, e o cavalo ainda vigia e5. A pirâmide segura tudo, então seguimos o
+plano sem pressa. [%cal Rc6d4]} (4... cxd4 {As pretas desfazem a tensão e trocam o peão de c5 pelo
+nosso d4, antes de terminar o desenvolvimento. A estrutura vai depender da nossa recaptura.} 5. exd4
+{Retomamos com o peão de e3: o c3 continua sustentando o d4, que vigia e5 junto com o bispo de f4, e
+a coluna e fica semiaberta para nós. O bispo de c8 das pretas segue fechado atrás do e6. [%csl Ge5]}
+5... Nc6 {O cavalo volta a mirar o d4 e a casa e5. O c3 dá conta do d4, então a nossa base central
+não corre perigo.} 6. Nd2 {O cavalo da dama vai a d2, como no esquema de sempre: dali vigia e4 e
+deixa f3 para o outro cavalo. Sem o peão de e3, a nossa base agora é a dupla c3-d4.}) (4... Nf6
+{Antes de decidir o que fazer com o peão de c5, as pretas colocam o cavalo do rei em f6, de olho em
+e4.} 5. Nd2 {Aqui o cavalo da dama sai primeiro: em d2 ele disputa e4 com o cavalo de f6 e cobre b3.
+O outro cavalo vem depois para f3, e chegamos à formação habitual.}) (4... c4 {As pretas avançam
+para c4 e fecham a ala da dama, mas tiram toda a pressão do nosso d4. O peão avançado vira alvo: a
+ruptura com b3 bate nele na hora. [%csl Gc4]} 5. b3 {Esta é a ruptura contra o avanço: o peão de b3
+ataca o c4 e obriga as pretas a decidir se trocam ou sustentam a cadeia. [%cal Gb3c4]} 5... b5 {As
+pretas sustentam o c4 com o peão de b5. A cadeia b5-c4 parece firme, mas agora tem uma base em b5, e
+é ela que vamos atacar. [%csl Gb5]} 6. a4 {Este é o ataque à base da corrente: o a4 bate no b5, o
+peão que segura o c4. Sem ele, o c4 ficaria apoiado apenas pelo d5. [%cal Ga4b5]} 6... Bd7 {O bispo
+de d7 defende o b5, mas um defensor só não salva a cadeia: depois de 7.axb5 Bxb5 8.bxc4 dxc4, o peão
+de c4 fica isolado, só com o bispo para defendê-lo, e acaba caindo mais tarde.} (6... bxa4 {Trocar
+em a4 parece ganhar um peão, mas desmonta a cadeia: sem o b5, o c4 fica só com o d5 ao lado, e o
+nosso b3 bate nele e no a4. [%cal Gb3c4]} 7. bxc4 {Recuperamos o peão e a cadeia preta acabou: o
+nosso c4 ataca o d5, o a4 está pendurado diante da torre de a1 e os peões da coluna a ficaram
+dobrados e isolados. Vantagem decisiva, com 8.c5 ganhando espaço como próximo passo. [%cal Ga1a4]})
+7. axb5 {Abrimos a coluna a: a torre de a1 já mira o peão de a7, que ficou isolado, e o b3 segue
+batendo no c4. A corrente perdeu o elo de b5 e o c4 ficou apoiado só pelo d5; a nossa vantagem já é
+decisiva. [%cal Ga1a7]}) 5. Nf3 {O cavalo do rei vai para a sua casa no Londres: dá mais uma
+proteção ao d4 e mira e5, o posto avançado para onde ele costuma saltar depois. [%cal Gf3e5]} 5...
+Nf6 {O cavalo de f6 controla e4 e traz um plano incômodo: pular para h5 e caçar o nosso bispo de f4.
+[%cal Rf6h5]} (5... Qb6 {Aqui está a resposta mais incômoda contra o Londres: a dama em b6 ataca o
+peão de b2, que perdeu o bispo de c1 como defensor. [%cal Rb6b2]} 6. Qb3 {Protegemos o b2 e
+colocamos as damas frente a frente: a nossa ataca a de b6 e oferece a troca. Com isso, o b2 deixa de
+ser um alvo. [%cal Gb3b6]}) 6. Nbd2 {Fechamos o desenvolvimento dos cavalos: este vai a d2 porque c3
+é do peão da pirâmide, e de lá vigia e4 e c4. A estrutura está pronta e a posição segue equilibrada,
+com o bispo de f1 como próxima peça a sair.} {Plano: Com a pirâmide montada, o plano é levar o bispo
+de f1 para d3, mirando h7, e saltar com o cavalo para e5, a casa que o d4 e o bispo de f4 vigiam. As
+pretas vão buscar a troca em d4, o salto ...Ch5 atrás do nosso bispo e a dama em b6 contra o b2. Nas
+respostas, o bispo escapa para g5 sem se deixar trocar, e a torre de a1 vai a b1 para segurar o b2.}
+*
+
+[Event "1...d5 2.Bf4 e6 3.e3 c5: a pirâmide c3-d4-e3 e a dama em b6 | Crítica: após 5...Cf6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 e6 3.e3 c5: a pirâmide c3-d4-e3 e a dama em b6 | Crítica: após 5...Cf6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pp3ppp/2n1pn2/2pp4/3P1B2/2P1PN2/PP3PPP/RN1QKB1R w KQkq - 3 6"]
+
+{As pretas desenvolveram os dois cavalos e a nossa pirâmide c3-d4-e3 está de pé. O cavalo de f6
+disputa a casa e4, e a dama preta ainda pode ir a b6 contra o b2. Qual lance continua o esquema do
+Londres?} 6. Nbd2 {O cavalo da dama completa a formação: em d2 ele vigia e4 e c4 e reforça o cavalo
+de f3. Só 38% dos amadores de 1600 a 2000 escolhem este lance aqui, contra 91% dos mestres.} *
+
+[Event "1...d5 2.Bf4 Cf6 3.e3 e6: o esquema completo do Londres"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 Cf6 3.e3 e6: o esquema completo do Londres"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que ocupa o centro e vigia c5 e e5. O Londres é um sistema:
+contra quase qualquer resposta, o bispo vai a f4, o peão vai a e3 e as outras peças seguem o mesmo
+roteiro. [%cal Gd4e5]} 1... d5 {As pretas respondem no espelho, também com um peão no centro: o d5
+trava o nosso d4 e disputa as casas e4 e c4.} 2. Bf4 {Esta é a marca do Londres: o bispo de c1 sai
+antes de fecharmos a cadeia com o peão de e, senão ficaria preso atrás dela. Em f4 ele fica fora da
+corrente de peões, mirando e5 e c7. [%cal Gf4e5,Bf4c7] [%csl Ge5]} 2... Nf6 {O cavalo preto vai para
+a casa natural: guarda o peão de d5 e vigia e4, casa onde mais tarde ele pode se instalar.} 3. e3
+{Só agora fechamos a cadeia com 3.e3. Com o bispo já do lado de fora, o peão não prende ninguém:
+apoia d4, dá suporte ao bispo de f4 e abre caminho para o bispo de f1 chegar a d3. [%cal Gf1d3]}
+3... e6 {As pretas reforçam d5 com o peão de e6, mas pagam um preço: o bispo de c8 fica atrás da
+própria corrente, que está em casas claras. É o bispo ruim típico desta estrutura. [%csl Bc8]} 4.
+Nf3 {O cavalo vai a f3, o destino de sempre: protege d4 e, junto com o bispo de f4, cobre e5. Esse é
+o posto avançado que ele vai querer ocupar mais tarde. [%cal Gf3e5] [%csl Ge5]} 4... Bd6 {As pretas
+colocam o bispo de frente para o nosso: o bispo de d6 ataca o de f4 e quer trocar a peça mais ativa
+das brancas, justamente a que vigia e5. [%cal Rd6f4]} (4... Be7 {Uma escolha mais discreta: o bispo
+vai a e7 e não desafia o nosso. Sem ninguém para trocá-lo, o bispo de f4 segue firme na diagonal,
+controlando e5 e d6. [%cal Gf4d6]} 5. Nbd2 {Como nada incomoda o bispo, não há por que recuar: o
+cavalo vai a d2, cobre e4 e deixa o caminho do peão de c2 livre para c3.} 5... O-O {As pretas
+colocam o rei em g8. A partir daqui, o roque preto é o alvo de longo prazo: bispo em d3 mirando h7 e
+cavalo pronto para saltar a e5. [%csl Bh7]} 6. c3 {Fechamos a pirâmide c3-d4-e3: o peão de d4 agora
+tem dois peões como apoio e fica muito difícil de atacar com proveito. Com o centro firme, o resto
+do desenvolvimento pode vir com calma. [%csl Gd4]}) (4... c5 {As pretas atacam d4 com o peão de c, o
+lance mais incômodo contra o Londres. Muitas vezes a dama preta vem depois a b6, mirando o peão de
+b2, que perdeu o bispo de c1 como defensor. [%cal Rc5d4] [%csl Rb2]} 5. c3 {Respondemos com a
+pirâmide: c3 sustenta d4 e, se houver troca ali, recapturamos com peão. O lance também abre a
+diagonal da dama até b3, de onde ela protege b2 caso a dama preta apareça em b6. [%cal Bd1b3]} 5...
+Nc6 {Mais uma peça preta mira d4: o cavalo de c6 se soma ao peão de c5. O centro aguenta, porque d4
+tem defensores de sobra: os peões de c3 e e3, o cavalo de f3 e a dama. [%cal Rc6d4]} (5... cxd4 {As
+pretas trocam no centro e abrem a coluna c para si. O peão preto de d4 está atacado pelos nossos
+peões de c3 e e3, e a escolha da recaptura define a estrutura. [%csl Rd4]} 6. exd4 {Recapturamos com
+o peão de e: o c3 continua apoiando d4 e a coluna e fica semiaberta para as nossas torres. O preço é
+que o bispo de f4 perde o apoio do peão de e3 e fica sem defensor: a linha típica mostra ...Ch5 indo
+atrás dele, e o bispo precisa voltar para e3. [%csl Rf4]}) 6. Nbd2 {Completamos a ala da dama com o
+cavalo em d2, sem tirar o peão de c3 do lugar, e ainda reforçamos e4. Agora falta só tirar o bispo
+de f1 para rocar.}) 5. Bg3 {Recuamos para g3 e mantemos o bispo vivo, encarando o de d6. Se as
+pretas trocarem, o peão de h2 recaptura e a coluna h fica semiaberta para a nossa torre, uma arma
+contra o roque pequeno. [%cal Gg3d6,Bh2g3]} 5... O-O {As pretas rocam e deixam a decisão sobre a
+troca em g3 para depois. Com o rei preto em g8, a diagonal b1-h7 ganha importância: é por ela que o
+nosso bispo de casas claras vai mirar o roque. [%csl Bh7]} (5... Bxg3 {As pretas aceitam a troca na
+hora. O bispo de g3 está atacado pelos peões de h2 e f2, e a recaptura certa é com o peão de h, rumo
+à coluna h. [%cal Gh2g3]} 6. hxg3 {Recapturamos com o peão de h: os peões dobrados em g custam
+pouco, porque a torre de h1 já enxerga h7 sem sair do lugar. Se o rei preto rocar pequeno, essa
+torre entra direto no ataque. [%cal Gh1h7]}) (5... Ne4 {O cavalo preto salta para e4, onde ataca o
+nosso bispo de g3 e o peão de f2. A ideia é trocar o cavalo pelo bispo e ficar com o par de bispos.
+[%cal Re4g3]} 6. Bd3 {Desafiamos o cavalo com 6.Bd3: o bispo ataca e4, entra na diagonal que leva a
+h7 e libera o roque pequeno, já que f1 e g1 ficaram vazias. [%cal Gd3e4]}) (5... Nc6 {O cavalo preto
+vai a c6 e pressiona d4, mas fica na frente do peão de c7. Enquanto ele estiver ali, a ruptura ...c5
+fica impossível: as pretas perdem o contra-ataque mais típico contra o nosso centro, e as brancas
+ganham uma pequena vantagem. [%csl Bc7]} 6. c4 {Aproveitamos que o peão de c7 está bloqueado para
+atacar d5 com 6.c4. É uma ruptura na ala da dama: depois de Cc3 e da troca em d5, o avanço e4 pode
+tomar o centro. [%cal Gc4d5]}) 6. Nbd2 {Desenvolvemos o cavalo da ala da dama por d2, e não por c3:
+assim o peão de c2 continua livre para formar a pirâmide com c3 ou avançar a c4. O cavalo de d2
+ainda cobre e4, e a posição fica equilibrada, com um plano claro para nós. [%csl Gc3]} {Plano: O
+plano das brancas é completar a pirâmide com c3, levar o bispo a d3, de olho em h7, liberar o roque
+e saltar com o cavalo para e5, apoiado pelo peão de d4. As pretas buscam a ruptura ...c5 contra d4,
+às vezes com ...Ch5 para caçar o bispo de g3, ou desenvolvem o bispo de c8 com ...b6 e ...Bb7.
+Diante de ...c5, a troca dxc5 seguida do avanço c4 abre jogo na ala da dama.} *
+
+[Event "1...d5 2.Bf4 Cf6 3.e3 e6: o esquema completo do Londres | Crítica: após 5...O-O"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 Cf6 3.e3 e6: o esquema completo do Londres | Crítica: após 5...O-O"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "rnbq1rk1/ppp2ppp/3bpn2/3p4/3P4/4PNB1/PPP2PPP/RN1QKB1R w KQ - 4 6"]
+
+{As pretas acabaram de rocar e mantêm o bispo de d6 encarando o nosso bispo de g3. Na ala da dama
+ainda temos peças em casa, e o peão de c2 precisa continuar livre para ir a c3 ou c4 mais tarde.
+Qual lance desenvolve essa ala sem tirar essa liberdade do peão?} 6. Nbd2 {O cavalo sai por d2 para
+não tapar o peão de c2, que ainda pode ir a c3 ou c4. De d2 ele cobre e4 e c4, e logo depois o bispo
+de f1 sai para abrir caminho ao roque.} *
+
+[Event "1...e6 e 1...Cf6 2.Bf4 e6: o mesmo plano por outra ordem"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...e6 e 1...Cf6 2.Bf4 e6: o mesmo plano por outra ordem"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que ocupa o centro e vigia as casas c5 e e5. No Londres o passo
+seguinte é quase sempre o mesmo: tirar o bispo de c1 antes de mover o peão de e2. [%cal Gd4e5]} 1...
+e6 {As pretas liberam a diagonal do bispo de f8 e guardam para depois a escolha entre ...d5 e ...c5.
+Para nós nada muda: o esquema do Londres serve contra as duas. [%cal Bf8b4]} (1... Nf6 {Outra ordem
+de lances: as pretas começam pelo cavalo, que vigia e4 e d5. Nossa resposta não muda, porque o
+Londres funciona quase sem depender da escolha do adversário.} 2. Bf4 {De novo o bispo sai primeiro,
+antes que o peão de e3 feche a sua diagonal. Em f4 ele controla e5 e c7, exatamente como na linha
+principal. [%cal Gf4e5]} 2... e6 {Com o peão em e6, o bispo de f8 ganha saída e a estrutura preta
+fica igual à das outras linhas: os mesmos peões, só que por outro caminho. [%cal Bf8b4]} 3. e3 {O
+peão vai a e3 sem prender ninguém, já que o bispo saiu antes. Agora o d4 tem um defensor de peão e o
+bispo de f4 fica protegido. [%cal Ge3d4]} 3... c5 {É o mesmo golpe de flanco da linha principal: o
+peão de c5 bate no d4, que neste momento conta com o e3 e a dama para se segurar. [%cal Rc5d4]}
+(3... Be7 {O bispo preto escolhe e7, uma casa discreta: prepara o roque pequeno, mas não incomoda o
+nosso bispo de f4 nem faz pressão sobre o d4.} 4. c4 {Sem pressão preta sobre o d4, em vez do c3
+avançamos o peão até c4 e ganhamos espaço: ele disputa d5 e deixa a casa c3 livre para o cavalo de
+b1. [%cal Gc4d5,Gb1c3]}) 4. c3 {Com c3 a pirâmide fica pronta e o d4 passa a ter dois peões de
+apoio. A partir daqui o desenvolvimento é tranquilo: um cavalo para d2, o outro para f3. [%cal
+Gc3d4]}) 2. Bf4 {É o lance que dá nome à abertura: o bispo sai para f4 antes do e3, para não ficar
+trancado atrás dos próprios peões. De lá ele vigia e5 e já olha para c7. [%cal Gf4c7] [%csl Ge5]}
+2... c5 {As pretas atacam o d4 com o peão de flanco, a ruptura clássica contra o Londres. Repare
+também que a diagonal da dama preta até b6 se abriu, e o nosso b2 já não tem o bispo de c1 para
+defendê-lo. [%cal Rc5d4,Rd8b6]} (2... d6 {As pretas montam um centro baixo, com peões em d6 e e6, e
+o peão de d6 passa a disputar e5 com o nosso bispo. É um lance sólido, mas modesto, que nos deixa
+ditar o ritmo. [%cal Rd6e5] [%csl Be5]} 3. Nf3 {Seguimos o roteiro: o cavalo vai para f3, protege o
+d4 e soma mais uma peça na luta pela casa e5. [%cal Gf3e5]} 3... Nf6 {O cavalo preto chega a f6, de
+onde vigia e4 e d5. Ele também alcança h5, e de lá poderia perseguir o nosso bispo de f4: guarde
+esse detalhe. [%cal Rf6h5]} (3... h6 {As pretas gastam um tempo só para tirar de nós a casa g5, onde
+o bispo ou o cavalo poderiam pousar. Contra um lance tão lento, sobra tempo para ocupar mais o
+centro. [%csl Bg5]} 4. e4 {Aproveitamos a lentidão das pretas para colocar dois peões lado a lado em
+d4 e e4, o centro ideal. O bispo de f4 segue fora da cadeia, o peão de e4 disputa d5 e f5 com o peão
+de e6, e ficamos um pouco melhor. [%csl Gd4,Ge4]}) 4. e3 {Hora do e3, que agora não tranca peça
+nenhuma. Ele reforça o d4, protege o bispo de f4 e abre a diagonal do bispo de f1. [%cal Gf1d3]}) 3.
+e3 {Com o bispo já do lado de fora, fechamos a cadeia sem custo nenhum. O peão de e3 sustenta o d4
+contra o ataque de c5 e ainda dá proteção ao bispo de f4. [%cal Ge3d4]} 3... cxd4 {As pretas
+desfazem a tensão e trocam no centro; o peão que chegou a d4 está atacado pelo nosso e3 e pela dama.
+Em troca, elas ganham a coluna c semiaberta para as torres. [%cal Ge3d4]} (3... Nc6 {Em vez de
+trocar logo, as pretas colocam um segundo atacante sobre o d4: o peão de c5 e o cavalo de c6 miram a
+mesma casa. Por enquanto ele aguenta, defendido pelo e3 e pela dama. [%cal Rc6d4,Rc5d4]} 4. c3
+{Agora a pirâmide c3-d4-e3 está completa: dois peões sustentam o d4, que dificilmente cai. Com essa
+base firme, desenvolvemos cavalos e bispo com calma. [%cal Gc3d4,Ge3d4]}) 4. exd4 {Recapturamos com
+o peão de e para manter um peão no centro, e a coluna e fica semiaberta para nós. O bispo de f4
+continua fora da cadeia, vigiando e5, mas o d4 ficou sem apoio de peões, e isso vai importar logo.
+[%csl Bd4]} 4... Nc6 {O cavalo preto entra pressionando o d4 e disputando e5 com o nosso bispo.
+Neste momento o d4 é defendido só pela dama, por isso o próximo passo é dar a ele um peão de apoio.
+[%cal Rc6d4]} 5. c3 {Damos ao d4 o apoio que faltava: o c3 vira a base da corrente c3-d4 e ainda
+tira b4 do cavalo preto. A posição fica equilibrada e o caminho está claro, com bispo para d3,
+cavalo para f3 e roque. [%cal Gc3d4]} {Plano: Nosso plano é completar o esquema: bispo em d3 mirando
+h7, cavalos em d2 e f3 e roque pequeno. As pretas vão buscar ...d5 e levar o cavalo de g8 para e7;
+se o bispo delas aparecer em d6, a troca em d6 é uma saída simples. Quando um cavalo preto chegar a
+g6 ou d5 para atacar o nosso bispo de f4, recuamos para g3 e mantemos a peça viva.} *
+
+[Event "1...d5 2.Bf4 Bf5: o bispo de d3 desafia o bispo de f5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 Bf5: o bispo de d3 desafia o bispo de f5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Começamos pelo peão da dama, a base de todo o Londres. Ele ocupa o centro e já vigia e5, a
+casa que o nosso bispo e o cavalo do rei vão disputar daqui a pouco. [%cal Gd4e5]} 1... d5 {As
+pretas respondem no espelho e travam o centro. O peão de d5 disputa e4 e c4, e a partida tende a ser
+de manobras, sem choques imediatos.} 2. Bf4 {A assinatura do sistema: o bispo de casas escuras sai
+antes do peão de e3, para não ficar preso atrás dele. De f4 ele vigia e5 e já mira o peão de c7.
+[%cal Gf4c7]} 2... Bf5 {As pretas copiam a nossa receita com o outro bispo: o de casas claras sai
+antes do ...e6, para não ficar fechado atrás da corrente de peões. De f5 ele controla e4 e d3, casas
+que interessam ao nosso desenvolvimento. [%cal Bf5d3]} (2... Nf6 {Outra ordem possível: o cavalo sai
+antes do bispo. Seguimos com o mesmo plano, e o bispo preto ainda pode ir a f5 no lance seguinte.}
+3. e3 {Fechamos a corrente de peões agora que o bispo de f4 está do lado de fora. O e3 cobre o d4 e
+o f4 e deixa livre a saída do bispo de f1.} 3... Bf5 {O bispo preto vai a f5 e voltamos ao tema do
+capítulo. Dali ele vigia d3 e e4 e mira o peão de c2, que a nossa dama protege. [%cal Rf5c2]} 4. Nf3
+{Mais uma peça no esquema: o cavalo de f3 reforça o d4 e vigia e5. Só falta o bispo de f1 sair para
+o rei poder rocar.} 4... e6 {Com ...e6, a posição volta a ser a da linha principal, agora por mais
+uma ordem de lances. Por isso vale entender as ideias em vez de decorar a sequência.} 5. Bd3 {O
+bispo vai a d3 e oferece a troca ao de f5. Se ninguém trocar, ele segue apontado para o lado do rei
+preto, pronto para mirar h7 quando a diagonal se abrir. [%cal Gd3f5]} 5... Bxd3 {As pretas trocam os
+bispos de casas claras. O intruso de d3 está atacado pela dama e pelo peão de c2, e escolhemos
+retomar com a dama.} (5... Ne4 {Em vez de trocar, as pretas saltam com o cavalo para e4, um posto
+avançado apoiado pelo peão de d5 e pelo bispo de f5. O nosso bispo de d3 pressiona o cavalo, mas por
+enquanto ele está bem defendido. [%csl Ye4]} 6. O-O {Rocamos e deixamos para depois a decisão sobre
+o cavalo de e4. Um plano típico é levar o nosso cavalo a e5 e, mais tarde, usar o peão de f para
+expulsar o intruso. [%cal Gf3e5]}) 6. Qxd3 {A dama retoma e fica bem colocada em d3, controlando e4
+e a diagonal até h7. O passo seguinte seria o roque, mas antes as pretas tentam trocar também o
+nosso bispo de casas escuras.} 6... Bd6 {Agora as pretas oferecem a troca do outro par de bispos: o
+de d6 ataca o nosso bispo de f4, que está protegido pelo peão de e3. [%cal Rd6f4]} 7. Bxd6 {Desta
+vez trocamos em vez de recuar e simplificamos a posição. As pretas podem retomar com o peão de c7,
+ficando com peões dobrados em d6 e d5, ou com a dama, que é a linha que seguimos aqui.} 7... Qxd6 {A
+dama preta se centraliza em d6, vigiando e5 e apontando para o nosso h2. Por enquanto não há perigo:
+o cavalo de f3 e a torre de h1 protegem esse peão. [%cal Rd6h2]} 8. O-O {Rocamos e o rei sai do
+centro. A posição é simples de jogar: falta só o cavalo de b1, e a ruptura c4 vai abrir a ala da
+dama nos próximos lances.}) 3. e3 {Com o bispo já do lado de fora, o peão vai a e3 sem trancar
+ninguém. Ele sustenta o d4, protege o bispo de f4 e abre a diagonal do bispo de f1. [%cal Gf1d3]}
+3... e6 {As pretas firmam o d5 e liberam o bispo de f8. Como o bispo de casas claras saiu antes, a
+corrente d5-e6 não o prende: é esse o sentido da ordem de lances escolhida por elas.} (3... Nf6
+{Aqui as pretas desenvolvem o cavalo antes de jogar ...e6. Para nós não muda nada: a ordem dos
+lances pode variar, mas o destino das nossas peças é o mesmo.} 4. Nf3 {Seguimos o roteiro com o
+cavalo do rei em f3, protegendo o d4 e de olho em e5. É o mesmo lance da linha principal, só que
+antes do ...e6 preto.} 4... e6 {Por outro caminho, chegamos exatamente à posição da linha principal.
+Os dois lados têm esquemas quase espelhados, e o próximo lance é o que dá nome ao capítulo.} 5. Bd3
+{De novo o bispo vai a d3 desafiar o de f5. Nesta linha as pretas não trocam, e veremos como
+aproveitar um bispo que insiste em ficar na diagonal. [%cal Gd3f5]} 5... Bg6 {As pretas recuam o
+bispo e mantêm o duelo, agora de g6 contra d3. Só que, em g6, o bispo preto fica exposto ao avanço
+do nosso peão de h. [%cal Bg6d3,Gh2h4]} 6. h4 {O peão avança para ganhar espaço no lado do rei e
+controlar g5, deixando o bispo de g6 desconfortável. Nas linhas típicas as pretas o tiram dali com
+...Bh5 ou trocam em d3, e nós seguimos o esquema com Cbd2. [%cal Gb1d2]}) (3... a6 {Um lance de
+espera: ...a6 tira de nós a casa b5, mas não desenvolve nenhuma peça. Contra uma resposta lenta
+assim, podemos ser mais ambiciosos no centro.} 4. c4 {Usamos o tempo ganho para atacar o d5 com o
+peão de c. Sem o bispo de c8 em casa, a ala da dama preta tem menos defensores, e a dama de d1 passa
+a enxergar b3 e a4. [%cal Gc4d5]} 4... e6 {As pretas sustentam o d5 com o peão de e6 e abrem a
+diagonal do bispo de f8. A corrente d5-e6 segura o centro, mas agora vamos desfazê-la.} 5. cxd5
+{Trocamos no centro e abrimos a coluna c para as nossas peças. As pretas precisam recuperar o peão
+de d5; repare que, com o c2 vazio, o bispo de f5 enxerga o nosso cavalo de b1, coberto pela dama.
+Mesmo assim, as brancas ficam um pouco melhor. [%cal Rf5b1]}) 4. Nf3 {O cavalo do rei vai à sua casa
+de sempre no Londres. De f3 ele protege o d4, vigia e5 e aproxima o roque pequeno. [%cal Gf3e5]}
+4... Nf6 {O cavalo preto chega à casa simétrica: disputa e4 e reforça o d5. Agora os dois lados
+montaram o mesmo esquema, e resta decidir para onde vai o nosso bispo de f1.} (4... c5 {As pretas
+atacam o nosso centro com ...c5 antes de desenvolver a ala do rei. O lance tem um custo: o peão de c
+já não pode ir a c6 para bloquear, então um xeque de bispo em b5 obriga as pretas a cobrir com uma
+peça ou a mexer o rei. [%cal Rc5d4,Gf1b5]} 5. Bb5+ {Damos o xeque agora que o peão de c não pode
+mais se interpor. A peça preta que se colocar em c6 ou d7 fica cravada contra o rei, e as brancas
+ficam com uma pequena vantagem. [%cal Gb5e8]} 5... Nc6 {As pretas cobrem o xeque com o cavalo, que
+se desenvolve e ataca o d4. Mas, enquanto o nosso bispo estiver em b5, esse cavalo não pode se
+mexer: deixaria o rei em xeque. [%cal Gb5c6,Rc6d4]} 6. O-O {Rocamos e mantemos a cravada. O cavalo
+de c6 continua preso, e as pretas ainda têm o cavalo de g8 e o bispo de f8 em casa, enquanto o nosso
+rei já está seguro. [%csl Rc6]}) (4... Bd6 {Sem esperar pelo cavalo, as pretas levam o bispo de f8
+direto a d6 para trocar a nossa peça mais ativa. É a situação clássica do Londres em que o bispo
+recua para g3. [%cal Rd6f4]} 5. Bg3 {Recuamos, e o bispo segue vivo na mesma diagonal, de olho em e5
+e no bispo de d6. Se as pretas trocarem em g3, o peão de h2 retoma e a coluna h se abre para a nossa
+torre. [%cal Gg3d6]} 5... Bxg3 {As pretas trocam assim mesmo. O bispo de g3 está atacado pelos peões
+de f2 e h2, e a escolha da recaptura decide a estrutura do nosso flanco do rei. [%cal Gh2g3]} 6.
+hxg3 {Retomamos com o peão de h, em direção ao centro. Os peões dobrados na coluna g pesam pouco; em
+troca, a torre de h1 já enxerga o h7 pela coluna semiaberta, sem sair do lugar. [%cal Gh1h7]} 6...
+Nf6 {O cavalo preto se desenvolve e cobre o h7, justamente o alvo da nossa torre. De quebra, também
+disputa e4.} 7. c4 {Abrimos a ala da dama com a ruptura c4, que ataca o d5, e a dama ganha a casa b3
+para pressionar o b7. Atenção a um detalhe: sem o peão de c2, a diagonal do bispo de f5 agora chega
+ao cavalo de b1, que a dama protege. [%cal Gc4d5,Rf5b1]}) 5. Bd3 {Este é o tema do capítulo: o bispo
+de d3 encara o de f5 na mesma diagonal. Ele está protegido pela dama e pelo peão de c2; se as pretas
+trocarem, a recaptura desenvolve mais uma peça nossa, e se não trocarem, a tensão é delas para
+resolver. [%cal Gd3f5]} 5... Bxd3 {As pretas aceitam a troca. Repare no saldo de tempos: o bispo
+preto gastou dois lances (c8-f5-d3) para sair do tabuleiro, enquanto o nosso gastou um só. A dama e
+o peão de c2 podem retomar. [%cal Gd1d3]} (5... Bd6 {As pretas recusam a troca em d3 e oferecem
+outra: o bispo de d6 encara o nosso de f4. Agora há dois pares de bispos frente a frente, e a ordem
+das trocas importa. [%cal Rd6f4]} 6. Bxf5 {Trocamos primeiro em f5. Se as pretas retomarem com o
+peão de e6, ficam com peões dobrados na coluna f e o d5 perde um apoio; enquanto isso, o Bf4
+continua ameaçando trocar em d6. [%cal Gf4d6]}) 6. Qxd3 {Recapturamos com a dama, que sai de casa
+sem perder tempo e ocupa a diagonal b1-h7, de olho no h7 e na casa e4. A posição segue equilibrada,
+mas o nosso esquema está quase pronto: o roque pequeno já pode vir no próximo lance. [%cal Gd3h7]}
+{Plano: Com os bispos de casas claras trocados, o nosso plano é terminar o desenvolvimento com Cbd2
+e o roque, e firmar o centro com c3, montando a pirâmide c3-d4-e3. As pretas costumam responder com
+...Cbd7 e a ruptura ...c5 contra o d4. Se o cavalo preto for a h5 para caçar o bispo de f4, o bispo
+vai a e5 e continua ativo, num posto central.} *
+
+[Event "1...d5 2.Bf4 Bf5: o bispo de d3 desafia o bispo de f5 | Crítica: após 4...Cf6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...d5 2.Bf4 Bf5: o bispo de d3 desafia o bispo de f5 | Crítica: após 4...Cf6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "rn1qkb1r/ppp2ppp/4pn2/3p1b2/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 2 5"]
+
+{As pretas acabam de jogar ...Cf6, e a posição ficou quase espelhada. Qual é o nosso lance aqui,
+seguindo o plano do Londres?} 5. Bd3 {Desafiamos a peça mais ativa das pretas: o bispo vai a d3,
+protegido pela dama, e oferece a troca. Assim o bispo de f5 deixa de dominar a diagonal até b1.
+[%cal Gd3f5]} 5... Bxd3 {As pretas levam o nosso bispo. O delas fez duas viagens para sumir do
+tabuleiro, e a recaptura põe mais uma peça branca em jogo.} 6. Qxd3 {Recapturamos com a dama, que
+fica ativa em d3 e de olho no h7. Com os bispos de casas claras fora, o roteiro continua: Cbd2,
+roque e c3.} *
+
+[Event "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que ocupa o centro e vigia c5 e e5. O Londres é um esquema:
+contra quase tudo, o bispo vai a f4, o peão vai a e3 e o resto das peças segue o mesmo roteiro.
+[%cal Gd4e5]} 1... d5 {As pretas respondem com o peão simétrico, que trava o nosso d4 e disputa e4 e
+c4. É contra esse peão de d5 que toda a lição vai trabalhar. [%csl Gd5]} 2. Bf4 {O bispo de c1 sai
+antes de o peão ir a e3, senão ficaria preso atrás da própria corrente. Em f4 ele fica do lado de
+fora, olhando para c7 e para e5. [%cal Gf4e5,Bf4c7]} 2... Nc6 {Uma escolha menos comum: o cavalo vai
+a c6 e já pressiona d4 e e5. O preço é tapar o peão de c7, e sem o ...c6 as pretas perdem o apoio
+natural de d5. É essa fraqueza que vamos explorar. [%cal Rc6d4] [%csl Bc7]} 3. e3 {Agora sim
+fechamos a cadeia com 3.e3. Com o bispo já fora, o peão não prende ninguém: dá ao d4, pressionado
+pelo cavalo de c6, um segundo defensor e ainda apoia o bispo de f4. [%cal Ge3d4]} 3... Bf5 {As
+pretas copiam a nossa ideia e tiram o bispo de c8 antes do ...e6, para não prendê-lo. Em f5 ele
+disputa e4 e d3, a casa do nosso bispo de f1. O custo: o peão de b7 ficou sem nenhum protetor. [%csl
+Gb7]} 4. c4 {Aqui o peão de c não vai a c3, como na pirâmide, e sim a c4: com o cavalo de c6 tapando
+o peão de c7, as pretas não podem segurar d5 com ...c6. Atacar esse peão agora vale mais do que a
+solidez da pirâmide. [%cal Gc4d5]} 4... e6 {Sem o ...c6, o peão que pode apoiar d5 é o de e6. Como o
+bispo de f5 já saiu, o ...e6 não deixa nenhuma peça presa: é o mesmo raciocínio do nosso Bf4 antes
+do e3.} (4... dxc4 {As pretas trocam o peão de d5 pelo nosso de c4 e abrem mão do centro. O peão que
+ficou em c4 está solto, e o bispo de f1 já mira essa casa. [%cal Gf1c4]} 5. Bxc4 {Recuperamos o peão
+e, de quebra, o bispo de f1 sai de casa numa diagonal aberta, de olho em f7. Sem o peão preto em d5,
+o nosso d4 não tem mais rival no centro. [%cal Gc4f7]} 5... e6 {O peão de e6 fecha a diagonal do
+bispo de c4 até f7 e abre a saída do bispo de f8.} (5... Nf6 {Agora o cavalo de g8 vem para f6,
+vigiando d5 e e4, e o ...e6 fica para depois.} 6. Nc3 {Com o centro aberto, cada lance de
+desenvolvimento conta: o cavalo vai a c3 e briga por d5 e e4.} 6... e6 {Só agora vem o ...e6: o peão
+tapa a diagonal do bispo de c4 até f7 e prepara o desenvolvimento do bispo de f8.} 7. Nf3 {O cavalo
+vai à casa clássica do Londres: em f3 ele protege d4 e vigia e5. Com o bispo de f1 já em c4, o roque
+pequeno pode vir no próximo lance. [%cal Gf3e5]}) 6. Nc3 {O cavalo de b1 vai a c3 e controla as
+casas que o peão de d5 deixou livres: d5 e e4.} 6... Bb4 {Outra vez o bispo vai a b4 e crava o
+cavalo de c3 contra o nosso rei. [%cal Rb4e1]} 7. Ne2 {A resposta à cravada já é conhecida: o cavalo
+de g1 vem por e2 para proteger o de c3. Assim, se o bispo trocar em c3, retomamos com peça e os
+nossos peões ficam intactos. [%cal Ge2c3]} 7... Nf6 {O último cavalo preto sai para f6, de onde
+cobre d5 e e4.} 8. a3 {Com a3 colocamos a pergunta ao bispo de b4: ele precisa recuar ou trocar em
+c3. Depois, o cavalo de e2 fica livre para ir a g3, de olho no bispo de f5. [%cal Ga3b4]}) 5. Nc3
+{Mais um atacante: o cavalo de c3 se junta ao peão de c4 contra d5. Agora o d5 tem dois atacantes e
+dois defensores, o peão de e6 e a dama de d8. [%cal Gc3d5,Gc4d5]} 5... Nf6 {O cavalo de g8 vai a f6
+e vira o terceiro defensor de d5, além de vigiar e4.} (5... Bb4 {As pretas cravam o cavalo de c3
+contra o nosso rei. Enquanto a cravada durar, esse cavalo não pode capturar em d5, e a pressão sobre
+o peão diminui. [%cal Rb4e1]} 6. cxd5 {Com o cavalo cravado, a pressão em d5 não cresce mais, então
+resolvemos a tensão trocando já. A coluna c fica semiaberta para nós.} 6... exd5 {As pretas retomam
+com o peão de e6 e mantêm um peão em d5. Em troca, a coluna e fica semiaberta para elas, como a c
+para nós.} (6... Qxd5 {As pretas retomam com a dama para manter o peão de e6, mas ela sai cedo para
+o centro. O cavalo de c3 já a ataca; só não pode capturá-la por estar cravado. [%cal Gc3d5]} 7. Ne2
+{Reforçamos o cavalo de c3 com o outro cavalo. Se o bispo de b4 sair ou trocar em c3, um cavalo
+livre ali volta a atacar a dama, e com ela tão exposta a vantagem já é clara para nós. [%cal
+Ge2c3]}) 7. Ne2 {O cavalo de g1 vem por e2, e não por f3, por dois motivos: protege o cavalo de c3,
+para que uma troca ali não estrague nossos peões, e segue rumo a g3, de onde vai atacar o bispo de
+f5. [%cal Ge2c3,Ge2g3]} 7... Nf6 {O cavalo de g8 chega a f6, protege d5 e abre espaço para o roque
+pequeno.} 8. Ng3 {Cumprimos o plano: o cavalo de g3 ataca o bispo de f5, que não tem defensor e
+precisa se mexer. [%cal Gg3f5]} 8... Bg6 {O bispo recua para g6 e continua na diagonal b1-h7,
+vigiando d3 e e4.} 9. Be2 {Por isso o nosso bispo vai a e2, e não a d3, onde daria de cara com o de
+g6. Com f1 livre, o roque pequeno está pronto, e a dama tem b3 à disposição para mirar b7 de novo.
+[%csl Gb7]}) (5... Bd6 {As pretas oferecem a troca de bispos em d6, o lance típico contra o Londres.
+Só que aqui o bispo fica na frente da dama e corta a defesa de d5: agora só o peão de e6 protege
+esse peão. [%csl Gd5]} 6. cxd5 {Aproveitamos na hora. Se as pretas retomarem com 6...exd5, o 7.Cxd5
+leva o peão, porque o bispo de d6 tapa a linha da dama até d5. A troca de bispos que tanto aparece
+contra o Londres sai cara aqui: a vantagem é clara. [%cal Gc3d5]}) 6. c5 {Em vez de trocar em d5,
+avançamos a c5 e travamos o centro. A nossa corrente agora vai de e3 a c5, e o peão da frente tira
+do bispo de f8 a casa d6, de onde ele costuma ir trocar o nosso bispo de f4. [%cal Gc5d6] [%csl
+Gd6]} 6... Be7 {Sem a casa d6, o bispo de f8 se contenta com e7, de onde prepara o roque e mira o
+nosso peão de c5. Por enquanto o peão de d4 dá conta da defesa. [%cal Re7c5]} 7. Qb3 {A dama vai a
+b3 e ataca o peão de b7, que perdeu o protetor quando o bispo saiu de c8; de quebra, ainda pressiona
+d5. É o tema da dama em b6 contra o nosso b2, só que invertido e a nosso favor. [%cal Gb3b7,Gb3d5]}
+{Plano: As pretas precisam primeiro resolver o peão de b7, com ...Tb8 ou ...Db8, ou expulsar a nossa
+dama com ...Ca5. Do nosso lado, o Cf3 continua o desenvolvimento e depois o Bb5 ataca o cavalo de
+c6; se o cavalo preto for a h5 atrás do bispo de f4, ele se abriga em e5 ou g3. Na ala da dama, o
+avanço b4-b5 ganha espaço, e se as pretas romperem com ...e5, as trocas em e5 deixam o peão de d5 à
+mercê da nossa dama.} *
+
+[Event "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Crítica: após 6...Be7"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Crítica: após 6...Be7"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qk2r/ppp1bppp/2n1pn2/2Pp1b2/3P1B2/2N1P3/PP3PPP/R2QKBNR w KQkq - 1 7"]
+
+{As pretas acabaram de desenvolver o bispo de f8 e se preparam para rocar, com o centro travado
+pelos nossos peões de c5 e d4. Qual lance cria um problema imediato para elas?} 7. Qb3 {Dois alvos
+de uma vez: em b3 a dama ataca o peão de b7, que ninguém defende desde a saída do bispo de c8, e
+encosta no peão de d5. As pretas precisam reagir já. [%cal Gb3b7]} *
+
+[Event "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Crítica: após 4...e6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Crítica: após 4...e6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkbnr/ppp2ppp/2n1p3/3p1b2/2PP1B2/4P3/PP3PPP/RN1QKBNR w KQkq - 0 5"]
+
+{As pretas seguraram o peão de d5 com o peão de e6, já que o cavalo de c6 impede o ...c6. Como
+seguimos aumentando a pressão contra d5?} 5. Nc3 {O cavalo se soma ao peão de c4 no ataque a d5.
+Como o cavalo de c6 tapa o peão de c7, as pretas não têm o ...c6 para reforçar esse ponto. [%cal
+Gc3d5]} 5... Nf6 {A resposta é colocar mais uma peça na defesa de d5.} 6. c5 {Travamos o centro com
+o peão em c5: ganhamos espaço na ala da dama e o bispo de f8 perde a casa d6. [%cal Gc5d6]} *
+
+[Event "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Armadilha: 6...b6?"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Bf5 3.e3 Cc6 4.c4: o ataque ao peão de d5 | Armadilha: 6...b6?"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkb1r/p1p2ppp/1pn1pn2/2Pp1b2/3P1B2/2N1P3/PP3PPP/R2QKBNR w KQkq - 0 7"]
+
+{As pretas desafiaram o nosso peão de c5 com ...b6, mas esse avanço tem um defeito tático. Como
+punimos?} 7. Bb5 {O ...b6 tirou o único defensor do cavalo de c6. Com 7.Bb5 atacamos esse cavalo,
+que está cravado contra o rei e não pode fugir. Cerca de 12% dos amadores de 1600 a 2000 caem nesse
+...b6. [%cal Gb5c6,Bb5e8]} 7... Nd7 {As pretas quebram a cravada levando o cavalo de f6 para d7, de
+onde ele ataca o nosso c5. Mas o problema continua: o cavalo de c6 segue sem nenhum defensor. [%csl
+Gc6]} 8. Bxc6 {Ganhamos um cavalo inteiro, e o bispo de c6 não para por aí: ataca a torre de a8 e
+crava o cavalo de d7 contra o rei. A vantagem é decisiva. [%cal Gc6a8,Gc6d7]} *
+
+[Event "Armadilha: o cavalo em b4 e o xeque em a4"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o cavalo em b4 e o xeque em a4"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, a base de todo o Londres. Ele ocupa o centro e vigia e5, casa que
+o nosso bispo de casas escuras logo vai reforçar. [%cal Gd4e5]} 1... d5 {As pretas respondem com o
+peão da dama e travam o centro. De d5 ele disputa e4 e c4, e o nosso esquema não muda.} 2. Bf4
+{Antes de fechar a corrente com e3, tiramos o bispo de casas escuras. De f4 ele vigia e5 e mira o
+peão de c7, um alvo que vai reaparecer no fim desta lição. [%cal Gf4c7]} 2... Bf5 {As pretas usam a
+mesma receita com o bispo de casas claras, que sai antes do ...e6 para não ficar fechado. De f5 ele
+vigia e4 e d3 e aponta para o peão de c2, guardado pela nossa dama. [%cal Rf5c2]} (2... Nc6 {Outra
+ordem de lances: o cavalo sai antes do bispo de c8. Ele pressiona o d4 e deixa no ar a mesma ideia
+de saltar para b4.} 3. e3 {Seguimos o plano sem pressa: o e3 reforça o d4 e dá apoio ao bispo de
+f4.} 3... Bf5 {Com o bispo em f5, voltamos à posição da linha principal, só que por outro caminho.
+De novo ele aponta para o nosso peão de c2.} 4. c4 {Repetimos a ruptura contra o d5, e a dama de d1
+volta a ganhar a diagonal até a4. [%cal Gc4d5]} 4... dxc4 {Desta vez as pretas capturam em c4 antes
+de pular com o cavalo. O peão roubado não dura: o bispo de f1 já o ataca. [%cal Gf1c4]} 5. Bxc4
+{Recuperamos o peão desenvolvendo o bispo, que de c4 mira f7, o ponto mais frágil ao lado do rei
+preto. [%cal Gc4f7]} 5... Nb4 {O mesmo salto com a mesma intenção: o cavalo mira c2 e d3, apoiado de
+novo pelo bispo de f5. E, outra vez, em b4 ele fica sem nenhum defensor. [%cal Rb4c2]} 6. Qa4+ {O
+castigo se repete: xeque pela diagonal até e8 e ataque ao cavalo solto de b4. Com o nosso bispo já
+em c4, de olho em f7, as pretas têm ainda menos recursos para se defender. [%cal Ga4b4,Gc4f7]}) 3.
+e3 {Com o bispo já do lado de fora, o e3 fecha a corrente sem trancar ninguém: sustenta o d4,
+protege o bispo de f4 e libera a diagonal do bispo de f1.} 3... Nc6 {O cavalo vai a c6 e pressiona o
+d4, que o e3 segura. Guarde a casa b4, que esse cavalo alcança daqui: é por ela que as pretas vão
+tentar a sorte. [%cal Rc6b4]} 4. c4 {Aqui trocamos o c3 da pirâmide pelo c4: em vez de só firmar o
+d4, atacamos o d5 e abrimos a ala da dama. Com o c2 vazio, a nossa dama passa a enxergar b3 e a4,
+detalhe que vai decidir a armadilha. [%cal Gc4d5,Gd1a4]} 4... Nb4 {Aqui está o erro. O cavalo salta
+para b4 de olho em c2: com o apoio do bispo de f5, ameaça entrar ali com xeque e garfo no rei e na
+torre de a1. Só que em b4 ele não tem nenhum defensor, e as brancas passam a ter vantagem. [%cal
+Rb4c2,Rf5c2]} 5. Qa4+ {O castigo: xeque pela diagonal até e8 e, no mesmo lance, ataque ao cavalo
+solto de b4. A única forma de tapar o xeque sem perder o cavalo é trazê-lo de volta para c6. [%cal
+Ga4e8,Ga4b4]} 5... Nc6 {As pretas tapam o xeque com o cavalo e salvam a peça, mas ela gastou dois
+lances para voltar ao mesmo lugar e agora está cravada: se sair de c6, deixa o rei em xeque. [%cal
+Ba4e8] [%csl Rc6]} 6. cxd5 {Capturamos em d5, e o peão se junta à dama no ataque ao cavalo cravado.
+Só a dama preta alcança d5, e retomar com ela é o jeito de recuperar o peão e proteger c6 de uma
+vez. [%cal Gd5c6]} 6... Qxd5 {A dama recupera o peão e protege o cavalo. O custo aparece na hora:
+longe de d8, ela deixou o peão de c7 sem defesa diante do nosso bispo de f4. [%cal Gf4c7]} (6... Bd7
+{As pretas põem o bispo em d7, entre o cavalo e o rei, e a cravada deixa de ser contra o rei. Só que
+a vez é nossa, e o cavalo continua atacado pelo peão de d5 sem tempo de fugir. [%cal Gd5c6]} 7. dxc6
+{Levamos o cavalo, e o peão de c6 ainda ataca o b7 e o bispo de d7. As pretas recuperam só esse
+peão: ficamos com uma peça inteira a mais.}) 7. Nc3 {Desenvolvemos o cavalo atacando a dama de d5,
+que precisa sair do centro. É o padrão desta linha: cada peça branca entra no jogo com ameaça, e as
+pretas só reagem. [%cal Gc3d5]} 7... Qa5 {A dama vai a a5, oferece a troca e, pela diagonal, defende
+o peão de c7. Ela também crava o nosso cavalo de c3 contra o rei, mas a vez é nossa e as damas estão
+frente a frente. [%cal Ra5c3,Ba5c7]} (7... Qd7 {Outra retirada: em d7 a dama protege o cavalo de c6
+e o peão de c7 ao mesmo tempo. O problema é que o cavalo continua na mira da nossa dama de a4, agora
+preso à frente da própria dama. [%cal Ga4c6]} 8. d5 {O peão ameaça ganhar o cavalo de c6. Se ele
+sair, abre a diagonal entre as duas damas, e as pretas gastam mais um tempo com a mesma peça
+enquanto o nosso peão ganha espaço. [%cal Gd5c6]}) (7... Qd8 {Um recuo de aparência natural,
+escolhido por 10% dos amadores de 1600 a 2000, que custa caro: longe de d5, a dama deixa de proteger
+o cavalo de c6. Ele segue cravado contra o rei, e agora só o peão de b7 o defende. [%cal Ga4c6]
+[%csl Rc6]} 8. d5 {Agora o peão ataca uma peça que não pode se mexer: a cravada é contra o rei. As
+pretas vão perder o cavalo. [%cal Gd5c6]}) 8. Qxa5 {Trocamos as damas e desfazemos a cravada. Com a
+dama preta fora do tabuleiro, o peão de c7 ficou sem o único defensor, e as pretas ainda precisam
+gastar o próximo lance para retomar com o cavalo. [%cal Gf4c7]} 8... Nxa5 {O cavalo retoma e vai
+parar na borda, em a5, onde controla poucas casas. Dali ele não protege o c7, que segue pendurado
+diante do nosso bispo. [%csl Rc7]} 9. Bxc7 {Colhemos o fruto da armadilha: o bispo leva o peão de c7
+e, de lá, ataca o cavalo de a5, que está solto. As pretas perdem mais um tempo com essa peça,
+enquanto o bispo de f8 e o cavalo de g8 seguem parados. [%cal Gc7a5]} 9... Nc6 {Pela terceira vez na
+partida, o cavalo pisa em c6. Dali ele pressiona o d4, que o e3 segura, mas a ala do rei preta
+continua toda em casa.} (9... Nc4 {Em vez de c6, o cavalo vai a c4 e ataca o nosso peão de b2.
+Parece ativo, mas a casa está na mira do bispo de f1, e nenhuma peça preta protege o cavalo ali.
+[%cal Gf1c4]} 10. Bxc4 {Levamos o cavalo de graça e saímos com uma peça e um peão a mais. O bispo
+ainda se desenvolve com o lance e passa a mirar f7: com tanto material sobrando, a partida está
+praticamente decidida. [%cal Gc4f7]}) 10. d5 {Avançamos o peão com ganho de tempo: ele ataca o
+cavalo de c6, e as pretas voltam a se ocupar da mesma peça. Com um peão a mais, o bispo de c7 no
+campo adversário e o rei preto no centro, as brancas têm vantagem decisiva. [%cal Gd5c6]} {Plano:
+Com um peão a mais e o rei preto ainda no centro, o plano é completar o desenvolvimento com Cf3 e
+Bb5 e levar uma torre para d1, de onde ela apoia o peão de d5. As pretas podem contra-atacar o bispo
+de c7 com ...Tc8, mas o cavalo de c6 segue atacado pelo peão de d5, e o avanço e4 ainda pode
+reforçar o nosso centro.} *
+
+[Event "Armadilha: o cavalo em b4 e o xeque em a4 | Crítica: após 9...Cc6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o cavalo em b4 e o xeque em a4 | Crítica: após 9...Cc6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r3kbnr/ppB1pppp/2n5/5b2/3P4/2N1P3/PP3PPP/R3KBNR w KQkq - 1 10"]
+
+{O cavalo preto acabou de voltar para c6, de onde pressiona o centro. Temos um peão a mais, o bispo
+de c7 está dentro do campo adversário e a ala do rei preta ainda não se desenvolveu. Qual é o lance
+que mantém a iniciativa?} 10. d5 {Ganhamos mais um tempo: o peão ataca o cavalo de c6 e ainda toma
+e6 das peças pretas. Com o rei adversário no meio do tabuleiro, cada lance gasto com esse cavalo é
+um lance a menos de desenvolvimento. [%cal Gd5c6]} *
+
+[Event "Armadilha: o cavalo em b4 e o xeque em a4 | Crítica: após 5...Cc6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o cavalo em b4 e o xeque em a4 | Crítica: após 5...Cc6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkbnr/ppp1pppp/2n5/3p1b2/Q1PP1B2/4P3/PP3PPP/RN2KBNR w KQkq - 3 6"]
+
+{As pretas taparam o xeque voltando com o cavalo para c6, onde ele fica cravado contra o rei pela
+nossa dama de a4. Qual é o nosso lance?} 6. cxd5 {Trocamos em d5 e criamos um segundo atacante
+contra o cavalo cravado: agora não é só a dama de a4, o peão também mira c6. [%cal Gd5c6]} 6... Qxd5
+{A dama preta retoma e defende o cavalo, mas sair de d8 tem preço: o peão de c7 fica desprotegido, e
+o nosso bispo de f4 já aponta para ele. [%cal Gf4c7]} 7. Nc3 {O cavalo de b1 entra em jogo com
+ameaça direta à dama de d5. As pretas têm de gastar o lance seguinte só para salvá-la. [%cal Gc3d5]}
+*
+
+[Event "Armadilha: o cavalo em b4 e o xeque em a4 | Armadilha: 7...Dd8?"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o cavalo em b4 e o xeque em a4 | Armadilha: 7...Dd8?"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkbnr/ppp1pppp/2n5/5b2/Q2P1B2/2N1P3/PP3PPP/R3KBNR w KQkq - 2 8"]
+
+{Atacada pelo nosso cavalo, a dama preta saiu do centro e voltou para casa, em vez de oferecer a
+troca de damas. O rei preto continua em e8, e a nossa dama segue em a4. Como punimos esse recuo?} 8.
+d5 {O peão ataca o cavalo cravado contra o rei, e as pretas não têm como salvá-lo: ele não pode sair
+de c6, e nenhum lance de defesa impede a captura. [%cal Gd5c6] [%csl Rc6]} 8... a6 {As pretas
+preparam ...b5 para expulsar a nossa dama da diagonal e soltar o cavalo. É tarde: o peão de d5 já
+está pronto para capturar.} 9. dxc6 {Levamos o cavalo e ficamos com uma peça a mais. O peão que
+chegou a c6 ainda ataca o b7, e a ala da dama preta continua sob pressão.} *
+
+[Event "Armadilha: 6...b6 e a cravada em b5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: 6...b6 e a cravada em b5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que toma o centro e vigia c5 e e5. No Londres o roteiro se repete
+contra quase tudo: bispo em f4, peão em e3 e as outras peças nos lugares de sempre. [%cal Gd4e5]}
+1... d5 {As pretas respondem no espelho: o peão de d5 trava o nosso d4 e disputa as casas e4 e c4.
+[%csl Bd5]} 2. Bf4 {O bispo de c1 sai antes do e3, para não ficar preso atrás da própria corrente de
+peões. De f4 ele fica do lado de fora, apontando para c7 e e5. [%cal Gf4e5,Bf4c7]} 2... Nc6 {Um
+lance menos comum: o cavalo vai a c6 e já pressiona d4 e e5, mas tapa o peão de c7. Guarde um
+detalhe para mais tarde: quem protege esse cavalo é o peão de b7. [%cal Rc6d4] [%csl Bb7]} 3. e3
+{Agora fechamos a cadeia com 3.e3: como o bispo já saiu, o peão não prende ninguém. Ele dá ao d4 um
+segundo apoio contra o cavalo de c6 e ainda protege o bispo de f4. [%cal Ge3d4]} 3... Bf5 {As pretas
+copiam a nossa receita e tiram o bispo de c8 antes do ...e6, para ele não ficar fechado. De f5 ele
+vigia e4 e d3, a casa natural do nosso bispo de f1. [%csl Bd3]} 4. c4 {Com o cavalo em c6 tapando o
+peão de c7, as pretas não têm o ...c6 para segurar d5, e por isso o nosso peão vai a c4, não a c3.
+Repare também que a diagonal da dama, de d1 até a4, ficou livre: ela vai pesar no fim da lição.
+[%cal Gc4d5,Bd1a4]} 4... e6 {Sem o ...c6, quem apoia d5 é o peão de e6. Como o bispo de f5 já saiu,
+esse avanço não fecha nenhuma peça preta.} 5. Nc3 {Mais um atacante contra d5: cavalo de c3 e peão
+de c4 de um lado, peão de e6 e dama de d8 do outro. [%cal Gc3d5,Gc4d5]} 5... Nf6 {O cavalo de g8
+reforça d5 e ainda vigia e4, e o centro preto fica bem guardado. Só que o peão de b7 segue como o
+único protetor do cavalo de c6. [%csl Bb7]} 6. c5 {Em vez de trocar em d5, avançamos e montamos a
+corrente e3-d4-c5: ganhamos espaço e tiramos d6 do bispo de f8. O avanço traz um bônus escondido:
+com a casa c4 vazia, o nosso bispo de f1 volta a enxergar b5. [%cal Gc5d6,Gf1b5]} 6... b6 {Aqui está
+o erro. A ideia parece boa, atacar a ponta da corrente em c5, mas o peão que saiu de b7 era o único
+defensor do cavalo de c6. Entre b5 e o rei em e8 agora só há esse cavalo solto, e a posição já é de
+vantagem decisiva para nós. [%cal Gf1b5,Rb6c5] [%csl Rc6]} 7. Bb5 {Cravamos o cavalo contra o rei:
+ele não pode sair de c6 e ninguém o defende. A ameaça é tomá-lo com xeque, e de lá o nosso bispo
+ainda morderia a torre de a8, pela casa b7 que ficou vazia. [%cal Gb5e8] [%csl Gc6]} 7... Qd7 {A
+defesa mais natural, escolhida por 90% dos amadores: a dama protege o cavalo e se põe entre ele e o
+rei. O problema é que agora o cavalo está cravado na própria dama e continua preso em c6. [%cal
+Gb5d7]} (7... bxc5 {Outra tentativa: as pretas ignoram a cravada e levam o peão de c5, ficando com
+um peão a mais. Mas o cavalo de c6 continua cravado no rei e sem nenhum defensor. [%cal Gb5c6]} 8.
+Bxc6+ {Pegamos o cavalo com xeque e ficamos com uma peça a mais por um peão. De c6 o bispo ainda
+ataca a torre de a8, pela diagonal que o ...b6 abriu. [%cal Gc6a8,Rc6e8]} 8... Nd7 {As pretas cobrem
+o xeque com o cavalo que estava em f6. A torre de a8 continua na diagonal do nosso bispo, protegida
+apenas pela dama. [%cal Gc6a8]} (8... Ke7 {Em vez de cobrir o xeque, o rei sai para e7 e perde o
+direito de rocar. Pior: em e7 ele tapa o bispo de f8, e o peão de c5 fica sem defesa diante do nosso
+d4. [%cal Gd4c5] [%csl Re7]} 9. Nf3 {Desenvolvemos com calma e deixamos o rei preto sem roque, no
+centro. O peão de c5 está solto diante do nosso d4, e a torre de a8 continua atacada pelo bispo.
+[%cal Gd4c5,Gc6a8]}) 9. Nf3 {Sem pressa: com o material a mais, o cavalo vai a f3, reforça o d4
+contra o peão de c5 e vigia e5, a casa do cavalo saltador do Londres. O bispo de c6 segue apontado
+para a torre de a8. [%cal Gf3e5]}) 8. Qa4 {A dama entra atrás do bispo, na mesma diagonal: são dois
+atacantes contra um só defensor do cavalo de c6, que não pode sair sem deixar a dama exposta. Se ele
+sai, como em 8...Ca5, vem 9.Bxd7+ e a dama preta vai embora em troca do nosso bispo, com vantagem
+decisiva. [%cal Ga4c6,Rb5d7]} {Plano: Quando a dama preta cai em troca do nosso bispo, a partida
+vira um trabalho de técnica: completar o desenvolvimento com Cf3 e levar a torre para c1, sem dar
+contrajogo. Se o cavalo preto fugir para a5, o avanço b4 vai caçá-lo. Às pretas resta incomodar com
+os bispos, como no ...Bc2 contra a nossa dama, e com a ruptura ...e5 contra o centro.} *
+
+[Event "Armadilha: o Gambito Englund e a dama gulosa"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o Gambito Englund e a dama gulosa"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que toma o centro e vigia c5 e e5. É o primeiro passo do esquema
+do Londres, mas desta vez o adversário vai tentar nos tirar do roteiro logo na primeira resposta.
+[%cal Gd4e5]} 1... e5 {Este é o Gambito Englund: as pretas entregam o peão de e5 para ganhar tempo e
+montar armadilhas com a dama. O peão está solto diante do nosso d4, e quem não cai nos truques fica
+com vantagem clara. [%cal Gd4e5]} 2. dxe5 {Aceitamos o presente e ficamos com um peão a mais. De e5,
+o nosso peão ainda tira d6 e f6 das peças pretas, inclusive a casa natural do cavalo de g8. [%csl
+Bf6]} 2... Nc6 {O cavalo vem atacar o peão de e5. A ideia das pretas é juntar peças contra ele e
+recuperar o material com ganho de desenvolvimento. [%cal Rc6e5]} 3. Nf3 {Defendemos o peão com o
+cavalo, que no Londres iria para f3 de qualquer jeito. Desenvolvimento e defesa num lance só. [%cal
+Gf3e5]} 3... Qe7 {A dama sai cedo para atacar e5 de novo e, principalmente, para mirar b4 pela
+diagonal. É o truque típico do Englund, e cada lance de dama agora é um lance a menos no
+desenvolvimento preto. [%cal Re7b4]} 4. Bf4 {O lance típico do Londres: o bispo sai de c1 antes do
+e3 e vira o segundo defensor de e5, ao lado do cavalo. Mas olhe a diagonal de e7 até b4, por onde a
+dama preta vai entrar com xeque. [%cal Gf4e5,Re7b4]} 4... Qb4+ {Aqui está a ideia do gambito: xeque
+com ataque duplo. A dama ataca o nosso bispo de f4 e o peão de b2, que perdeu a proteção do bispo de
+c1, o mesmo tema da dama em b6 contra o Londres. [%cal Rb4f4,Rb4b2]} 5. Bd2 {Um lance resolve tudo:
+o bispo tapa o xeque, sai do ataque e ainda ameaça a dama. O peão de b2 fica para trás de propósito,
+porque cada peão que a dama comer vai custar tempo às pretas. [%cal Gd2b4]} 5... Qxb2 {A dama gulosa
+leva o peão e ataca a torre de a1. É o tema do peão de b2 do Londres: pegar esse peão custa caro,
+porque a dama fica presa longe de casa, no meio das nossas peças. A posição já é de vantagem
+decisiva para nós. [%cal Rb2a1]} 6. Nc3 {Desenvolvemos o cavalo e liberamos a primeira fila: agora a
+dama de d1 protege a torre de a1 e vigia c1, fechando essa fila para a dama preta. De c3 o cavalo
+também mira d5, a casa que vai decidir a lição. [%cal Gd1a1,Gc3d5]} 6... Bb4 {O bispo entra em b4 e,
+junto com a dama, ataca duas vezes o nosso cavalo de c3, que só tem o bispo de d2 como defensor. A
+ameaça é ganhar uma peça com a troca em c3. [%cal Rb4c3,Rb2c3]} (6... Nb4 {Em vez do bispo, o cavalo
+vai para b4, de olho em c2: junto com a dama de b2 ele ataca esse peão duas vezes, e só a nossa dama
+o defende. Um salto para c2 daria xeque e atacaria a torre de a1 ao mesmo tempo. [%cal Rb4c2,Rb2c2]}
+7. Nd4 {O cavalo vai ao centro e reforça a casa c2, que já tinha a dama de d1 como defensora. Assim
+o salto preto em c2 deixa de funcionar. [%cal Gd4c2]}) 7. Rb1 {Respondemos com tempo: a torre ocupa
+a coluna b semiaberta e ataca a dama, que precisa fugir antes de pensar em c3. A dama preta já fez
+três lances e vai gastar o quarto. [%cal Gb1b2]} 7... Qa3 {A dama recua para a3, onde segue
+defendendo o bispo de b4 e volta a atacar o nosso cavalo de c3, junto com esse bispo. Mas ela
+continua longe do rei preto, e isso vai pesar já no próximo lance. [%cal Ra3c3,Rb4c3]} 8. Nd5 {O
+lance-chave, que só 15% dos amadores de 1600 a 2000 encontram. O cavalo sai do ataque criando duas
+ameaças: tomar o bispo de b4, agora atacado também pela torre e pelo bispo de d2, e saltar para c7
+com xeque, garfando rei e torre. [%cal Gd5c7,Gd5b4]} 8... Bxd2+ {As pretas tiram o bispo do perigo
+trocando-o com xeque, a resposta mais comum. Só que o peão de c7 continua sem defensor diante do
+nosso cavalo. [%cal Gd5c7]} (8... Qa5 {Aqui está o erro. A dama vai para a5 atacar o nosso cavalo de
+d5, mas não resolve o problema do bispo de b4: ele continua atacado três vezes (cavalo, torre e
+bispo de d2) e defendido só duas (dama e cavalo de c6). [%cal Gd5b4,Ra5d5]} 9. Nxb4 {Levamos o bispo
+e, de quebra, o cavalo sai do ataque. Em b4 ele está protegido pelo bispo e pela torre; se 9...Cxb4,
+retomamos com 10.Txb4 e ficamos com uma peça a mais. [%csl Gb4]}) 9. Qxd2 {Retomamos com a dama, que
+sai de d1 e passa a proteger o cavalo de d5 pela coluna d. O salto para c7 segue no ar. [%cal
+Gd5c7]} 9... Qxa2 {A dama gulosa leva mais um peão e ataca a nossa torre de b1. As pretas ficam com
+um peão a mais, mas a dama foi parar no canto e o peão de c7 segue desprotegido. [%cal Ra2b1] [%csl
+Gc7]} (9... Kd8 {As pretas invertem a ordem: o rei protege c7 primeiro e o peão de a2 fica para
+depois. O rei abre mão do roque do mesmo jeito. [%csl Rd8]} 10. e4 {Mesmo plano da linha principal:
+o peão sustenta o cavalo de d5 e abre caminho para o bispo de f1. [%cal Ge4d5]} 10... Qxa2 {A dama
+leva o peão de a2 e ataca a torre de b1, como na linha principal. [%cal Ra2b1]} 11. Rd1 {A torre sai
+do ataque e protege a dama em d2. Chegamos à mesma posição da linha principal, só que por outra
+ordem de lances.}) (9... Qa5 {As pretas oferecem a troca de damas: em a5 a dama ataca a nossa dama
+de d2 e o cavalo de d5, e ainda passa a defender c7 pela diagonal a5-b6-c7. Por isso o 10.Cxc7+
+imediato não funciona, porque a dama preta tomaria o cavalo. Aceitando a troca, eliminamos o único
+defensor de c7. [%cal Ra5d2,Ba5c7]} 10. Qxa5 {Aceitamos a troca. Depois de 10...Cxa5, vem 11.Cxc7+
+garfando rei e torre, e o cavalo leva a torre de a8 com 12.Cxa8. [%cal Gd5c7]}) 10. Rd1 {Tiramos a
+torre do ataque e a levamos para d1, onde protege a dama e ocupa a coluna d semiaberta. Com a torre
+a salvo, 11.Cxc7+ volta a ser ameaça de verdade. [%cal Gd5c7]} 10... Kd8 {O rei vai pessoalmente
+proteger o peão de c7 e, com isso, perde o direito de rocar. É o preço da gula: a dama está em a2, o
+bispo de c8 e o cavalo de g8 nem saíram, e o rei fica preso no centro. [%csl Rd8]} (10... Nge7 {Se
+em vez de proteger c7 as pretas tiram o cavalo de g8, o peão continua sem defensor e o nosso cavalo
+de d5 está a um salto do garfo. [%cal Gd5c7]} 11. Nxc7+ {Xeque e garfo: o cavalo ataca ao mesmo
+tempo o rei de e8 e a torre de a8. O rei tem de sair, e a torre cai no lance seguinte. [%cal
+Gc7a8,Gc7e8]}) 11. e4 {O peão apoia o cavalo de d5 e abre a diagonal do bispo de f1. Com o centro
+firme, só falta tirar esse bispo e rocar. [%cal Ge4d5]} 11... Nge7 {Finalmente o cavalo de g8 sai, e
+vem desafiar o nosso cavalo de d5. As pretas querem trocar a peça que mais as incomoda. [%cal
+Re7d5]} 12. Be2 {Não precisamos mexer no cavalo: completamos o desenvolvimento e liberamos o roque
+pequeno. Todas as nossas peças menores estão em jogo, enquanto o bispo de c8 nem se mexeu. [%csl
+Bc8]} 12... Nxd5 {As pretas trocam o nosso cavalo forte. O cavalo preto que chega a d5, porém, fica
+atacado pelo peão de e4 e pela dama, e a retomada vem com ganho de tempo. [%cal Ge4d5]} 13. exd5
+{Retomamos com o peão, que já ataca o cavalo de c6. Veja o saldo da gula: o rei preto preso em d8
+sem roque, a dama perdida em a2 e o bispo de c8 em casa, enquanto nós vamos rocar. Mesmo com um peão
+a menos, temos vantagem decisiva. [%cal Gd5c6] [%csl Rd8]} {Plano: As pretas têm um peão a mais, mas
+o rei ficou preso em d8 e a dama está longe, em a2. Nosso plano é rocar, levar a dama para c3 e usar
+o peão de d5, que pode tomar em c6 ou avançar para d6, para abrir caminho até o rei preto. As pretas
+tentam trocar as damas com ...Da5 e trazer a dama de volta para a defesa.} *
+
+[Event "Armadilha: o Gambito Englund e a dama gulosa | Crítica: após 7...Da3"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o Gambito Englund e a dama gulosa | Crítica: após 7...Da3"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1b1k1nr/pppp1ppp/2n5/4P3/1b6/q1N2N2/P1PBPPPP/1R1QKB1R w Kkq - 4 8"]
+
+{Depois de comer o peão de b2, a dama preta recuou para a3, de onde sustenta o bispo de b4. As
+pretas ameaçam ganhar material, e o rei delas continua no centro, com o cavalo de g8 e o bispo de c8
+ainda em casa. Qual é o nosso lance?} 8. Nd5 {O cavalo foge do ataque e cria duas ameaças ao mesmo
+tempo: ganhar o bispo de b4, que agora tem três atacantes, e entrar em c7 com xeque, atacando rei e
+torre. [%cal Gd5b4,Gd5c7]} 8... Bxd2+ {O bispo escapa trocando-se pelo nosso, com xeque. A outra
+ameaça fica de pé: c7 continua sem proteção. [%cal Gd5c7]} 9. Qxd2 {A dama retoma e apoia o cavalo
+pela coluna d. Se as pretas não cuidarem de c7, o garfo entra. [%cal Gd2d5]} *
+
+[Event "Armadilha: o Gambito Englund e a dama gulosa | Crítica: após 10...Rd8"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o Gambito Englund e a dama gulosa | Crítica: após 10...Rd8"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bk2nr/pppp1ppp/2n5/3NP3/8/5N2/q1PQPPPP/3RKB1R w K - 2 11"]
+
+{O rei preto foi para d8 para proteger o peão de c7 e perdeu o roque. As pretas têm um peão a mais,
+mas a dama está em a2 e o cavalo de g8 e o bispo de c8 seguem em casa. Qual é o nosso lance?} 11. e4
+{Com o rei preto fora do roque, abrimos o jogo para as nossas peças: o peão dá apoio ao cavalo de d5
+e libera o bispo de f1. [%cal Ge4d5]} 11... Nge7 {As pretas tiram enfim o cavalo de g8 e atacam o
+nosso cavalo central, tentando trocá-lo. [%cal Re7d5]} 12. Be2 {Sem pressa: o bispo sai, o roque
+pequeno fica livre e, se o cavalo de d5 for trocado, o peão de e4 retoma.} *
+
+[Event "Armadilha: o Gambito Englund e a dama gulosa | Armadilha: 8...Da5?"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: o Gambito Englund e a dama gulosa | Armadilha: 8...Da5?"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1b1k1nr/pppp1ppp/2n5/q2NP3/1b6/5N2/P1PBPPPP/1R1QKB1R w Kkq - 6 9"]
+
+{Em vez de trocar os bispos em d2, as pretas jogaram 8...Da5 e criaram uma ameaça contra uma peça
+nossa. Qual é o nosso lance?} 9. Nxb4 {Pegamos o bispo, e o cavalo escapa do ataque da dama. Retomar
+em b4 não devolve a peça: o bispo de d2 e a torre de b1 protegem o cavalo. [%cal Gd2b4,Gb1b4]} 9...
+Nxe5 {Sem como recuperar o bispo, as pretas levam o peão de e5 e atacam o nosso cavalo de f3. É
+pouco: seguimos com uma peça por um peão. [%cal Re5f3]} 10. e4 {Tomamos o centro e abrimos a
+diagonal do bispo de f1. Se vier 10...Cxf3+, retomamos com 11.gxf3 e o material extra continua do
+nosso lado.} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, ponto de partida de todo o Londres. De d4 ele ocupa o centro e
+vigia e5, casa que vamos reforçar logo no lance seguinte. [%cal Gd4e5]} 1... d5 {As pretas respondem
+no espelho e travam o centro com o peão da dama, que disputa e4 e c4. Contra isso o nosso esquema
+não muda.} 2. Bf4 {Primeiro o bispo, depois o e3: é assim que o bispo de casas escuras fica fora da
+cadeia de peões. De f4 ele vigia e5 e já mira o peão de c7. [%cal Gf4c7]} 2... Nc6 {O cavalo vai a
+c6 antes de o peão de c andar. Ele pressiona o d4, que a dama defende, e vigia e5; em troca, tapa o
+peão de c7 e tira das pretas, por enquanto, a ruptura ...c5. [%cal Rc6d4]} 3. e3 {Com o bispo já do
+lado de fora, fechamos a cadeia. O peão de e3 sustenta o d4 contra o cavalo de c6, protege o bispo
+de f4 e abre a diagonal do bispo de f1.} 3... Nf6 {O cavalo do rei vai para a casa natural e passa a
+vigiar e4 e g4. Repare que de f6 ele também alcança h5, ponto de onde poderia incomodar o nosso
+bispo de f4. [%cal Rf6h5]} 4. Nf3 {Nosso cavalo do rei chega à casa dele no Londres: dá mais um
+apoio ao d4 e vigia e5, para onde costuma saltar mais tarde. [%cal Gf3e5]} 4... Bg4 {O bispo de
+casas claras sai antes do ...e6 e crava o nosso cavalo contra a dama de d1: se o cavalo deixar f3, a
+dama cai. A ideia preta é trocar esse cavalo, que segura o d4 e é a nossa peça para e5. [%cal
+Rg4d1]} 5. h3 {Fazemos a pergunta ao bispo: ou ele troca em f3, ou recua. Além disso, h2 fica livre
+como recuo para o bispo de f4. Entre mestres é o lance mais jogado aqui, mas só 13% dos amadores de
+1600 a 2000 o escolhem. [%cal Gh3g4]} 5... Bxf3 {As pretas escolhem a troca e nos entregam o par de
+bispos. O bispo de f3 ataca a nossa dama e o peão de g2, então a retomada é imediata. [%cal Rf3d1]}
+(5... Bh5 {O bispo recua e mantém a cravada sobre o cavalo de f3. Ele segue incômodo, mas agora está
+longe do centro, e um avanço do peão de g pode persegui-lo de novo mais adiante. [%cal Rh5d1]} 6.
+Bb5 {Respondemos à cravada com outra: o bispo sai de f1 e crava o cavalo de c6 contra o rei. Com a
+casa f1 vazia, o roque pequeno também fica liberado. [%cal Gb5e8]} 6... e6 {As pretas reforçam o d5
+e preparam a saída do bispo de f8, sem resolver ainda a cravada no cavalo de c6.} (6... Qd7 {Um
+deslize: a dama vai para d7, na mesma diagonal do nosso bispo de b5, logo atrás do cavalo cravado.
+Um cavalo nosso em e5 passaria a atacar a dama e o cavalo de c6 de uma vez. [%cal Gb5d7,Gf3e5]} 7.
+g4 {Primeiro afastamos o bispo de h5. Se ele recuar para g6, a cravada sobre o cavalo de f3 acaba e
+o salto para e5 vem com ataque à dama: 7...Bg6 8.Ce5. A vantagem branca já é decisiva. [%cal
+Gg4h5,Gf3e5]}) (6... a6 {As pretas devolvem a pergunta: o peão de a6 ataca o nosso bispo de b5 e
+exige uma decisão. [%cal Ra6b5]} 7. Bxc6+ {Trocamos o bispo pelo cavalo com xeque. Retomando com o
+peão de b, as pretas ficam com peões dobrados na coluna c e o peão de a isolado, fraquezas difíceis
+de consertar. [%cal Gc6e8]} 7... bxc6 {Repare no estrago: peões pretos dobrados em c6 e c7, mais o
+de a6 sozinho. Em troca, as pretas ganham o par de bispos e a coluna b semiaberta para a torre.
+[%csl Bc6,Ba6]} 8. c4 {Atacamos o d5 com o peão de c. Com o c2 vazio, a nossa dama passa a enxergar
+a4, de onde vai mirar o peão de c6, que não tem nenhum defensor. [%cal Gc4d5,Gd1a4]} 8... e6 {As
+pretas sustentam o d5 com o peão de e e liberam o bispo de f8. O peão de c6, porém, continua sem
+proteção alguma. [%csl Gc6]} 9. Qa4 {A dama chega a a4 e ataca o peão de c6. Se ele cair, a captura
+vem com xeque no rei de e8, como em 9...Bxf3 10.Dxc6+. [%cal Ga4c6]} 9... Qd7 {A dama preta defende
+o peão de c6, mas d7 é uma casa perigosa para ela: fica ao alcance de um cavalo que salte para e5.
+[%cal Gf3e5]} 10. Ne5 {O cavalo salta para e5, apoiado pelo bispo de f4 e pelo peão de d4, e ataca a
+dama e o peão de c6. A dama precisa sair, e o c6 fica difícil de segurar: 10...Dc8 11.Dxc6+ Rd8.
+Agora as brancas têm vantagem decisiva. [%cal Ge5d7,Ga4c6]}) 7. Nbd2 {O cavalo da dama vai a d2 e
+reforça o cavalo de f3. Assim, se o bispo trocar ali, retomamos com cavalo, e ele segue para e5:
+7...Bxf3 8.Cxf3 Bd6 9.Ce5. [%cal Gd2f3]}) (5... Bf5 {O bispo recua para f5 e desfaz a cravada. De lá
+ele vigia e4 e aponta para c2, que a nossa dama protege; o cavalo de f3 volta a ficar livre. [%cal
+Rf5c2]} 6. Bb5 {Sem a cravada no nosso cavalo, desenvolvemos o bispo cravando o cavalo de c6. Depois
+o cavalo de f3 pode saltar para e5 e somar pressão sobre a peça presa (6...e6 7.Ce5). [%cal
+Gb5e8,Gf3e5]}) 6. Qxf3 {Retomamos com a dama, que sai de d1 direto para o lado do rei. De f3 ela
+pressiona o d5, protege o bispo de f4 e cobre h5, a casa por onde o cavalo de f6 iria caçar esse
+bispo. [%cal Gf3d5,Gf3h5]} 6... e6 {As pretas apoiam o d5 com mais um peão e abrem a diagonal do
+bispo de f8. Esse bispo costuma vir a d6 para enfrentar o nosso bispo de f4.} (6... Ne4 {O cavalo
+salta para e4, mas ali conta apenas com o peão de d5 como apoio, e a nossa dama já mira essa casa.
+[%cal Gf3e4]} 7. Bd3 {O bispo vai para d3, a casa dele no Londres, e soma o segundo ataque ao cavalo
+de e4, que tem um só defensor. Se as pretas não reforçarem, ganhamos um peão: 7...e6 8.Bxe4 dxe4
+9.Dxe4. [%cal Gd3e4]}) 7. Nd2 {O outro cavalo vai para d2, o destino dele no esquema: cobre e4 e c4
+sem tapar o peão de c2, que continua livre para avançar. [%cal Gd2e4]} 7... Bd6 {O bispo vai a d6,
+disputa e5 e oferece a troca do nosso bispo de f4. Aqui a troca não assusta: o peão de e3 e a dama
+apoiam o bispo, e se houver troca em f4 a dama retoma e segue no lado do rei. [%cal Rd6f4]} (7...
+Bb4 {Outra ideia das pretas: o bispo vai a b4 e crava o nosso cavalo de d2 contra o rei. Só que em
+b4 ele não tem peão nenhum por perto para apoiá-lo, apenas o cavalo de c6. [%cal Rb4e1]} 8. c3 {O
+peão expulsa o bispo e monta a pirâmide c3-d4-e3: agora o d4 tem dois peões de apoio. Se o bispo
+voltar para d6 (8...Bd6), as pretas terão gasto um lance a mais para chegar lá. [%cal Gc3b4]}) 8.
+Bb5 {Desenvolvemos a última peça menor com uma cravada: o cavalo de c6 fica preso ao rei de e8 e não
+pode se mexer. Se as pretas trocarem em f4, a dama retoma (8...Bxf4 9.Dxf4), e as brancas ficam um
+pouco melhor. [%cal Gb5e8] [%csl Gc6]} {Plano: Com todas as peças menores fora, falta rocar e firmar
+o centro com c3, que fecha a pirâmide c3-d4-e3. Se as pretas trocarem em f4, retomamos com a dama,
+que depois pode ir a g3 e mirar o roque preto (8...O-O 9.c3 Bxf4 10.Dxf4 De7 11.Dg3). As pretas
+querem rocar e expulsar o nosso bispo com ...a6; no momento certo, a troca Bxc6 deixa as pretas com
+peões dobrados na coluna c.} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo | Crítica: após 7...Bd6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo | Crítica: após 7...Bd6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qk2r/ppp2ppp/2nbpn2/3p4/3P1B2/4PQ1P/PPPN1PP1/R3KB1R w KQkq - 2 8"]
+
+{O bispo preto chegou a d6 e oferece a troca do nosso bispo de f4, que tem o apoio do peão de e3 e
+da dama. As pretas querem trocar e rocar em seguida. Qual é o nosso lance agora?} 8. Bb5 {O bispo
+sai da casa original e crava o cavalo de c6 contra o rei. Com isso todas as nossas peças menores
+estão em jogo, e falta só rocar para fechar o desenvolvimento. [%cal Gb5e8]} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo | Crítica: após 4...Bg4"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bg4: h3 pergunta ao bispo | Crítica: após 4...Bg4"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkb1r/ppp1pppp/2n2n2/3p4/3P1Bb1/4PN2/PPP2PPP/RN1QKB1R w KQkq - 3 5"]
+
+{As pretas tiraram o bispo de casas claras antes de fechar a cadeia com ...e6, e ele agora crava o
+nosso cavalo de f3 contra a dama. Esse cavalo defende o d4 e é o que mais tarde salta para e5. Qual
+é o nosso lance?} 5. h3 {O peão ataca o bispo de g4 e obriga as pretas a decidir já: trocar no
+cavalo ou recuar. Qualquer das duas tira a dúvida sobre a cravada antes de terminarmos o
+desenvolvimento. [%cal Gh3g4]} 5... Bxf3 {A troca em f3: as pretas abrem mão do bispo de casas
+claras para tirar o nosso cavalo do jogo. O bispo ataca a dama, e precisamos retomar. [%cal Rf3d1]}
+6. Qxf3 {A dama retoma e fica bem colocada em f3: defende o bispo de f4, pressiona o d5 e já está
+perto do lado do rei. Ficamos com os dois bispos contra um. [%cal Gf3d5]} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que ocupa o centro e vigia c5 e e5. O Londres usa o mesmo roteiro
+contra quase tudo: bispo em f4, peão em e3 e as outras peças nos lugares de sempre. [%cal Gd4e5]}
+1... d5 {As pretas respondem no espelho: o peão de d5 trava o nosso d4 e disputa e4 e c4.} 2. Bf4 {O
+bispo de c1 sai antes do e3, para não ficar preso atrás da própria corrente de peões. De f4 ele mira
+c7 e vigia e5, a casa que o nosso cavalo vai usar nesta lição. [%cal Gf4e5]} 2... Nc6 {Um lance
+menos comum: o cavalo pressiona d4 e vigia e5, mas fica na frente do peão de c7. Guarde um detalhe:
+como o peão de d7 já foi para d5, na diagonal de b5 até o rei de e8 só há esse cavalo. [%cal Rc6d4]
+[%csl Bc6]} 3. e3 {Agora sim fechamos a cadeia com e3: como o bispo já saiu, o peão não prende
+ninguém. Ele reforça o d4 contra o cavalo de c6, protege o bispo de f4 e abre a diagonal do bispo de
+f1 até b5. [%cal Ge3d4,Bf1b5]} 3... Nf6 {O segundo cavalo preto vai a f6, defende d5 e vigia e4. O
+bispo de c8 segue com a diagonal livre até h3, pronto para sair antes do ...e6.} 4. Nf3 {Seguimos o
+esquema com o cavalo em f3, que reforça d4 e, junto com o bispo de f4, vigia e5. É dali que ele vai
+saltar para e5 mais adiante. [%cal Gf3e5]} 4... Bf5 {As pretas usam a nossa receita e tiram o bispo
+de c8 antes do ...e6. De f5 ele vigia e4 e d3, justamente a casa para onde o nosso bispo de f1
+costuma ir no Londres. [%cal Bf5d3]} 5. Bb5 {Com d3 vigiado, o bispo escolhe outra diagonal: em b5
+ele crava o cavalo de c6 contra o rei. É uma cravada absoluta, porque d7 está vazio, e é o tema
+desta lição: o cavalo não pode sair de c6. [%cal Gb5e8] [%csl Rc6]} 5... e6 {O lance mais popular
+entre os amadores (42%), mas que não resolve a cravada: o peão de e6 apoia d5 e libera o bispo de
+f8, e o cavalo de c6 continua preso, defendido só pelo peão de b7. Já ficamos claramente melhores.
+[%cal Gb5c6] [%csl Rc6]} (5... Qd7 {Outra defesa: a dama vem para d7 e protege o cavalo. A cravada
+deixa de ser contra o rei e passa a ser contra a dama: se o cavalo sair de c6, a dama de d7 fica
+exposta ao nosso bispo. [%cal Gb5d7]} 6. Ne5 {O mesmo salto para e5, agora com mais força: o cavalo
+ataca de uma vez a dama de d7 e o cavalo de c6. A dama não pode ficar ali. [%cal Ge5d7,Ge5c6]} 6...
+Qe6 {A dama foge para e6, de onde ainda protege o cavalo de c6 e toca no nosso cavalo de e5. Mas ali
+ela tranca o peão de e7, e o bispo de f8 fica sem nenhuma casa. [%cal Re6e5] [%csl Bf8]} 7. Nc3
+{Trazemos o último cavalo: ele protege o bispo de b5 e mira o peão de d5. Com a dama fora de d7, o
+cavalo de c6 volta a estar cravado contra o rei, e o bispo de f8 segue sem casas. [%cal Gc3d5]})
+(5... a6 {Aqui as pretas tocam no bispo logo, antes que o nosso cavalo chegue a e5. [%cal Ra6b5]} 6.
+Bxc6+ {Neste momento trocamos o bispo pelo cavalo, com xeque. Abrimos mão do par de bispos, mas a
+estrutura preta vai ficar com peões dobrados na coluna c e um peão isolado em a6. [%cal Gc6e8]} 6...
+bxc6 {As pretas retomam com o peão de b7 e ficam com o par de bispos, mas a estrutura piora: peões
+dobrados em c6 e c7 e o peão de a6 isolado. Em troca, a coluna b fica semiaberta para elas, de olho
+no nosso b2. [%csl Rc6,Rc7]} 7. c4 {Atacamos o peão de d5 com o peão de c, antes que as pretas se
+reorganizem. Com os peões da coluna c dobrados, o único peão que apoia d5 é o de c6. [%cal Gc4d5]}
+7... e6 {As pretas apoiam d5 com mais um peão e abrem a saída do bispo de f8.} (7... dxc4 {As pretas
+preferem tomar o peão de c4, que estava sem defesa. Ganham um peão, mas ficam com dois peões soltos
+na coluna c. [%csl Yc6,Yc4]} 8. Qa4 {A dama ataca ao mesmo tempo os dois peões soltos, c6 e c4, para
+recuperar o material. [%cal Ga4c6,Ga4c4]}) 8. Qa4 {A dama sai para a4 e ataca o peão de c6, que não
+tem nenhum defensor. De lá ela também protege o nosso peão de c4. [%cal Ga4c6]} 8... Qd7 {A dama
+preta vem para d7 e protege o peão de c6. O problema é que dama e peão ficam ao alcance do nosso
+cavalo, se ele chegar a e5. [%csl Ye5]} 9. Ne5 {O cavalo pula para e5 e ataca a dama de d7 e o peão
+de c6 ao mesmo tempo. A dama tem de sair, e logo depois o peão de c6 cai com xeque da nossa dama.
+[%cal Ge5d7,Ga4c6]}) (5... Bd7 {Desta vez as pretas cortam a cravada: o bispo volta de f5 para d7 e
+se põe entre o cavalo e o rei. Sem a cravada absoluta, o cavalo de c6 recupera a liberdade de se
+mexer.} 6. c3 {Com a cravada desfeita, voltamos ao esquema: o peão vai a c3 e monta a pirâmide
+c3-d4-e3, com o d4 apoiado por dois peões. De quebra, c3 tira a casa b4 do cavalo de c6, que agora
+pode sair. [%cal Gc3d4,Ge3d4]}) 6. Ne5 {Este é o salto típico do Londres: o cavalo chega a e5,
+apoiado pelo d4 e pelo bispo de f4, e ataca c6 pela segunda vez. Dois atacantes contra um defensor:
+a ameaça é 7.Cxc6 bxc6 8.Bxc6+, com xeque e a torre de a8 atacada. [%cal Ge5c6,Gb5c6] [%csl Rc6]}
+6... a6 {As pretas atacam o bispo de b5 com o peão de a, para se livrar da cravada antes que c6
+caia. [%cal Ra6b5]} (6... Bd6 {Aqui as pretas ignoram a ameaça e desenvolvem o bispo, que ataca o
+nosso cavalo de e5. Só que o cavalo de c6 segue cravado e com um único defensor. [%cal Rd6e5]} 7.
+Nxc6 {Executamos a ameaça: tomamos o cavalo cravado, e o nosso cavalo em c6 ainda ataca a dama de
+d8. Quando o peão de b7 retomar, a diagonal de c6 até a torre de a8 fica aberta. [%cal Gc6d8]} 7...
+bxc6 {As pretas recuperam a peça com o peão de b7 e atacam o nosso bispo. Mas a casa b7 ficou vazia,
+e o caminho de c6 até a8 se abriu. [%cal Rc6b5] [%csl Bb7]} 8. Bxc6+ {Garfo com xeque: o bispo ataca
+o rei de e8 e a torre de a8 ao mesmo tempo. Depois que as pretas saírem do xeque, a torre cai e
+ficamos com vantagem decisiva. [%cal Gc6e8,Gc6a8]}) 7. Ba4 {Recuamos sem largar a cravada: de a4 o
+bispo segue na diagonal que passa por c6 e chega ao rei. Não há pressa de trocar, porque o cavalo
+continua preso, atacado duas vezes e defendido só pelo b7, e 8.Cxc6 segue no ar. [%cal Ga4e8] [%csl
+Rc6]} {Plano: O alvo é o cavalo cravado em c6: quando o tomamos com Cxc6, a retomada ...bxc6 deixa
+as pretas com peões dobrados na coluna c. Em seguida, c4 e c5 ganham espaço na ala da dama e atacam
+o bispo que as pretas trazem a d6 para trocar o nosso de f4; se vier ...Bxf4, retomamos com o peão
+de e3. Do lado preto, a dama sai do ataque com ...Dd7 e o rei ainda precisa rocar; nós rocamos
+pequeno depois, com o centro firme.} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Crítica: após 6...a6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Crítica: após 6...a6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r2qkb1r/1pp2ppp/p1n1pn2/1B1pNb2/3P1B2/4P3/PPP2PPP/RN1QK2R w KQkq - 0 7"]
+
+{As pretas acabaram de jogar 6...a6. O cavalo de c6 segue cravado contra o rei, atacado duas vezes e
+defendido só pelo peão de b7. Qual é o lance do nosso repertório?} 7. Ba4 {Mantemos o bispo na
+diagonal do rei preto: o cavalo de c6 continua cravado, com dois atacantes e um único defensor.
+[%cal Ga4e8]} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Crítica: após 3...Cf6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Crítica: após 3...Cf6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqkb1r/ppp1pppp/2n2n2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 1 4"]
+
+{As pretas acabaram de jogar 3...Cf6: os dois cavalos pretos já saíram e o bispo de c8 ainda tem a
+diagonal livre. Qual é o lance do nosso repertório?} 4. Nf3 {O cavalo vai para a sua casa de sempre
+no Londres: apoia o peão de d4 e prepara o salto para e5. [%cal Gf3e5]} 4... Bf5 {O bispo preto sai
+antes do ...e6 e passa a vigiar d3, a casa habitual do nosso bispo de f1. [%cal Bf5d3]} 5. Bb5 {Por
+isso o bispo vai a b5: com d7 vazio, ele crava o cavalo de c6 contra o rei. [%cal Gb5e8]} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Armadilha: 6...Dd6?"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 Bf5: a cravada do bispo em b5 | Armadilha: 6...Dd6?"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r3kb1r/ppp2ppp/2nqpn2/1B1pNb2/3P1B2/4P3/PPP2PPP/RN1QK2R w KQkq - 2 7"]
+
+{As pretas acabaram de jogar 6...Dd6. A dama preta está na mesma diagonal do nosso bispo de f4, só
+com o cavalo de e5 no meio, e o cavalo de c6 continua cravado contra o rei. Qual é o lance do nosso
+repertório?} 7. Qe2 {Um lance calmo antes do golpe: a dama protege o bispo de b5, que estava solto.
+Se o cavalo saltasse já para f7, o bispo de f4 passaria a atacar a dama de d6, mas ela fugiria para
+b4 com xeque, atacando o bispo de b5. Esse xeque continua possível, só que agora o bispo de b5 está
+protegido. [%cal Ge2b5,Rd6b4]} 7... g5 {As pretas expulsam o bispo de f4 com o peão de g, tentando
+tirá-lo da diagonal que leva à dama de d6. [%cal Rg5f4]} 8. Bg3 {Recuamos sem sair da diagonal: de
+g3 o bispo continua atrás do Ce5, apontado para a dama de d6. Se ela ficar ali, Cxf7 ataca dama e
+torre de h8 e ainda descobre o bispo; se ela recuar, Cxc6 e Bxc6+ ganham material. Vantagem decisiva
+para nós. [%cal Gg3d6] [%csl Yf7]} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 e6: o cavalo salta para e5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 e6: o cavalo salta para e5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Começamos pelo peão da dama, que ocupa o centro e vigia c5 e e5. No Londres o roteiro das
+peças quase não muda, seja qual for a resposta das pretas. [%cal Gd4e5]} 1... d5 {As pretas
+respondem no espelho: o peão de d5 trava o nosso d4 e disputa as casas e4 e c4.} 2. Bf4 {Primeiro o
+bispo, depois o e3: assim o bispo de casas escuras não fica preso atrás dos nossos peões. De f4 ele
+olha para c7 e para e5, a casa em torno da qual gira esta lição. [%cal Gf4e5] [%csl Ge5]} 2... Nc6
+{O cavalo ataca o d4 e também vigia e5. Em troca, ele tapa o peão de c7: a ruptura ...c5, que
+costuma vir com a dama em b6 contra o nosso b2, fica adiada. [%cal Rc6d4]} 3. e3 {Agora o e3 entra
+sem custo, porque o bispo já saiu. O peão segura o d4 contra o cavalo de c6, protege o bispo de f4 e
+abre a diagonal do bispo de f1 até d3. [%cal Ge3d4]} 3... Nf6 {O segundo cavalo preto sai para f6,
+onde defende o d5 e vigia e4. Fique de olho na casa h5: dali esse cavalo poderia atacar o nosso
+bispo de f4. [%cal Rf6h5]} (3... e6 {As pretas fecham o bispo de c8 antes de tirar o cavalo de g8.
+Em troca, o bispo de f8 ganha a diagonal até b4, de onde pode dar xeque no nosso rei. [%cal Rf8b4]}
+4. Nf3 {Nada muda no plano: o cavalo vai a f3, reforça o d4 e vigia e5.} 4... Bb4+ {Xeque do bispo
+em b4. A diagonal até o nosso rei está aberta porque as casas c3 e d2 estão vazias. [%cal Rb4e1]} 5.
+c3 {Bloqueamos o xeque com o peão de c, que ataca o bispo e já monta a pirâmide c3-d4-e3. É a
+resposta que combina com o nosso esquema. [%cal Gc3b4]}) 4. Nf3 {Seguimos o roteiro: o cavalo de f3
+reforça o d4 e, junto com o bispo de f4, vigia e5. É deste cavalo que sai o salto que dá nome ao
+capítulo. [%cal Gf3e5]} 4... e6 {As pretas apoiam o d5 e liberam o bispo de f8, mas pagam um preço:
+o bispo de c8 fica fechado atrás dos peões de d5 e e6, ambos em casas claras. É o bispo ruim típico
+desta estrutura. [%csl Yc8]} 5. Nbd2 {O cavalo da dama vai para d2 e deixa a casa c3 para o peão de
+c, que mais tarde completa a pirâmide c3-d4-e3. De d2 ele também vigia e4 e dá apoio ao cavalo de
+f3. [%cal Gd2e4]} 5... Bd6 {O bispo preto chega a d6 e encara o nosso bispo de f4: as pretas querem
+trocar justamente a peça que mais nos ajuda a controlar e5. [%cal Rd6f4]} (5... Bb4 {O bispo vai a
+b4 e crava o nosso cavalo de d2 contra o rei. Não há risco de perder material, porque o cavalo está
+defendido pela dama, pelo rei e pelo cavalo de f3, mas enquanto a cravada durar ele não pode sair de
+d2. [%cal Rb4e1] [%csl Rd2]} 6. c3 {Com c3 desfazemos a cravada e atacamos o bispo no mesmo lance. O
+peão ainda fecha a pirâmide c3-d4-e3, a base que sustenta o nosso centro. [%cal Gc3b4]} 6... Ba5 {O
+bispo recua para a5 e continua na diagonal que leva ao nosso rei, esperando o peão de c3 sair do
+caminho. Mas ali, longe do roque, ele tem pouco espaço: b4 é vigiada pelo c3, e a única casa de
+recuo segura é b6. [%cal Ra5c3] [%csl Ba5]} (6... Bd6 {Desta vez o bispo preto volta para d6 e
+aponta para o nosso bispo de f4, com a mesma oferta de troca da linha principal. [%cal Rd6f4]} 7.
+Bd3 {Colocamos o bispo em d3, mirando h7, sem medo da troca em f4: se ela vier, retomamos com o peão
+de e3 e ganhamos mais um peão vigiando a casa e5. [%cal Gd3h7]} 7... Bxf4 {As pretas trocam os
+bispos de casas escuras. O bispo preto em f4 está atacado pelo peão de e3, e a recaptura é imediata.
+[%cal Ge3f4]} 8. exf4 {Ficamos com peões dobrados na coluna f, mas eles trabalham: o f4 se junta ao
+d4 no controle de e5, e a coluna e semiaberta passa a ser nossa. O próximo passo é instalar o cavalo
+de f3 em e5, apoiado por dois peões. [%cal Gf3e5] [%csl Ge5]}) 7. Bb5 {Agora quem crava somos nós: o
+bispo em b5 prende o cavalo de c6 ao rei, porque d7 está vazia. O cavalo é defendido só pelo peão de
+b7, e o salto Ce5 pode trazer um segundo atacante. [%cal Gb5e8] [%csl Rc6]} 7... Bd7 {As pretas
+desfazem a cravada com o bispo em d7, que também defende o cavalo de c6. O bispo de a5, porém, segue
+com uma única casa de recuo, b6. [%csl Ra5]} 8. a4 {O peão de a4 apoia o bispo de b5 e ameaça
+prender o bispo de a5: o avanço b4 o empurra para b6, e então a5 o deixa sem casas. As pretas estão
+em apuros, e a nossa vantagem já é decisiva. [%cal Gb2b4] [%csl Ra5]}) (5... Be7 {Uma escolha mais
+modesta: o bispo vai a e7 e evita o duelo com o nosso bispo de f4. As pretas preparam o roque sem se
+comprometer.} 6. c3 {Contra um esquema calmo, montamos o nosso: o c3 completa a pirâmide de peões e
+tira a casa b4 do bispo e do cavalo pretos. [%csl Gb4]} 6... O-O {As pretas rocam pequeno. Com o rei
+em g8, o peão de h7 passa a ser o ponto mais sensível do roque preto. [%csl Bh7]} 7. Bd3 {O bispo de
+f1 chega à sua casa de sempre: em d3 ele aponta para h7, colado ao rei preto, e vigia e4. Faltam
+ainda o nosso roque e uma casa para a dama. [%cal Gd3h7]}) 6. Ne5 {O salto do capítulo: o cavalo
+ocupa e5, apoiado pelo d4 e pelo bispo de f4, e se coloca entre os dois bispos, de modo que a troca
+em f4 sai da mesa. De e5 ele pressiona o cavalo de c6 e o peão de f7, e nenhum peão preto consegue
+expulsá-lo agora. [%cal Ge5c6,Ge5f7] [%csl Ge5]} 6... O-O {As pretas rocam e não mexem no nosso
+cavalo de e5. Com o rei em g8, o peão de h7 vira um alvo natural: hoje ele é defendido só pelo
+cavalo de f6 e pelo próprio rei. [%csl Rh7]} (6... Nxe5 {Parece uma troca normal, mas é um erro. O
+peão de d4 retoma em e5 e, de lá, vai atacar ao mesmo tempo o bispo de d6 e o cavalo de f6. [%cal
+Gd4e5]} 7. dxe5 {Garfo de peão! O peão de e5 ataca o bispo de d6 e o cavalo de f6, e as pretas só
+conseguem salvar um dos dois. Depois de 7...Be7 8.exf6 Bxf6, temos uma peça a mais por um peão e
+vantagem decisiva. [%cal Re5d6,Re5f6]}) (6... Bxe5 {Esta troca aparece em 28% das partidas de
+amadores de 1600 a 2000 nesta posição. O material fica igual depois de 7.dxe5, mas o lance é ruim: o
+nosso peão chega a e5 e expulsa o cavalo de f6, e, sem o bispo de casas escuras, g7 fica sem
+defensor contra a dama, como em 7...Cd7 8.Dg4. [%cal Gd4e5] [%csl Rg7]} 7. dxe5 {O peão de e5 ataca
+o cavalo de f6 e o obriga a sair, e a dama tem o caminho livre até g4, de onde ataca g7. Sem o bispo
+de casas escuras, esse peão fica frágil: depois de 7...Cd7 8.Dg4, temos vantagem clara. [%cal
+Re5f6,Gd1g4] [%csl Rg7]}) 7. Bd3 {Com o bispo em d3, todas as nossas peças menores estão fora de
+casa. Ele mira h7 e vigia e4, e forma com o cavalo de e5 a dupla clássica do ataque no Londres.
+Ainda falta o nosso roque. [%cal Gd3h7]} {Plano: O próximo passo é rocar pequeno e jogar c3, que
+completa a pirâmide c3-d4-e3; depois a dama pode ir a f3 e a h3, somando forças ao bispo de d3
+contra h7. As pretas querem trocar o nosso cavalo de e5 com ...Cd7 e abrir o centro com as rupturas
+...c5 ou ...e5.} *
+
+[Event "2...Cc6 3.e3 Cf6 4.Cf3 e6: o cavalo salta para e5 | Crítica: após 4...e6"]
+[Site "?"]
+[Result "*"]
+[ChapterName "2...Cc6 3.e3 Cf6 4.Cf3 e6: o cavalo salta para e5 | Crítica: após 4...e6"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqkb1r/ppp2ppp/2n1pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 0 5"]
+
+{As pretas acabaram de jogar 4...e6: apoiaram o d5 e liberaram o bispo de f8, mas o bispo de c8
+ficou fechado atrás dos próprios peões. Como seguimos o esquema do Londres?} 5. Nbd2 {Lembre do
+roteiro: o cavalo da dama sai por d2, cobre e4 e protege o cavalo de f3, deixando c3 livre para o
+peão.} 5... Bd6 {As pretas apontam o bispo de d6 para f4, querendo eliminar o nosso bispo de casas
+escuras. [%cal Rd6f4]} 6. Ne5 {A resposta é o salto para e5: apoiado pelo d4 e pelo bispo de f4, o
+cavalo tranca a diagonal do bispo de d6 e já ataca c6. [%cal Ge5c6]} *
+
+[Event "Armadilha: 3...f6 e o xeque em h5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: 3...f6 e o xeque em h5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {O peão da dama toma o centro e vigia c5 e e5. É o primeiro passo do Londres, um esquema que
+montamos quase igual contra qualquer defesa. [%cal Gd4e5]} 1... d5 {As pretas respondem também com o
+peão da dama: o d5 trava o nosso d4 e disputa as casas c4 e e4.} 2. Bf4 {Fiel à regra do Londres, o
+bispo sai antes do e3 para não ficar preso atrás dos peões. De f4 ele vigia e5 e c7, e justamente
+por isso vai virar o alvo dos peões pretos nesta lição. [%cal Gf4e5]} 2... Nc6 {O cavalo pressiona o
+d4 e também vigia e5. Com ele em c6, as pretas sonham com ...e5, que expulsaria o nosso bispo e
+daria a elas o centro. [%cal Rc6d4]} 3. e3 {Com o bispo fora da cadeia, o e3 sai de graça: protege o
+d4 e o bispo de f4, abre caminho para o bispo de f1 chegar a d3 e libera a diagonal da dama até h5.
+Guarde essa diagonal na memória. [%cal Gf1d3,Bd1h5]} 3... f6 {Aqui está o erro que dá nome à lição.
+As pretas preparam ...e5 para expulsar o bispo, mas o peão de f7 era quem guardava a diagonal h5–e8:
+agora não há nada entre a casa h5 e o rei preto. Depois deste lance já temos vantagem. [%cal
+Rf6e5,Gd1h5] [%csl Rf7]} 4. Bd3 {O bispo vai para d3, como manda o roteiro do Londres, onde costuma
+mirar h7. Aqui ele ganha uma segunda função: vigia g6, a casa que o peão de g7 usaria para tapar um
+xeque da dama em h5. [%cal Gd3g6]} 4... e5 {As pretas executam o plano e atacam ao mesmo tempo o
+bispo de f4 e o peão de d4. Parece um ganho de tempo, mas o rei segue em e8 com a diagonal aberta, e
+um xeque agora vale mais do que salvar o bispo. [%cal Re5f4,Gd1h5]} (4... g5 {Outra forma de
+expulsar o bispo, agora com o peão de g. Só que isso abre ainda mais o rei: sem os peões de f7 e g7,
+nenhuma peça preta consegue tapar um xeque vindo de h5. [%cal Rg5f4,Gd1h5]} 5. Qh5+ {Xeque, e o rei
+tem uma só fuga: d7, já que o peão de e7 ocupa a outra casa e f7 está na mira da dama. O rei sai de
+e8 e as pretas perdem o direito de rocar. [%cal Gh5e8]}) 5. Qh5+ {Ignoramos a ameaça ao bispo e
+damos xeque pela diagonal que o ...f6 abriu; a dama ainda ataca o peão de e5. Só 33% dos jogadores
+de 1600 a 2000 encontram este lance, e é ele que transforma o erro preto em material. [%cal Gh5e8]}
+5... g6 {O bloqueio natural, e o peão ainda ameaça a nossa dama. Mas g6 está atacado pela dama e
+pelo bispo de d3, e só o peão de h7 o defende: a partir daqui a vantagem das brancas é decisiva.
+[%cal Gd3g6,Rg6h5]} 6. Bxg6+ {Comemos o peão com xeque: o bispo ataca o rei pela mesma diagonal e
+está protegido pela dama. Se o peão de h7 o capturar, a coluna h se abre e a torre de h8 fica
+exposta. [%cal Gg6e8] [%csl Gh8]} 6... hxg6 {As pretas ficam com o bispo e atacam a nossa dama com o
+novo peão de g6. Só que o peão que saiu de h7 era o que tapava a coluna: a torre de h8, sem
+defensor, está agora diante da dama. [%cal Gh5h8,Rg6h5]} (6... Ke7 {O rei foge para e7 sem tocar no
+bispo, porque ...hxg6 abriria a coluna h para a nossa dama. Mesmo assim ele fica no meio do
+tabuleiro, onde o centro vai se abrir.} 7. dxe5 {Abrimos o centro contra o rei: trocamos o peão que
+atacava o bispo de f4 e passamos a atacar o f6. [%cal Ge5f6]} 7... fxe5 {As pretas retomam e voltam
+a mirar o bispo de f4, mas o peão de f6 saiu da diagonal que vai de e5 até a torre de h8. [%cal
+Re5f4]} 8. Bxe5 {O bispo come o peão e ataca a torre de h8, que ficou sem nenhum defensor: as pretas
+precisam cuidar dela já. O rei em e7 continua sem abrigo. [%cal Ge5h8]}) (6... Kd7 {Outra fuga,
+agora para d7, também para não abrir a coluna h. O rei sai da diagonal, mas segue no centro, onde o
+golpe do peão de d4 funciona da mesma forma.} 7. dxe5 {O mesmo golpe: o peão captura em e5, ataca o
+f6 e livra o nosso bispo da ameaça. Com as colunas centrais se abrindo, o rei em d7 vira alvo das
+nossas peças. [%cal Ge5f6]}) 7. Qxh8 {A dama sai do ataque comendo a torre e, de h8, já mira o
+cavalo de g8, que não tem defensor. O peão de e5 ainda ameaça o nosso bispo de f4, mas já temos
+torre e peão por um bispo. [%cal Gh8g8,Re5f4]} 7... exf4 {As pretas recuperam o bispo de f4, e o
+peão que chegou a f4 ataca o nosso e3. Mas o cavalo de g8 ficou para trás e segue na mira da dama.
+[%cal Gh8g8,Rf4e3]} (7... Nge7 {Em vez de capturar o bispo de f4, as pretas tiram o cavalo do ataque
+e com ele defendem g6. O preço: em e7 o cavalo fecha a diagonal da dama preta, e o peão de f6 fica
+sem defensor diante da nossa dama. [%cal Gh8f6]} 8. dxe5 {O peão de d4 entra em e5 e ataca o f6
+junto com a dama. De quebra, desaparece o peão preto que ameaçava o nosso bispo de f4. [%cal
+Ge5f6]}) 8. Qxg8 {Mais uma peça na conta: a dama come o cavalo e, de g8, já ataca o peão de g6, que
+não tem quem o proteja. Até aqui ganhamos torre, cavalo e um peão, e demos os dois bispos. [%cal
+Gg8g6]} 8... fxe3 {As pretas levam mais um peão, e o de e3 ameaça capturar em f2 com xeque. Antes de
+cuidar disso, voltamos à diagonal do rei. [%cal Re3f2,Gg8g6]} 9. Qxg6+ {Novo xeque pela diagonal até
+e8, e desta vez nada pode se interpor: o rei preto tem de andar e perde o roque. No fim da linha
+temos a qualidade e um peão a mais, o e3 ainda para recuperar e uma vantagem decisiva. [%cal Gg6e8]}
+{Plano: Depois do xeque, o rei preto anda e retomamos o peão com 10.fxe3, ficando com a qualidade e
+dois peões a mais. Se as pretas oferecerem a troca de damas com ...De8, aceitamos com Dxe8+: com
+material a mais, cada troca aproxima um final tranquilo para nós. Em seguida desenvolvemos os
+cavalos com Cc3 e Cf3; às pretas resta o par de bispos para buscar alguma atividade.} *
+
+[Event "Armadilha: 3...f6 e o xeque em h5 | Crítica: após 4...e5"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: 3...f6 e o xeque em h5 | Crítica: após 4...e5"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqkbnr/ppp3pp/2n2p2/3pp3/3P1B2/3BP3/PPP2PPP/RN1QK1NR w KQkq - 0 5"]
+
+{As pretas acabaram de jogar 4...e5 e atacam ao mesmo tempo o nosso bispo de f4 e o peão de d4. O
+rei preto segue em e8, e os peões de e7 e f7 já saíram de casa. Qual é o lance do nosso repertório?}
+5. Qh5+ {A resposta certa ao ataque contra o bispo é o xeque: a dama entra pela diagonal aberta e
+obriga as pretas a tapar com o peão de g7 ou a mover o rei. [%cal Gh5e8]} 5... g6 {O peão tapa o
+xeque e ataca a dama, mas pisa numa casa vigiada pelo bispo de d3. [%cal Gd3g6]} 6. Bxg6+ {Comemos
+com xeque e com a dama de apoio. Se ...hxg6, a coluna h se abre e a dama leva a torre de h8. [%cal
+Gg6e8]} *
+
+[Event "Armadilha: 3...f6 e o xeque em h5 | Armadilha: 7...Cge7?"]
+[Site "?"]
+[Result "*"]
+[ChapterName "Armadilha: 3...f6 e o xeque em h5 | Armadilha: 7...Cge7?"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "r1bqkb1Q/ppp1n3/2n2pp1/3pp3/3P1B2/4P3/PPP2PPP/RN2K1NR w KQq - 1 8"]
+
+{Em vez de capturar o nosso bispo de f4, as pretas jogaram 7...Cge7: o cavalo escapou da dama de h8
+e passou a defender g6. Já temos a qualidade e um peão a mais. Qual é o lance do nosso repertório?}
+8. dxe5 {Atacamos o f6 pela segunda vez com o peão que chega a e5, e nenhuma peça preta defende esse
+peão. [%cal Ge5f6]} 8... fxe5 {As pretas retomam e de novo ameaçam o bispo de f4, mas abrem a
+diagonal entre e5 e a nossa dama em h8. [%cal Re5f4]} 9. Bxe5 {O bispo come o peão com a proteção da
+dama e, junto com ela, passa a vigiar g7. Na conta final, temos a qualidade e dois peões a mais, e o
+rei preto já não pode fazer o roque pequeno. [%cal Ge5g7]} *
+
+[Event "1...Cf6 2.Bf4 g6: o fianchetto e o lance h3"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...Cf6 2.Bf4 g6: o fianchetto e o lance h3"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, como em todo Londres. Do d4 ele toma conta de e5 e c5 e já deixa
+livre o caminho do bispo de c1. [%cal Gd4e5]} 1... Nf6 {As pretas respondem com o cavalo do rei, que
+controla e4 e d5 e ainda esconde o plano: pode vir ...d5, ...e6 ou, como nesta lição, ...g6.} 2. Bf4
+{Antes do e3, o bispo de casas escuras sai para f4, onde fica fora da corrente de peões. Dali ele
+vigia e5 e aponta para o peão de c7. [%cal Gf4c7]} 2... g6 {As pretas escolhem o fianchetto: o peão
+vai a g6 para o bispo ocupar g7 e disputar a grande diagonal. Mantemos o esquema do Londres, com
+dois ajustes que esta lição vai mostrar: o bispo do rei em e2 e o lance h3. [%csl Bg7]} 3. e3 {Agora
+sim o e3. Com o bispo do lado de fora, o peão segura o d4, protege o Bf4 e dá passagem ao bispo de
+f1.} 3... Bg7 {O bispo chega a g7, mas por enquanto o cavalo de f6 está no meio do caminho. Quando
+esse cavalo sair, o bispo passa a pressionar e5 e o nosso d4, e por isso o d4 precisa ficar sempre
+bem apoiado. [%cal Bg7d4] [%csl Yf6]} 4. Nf3 {O cavalo vai à sua casa natural no Londres: reforça o
+d4 e vigia e5 junto com o bispo de f4. Com ele fora, só falta o bispo de f1 para o roque. [%cal
+Gf3d4]} 4... O-O {As pretas rocam cedo, com o rei abrigado atrás do peão de g6 e do bispo de g7.
+Nada nos ameaça, então seguimos montando as peças sem pressa.} (4... d5 {As pretas fixam o peão em
+d5 antes mesmo de rocar. Com a casa d7 vazia, o bispo de c8 ganha a diagonal até g4, de onde
+cravaria o nosso Cf3 contra a dama. [%cal Rc8g4]} 5. h3 {Por isso o h3 vem antes do bispo do rei: o
+peão tira g4 do bispo de c8 e do cavalo de f6. Ganhamos ainda um refúgio em h2 para o bispo de f4.
+[%cal Gh3g4]} 5... O-O {O rei preto vai para g8, atrás do fianchetto. Com o centro travado pelo d5,
+a luta deve girar em torno da ruptura ...c5.} 6. Be2 {Com o h3 já jogado, o bispo vai calmamente a
+e2 e apoia o cavalo de f3. Na sequência vêm c3, Cbd2 e o roque, com a pirâmide segurando o d4.}) 5.
+Be2 {O bispo do rei vai para e2, o posto típico do Londres contra o fianchetto. Dali ele protege o
+Cf3 e deixa o caminho livre para o roque.} 5... d6 {O peão vai a d6 e passa a cobrir e5, justamente
+a casa onde o nosso bispo se abrigaria se o cavalo de f6 saltasse para h5. Sem essa saída, uma fuga
+para g5 esbarra em ...h6 e ...g5. [%cal Rf6h5,Bd6e5]} (5... d5 {Desta vez o peão vai a d5: segura e4
+e c4 e fecha o centro. Em troca, nenhum peão preto vigia e5, e o nosso bispo de f4 continua com essa
+casa à disposição. [%csl Ge5]} 6. O-O {Rocamos e deixamos o rei seguro antes da luta central. A
+ruptura típica das pretas é ...c5, respondida com c3 para firmar o d4, e as brancas ficam com uma
+pequena vantagem.}) 6. h3 {Este é o lance-chave do capítulo: o h3 dá ao bispo a casa h2. Se o cavalo
+for a h5, o bispo recua para lá sem sair da diagonal h2-b8; de quebra, o peão toma g4 do cavalo e do
+bispo de c8. [%cal Gf4h2] [%csl Gh2]} 6... Nbd7 {O outro cavalo vai a d7 e se junta ao peão de d6 na
+vigilância de e5. É a preparação da ruptura ...e5, que atacaria ao mesmo tempo o d4 e o nosso bispo
+de f4. [%cal Re7e5]} (6... Nc6 {Em vez de d7, o cavalo vai a c6 e já pressiona o d4, de olho também
+em e5. O d4 resiste com tranquilidade, defendido pelo e3 e pelo Cf3. [%cal Rc6d4]} 7. O-O {Rocamos e
+tiramos o rei do centro. Contra a ruptura ...e5, que é o plano das pretas aqui, o bispo tem h2 para
+recuar, a casa que o h3 preparou. [%csl Gh2]}) (6... c5 {As pretas atacam o d4 com o peão de c5, o
+golpe clássico contra o Londres. A continuação típica é ...Db6, com a dama mirando o b2, que ficou
+sem o bispo de c1 para defendê-lo. [%cal Rc5d4] [%csl Rb2]} 7. c3 {Respondemos com c3, e o d4 ganha
+um segundo peão de apoio: é a pirâmide feita para aguentar o ...c5. Qualquer troca em d4 é retomada
+com peão e, se vier ...Db6, a dama vai a c1 para defender o b2. [%cal Gc3d4]}) 7. O-O {Rocamos a
+tempo: se o centro se abrir com ...e5, o nosso rei já estará longe da coluna e.} 7... Re8 {A torre
+vai a e8 para apoiar a ruptura ...e5 e já ocupar a coluna que pode se abrir. É a escolha mais comum
+dos amadores nesta posição (34%), embora as pretas façam só 41% dos pontos com ela. [%csl Re5]} 8.
+c3 {Com 8.c3 a pirâmide c3-d4-e3 fica de pé: dois peões sustentam o d4, que assim aguenta tanto
+...e5 quanto ...c5. Ainda faltam o Cb1 e a dama, mas a posição é equilibrada e muito sólida para
+nós. [%cal Gc3d4,Ge3d4]} {Plano: As pretas vão preparar a ruptura ...e5, com a torre em e8 e o
+cavalo de d7, às vezes depois de ...b6 e ...Bb7. Nós completamos o desenvolvimento com Dc2 e Cbd2, e
+o bispo recua para h2 quando o peão preto chegar a e5, aproveitando a casa que o h3 abriu. Se o
+centro se abrir, a torre vai a d1 para usar a coluna depois de dxe5; na ala da dama, a4 ganha
+espaço.} *
+
+[Event "1...Cf6 2.Bf4 g6: o fianchetto e o lance h3 | Crítica: após 3...Bg7"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...Cf6 2.Bf4 g6: o fianchetto e o lance h3 | Crítica: após 3...Bg7"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "rnbqk2r/ppppppbp/5np1/8/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 1 4"]
+
+{As pretas acabaram de completar o fianchetto com o bispo em g7 e ainda não rocaram. Nenhuma peça
+nossa está atacada. Qual lance segue o plano do Londres nesta posição?} 4. Nf3 {O cavalo sai para f3
+e forma, com o e3 e o bispo de f4, o trio que cuida do centro: o d4 ganha mais um defensor e e5 fica
+bem vigiada. [%cal Gf3e5]} 4... O-O {Roque preto. O rei fica protegido pelo fianchetto, e nós
+continuamos desenvolvendo o lado do rei.} 5. Be2 {Seguimos com o bispo do rei em e2: ele dá apoio ao
+Cf3 e, com f1 e g1 vazias, o rei já pode rocar no lance seguinte.} *
+
+[Event "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+
+1. d4 {Abrimos com o peão da dama, que ocupa o centro e vigia c5 e e5. Neste capítulo final as
+pretas escolhem uma estrutura diferente, mas o destino das nossas peças continua o mesmo. [%cal
+Gd4e5]} 1... Nf6 {As pretas desenvolvem o cavalo do rei, que vigia e4 e d5. É um lance flexível:
+ainda não diz qual estrutura de peões elas vão escolher.} 2. Bf4 {Como sempre no Londres, o bispo
+sai antes do e3, para não ficar preso atrás dos próprios peões. De f4 ele vigia e5 e olha até c7.
+[%cal Gf4e5]} 2... d6 {Com ...d6 as pretas montam uma estrutura de Velho Índio: não disputam d5 e
+pensam em preparar ...e5. O peão de d6 já vigia e5, a casa que o nosso bispo de f4 controla; por
+isso, aqui o salto do cavalo para e5 perde a força que teve nos outros capítulos. [%cal Rd6e5] [%csl
+Ye5]} 3. e3 {Com o bispo já fora, o e3 entra sem custo: o peão protege o d4 e o bispo de f4, e ainda
+abre a diagonal do bispo de f1. [%cal Ge3d4]} 3... g6 {As pretas preparam o fianchetto do bispo de
+f8. Com ...d6, ...g6 e o roque pequeno, o esquema preto lembra o da Índia do Rei. Contra ele não
+mudamos nada: o roteiro segue com Cf3, h3, Be2 e o roque. [%csl Bg7]} (3... Nbd7 {As pretas adiam o
+fianchetto e levam primeiro o cavalo da dama para d7, de onde ele vigia e5 e apoia uma futura
+ruptura ...e5. [%cal Rd7e5]} 4. Nf3 {Nada muda no roteiro: o cavalo de f3 protege o d4 e, junto com
+o bispo de f4, vigia e5. Depois vêm h3, Be2 e o roque, como na linha principal. [%cal Gf3e5]}) (3...
+Nc6 {O cavalo vai para c6, ataca o d4 e também vigia e5. O d4 está bem guardado pelo peão de e3 e
+pela dama, e o cavalo tapa o peão de c7, que deixa de poder ir a c5. [%cal Rc6d4]} 4. Nf3 {O cavalo
+de f3 é a terceira peça a defender o d4, e o centro fica firme. Com o peão de c7 bloqueado pelo
+próprio cavalo, as pretas ficam sem a ruptura ...c5, e nós ficamos um pouco melhor.}) 4. Nf3 {O
+cavalo de f3 reforça o d4 e põe mais uma peça sobre e5, a casa que o peão de d6 disputa. [%cal
+Gf3e5]} 4... Bg7 {O bispo chega a g7 e as pretas ficam a um lance do roque. Por enquanto o próprio
+cavalo de f6 tapa a diagonal longa; quando ele sair, o bispo passa a pressionar o nosso d4. [%csl
+Yd4]} 5. h3 {Um lance pequeno com duas funções: o h3 tira a casa g4 das peças pretas e dá ao bispo
+de f4 a casa h2, para recuar se o cavalo de f6 for a h5 caçá-lo. Os mestres jogam 5.h3 em 70% das
+partidas nesta posição; entre os amadores de 1600 a 2000, só 17%. [%cal Rf6h5,Gf4h2]} 5... O-O {As
+pretas rocam, e o rei fica em g8, atrás do bispo de g7 e do peão de g6. Agora elas podem preparar
+com calma uma ruptura central, ...e5 ou ...c5.} 6. Be2 {Contra o fianchetto, o bispo de casas claras
+vai para e2, o posto típico neste esquema. Dali ele protege o cavalo de f3 e libera a ala do rei
+para o nosso roque.} 6... Nbd7 {O segundo cavalo preto vai para d7 e soma mais um defensor à casa
+e5, preparando ...e5 contra o nosso d4. O preço é tapar o bispo de c8, que por isso costuma sair por
+b7, depois de ...b6. [%cal Rd7e5]} 7. O-O {Rocamos, e agora os dois reis estão abrigados. Só falta
+tirar o cavalo de b1 e a dama; a posição está equilibrada, com a mesma estrutura d4-e3 que
+conhecemos desde o começo do curso.} {Plano: Com os dois reis rocados, falta trazer o cavalo de b1 e
+a dama. Se as pretas saltarem com ...Ce4, o cavalo tira a casa g3 do nosso bispo e, ao sair de f6,
+deixa livre a diagonal do bispo de g7 até e5 e d4; por isso o bispo já recua para h2, liberada pelo
+h3 e única fuga dele diante de um ...e5, e o lance Cfd2 desafia o cavalo de e4. Na ala da dama
+ganhamos espaço com a4 e c4, enquanto as pretas costumam responder com ...b6 e ...Bb7.} *
+
+[Event "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio | Crítica: após 4...Bg7"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio | Crítica: após 4...Bg7"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "rnbqk2r/ppp1ppbp/3p1np1/8/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 2 5"]
+
+{As pretas acabaram de levar o bispo a g7 e vão rocar no próximo lance. O nosso bispo de f4 é a peça
+mais exposta do esquema, e as pretas gostariam de trocá-lo por um cavalo. Qual lance do repertório
+jogamos agora?} 5. h3 {Com o peão em h3, a casa g4 fica proibida para as peças pretas e o bispo de
+f4 ganha uma rota de fuga por h2. É a peça que as pretas mais gostariam de trocar, e agora ela
+escapa do cavalo. [%cal Gf4h2]} 5... O-O {O rei preto se esconde em g8, atrás do fianchetto, e a
+torre chega a f8.} 6. Be2 {Desenvolvemos o bispo de casas claras em e2, de onde ele sustenta o
+cavalo de f3. Com f1 e g1 vazias, o roque já está disponível no próximo lance.} *
+
+[Event "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio | Crítica: após 5...O-O"]
+[Site "?"]
+[Result "*"]
+[ChapterName "1...Cf6 2.Bf4 d6: o mesmo esquema contra o Velho Índio | Crítica: após 5...O-O"]
+[StudyName "Sistema Londres"]
+[Orientation "white"]
+[Annotator "Chess Openings (rascunho gerado por IA; revisar)"]
+[SetUp "1"]
+[FEN "rnbq1rk1/ppp1ppbp/3p1np1/8/3P1B2/4PN1P/PPP2PP1/RN1QKB1R w KQ - 1 6"]
+
+{As pretas rocaram e o rei delas já está abrigado atrás do bispo de g7. O nosso rei continua no
+centro e ainda temos peças em casa. Qual lance do repertório segue o desenvolvimento?} 6. Be2 {O
+bispo sai de f1 sem pressa e sem riscos: em e2 ele guarda o cavalo de f3 e não pode ser incomodado
+por peões. O passo seguinte é rocar.} 6... Nbd7 {Com o cavalo em d7, as pretas reforçam e5 e se
+preparam para levar o peão de e7 até lá. O bispo de c8 fica tapado por enquanto e costuma sair
+depois de ...b6.} 7. O-O {Com o roque, a torre chega a f1 e o rei vai para g1, abrigado atrás dos
+peões de f2, g2 e h3. A cadeia d4-e3 segue firme para o meio-jogo.} *

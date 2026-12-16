@@ -105,6 +105,7 @@ export class SparringService {
       coursesFinished: 0,
       level: payout.levelAfter.level,
       pomodoros: 0,
+      puzzlesSolved: 0,
       ...counts,
     }).filter((key) => !before.has(key))
 
