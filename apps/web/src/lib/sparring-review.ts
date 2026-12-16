@@ -46,6 +46,8 @@ export const MIN_DROP = 5
 export const KEY_MOMENTS = 3
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+// Losing a pawn is not "a hung piece": the rule speaks of a knight's worth or more.
+const MIN_HUNG = 2
 
 function winChance(evaluation: Evaluation, color: SparringColor): number {
   const share = whiteShare(evaluation)
@@ -78,19 +80,50 @@ function hasMateInOne(game: Chess): boolean {
   return game.moves().some((san) => san.endsWith('#'))
 }
 
-// The most the side to move wins by a single capture: the piece taken, less the capturer when
-// the other side can take back on that square.
-function bestCaptureGain(game: Chess): { gain: number; piece: PieceSymbol | null } {
-  let best = { gain: 0, piece: null as PieceSymbol | null }
+// What the side to move wins by capturing on each square: the piece taken, less the capturer
+// when the other side can take back there. Only squares worth at least `MIN_HUNG` are kept.
+function hangingSquares(game: Chess): Map<Square, { gain: number; piece: PieceSymbol }> {
+  const hanging = new Map<Square, { gain: number; piece: PieceSymbol }>()
   for (const move of game.moves({ verbose: true })) {
     if (!move.captured) continue
     const after = new Chess(game.fen())
     after.move(move)
     const defended = after.attackers(move.to, after.turn()).length > 0
     const gain = VALUE[move.captured] - (defended ? VALUE[move.piece] : 0)
-    if (gain > best.gain) best = { gain, piece: move.captured }
+    const known = hanging.get(move.to)
+    if (gain >= MIN_HUNG && (!known || gain > known.gain)) hanging.set(move.to, { gain, piece: move.captured })
   }
-  return best
+  return hanging
+}
+
+// The same position with the other side to move: what the opponent already threatened before
+// the student's move. Empty when the student was in check (the swap would not be a position).
+function threatsBefore(fen: string): Map<Square, { gain: number; piece: PieceSymbol }> {
+  const fields = fen.split(' ')
+  if (new Chess(fen).inCheck()) return new Map()
+  try {
+    return hangingSquares(new Chess([fields[0], fields[1] === 'w' ? 'b' : 'w', fields[2], '-', fields[4], fields[5]].join(' ')))
+  } catch {
+    return new Map()
+  }
+}
+
+// A piece the move left hanging: a square the opponent wins material on now and did not before,
+// net of what the move itself captured (a fair trade is not a hung piece). A piece that already
+// hung before the move and simply moved to another attacked square is not the move's fault.
+function hungByMove(fen: string, afterPlayed: Chess): { gain: number; piece: PieceSymbol } | null {
+  const played = afterPlayed.history({ verbose: true }).at(-1)
+  if (!played) return null
+  const before = threatsBefore(fen)
+  const captured = played.captured ? VALUE[played.captured] : 0
+  let worst: { gain: number; piece: PieceSymbol } | null = null
+  for (const [square, threat] of hangingSquares(afterPlayed)) {
+    if (before.has(square)) continue
+    if (square === played.to && before.has(played.from)) continue
+    const net = threat.gain - captured
+    if (net >= MIN_HUNG && (!worst || net > worst.gain)) worst = { gain: net, piece: threat.piece }
+  }
+  return worst
 }
 
 // Two or more enemy pieces worth at least a knight (or the king) attacked at once by the piece
@@ -123,8 +156,8 @@ export function classifyMistake(fen: string, played: string, best: string, playe
   if (afterBest.isCheckmate() && !afterPlayed.isCheckmate()) return { kind: 'missed-mate', piece: null }
   if (hasMateInOne(afterPlayed)) return { kind: 'allowed-mate', piece: null }
 
-  const threat = bestCaptureGain(afterPlayed)
-  if (threat.gain >= 2) return { kind: 'hung-piece', piece: threat.piece }
+  const hung = hungByMove(fen, afterPlayed)
+  if (hung) return { kind: 'hung-piece', piece: hung.piece }
 
   const bestMove = afterBest.history({ verbose: true }).at(-1)
   if (bestMove) {

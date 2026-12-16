@@ -18,6 +18,24 @@ describe('classifyMistake', () => {
     expect(classifyMistake(fen, 'f1a6', 'g1f3', 'white')).toEqual({ kind: 'hung-piece', piece: 'b' })
   })
 
+  it('should not call a fair trade a hung piece (Bxf6 answered by a pawn taking back)', () => {
+    // 1.d4 Nf6 2.Bg5 d5: White takes the knight, Black takes the bishop back. Even material.
+    const fen = 'rnbqkb1r/ppp1pppp/5n2/3p2B1/3P4/8/PPP1PPPP/RN1QKBNR w KQkq d6 0 3'
+    expect(classifyMistake(fen, 'g5f6', 'e2e3', 'white').kind).not.toBe('hung-piece')
+  })
+
+  it('should not blame the move for a piece that was already hanging before it', () => {
+    // The knight on e5 is attacked by the d6 pawn and undefended before White moves the king.
+    const fen = '4k3/8/3p4/4N3/8/8/8/4K3 w - - 0 1'
+    expect(classifyMistake(fen, 'e1d1', 'e5c6', 'white').kind).not.toBe('hung-piece')
+  })
+
+  it('should still call it hung when the move leaves a second piece hanging next to an old one', () => {
+    // The knight on e5 already hangs; Ba6 hangs the bishop too, and the pawn can take either.
+    const fen = 'rn2k3/1p6/3p4/4N3/8/8/8/4KB2 w - - 0 1'
+    expect(classifyMistake(fen, 'f1a6', 'e5c6', 'white')).toMatchObject({ kind: 'hung-piece' })
+  })
+
   it('should spot a missed knight fork of king and rook', () => {
     const fen = 'r3k3/8/8/3N4/8/8/8/6K1 w - - 0 1'
     expect(classifyMistake(fen, 'g1h1', 'd5c7', 'white')).toEqual({ kind: 'missed-fork', piece: 'r' })
