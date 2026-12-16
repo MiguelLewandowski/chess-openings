@@ -108,6 +108,7 @@ export class ProgressService {
       coursesFinished: 0,
       level: result.levelAfter.level,
       pomodoros: pomodorosBefore + 1,
+      puzzlesSolved: 0,
     }).filter((key) => !before.has(key))
 
     await tx.pomodoroSession.create({ data: { userId, startedAt, endedAt, xpEarned: verdict.xp } })
@@ -217,6 +218,7 @@ export class ProgressService {
       coursesFinished: course && course.totalLessons > 0 && course.completedLessons >= course.totalLessons ? 1 : 0,
       level: result.levelAfter.level,
       pomodoros,
+      puzzlesSolved: 0,
     }
     // Monotonic counters (see AchievementStats) plus the stored rows: what is reached now and
     // was not before is new. A counter that only looks at this run (a perfect run) is safe
@@ -339,7 +341,7 @@ export class ProgressService {
   }
 
   async findProfile(userId: string): Promise<UserProfile> {
-    const [user, openings, progress, paths, pomodoros, pomodorosToday] = await Promise.all([
+    const [user, openings, progress, paths, pomodoros, pomodorosToday, puzzlesSolved] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -403,6 +405,7 @@ export class ProgressService {
       this.findActivePaths(userId),
       this.prisma.pomodoroSession.count({ where: { userId } }),
       this.countPomodorosToday(userId, new Date()),
+      this.prisma.puzzleAttempt.count({ where: { userId, result: 'solved' } }),
     ])
     if (!user) throw new UnauthorizedException('User not found.')
 
@@ -460,6 +463,7 @@ export class ProgressService {
       coursesFinished: openingProgress.filter((o) => o.totalLessons > 0 && o.completedLessons >= o.totalLessons).length,
       level: level.level,
       pomodoros,
+      puzzlesSolved,
     }
 
     return {
