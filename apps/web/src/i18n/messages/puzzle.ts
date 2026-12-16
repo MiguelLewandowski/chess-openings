@@ -4,7 +4,7 @@ import { defineMessages } from '../define'
 // mode and the weak-theme panel. Theme names follow the Lichess keys (see PUZZLE_THEMES).
 export const puzzle = defineMessages(
   {
-    meta: { title: 'Treino tático', play: 'Puzzle', rush: 'Modo rápido' },
+    meta: { title: 'Treino tático', play: 'Resolver puzzles', rush: 'Modo rápido' },
     heading: 'Treino tático',
     intro: 'Abaixo de 1500, o que mais faz o rating subir é ver o golpe antes do adversário e parar de deixar peça solta. Aqui é volume: um puzzle atrás do outro, na sua medida.',
     rating: {
@@ -138,7 +138,7 @@ export const puzzle = defineMessages(
   },
   {
     en: {
-      meta: { title: 'Tactics training', play: 'Puzzle', rush: 'Quick mode' },
+      meta: { title: 'Tactics training', play: 'Solve puzzles', rush: 'Quick mode' },
       heading: 'Tactics training',
       intro: 'Below 1500, what raises a rating most is seeing the shot before your opponent and no longer leaving pieces hanging. This is volume: one puzzle after another, at your level.',
       rating: {

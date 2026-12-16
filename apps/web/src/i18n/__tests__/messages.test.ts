@@ -40,6 +40,11 @@ const SAME_EVERYWHERE = new Set([
   'Universal',
   'Garry Kasparov',
   'Morphy, Paris 1858',
+  // "puzzle" and "rating" are the words Brazilian players use.
+  '1 puzzle',
+  '{count} puzzles',
+  'Rating {rating}',
+  'Rating {from} → {to}',
 ])
 
 describe('messages', () => {
