@@ -45,14 +45,14 @@
 {
   "id": "2026-12-16-sparring-iniciante",
   "titulo": "Jogar contra o Stockfish: 7 adversários de 400 a 1600, dica, revisão no fim e XP",
-  "pr": "",
+  "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/106",
   "ambiente": "Local: web em http://localhost:3310 e API em http://localhost:3311, banco chessopenings_sparring (nunca produção)",
   "geradoEm": "16/12/2026",
-  "oQueMudou": "A página Jogar contra o Stockfish ganhou 7 adversários com nome (Bento, cerca de 400, até Heitor, cerca de 1600), dica em dois toques, desistir, revisão no fim com os 3 lances que mais perderam e refazer daquele lance, começo a partir do fim de uma lição já concluída, XP por partida completa e por revisão, e a página /licencas com o aviso da GPL. Não mudou: as lições, a barra de avaliação das lições e o botão Jogar desta posição da lição (só passa a abrir a página nova).",
+  "oQueMudou": "A página Jogar contra o Stockfish ganhou 7 adversários com nome (Bento, cerca de 400, até Heitor, cerca de 1600), dica em dois toques, desistir, revisão no fim com os 3 lances que mais perderam e refazer daquele lance, começo a partir do fim de uma lição já concluída, XP por partida completa e pela revisão dela (no máximo 2 de cada por dia, 16 XP, abaixo da meta padrão de 20), e a página /licencas com o aviso da GPL. Não mudou: as lições, a barra de avaliação das lições e o botão Jogar desta posição da lição (só passa a abrir a página nova). O menu ganhou o capítulo \"Partidas\".",
   "foraDoEscopo": [
-    "Entrada do sparring no menu lateral: não foi adicionada para não colidir com o trabalho de visual em andamento; hoje se chega pela lição ou por /play.",
     "Bot com cara de humano treinado em partidas (Maia): fora do escopo; aqui o erro humano é sorteado sobre os candidatos do Stockfish.",
-    "Ofensiva (sequência de dias): partida e revisão dão XP do dia, mas não contam para a sequência, como o pomodoro."
+    "Ofensiva (sequência de dias): partida e revisão dão XP do dia, mas não contam para a sequência, como o pomodoro.",
+    "Motor fora do sparring: conferido pelo agente (0 requisições de stockfish em /openings), sem fluxo manual."
   ],
   "fluxos": [
     {
@@ -61,14 +61,14 @@
       "quem": "Aluno logado, em /play",
       "preCondicao": "Conta de demonstração do seed (aluno@chess.dev, senha em prisma/seed.ts).",
       "passos": [
-        "Abra /play",
+        "No menu, clique em \"Partidas\"",
         "Em Adversário, clique em \"Bento\" (cerca de 400)",
         "Jogue um lance arrastando a peça ou digitando em \"Seu lance\" (ex.: e4) e espere a resposta",
         "Clique em \"Dica\"",
         "Clique em \"Mostrar o lance\""
       ],
       "esperado": "Bento responde depois de meio segundo; a primeira dica marca só a casa da peça, a segunda mostra a seta e o texto \"Dica: o melhor lance é ...\".",
-      "verificadoPeloAgente": "Playwright headless em 1280 e 390 px: 10 lances digitados, dica com círculo e depois seta, texto \"Dica: o melhor lance é Cxe5.\"."
+      "verificadoPeloAgente": "Playwright headless em 1280 e 390 px: 10 lances digitados, dica com círculo e depois seta, texto \"Dica: o melhor lance é Cxe5.\". Item \"Partidas\" do menu abre /play no desktop e na barra do celular."
     },
     {
       "nome": "Desistir, ver a revisão e ganhar o XP",
@@ -92,8 +92,8 @@
       "passos": [
         "Num momento da revisão, clique em \"Refazer deste lance\""
       ],
-      "esperado": "O tabuleiro volta para a posição antes daquele lance, é a sua vez, e a lista de lances termina ali.",
-      "verificadoPeloAgente": "Playwright em 1280 e 390 px: depois de \"Refazer deste lance\" voltou a ser a vez do aluno e a lista de lances encolheu (91 para 16 caracteres)."
+      "esperado": "O tabuleiro volta para a posição antes daquele lance, é a sua vez, e a lista de lances começa ali. Essa partida é nova: vale XP só se tiver 10 lances seus, e só se começou de uma posição estudada (posição de revisão não conta).",
+      "verificadoPeloAgente": "Playwright: a partida refeita foi gravada com o FEN da posição do lance e só os 14 lances novos; a lista começou em \"3.Bc4\"."
     },
     {
       "nome": "Começar do fim de uma lição concluída",
@@ -122,18 +122,6 @@
       "verificadoPeloAgente": "Playwright: /licencas renderizou em 390 e 1280; /licencas/gpl-3.0.txt respondeu 200 com \"GNU GENERAL PUBLIC LICENSE\"."
     },
     {
-      "nome": "O motor não carrega fora do sparring",
-      "tipo": "regressao",
-      "quem": "Aluno logado, na Biblioteca",
-      "preCondicao": "Nenhuma.",
-      "passos": [
-        "Abra /openings com as ferramentas do navegador na aba Rede",
-        "Procure por \"stockfish\""
-      ],
-      "esperado": "Nenhum arquivo do Stockfish é baixado na Biblioteca.",
-      "verificadoPeloAgente": "Playwright contou 0 requisições com \"stockfish\" em /openings."
-    },
-    {
       "nome": "Partida curta não dá XP",
       "tipo": "negativo",
       "quem": "Aluno logado, em /play",
@@ -142,8 +130,20 @@
         "Jogue 2 ou 3 lances",
         "Clique em \"Desistir\" e \"Confirmar desistência\""
       ],
-      "esperado": "Aparece \"Partidas com menos de 10 lances seus não valem XP, mas a revisão vale.\" e o XP não muda.",
-      "verificadoPeloAgente": "Coberto no e2e da API (mate do pastor com 2 lances: counted false, reason too-short); na tela não executado."
+      "esperado": "Aparece \"Partidas com menos de 10 lances seus não valem XP.\" e o XP não muda; a revisão dela diz \"Revisão concluída. Só a revisão de partidas com 10 lances seus ou mais vale XP.\"",
+      "verificadoPeloAgente": "e2e da API (mate do pastor: too-short na partida e na revisão) e Playwright: partida refeita com 7 lances mostrou \"Partidas com menos de 10 lances seus não valem XP.\""
+    },
+    {
+      "nome": "Começar a partida de novo com as mesmas escolhas",
+      "tipo": "regressao",
+      "quem": "Aluno logado, em /play",
+      "preCondicao": "Partida com ao menos um lance.",
+      "passos": [
+        "Abra \"Começar de\"",
+        "Sem mudar nada, clique em \"Começar a partida\""
+      ],
+      "esperado": "O tabuleiro volta à posição inicial e aparece \"Nenhum lance ainda.\".",
+      "verificadoPeloAgente": "Playwright em 1280 e 390 px: depois de 1 lance, \"Começar a partida\" mostrou \"Nenhum lance ainda.\"."
     }
   ]
 }
