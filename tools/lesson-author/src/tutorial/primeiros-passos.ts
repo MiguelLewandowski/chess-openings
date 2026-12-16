@@ -10,24 +10,24 @@ export const PRIMEIROS_PASSOS: Tutorial = {
     {
       title: 'O peão',
       demo: {
-        fen: '7k/8/3p4/8/8/8/4P3/4K3 w - - 0 1',
+        fen: '7k/8/3p4/8/5P2/8/4P3/4K3 w - - 0 1',
         moves: [
           { san: 'e4', comment: 'No primeiro lance, o peão pode avançar uma ou duas casas. Aqui ele avançou duas.', arrows: ['Ge2e4'] },
           { san: 'Kg7', comment: 'No xadrez cada lado joga uma vez: agora o rei preto se mexe.' },
-          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta.', arrows: ['Ge4e5'] },
+          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. O peão de f4 o protege.', arrows: ['Ge4e5'] },
           { san: 'Kf7', comment: 'O rei preto anda de novo.' },
           { san: 'exd6', comment: 'O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado.', arrows: ['Ge5d6'] },
         ],
       },
       practice: {
         title: 'avance e capture',
-        fen: '7k/8/4p3/8/8/8/3P4/4K3 w - - 0 1',
-        intro: 'Seu peão ainda não saiu do lugar. Avance-o duas casas de uma vez.',
+        fen: '7k/8/4p3/8/2P5/8/3P4/4K3 w - - 0 1',
+        intro: 'Seu peão de d2 ainda não saiu do lugar. Avance-o duas casas de uma vez.',
         steps: [
           {
             accept: ['d4'],
             comment: 'Isso! No primeiro lance o peão pode andar duas casas.',
-            reply: { san: 'Kg8', comment: 'O rei preto andou. Agora avance o peão só uma casa.' },
+            reply: { san: 'Kg8', comment: 'O rei preto andou. Agora avance o mesmo peão só uma casa: o peão de c4 o protege.' },
           },
           {
             accept: ['d5'],
@@ -52,13 +52,13 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       },
       practice: {
         title: 'capture e mova',
-        fen: '6k1/p7/8/8/8/8/8/R3K3 w - - 0 1',
+        fen: '8/p7/8/7k/8/8/8/R3K3 w - - 0 1',
         intro: 'Capture o peão de a7 com a sua torre.',
         steps: [
           {
             accept: ['Rxa7'],
             comment: 'Isso! A torre subiu a coluna inteira de uma vez.',
-            reply: { san: 'Kf8', comment: 'Agora mova a torre para o lado: qualquer casa da mesma fileira, à direita dela.' },
+            reply: { san: 'Kh4', comment: 'Agora mova a torre para o lado: qualquer casa da mesma fileira, à direita dela.' },
           },
           {
             accept: ['Rb7', 'Rc7', 'Rd7', 'Re7', 'Rf7', 'Rg7', 'Rh7'],
@@ -81,13 +81,13 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       },
       practice: {
         title: 'capture e mova',
-        fen: '7k/8/8/6p1/8/8/8/2B1K3 w - - 0 1',
+        fen: 'k7/8/8/6p1/8/8/8/2B1K3 w - - 0 1',
         intro: 'Capture o peão de g5 com o bispo.',
         steps: [
           {
             accept: ['Bxg5'],
             comment: 'Isso! Pela diagonal.',
-            reply: { san: 'Kg7', comment: 'Agora mova o bispo para qualquer casa aonde ele consiga ir.' },
+            reply: { san: 'Kb7', comment: 'Agora mova o bispo para qualquer casa aonde ele consiga ir.' },
           },
           {
             accept: ['Bf4', 'Be3', 'Bd2', 'Bc1', 'Bh4', 'Bh6', 'Bf6', 'Be7', 'Bd8'],
