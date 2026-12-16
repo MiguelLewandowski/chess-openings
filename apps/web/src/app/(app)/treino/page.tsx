@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { PUZZLE_THEMES, type PuzzleDaily, type PuzzleOverview } from '@chess-openings/domain'
+import { PUZZLE_THEMES, type GameMistakeOverview, type PuzzleDaily, type PuzzleOverview } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MarginLabel } from '@/components/notebook'
@@ -31,9 +31,10 @@ export default async function TrainingPage() {
   const { t: messages, locale } = await getI18n()
   const t = messages.puzzle
 
-  const [overview, daily] = await Promise.all([
+  const [overview, daily, mistakes] = await Promise.all([
     apiClient.puzzles.overview(session.apiToken),
     apiClient.puzzles.daily(session.apiToken).catch((): PuzzleDaily | null => null),
+    apiClient.mistakes.overview(session.apiToken).catch((): GameMistakeOverview | null => null),
   ])
 
   return (
@@ -63,6 +64,7 @@ export default async function TrainingPage() {
 
           <aside className="min-w-0 flex flex-col gap-8 @4xl:border-l @4xl:border-dashed @4xl:border-ink-300 @4xl:pl-8">
             {daily && <DailyCard daily={daily} locale={locale} t={messages} />}
+            <MistakesCard overview={mistakes} locale={locale} t={messages} />
             <section aria-labelledby="rapido">
               <MarginLabel id="rapido">{t.rush.title}</MarginLabel>
               <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{t.rush.detail}</p>
@@ -107,6 +109,22 @@ function DailyCard({ daily, locale, t }: { daily: PuzzleDaily; locale: Locale; t
       )}
       <Link href="/treino/jogar?modo=diario" className={buttonClasses({ variant: done ? 'secondary' : 'primary', size: 'md', className: 'mt-3 w-full' })}>
         {done ? d.again : d.action}
+      </Link>
+    </section>
+  )
+}
+
+// The way into "learn from your mistakes": the student's own games as exercises.
+function MistakesCard({ overview, locale, t }: { overview: GameMistakeOverview | null; locale: Locale; t: Messages }) {
+  const e = t.mistakes.entry
+  const due = overview?.due ?? 0
+  return (
+    <section aria-labelledby="meus-erros">
+      <MarginLabel id="meus-erros">{e.title}</MarginLabel>
+      <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{e.detail}</p>
+      {due > 0 && <p className="mt-1 text-[17px] font-semibold text-ink-900">{plural(locale, due, e.due)}</p>}
+      <Link href="/treino/erros" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
+        {e.action}
       </Link>
     </section>
   )

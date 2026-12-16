@@ -1,4 +1,10 @@
 import type {
+  FoundGameMistake,
+  GameMistakeAttemptOutcome,
+  GameMistakeNext,
+  GameMistakeOverview,
+  MistakeGames,
+  SavedGameMistakes,
   PuzzleAttemptOutcome,
   PuzzleDaily,
   PuzzleNext,
@@ -266,6 +272,20 @@ export const apiClient = {
       }),
     finishRush: (runId: string, score: number, token: string) =>
       apiFetch<PuzzleRushOutcome>(`/puzzles/rush/${encodeURIComponent(runId)}/finish`, { method: 'POST', body: JSON.stringify({ score }), token }),
+  },
+  mistakes: {
+    games: (platform: GamePlatform, username: string, token: string) =>
+      apiFetch<MistakeGames>(`/mistakes/games?${new URLSearchParams({ platform, username }).toString()}`, { token }),
+    save: (platform: GamePlatform, username: string, found: FoundGameMistake[], token: string) =>
+      apiFetch<SavedGameMistakes>('/mistakes', { method: 'POST', body: JSON.stringify({ platform, username, found }), token }),
+    overview: (token: string) => apiFetch<GameMistakeOverview>('/mistakes/overview', { token }),
+    next: (token: string) => apiFetch<GameMistakeNext>('/mistakes/next', { token }),
+    attempt: (mistakeId: string, run: PuzzleRun, attemptId: string, token: string) =>
+      apiFetch<GameMistakeAttemptOutcome>(`/mistakes/${encodeURIComponent(mistakeId)}/attempts`, {
+        method: 'POST',
+        body: JSON.stringify({ ...run, attemptId }),
+        token,
+      }),
   },
   lessons: {
     open: openLesson,
