@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { sounds } from '@/lib/sound'
 import { useGameStore } from '@/store/GameStore'
 import { useCountUp } from '@/hooks/useCountUp'
-import { celebrationHighlights, levelShare } from '@/lib/celebration'
+import { celebrationHighlights, levelShare, xpParts, xpRule, type XpPart } from '@/lib/celebration'
 import { GoalRing } from './GoalRing'
 
 // "Combo ×3" beside the run's counters, from the second right move in a row. It bumps on each
@@ -70,11 +70,11 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
     return () => window.clearTimeout(id)
   }, [highlights.fanfare])
 
-  const parts = [
-    `${h.base} ${formatNumber(locale, c.xpBreakdown.base)}`,
-    c.xpBreakdown.perfectBonus > 0 ? `${h.perfect} +${formatNumber(locale, c.xpBreakdown.perfectBonus)}` : null,
-    c.xpBreakdown.comboBonus > 0 ? `${h.combo} +${formatNumber(locale, c.xpBreakdown.comboBonus)}` : null,
-  ].filter(Boolean)
+  const label = (part: XpPart) => (part === 'perfect' || part === 'correction' || part === 'combo' ? h[part] : h.base[part])
+  // The base first, then each bonus with a plus sign.
+  const parts = xpParts(c.xpBreakdown).map(({ part, xp }, i) => `${label(part)} ${i > 0 ? '+' : ''}${formatNumber(locale, xp)}`)
+  const rule = xpRule()
+  const n = (value: number) => formatNumber(locale, value)
 
   return (
     <div className="mt-6 flex flex-col gap-5">
@@ -86,6 +86,18 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
           </dd>
           <dd className="text-[12px] text-ink-500 mt-0.5">{parts.join(' · ')}</dd>
           {c.earlyPractice && <dd className="text-[12px] text-ink-500">{h.early}</dd>}
+          <dd className="text-[12px] text-ink-500">
+            <details>
+              <summary className="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-ink-700">{h.rule.title}</summary>
+              <ul className="mt-1 flex flex-col gap-0.5">
+                <li>{format(h.rule.new, { max: n(rule.newMax), base: n(rule.newBase), perfect: n(rule.perfect) })}</li>
+                <li>{format(h.rule.hardReview, { max: n(rule.hardMax) })}</li>
+                <li>{format(h.rule.firmReview, { max: n(rule.firmMax) })}</li>
+                <li>{format(h.rule.correction, { count: n(rule.corrected) })}</li>
+                <li>{format(h.rule.extras, { combo: n(rule.comboMax) })}</li>
+              </ul>
+            </details>
+          </dd>
         </div>
         {nextReview && (
           <div>

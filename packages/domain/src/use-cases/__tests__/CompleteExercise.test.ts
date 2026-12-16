@@ -103,7 +103,8 @@ describe('CompleteExercise', () => {
     })
 
     expect(result.quality).toBe(0)
-    expect(result.xpEarned).toBe(0)
+    // Two revealed moves leave nothing; the one corrected mistake still counts as learning.
+    expect(result.xpBreakdown).toMatchObject({ base: 0, correctionBonus: 2, total: 2 })
     expect(result.sm2Result).toMatchObject({ repetitions: 0, interval: 1 })
   })
 
@@ -129,7 +130,8 @@ describe('CompleteExercise', () => {
     expect(first.sm2Result.interval).toBe(1)
     expect(second.sm2Result).toEqual(first.sm2Result)
     expect(second.earlyPractice).toBe(true)
-    expect(second.xpEarned).toBe(4)
+    // A hard review (interval of 1 day) whose slip was corrected: 10 XP, halved for being early.
+    expect(second.xpEarned).toBe(5)
   })
 
   it('should pay full XP and advance the interval on a due review', async () => {
@@ -138,7 +140,8 @@ describe('CompleteExercise', () => {
     const result = await new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: oneSlip })
 
     expect(result.earlyPractice).toBe(false)
-    expect(result.xpEarned).toBe(8)
+    expect(result.xpBreakdown).toMatchObject({ kind: 'hardReview', base: 8, correctionBonus: 2 })
+    expect(result.xpEarned).toBe(10)
     expect(result.sm2Result).toMatchObject({ repetitions: 2, interval: 6 })
   })
 
@@ -166,7 +169,25 @@ describe('CompleteExercise', () => {
       const result = await run(undefined, { ...perfect, bestCombo: COMBO_STEP })
 
       expect(result.xpEarned).toBe(10 + PERFECT_RUN_BONUS_XP + 1)
-      expect(result.xpBreakdown).toEqual({ base: 10, perfectBonus: PERFECT_RUN_BONUS_XP, comboBonus: 1, total: result.xpEarned })
+      expect(result.xpBreakdown).toEqual({ kind: 'new', base: 10, perfectBonus: PERFECT_RUN_BONUS_XP, correctionBonus: 0, comboBonus: 1, total: result.xpEarned })
+    })
+
+    it('should pay little for a perfect review of a line the student has mastered', async () => {
+      const result = await run({ existing: { easinessFactor: 2.7, interval: 30, repetitions: 4, nextReview: daysAgo(0) } })
+
+      expect(result.xpBreakdown).toMatchObject({ kind: 'firmReview', total: 5 })
+      expect(result.sm2Result.interval).toBe(Math.round(30 * 2.7))
+    })
+
+    // The farm found by the "Do zero aos 1000" study: two easy reviews used to pay 30 XP and beat
+    // the default goal of 20 on their own.
+    it('should not reach the default goal with two perfect reviews of mastered lines', async () => {
+      const mastered: SM2Result = { easinessFactor: 2.6, interval: 21, repetitions: 4, nextReview: daysAgo(0) }
+      const first = await run({ existing: mastered }, { ...perfect, bestCombo: 12 })
+      const second = await run({ existing: mastered, user: { dailyXp: first.dailyXp, dailyXpDate: first.dailyXpDate } }, { ...perfect, bestCombo: 12 })
+
+      expect(second.dailyXp).toBe(16)
+      expect(second.dailyGoal).toMatchObject({ goal: DEFAULT_DAILY_GOAL, reached: false })
     })
 
     it('should add the run to the XP of the day and tell when it crossed the goal', async () => {
