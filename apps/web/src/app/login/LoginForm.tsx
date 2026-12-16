@@ -88,7 +88,7 @@ export function LoginForm({ next, isGuest, passwordReset }: { next: string; isGu
             onChange={e => fieldErrors.password && handleBlur('password', e.target.value)}
             placeholder="••••••••"
           />
-          <p className="mt-1.5 text-right text-[16px]">
+          <p className="mt-1.5 text-right text-caption">
             <Link href="/esqueci-senha" className="link-pen">
               {t.auth.login.forgot}
             </Link>
@@ -103,7 +103,7 @@ export function LoginForm({ next, isGuest, passwordReset }: { next: string; isGu
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && <GuestButton next={next || undefined} />}
 
-      <p className="text-center mt-6 text-ink-600 text-[16px]">
+      <p className="text-center mt-6 text-ink-600 text-caption">
         {t.auth.login.noAccount}{' '}
         <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="link-pen">
           {t.auth.login.createOne}

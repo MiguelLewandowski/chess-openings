@@ -32,13 +32,13 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-20">
         <section className="max-w-2xl">
-          <h1 className="font-display font-semibold text-[34px] sm:text-[48px] leading-[1.06]">
+          <h1 className="font-display font-semibold text-title sm:text-display leading-[1.06]">
             {text.title}
           </h1>
-          <p className="mt-5 text-[16px] sm:text-[17px] text-ink-500 leading-relaxed">{text.lead}</p>
+          <p className="mt-5 text-caption sm:text-body text-ink-500 leading-relaxed">{text.lead}</p>
           <DiagnosisForm platform="lichess" username={typed} />
           {typed && (
-            <p className="mt-3 text-[14px] text-danger-strong" role="alert">
+            <p className="mt-3 text-caption text-danger-strong" role="alert">
               {text.invalidUsername}
             </p>
           )}

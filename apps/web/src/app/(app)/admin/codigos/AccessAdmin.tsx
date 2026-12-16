@@ -12,13 +12,13 @@ import { plural } from '@/i18n/format'
 
 
 const inputClass =
-  'h-10 w-full rounded-[8px] border border-border-default bg-surface-app px-3 text-[14px] text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent'
-const labelClass = 'block text-[13px] font-semibold text-ink-700 mb-1.5'
+  'h-10 w-full rounded-[8px] border border-border-default bg-surface-app px-3 text-caption text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent'
+const labelClass = 'block text-caption font-semibold text-ink-700 mb-1.5'
 
 function Feedback({ message }: { message: { ok: boolean; text: string } | null }) {
   if (!message) return null
   return (
-    <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-[13px] font-medium ${message.ok ? 'text-success-strong' : 'text-danger'}`}>
+    <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-caption font-medium ${message.ok ? 'text-success-strong' : 'text-danger'}`}>
       {message.text}
     </p>
   )
@@ -49,7 +49,7 @@ export function AccessModeForm({ course, mode, freeLessonCount }: { course: stri
         {(['FREE', 'PAID'] as const).map((value) => (
           <label
             key={value}
-            className={`inline-flex h-10 items-center gap-2 rounded-[8px] border px-4 text-[14px] font-semibold cursor-pointer ${
+            className={`inline-flex h-10 items-center gap-2 rounded-[8px] border px-4 text-caption font-semibold cursor-pointer ${
               selected === value ? 'border-accent bg-accent-soft text-accent' : 'border-border-default text-ink-700'
             }`}
           >

@@ -31,7 +31,7 @@ export function CourseRequestButton({
 
   if (state === 'notify' || state === 'anonymous') {
     return (
-      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold text-ink-900">
+      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption font-semibold text-ink-900">
         <Check className="w-4 h-4 text-success-strong" aria-hidden />
         {state === 'notify' ? text.done : text.doneGuest}
         {state === 'anonymous' && (
@@ -63,7 +63,7 @@ export function CourseRequestButton({
         {pending ? text.sending : text.want}
       </button>
       {state === 'failed' && (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-caption text-danger">
           {text.failed}
         </p>
       )}

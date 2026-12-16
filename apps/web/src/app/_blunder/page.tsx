@@ -22,7 +22,7 @@ export default async function BlunderTrainingPage() {
                 <div className="max-w-6xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
                     <Link
                         href="/openings"
-                        className="inline-flex items-center gap-2 text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors"
+                        className="inline-flex items-center gap-2 text-caption font-semibold text-ink-500 hover:text-ink-900 transition-colors"
                     >
                         <div className="flex items-center justify-center w-8 h-8 rounded-full bg-surface-sunken border border-border-default hover:border-border-strong transition-all">
                             <ChevronLeft className="w-4 h-4" />
@@ -34,7 +34,7 @@ export default async function BlunderTrainingPage() {
                         <div className="bg-danger-soft p-2 rounded-[8px] text-danger">
                             <Swords className="w-5 h-5" />
                         </div>
-                        <h1 className="font-display font-bold tracking-tight text-ink-900 text-[16px]">Modo Punição</h1>
+                        <h1 className="font-display font-bold tracking-tight text-ink-900 text-caption">Modo Punição</h1>
                     </div>
 
                     <div className="w-20" />

@@ -138,11 +138,11 @@ export default function BlunderTrainer({ puzzles }: Props) {
                 description={
                     <>
                         Importe primeiro a base de puzzles do Lichess com{' '}
-                        <code className="text-accent bg-accent-soft px-1.5 py-0.5 rounded text-sm font-mono">pnpm import-puzzles</code>.
+                        <code className="text-accent bg-accent-soft px-1.5 py-0.5 rounded text-caption font-mono">pnpm import-puzzles</code>.
                     </>
                 }
                 action={
-                    <Link href="/openings" className="text-sm text-accent font-semibold hover:underline underline-offset-4">
+                    <Link href="/openings" className="text-caption text-accent font-semibold hover:underline underline-offset-4">
                         ← Voltar ao painel
                     </Link>
                 }
@@ -158,19 +158,19 @@ export default function BlunderTrainer({ puzzles }: Props) {
                     <div className="w-20 h-20 bg-success-soft rounded-full flex items-center justify-center mx-auto mb-6">
                         <Trophy className="w-10 h-10 text-success" />
                     </div>
-                    <h2 className="font-display font-extrabold text-[28px] tracking-tight text-ink-900 mb-3">Sessão concluída!</h2>
-                    <p className="text-ink-500 text-[16px] mb-8">
+                    <h2 className="font-display font-extrabold text-title tracking-tight text-ink-900 mb-3">Sessão concluída!</h2>
+                    <p className="text-ink-500 text-caption mb-8">
                         Você puniu {puzzles.length} {puzzles.length === 1 ? 'erro' : 'erros'} de abertura.
                     </p>
 
                     <div className="grid grid-cols-2 gap-3 mb-8 text-left">
                         <div className="bg-surface-sunken border border-border-subtle rounded-[10px] p-4">
-                            <p className="text-[11px] text-ink-400 uppercase tracking-wider mb-1">Primeira tentativa</p>
-                            <p className="text-[22px] font-bold text-ink-900">{firstTryCount}/{solvedCount}</p>
+                            <p className="text-caption text-ink-400 uppercase tracking-wider mb-1">Primeira tentativa</p>
+                            <p className="text-sub font-bold text-ink-900">{firstTryCount}/{solvedCount}</p>
                         </div>
                         <div className="bg-surface-sunken border border-border-subtle rounded-[10px] p-4">
-                            <p className="text-[11px] text-ink-400 uppercase tracking-wider mb-1">Precisão</p>
-                            <p className="text-[22px] font-bold text-ink-900">{accuracy}%</p>
+                            <p className="text-caption text-ink-400 uppercase tracking-wider mb-1">Precisão</p>
+                            <p className="text-sub font-bold text-ink-900">{accuracy}%</p>
                         </div>
                     </div>
 
@@ -207,7 +207,7 @@ export default function BlunderTrainer({ puzzles }: Props) {
                 <div className="w-full max-w-[500px] aspect-square rounded-[16px] overflow-hidden ring-1 ring-border-default shadow-xl bg-surface-card">
                     <Board />
                 </div>
-                <p className="mt-3 text-[13px] text-ink-400">
+                <p className="mt-3 text-caption text-ink-400">
                     Jogando de{' '}
                     <span className="font-semibold text-ink-600">
                         {puzzle.playerColor === 'white' ? '♔ Brancas' : '♚ Pretas'}
@@ -229,7 +229,7 @@ export default function BlunderTrainer({ puzzles }: Props) {
                             )}
                         />
                     ))}
-                    <span className="text-[12px] text-ink-400 ml-1 flex-shrink-0 tabular-nums">{idx + 1}/{puzzles.length}</span>
+                    <span className="text-caption text-ink-400 ml-1 flex-shrink-0 tabular-nums">{idx + 1}/{puzzles.length}</span>
                 </div>
 
                 <div className={cn('bg-surface-card border rounded-[12px] overflow-hidden shadow-sm transition-all duration-300', config.border)}>
@@ -240,8 +240,8 @@ export default function BlunderTrainer({ puzzles }: Props) {
                                 {config.icon}
                             </div>
                             <div className="min-w-0">
-                                <p className={cn('font-bold text-sm', config.labelColor)}>{config.label}</p>
-                                <p className="text-ink-400 text-[12px] mt-0.5 truncate">{puzzle.openingName}</p>
+                                <p className={cn('font-bold text-caption', config.labelColor)}>{config.label}</p>
+                                <p className="text-ink-400 text-caption mt-0.5 truncate">{puzzle.openingName}</p>
                             </div>
                         </div>
                         <RatingBadge rating={puzzle.rating} />
@@ -249,7 +249,7 @@ export default function BlunderTrainer({ puzzles }: Props) {
 
                     <div className="p-5 space-y-4">
                         <div className={cn('rounded-xl px-4 py-3.5 border transition-all duration-300', config.messageBg)}>
-                            <p className={cn('text-sm leading-relaxed', config.messageColor)}>{config.message}</p>
+                            <p className={cn('text-caption leading-relaxed', config.messageColor)}>{config.message}</p>
                         </div>
 
                         {!isLocked && (
@@ -275,8 +275,8 @@ export default function BlunderTrainer({ puzzles }: Props) {
                 </div>
 
                 <div className="flex items-center justify-between px-1">
-                    <span className="text-[12px] text-ink-400">Puzzle #{idx + 1}</span>
-                    <div className="flex items-center gap-1.5 text-[12px] text-ink-400">
+                    <span className="text-caption text-ink-400">Puzzle #{idx + 1}</span>
+                    <div className="flex items-center gap-1.5 text-caption text-ink-400">
                         <Zap className="w-3.5 h-3.5" />
                         Rating:{' '}
                         <span className="font-semibold text-ink-600">{puzzle.rating}</span>
