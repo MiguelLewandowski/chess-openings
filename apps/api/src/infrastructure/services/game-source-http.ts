@@ -197,3 +197,7 @@ export const PARTIAL_GAMES_CACHE_TTL_MS = 60_000
 
 // The opening is all the diagnosis reads; longer games are cut here.
 export const MAX_PLIES_KEPT = 40
+
+// A whole game, for "learn from your mistakes": past 150 moves a game is a rarity, and the cap
+// keeps a freak one from weighing on the analysis.
+export const MAX_WHOLE_GAME_PLIES = 300

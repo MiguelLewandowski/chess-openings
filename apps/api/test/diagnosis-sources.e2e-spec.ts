@@ -27,6 +27,25 @@ const text = (body: string, status = 200) => new Response(body, { status })
 afterEach(() => jest.restoreAllMocks())
 
 describe('LichessGamesSource (recorded fixture)', () => {
+  it('reads whole games with the analysis of each ply for "learn from your mistakes"', async () => {
+    mockFetch(() => text(LICHESS))
+
+    const { games } = await new LichessGamesSource().recentGames({ username: 'DrNykterstein', maxGames: 50, speeds: [...ALL_SPEEDS], wholeGames: true })
+
+    // The whole game, not only the opening's 40 plies; entry i of the analysis is after ply i.
+    expect(games[0].moves).toHaveLength(80)
+    expect(games[0].plyEvals).toHaveLength(80)
+    expect(games[0].plyEvals?.[66]).toMatchObject({ best: 'd4c6' })
+    expect(games[0].plyEvals?.[0]).toMatchObject({ best: null })
+  })
+
+  it('keeps the opening-only answer for the diagnosis (cut, without the per-ply analysis)', async () => {
+    mockFetch(() => text(LICHESS))
+    const { games } = await new LichessGamesSource().recentGames({ username: 'DrNykterstein', maxGames: 50, speeds: [...ALL_SPEEDS] })
+    expect(games[0].moves).toHaveLength(40)
+    expect(games[0].plyEvals).toBeUndefined()
+  })
+
   it('reads the NDJSON export as games seen from the player', async () => {
     const fetchMock = mockFetch(() => text(LICHESS))
 
