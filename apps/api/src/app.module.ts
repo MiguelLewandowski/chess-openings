@@ -17,6 +17,7 @@ import { CourseRequestModule } from './modules/course-request/course-request.mod
 import { MetricsModule } from './modules/metrics/metrics.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
 import { SparringModule } from './modules/sparring/sparring.module'
+import { MistakesModule } from './modules/mistakes/mistakes.module'
 import { PrismaModule } from './infrastructure/prisma.module'
 import { isStudyReminderSchedulerEnabled } from './common/env'
 
@@ -43,6 +44,7 @@ import { isStudyReminderSchedulerEnabled } from './common/env'
     MetricsModule,
     RemindersModule,
     SparringModule,
+    MistakesModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.
   providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],

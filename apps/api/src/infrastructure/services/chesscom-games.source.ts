@@ -12,8 +12,10 @@ import {
 import {
   GAMES_CACHE_TTL_MS,
   MAX_PLIES_KEPT,
+  MAX_WHOLE_GAME_PLIES,
   PARTIAL_GAMES_CACHE_TTL_MS,
   PlatformClient,
+  WHOLE_GAMES_CACHE_TTL_MS,
   TtlCache,
 } from './game-source-http'
 
@@ -57,13 +59,14 @@ export class ChessComGamesSource implements IGameHistorySource {
   async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     // Chess.com redirects mixed-case names; lowercase goes straight to the data.
     const username = query.username.toLowerCase()
-    const key = `${username}|${query.maxGames}|${[...query.speeds].sort().join(',')}`
+    const whole = query.wholeGames === true
+    const key = `${username}|${query.maxGames}|${[...query.speeds].sort().join(',')}|${whole ? 'whole' : 'opening'}`
     const cached = this.cache.get(key)
     if (cached) return cached
 
     const startedAt = Date.now()
     const base = `https://api.chess.com/pub/player/${encodeURIComponent(username)}/games`
-    const archivesBody = await this.client.get(`${base}/archives`, 'application/json')
+    const archivesBody = await this.client.get(`${base}/archives`, 'application/json', query.gaveUp)
     if (archivesBody === null) throw new PlayerNotFoundError('chesscom', query.username)
 
     const archives = (JSON.parse(archivesBody) as { archives: string[] }).archives
@@ -77,33 +80,33 @@ export class ChessComGamesSource implements IGameHistorySource {
       }
       let monthBody: string | null
       try {
-        monthBody = await this.client.get(monthUrl, 'application/json')
+        monthBody = await this.client.get(monthUrl, 'application/json', query.gaveUp)
       } catch (error) {
         if (!(error instanceof GameSourceUnavailableError) || games.length === 0) throw error
         complete = false
         break
       }
       if (monthBody === null) continue
-      games.push(...parseChessComMonth(monthBody, username, query.speeds))
+      games.push(...parseChessComMonth(monthBody, username, query.speeds, whole))
     }
 
     const history = { games: games.slice(0, query.maxGames), complete }
-    this.cache.set(key, history, complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    this.cache.set(key, history, !complete ? PARTIAL_GAMES_CACHE_TTL_MS : whole ? WHOLE_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
     return history
   }
 }
 
 /** The games of one monthly archive, newest first. */
-export function parseChessComMonth(body: string, username: string, speeds: GameSpeed[]): PlayedGame[] {
+export function parseChessComMonth(body: string, username: string, speeds: GameSpeed[], whole = false): PlayedGame[] {
   const player = username.toLowerCase()
   const { games } = JSON.parse(body) as { games: ChessComGame[] }
   return games
-    .map((raw) => toPlayedGame(raw, player, speeds))
+    .map((raw) => toPlayedGame(raw, player, speeds, whole))
     .filter((game): game is PlayedGame => game !== null)
     .reverse()
 }
 
-function toPlayedGame(raw: ChessComGame, player: string, speeds: GameSpeed[]): PlayedGame | null {
+function toPlayedGame(raw: ChessComGame, player: string, speeds: GameSpeed[], whole: boolean): PlayedGame | null {
   const speed = SPEED_OF[raw.time_class]
   if (!speed || !speeds.includes(speed) || raw.rules !== 'chess' || !raw.rated || !raw.pgn) return null
   // A game set up from a position (chess960-like starts, odds) is not an opening.
@@ -130,8 +133,10 @@ function toPlayedGame(raw: ChessComGame, player: string, speeds: GameSpeed[]): P
     opponentRating: opponent.rating,
     result: resultOf(me.result),
     opening: { family: openingFamily(name), name, eco: pgnTag(raw.pgn, 'ECO') },
-    moves: moves.slice(0, MAX_PLIES_KEPT),
+    moves: moves.slice(0, whole ? MAX_WHOLE_GAME_PLIES : MAX_PLIES_KEPT),
     evalCpAfterOpening: null,
+    // The public API sends no engine analysis: the browser runs its own.
+    ...(whole ? { plyEvals: null } : {}),
   }
 }
 

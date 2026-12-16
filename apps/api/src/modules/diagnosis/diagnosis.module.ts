@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common'
 import { DiagnosisController } from './diagnosis.controller'
 import { DiagnosisService } from './diagnosis.service'
-import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
-import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
+import { GameSourcesModule } from '../../infrastructure/game-sources.module'
 
 @Module({
+  imports: [GameSourcesModule],
   controllers: [DiagnosisController],
-  providers: [DiagnosisService, LichessGamesSource, ChessComGamesSource],
+  providers: [DiagnosisService],
 })
 export class DiagnosisModule {}

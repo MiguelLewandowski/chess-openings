@@ -59,6 +59,8 @@ model User {
   puzzleAttempts    PuzzleAttempt[]
   puzzleRushRuns    PuzzleRushRun[]
   puzzleServes      PuzzleServe[]
+  gameMistakes      GameMistake[]
+  gameMistakeAttempts GameMistakeAttempt[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -454,6 +456,60 @@ model PuzzleServe {
   puzzle   Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
 
   @@id([userId, puzzleId])
+}
+
+// --- APRENDA COM SEUS ERROS ---
+
+// Um lance ruim de uma partida do próprio aluno (Lichess ou Chess.com) que virou cartão "ache o
+// lance melhor". Guarda só a posição antes do lance, o lance da partida, o melhor lance, o tipo do
+// erro e o link: nunca a partida inteira. A posição vem do servidor, que refaz a partida baixada
+// da plataforma. Volta pela revisão espaçada (SM-2) até o aluno acertar.
+model GameMistake {
+  id             String               @id @default(cuid())
+  userId         String
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform       String               // lichess | chesscom
+  gameId         String
+  gameUrl        String?
+  ply            Int                  // meio-lance do erro, a partir de 0
+  fen            String
+  playedMove     String               // UCI
+  playedSan      String
+  bestMove       String               // UCI
+  bestSan        String
+  // missed-mate | allowed-mate | hung-piece | missed-fork | missed-capture | inaccuracy
+  kind           String
+  piece          String?
+  easinessFactor Float                @default(2.5)
+  interval       Int                  @default(0)
+  repetitions    Int                  @default(0)
+  nextReview     DateTime             @default(now())
+  // Quando a API entregou o cartão: só vale resposta de cartão servido (como nos puzzles).
+  servedAt       DateTime?
+  createdAt      DateTime             @default(now())
+  attempts       GameMistakeAttempt[]
+
+  @@unique([userId, platform, gameId, ply])
+  @@index([userId, nextReview])
+}
+
+// Cada resposta a um cartão de erro. O attemptId torna o envio idempotente; o XP entra no teto
+// diário dos puzzles (é o mesmo treino tático).
+model GameMistakeAttempt {
+  id        String      @id @default(cuid())
+  userId    String
+  attemptId String
+  mistakeId String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mistake   GameMistake @relation(fields: [mistakeId], references: [id], onDelete: Cascade)
+  // solved | solved-with-hint | failed
+  result    String
+  quality   Int
+  xpEarned  Int
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, attemptId])
+  @@index([userId, createdAt])
 }
 
 // --- SISTEMA DE GESTÃO (B2B / PROFESSORES) ---
