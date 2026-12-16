@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import type { OpeningCover, OpeningSummary, UserProfile as Progress } from "@chess-openings/domain";
-import { apiClient, type DueReview } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { courseCover, COURSE_LANGUAGE_BADGE, type CourseCover } from "@/lib/course-cover";
 import { bookCover, clothFor, shelfCover } from "@/lib/bookshelf";
@@ -12,7 +12,6 @@ import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
-import DueToday from "@/components/DueToday";
 import { buttonClasses } from "@/components/ui";
 import { PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
 import { LibraryShelf } from "@/components/shelf/LibraryShelf";
@@ -50,11 +49,10 @@ export default async function OpeningsCatalogPage() {
     const t = messages.openings;
     const token = session?.apiToken ?? null;
     // Three requests for the whole library: the catalog, the covers and the student's progress.
-    const [openings, covers, progress, dueReviews] = await Promise.all([
+    const [openings, covers, progress] = await Promise.all([
         apiClient.openings.findAll(token ?? undefined),
         apiClient.openings.covers().catch(() => [] as OpeningCover[]),
         token ? apiClient.progress.profile(token).catch(() => null) : null,
-        token ? apiClient.progress.dueReviews(token).catch(() => [] as DueReview[]) : ([] as DueReview[]),
     ]);
 
     const coverById = new Map(covers.map((cover) => [cover.openingId, cover]));
@@ -89,15 +87,15 @@ export default async function OpeningsCatalogPage() {
             </PageHeader>
 
             <PageBody>
-                {dueReviews.length > 0 && <DueToday reviews={dueReviews} />}
+                {/* The day's reviews are on the dashboard ("Hoje"), with their count in the menu. */}
 
-                <p className="text-[14px] text-ink-600">
+                <p className="text-caption text-ink-600">
                     {t.catalog.diagnosisPrompt}{" "}
                     <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
                         {t.catalog.diagnosisLink}
                     </Link>
                 </p>
-                <p className="mt-1 text-[14px] text-ink-600">
+                <p className="mt-1 text-caption text-ink-600">
                     {messages.quiz.entry.question}{" "}
                     <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
                         {messages.quiz.entry.link}
@@ -145,11 +143,11 @@ function shelfTitle(shelf: Shelf<Book>, t: T): string {
 function ShelfHeading({ shelf, locale, t }: { shelf: Shelf<Book>; locale: Locale; t: T }) {
     return (
         <>
-            <h2 className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight text-ink-900">
+            <h2 className="font-display font-semibold text-sub sm:text-title leading-tight text-ink-900">
                 {shelfTitle(shelf, t)}
-                <span className="ml-2 align-baseline font-body text-[13px] font-medium text-ink-500">{plural(locale, shelf.books.length, t.library.books)}</span>
+                <span className="ml-2 align-baseline font-body text-caption font-medium text-ink-500">{plural(locale, shelf.books.length, t.library.books)}</span>
             </h2>
-            <p className="mt-0.5 text-[14px] text-ink-600">{t.library.notes[shelf.kind]}</p>
+            <p className="mt-0.5 text-caption text-ink-600">{t.library.notes[shelf.kind]}</p>
         </>
     );
 }
@@ -210,9 +208,9 @@ function BlankBook({ locale, t }: { locale: Locale; t: T }) {
             ariaLabel={b.label}
             coverContent={
                 <span className="flex h-full flex-col justify-center text-center px-1">
-                    <span className="font-display italic text-[15px] sm:text-[20px] leading-snug text-[#6E5A40]">{b.title}</span>
+                    <span className="font-display italic text-caption sm:text-sub leading-snug text-[#6E5A40]">{b.title}</span>
                     <span className="mt-3 sm:mt-4 mx-auto h-px w-1/3 bg-[#B99A5E]" aria-hidden />
-                    <h3 className="mt-3 sm:mt-4 font-display font-medium text-[19px] sm:text-[26px] leading-[1.05]">{b.action}</h3>
+                    <h3 className="mt-3 sm:mt-4 font-display font-medium text-body sm:text-title leading-[1.05]">{b.action}</h3>
                 </span>
             }
         />
@@ -228,17 +226,17 @@ function catalogCount(locale: Locale, t: T, courses: number, tutorials: number):
 function EmptyCatalog({ isAdmin, t }: { isAdmin: boolean; t: T }) {
     return (
         <div className="py-16 sm:py-24 max-w-lg">
-            <h2 className="font-display font-semibold text-[28px] text-ink-900">{t.catalog.emptyTitle}</h2>
+            <h2 className="font-display font-semibold text-title text-ink-900">{t.catalog.emptyTitle}</h2>
             {isAdmin ? (
                 <>
-                    <p className="mt-3 text-ink-600 leading-relaxed text-[15px]">{t.catalog.emptyAdmin}</p>
+                    <p className="mt-3 text-ink-600 leading-relaxed text-caption">{t.catalog.emptyAdmin}</p>
                     <Link href="/admin/import" className={buttonClasses({ className: "mt-6" })}>
                         <PlusCircle className="w-5 h-5" />
                         {t.catalog.importFirst}
                     </Link>
                 </>
             ) : (
-                <p className="mt-3 text-ink-600 leading-relaxed text-[15px]">{t.catalog.emptyStudent}</p>
+                <p className="mt-3 text-ink-600 leading-relaxed text-caption">{t.catalog.emptyStudent}</p>
             )}
         </div>
     );

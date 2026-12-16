@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation'
 import { DAILY_GOAL_OPTIONS, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { setDailyGoalAction } from '@/app/actions/progress.actions'
 import { GoalRing } from '@/components/habit/GoalRing'
-import { PomodoroCard } from '@/components/habit/Pomodoro'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -67,10 +66,10 @@ export default async function TodayPage() {
       <NotebookSheet className="mx-auto max-w-[1180px]">
         <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr]">
           <section aria-labelledby="plano-de-hoje" className="min-w-0 lg:col-start-1 lg:row-start-1">
-            <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
+            <p className="nb-ink text-sub sm:text-sub leading-9 first-letter:uppercase">
               {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
-            <h1 id="plano-de-hoje" className="font-display font-medium text-[40px] sm:text-[54px] leading-[1.1] tracking-[-0.02em] text-ink-900">
+            <h1 id="plano-de-hoje" className="font-display font-medium text-display sm:text-hero leading-[1.1] tracking-[-0.02em] text-ink-900">
               {t.heading}
             </h1>
             <ul aria-label={t.planLabel} className="mt-6 sm:mt-8">
@@ -90,14 +89,9 @@ export default async function TodayPage() {
             aria-label={t.margin.title}
             className="min-w-0 border-t border-dashed border-ink-300 pt-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-8"
           >
-            <MarginLabel as="p">{t.margin.title}</MarginLabel>
+            {/* The focus clock lives in the menu's drawer, the full list of milestones on their own
+                page: the margin keeps the goal, the streak, the last stamps and the line that slipped. */}
             <GoalNote profile={profile} locale={locale} h={messages.habit} />
-            <section aria-labelledby="pomodoro" className="mb-6">
-              <MarginLabel as="h2" id="pomodoro">{messages.habit.pomodoro.title}</MarginLabel>
-              <div className="mt-2">
-                <PomodoroCard pomodorosToday={profile.today.pomodorosToday} />
-              </div>
-            </section>
             <StreakNote profile={profile} now={now} locale={locale} t={t} h={messages.habit} />
             <AchievementsNote profile={profile} locale={locale} h={messages.habit} />
             <SlippedNote review={hardestReview(due)} t={t} />
@@ -114,18 +108,18 @@ function PlanRow({ item, primary, profile, locale, t }: { item: PlanItem; primar
     <li className="grid grid-cols-[36px_minmax(0,1fr)] sm:grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-3 sm:min-h-[72px]">
       <CheckBox done={item.done} />
       <div className="min-w-0">
-        <p className={cn('font-display font-medium text-[21px] sm:text-[25px] leading-[1.25] text-ink-900', item.done && 'nb-done')}>
+        <p className={cn('font-display font-medium text-sub sm:text-sub leading-[1.25] text-ink-900', item.done && 'nb-done')}>
           {content.title}
           {item.done && <span className="sr-only"> ({t.doneLabel})</span>}
         </p>
-        {content.detail && <p className={cn('text-[14px] sm:text-[15px] text-ink-600 mt-0.5', item.done && 'text-ink-500')}>{content.detail}</p>}
+        {content.detail && <p className={cn('text-caption sm:text-caption text-ink-600 mt-0.5', item.done && 'text-ink-500')}>{content.detail}</p>}
       </div>
       {content.href && content.action && (
         <Link
           href={content.href}
           className={cn(
             'col-span-2 sm:col-span-1 justify-self-stretch sm:justify-self-end',
-            primary ? buttonClasses({ size: 'lg' }) : 'justify-self-start sm:justify-self-end px-1 text-[15px] font-semibold text-accent hover:underline underline-offset-4',
+            primary ? buttonClasses({ size: 'lg' }) : 'justify-self-start sm:justify-self-end px-1 text-caption font-semibold text-accent hover:underline underline-offset-4',
           )}
         >
           {content.action}
@@ -208,22 +202,22 @@ function GoalNote({ profile, locale, h }: { profile: UserProfile; locale: Locale
     <section aria-labelledby="meta-do-dia" className="mt-1 mb-6">
       <div className="flex items-center gap-4">
         <GoalRing ratio={dailyGoal.ratio} size={64} stroke={6} label={label}>
-          <span className={cn('font-display font-semibold text-[17px] tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
+          <span className={cn('font-display font-semibold text-body tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
             {formatNumber(locale, dailyGoal.xp)}
           </span>
         </GoalRing>
         <div className="min-w-0">
-          <h2 id="meta-do-dia" className="nb-ink text-[19px] leading-8">{h.goal.title}</h2>
-          <p className={cn('text-[15px] font-semibold tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
+          <h2 id="meta-do-dia" className="nb-ink text-body leading-8">{h.goal.title}</h2>
+          <p className={cn('text-caption font-semibold tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
             {format(dailyGoal.reached ? h.goal.over : h.goal.progress, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })}
           </p>
-          <p className="text-[13px] text-ink-600">
+          <p className="text-caption text-ink-600">
             {dailyGoal.reached ? h.goal.reached : format(h.goal.left, { xp: formatNumber(locale, dailyGoal.goal - dailyGoal.xp) })}
           </p>
         </div>
       </div>
       <details className="mt-2">
-        <summary className="cursor-pointer list-none text-[14px] font-semibold text-accent hover:underline underline-offset-4">
+        <summary className="cursor-pointer list-none text-caption font-semibold text-accent hover:underline underline-offset-4">
           {goalChosen ? h.goal.change : h.goal.choose}
         </summary>
         <form action={setDailyGoalAction} className="mt-2 grid grid-cols-2 gap-2">
@@ -242,41 +236,47 @@ function GoalNote({ profile, locale, h }: { profile: UserProfile; locale: Locale
                   selected ? 'border-accent bg-accent-soft' : 'border-border-default bg-surface-card hover:border-accent',
                 )}
               >
-                <span className="block text-[14px] font-semibold text-ink-900">{h.goal.options[goal]}</span>
-                <span className="block text-[12px] text-ink-600 tabular-nums">{formatNumber(locale, goal)} XP</span>
+                <span className="block text-caption font-semibold text-ink-900">{h.goal.options[goal]}</span>
+                <span className="block text-caption text-ink-600 tabular-nums">{formatNumber(locale, goal)} XP</span>
               </button>
             )
           })}
         </form>
-        <p className="mt-2 text-[12px] text-ink-500">{h.goal.hint}</p>
+        <p className="mt-2 text-caption text-ink-500">{h.goal.hint}</p>
       </details>
     </section>
   )
 }
 
-// Milestones reached, as stamps in the margin, and the closest one still to come.
+// The last milestones reached, as stamps in the margin (the rest on /conquistas), and the closest
+// one still to come.
 function AchievementsNote({ profile, locale, h }: { profile: UserProfile; locale: Locale; h: H }) {
   const next = profile.nextAchievement
   return (
     <section aria-labelledby="conquistas" className="mt-8">
       <MarginLabel as="h2" id="conquistas">{h.achievements.title}</MarginLabel>
       {profile.achievements.length === 0 ? (
-        <p className="nb-ink text-[18px] leading-9 mt-1">{h.achievements.empty}</p>
+        <p className="nb-ink text-body leading-9 mt-1">{h.achievements.empty}</p>
       ) : (
         <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-3">
-          {profile.achievements.map(({ key }) => (
+          {profile.achievements.slice(-3).reverse().map(({ key }) => (
             <li key={key} title={h.achievements.items[key].detail}>
               <span className="nb-stamp">{h.achievements.items[key].name}</span>
             </li>
           ))}
         </ul>
       )}
+      {profile.achievements.length > 3 && (
+        <Link href="/conquistas" className="mt-3 inline-block text-caption font-semibold text-accent underline underline-offset-4">
+          {format(h.page.seeAll, { count: formatNumber(locale, profile.achievements.length) })}
+        </Link>
+      )}
       {next && (
         <div className="mt-4">
-          <p className="text-[14px] text-ink-700">{format(h.achievements.next, { name: h.achievements.items[next.key].name })}</p>
+          <p className="text-caption text-ink-700">{format(h.achievements.next, { name: h.achievements.items[next.key].name })}</p>
           <div className="mt-1 flex items-center gap-2">
             <PencilProgress value={percent(next.current, next.target)} label={h.achievements.items[next.key].detail} className="flex-1 max-w-[200px]" />
-            <span className="text-[12px] font-semibold text-ink-600 tabular-nums">
+            <span className="text-caption font-semibold text-ink-600 tabular-nums">
               {format(h.achievements.nextProgress, { current: formatNumber(locale, next.current), target: formatNumber(locale, next.target) })}
             </span>
           </div>
@@ -297,7 +297,7 @@ function StreakNote({ profile, now, locale, t, h }: { profile: UserProfile; now:
 
   return (
     <div className="mt-1">
-      <p className="nb-ink text-[19px] leading-9">{t.margin.streak}</p>
+      <p className="nb-ink text-body leading-9">{t.margin.streak}</p>
       {count > 0 && (
         <Tally
           count={count}
@@ -306,8 +306,8 @@ function StreakNote({ profile, now, locale, t, h }: { profile: UserProfile; now:
           className="my-1"
         />
       )}
-      <p className="nb-ink text-[18px] leading-9">{text}</p>
-      <p className="mt-1 text-[13px] text-ink-600">
+      <p className="nb-ink text-body leading-9">{text}</p>
+      <p className="mt-1 text-caption text-ink-600">
         {profile.today.streakFreezes > 0 ? plural(locale, profile.today.streakFreezes, h.freezes.held) : h.freezes.none}
       </p>
     </div>
@@ -318,7 +318,7 @@ function SlippedNote({ review, t }: { review: DueReview | null; t: T }) {
   return (
     <div className="mt-8">
       <MarginLabel as="h2">{t.margin.slipped}</MarginLabel>
-      {review ? <SlippedCard review={review} t={t} /> : <p className="nb-ink text-[18px] leading-9 mt-1">{t.margin.slippedEmpty}</p>}
+      {review ? <SlippedCard review={review} t={t} /> : <p className="nb-ink text-body leading-9 mt-1">{t.margin.slippedEmpty}</p>}
     </div>
   )
 }
@@ -330,15 +330,15 @@ function SlippedCard({ review, t }: { review: DueReview; t: T }) {
   return (
     <>
       <Taped className="mt-5 mb-3 ml-3 mr-4 max-w-[260px] bg-surface-card px-4 py-3 shadow-sm">
-        <p lang={language} className="font-display font-medium text-[20px] leading-snug text-ink-900">
+        <p lang={language} className="font-display font-medium text-sub leading-snug text-ink-900">
           <MoveText text={name} language={language} />
         </p>
-        <p lang={language} className="text-[13px] text-ink-600 mt-0.5">
+        <p lang={language} className="text-caption text-ink-600 mt-0.5">
           {courseName(lesson.opening.name)}
         </p>
       </Taped>
-      <p className="nb-ink text-[18px] leading-9">{t.margin.slippedText}</p>
-      <Link href={reviewHref(review)} className="text-[15px] font-semibold text-accent hover:underline underline-offset-4">
+      <p className="nb-ink text-body leading-9">{t.margin.slippedText}</p>
+      <Link href={reviewHref(review)} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
         {t.margin.slippedAction}
       </Link>
     </>
@@ -348,13 +348,13 @@ function SlippedCard({ review, t }: { review: DueReview; t: T }) {
 function Notebooks({ notebooks, locale, t }: { notebooks: OpeningProgress[]; locale: Locale; t: T }) {
   return (
     <section aria-labelledby="meus-cadernos">
-      <h2 id="meus-cadernos" className="font-display font-medium text-[28px] sm:text-[30px] leading-[72px] text-ink-900">
+      <h2 id="meus-cadernos" className="font-display font-medium text-title sm:text-title leading-[72px] text-ink-900">
         {t.notebooks.title}
       </h2>
       {notebooks.length === 0 ? (
         <div className="max-w-xl">
-          <p className="font-display font-medium text-[21px] text-ink-900">{t.notebooks.emptyTitle}</p>
-          <p className="text-[15px] text-ink-600 mt-1">{t.notebooks.emptyText}</p>
+          <p className="font-display font-medium text-sub text-ink-900">{t.notebooks.emptyTitle}</p>
+          <p className="text-caption text-ink-600 mt-1">{t.notebooks.emptyText}</p>
         </div>
       ) : (
         <ul>
@@ -363,7 +363,7 @@ function Notebooks({ notebooks, locale, t }: { notebooks: OpeningProgress[]; loc
           ))}
         </ul>
       )}
-      <Link href="/openings" className="inline-block mt-5 text-[15px] font-semibold text-accent hover:underline underline-offset-4">
+      <Link href="/openings" className="inline-block mt-5 text-caption font-semibold text-accent hover:underline underline-offset-4">
         {t.notebooks.library} →
       </Link>
     </section>
@@ -384,17 +384,17 @@ function NotebookRow({ opening, locale, t }: { opening: OpeningProgress; locale:
       >
         <ClothTab cloth={clothFor(opening.slug, opening.isTutorial)} className="row-span-2" />
         <span className="min-w-0">
-          <span className="font-display font-medium text-[20px] sm:text-[23px] leading-tight text-ink-900 group-hover:text-accent transition-colors">
+          <span className="font-display font-medium text-sub sm:text-sub leading-tight text-ink-900 group-hover:text-accent transition-colors">
             {name}
           </span>
-          {note && <span className="nb-ink text-[15px] text-ink-600 ml-2">{note}</span>}
+          {note && <span className="nb-ink text-caption text-ink-600 ml-2">{note}</span>}
         </span>
         <PencilProgress
           value={percent(opening.completedLessons, opening.totalLessons)}
           label={format(t.notebooks.progressIn, { name })}
           className="col-start-2 col-span-2 max-w-[420px]"
         />
-        <span className="col-start-3 row-start-1 text-right text-[14px] font-semibold text-ink-600 whitespace-nowrap">
+        <span className="col-start-3 row-start-1 text-right text-caption font-semibold text-ink-600 whitespace-nowrap">
           {format(t.notebooks.progress, {
             done: formatNumber(locale, opening.completedLessons),
             total: formatNumber(locale, opening.totalLessons),
