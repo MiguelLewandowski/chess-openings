@@ -31,9 +31,16 @@ const FROZEN_DAYS_KEPT = 14
 const SEED_RANGE = 2 ** 31
 // The positions come from easy puzzles: the question is about loose pieces, not deep tactics.
 const MAX_PUZZLE_RATING = 1500
-// Puzzles read per new card. Most pass for "win" (hanging-piece puzzles); "protect" and "threat"
-// keep about one in six, so a batch this size almost always has one.
+// Puzzles read per query. Most pass for "win" (hanging-piece puzzles); "protect" and "threat"
+// keep about one in three, so a batch this size almost always has one.
 const CANDIDATES = 60
+// Positions worked out per request, all kinds together (~10 ms each): a ceiling on the CPU one
+// call can take, whatever the database holds.
+export const SAFETY_BUILD_BUDGET = 60
+// A due card that no longer makes a question (the puzzle or the rules changed) waits this long.
+const BROKEN_CARD_DELAY_MS = 30 * 86_400_000
+// Due cards looked at per request before giving up on them for a new position.
+const DUE_LOOKED_AT = 5
 // The "win" question reads the puzzles where the opponent just left a piece hanging.
 const THEME_FOR: Record<SafetyKind, string | null> = { win: 'hangingPiece', protect: null, threat: null }
 
@@ -69,12 +76,16 @@ export class SafetyService {
     const due = await this.prisma.safetyCard.findMany({
       where: { userId, nextReview: { lte: now } },
       orderBy: [{ nextReview: 'asc' }, { createdAt: 'asc' }],
-      take: 1,
+      take: DUE_LOOKED_AT,
       select: { id: true, kind: true, puzzle: { select: { fen: true, moves: true } } },
     })
     for (const row of due) {
       const built = isSafetyKind(row.kind) ? this.build.execute(row.kind, { fen: row.puzzle.fen, moves: row.puzzle.moves.split(' ') }) : null
-      if (!built || 'rejected' in built) continue
+      if (!built || 'rejected' in built) {
+        // Put off, not deleted: its answers stay in the day's XP. Out of "due", it is not counted.
+        await this.prisma.safetyCard.update({ where: { id: row.id }, data: { nextReview: new Date(now.getTime() + BROKEN_CARD_DELAY_MS) } })
+        continue
+      }
       const [, dueLeft] = await Promise.all([
         this.prisma.safetyCard.update({ where: { id: row.id }, data: { servedAt: now } }),
         this.prisma.safetyCard.count({ where: { userId, nextReview: { lte: now }, id: { not: row.id } } }),
@@ -84,9 +95,10 @@ export class SafetyService {
 
     const cards = await this.prisma.safetyCard.count({ where: { userId } })
     const first = SAFETY_KINDS.indexOf(safetyKindFor(cards))
-    for (let i = 0; i < SAFETY_KINDS.length; i++) {
+    const budget = { left: SAFETY_BUILD_BUDGET }
+    for (let i = 0; i < SAFETY_KINDS.length && budget.left > 0; i++) {
       const kind = SAFETY_KINDS[(first + i) % SAFETY_KINDS.length]
-      const found = await this.newDrill(userId, kind)
+      const found = await this.newDrill(userId, kind, budget)
       if (!found) continue
       const card = await this.prisma.safetyCard.upsert({
         where: { userId_puzzleId_kind: { userId, puzzleId: found.puzzleId, kind } },
@@ -117,7 +129,7 @@ export class SafetyService {
 
   // A random batch of easy puzzles the student has no card of this kind for; the first that
   // makes a clear question wins.
-  private async newDrill(userId: string, kind: SafetyKind): Promise<{ puzzleId: string; drill: SafetyDrill } | null> {
+  private async newDrill(userId: string, kind: SafetyKind, budget: { left: number }): Promise<{ puzzleId: string; drill: SafetyDrill } | null> {
     const theme = THEME_FOR[kind]
     const seed = randomInt(SEED_RANGE)
     const conditions = Prisma.join(
@@ -129,11 +141,14 @@ export class SafetyService {
       ' AND ',
     )
     for (const from of [seed, 0]) {
+      if (budget.left <= 0) return null
       const rows = await this.prisma.$queryRaw<CandidateRow[]>`
         SELECT p.id, p.fen, p.moves FROM "Puzzle" p
         WHERE ${conditions} AND p.seed >= ${from}
-        ORDER BY p.seed LIMIT ${CANDIDATES}`
+        ORDER BY p.seed LIMIT ${Math.min(CANDIDATES, budget.left)}`
       for (const row of rows) {
+        if (budget.left <= 0) return null
+        budget.left--
         const built = this.build.execute(kind, { fen: row.fen, moves: row.moves.split(' ') })
         if ('drill' in built) return { puzzleId: row.id, drill: built.drill }
       }

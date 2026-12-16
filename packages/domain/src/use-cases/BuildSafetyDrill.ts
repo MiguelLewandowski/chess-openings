@@ -38,8 +38,10 @@ function verdicts(exchanges: readonly SquareExchange[], color: SafetyColor): Saf
         gain,
         attackers: e.attackers,
         defenders: e.defenders,
+        retakers: e.captures.filter((_, i) => i % 2 === 1).length,
         attacker: e.captures[0] ?? null,
         defender: e.captures[1] ?? null,
+        blocker: e.captures.length === 0 ? (e.blocker ?? null) : null,
       }
     })
     .sort((a, b) => a.square.localeCompare(b.square))
@@ -91,13 +93,16 @@ export class BuildSafetyDrill {
       fen = after.fen
       lastMove = after
       victim = student
+      // The position before is the cheaper question and drops most candidates: ask it first.
       const before = this.board.exchanges(source.fen, student)
-      exchanges = this.board.exchanges(after.fen, student)
       if (!before) return { rejected: 'illegal' }
-      const dangerBefore = inDanger(verdicts(before, student))
-      answer = (pieces) => (dangerBefore.length > 0 ? 'unclear' : inDanger(pieces))
+      if (inDanger(verdicts(before, student)).length > 0) return { rejected: 'unclear' }
+      exchanges = this.board.exchanges(after.fen, student)
     }
 
+    // En passant takes a pawn off another square: the exchange on one square would miss it.
+
+    if (this.board.enPassant(fen)) return { rejected: 'unclear' }
     if (!exchanges) return { rejected: 'check' }
     if (exchanges.some((e) => e.promotes)) return { rejected: 'promotion' }
     const pieces = verdicts(exchanges, victim)

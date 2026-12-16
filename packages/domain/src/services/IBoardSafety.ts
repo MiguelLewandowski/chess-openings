@@ -19,6 +19,9 @@ export interface SquareExchange {
   defenders: number
   // A capture in the sequence promotes a pawn: the piece values no longer tell the story.
   promotes?: boolean
+  // With no capture possible, a piece that attacks the square anyway but may not take there: a
+  // pinned piece, or the king facing a defended square. Null or absent otherwise.
+  blocker?: BoardPiece | null
 }
 
 export interface BoardMove {
@@ -34,6 +37,9 @@ export interface IBoardSafety {
   // Null when the FEN is not a legal position.
   sideToMove(fen: string): SafetyColor | null
   inCheck(fen: string): boolean
+  // The side to move has a legal en passant capture: a pawn taken off another square, which the
+  // exchange on one square does not see.
+  enPassant(fen: string): boolean
   // The exchanges on every piece of `color` but the king, as if the other side were to move. Null
   // when that cannot be asked: an illegal FEN, or `color` to move while in check (handing the
   // move over would leave a king in check).

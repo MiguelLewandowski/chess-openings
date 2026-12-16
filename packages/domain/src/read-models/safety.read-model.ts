@@ -42,12 +42,17 @@ export interface SafetyPieceVerdict {
   inDanger: boolean
   // Material the capturing side wins, in pawns (0 when taking does not pay).
   gain: number
-  // How many times the piece is attacked and defended, counted along the exchange.
+  // How many pieces attack and defend the square directly (pinned ones included).
   attackers: number
   defenders: number
+  // How many times the owner can really take back along the exchange (x-rays included, pinned
+  // pieces left out).
+  retakers: number
   // The piece that takes first and the one that takes back; null when there is none.
   attacker: BoardPiece | null
   defender: BoardPiece | null
+  // An attacker that may not take (pinned, or the king facing a defended square).
+  blocker: BoardPiece | null
 }
 
 export interface SafetyAttemptOutcome {

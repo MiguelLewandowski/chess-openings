@@ -21,15 +21,17 @@ const loosePawn: SquareExchange = { target: { square: 'e4', piece: 'p' }, captur
 
 interface BoardSetup {
   check?: string[]
+  enPassant?: string[]
   exchanges?: Record<string, SquareExchange[] | null>
   solutionTo?: string
 }
 
-function board({ check = [], exchanges = {}, solutionTo = 'e5' }: BoardSetup = {}): IBoardSafety {
+function board({ check = [], enPassant = [], exchanges = {}, solutionTo = 'e5' }: BoardSetup = {}): IBoardSafety {
   const move = (fen: string, to: string): BoardMove => ({ fen, uci: `a1${to}`, san: `X${to}`, from: 'a1', to })
   return {
     sideToMove: (fen) => (fen === 'before' ? 'b' : fen === 'after' ? 'w' : null),
     inCheck: (fen) => check.includes(fen),
+    enPassant: (fen) => enPassant.includes(fen),
     exchanges: (fen: string, color: SafetyColor) => { const key = `${fen}:${color}`; return key in exchanges ? exchanges[key] : [] },
     play: (fen, uci) => (fen === 'before' && uci === 'm0' ? move('after', 'g4') : fen === 'after' && uci === 'm1' ? move('solved', solutionTo) : null),
   }
@@ -79,6 +81,32 @@ describe('BuildSafetyDrill', () => {
     expect(new BuildSafetyDrill(board({ exchanges: { 'before:w': [safeRook] } })).execute('protect', source)).toEqual({ rejected: 'empty' })
     const many = ['a2', 'b2', 'c2', 'd2'].map((square) => ({ ...loosePawn, target: { square, piece: 'p' as const } }))
     expect(new BuildSafetyDrill(board({ exchanges: { 'before:w': many } })).execute('protect', source)).toEqual({ rejected: 'crowded' })
+  })
+
+  it('should drop a position where an en passant capture is possible', () => {
+    expect(new BuildSafetyDrill(board({ enPassant: ['before'], exchanges: { 'before:w': [loosePawn] } })).execute('protect', source)).toEqual({ rejected: 'unclear' })
+    expect(new BuildSafetyDrill(board({ enPassant: ['after'], exchanges: { 'after:b': [hangingKnight] } })).execute('win', source)).toEqual({ rejected: 'unclear' })
+  })
+
+  it('should look at the danger before the move first, and stop there when there was some', () => {
+    const fake = board({ exchanges: { 'before:w': [loosePawn], 'after:w': [loosePawn] } })
+    const spy = vi.spyOn(fake, 'exchanges')
+    expect(new BuildSafetyDrill(fake).execute('threat', source)).toEqual({ rejected: 'unclear' })
+    expect(spy.mock.calls.map((c) => c[0])).toEqual(['before'])
+  })
+
+  it('should count the pieces that can really take back, x-ray included, and keep an attacker that cannot take', () => {
+    const xray: SquareExchange = {
+      target: { square: 'e3', piece: 'n' },
+      captures: [{ square: 'e7', piece: 'r' }, { square: 'e2', piece: 'r' }, { square: 'e8', piece: 'r' }, { square: 'e1', piece: 'r' }],
+      attackers: 2,
+      defenders: 1,
+    }
+    const pinned: SquareExchange = { target: { square: 'a1', piece: 'r' }, captures: [], attackers: 1, defenders: 0, blocker: { square: 'b2', piece: 'b' } }
+    const r = new BuildSafetyDrill(board({ exchanges: { 'before:w': [loosePawn, xray, pinned] } })).execute('protect', source)
+    if (!('drill' in r)) throw new Error(r.rejected)
+    expect(r.drill.pieces.find((p) => p.square === 'e3')).toMatchObject({ retakers: 2 })
+    expect(r.drill.pieces.find((p) => p.square === 'a1')).toMatchObject({ inDanger: false, attacker: null, blocker: { square: 'b2', piece: 'b' } })
   })
 
   it('should drop a puzzle that does not replay', () => {

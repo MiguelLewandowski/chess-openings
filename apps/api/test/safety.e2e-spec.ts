@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
 import { BuildSafetyDrill, PUZZLE_DAILY_XP_CAP, PUZZLE_SOLVED_XP, exchangeGain, puzzleBand } from '@chess-openings/domain'
 import { ChessBoardSafety } from '../src/infrastructure/services/chess-board-safety.service'
+import { SAFETY_BUILD_BUDGET } from '../src/modules/safety/safety.service'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 // Golden puzzles from the Lichess database (the position before the opponent's move, the moves).
@@ -41,6 +42,19 @@ describe('ChessBoardSafety (chess.js)', () => {
     expect(exchangeGain('n', e?.captures.map((c) => c.piece) ?? [])).toBe(3)
   })
 
+  it('names an attacker that may not take: a pinned knight, the king facing a defended piece', () => {
+    // The knight on f3 is pinned to the king on f1 by the rook on f8.
+    expect(exchangeAt('5r1k/8/8/4n3/8/5N2/8/5K2 w - - 0 1', 'b', 'e5')).toMatchObject({ captures: [], attackers: 1, blocker: { square: 'f3', piece: 'n' } })
+    // Kxd2 would walk into the bishop on a5.
+    expect(exchangeAt('4k3/8/8/b7/8/8/3n4/4K3 w - - 0 1', 'b', 'd2')).toMatchObject({ captures: [], blocker: { square: 'e1', piece: 'k' } })
+    expect(exchangeAt('4k3/8/8/4n3/8/5N2/8/4K3 w - - 0 1', 'b', 'e5')?.blocker ?? null).toBeNull()
+  })
+
+  it('sees an en passant capture', () => {
+    expect(board.enPassant('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2')).toBe(true)
+    expect(board.enPassant('4k3/8/8/3pP3/8/8/8/4K3 w - - 0 2')).toBe(false)
+  })
+
   it('hands the move over to ask about the side to move, but not out of check', () => {
     expect(exchangeAt('4k3/8/8/4n3/8/5N2/8/4K3 b - - 0 1', 'b', 'e5')?.captures).toHaveLength(1)
     expect(board.exchanges('4k3/8/8/8/8/8/4r3/4K3 w - - 0 1', 'w')).toBeNull()
@@ -51,6 +65,13 @@ describe('ChessBoardSafety (chess.js)', () => {
     expect(build.execute('threat', source(P00BJM))).toMatchObject({ drill: { answer: ['g2'], lastMove: { san: 'Qd5' } } })
     expect(build.execute('protect', source(P0071K))).toMatchObject({ drill: { answer: ['f5'], studentColor: 'b' } })
     expect(build.execute('threat', source(P0008Q))).toMatchObject({ drill: { answer: ['f5'], lastMove: { san: 'Rf7' } } })
+  })
+
+  it('counts a defender behind another as one that takes back (x-ray)', () => {
+    // ...Bxe5 Qxe5: the queen on c3 defends the rook only through the bishop that takes.
+    const drill = build.execute('protect', { fen: '7k/8/8/4R3/3b4/2Q5/8/6K1 b - - 0 1', moves: ['h8g8', 'g1h1'] })
+    if (!('drill' in drill)) throw new Error(drill.rejected)
+    expect(drill.drill.pieces.find((p) => p.square === 'e5')).toMatchObject({ inDanger: true, gain: 2, defenders: 0, retakers: 1 })
   })
 
   it('drops the golden puzzles that would make a wrong question', () => {
@@ -157,6 +178,30 @@ describe('SafetyController (e2e)', () => {
     await servedAgo(card)
     const res = await answer(card, ['e7'])
     expect(res.body).toMatchObject({ result: 'solved', xpEarned: 1, dailyCapReached: true })
+  })
+
+  it('reads at most a budget of puzzles per request when none makes a question', async () => {
+    const quiet = { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4 e7e5', themes: ['hangingPiece'], rating: 1000 }
+    await ctx.prisma.puzzle.createMany({
+      data: Array.from({ length: 150 }, (_, i) => ({ ...quiet, lichessId: `quiet${i}`, band: puzzleBand(1000), openingTags: [], seed: i * 1000, popularity: 95, nbPlays: 1000 })),
+    })
+    const builds = jest.spyOn(ChessBoardSafety.prototype, 'sideToMove')
+    const res = await http().get('/api/safety/next').set('Authorization', auth())
+    expect(res.body).toEqual({ card: null, dueLeft: 0 })
+    expect(builds.mock.calls.length).toBeLessThanOrEqual(SAFETY_BUILD_BUDGET)
+    builds.mockRestore()
+  })
+
+  it('puts off a due card that no longer makes a question and does not count it', async () => {
+    const puzzle = await addPuzzle(P00BJM)
+    const user = await ctx.prisma.user.findFirstOrThrow({ select: { id: true } })
+    await ctx.prisma.safetyCard.create({ data: { userId: user.id, puzzleId: puzzle.id, kind: 'protect', nextReview: new Date(Date.now() - 60_000) } })
+    expect((await http().get('/api/safety/overview').set('Authorization', auth())).body.due).toBe(1)
+    const next = await http().get('/api/safety/next').set('Authorization', auth())
+    expect(next.body.card.kind).not.toBe('protect')
+    expect(next.body.dueLeft).toBe(0)
+    const broken = await ctx.prisma.safetyCard.findFirstOrThrow({ where: { kind: 'protect' } })
+    expect(broken.nextReview.getTime()).toBeGreaterThan(Date.now())
   })
 
   it('refuses a malformed answer', async () => {

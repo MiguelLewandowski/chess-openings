@@ -38,6 +38,18 @@ function exchangeOn(chess: Chess, square: Square): { captures: BoardPiece[]; pro
   return { captures, promotes }
 }
 
+// The least valuable piece standing on `squares` (the king last), or null.
+function cheapest(chess: Chess, squares: Square[]): BoardPiece | null {
+  let best: BoardPiece | null = null
+  for (const square of squares) {
+    const piece = chess.get(square)
+    if (!piece) continue
+    const value = piece.type === 'k' ? 100 : SAFETY_PIECE_VALUES[piece.type]
+    if (!best || value < (best.piece === 'k' ? 100 : SAFETY_PIECE_VALUES[best.piece])) best = { square, piece: piece.type }
+  }
+  return best
+}
+
 @Injectable()
 export class ChessBoardSafety implements IBoardSafety {
   sideToMove(fen: string): SafetyColor | null {
@@ -46,6 +58,12 @@ export class ChessBoardSafety implements IBoardSafety {
 
   inCheck(fen: string): boolean {
     return load(fen)?.inCheck() ?? false
+  }
+
+  enPassant(fen: string): boolean {
+    const chess = load(fen)
+    if (!chess || fen.split(' ')[3] === '-') return false
+    return chess.moves({ verbose: true }).some((m) => m.isEnPassant())
   }
 
   exchanges(fen: string, color: SafetyColor): SquareExchange[] | null {
@@ -67,10 +85,17 @@ export class ChessBoardSafety implements IBoardSafety {
         if (!cell || cell.color !== color || cell.type === 'k') continue
         const board = load(position)
         if (!board) return null
-        const attackers = board.attackers(cell.square, board.turn()).length
+        const attackerSquares = board.attackers(cell.square, board.turn())
         const defenders = board.attackers(cell.square, color).length
         const { captures, promotes } = exchangeOn(board, cell.square)
-        result.push({ target: { square: cell.square, piece: cell.type }, captures, promotes, attackers, defenders })
+        result.push({
+          target: { square: cell.square, piece: cell.type },
+          captures,
+          promotes,
+          attackers: attackerSquares.length,
+          defenders,
+          blocker: captures.length === 0 ? cheapest(board, attackerSquares) : null,
+        })
       }
     }
     return result
