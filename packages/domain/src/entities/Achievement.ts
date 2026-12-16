@@ -11,6 +11,8 @@ export interface AchievementStats {
   level: number
   // Focus blocks counted (with an exercise finished in them).
   pomodoros: number
+  // Puzzles solved clean (first try, no hint), counting replays.
+  puzzlesSolved: number
 }
 
 export type AchievementMetric = keyof AchievementStats
@@ -21,6 +23,7 @@ export const ACHIEVEMENTS = [
   { key: 'perfect-run', metric: 'perfectRuns', target: 1 },
   { key: 'daily-goal', metric: 'goalsReached', target: 1 },
   { key: 'pomodoro-1', metric: 'pomodoros', target: 1 },
+  { key: 'puzzles-10', metric: 'puzzlesSolved', target: 10 },
   { key: 'streak-7', metric: 'streak', target: 7 },
   { key: 'lessons-10', metric: 'lessonsCompleted', target: 10 },
   { key: 'level-5', metric: 'level', target: 5 },
@@ -28,6 +31,7 @@ export const ACHIEVEMENTS = [
   { key: 'streak-30', metric: 'streak', target: 30 },
   { key: 'lessons-50', metric: 'lessonsCompleted', target: 50 },
   { key: 'pomodoro-10', metric: 'pomodoros', target: 10 },
+  { key: 'puzzles-100', metric: 'puzzlesSolved', target: 100 },
   { key: 'level-10', metric: 'level', target: 10 },
 ] as const satisfies readonly { key: string; metric: AchievementMetric; target: number }[]
 
