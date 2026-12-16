@@ -206,7 +206,9 @@ Nenhuma lição pode ensinar errado, e isso é conferido em duas camadas
 - **tabuleiro (chess.js, sempre):** todo lance é legal, o aluno joga com o lado certo e cada
   `proof` se confirma — `mate`, `check`, `stalemate`, `attacks: ['c7>e8']` (a peça de c7 ataca
   uma peça adversária em e8: o garfo de fato ataca as duas) e `through: ['b5>c6>e8']` (cravada
-  ou espeto alinhados);
+  ou espeto alinhados). Quando a prática promete material ("peça ganha", "ganhou a dama",
+  "ganha material"), a linha principal precisa terminar com o aluno à frente, já descontada a
+  melhor captura de volta do adversário;
 - **engine (Stockfish, no Fundamentos):** nenhuma resposta aceita entrega a vantagem, e num passo
   `engine: 'best'` todo lance fora de `accept` é claramente pior, para o aluno que achou outro
   lance bom não ouvir que errou.
@@ -217,6 +219,11 @@ pnpm --filter @chess-openings/lesson-author tutorial:check   # tabuleiro + engin
 pnpm lessons:import content/fundamentos.pgn --tutorial --check
 pnpm lessons:import content/fundamentos.pgn --tutorial
 ```
+
+> **Um arquivo por chamada; nunca reimporte `primeiros-passos.pgn`.** Reimportar um curso troca as
+> lições e zera o progresso dos alunos nelas, e dois arquivos na mesma chamada viram um curso só.
+> O importador recusa mais de um arquivo com `--tutorial`. O gerador reescreve os dois PGNs, mas só
+> o tutorial novo ou alterado deve ser importado.
 
 O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine só com
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso

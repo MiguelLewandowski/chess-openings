@@ -53,6 +53,24 @@ describe('the tutorials on the board', () => {
     expect(messages).toContainEqual(expect.stringMatching(/e7>d5>a2/))
   })
 
+  it('should catch a promise of material the line does not keep (golden fixture: the old pin lesson)', () => {
+    // The first version: after 1.d5 a6 2.dxc6 axb5 the material is level, yet the text said "Peça ganha!".
+    const pin = FUNDAMENTOS.lessons.find((l) => l.title === 'A cravada')!
+    const [first] = pin.practice.steps
+    const old: TutorialLesson = {
+      ...pin,
+      practice: {
+        ...pin.practice,
+        steps: [
+          { ...first, reply: { san: 'a6', comment: 'As pretas atacam o seu bispo. Não importa: capture o cavalo primeiro.' } },
+          { accept: ['dxc6', 'Bxc6+'], comment: 'Peça ganha! A cravada transforma uma peça em alvo fixo.' },
+        ],
+      },
+    }
+    expect(boardProblems(tutorialOf(old)).map((p) => p.message)).toEqual([expect.stringMatching(/promete ganho de material.*saldo \+0/)])
+    expect(boardProblems(tutorialOf(pin))).toEqual([])
+  })
+
   it('should catch a student move played by the wrong side and an illegal move', () => {
     expect(boardProblems(tutorialOf({ ...fork, orientation: 'black' })).map((p) => p.message)).toContainEqual(expect.stringMatching(/é a vez das brancas/))
     expect(boardProblems(tutorialOf(withFirstStep({ accept: ['Nb5'] })))[0].message).toMatch(/lance ilegal/)

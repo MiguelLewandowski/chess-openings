@@ -85,8 +85,54 @@ export function boardProblems(tutorial: Tutorial): Problem[] {
       if (step.student !== side) problems.push({ where: step.where, message: `é a vez das ${step.student === 'w' ? 'brancas' : 'pretas'}, mas o aluno joga com as outras` })
     }
     for (const message of styleProblems(lessonTexts(lesson), lesson.title)) problems.push({ where: lesson.title, message })
+    const material = materialProblem(lesson)
+    if (material) problems.push({ where: `${lesson.title} (prática)`, message: material })
   }
   return problems
+}
+
+// "Peça ganha", "ganhou a dama", "ganha material", "ganhou 2 pontos": a promise of material.
+// "o final está ganho" names no material and promises nothing to count.
+const MATERIAL_CLAIM = /\bganh\w*\b[^.!?]*\b(?:peça|material|pontos?|dama|torre|bispo|cavalo|peão|qualidade)\b|\bpeça ganha\b/i
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+
+function balance(chess: Chess, side: Color): number {
+  let total = 0
+  for (const row of chess.board()) for (const piece of row) if (piece) total += (piece.color === side ? 1 : -1) * VALUE[piece.type]
+  return total
+}
+
+// What the side to move takes back for free at the end of the line: the best capture, counting
+// the capturing piece as lost when the student defends the square. One move deep, on purpose:
+// it catches the bishop left hanging after "peça ganha" (1.d5 a6 2.dxc6 axb5).
+function bestTakeBack(chess: Chess, student: Color): number {
+  let best = 0
+  for (const move of chess.moves({ verbose: true })) {
+    if (!move.captured) continue
+    const defended = chess.isAttacked(move.to, student)
+    best = Math.max(best, VALUE[move.captured] - (defended ? VALUE[move.piece] : 0))
+  }
+  return best
+}
+
+// When the practice promises material, the main line must end with the student ahead of where
+// he started, after the opponent's best take-back.
+export function materialProblem(lesson: TutorialLesson): string | null {
+  const { practice } = lesson
+  const texts = [practice.intro, ...practice.steps.flatMap((s) => [s.comment, s.reply?.comment ?? ''])]
+  if (!texts.some((text) => MATERIAL_CLAIM.test(text))) return null
+
+  const board = new Chess(practice.fen)
+  if (practice.opening) board.move(practice.opening.san)
+  const student = board.turn()
+  const start = balance(board, student)
+  for (const step of practice.steps) {
+    board.move(step.accept[0])
+    if (step.reply) board.move(step.reply.san)
+  }
+  if (board.isCheckmate()) return null
+  const end = balance(board, student) - (board.turn() === student ? 0 : bestTakeBack(board, student))
+  return end > start ? null : `o texto promete ganho de material, mas a linha termina com saldo ${end - start >= 0 ? '+' : ''}${end - start} para o aluno`
 }
 
 export function lessonTexts(lesson: TutorialLesson): string[] {

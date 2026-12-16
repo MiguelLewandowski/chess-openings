@@ -33,16 +33,16 @@ export const FUNDAMENTOS: Tutorial = {
       },
       practice: {
         title: 'capture a peça que vale mais',
-        fen: '7k/8/8/8/r2n4/8/8/3Q2K1 w - - 0 1',
+        fen: '7k/8/8/3n4/r7/8/8/3Q2K1 w - - 0 1',
         intro: 'Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.',
         steps: [
           {
             accept: ['Qxa4'],
             comment: 'Isso! A torre vale 5, o cavalo vale 3.',
             engine: 'best',
-            reply: { san: 'Nc2', comment: 'O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.' },
+            reply: { san: 'Nb4', comment: 'O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.' },
           },
-          { accept: ['Qxc2'], comment: 'Perfeito: peça sem defesa é ponto de graça.' },
+          { accept: ['Qxb4'], comment: 'Perfeito: peça sem defesa é ponto de graça.' },
         ],
       },
     },
@@ -66,7 +66,7 @@ export const FUNDAMENTOS: Tutorial = {
         title: 'troque para cima',
         fen: '6k1/5pp1/1p3r1p/2n5/3B4/8/5PPP/2R3K1 w - - 0 1',
         intro:
-          'A torre de f6 e o cavalo de c5 estão defendidos por peões. Uma troca boa é dar uma peça barata por uma cara. Qual captura ganha pontos?',
+          'A torre de f6 e o cavalo de c5 estão defendidos por peões. Uma troca boa é dar uma peça barata por uma cara. Qual captura ganha mais pontos?',
         steps: [
           {
             accept: ['Bxf6'],
@@ -248,11 +248,11 @@ export const FUNDAMENTOS: Tutorial = {
           {
             accept: ['g6'],
             comment: 'Isso! A dama precisa sair, e não há mais mate em f7.',
-            reply: { san: 'Qf3', comment: 'A dama voltou a mirar f7 por outro caminho. Defenda de novo, de preferência desenvolvendo uma peça.', arrows: ['Rf3f7'] },
+            reply: { san: 'Qf3', comment: 'A dama voltou a mirar f7 por outro caminho. Defenda desenvolvendo o cavalo de g8 para f6, que fecha a coluna f.', arrows: ['Rf3f7'] },
           },
           {
-            accept: ['Nf6', 'Qe7', 'Qf6', 'Nh6'],
-            comment: 'Defesa completa! Quem traz a dama cedo só perde tempo quando a defesa está atenta.',
+            accept: ['Nf6'],
+            comment: 'Defesa completa, e com uma peça nova no jogo! Quem traz a dama cedo só perde tempo quando a defesa está atenta.',
           },
         ],
       },
@@ -345,9 +345,9 @@ export const FUNDAMENTOS: Tutorial = {
             accept: ['d5'],
             comment: 'Isso! O cavalo não pode sair, porque deixaria o rei em xeque.',
             proof: { attacks: ['d5>c6'], through: ['b5>c6>e8'] },
-            reply: { san: 'a6', comment: 'As pretas atacam o seu bispo. Não importa: capture o cavalo primeiro.' },
+            reply: { san: 'h6', comment: 'As pretas não conseguem salvar o cavalo. Capture-o com o peão.' },
           },
-          { accept: ['dxc6', 'Bxc6+'], comment: 'Peça ganha! A cravada transforma uma peça em alvo fixo.' },
+          { accept: ['dxc6'], comment: 'Peça ganha! A cravada transforma uma peça em alvo fixo.' },
         ],
       },
     },
@@ -508,8 +508,8 @@ export const FUNDAMENTOS: Tutorial = {
           },
           {
             accept: ['Be2'],
-            comment: 'Bloqueio com desenvolvimento. Repare: a dama preta já jogou três vezes.',
-            reply: { san: 'Nc6', comment: 'Agora ocupe o centro com o peão d4. Ele ameaça avançar e expulsar o cavalo que defende a dama.' },
+            comment: 'Bloqueio com desenvolvimento. Repare: a dama preta já jogou duas vezes, e as suas peças saíram de casa.',
+            reply: { san: 'Nc6', comment: 'Agora ocupe o centro com o peão d4. Ele ameaça ir a d5 e atacar a dama e o cavalo de uma vez.' },
           },
           { accept: ['d4'], comment: 'Centro e peças no jogo, contra uma dama que andou sozinha.' },
         ],

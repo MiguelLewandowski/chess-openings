@@ -16,9 +16,9 @@
 [ChapterName "Quanto vale cada peça | Prática: capture a peça que vale mais"]
 [Orientation "white"]
 [SetUp "1"]
-[FEN "7k/8/8/8/r2n4/8/8/3Q2K1 w - - 0 1"]
+[FEN "7k/8/8/3n4/r7/8/8/3Q2K1 w - - 0 1"]
 
-{Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.} 1. Qxa4 {Isso! A torre vale 5, o cavalo vale 3.} 1... Nc2 {O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.} 2. Qxc2 {Perfeito: peça sem defesa é ponto de graça.} *
+{Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.} 1. Qxa4 {Isso! A torre vale 5, o cavalo vale 3.} 1... Nb4 {O cavalo fugiu, mas parou numa casa que ninguém defende. Capture-o também.} 2. Qxb4 {Perfeito: peça sem defesa é ponto de graça.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: Trocas boas e trocas ruins"]
 [Site "?"]
@@ -40,7 +40,7 @@
 [SetUp "1"]
 [FEN "6k1/5pp1/1p3r1p/2n5/3B4/8/5PPP/2R3K1 w - - 0 1"]
 
-{A torre de f6 e o cavalo de c5 estão defendidos por peões. Uma troca boa é dar uma peça barata por uma cara. Qual captura ganha pontos?} 1. Bxf6 {Isso! O bispo (3) levou a torre (5). Mesmo que o peão recapture, você ganhou 2 pontos.} *
+{A torre de f6 e o cavalo de c5 estão defendidos por peões. Uma troca boa é dar uma peça barata por uma cara. Qual captura ganha mais pontos?} 1. Bxf6 {Isso! O bispo (3) levou a torre (5). Mesmo que o peão recapture, você ganhou 2 pontos.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: Xeque: fugir, bloquear ou capturar"]
 [Site "?"]
@@ -150,7 +150,7 @@
 [SetUp "1"]
 [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
 
-{Agora você joga de pretas e as brancas tentam o mate do pastor. Comece respondendo com o peão do rei.} 1. e4 {As brancas abriram com 1.e4. Responda com e5.} e5 {Isso! Você também disputa o centro.} 2. Qh5 {A dama ataca e5 e f7. Defenda o peão de e5 desenvolvendo o cavalo para c6. [%cal Rh5e5,Rh5f7]} Nc6 {Bom: o peão está defendido e o cavalo saiu para o jogo.} 3. Bc4 {Agora a ameaça é Dxf7, mate! Bloqueie a diagonal da dama com o peão g6. [%cal Rh5f7,Rc4f7]} g6 {Isso! A dama precisa sair, e não há mais mate em f7.} 4. Qf3 {A dama voltou a mirar f7 por outro caminho. Defenda de novo, de preferência desenvolvendo uma peça. [%cal Rf3f7]} Nf6 {Defesa completa! Quem traz a dama cedo só perde tempo quando a defesa está atenta.} (4... Qe7 {Defesa completa! Quem traz a dama cedo só perde tempo quando a defesa está atenta.}) (4... Qf6 {Defesa completa! Quem traz a dama cedo só perde tempo quando a defesa está atenta.}) (4... Nh6 {Defesa completa! Quem traz a dama cedo só perde tempo quando a defesa está atenta.}) *
+{Agora você joga de pretas e as brancas tentam o mate do pastor. Comece respondendo com o peão do rei.} 1. e4 {As brancas abriram com 1.e4. Responda com e5.} e5 {Isso! Você também disputa o centro.} 2. Qh5 {A dama ataca e5 e f7. Defenda o peão de e5 desenvolvendo o cavalo para c6. [%cal Rh5e5,Rh5f7]} Nc6 {Bom: o peão está defendido e o cavalo saiu para o jogo.} 3. Bc4 {Agora a ameaça é Dxf7, mate! Bloqueie a diagonal da dama com o peão g6. [%cal Rh5f7,Rc4f7]} g6 {Isso! A dama precisa sair, e não há mais mate em f7.} 4. Qf3 {A dama voltou a mirar f7 por outro caminho. Defenda desenvolvendo o cavalo de g8 para f6, que fecha a coluna f. [%cal Rf3f7]} Nf6 {Defesa completa, e com uma peça nova no jogo! Quem traz a dama cedo só perde tempo quando a defesa está atenta.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: O garfo do cavalo"]
 [Site "?"]
@@ -216,7 +216,7 @@
 [SetUp "1"]
 [FEN "r3k2r/pp3ppp/2n5/1B6/3P4/8/PPP2PPP/R3K2R w KQkq - 0 1"]
 
-{O seu bispo já crava o cavalo de c6 contra o rei. Ataque o cavalo com um peão.} 1. d5 {Isso! O cavalo não pode sair, porque deixaria o rei em xeque.} 1... a6 {As pretas atacam o seu bispo. Não importa: capture o cavalo primeiro.} 2. dxc6 {Peça ganha! A cravada transforma uma peça em alvo fixo.} (2. Bxc6+ {Peça ganha! A cravada transforma uma peça em alvo fixo.}) *
+{O seu bispo já crava o cavalo de c6 contra o rei. Ataque o cavalo com um peão.} 1. d5 {Isso! O cavalo não pode sair, porque deixaria o rei em xeque.} 1... h6 {As pretas não conseguem salvar o cavalo. Capture-o com o peão.} 2. dxc6 {Peça ganha! A cravada transforma uma peça em alvo fixo.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: O espeto"]
 [Site "?"]
@@ -326,7 +326,7 @@
 [SetUp "1"]
 [FEN "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3"]
 
-{A dama preta está no centro cedo demais. Desenvolva uma peça atacando-a.} 3. Nc3 {Isso! Peça nova no jogo e a dama tem que fugir.} 3... Qe6+ {A dama deu xeque. Bloqueie com uma peça que ainda não saiu: o bispo de f1 vai para e2.} 4. Be2 {Bloqueio com desenvolvimento. Repare: a dama preta já jogou três vezes.} 4... Nc6 {Agora ocupe o centro com o peão d4. Ele ameaça avançar e expulsar o cavalo que defende a dama.} 5. d4 {Centro e peças no jogo, contra uma dama que andou sozinha.} *
+{A dama preta está no centro cedo demais. Desenvolva uma peça atacando-a.} 3. Nc3 {Isso! Peça nova no jogo e a dama tem que fugir.} 3... Qe6+ {A dama deu xeque. Bloqueie com uma peça que ainda não saiu: o bispo de f1 vai para e2.} 4. Be2 {Bloqueio com desenvolvimento. Repare: a dama preta já jogou duas vezes, e as suas peças saíram de casa.} 4... Nc6 {Agora ocupe o centro com o peão d4. Ele ameaça ir a d5 e atacar a dama e o cavalo de uma vez.} 5. d4 {Centro e peças no jogo, contra uma dama que andou sozinha.} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: O mate do louco"]
 [Site "?"]
