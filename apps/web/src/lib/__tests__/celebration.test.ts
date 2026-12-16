@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ACHIEVEMENTS, type CompletionCelebration } from '@chess-openings/domain'
-import { celebrationHighlights, levelShare } from '@/lib/celebration'
+import { celebrationHighlights, levelShare, xpParts, xpRule } from '@/lib/celebration'
 import { MESSAGE_AREAS } from '@/i18n/messages'
 
 const base: CompletionCelebration = {
-  xpBreakdown: { base: 10, perfectBonus: 5, comboBonus: 0, total: 15 },
+  xpBreakdown: { kind: 'new', base: 10, perfectBonus: 5, correctionBonus: 0, comboBonus: 0, total: 15 },
   earlyPractice: false,
   levelBefore: { level: 1, xpIntoLevel: 10, xpForNextLevel: 100 },
   levelAfter: { level: 1, xpIntoLevel: 25, xpForNextLevel: 100 },
@@ -39,5 +39,28 @@ describe('milestone texts', () => {
       const items = MESSAGE_AREAS.habit[locale].achievements.items
       for (const { key } of ACHIEVEMENTS) expect(items[key].name.length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('xpParts', () => {
+  it('names the base by the kind of run and lists only the bonuses that paid', () => {
+    expect(xpParts(base.xpBreakdown)).toEqual([
+      { part: 'new', xp: 10 },
+      { part: 'perfect', xp: 5 },
+    ])
+  })
+
+  it('shows the corrected mistakes of a review as their own part', () => {
+    expect(xpParts({ kind: 'hardReview', base: 6, perfectBonus: 0, correctionBonus: 4, comboBonus: 2, total: 12 })).toEqual([
+      { part: 'hardReview', xp: 6 },
+      { part: 'correction', xp: 4 },
+      { part: 'combo', xp: 2 },
+    ])
+  })
+})
+
+describe('xpRule', () => {
+  it('takes the numbers of the rule from the domain, so the explanation cannot drift', () => {
+    expect(xpRule()).toEqual({ newMax: 15, newBase: 10, perfect: 5, hardMax: 10, firmMax: 5, corrected: 2, comboMax: 3 })
   })
 })
