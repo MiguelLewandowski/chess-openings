@@ -15,6 +15,9 @@ export const lesson = defineMessages(
     backToLesson: 'Voltar à lição',
     nextCard: 'Próximo cartão',
     nextLesson: 'Próxima lição',
+    // After the last lesson of a tutorial: the next tutorial, or an opening after the last one.
+    nextCourse: 'Próximo curso: {name}',
+    chooseOpening: 'Escolher uma abertura',
     cards: {
       title: 'Cartões de treino',
       subtitle: 'Posições desta lição que voltam sozinhas nas revisões.',
@@ -59,6 +62,8 @@ export const lesson = defineMessages(
       backToLesson: 'Back to the lesson',
       nextCard: 'Next card',
       nextLesson: 'Next lesson',
+      nextCourse: 'Next course: {name}',
+      chooseOpening: 'Pick an opening',
       cards: {
         title: 'Training cards',
         subtitle: 'Positions from this lesson that come back on their own in your reviews.',
@@ -102,6 +107,8 @@ export const lesson = defineMessages(
       backToLesson: 'Volver a la lección',
       nextCard: 'Siguiente tarjeta',
       nextLesson: 'Siguiente lección',
+      nextCourse: 'Próximo curso: {name}',
+      chooseOpening: 'Elegir una apertura',
       cards: {
         title: 'Tarjetas de práctica',
         subtitle: 'Posiciones de esta lección que vuelven solas en tus repasos.',

@@ -1,4 +1,4 @@
-import type { Language } from '@chess-openings/domain'
+import { byTutorialSequence, type Language } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import type { PlayerColor } from './course-cover'
 
@@ -11,8 +11,8 @@ import type { PlayerColor } from './course-cover'
 //   white    – the interface language's courses played with White,
 //   black    – ... with Black,
 //   more     – ... whose side is unknown (a paid course without a free sample has no cover),
-//   start    – the interface language's tutorial,
-//   language – one shelf per other language, its tutorial first.
+//   start    – the interface language's tutorials, in the order a beginner takes them,
+//   language – one shelf per other language, its tutorials first.
 // A finished course goes back to its side shelf, after the ones still to read.
 
 export interface LibraryBook {
@@ -44,7 +44,11 @@ const bySlug = (a: LibraryBook, b: LibraryBook) => (a.slug < b.slug ? -1 : a.slu
 // The ones still to read first; then slug order, so a shelf does not move when the API changes its own.
 const toReadFirst = (a: LibraryBook, b: LibraryBook) =>
   Number(readingState(a) === 'finished') - Number(readingState(b) === 'finished') || bySlug(a, b)
-const tutorialFirst = (a: LibraryBook, b: LibraryBook) => Number(b.isTutorial) - Number(a.isTutorial) || toReadFirst(a, b)
+// Tutorials: the ones still to read first, then in the order a beginner takes them.
+const tutorialsInSequence = (a: LibraryBook, b: LibraryBook) =>
+  Number(readingState(a) === 'finished') - Number(readingState(b) === 'finished') || byTutorialSequence(a, b)
+const tutorialFirst = (a: LibraryBook, b: LibraryBook) =>
+  Number(b.isTutorial) - Number(a.isTutorial) || (a.isTutorial && b.isTutorial ? tutorialsInSequence(a, b) : toReadFirst(a, b))
 
 export function arrangeLibrary<T extends LibraryBook>(catalog: readonly T[], locale: Locale, continueSlug: string | null): LibraryShelf<T>[] {
   const share = (b: LibraryBook) => b.done / b.total
@@ -60,7 +64,7 @@ export function arrangeLibrary<T extends LibraryBook>(catalog: readonly T[], loc
     { kind: 'white', language: locale, books: courses.filter((b) => b.side === 'white').sort(toReadFirst) },
     { kind: 'black', language: locale, books: courses.filter((b) => b.side === 'black').sort(toReadFirst) },
     { kind: 'more', language: locale, books: courses.filter((b) => b.side === null).sort(toReadFirst) },
-    { kind: 'start', language: locale, books: own.filter((b) => b.isTutorial).sort(toReadFirst) },
+    { kind: 'start', language: locale, books: own.filter((b) => b.isTutorial).sort(tutorialsInSequence) },
   ]
 
   const others = [...new Set(rest.filter((b) => b.language !== locale).map((b) => b.language))].sort()

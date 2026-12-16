@@ -1,9 +1,9 @@
-import type { Language, OpeningCover } from '@chess-openings/domain'
+import { byTutorialSequence, type Language, type OpeningCover } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import { courseCover, type CourseCover } from './course-cover'
 
 // The landing page's shelf: the catalog as books, every one facing out with its cover. The
-// tutorial comes first, then the courses written in the visitor's language, then the others
+// tutorials come first, then the courses written in the visitor's language, then the others
 // (which carry a small badge of their language on the cover).
 
 export interface ShelfCourse {
@@ -26,8 +26,10 @@ const bySlug = <T extends ShelfCourse>(items: T[]) => [...items].sort((a, b) => 
 export function arrangeShelf<T extends ShelfCourse>(catalog: readonly T[], locale: Locale): Shelf<T> {
   const courses = bySlug(catalog.filter((c) => !c.isTutorial))
   const inLocale = courses.filter((c) => c.language === locale)
-  // The visitor's tutorial first.
-  const tutorials = bySlug(catalog.filter((c) => c.isTutorial)).sort((a, b) => Number(b.language === locale) - Number(a.language === locale))
+  // The visitor's tutorials first, in the order a beginner takes them.
+  const tutorials = catalog
+    .filter((c) => c.isTutorial)
+    .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || byTutorialSequence(a, b))
   return {
     books: [...tutorials, ...inLocale, ...courses.filter((c) => c.language !== locale)],
     inLocale,

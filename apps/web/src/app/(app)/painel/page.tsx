@@ -169,7 +169,8 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
           <>
             {/* The lesson name may carry moves: they follow the student's notation choice. */}
             <MoveText text={format(t.lesson.detail, { lesson: parts.name, course: courseName(lesson.openingName) })} language={lesson.openingLanguage} />
-            {!firstBook && <> · {format(t.lesson.xp, { xp: formatNumber(locale, practiceXp(5)) })}</>}
+            {/* "Up to 15 XP" is what a new line pays: a lesson already done comes back as a review, worth less. */}
+            {!firstBook && verb !== t.lesson.again && <> · {format(t.lesson.xp, { xp: formatNumber(locale, practiceXp(5)) })}</>}
           </>
         ),
         href: item.href,

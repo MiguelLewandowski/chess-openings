@@ -1,7 +1,8 @@
 import { studyDaysBetween } from './StudyDay'
 
-// The student picks how much to study per day, in XP. A perfect line pays 15 XP, so the
-// options read as "about one line", "two", "three" and "a session". Duolingo learned that tying
+// The student picks how much to study per day, in XP. A perfect new line pays 15 XP and a review
+// 5 to 10 (see the XP rule in PracticeScore), so the default 20 takes two or three lines of real
+// study, while two easy reviews alone stay short of it. Duolingo learned that tying
 // the streak to the goal made people quit (an ambitious goal was harder to keep): here the
 // streak only needs one finished exercise, and the goal is a separate, optional target.
 export const DAILY_GOAL_OPTIONS = [10, 20, 30, 50] as const

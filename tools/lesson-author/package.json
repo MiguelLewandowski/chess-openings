@@ -8,6 +8,7 @@
     "generate": "tsx src/cli.ts",
     "draft": "tsx src/draft/cli.ts",
     "tutorial": "tsx src/tutorial/cli.ts",
+    "tutorial:check": "tsx src/tutorial/check-cli.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run"
