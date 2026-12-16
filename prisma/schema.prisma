@@ -61,6 +61,8 @@ model User {
   puzzleServes      PuzzleServe[]
   gameMistakes      GameMistake[]
   gameMistakeAttempts GameMistakeAttempt[]
+  safetyCards       SafetyCard[]
+  safetyAttempts    SafetyAttempt[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -383,6 +385,7 @@ model Puzzle {
   band            Int
   attempts        PuzzleAttempt[]
   serves          PuzzleServe[]
+  safetyCards     SafetyCard[]
 
   @@index([seed])
   @@index([band, seed])
@@ -507,6 +510,50 @@ model GameMistakeAttempt {
   quality   Int
   xpEarned  Int
   createdAt DateTime    @default(now())
+
+  @@unique([userId, attemptId])
+  @@index([userId, createdAt])
+}
+
+// Treino de segurança ("o que está pendurado?"): uma posição de puzzle da Lichess vira pergunta
+// (ganhar, proteger ou ameaça). A resposta não fica guardada: a API calcula de novo a partir do
+// puzzle a cada resposta. O cartão volta por SM-2, como os erros das partidas.
+model SafetyCard {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  puzzleId       String
+  puzzle         Puzzle          @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
+  // win | protect | threat
+  kind           String
+  easinessFactor Float           @default(2.5)
+  interval       Int             @default(0)
+  repetitions    Int             @default(0)
+  nextReview     DateTime        @default(now())
+  servedAt       DateTime?
+  createdAt      DateTime        @default(now())
+  attempts       SafetyAttempt[]
+
+  @@unique([userId, puzzleId, kind])
+  @@index([userId, nextReview])
+}
+
+// Cada resposta a um cartão de segurança, idempotente pelo attemptId. O XP entra no teto diário
+// dos puzzles.
+model SafetyAttempt {
+  id        String     @id @default(cuid())
+  userId    String
+  attemptId String
+  cardId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card      SafetyCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  // solved | failed
+  result    String
+  quality   Int
+  xpEarned  Int
+  // As casas que o aluno tocou, para mostrar de novo num reenvio.
+  squares   String[]
+  createdAt DateTime   @default(now())
 
   @@unique([userId, attemptId])
   @@index([userId, createdAt])
