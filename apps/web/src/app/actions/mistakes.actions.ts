@@ -6,13 +6,14 @@ import type { FoundGameMistake, GameMistakeAttemptOutcome, GameMistakeNext, Game
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { apiErrorStatus } from '@/lib/sparring'
+import { retryAfterSeconds } from '@/lib/mistake-timing'
 
 // A platform call can fail in ways the page explains differently: no such player, the platform
 // (or our limit) asking to wait, or no answer at all.
 export type MistakeCallResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'not-found' }
-  | { status: 'busy' }
+  | { status: 'busy'; retryAfter: number | null }
   | { status: 'error' }
   | { status: 'signed-out' }
 
@@ -25,7 +26,7 @@ async function call<T>(run: (token: string) => Promise<T>): Promise<MistakeCallR
     unstable_rethrow(error)
     const status = apiErrorStatus(error)
     if (status === 404) return { status: 'not-found' }
-    if (status === 429 || status === 503) return { status: 'busy' }
+    if (status === 429 || status === 503) return { status: 'busy', retryAfter: retryAfterSeconds(error) }
     return { status: 'error' }
   }
 }

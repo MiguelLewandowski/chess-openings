@@ -9,6 +9,40 @@ export interface MistakeEngine {
   candidates(fen: string, options: { depth: number; multiPv: number }): Promise<Candidate[] | null>
 }
 
+export class EngineTimeoutError extends Error {
+  constructor() {
+    super('The engine did not answer in time.')
+    this.name = 'EngineTimeoutError'
+  }
+}
+
+// The in-browser engine can fail to start (wasm blocked, an old phone) or hang on a search; a
+// search past its time stops the engine and fails the analysis instead of freezing the bar. The
+// first search waits longer: it includes loading the engine.
+export function withTimeouts(engine: MistakeEngine & { cancel(): void }, { firstMs, eachMs }: { firstMs: number; eachMs: number }): MistakeEngine {
+  let first = true
+  const timed = <T>(search: () => Promise<T>): Promise<T> => {
+    const limit = first ? firstMs : eachMs
+    first = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        engine.cancel()
+        reject(new EngineTimeoutError())
+      }, limit)
+    })
+    return Promise.race([search(), timeout]).finally(() => clearTimeout(timer))
+  }
+  return {
+    analyze: (fen, options) => timed(() => engine.analyze(fen, options)),
+    candidates: (fen, options) => timed(() => engine.candidates(fen, options)),
+  }
+}
+
+// Time limits of a search: loading the engine and one search, then each search.
+export const ENGINE_FIRST_MS = 30_000
+export const ENGINE_SEARCH_MS = 15_000
+
 // The budget per move: a quick pass over every position of a game without analysis (a few dozen
 // milliseconds each), then a deeper look at the few moves that seem to lose a lot.
 export const QUICK_DEPTH = 10

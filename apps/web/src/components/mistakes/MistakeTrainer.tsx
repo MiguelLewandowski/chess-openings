@@ -15,6 +15,7 @@ import { format, plural } from '@/i18n/format'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { PLATFORM_LABEL } from '@/lib/diagnosis'
 import { mistakeTree } from '@/lib/mistake-card'
+import { answerDelayMs } from '@/lib/mistake-timing'
 import { sanToLanguage } from '@/lib/notation-words'
 import { cn } from '@/lib/cn'
 
@@ -32,6 +33,7 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
   const [phase, setPhase] = useState<Phase>('playing')
   const [outcome, setOutcome] = useState<GameMistakeAttemptOutcome | null>(null)
   const attemptId = useRef<string>('')
+  const shownAt = useRef(0)
   const nextButton = useRef<HTMLButtonElement>(null)
 
   const setupExercise = useGameStore((s) => s.setupExercise)
@@ -40,6 +42,7 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
   useEffect(() => {
     if (!card) return
     attemptId.current = crypto.randomUUID()
+    shownAt.current = Date.now()
     setupExercise(card.fen, mistakeTree(card), { exerciseId: card.id, playerColor: card.playerColor })
   }, [card, setupExercise])
 
@@ -53,7 +56,14 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
         saved.current = attemptId.current
         const { mistakes, pieceHints, revealedMoves } = next
         setPhase('saving')
-        answerMistakeAction(card.id, { mistakes, pieceHints, revealedMoves }, attemptId.current)
+        const attempt = attemptId.current
+        const send = () => answerMistakeAction(card.id, { mistakes, pieceHints, revealedMoves }, attempt)
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+        // A quick find waits out the API's minimum time instead of being refused; one more try
+        // (same attempt id, so never paid twice) covers a clock a little off.
+        wait(answerDelayMs(shownAt.current, Date.now()))
+          .then(send)
+          .catch(() => wait(1000).then(send))
           .then((answer) => {
             if (!answer) throw new Error('no session')
             setOutcome(answer)

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import type { GamePlatform } from '@chess-openings/domain'
+import type { GamePlatform, SavedGameMistakes } from '@chess-openings/domain'
 import { Button, buttonClasses } from '@/components/ui'
 import { loadMistakeGamesAction, saveMistakesAction } from '@/app/actions/mistakes.actions'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { PLATFORM_LABEL } from '@/lib/diagnosis'
-import { findMistakes, type MistakeProgress } from '@/lib/mistake-analysis'
+import { ENGINE_FIRST_MS, ENGINE_SEARCH_MS, findMistakes, withTimeouts, type MistakeAnalysis, type MistakeProgress } from '@/lib/mistake-analysis'
 import { saveMistakeAccount, useMistakeAccount } from '@/lib/mistake-account'
 import { StockfishEngine } from '@/lib/stockfish'
 
@@ -19,8 +19,8 @@ type Step =
   | { kind: 'loading' }
   | { kind: 'analyzing'; progress: MistakeProgress }
   | { kind: 'saving' }
-  | { kind: 'done'; saved: number; found: number; partial: boolean }
-  | { kind: 'failed'; reason: 'not-found' | 'busy' | 'error' | 'no-games'; platform: GamePlatform }
+  | { kind: 'done'; saved: number; found: number; partial: boolean; stopped?: boolean; refused: SavedGameMistakes['refused'] | null }
+  | { kind: 'failed'; reason: 'not-found' | 'busy' | 'error' | 'no-games' | 'engine'; platform: GamePlatform; retryAfter?: number | null }
 
 // "Find my mistakes": the API hands over the player's last games, Stockfish looks for the costly
 // moves here in the browser (in a Web Worker, so the page stays usable), and what it finds goes
@@ -48,7 +48,8 @@ export function MistakeImporter() {
     setStep({ kind: 'loading' })
     const loaded = await loadMistakeGamesAction(platform, username).catch(() => ({ status: 'error' as const }))
     if (loaded.status !== 'ok') {
-      setStep({ kind: 'failed', reason: loaded.status === 'not-found' || loaded.status === 'busy' ? loaded.status : 'error', platform })
+      const retryAfter = loaded.status === 'busy' ? loaded.retryAfter : null
+      setStep({ kind: 'failed', reason: loaded.status === 'not-found' || loaded.status === 'busy' ? loaded.status : 'error', platform, retryAfter })
       return
     }
     const { games, partial } = loaded.value
@@ -57,20 +58,30 @@ export function MistakeImporter() {
       return
     }
 
-    engine.current ??= new StockfishEngine()
-    const analysis = await findMistakes(games, engine.current, (progress) => setStep({ kind: 'analyzing', progress }), () => stop.current)
+    let analysis: MistakeAnalysis
+    try {
+      engine.current ??= new StockfishEngine()
+      const timed = withTimeouts(engine.current, { firstMs: ENGINE_FIRST_MS, eachMs: ENGINE_SEARCH_MS })
+      analysis = await findMistakes(games, timed, (progress) => setStep({ kind: 'analyzing', progress }), () => stop.current)
+    } catch {
+      // A hung or broken engine is thrown away: the next try starts a fresh one.
+      engine.current?.terminate()
+      engine.current = null
+      setStep({ kind: 'failed', reason: 'engine', platform })
+      return
+    }
     if (analysis.mistakes.length === 0) {
-      setStep({ kind: 'done', saved: 0, found: 0, partial })
+      setStep({ kind: 'done', saved: 0, found: 0, partial, stopped: analysis.stopped, refused: null })
       return
     }
     setStep({ kind: 'saving' })
     const found = analysis.mistakes.map(({ gameId, ply, bestMove, kind, piece }) => ({ gameId, ply, bestMove, kind, piece }))
     const saved = await saveMistakesAction(platform, username, found).catch(() => ({ status: 'error' as const }))
     if (saved.status !== 'ok') {
-      setStep({ kind: 'failed', reason: saved.status === 'busy' ? 'busy' : 'error', platform })
+      setStep({ kind: 'failed', reason: saved.status === 'busy' ? 'busy' : 'error', platform, retryAfter: saved.status === 'busy' ? saved.retryAfter : null })
       return
     }
-    setStep({ kind: 'done', saved: saved.value.saved, found: found.length, partial })
+    setStep({ kind: 'done', saved: saved.value.saved, found: found.length, partial, refused: saved.value.refused })
     router.refresh()
   }
 
@@ -148,7 +159,16 @@ export function MistakeImporter() {
               <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${(100 * step.progress.gamesDone) / Math.max(1, step.progress.games)}%` }} />
             </div>
             <p className="mt-2 text-[17px] text-ink-600">{plural(locale, step.progress.found, m.found)}</p>
-            <Button variant="secondary" size="md" className="mt-3" onClick={() => (stop.current = true)}>
+            <Button
+              variant="secondary"
+              size="md"
+              className="mt-3"
+              onClick={() => {
+                stop.current = true
+                // The search in flight ends now instead of at its depth.
+                engine.current?.cancel()
+              }}
+            >
               {m.stop}
             </Button>
           </div>
@@ -157,9 +177,12 @@ export function MistakeImporter() {
         {step.kind === 'done' && (
           <div>
             <p className="font-display text-[22px] text-ink-900">
-              {step.found === 0 ? m.noneFound : step.saved === 0 ? m.noneNew : plural(locale, step.saved, m.saved)}
+              {step.found === 0 ? (step.stopped ? m.stoppedNone : m.noneFound) : step.saved === 0 ? m.noneNew : plural(locale, step.saved, m.saved)}
             </p>
             {step.partial && <p className="mt-1 text-[17px] text-ink-600">{m.partial}</p>}
+            {step.refused && step.refused.gameGone > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.gameGone, m.refusedGone)}</p>}
+            {step.refused && step.refused.notConfirmed > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.notConfirmed, m.refusedOther)}</p>}
+            {step.refused && step.refused.overLimit > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.overLimit, m.refusedLimit)}</p>}
           </div>
         )}
         {step.kind === 'failed' && (
@@ -167,7 +190,11 @@ export function MistakeImporter() {
             {step.reason === 'not-found'
               ? format(m.notFound, { platform: PLATFORM_LABEL[step.platform] })
               : step.reason === 'busy'
-                ? m.busy
+                ? step.retryAfter
+                  ? format(m.busyIn, { seconds: step.retryAfter })
+                  : m.busy
+                : step.reason === 'engine'
+                  ? m.engineFailed
                 : step.reason === 'no-games'
                   ? m.noGames
                   : m.error}
