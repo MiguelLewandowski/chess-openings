@@ -3,6 +3,9 @@ import type {
   GameMistakeAttemptOutcome,
   GameMistakeNext,
   GameMistakeOverview,
+  SafetyAttemptOutcome,
+  SafetyNext,
+  SafetyOverview,
   MistakeGames,
   SavedGameMistakes,
   PuzzleAttemptOutcome,
@@ -284,6 +287,17 @@ export const apiClient = {
       apiFetch<GameMistakeAttemptOutcome>(`/mistakes/${encodeURIComponent(mistakeId)}/attempts`, {
         method: 'POST',
         body: JSON.stringify({ ...run, attemptId }),
+        token,
+      }),
+  },
+  safety: {
+    overview: (token: string) => apiFetch<SafetyOverview>('/safety/overview', { token }),
+    next: (token: string) => apiFetch<SafetyNext>('/safety/next', { token }),
+    // The squares tapped; the API computes the answer again and grades them.
+    attempt: (cardId: string, squares: string[], attemptId: string, token: string) =>
+      apiFetch<SafetyAttemptOutcome>(`/safety/${encodeURIComponent(cardId)}/attempts`, {
+        method: 'POST',
+        body: JSON.stringify({ squares, attemptId }),
         token,
       }),
   },
