@@ -2,17 +2,6 @@ import { Chess } from 'chess.js'
 
 export type SparringColor = 'white' | 'black'
 
-export type SparringLevel = 'easy' | 'medium' | 'hard'
-
-// Skill Level (0–20) weakens Stockfish's choices; the think time caps how deep it looks. The
-// lite build is already weaker than full Stockfish, so "hard" is strong but not superhuman.
-// The names of the levels are in the interface messages (chess.sparring.levels).
-export const SPARRING_LEVELS: Record<SparringLevel, { skill: number; movetimeMs: number }> = {
-  easy: { skill: 1, movetimeMs: 150 },
-  medium: { skill: 8, movetimeMs: 400 },
-  hard: { skill: 20, movetimeMs: 1200 },
-}
-
 export interface UciMove {
   from: string
   to: string
@@ -55,6 +44,8 @@ export function moveRows(moves: string[], startFen: string): MoveRow[] {
 export type SparringOutcome =
   | { result: 'win' | 'loss'; reason: 'checkmate' }
   | { result: 'draw'; reason: 'stalemate' | 'repetition' | 'insufficient' | 'fifty-moves' }
+  // Only the student resigns; the board never says so (see SparringBoard).
+  | { result: 'loss'; reason: 'resigned' }
 
 // How the game ended, from the student's point of view; null while it goes on. `history` is
 // the list of positions played, needed to spot a threefold repetition.
@@ -88,4 +79,15 @@ export interface PlayBackLink {
 
 export function playBackLink(from: string | undefined): PlayBackLink {
   return from && /^\/lessons\/[\w-]+$/.test(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
+}
+
+// The address of a new game: from a position (the end of a lesson, or the start), with a side
+// and an opponent; `lesson` is only the title shown above the board.
+export function playHref({ fen, color, level, lesson }: { fen?: string; color: SparringColor; level: string; lesson?: string }): string {
+  const query = new URLSearchParams()
+  if (fen) query.set('fen', fen)
+  query.set('color', color)
+  query.set('level', level)
+  if (lesson) query.set('lesson', lesson)
+  return `/play?${query.toString()}`
 }

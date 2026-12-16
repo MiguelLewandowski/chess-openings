@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveRows, parseBestMove, playBackLink, sideToMove, sparringOutcome } from '../sparring'
+import { moveRows, parseBestMove, playBackLink, playHref, sideToMove, sparringOutcome } from '../sparring'
 
 describe('moveRows', () => {
   it('pairs the moves under the numbers of the starting position', () => {
@@ -84,5 +84,22 @@ describe('playBackLink', () => {
     expect(playBackLink('')).toEqual(toOpenings)
     expect(playBackLink('https://evil.example')).toEqual(toOpenings)
     expect(playBackLink('/lessons/../admin')).toEqual(toOpenings)
+  })
+})
+
+describe('playHref', () => {
+  it('starts a game from a position with a side and an opponent', () => {
+    const fen = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    const href = playHref({ fen, color: 'black', level: 'l800', lesson: 'Caro-Kann: 2.d4' })
+    const query = new URLSearchParams(href.split('?')[1])
+    expect(href.startsWith('/play?')).toBe(true)
+    expect(query.get('fen')).toBe(fen)
+    expect(query.get('color')).toBe('black')
+    expect(query.get('level')).toBe('l800')
+    expect(query.get('lesson')).toBe('Caro-Kann: 2.d4')
+  })
+
+  it('leaves the position out for the start of the game', () => {
+    expect(playHref({ color: 'white', level: 'l400' })).toBe('/play?color=white&level=l400')
   })
 })
