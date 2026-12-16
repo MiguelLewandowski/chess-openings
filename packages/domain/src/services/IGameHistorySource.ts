@@ -32,12 +32,26 @@ export interface PlayedGame {
   // Engine evaluation after Black's 10th move, in centipawns from White's side; null when the
   // platform has no analysis for the game (Chess.com never sends one).
   evalCpAfterOpening: number | null
+  // Only for a query with `wholeGames`: the platform's engine evaluation after each ply (entry i
+  // is the position after moves[i]), null when the game was never analysed there.
+  plyEvals?: PlyEval[] | null
+}
+
+// One ply of a platform's analysis, from White's side: centipawns or a mate in `mate` moves
+// (positive: White mates). `best` is the move the platform recommended instead of this one
+// (UCI), present only where it judged the move a mistake.
+export interface PlyEval {
+  cp: number | null
+  mate: number | null
+  best: string | null
 }
 
 export interface GameHistoryQuery {
   username: string
   maxGames: number
   speeds: GameSpeed[]
+  // The whole game (not only the opening) with the evaluation of each ply when there is one.
+  wholeGames?: boolean
 }
 
 export interface GameHistory {
