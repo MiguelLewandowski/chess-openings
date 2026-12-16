@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { SafetyAttemptOutcome, SafetyPieceVerdict } from '@chess-openings/domain'
-import { boardSquares, safetyArrows, squareCenter, stepSquare } from '../safety-board'
+import { boardSquares, dangerReason, safeReason, safetyArrows, squareCenter, stepSquare } from '../safety-board'
 
 const verdict = (v: Partial<SafetyPieceVerdict> & { square: string }): SafetyPieceVerdict => ({
   piece: 'n',
@@ -9,8 +9,10 @@ const verdict = (v: Partial<SafetyPieceVerdict> & { square: string }): SafetyPie
   gain: 0,
   attackers: 0,
   defenders: 0,
+  retakers: 0,
   attacker: null,
   defender: null,
+  blocker: null,
   ...v,
 })
 
@@ -59,5 +61,35 @@ describe('safetyArrows', () => {
 
   it('should draw the opponent capture as a danger when the student defends', () => {
     expect(safetyArrows(outcome, 'protect')[0]).toEqual({ from: 'c6', to: 'e7', tone: 'danger' })
+  })
+})
+
+describe('dangerReason', () => {
+  const pawn = { square: 'd4', piece: 'p' as const }
+  it('should say a cheaper attacker wins even against defenders', () => {
+    // A pawn against a rook defended twice: the defenders do not help.
+    expect(dangerReason(verdict({ square: 'e5', piece: 'r', inDanger: true, gain: 4, defenders: 2, retakers: 2, attacker: pawn }))).toEqual({ kind: 'cheaper', attacker: pawn })
+  })
+
+  it('should count the defenders that really take back, x-ray included', () => {
+    const queen = { square: 'b2', piece: 'q' as const }
+    expect(dangerReason(verdict({ square: 'e5', piece: 'n', inDanger: true, gain: 3, defenders: 0, retakers: 0, attacker: queen }))).toEqual({ kind: 'undefended', attacker: queen })
+    expect(dangerReason(verdict({ square: 'e5', piece: 'n', inDanger: true, gain: 3, defenders: 0, retakers: 1, attacker: { square: 'f3', piece: 'n' } }))).toEqual({
+      kind: 'outnumbered',
+      attacker: { square: 'f3', piece: 'n' },
+      retakers: 1,
+    })
+  })
+})
+
+describe('safeReason', () => {
+  it('should explain a safe piece: nobody attacks, a pinned attacker, the king, a defender', () => {
+    expect(safeReason(undefined)).toEqual({ kind: 'not-attacked' })
+    expect(safeReason(verdict({ square: 'e5' }))).toEqual({ kind: 'not-attacked' })
+    const pinned = { square: 'f3', piece: 'n' as const }
+    expect(safeReason(verdict({ square: 'e5', attackers: 1, blocker: pinned }))).toEqual({ kind: 'pinned', blocker: pinned })
+    expect(safeReason(verdict({ square: 'd2', attackers: 1, blocker: { square: 'e1', piece: 'k' } }))).toEqual({ kind: 'king' })
+    const rook = { square: 'a8', piece: 'r' as const }
+    expect(safeReason(verdict({ square: 'a6', attackers: 1, attacker: { square: 'b7', piece: 'q' }, defender: rook }))).toEqual({ kind: 'defended', defender: rook })
   })
 })

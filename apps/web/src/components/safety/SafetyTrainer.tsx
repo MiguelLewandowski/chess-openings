@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import type { SafetyAttemptOutcome, SafetyCard, SafetyPieceVerdict } from '@chess-openings/domain'
+import type { BoardPiece, SafetyAttemptOutcome, SafetyCard, SafetyPieceVerdict } from '@chess-openings/domain'
 import { answerSafetyAction, nextSafetyAction } from '@/app/actions/safety.actions'
 import { buttonClasses } from '@/components/ui'
 import { NotebookSheet } from '@/components/notebook'
@@ -13,7 +13,7 @@ import type { Messages } from '@/i18n/messages'
 import type { Locale } from '@/i18n/locales'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { answerDelayMs } from '@/lib/mistake-timing'
-import { safetyArrows } from '@/lib/safety-board'
+import { dangerReason, safeReason, safetyArrows } from '@/lib/safety-board'
 import { sanToLanguage } from '@/lib/notation-words'
 import { boardFromFen } from '@/lib/fen'
 import { cn } from '@/lib/cn'
@@ -192,17 +192,24 @@ function Result({ outcome, card, t, locale }: { outcome: SafetyAttemptOutcome; c
     const piece = rows[8 - Number(square[1])]?.['abcdefgh'.indexOf(square[0])]
     return piece ? format(s.pieceAt, { piece: s.pieces[piece.type], side: s.sides[piece.color], square }) : square
   }
-  const danger = (p: SafetyPieceVerdict) =>
-    [
-      p.attacker ? format(s.takenBy, { attacker: capitalize(s.thePiece[p.attacker.piece]), from: p.attacker.square }) : '',
-      p.defenders === 0 ? s.noDefender : plural(locale, p.defenders, s.defenders),
-      plural(locale, p.gain, card.kind === 'win' ? s.youWin : s.youLose),
-    ]
-      .filter(Boolean)
-      .join(' ')
+  const the = (piece: BoardPiece) => capitalize(s.thePiece[piece.piece])
+  const danger = (p: SafetyPieceVerdict) => {
+    const reason = dangerReason(p)
+    if (!reason) return ''
+    const why =
+      reason.kind === 'cheaper'
+        ? format(s.cheaper, { attacker: the(reason.attacker), target: s.thePiece[p.piece] })
+        : reason.kind === 'undefended'
+          ? s.noDefender
+          : plural(locale, reason.retakers, s.defenders)
+    return [format(s.takenBy, { attacker: the(reason.attacker), from: reason.attacker.square }), why, plural(locale, p.gain, card.kind === 'win' ? s.youWin : s.youLose)].join(' ')
+  }
   const safe = (p: SafetyPieceVerdict | undefined) => {
-    if (!p || p.attackers === 0) return s.notAttacked
-    return p.defender ? format(s.defendedBy, { defender: capitalize(s.thePiece[p.defender.piece]), from: p.defender.square }) : ''
+    const reason = safeReason(p)
+    if (reason.kind === 'pinned') return format(s.pinned, { blocker: the(reason.blocker), from: reason.blocker.square })
+    if (reason.kind === 'king') return s.kingBlocked
+    if (reason.kind === 'defended') return format(s.defendedBy, { defender: the(reason.defender), from: reason.defender.square })
+    return s.notAttacked
   }
 
   const lines: { label: string; text: string; tone: 'good' | 'bad' | 'muted' }[] = [

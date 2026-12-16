@@ -1,4 +1,4 @@
-import type { SafetyAttemptOutcome, SafetyKind } from '@chess-openings/domain'
+import { SAFETY_PIECE_VALUES, type BoardPiece, type SafetyAttemptOutcome, type SafetyKind, type SafetyPieceVerdict } from '@chess-openings/domain'
 
 // The geometry of the safety drill's board: the squares in the order the student sees them, the
 // centre of each square for the arrows, and the arrow keys. Pure, so the board stays thin.
@@ -68,4 +68,30 @@ export function safetyArrows(outcome: Pick<SafetyAttemptOutcome, 'answer' | 'ext
     if (piece?.defender) arrows.push({ from: piece.defender.square, to: square, tone: 'defend' })
   }
   return arrows
+}
+
+// Why a piece in danger falls, in the words a beginner counts with. A cheaper attacker wins
+// whatever defends the piece; otherwise it is the defenders that can really take back (an x-ray
+// counts, a pinned piece does not).
+export type DangerReason =
+  | { kind: 'cheaper'; attacker: BoardPiece }
+  | { kind: 'undefended'; attacker: BoardPiece }
+  | { kind: 'outnumbered'; attacker: BoardPiece; retakers: number }
+
+export function dangerReason(piece: SafetyPieceVerdict): DangerReason | null {
+  const { attacker } = piece
+  if (!attacker) return null
+  if (piece.retakers > 0 && SAFETY_PIECE_VALUES[attacker.piece] < SAFETY_PIECE_VALUES[piece.piece]) return { kind: 'cheaper', attacker }
+  if (piece.retakers === 0) return { kind: 'undefended', attacker }
+  return { kind: 'outnumbered', attacker, retakers: piece.retakers }
+}
+
+// Why a piece the student tapped was safe after all.
+export type SafeReason = { kind: 'not-attacked' } | { kind: 'pinned'; blocker: BoardPiece } | { kind: 'king' } | { kind: 'defended'; defender: BoardPiece }
+
+export function safeReason(piece: SafetyPieceVerdict | undefined): SafeReason {
+  if (!piece) return { kind: 'not-attacked' }
+  if (piece.blocker) return piece.blocker.piece === 'k' ? { kind: 'king' } : { kind: 'pinned', blocker: piece.blocker }
+  if (piece.defender) return { kind: 'defended', defender: piece.defender }
+  return { kind: 'not-attacked' }
 }
