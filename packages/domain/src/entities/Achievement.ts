@@ -11,6 +11,10 @@ export interface AchievementStats {
   level: number
   // Focus blocks counted (with an exercise finished in them).
   pomodoros: number
+  // Games against the engine played to the end (any result, any level).
+  sparringGames: number
+  // Finished games whose review the student went through.
+  gameReviews: number
 }
 
 export type AchievementMetric = keyof AchievementStats
@@ -21,8 +25,11 @@ export const ACHIEVEMENTS = [
   { key: 'perfect-run', metric: 'perfectRuns', target: 1 },
   { key: 'daily-goal', metric: 'goalsReached', target: 1 },
   { key: 'pomodoro-1', metric: 'pomodoros', target: 1 },
+  { key: 'first-game', metric: 'sparringGames', target: 1 },
+  { key: 'first-review', metric: 'gameReviews', target: 1 },
   { key: 'streak-7', metric: 'streak', target: 7 },
   { key: 'lessons-10', metric: 'lessonsCompleted', target: 10 },
+  { key: 'games-10', metric: 'sparringGames', target: 10 },
   { key: 'level-5', metric: 'level', target: 5 },
   { key: 'course-finished', metric: 'coursesFinished', target: 1 },
   { key: 'streak-30', metric: 'streak', target: 30 },
