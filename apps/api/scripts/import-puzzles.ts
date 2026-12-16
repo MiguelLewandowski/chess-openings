@@ -120,7 +120,7 @@ async function main(): Promise<void> {
         continue
       }
       // The board plays the line with chess.js: a line it finds illegal would freeze the puzzle.
-      if (!buildPuzzleTree(row.fen, row.moves.split(' '))) {
+      if (!buildPuzzleTree(row.fen, row.moves.split(' '), { alternatives: false })) {
         invalid++
         continue
       }

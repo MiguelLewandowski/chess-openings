@@ -10,7 +10,9 @@ export interface PuzzleTree {
 // move: Moves[0] is the opponent's mistake, played on its own, and the student answers from
 // Moves[1] on. The last move, when it mates, accepts any mate (Lichess does the same): the other
 // mates become siblings of the expected one. Returns null for a line chess.js finds illegal.
-export function buildPuzzleTree(fen: string, uciMoves: string[]): PuzzleTree | null {
+// `alternatives: false` skips the search for the other mates: the importer only needs to know the
+// line is legal.
+export function buildPuzzleTree(fen: string, uciMoves: string[], { alternatives = true }: { alternatives?: boolean } = {}): PuzzleTree | null {
   let chess: Chess
   try {
     chess = new Chess(fen)
@@ -29,7 +31,7 @@ export function buildPuzzleTree(fen: string, uciMoves: string[]): PuzzleTree | n
     const isOpponentResponse = index % 2 === 0
     moves.push({ id, san: move.san, fen: chess.fen(), parentId, isOpponentResponse })
 
-    if (!isOpponentResponse && index === uciMoves.length - 1 && chess.isCheckmate()) {
+    if (alternatives && !isOpponentResponse && index === uciMoves.length - 1 && chess.isCheckmate()) {
       for (const other of otherMates(before, move.san)) moves.push({ ...other, id: `${id}-${other.san}`, parentId, isOpponentResponse: false })
     }
     parentId = id
@@ -47,12 +49,9 @@ function playUci(chess: Chess, uci: string) {
 
 function otherMates(fen: string, expectedSan: string): { san: string; fen: string }[] {
   const chess = new Chess(fen)
-  const mates: { san: string; fen: string }[] = []
-  for (const move of chess.moves({ verbose: true })) {
-    if (move.san === expectedSan) continue
-    chess.move(move)
-    if (chess.isCheckmate()) mates.push({ san: move.san, fen: chess.fen() })
-    chess.undo()
-  }
-  return mates
+  // chess.js already writes "#" on a mating move: only those are played, to get their position.
+  return chess
+    .moves({ verbose: true })
+    .filter((move) => move.san.endsWith('#') && move.san !== expectedSan)
+    .map((move) => ({ san: move.san, fen: move.after }))
 }
