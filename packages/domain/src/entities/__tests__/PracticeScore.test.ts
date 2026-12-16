@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   COMBO_BONUS_MAX_XP,
   COMBO_STEP,
-  FIRM_EASINESS,
   FIRM_INTERVAL_DAYS,
   PERFECT_RUN_BONUS_XP,
   comboBonusXp,
@@ -13,6 +12,7 @@ import {
   practiceXpBreakdown,
 } from '../PracticeScore'
 import { DEFAULT_DAILY_GOAL } from '../DailyGoal'
+import { schedulePractice, type SM2Result } from '../UserProgress'
 
 const attempt = (mistakes = 0, pieceHints = 0, revealedMoves = 0) => ({ mistakes, pieceHints, revealedMoves })
 
@@ -91,17 +91,11 @@ describe('practiceKind', () => {
     expect(practiceKind({ easinessFactor: 2.6, interval: FIRM_INTERVAL_DAYS - 1, repetitions: 2 })).toBe('hardReview')
   })
 
-  it('should call a review hard when the line has a low easiness, however long the interval', () => {
-    expect(practiceKind({ easinessFactor: 2.36, interval: 30, repetitions: 4 })).toBe('hardReview')
-  })
-
-  it('should call a review firm from a week of interval with the starting easiness or more', () => {
-    expect(practiceKind({ easinessFactor: FIRM_EASINESS, interval: FIRM_INTERVAL_DAYS, repetitions: 3 })).toBe('firmReview')
-    expect(practiceKind({ easinessFactor: 2.7, interval: 40, repetitions: 5 })).toBe('firmReview')
-  })
-
-  it('should not let float noise around the starting easiness turn a firm line hard', () => {
-    expect(practiceKind({ easinessFactor: 2.4999999999999996, interval: 15, repetitions: 3 })).toBe('firmReview')
+  // Easiness is not looked at: slipping on purpose lowers it, and a low easiness must not turn a
+  // known line into a better-paid hard one.
+  it('should call a review firm from a week of interval, whatever the easiness', () => {
+    expect(practiceKind({ easinessFactor: 2.5, interval: FIRM_INTERVAL_DAYS, repetitions: 3 })).toBe('firmReview')
+    expect(practiceKind({ easinessFactor: 1.3, interval: 30, repetitions: 4 })).toBe('firmReview')
   })
 })
 
@@ -197,5 +191,39 @@ describe('practiceXpBreakdown', () => {
     expect(2 * newPerfect).toBeGreaterThanOrEqual(DEFAULT_DAILY_GOAL)
     expect(2 * hardWithSlip).toBeGreaterThanOrEqual(DEFAULT_DAILY_GOAL)
     expect(newPerfect + firmPerfect).toBeGreaterThanOrEqual(DEFAULT_DAILY_GOAL)
+  })
+})
+
+// The gaming found in review: slipping twice on purpose on every review used to drop the easiness
+// below 2.5 for good, so the line paid as a hard review (10) forever instead of a firm one (5).
+describe('slipping on purpose', () => {
+  function reviewXp(start: SM2Result, mistakes: number, reviews: number): number {
+    let card = start
+    let total = 0
+    for (let i = 0; i < reviews; i++) {
+      const now = new Date(card.nextReview)
+      const run = attempt(mistakes)
+      total += practiceXpBreakdown(run, { kind: practiceKind(card), early: false }).total
+      card = schedulePractice(card, practiceQuality(run), now).sm2Result
+    }
+    return total
+  }
+
+  const firmLine: SM2Result = { easinessFactor: 2.5, interval: 15, repetitions: 3, nextReview: new Date(2026, 0, 10, 12) }
+  const youngLine: SM2Result = { easinessFactor: 2.5, interval: 1, repetitions: 1, nextReview: new Date(2026, 0, 10, 12) }
+
+  it('should never pay more over four reviews with two mistakes each than over four clean ones', () => {
+    for (const start of [firmLine, youngLine]) {
+      expect(reviewXp(start, 2, 4)).toBeLessThanOrEqual(reviewXp(start, 0, 4))
+    }
+  })
+
+  it('should never pay a run with forgiven mistakes more than the same line played clean', () => {
+    for (const kind of ['hardReview', 'firmReview'] as const) {
+      const clean = practiceXpBreakdown(attempt(), { kind, early: false }).total
+      for (const mistakes of [1, 2, 3, 6]) {
+        expect(practiceXpBreakdown(attempt(mistakes), { kind, early: false }).total).toBeLessThanOrEqual(clean)
+      }
+    }
   })
 })

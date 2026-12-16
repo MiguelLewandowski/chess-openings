@@ -6,11 +6,12 @@ import type { SM2State } from './UserProgress'
 // learning, so it does not cost XP. Per run, before the capped combo bonus:
 //
 //   new line ........ 2 XP per quality point (up to 10) + 5 for a perfect run = up to 15
-//   hard review ..... 2 XP per quality point, up to 10 (interval under a week or easiness below
-//                     the starting 2.5: the line is still being learned)
-//   firm review ..... 1 XP per quality point, up to 5 (a week or more of interval, easiness at
-//                     2.5 or above: the student already knows it)
-//   corrected mistake in a review: up to 2 per run give back the points they took
+//   hard review ..... 2 XP per quality point, up to 10 (interval under a week: the line is still
+//                     being learned)
+//   firm review ..... 1 XP per quality point, up to 5 (a week or more of interval: the student
+//                     already knows it)
+//   corrected mistake in a review: up to 2 per run give back the points they took, never more
+//                     than the same line pays played clean
 //   early practice (before the review is due): half of the total
 //
 // Before this rule every run paid like a new line, so two easy reviews (30 XP) beat the default
@@ -72,16 +73,15 @@ export function comboBonusXp(bestCombo: number | undefined): number {
 // already known. The previous state is the evidence of how hard the line is for this student.
 export type PracticeKind = 'new' | 'hardReview' | 'firmReview'
 
-// A line is firm once SM-2 spaces it a week or more (past the 1- and 6-day learning steps) and
-// its easiness is at least the starting 2.5, i.e. the student has not been slipping on it.
+// A line is firm once SM-2 spaces it a week or more (past the 1- and 6-day learning steps). Only
+// the interval counts, not the easiness: slipping on purpose lowers the easiness, and that must
+// not turn a known line into a better-paid hard one. A real lapse (quality below 3) already
+// brings the interval back to 1 day, which is what makes a line hard again.
 export const FIRM_INTERVAL_DAYS = 7
-export const FIRM_EASINESS = 2.5
 
 export function practiceKind(previous: SM2State | null): PracticeKind {
   if (!previous) return 'new'
-  // SM-2 adds and subtracts tenths, so 2.5 can come back as 2.4999…: compare at two decimals.
-  const easiness = Math.round(previous.easinessFactor * 100) / 100
-  return previous.interval >= FIRM_INTERVAL_DAYS && easiness >= FIRM_EASINESS ? 'firmReview' : 'hardReview'
+  return previous.interval >= FIRM_INTERVAL_DAYS ? 'firmReview' : 'hardReview'
 }
 
 // XP per quality point (0–5) of each kind of run.
@@ -116,6 +116,8 @@ export function practiceXpBreakdown(attempt: PracticeAttempt, { kind, early }: P
   const base = quality * perPoint
   const perfectBonus = kind === 'new' && quality === 5 ? PERFECT_RUN_BONUS_XP : 0
   const forgiven = kind === 'new' ? 0 : Math.min(Math.max(0, attempt.mistakes), CORRECTED_MISTAKES_MAX)
+  // The quality without the forgiven mistakes is at most 5, so a run with mistakes never pays
+  // more than the same line played clean.
   const correctionBonus = (practiceQuality({ ...attempt, mistakes: attempt.mistakes - forgiven }) - quality) * perPoint
   const comboBonus = comboBonusXp(attempt.bestCombo)
   const sum = base + perfectBonus + correctionBonus + comboBonus
