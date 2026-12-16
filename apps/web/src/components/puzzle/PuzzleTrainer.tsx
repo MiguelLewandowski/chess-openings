@@ -239,7 +239,7 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttempt
   )
 }
 
-function HintButton({ disabled }: { disabled: boolean }) {
+export function HintButton({ disabled }: { disabled: boolean }) {
   const { t } = useI18n()
   const p = t.puzzle.trainer
   const hintLevel = useGameStore((s) => s.hintLevel)
