@@ -1,3 +1,22 @@
+import type { SM2State } from './UserProgress'
+
+// XP RULE (the one place it lives; anything else that pays XP for practice should reuse it).
+// XP pays real effort, not repetition: a line learned for the first time pays the most, a
+// review pays by how hard the line still is, and a mistake the student corrects in a review is
+// learning, so it does not cost XP. Per run, before the capped combo bonus:
+//
+//   new line ........ 2 XP per quality point (up to 10) + 5 for a perfect run = up to 15
+//   hard review ..... 2 XP per quality point, up to 10 (interval under a week or easiness below
+//                     the starting 2.5: the line is still being learned)
+//   firm review ..... 1 XP per quality point, up to 5 (a week or more of interval, easiness at
+//                     2.5 or above: the student already knows it)
+//   corrected mistake in a review: up to 2 per run give back the points they took
+//   early practice (before the review is due): half of the total
+//
+// Before this rule every run paid like a new line, so two easy reviews (30 XP) beat the default
+// daily goal of 20 on their own: the XP "farm" Duolingo had to fix. The rule only applies from
+// now on; XP already earned is stored as a number and never recomputed.
+
 // How a practice run went: what the student needed to get through the line.
 export interface PracticeAttempt {
   // Moves played that were legal but not the line.
@@ -26,8 +45,8 @@ export function practiceQuality({ mistakes, pieceHints, revealedMoves }: Practic
   return Math.max(0, 5 - penalty)
 }
 
-// XP follows the quality, so a run with slips still pays something and a perfect one pays
-// a bonus on top.
+// XP of a new line: it follows the quality, so a run with slips still pays something and a
+// perfect one pays a bonus on top. The most a single run can pay before the combo.
 export function practiceXp(quality: number): number {
   return quality * 2 + (quality === 5 ? PERFECT_RUN_BONUS_XP : 0)
 }
@@ -49,20 +68,56 @@ export function comboBonusXp(bestCombo: number | undefined): number {
   return Math.min(COMBO_BONUS_MAX_XP, Math.floor(bestCombo / COMBO_STEP))
 }
 
+// What a run is, from the line's SM-2 state before it: never practised, still being learned or
+// already known. The previous state is the evidence of how hard the line is for this student.
+export type PracticeKind = 'new' | 'hardReview' | 'firmReview'
+
+// A line is firm once SM-2 spaces it a week or more (past the 1- and 6-day learning steps) and
+// its easiness is at least the starting 2.5, i.e. the student has not been slipping on it.
+export const FIRM_INTERVAL_DAYS = 7
+export const FIRM_EASINESS = 2.5
+
+export function practiceKind(previous: SM2State | null): PracticeKind {
+  if (!previous) return 'new'
+  // SM-2 adds and subtracts tenths, so 2.5 can come back as 2.4999…: compare at two decimals.
+  const easiness = Math.round(previous.easinessFactor * 100) / 100
+  return previous.interval >= FIRM_INTERVAL_DAYS && easiness >= FIRM_EASINESS ? 'firmReview' : 'hardReview'
+}
+
+// XP per quality point (0–5) of each kind of run.
+export const XP_PER_QUALITY_POINT: Record<PracticeKind, number> = { new: 2, hardReview: 2, firmReview: 1 }
+
+// Mistakes in a review that the student corrects without paying XP. Past this, guessing until the
+// right move appears would pay a full review.
+export const CORRECTED_MISTAKES_MAX = 2
+
 export interface PracticeXpBreakdown {
+  kind: PracticeKind
   base: number
+  // Only a new line played without a slip.
   perfectBonus: number
+  // Only a review: the points that up to CORRECTED_MISTAKES_MAX corrected mistakes took off.
+  correctionBonus: number
   comboBonus: number
   // What the run pays: the sum, halved for an early practice (see earlyPracticeXp).
   total: number
 }
 
+export interface PracticeXpContext {
+  kind: PracticeKind
+  // The run came before the review was due (see isEarlyPractice).
+  early: boolean
+}
+
 // The XP of a run, part by part, so the result screen can show where each point came from.
-export function practiceXpBreakdown(attempt: PracticeAttempt, early: boolean): PracticeXpBreakdown {
+export function practiceXpBreakdown(attempt: PracticeAttempt, { kind, early }: PracticeXpContext): PracticeXpBreakdown {
   const quality = practiceQuality(attempt)
-  const perfectBonus = quality === 5 ? PERFECT_RUN_BONUS_XP : 0
-  const base = practiceXp(quality) - perfectBonus
+  const perPoint = XP_PER_QUALITY_POINT[kind]
+  const base = quality * perPoint
+  const perfectBonus = kind === 'new' && quality === 5 ? PERFECT_RUN_BONUS_XP : 0
+  const forgiven = kind === 'new' ? 0 : Math.min(Math.max(0, attempt.mistakes), CORRECTED_MISTAKES_MAX)
+  const correctionBonus = (practiceQuality({ ...attempt, mistakes: attempt.mistakes - forgiven }) - quality) * perPoint
   const comboBonus = comboBonusXp(attempt.bestCombo)
-  const sum = base + perfectBonus + comboBonus
-  return { base, perfectBonus, comboBonus, total: early ? Math.floor(sum / 2) : sum }
+  const sum = base + perfectBonus + correctionBonus + comboBonus
+  return { kind, base, perfectBonus, correctionBonus, comboBonus, total: early ? Math.floor(sum / 2) : sum }
 }
