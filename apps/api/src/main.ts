@@ -24,8 +24,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))
   app.useGlobalFilters(new HttpExceptionFilter())
-  // Only `/blunder` reaches the API from the browser; everything else is server-side, where
-  // CORS does not apply. Restricting the origin costs nothing and closes the browser path.
+  // The web calls the API from the server (Server Components and Actions), where CORS does not
+  // apply. Restricting the origin costs nothing and closes the browser path.
   app.enableCors({ origin: getWebOrigin(), credentials: true })
 
   const config = new DocumentBuilder()

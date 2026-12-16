@@ -1,0 +1,261 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { Lightbulb } from 'lucide-react'
+import { puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource } from '@chess-openings/domain'
+import { useGameStore } from '@/store/GameStore'
+import { useOpponentReveal } from '@/hooks/useOpponentReveal'
+import { usePracticeSounds } from '@/hooks/usePracticeSounds'
+import { answerPuzzleAction, nextPuzzleAction } from '@/app/actions/puzzle.actions'
+import { Button, buttonClasses } from '@/components/ui'
+import { KeyboardMove } from '@/components/chess/KeyboardMove'
+import { useI18n } from '@/i18n/client'
+import { format, formatNumber } from '@/i18n/format'
+import { isTypingTarget } from '@/lib/lesson-reader'
+import { AUTO_ADVANCE_MS } from '@/lib/timing'
+import { cn } from '@/lib/cn'
+import { PuzzleStage, PuzzleCredit, puzzleSourceLabel } from './PuzzleStage'
+
+type Phase = 'playing' | 'saving' | 'done' | 'unsaved'
+
+// The training run: one puzzle after another from the chosen source, the rating moving on
+// screen after each answer. The board plays like a lesson practice (same store, same keyboard
+// input). Each puzzle comes with its solution, as on Lichess: the board checks every move on the
+// spot, with no round trip. So the browser could read the answer; what keeps it from becoming an
+// XP farm is on the API (only served puzzles count, not faster than 2 s, a daily XP cap, rated
+// once). Of the database only the puzzle on the board and the next one reach the browser.
+export function PuzzleTrainer({
+  initial,
+  player,
+  source: initialSource,
+  theme,
+}: {
+  initial: PuzzleCard | null
+  player: PuzzlePlayerSummary
+  source: PuzzleSource
+  theme?: string
+}) {
+  const { t, locale } = useI18n()
+  const p = t.puzzle.trainer
+  const [card, setCard] = useState<PuzzleCard | null>(initial)
+  // The puzzle of the day is one: after it the run goes on with the adaptive training.
+  const [source, setSource] = useState<PuzzleSource>(initialSource)
+  const [rating, setRating] = useState(player.rating)
+  const [phase, setPhase] = useState<Phase>('playing')
+  const [outcome, setOutcome] = useState<PuzzleAttemptOutcome | null>(null)
+  const [upcoming, setUpcoming] = useState<Promise<PuzzleCard | null> | null>(null)
+  const attemptId = useRef<string>('')
+  const nextButton = useRef<HTMLButtonElement>(null)
+
+  const setupExercise = useGameStore((s) => s.setupExercise)
+  const status = useGameStore((s) => s.status)
+  const playNextMove = useGameStore((s) => s.playNextMove)
+  useOpponentReveal()
+  usePracticeSounds()
+
+  useEffect(() => {
+    if (!card) return
+    attemptId.current = crypto.randomUUID()
+    // The first move is the opponent's mistake: it is played on its own, then the student answers.
+    setupExercise(card.fen, card.moves, { exerciseId: card.id, playerColor: card.playerColor, autoPlayFirst: true })
+  }, [card, setupExercise])
+
+  useEffect(() => {
+    if (status !== 'waiting') return
+    const timer = setTimeout(playNextMove, AUTO_ADVANCE_MS)
+    return () => clearTimeout(timer)
+  }, [status, playNextMove])
+
+  const nextSource: PuzzleSource = source === 'daily' ? 'adaptive' : source
+  const fetchNext = useCallback(
+    () => nextPuzzleAction(nextSource, nextSource === 'theme' ? theme : undefined).then((n) => n?.puzzle ?? null).catch(() => null),
+    [nextSource, theme],
+  )
+
+  // The line is done: the answer goes to the API, and the next puzzle is asked for meanwhile.
+  // Read from the store's own change, once per puzzle (the attempt id is the guard).
+  const saved = useRef<string>('')
+  useEffect(
+    () =>
+      useGameStore.subscribe((next, prev) => {
+        if (!card || next.status !== 'completed' || prev.status === 'completed' || next.exerciseId !== card.id) return
+        if (saved.current === attemptId.current) return
+        saved.current = attemptId.current
+        const { mistakes, pieceHints, revealedMoves } = next
+        setPhase('saving')
+        answerPuzzleAction(card.id, { mistakes, pieceHints, revealedMoves }, attemptId.current, source)
+          .then((answer) => {
+            if (!answer) throw new Error('no session')
+            setOutcome(answer)
+            setRating(answer.ratingAfter)
+            setPhase('done')
+          })
+          .catch(() => setPhase('unsaved'))
+          .finally(() => setUpcoming(fetchNext()))
+      }),
+    [card, source, fetchNext],
+  )
+
+  const goNext = useCallback(async () => {
+    const next = await (upcoming ?? fetchNext())
+    setUpcoming(null)
+    setOutcome(null)
+    setSource(nextSource)
+    setPhase('playing')
+    setCard(next)
+  }, [upcoming, fetchNext, nextSource])
+
+  // The way on gets the focus (the keyboard and the screen reader land on it), and Enter takes it
+  // from anywhere but a text field.
+  const finished = phase === 'done' || phase === 'unsaved'
+  useEffect(() => {
+    if (!finished) return
+    nextButton.current?.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.defaultPrevented || isTypingTarget(event.target as HTMLElement | null)) return
+      if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return
+      event.preventDefault()
+      void goNext()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [finished, goNext])
+
+  if (!card) {
+    return (
+      <div className="mx-auto max-w-[60ch] py-10 text-center">
+        <p className="font-display text-[22px] text-ink-900">{p.noneLeft}</p>
+        <Link href="/treino" className={buttonClasses({ size: 'lg', className: 'mt-6' })}>
+          {p.backToTraining}
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <PuzzleStage>
+      <p className="text-[15px] font-semibold text-ink-600">
+        {puzzleSourceLabel(t, source, theme)}
+        <span className="font-normal text-ink-500"> · {format(p.puzzleRating, { rating: formatNumber(locale, card.rating) })}</span>
+      </p>
+      <RatingLine rating={rating} outcome={outcome} />
+
+      <Status phase={phase} outcome={outcome} card={card} />
+
+      {finished ? (
+        <div className="mt-6 flex flex-col gap-3">
+          <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+            {p.next}
+          </button>
+          <p className="text-[15px] text-ink-500">
+            {p.nextKey} ·{' '}
+            <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
+              {p.lichess}
+            </a>
+          </p>
+        </div>
+      ) : (
+        <HintButton disabled={phase !== 'playing'} />
+      )}
+
+      {phase === 'playing' && <KeyboardMove />}
+      <PuzzleCredit />
+    </PuzzleStage>
+  )
+}
+
+// The student's puzzle rating, large; after an answer the change shows beside it in brass (gain)
+// or in the margin's ink (loss).
+function RatingLine({ rating, outcome }: { rating: number; outcome: PuzzleAttemptOutcome | null }) {
+  const { t, locale } = useI18n()
+  const delta = outcome && outcome.rated ? outcome.ratingAfter - outcome.ratingBefore : 0
+  return (
+    <p className="mt-1 font-display font-semibold text-[34px] @4xl:text-[44px] leading-tight text-ink-900 tabular-nums">
+      {format(t.puzzle.trainer.ratingNow, { rating: formatNumber(locale, rating) })}
+      {delta !== 0 && (
+        <span
+          key={`${outcome?.ratingAfter}`}
+          className={cn('habit-pop ml-3 inline-block text-[24px] @4xl:text-[28px]', delta > 0 ? 'text-brass-ink' : 'text-margin-ink')}
+        >
+          {delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}
+        </span>
+      )}
+    </p>
+  )
+}
+
+function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttemptOutcome | null; card: PuzzleCard }) {
+  const { t, locale } = useI18n()
+  const p = t.puzzle.trainer
+  const status = useGameStore((s) => s.status)
+  const mistakes = useGameStore((s) => s.mistakes)
+  const currentNodeId = useGameStore((s) => s.currentNodeId)
+  const pieceHints = useGameStore((s) => s.pieceHints)
+  const revealedMoves = useGameStore((s) => s.revealedMoves)
+
+  let lines: { text: string; tone?: 'good' | 'bad' | 'gain' }[]
+  if (phase === 'done' && outcome) {
+    lines = [{ text: p.result[outcome.result], tone: outcome.result === 'failed' ? 'bad' : 'good' }]
+    lines.push({ text: outcome.rated ? format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }) : p.unrated })
+    if (outcome.xpEarned > 0) {
+      lines.push({ text: format(p.xp, { xp: outcome.xpEarned }), tone: 'gain' })
+      if (outcome.comboBonus > 0) lines.push({ text: format(p.combo, { xp: outcome.comboBonus, count: outcome.solvedInARow }), tone: 'gain' })
+    } else if (outcome.dailyCapReached) {
+      lines.push({ text: t.puzzle.rushPlay.dailyCap })
+    } else if (outcome.rated && outcome.result !== 'failed') {
+      lines.push({ text: p.noXp })
+    }
+  } else if (phase === 'unsaved') {
+    lines = [{ text: p.result[puzzleResult({ mistakes, pieceHints, revealedMoves })] }, { text: p.saveFailed }]
+  } else if (phase === 'saving') {
+    lines = [{ text: p.result[puzzleResult({ mistakes, pieceHints, revealedMoves })], tone: mistakes > 0 ? 'bad' : 'good' }, { text: p.saving }]
+  } else if (status === 'waiting' || (status === 'thinking' && currentNodeId === null)) {
+    lines = [{ text: p.watchOpponent }]
+  } else if (status === 'error') {
+    lines = [{ text: p.wrong, tone: 'bad' }]
+  } else {
+    const first = currentNodeId === 'm0'
+    lines = [{ text: first ? `${p.findBest} ${p.playAs[card.playerColor]}` : mistakes > 0 ? p.wrong : p.keepGoing, tone: mistakes > 0 && !first ? 'bad' : undefined }]
+  }
+
+  return (
+    <div aria-live="polite" className="mt-4 min-h-[4.5rem]">
+      {lines.map((line, i) => (
+        <p
+          key={`${i}-${line.text}`}
+          className={cn(
+            i === 0 ? 'font-display text-[22px] @4xl:text-[24px] leading-snug' : 'mt-1 text-[17px] leading-relaxed',
+            line.tone === 'good' && 'text-accent',
+            line.tone === 'bad' && 'text-margin-ink',
+            line.tone === 'gain' && 'font-semibold text-brass-ink',
+            !line.tone && 'text-ink-900',
+          )}
+        >
+          {line.text}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function HintButton({ disabled }: { disabled: boolean }) {
+  const { t } = useI18n()
+  const p = t.puzzle.trainer
+  const hintLevel = useGameStore((s) => s.hintLevel)
+  const status = useGameStore((s) => s.status)
+  const requestHint = useGameStore((s) => s.requestHint)
+  const label = hintLevel === 0 ? p.hint : hintLevel === 1 ? p.showMove : p.hintShown
+  return (
+    <Button
+      variant="secondary"
+      size="lg"
+      onClick={requestHint}
+      disabled={disabled || hintLevel === 2 || (status !== 'idle' && status !== 'error')}
+      className="mt-6 w-full"
+    >
+      <Lightbulb className="w-4 h-4 text-reward-strong" aria-hidden />
+      {label}
+    </Button>
+  )
+}
