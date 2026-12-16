@@ -103,7 +103,7 @@ export function KeyboardMove() {
         onFocus={(event) => {
           if (!open && event.currentTarget.matches(':focus-visible')) setKeyboardMoveOpen(true)
         }}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-[6px] text-[13px] font-semibold text-ink-500 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-[6px] text-caption font-semibold text-ink-500 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <Keyboard className="h-4 w-4" aria-hidden />
         {k.label}
@@ -138,7 +138,7 @@ export function KeyboardMove() {
               aria-describedby={`${id}-error`}
               aria-keyshortcuts="/"
               className={cn(
-                'min-w-0 flex-1 h-10 rounded-[6px] border bg-surface-card px-3 font-mono text-[15px] text-ink-900 placeholder:text-ink-400',
+                'min-w-0 flex-1 h-10 rounded-[6px] border bg-surface-card px-3 font-mono text-caption text-ink-900 placeholder:text-ink-400',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 error ? 'border-margin-ink' : 'border-border-subtle',
               )}
@@ -147,7 +147,7 @@ export function KeyboardMove() {
               type="submit"
               aria-disabled={!myTurn}
               className={cn(
-                'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-[14px] font-semibold text-ink-800',
+                'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-caption font-semibold text-ink-800',
                 'hover:bg-paper-edge/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 !myTurn && 'opacity-60',
               )}
@@ -155,7 +155,7 @@ export function KeyboardMove() {
               {k.play}
             </button>
           </div>
-          <p id={`${id}-error`} aria-live="polite" className={cn('text-[13px] leading-snug text-margin-ink', !error && 'sr-only')}>
+          <p id={`${id}-error`} aria-live="polite" className={cn('text-caption leading-snug text-margin-ink', !error && 'sr-only')}>
             {error ?? ''}
           </p>
         </form>
@@ -179,7 +179,7 @@ function PositionText({ fen }: { fen: string }) {
     groups.map((g) => `${plural(locale, g.squares.length, k.pieces[g.piece])}: ${g.squares.join(', ')}`).join('; ')
 
   return (
-    <details className="mt-3 text-[14px] text-ink-700">
+    <details className="mt-3 text-caption text-ink-700">
       <summary className="w-fit cursor-pointer rounded-[4px] font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         {k.readPosition}
       </summary>

@@ -56,7 +56,7 @@ export function Tally({ count, label, more, max = 30, className }: { count: numb
           ))}
         </span>
       ))}
-      {hidden > 0 && more && <span className="nb-ink text-[18px]">{more(hidden)}</span>}
+      {hidden > 0 && more && <span className="nb-ink text-body">{more(hidden)}</span>}
     </div>
   )
 }

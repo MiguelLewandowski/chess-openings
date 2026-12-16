@@ -47,10 +47,10 @@ export function PageBody({ children, className, compact = false }: { children: R
 export function PageTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <h1 className="font-display font-semibold text-[19px] sm:text-[21px] text-ink-900 truncate">
+      <h1 className="font-display font-semibold text-body sm:text-sub text-ink-900 truncate">
         {children}
       </h1>
-      {subtitle && <p className="text-[12px] text-ink-500 font-medium truncate">{subtitle}</p>}
+      {subtitle && <p className="text-caption text-ink-500 font-medium truncate">{subtitle}</p>}
     </div>
   )
 }

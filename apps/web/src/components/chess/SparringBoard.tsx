@@ -141,7 +141,7 @@ export default function SparringBoard({
           <StatusLine phase={phase} outcome={outcome} player={player} />
 
           <div>
-            <p className="text-[14px] font-semibold text-ink-700 mb-2">{t.chess.sparring.strength}</p>
+            <p className="text-caption font-semibold text-ink-700 mb-2">{t.chess.sparring.strength}</p>
             <div role="radiogroup" aria-label={t.chess.sparring.strength} className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-surface-sunken">
               {(Object.keys(SPARRING_LEVELS) as SparringLevel[]).map((key) => (
                 <button
@@ -150,7 +150,7 @@ export default function SparringBoard({
                   aria-checked={level === key}
                   onClick={() => setLevel(key)}
                   className={cn(
-                    'h-9 rounded-[8px] text-[13px] font-semibold transition-colors',
+                    'h-9 rounded-[8px] text-caption font-semibold transition-colors',
                     level === key ? 'bg-surface-card text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-900',
                   )}
                 >
@@ -176,7 +176,7 @@ export default function SparringBoard({
 
         <Link
           href={back.href}
-          className="inline-flex items-center gap-2 self-start text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors"
+          className="inline-flex items-center gap-2 self-start text-caption font-semibold text-ink-500 hover:text-ink-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           {back.target === 'lesson' ? t.chess.sparring.backToLesson : t.chess.sparring.backToOpenings}
@@ -193,20 +193,20 @@ function StatusLine({ phase, outcome, player }: { phase: Phase; outcome: Sparrin
     const title = outcome.result === 'win' ? m.win : outcome.result === 'loss' ? m.loss : m.draw
     return (
       <div>
-        <p className={cn('font-display font-semibold text-[22px]', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
+        <p className={cn('font-display font-semibold text-sub', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>
           {title}
         </p>
-        <p className="text-[14px] text-ink-500 mt-0.5">{m.outcome[outcome.reason]} {m.tryAgain}</p>
+        <p className="text-caption text-ink-500 mt-0.5">{m.outcome[outcome.reason]} {m.tryAgain}</p>
       </div>
     )
   }
 
   return (
     <div>
-      <p className={cn('font-display font-semibold text-[22px] text-ink-900', phase === 'engine' && 'motion-safe:animate-pulse')}>
+      <p className={cn('font-display font-semibold text-sub text-ink-900', phase === 'engine' && 'motion-safe:animate-pulse')}>
         {phase === 'engine' ? m.thinking : m.yourTurn}
       </p>
-      <p className="text-[14px] text-ink-600">{player === 'white' ? m.playingWhite : m.playingBlack}</p>
+      <p className="text-caption text-ink-600">{player === 'white' ? m.playingWhite : m.playingBlack}</p>
     </div>
   )
 }
@@ -224,13 +224,13 @@ function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-[14px] font-semibold text-ink-700">{t.chess.sparring.moves}</p>
+        <p className="text-caption font-semibold text-ink-700">{t.chess.sparring.moves}</p>
         <NotationToggle />
       </div>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-ink-400">{t.chess.sparring.noMoves}</p>
+        <p className="text-caption text-ink-400">{t.chess.sparring.noMoves}</p>
       ) : notation === 'words' ? (
-        <ol className="text-[13px] leading-relaxed text-ink-700 max-h-32 overflow-y-auto">
+        <ol className="text-caption leading-relaxed text-ink-700 max-h-32 overflow-y-auto">
           {rows.map((row) => (
             <li key={row.number}>
               <span className="font-semibold text-ink-500">{row.number}.</span>{' '}
@@ -240,7 +240,7 @@ function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
           ))}
         </ol>
       ) : (
-        <p className="moves text-[16px] leading-relaxed text-ink-900 break-words max-h-32 overflow-y-auto">
+        <p className="moves text-caption leading-relaxed text-ink-900 break-words max-h-32 overflow-y-auto">
           {rows
             .map((row) => (row.white ? `${row.number}.${row.white}${row.black ? ` ${row.black}` : ''}` : `${row.number}...${row.black}`))
             .join(' ')}

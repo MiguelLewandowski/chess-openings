@@ -78,7 +78,7 @@ export function CourseNotebook({
         <Link
           href="/openings"
           lang={interfaceLocale}
-          className="inline-flex items-center gap-1 px-2 -ml-1 h-9 rounded-full text-[14px] font-medium text-ink-600 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
+          className="inline-flex items-center gap-1 px-2 -ml-1 h-9 rounded-full text-caption font-medium text-ink-600 hover:text-ink-900 hover:bg-surface-sunken transition-colors"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden />
           {nav.openings.track.backToCatalog}
@@ -102,21 +102,21 @@ export function CourseNotebook({
             className="row-span-2 sm:row-span-1"
           />
           <div className="min-w-0">
-            <p className="nb-ink text-[16px] sm:text-[20px] leading-snug">
+            <p className="nb-ink text-caption sm:text-sub leading-snug">
               {opening.isTutorial ? t.tutorial : cover ? t.notebookOf[cover.player] : null}
             </p>
-            <h1 className="mt-0.5 font-display font-medium text-[28px] sm:text-[46px] leading-[1.08] tracking-[-0.02em] text-ink-900 [overflow-wrap:anywhere]">
+            <h1 className="mt-0.5 font-display font-medium text-title sm:text-display leading-[1.08] tracking-[-0.02em] text-ink-900 [overflow-wrap:anywhere]">
               <span lang={opening.language}>{name}</span>
             </h1>
             {cover && !opening.isTutorial && (
-              <p className="moves italic mt-1 sm:mt-2 text-[14px] sm:text-[17px] text-ink-600 leading-relaxed">
+              <p className="moves italic mt-1 sm:mt-2 text-caption sm:text-body text-ink-600 leading-relaxed">
                 <MoveText text={cover.moves} language={opening.language} />
               </p>
             )}
             {total > 0 && (
               <div className="mt-3 sm:mt-5 flex items-center gap-3 max-w-[420px]">
                 <PencilProgress value={percent(done, total)} label={t.progressLabel} className="flex-1" />
-                <span className="text-[13px] sm:text-[14px] font-semibold text-ink-600 whitespace-nowrap">
+                <span className="text-caption sm:text-caption font-semibold text-ink-600 whitespace-nowrap">
                   {format(t.progress, { done: formatNumber(locale, done), total: formatNumber(locale, total) })}
                 </span>
               </div>
@@ -148,13 +148,13 @@ export function CourseNotebook({
             {/* The tutorial's lessons teach the moves, not plans: no notes column. */}
             <div className={cn('grid grid-cols-1 gap-x-12 gap-y-10', !opening.isTutorial && 'lg:grid-cols-[minmax(0,1fr)_320px]')}>
               <section aria-labelledby="indice" className="min-w-0">
-                <h2 id="indice" className="font-display font-medium text-[28px] sm:text-[32px] leading-[72px] text-ink-900">
+                <h2 id="indice" className="font-display font-medium text-title sm:text-title leading-[72px] text-ink-900">
                   {t.index}
                 </h2>
                 {groups.map((group) => (
                   <IndexBlock key={group.branch ?? 'main'} group={group} branched={branched} language={opening.language} locale={locale} t={t} track={track} />
                 ))}
-                {paywalled.size > 0 && <p className="mt-4 text-[14px] text-ink-500">{t.paywalledNote}</p>}
+                {paywalled.size > 0 && <p className="mt-4 text-caption text-ink-500">{t.paywalledNote}</p>}
               </section>
               {!opening.isTutorial && <Notes opening={opening} groups={groups} orientation={cover?.player ?? 'white'} locale={locale} t={t} />}
             </div>
@@ -166,7 +166,7 @@ export function CourseNotebook({
 }
 
 function MainAction({ action, language, locale, t }: { action: CourseAction; language: Language; locale: Locale; t: T }) {
-  if (action.kind === 'finished') return <p className="nb-ink text-[18px] sm:text-[20px] leading-snug max-w-[520px]">{t.finished}</p>
+  if (action.kind === 'finished') return <p className="nb-ink text-body sm:text-sub leading-snug max-w-[520px]">{t.finished}</p>
 
   if (action.kind === 'review') {
     return (
@@ -175,11 +175,11 @@ function MainAction({ action, language, locale, t }: { action: CourseAction; lan
           {plural(locale, action.count, t.review)}
         </Link>
         {action.next && (
-          <Link href={`/lessons/${action.next.id}`} className="self-center sm:self-auto text-[15px] font-semibold text-accent hover:underline underline-offset-4">
+          <Link href={`/lessons/${action.next.id}`} className="self-center sm:self-auto text-caption font-semibold text-accent hover:underline underline-offset-4">
             {format(t.orContinue, { number: formatNumber(locale, action.next.number) })}
           </Link>
         )}
-        <p className="text-[14px] text-ink-600 text-center sm:text-left sm:basis-full">{format(t.reviewDetail, { minutes: formatNumber(locale, reviewMinutes(action.count)) })}</p>
+        <p className="text-caption text-ink-600 text-center sm:text-left sm:basis-full">{format(t.reviewDetail, { minutes: formatNumber(locale, reviewMinutes(action.count)) })}</p>
       </div>
     )
   }
@@ -193,7 +193,7 @@ function MainAction({ action, language, locale, t }: { action: CourseAction; lan
         {label}
       </Link>
       {action.kind !== 'unlock' && (
-        <p lang={language} className="text-[14px] text-ink-600 text-center sm:text-left">
+        <p lang={language} className="text-caption text-ink-600 text-center sm:text-left">
           <MoveText text={format(t.nextDetail, { lesson: row.label, xp: formatNumber(locale, MAX_XP_PER_LESSON) })} language={language} />
         </p>
       )}
@@ -210,7 +210,7 @@ function IndexBlock({ group, branched, language, locale, t, track }: { group: In
       {branched && (
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="min-w-0 leading-9">
-            <span className="font-display font-semibold text-[20px] sm:text-[22px] text-ink-900">
+            <span className="font-display font-semibold text-sub sm:text-sub text-ink-900">
               {label ? (
                 <>
                   {track.against}{' '}
@@ -223,19 +223,19 @@ function IndexBlock({ group, branched, language, locale, t, track }: { group: In
               )}
             </span>
             {group.name && (
-              <span lang={language} className="nb-ink text-[18px] sm:text-[20px]">
+              <span lang={language} className="nb-ink text-body sm:text-sub">
                 {' · '}
                 {group.name}
               </span>
             )}
           </h3>
-          <span className={cn('shrink-0 text-[13px] font-semibold', group.done === group.total ? 'text-accent' : 'text-ink-500')}>
+          <span className={cn('shrink-0 text-caption font-semibold', group.done === group.total ? 'text-accent' : 'text-ink-500')}>
             {format(track.branchDoneOf, { done: formatNumber(locale, group.done), total: formatNumber(locale, group.total) })}
           </span>
         </div>
       )}
       {group.line && (
-        <p className="moves italic text-[14px] text-ink-500 leading-9">
+        <p className="moves italic text-caption text-ink-500 leading-9">
           <MoveText text={group.line} language={language} />
         </p>
       )}
@@ -257,14 +257,14 @@ function IndexLine({ row, language, locale, t, track }: { row: IndexRow; languag
   // line of the ruling.
   const body = (
     <>
-      <span aria-hidden className="nb-ink text-[15px] leading-9 text-ink-500 text-right tabular-nums">
+      <span aria-hidden className="nb-ink text-caption leading-9 text-ink-500 text-right tabular-nums">
         {formatNumber(locale, row.number)}
       </span>
       <span lang={language} className="min-w-0 leading-9">
         <span className="sr-only">{format(track.lessonNumber, { number: row.number })}</span>
         <span
           className={cn(
-            'font-display text-[18px] sm:text-[19px] leading-none',
+            'font-display text-body sm:text-body leading-none',
             row.titleIsMoves && 'moves',
             closed ? 'text-ink-500' : 'text-ink-900',
             current && 'nb-highlight font-semibold',
@@ -273,9 +273,9 @@ function IndexLine({ row, language, locale, t, track }: { row: IndexRow; languag
         >
           <MoveText text={row.title} language={language} />
         </span>
-        {row.trap && <span className={cn('ml-2 text-[12px] leading-none font-semibold', closed ? 'text-ink-500' : 'text-warning-strong')}>{track.trap}</span>}
+        {row.trap && <span className={cn('ml-2 text-caption leading-none font-semibold', closed ? 'text-ink-500' : 'text-warning-strong')}>{track.trap}</span>}
         {row.moves && (
-          <span className={cn('ml-2.5 text-[13px] leading-none break-words', !row.titleIsMoves && 'moves italic hidden sm:inline', closed ? 'text-ink-500' : 'text-ink-600')}>
+          <span className={cn('ml-2.5 text-caption leading-none break-words', !row.titleIsMoves && 'moves italic hidden sm:inline', closed ? 'text-ink-500' : 'text-ink-600')}>
             <MoveText text={row.moves} language={language} />
           </span>
         )}
@@ -283,15 +283,15 @@ function IndexLine({ row, language, locale, t, track }: { row: IndexRow; languag
       <span className="shrink-0 leading-9 text-right">
         {row.state === 'done' ? (
           <>
-            <span aria-hidden className="nb-ink text-[20px] leading-none text-pen">
+            <span aria-hidden className="nb-ink text-sub leading-none text-pen">
               ✓
             </span>
             <span className="sr-only">{t.doneLabel}</span>
           </>
         ) : current ? (
-          <span className="nb-ink text-[16px] leading-none text-margin-ink">{t.here}</span>
+          <span className="nb-ink text-caption leading-none text-margin-ink">{t.here}</span>
         ) : row.state === 'open' ? (
-          <span className="text-[12px] leading-none font-semibold text-ink-500 whitespace-nowrap">{format(t.xp, { xp: formatNumber(locale, MAX_XP_PER_LESSON) })}</span>
+          <span className="text-caption leading-none font-semibold text-ink-500 whitespace-nowrap">{format(t.xp, { xp: formatNumber(locale, MAX_XP_PER_LESSON) })}</span>
         ) : (
           <span className="sr-only">{row.state === 'paywalled' ? track.paywalled : track.locked}</span>
         )}
@@ -324,11 +324,11 @@ function Notes({ opening, groups, orientation, locale, t }: { opening: OpeningDe
   const anyDone = groups.some((g) => g.done > 0)
   return (
     <aside aria-labelledby="anotacoes" className="min-w-0 border-t border-dashed border-ink-300 pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-      <h2 id="anotacoes" className="font-display font-medium text-[28px] sm:text-[32px] leading-[72px] text-ink-900">
+      <h2 id="anotacoes" className="font-display font-medium text-title sm:text-title leading-[72px] text-ink-900">
         {t.notes.title}
       </h2>
       {shown.length === 0 ? (
-        <p className="nb-ink text-[18px] leading-9">{anyDone ? t.notes.noPlans : t.notes.empty}</p>
+        <p className="nb-ink text-body leading-9">{anyDone ? t.notes.noPlans : t.notes.empty}</p>
       ) : (
         <>
           <ul className="space-y-9">
@@ -338,7 +338,7 @@ function Notes({ opening, groups, orientation, locale, t }: { opening: OpeningDe
           </ul>
           {more.length > 0 && (
             <details className="mt-6 group/more">
-              <summary className="cursor-pointer text-[15px] font-semibold text-accent hover:underline underline-offset-4 leading-9">
+              <summary className="cursor-pointer text-caption font-semibold text-accent hover:underline underline-offset-4 leading-9">
                 {plural(locale, more.length, t.notes.more)}
               </summary>
               <ul className="mt-9 space-y-9">
@@ -371,7 +371,7 @@ function NoteItem({ entry, language, orientation, locale, t }: { entry: Notebook
           <MoveText text={row.title} language={language} />
         </span>
       </MarginLabel>
-      <p lang={language} className="nb-ink text-[18px] leading-9">
+      <p lang={language} className="nb-ink text-body leading-9">
         <MoveText text={note.plan} language={language} />
       </p>
     </li>

@@ -168,8 +168,8 @@ function GlossaryTerm({ termId, language, children }: { termId: string; language
             style={position ? { top: position.top, left: position.left } : { top: 0, left: 0, visibility: 'hidden' }}
             className="glossary-tip fixed z-50 block w-[min(18rem,calc(100vw-1rem))] rounded-[10px] border border-border-default bg-surface-card px-3.5 py-3 text-left shadow-lg"
           >
-            <span className="block font-display font-semibold text-[16px] leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
-            <span className="mt-0.5 block text-[13px] leading-snug text-ink-700">{formatMoves(term.definition, notation, language)}</span>
+            <span className="block font-display font-semibold text-caption leading-tight text-ink-900 first-letter:uppercase">{term.term}</span>
+            <span className="mt-0.5 block text-caption leading-snug text-ink-700">{formatMoves(term.definition, notation, language)}</span>
           </span>,
           document.body,
         )}
