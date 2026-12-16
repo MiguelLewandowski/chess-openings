@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 import { positionKey, type ISparringGameRepository, type SparringEnding, type StoredSparringGame } from '@chess-openings/domain'
-import { findSparringStarts } from '../sparring-starts.query'
+import { findSparringStarts } from '../sparring.queries'
 
 const ENDINGS: readonly SparringEnding[] = ['checkmate', 'stalemate', 'draw', 'resigned', 'ongoing']
 const toEnding = (value: string): SparringEnding => ENDINGS.find((e) => e === value) ?? 'ongoing'

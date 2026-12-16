@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { canOpenLesson, courseKeyOf, mainLine, type SparringCourse } from '@chess-openings/domain'
+import { MIN_STUDENT_MOVES_FOR_XP, canOpenLesson, courseKeyOf, mainLine, type SparringCourse } from '@chess-openings/domain'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -69,4 +69,14 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
     courses.set(opening.slug, course)
   }
   return [...courses.values()]
+}
+
+// The two counters of the sparring achievements (see AchievementStats): full games (the same
+// rule as isFullGame) and the reviews of full games.
+export async function sparringCounts(db: Prisma.TransactionClient, userId: string): Promise<{ sparringGames: number; gameReviews: number }> {
+  const [sparringGames, gameReviews] = await Promise.all([
+    db.sparringGame.count({ where: { userId, ending: { not: 'ongoing' }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
+    db.sparringGame.count({ where: { userId, reviewedAt: { not: null }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
+  ])
+  return { sparringGames, gameReviews }
 }

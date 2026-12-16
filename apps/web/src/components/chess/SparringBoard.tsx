@@ -22,12 +22,11 @@ import { recordSparringGameAction, type SparringActionResult } from '@/app/actio
 import EvalBar from './EvalBar'
 import { NotationToggle } from './NotationToggle'
 import { SparringLevelPicker, SparringStartPicker } from './SparringSetup'
-import SparringReview, { type ReviewFocus } from './SparringReview'
+import SparringReview, { SparringRewardNote, type ReviewFocus } from './SparringReview'
 import { useNotationStyle } from '@/lib/notation-preference'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
-import { SparringRewardNote } from './SparringRewardNote'
 
 type Phase = 'player' | 'engine' | 'over'
 

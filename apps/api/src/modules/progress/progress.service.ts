@@ -5,7 +5,7 @@ import { PrismaUserProgressRepository } from '../../infrastructure/repositories/
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findActivePaths } from '../../infrastructure/due-reviews.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
-import { sparringCounts } from '../../infrastructure/sparring-counts.query'
+import { sparringCounts } from '../../infrastructure/sparring.queries'
 import {
   ACHIEVEMENTS,
   CompleteExercise,
