@@ -113,6 +113,7 @@ pnpm db:seed              # recria as contas de demonstração
 pnpm db:seed:reviews      # gera revisões SM-2 vencidas para o aluno demo
 pnpm lessons:generate --source <estudo-lichess> --dry-run   # rascunho de lições com IA
 pnpm lessons:import <arquivo.pgn>... [--tutorial]           # importa PGNs revisados no banco do DATABASE_URL
+pnpm puzzles:import <lichess_db_puzzle.csv.zst> [--check]  # recorte para iniciantes do banco de puzzles da Lichess (CC0)
 pnpm --filter @chess-openings/lesson-author tutorial         # gera content/primeiros-passos.pgn e content/fundamentos.pgn
 ```
 
@@ -144,10 +145,10 @@ devolvendo *read-models*. Detalhes em [`CLAUDE.md`](CLAUDE.md) e
 
 ### Rotas fora do ar de propósito
 
-`/blunder` (Modo Punição) e `/style-quiz` estão **fora do escopo do TCC1** e respondem 404.
-O código continua no repositório, em pastas privadas do App Router (`app/_blunder/`,
-`app/_style-quiz/`) — o prefixo `_` remove a rota sem remover o código. Cada pasta tem um
-`README.md` com o passo para reativá-la.
+`/style-quiz` está **fora do escopo do TCC1** e responde 404. O código continua no
+repositório, numa pasta privada do App Router (`app/_style-quiz/`) — o prefixo `_` remove a rota
+sem remover o código. A pasta tem um `README.md` com o passo para reativá-la. O antigo Modo
+Punição (`/blunder`) virou o treino tático em `/treino`.
 
 ## Docker
 

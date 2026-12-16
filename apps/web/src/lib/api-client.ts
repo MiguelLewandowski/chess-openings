@@ -1,11 +1,18 @@
 import type {
+  PuzzleAttemptOutcome,
+  PuzzleDaily,
+  PuzzleNext,
+  PuzzleOverview,
+  PuzzleRun,
+  PuzzleRushOutcome,
+  PuzzleRushStart,
+  PuzzleSource,
   AccessMode,
   CourseRequestRanking,
   ExerciseCompletion,
   GamePlatform,
   Language,
   LessonDetail,
-  MoveSummary,
   OpeningDiagnosis,
   OpeningChoice,
   OpeningDetail,
@@ -242,11 +249,23 @@ export const apiClient = {
     forCard: diagnosisForCard,
   },
   puzzles: {
-    list: (openingNames: string[], limit = 10, maxRating = 1800) => {
-      const params = new URLSearchParams({ limit: String(limit), maxRating: String(maxRating) })
-      if (openingNames.length > 0) params.set('openings', openingNames.join(','))
-      return apiFetch<PuzzleData[]>(`/puzzles?${params.toString()}`)
+    overview: (token: string) => apiFetch<PuzzleOverview>('/puzzles/overview', { token }),
+    next: (source: PuzzleSource, theme: string | undefined, token: string) => {
+      const params = new URLSearchParams({ source })
+      if (theme) params.set('theme', theme)
+      return apiFetch<PuzzleNext>(`/puzzles/next?${params.toString()}`, { token })
     },
+    daily: (token: string) => apiFetch<PuzzleDaily | null>('/puzzles/daily', { token }),
+    // Opens a run on the API (start time and puzzles served), checked again at the finish.
+    startRush: (token: string) => apiFetch<PuzzleRushStart>('/puzzles/rush', { method: 'POST', token }),
+    attempt: (puzzleId: string, run: PuzzleRun, attemptId: string, source: PuzzleSource, token: string) =>
+      apiFetch<PuzzleAttemptOutcome>(`/puzzles/${encodeURIComponent(puzzleId)}/attempts`, {
+        method: 'POST',
+        body: JSON.stringify({ ...run, attemptId, source }),
+        token,
+      }),
+    finishRush: (runId: string, score: number, token: string) =>
+      apiFetch<PuzzleRushOutcome>(`/puzzles/rush/${encodeURIComponent(runId)}/finish`, { method: 'POST', body: JSON.stringify({ score }), token }),
   },
   lessons: {
     open: openLesson,
@@ -370,12 +389,3 @@ export interface IngestStudyInput {
   styleTags?: string[]
 }
 
-export interface PuzzleData {
-  id: string
-  lichessId: string
-  openingName: string
-  initialFen: string
-  movesTree: MoveSummary[]
-  playerColor: 'white' | 'black'
-  rating: number
-}
