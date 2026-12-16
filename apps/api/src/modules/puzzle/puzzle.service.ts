@@ -4,6 +4,10 @@ import { randomInt } from 'node:crypto'
 import {
   FinishPuzzleRush,
   InvalidRushScoreError,
+  PuzzleAnswerRefusedError,
+  RushRunRefusedError,
+  puzzleBand,
+  puzzleBands,
   PUZZLE_START_RATING,
   PuzzleNotFoundError,
   SolvePuzzle,
@@ -81,24 +85,24 @@ export class PuzzleService {
       where.push(Prisma.sql`p."openingTags" && ${tags}::text[]`)
     }
 
+    let row: PuzzleRow | null = null
     for (const widen of WIDEN_STEPS) {
       const window = puzzleWindow(player.rating, widen)
-      const row = await this.pick([...where, Prisma.sql`p.rating BETWEEN ${window.min} AND ${window.max}`])
-      if (row) return { puzzle: toCard(row), player }
+      row = await this.pickInBands(where, window.min, window.max)
+      if (row) break
     }
-    const row = await this.pick(where)
-    return { puzzle: row ? toCard(row) : null, player }
+    row ??= await this.pick(where)
+    const puzzle = row ? toCard(row) : null
+    if (puzzle) await this.serve(userId, puzzle.id)
+    return { puzzle, player }
   }
 
   async daily(userId: string, now: Date = new Date()): Promise<PuzzleDaily | null> {
-    const seed = dailyPuzzleSeed(now)
-    const where = [
-      Prisma.sql`p.rating BETWEEN ${DAILY_RATING.min} AND ${DAILY_RATING.max}`,
-      Prisma.sql`p.popularity >= ${DAILY_MIN_POPULARITY}`,
-    ]
-    const row = await this.pick(where, seed)
+    const where = [Prisma.sql`p.popularity >= ${DAILY_MIN_POPULARITY}`]
+    const row = await this.pickInBands(where, DAILY_RATING.min, DAILY_RATING.max, dailyPuzzleSeed(now))
     const puzzle = row ? toCard(row) : null
     if (!row || !puzzle) return null
+    await this.serve(userId, puzzle.id)
     const first = await this.prisma.puzzleAttempt.findFirst({
       where: { userId, puzzleId: row.id },
       orderBy: { createdAt: 'asc' },
@@ -107,24 +111,27 @@ export class PuzzleService {
     return { puzzle, result: (first?.result as PuzzleResult | undefined) ?? null }
   }
 
-  // A quick run: one puzzle per step of the ladder, in one query (a lateral pick per step).
-  async rush(userId: string): Promise<PuzzleRushStart> {
+  // A quick run starts here: one puzzle per step of the ladder, in one query (a lateral pick per
+  // step, inside its rating band and in the order of the random key), and the run is stored with
+  // its start and the puzzles served, so the finish can be checked against them.
+  async startRush(userId: string): Promise<PuzzleRushStart> {
     const [player, profile] = await Promise.all([this.player(userId), this.prisma.puzzleProfile.findUnique({ where: { userId }, select: { rushBest: true } })])
-    const targets = rushLadder(player.rating)
-    const seeds = targets.map(() => randomInt(SEED_RANGE))
+    const bands = rushLadder(player.rating).map(puzzleBand)
+    const seeds = bands.map(() => randomInt(SEED_RANGE))
     const rows = await this.prisma.$queryRaw<PuzzleRow[]>`
       SELECT p.id, p."lichessId", p.fen, p.moves, p.rating, p.themes, p."openingTags"
-      FROM unnest(${targets}::int[], ${seeds}::int[]) WITH ORDINALITY AS t(target, seed, ord)
+      FROM unnest(${bands}::int[], ${seeds}::int[]) WITH ORDINALITY AS t(band, seed, ord)
       CROSS JOIN LATERAL (
-        SELECT * FROM "Puzzle" q
-        WHERE q.rating BETWEEN t.target - 40 AND t.target + 40
-        -- The first at or after the step's random key, wrapping to the smallest one.
-        ORDER BY (q.seed >= t.seed) DESC, q.seed LIMIT 1
+        (SELECT * FROM "Puzzle" q WHERE q.band = t.band AND q.seed >= t.seed ORDER BY q.seed LIMIT 1)
+        UNION ALL
+        (SELECT * FROM "Puzzle" q WHERE q.band = t.band ORDER BY q.seed LIMIT 1)
+        LIMIT 1
       ) p
       ORDER BY t.ord`
     const seen = new Set<string>()
     const puzzles = rows.filter((r) => !seen.has(r.id) && seen.add(r.id)).map(toCard).filter((c): c is PuzzleCard => c !== null)
-    return { puzzles, best: profile?.rushBest ?? 0 }
+    const run = await this.prisma.puzzleRushRun.create({ data: { userId, puzzleIds: puzzles.map((p) => p.id) }, select: { id: true } })
+    return { runId: run.id, puzzles, best: profile?.rushBest ?? 0 }
   }
 
   // With an attemptId the call is idempotent, like a lesson practice: a resend returns the first
@@ -136,6 +143,7 @@ export class PuzzleService {
       return await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, puzzleId, run, attemptId, source), { timeout: 15_000 })
     } catch (error) {
       if (error instanceof PuzzleNotFoundError) throw new NotFoundException(error.message)
+      if (error instanceof PuzzleAnswerRefusedError) throw new BadRequestException(error.message)
       if (isUniqueViolation(error)) {
         const again = await this.findAttempt(userId, attemptId, puzzleId)
         if (again) return again
@@ -144,14 +152,20 @@ export class PuzzleService {
     }
   }
 
-  async finishRush(userId: string, score: number, attemptId: string): Promise<PuzzleRushOutcome> {
-    const recorded = await this.prisma.puzzleRushRun.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
+  // Closes a run once: a resend of the same result answers what was recorded, without paying again.
+  async finishRush(userId: string, runId: string, score: number): Promise<PuzzleRushOutcome> {
+    const recorded = await this.findFinishedRun(userId, runId)
     if (recorded) return this.rushOutcome(userId, recorded)
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Under the student's lock, two sends of the same run queue here; the second sees it closed.
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
-        const result = await new FinishPuzzleRush(new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({ userId, score })
-        await tx.puzzleRushRun.create({ data: { userId, attemptId, score, best: result.best, newBest: result.newBest, xpEarned: result.xpEarned } })
+        const now = new Date()
+        const result = await new FinishPuzzleRush(new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({ userId, runId, score }, now)
+        await tx.puzzleRushRun.update({
+          where: { id: runId },
+          data: { finishedAt: now, score, best: result.best, newBest: result.newBest, xpEarned: result.xpEarned },
+        })
         await tx.puzzleProfile.upsert({
           where: { userId },
           create: { userId, rating: PUZZLE_START_RATING, rushBest: result.best },
@@ -165,7 +179,7 @@ export class PuzzleService {
               streak: result.streak.streak,
               streakFreezes: result.streak.freezes,
               frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
-              lastStudyDate: new Date(),
+              lastStudyDate: now,
               xp: { increment: result.xpEarned },
               dailyXp: result.dailyXp,
               dailyXpDate: result.dailyXpDate,
@@ -176,12 +190,22 @@ export class PuzzleService {
       })
     } catch (error) {
       if (error instanceof InvalidRushScoreError) throw new BadRequestException(error.message)
-      if (isUniqueViolation(error)) {
-        const again = await this.prisma.puzzleRushRun.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
-        if (again) return this.rushOutcome(userId, again)
+      if (error instanceof RushRunRefusedError) {
+        if (error.reason === 'unknown') throw new NotFoundException('Unknown quick run.')
+        if (error.reason === 'closed') {
+          const again = await this.findFinishedRun(userId, runId)
+          if (again) return this.rushOutcome(userId, again)
+        }
+        throw new BadRequestException(error.message)
       }
       throw error
     }
+  }
+
+  private async findFinishedRun(userId: string, runId: string) {
+    const run = await this.prisma.puzzleRushRun.findFirst({ where: { id: runId, userId, finishedAt: { not: null } } })
+    if (!run || run.score === null || run.best === null || run.newBest === null) return null
+    return { score: run.score, best: run.best, newBest: run.newBest, xpEarned: run.xpEarned }
   }
 
   // The training page at a glance: rating, counts, the weak and strong themes, the openings.
@@ -208,7 +232,7 @@ export class PuzzleService {
       averagePuzzleRating: total?.average ?? 0,
     }
     const stats: ThemeStats[] = themeRows.map((r) => ({ theme: r.theme, attempts: Number(r.attempts), firstTryWins: Number(r.wins), averagePuzzleRating: r.average }))
-    const solved = await this.prisma.puzzleAttempt.count({ where: { userId, result: 'solved' } })
+    const solved = await this.prisma.puzzleAttempt.count({ where: { userId, result: 'solved', rated: true } })
 
     const openingCounts = await Promise.all(
       openings.map(async (name) => {
@@ -245,7 +269,7 @@ export class PuzzleService {
     const result = await new SolvePuzzle(new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({ userId, puzzleId, run })
     const [unlockedBefore, solvedBefore, stored] = await Promise.all([
       tx.userAchievement.findMany({ where: { userId }, select: { key: true } }),
-      tx.puzzleAttempt.count({ where: { userId, result: 'solved' } }),
+      tx.puzzleAttempt.count({ where: { userId, result: 'solved', rated: true } }),
       tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } }),
     ])
     const before = new Set(unlockedBefore.map((a) => a.key))
@@ -257,7 +281,9 @@ export class PuzzleService {
       coursesFinished: 0,
       level: result.levelAfter.level,
       pomodoros: 0,
-      puzzlesSolved: solvedBefore + (result.result === 'solved' ? 1 : 0),
+      sparringGames: 0,
+      gameReviews: 0,
+      puzzlesSolved: solvedBefore + (result.rated && result.result === 'solved' ? 1 : 0),
     }).filter((key) => !before.has(key))
 
     // The attempt goes first: a concurrent send of the same answer fails on its unique index
@@ -302,6 +328,7 @@ export class PuzzleService {
       ratingBefore: result.ratingBefore,
       ratingAfter: result.ratingAfter,
       xpEarned: result.xpEarned,
+      dailyCapReached: result.dailyCapReached,
       comboBonus: result.comboBonus,
       solvedInARow: result.solvedInARow,
       dailyGoal: result.dailyGoal,
@@ -322,6 +349,7 @@ export class PuzzleService {
       ratingBefore: row.ratingBefore,
       ratingAfter: row.ratingAfter,
       xpEarned: row.xpEarned,
+      dailyCapReached: false,
       comboBonus: row.comboBonus,
       solvedInARow: row.solvedInARow,
       dailyGoal: today.dailyGoal,
@@ -343,6 +371,35 @@ export class PuzzleService {
     ])
     if (!user) throw new UnauthorizedException('User not found.')
     return profile ?? { rating: PUZZLE_START_RATING, ratedAttempts: 0 }
+  }
+
+  // A random puzzle of the rating window among those that pass `where`: per band of the window,
+  // the first at or after the random key and the smallest (the wrap), both in the (band, seed)
+  // index's order; the closest after the key wins, else the smallest. A band without a match
+  // costs a walk of that band only, never of the table.
+  private async pickInBands(where: Prisma.Sql[], min: number, max: number, seed: number = randomInt(SEED_RANGE)): Promise<PuzzleRow | null> {
+    const conditions = Prisma.join([...where, Prisma.sql`p.rating BETWEEN ${min} AND ${max}`], ' AND ')
+    const rows = await this.prisma.$queryRaw<(PuzzleRow & { seed: number })[]>`
+      SELECT c.* FROM unnest(${puzzleBands(min, max)}::int[]) AS b(band)
+      CROSS JOIN LATERAL (
+        (SELECT p.id, p."lichessId", p.fen, p.moves, p.rating, p.themes, p."openingTags", p.seed
+         FROM "Puzzle" p WHERE p.band = b.band AND p.seed >= ${seed} AND ${conditions} ORDER BY p.seed LIMIT 1)
+        UNION ALL
+        (SELECT p.id, p."lichessId", p.fen, p.moves, p.rating, p.themes, p."openingTags", p.seed
+         FROM "Puzzle" p WHERE p.band = b.band AND p.seed < ${seed} AND ${conditions} ORDER BY p.seed LIMIT 1)
+      ) c
+      ORDER BY (c.seed >= ${seed}) DESC, c.seed LIMIT 1`
+    return rows[0] ?? null
+  }
+
+  // Only an answer to a puzzle the API handed out counts (see judgePuzzleAnswer).
+  private async serve(userId: string, puzzleId: string): Promise<void> {
+    const servedAt = new Date()
+    await this.prisma.puzzleServe.upsert({
+      where: { userId_puzzleId: { userId, puzzleId } },
+      create: { userId, puzzleId, servedAt },
+      update: { servedAt },
+    })
   }
 
   // A random puzzle among those that pass `where`: the first at or after a random key, wrapping

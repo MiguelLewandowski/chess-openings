@@ -34,7 +34,7 @@ export const SESSION_SECRET_DEV_FALLBACK = 'chess-dev-secret'
 export const getSessionSecret = (): string =>
   requireEnv('SESSION_SECRET', SESSION_SECRET_DEV_FALLBACK)
 
-/** Browser origin allowed to call the API. Only `/blunder` calls it from the browser. */
+/** Browser origin allowed to call the API. The web calls it from the server, not the browser. */
 export const getWebOrigin = (): string => requireEnv('WEB_ORIGIN', 'http://localhost:3000')
 
 // Shared between the web server and the API: proves that a client IP header came from our own

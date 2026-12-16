@@ -11,6 +11,8 @@ import {
   puzzleXp,
   ratePuzzle,
   targetPuzzleRating,
+  puzzleBand,
+  puzzleBands,
 } from '../PuzzleRating'
 
 const clean = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
@@ -130,5 +132,18 @@ describe('dailyPuzzleSeed', () => {
     expect(next).not.toBe(morning)
     expect(morning).toBeGreaterThanOrEqual(0)
     expect(morning).toBeLessThan(2 ** 31)
+  })
+})
+
+describe('puzzleBand / puzzleBands', () => {
+  it('should put each rating in a 50-point band', () => {
+    expect(puzzleBand(400)).toBe(8)
+    expect(puzzleBand(449)).toBe(8)
+    expect(puzzleBand(450)).toBe(9)
+  })
+
+  it('should list every band a rating window touches, and nothing below zero', () => {
+    expect(puzzleBands(437, 637)).toEqual([8, 9, 10, 11, 12])
+    expect(puzzleBands(-200, 40)).toEqual([0])
   })
 })

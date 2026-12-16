@@ -1,0 +1,28 @@
+import type { AchievementKey } from '../entities/Achievement'
+import type { TodaySummary } from './profile.read-model'
+
+// Where a game against the engine can start: the end of a lesson the student already finished,
+// with the side they study in it. Grouped by course.
+export interface SparringStart {
+  lessonId: string
+  lessonTitle: string
+  order: number
+  fen: string
+  color: 'white' | 'black'
+}
+
+export interface SparringCourse {
+  openingName: string
+  openingSlug: string
+  starts: SparringStart[]
+}
+
+// The answer to a finished game or to a finished review.
+export interface SparringReward {
+  counted: boolean
+  xpEarned: number
+  // Why it paid nothing (see SparringRefusal).
+  reason: string | null
+  today: TodaySummary
+  newAchievements: AchievementKey[]
+}

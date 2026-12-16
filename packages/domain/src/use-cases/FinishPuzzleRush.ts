@@ -2,6 +2,7 @@ import { isValidRushScore, rushXp } from '../entities/PuzzleRush'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { advanceStreak, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
+import { capPuzzleXp, judgeRushFinish, puzzleXpToday, type RushFinishVerdict } from '../entities/PuzzleLimits'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
 
@@ -12,8 +13,19 @@ export class InvalidRushScoreError extends Error {
   }
 }
 
+export class RushRunRefusedError extends Error {
+  constructor(readonly reason: Exclude<RushFinishVerdict, 'ok'> | 'unknown') {
+    super(`Quick run refused: ${reason}.`)
+    this.name = 'RushRunRefusedError'
+  }
+}
+
+const XP_LOOKBACK_MS = 36 * 3_600_000
+
 export interface FinishPuzzleRushInput {
   userId: string
+  // The run the API started (and stored with the puzzles it served).
+  runId: string
   score: number
 }
 
@@ -29,20 +41,28 @@ export interface FinishPuzzleRushResult {
   levelAfter: LevelProgress
 }
 
-// A quick run that ended. It never touches the puzzle rating; it pays a little XP, keeps the
-// best score and, with at least one puzzle solved, counts the day in the streak.
+// A quick run that ended, closed once, inside its clock (see judgeRushFinish). It never touches
+// the puzzle rating; it pays a little capped XP, keeps the best score and, with at least one puzzle solved, counts the day in the streak.
 export class FinishPuzzleRush {
   constructor(
     private readonly puzzleRepo: IPuzzleRepository,
     private readonly userRepo: IUserRepository,
   ) {}
 
-  async execute({ userId, score }: FinishPuzzleRushInput, now: Date = new Date()): Promise<FinishPuzzleRushResult> {
+  async execute({ userId, runId, score }: FinishPuzzleRushInput, now: Date = new Date()): Promise<FinishPuzzleRushResult> {
     if (!isValidRushScore(score)) throw new InvalidRushScoreError(score)
-    const [player, user] = await Promise.all([this.puzzleRepo.findPlayer(userId), this.userRepo.findStreak(userId)])
+    const [player, user, run, paid] = await Promise.all([
+      this.puzzleRepo.findPlayer(userId),
+      this.userRepo.findStreak(userId),
+      this.puzzleRepo.findRushRun(userId, runId),
+      this.puzzleRepo.puzzleXpSince(userId, new Date(now.getTime() - XP_LOOKBACK_MS)),
+    ])
+    if (!run) throw new RushRunRefusedError('unknown')
+    const verdict = judgeRushFinish(run, score, now)
+    if (verdict !== 'ok') throw new RushRunRefusedError(verdict)
 
     const previousBest = player?.rushBest ?? 0
-    const xpEarned = rushXp(score)
+    const xpEarned = capPuzzleXp(rushXp(score), puzzleXpToday(paid, now), true)
     const state = { lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, freezes: user?.streakFreezes ?? 0 }
     const streak: StreakAdvance =
       score > 0 ? advanceStreak(state, now) : { streak: state.streak, freezes: state.freezes, usedFreezes: 0, frozenDays: [], earnedFreeze: false }

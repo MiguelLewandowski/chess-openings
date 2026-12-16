@@ -13,6 +13,7 @@ import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { PrismaClient } from '@prisma/client'
+import { puzzleBand } from '@chess-openings/domain'
 import { PuzzleSampler, SkippableFrameFilter, parsePuzzleRow, zstdDecoder, type LichessPuzzleRow, type SamplerOptions } from './puzzle-csv'
 import { buildPuzzleTree } from '../src/modules/puzzle/puzzle-tree'
 
@@ -100,6 +101,7 @@ async function main(): Promise<void> {
         themes: p.themes,
         openingTags: p.openingTags,
         seed: seedOf(p.lichessId),
+        band: puzzleBand(p.rating),
       })),
       skipDuplicates: true,
     })

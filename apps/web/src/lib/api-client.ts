@@ -26,11 +26,14 @@ import type {
   UserProfile,
   TodaySummary,
   PomodoroOutcome,
+  SparringCourse,
+  SparringReward,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
+import type { SparringReport } from './sparring'
 
 export interface ApiUser {
   id: string
@@ -316,6 +319,13 @@ export const apiClient = {
       apiFetch<TodaySummary>('/progress/daily-goal', { method: 'PATCH', body: JSON.stringify({ goal }), token }),
     finishPomodoro: (startedAt: string, endedAt: string, token: string) =>
       apiFetch<PomodoroOutcome>('/progress/pomodoro', { method: 'POST', body: JSON.stringify({ startedAt, endedAt }), token }),
+  },
+  sparring: {
+    starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
+    record: (game: SparringReport, token: string) =>
+      apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
+    review: (gameId: string, token: string) =>
+      apiFetch<SparringReward>(`/sparring/games/${encodeURIComponent(gameId)}/review`, { method: 'POST', token }),
   },
   reminders: {
     // No session: the signed token from the e-mail link is the proof. It only turns them off;

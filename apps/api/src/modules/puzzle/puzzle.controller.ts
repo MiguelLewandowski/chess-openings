@@ -38,29 +38,39 @@ export class PuzzleController {
     return this.puzzleService.daily(req.user.userId)
   }
 
-  @Get('rush')
-  @ApiOperation({ summary: 'Start a quick run', description: 'Puzzles climbing from below the student rating, for a 3-minute run.' })
-  @ApiResponse({ status: 200, description: 'The puzzles and the best score.' })
-  rush(@Request() req: AuthenticatedRequest) {
-    return this.puzzleService.rush(req.user.userId)
-  }
-
   @Post('rush')
   @HttpCode(200)
   // A run lasts 3 minutes: more than a few a minute is a script.
   @Throttle({ default: { ttl: 60_000, limit: 6 } })
-  @ApiOperation({ summary: 'Finish a quick run', description: 'Pays a small capped XP, keeps the best score; never moves the rating.' })
+  @ApiOperation({ summary: 'Start a quick run', description: 'Opens a run (start time and the puzzles served) and returns its puzzles, climbing from below the student rating.' })
+  @ApiResponse({ status: 200, description: 'The run id, its puzzles and the best score.' })
+  startRush(@Request() req: AuthenticatedRequest) {
+    return this.puzzleService.startRush(req.user.userId)
+  }
+
+  @Post('rush/:runId/finish')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  @ApiOperation({
+    summary: 'Finish a quick run',
+    description: 'Closes the run once, within its 3 minutes and a grace, with a score up to the puzzles served. Pays a small XP under a daily cap; never moves the rating. A resend returns the first answer.',
+  })
+  @ApiParam({ name: 'runId', description: 'The id returned when the run started.' })
   @ApiResponse({ status: 200, description: 'Outcome of the run.' })
-  @ApiResponse({ status: 400, description: 'Impossible score.' })
-  finishRush(@Body() dto: PuzzleRushDto, @Request() req: AuthenticatedRequest) {
-    return this.puzzleService.finishRush(req.user.userId, dto.score, dto.attemptId)
+  @ApiResponse({ status: 400, description: 'Impossible score, or the run is over.' })
+  @ApiResponse({ status: 404, description: 'Unknown run.' })
+  finishRush(@Param('runId') runId: string, @Body() dto: PuzzleRushDto, @Request() req: AuthenticatedRequest) {
+    return this.puzzleService.finishRush(req.user.userId, runId, dto.score)
   }
 
   @Post(':puzzleId/attempts')
   @HttpCode(200)
+  // Even a fast student solves a few a minute; more is a script farming XP.
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @ApiOperation({ summary: 'Answer a puzzle', description: 'Rates the first try at a puzzle, pays XP for one that was a real question, counts the day in the streak. Idempotent by attemptId.' })
   @ApiParam({ name: 'puzzleId', description: 'Puzzle id (not the Lichess id).' })
   @ApiResponse({ status: 200, description: 'Outcome.' })
+  @ApiResponse({ status: 400, description: 'The puzzle was not served to the student, or the answer came too fast.' })
   @ApiResponse({ status: 404, description: 'Unknown puzzle.' })
   @ApiResponse({ status: 409, description: 'The attemptId was used for another puzzle.' })
   attempt(@Param('puzzleId') puzzleId: string, @Body() dto: PuzzleAttemptDto, @Request() req: AuthenticatedRequest) {

@@ -39,6 +39,8 @@ export interface PuzzleAttemptOutcome {
   ratingBefore: number
   ratingAfter: number
   xpEarned: number
+  // The day's puzzle XP cap held back part or all of what this answer would pay.
+  dailyCapReached: boolean
   comboBonus: number
   solvedInARow: number
   dailyGoal: DailyGoalProgress
@@ -48,6 +50,8 @@ export interface PuzzleAttemptOutcome {
 }
 
 export interface PuzzleRushStart {
+  // The run the API opened: the finish names it and is checked against it.
+  runId: string
   puzzles: PuzzleCard[]
   best: number
 }
