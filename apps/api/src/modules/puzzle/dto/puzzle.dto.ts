@@ -48,10 +48,6 @@ export class PuzzleAttemptDto {
 }
 
 export class PuzzleRushDto {
-  @ApiProperty({ format: 'uuid', description: 'Id of the run. A resend returns the first answer.' })
-  @IsUUID()
-  attemptId: string
-
   @ApiProperty({ minimum: 0, maximum: RUSH_MAX_SCORE, example: 12, description: 'Puzzles solved in the run.' })
   @IsInt()
   @Min(0)

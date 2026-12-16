@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
-import { PUZZLE_START_RATING, PUZZLE_SOLVED_XP } from '@chess-openings/domain'
+import { PUZZLE_DAILY_XP_CAP, PUZZLE_START_RATING, PUZZLE_SOLVED_XP, RUSH_DURATION_MS, puzzleBand } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const CLEAN = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
@@ -19,7 +19,17 @@ describe('PuzzleController (e2e)', () => {
 
   async function puzzle(lichessId: string, rating: number, extra: { themes?: string[]; openingTags?: string[]; seed?: number; popularity?: number } = {}) {
     return ctx.prisma.puzzle.create({
-      data: { lichessId, ...MATE, rating, themes: extra.themes ?? ['mate', 'mateIn2'], openingTags: extra.openingTags ?? [], seed: extra.seed ?? 1000, popularity: extra.popularity ?? 95, nbPlays: 1000 },
+      data: { lichessId, ...MATE, rating, band: puzzleBand(rating), themes: extra.themes ?? ['mate', 'mateIn2'], openingTags: extra.openingTags ?? [], seed: extra.seed ?? 1000, popularity: extra.popularity ?? 95, nbPlays: 1000 },
+    })
+  }
+
+  // The API served this puzzle to the student some seconds ago (as GET /next does).
+  async function served(puzzleId: string, msAgo = 10_000) {
+    const user = await ctx.prisma.user.findFirstOrThrow({ select: { id: true } })
+    await ctx.prisma.puzzleServe.upsert({
+      where: { userId_puzzleId: { userId: user.id, puzzleId } },
+      create: { userId: user.id, puzzleId, servedAt: new Date(Date.now() - msAgo) },
+      update: { servedAt: new Date(Date.now() - msAgo) },
     })
   }
 
@@ -54,6 +64,7 @@ describe('PuzzleController (e2e)', () => {
 
   it('rates the first try, pays XP once, and never serves the same puzzle again', async () => {
     const p = await puzzle('one', 600)
+    await served(p.id)
     const attemptId = randomUUID()
     const send = () => request(app.getHttpServer()).post(`/api/puzzles/${p.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId })
 
@@ -79,6 +90,7 @@ describe('PuzzleController (e2e)', () => {
 
   it('counts a wrong move as a failure that lowers the rating', async () => {
     const p = await puzzle('miss', 600)
+    await served(p.id)
     const res = await request(app.getHttpServer())
       .post(`/api/puzzles/${p.id}/attempts`)
       .set('Authorization', auth())
@@ -128,32 +140,72 @@ describe('PuzzleController (e2e)', () => {
     const first = await request(app.getHttpServer()).get('/api/puzzles/daily').set('Authorization', auth())
     expect(['daily-a', 'daily-b']).toContain(first.body.puzzle.lichessId)
     expect(first.body.result).toBeNull()
+    await served(first.body.puzzle.id)
 
     await request(app.getHttpServer()).post(`/api/puzzles/${first.body.puzzle.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID(), source: 'daily' })
     const second = await request(app.getHttpServer()).get('/api/puzzles/daily').set('Authorization', auth())
     expect(second.body).toMatchObject({ puzzle: { id: first.body.puzzle.id }, result: 'solved' })
   })
 
-  it('runs the quick mode: a climbing batch, a capped XP, the best kept, an impossible score refused', async () => {
+  it('runs the quick mode: the API opens the run, closes it once and pays a capped XP', async () => {
     for (let i = 0; i < 10; i++) await puzzle(`r${i}`, 500 + i * 25, { seed: i })
-    const start = await request(app.getHttpServer()).get('/api/puzzles/rush').set('Authorization', auth())
+    const start = await request(app.getHttpServer()).post('/api/puzzles/rush').set('Authorization', auth())
+    expect(start.status).toBe(200)
     expect(start.body.puzzles.length).toBeGreaterThan(0)
+    const { runId } = start.body
+    const stored = await ctx.prisma.puzzleRushRun.findUniqueOrThrow({ where: { id: runId } })
+    expect(stored.puzzleIds).toEqual(start.body.puzzles.map((p: { id: string }) => p.id))
 
-    const attemptId = randomUUID()
-    const done = await request(app.getHttpServer()).post('/api/puzzles/rush').set('Authorization', auth()).send({ score: 8, attemptId })
-    expect(done.body).toMatchObject({ score: 8, best: 8, newBest: true, xpEarned: 4 })
-    const resent = await request(app.getHttpServer()).post('/api/puzzles/rush').set('Authorization', auth()).send({ score: 8, attemptId })
-    expect(resent.body).toMatchObject({ best: 8, xpEarned: 4 })
-    expect((await ctx.prisma.user.findFirstOrThrow({ select: { xp: true } })).xp).toBe(4)
+    const finish = (id: string, score: number) => request(app.getHttpServer()).post(`/api/puzzles/rush/${id}/finish`).set('Authorization', auth()).send({ score })
+    const served = start.body.puzzles.length
+    expect((await finish(runId, served + 1)).status).toBe(400)
 
-    const forged = await request(app.getHttpServer()).post('/api/puzzles/rush').set('Authorization', auth()).send({ score: 900, attemptId: randomUUID() })
-    expect(forged.status).toBe(400)
+    const done = await finish(runId, served)
+    expect(done.body).toMatchObject({ score: served, best: served, newBest: true, xpEarned: Math.floor(served / 2) })
+    // A resend answers what was recorded and pays nothing more.
+    expect((await finish(runId, served)).body).toMatchObject({ best: served, xpEarned: Math.floor(served / 2) })
+    expect((await ctx.prisma.user.findFirstOrThrow({ select: { xp: true } })).xp).toBe(Math.floor(served / 2))
+
+    expect((await finish('nope', 1)).status).toBe(404)
+    expect((await finish(runId, 500)).status).toBe(400)
+  })
+
+  it('refuses a quick run finished long after its clock ran out', async () => {
+    await puzzle('late', 500, { seed: 1 })
+    const { body } = await request(app.getHttpServer()).post('/api/puzzles/rush').set('Authorization', auth())
+    await ctx.prisma.puzzleRushRun.update({ where: { id: body.runId }, data: { startedAt: new Date(Date.now() - RUSH_DURATION_MS - 5 * 60_000) } })
+    const res = await request(app.getHttpServer()).post(`/api/puzzles/rush/${body.runId}/finish`).set('Authorization', auth()).send({ score: 1 })
+    expect(res.status).toBe(400)
+  })
+
+  it('refuses an answer to a puzzle never served, and one sent right after serving', async () => {
+    const p = await puzzle('unserved', 600)
+    const send = () => request(app.getHttpServer()).post(`/api/puzzles/${p.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID() })
+    expect((await send()).status).toBe(400)
+    await served(p.id, 200)
+    expect((await send()).status).toBe(400)
+    expect(await ctx.prisma.puzzleAttempt.count()).toBe(0)
+  })
+
+  it('stops paying puzzle XP at the daily cap, and keeps the history when a puzzle is deleted', async () => {
+    const p = await puzzle('capped', 600)
+    const old = await puzzle('old', 600, { seed: 5 })
+    const user = await ctx.prisma.user.findFirstOrThrow({ select: { id: true } })
+    await ctx.prisma.puzzleAttempt.create({
+      data: { userId: user.id, attemptId: randomUUID(), puzzleId: old.id, result: 'solved', rated: true, ratingBefore: 800, ratingAfter: 810, xpEarned: PUZZLE_DAILY_XP_CAP - 1, source: 'adaptive' },
+    })
+    await served(p.id)
+    const res = await request(app.getHttpServer()).post(`/api/puzzles/${p.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID() })
+    expect(res.body).toMatchObject({ xpEarned: 1, dailyCapReached: true })
+
+    await expect(ctx.prisma.puzzle.delete({ where: { id: old.id } })).rejects.toThrow()
   })
 
   it('lists a theme as weak once it is missed often', async () => {
     const ids: string[] = []
     for (let i = 0; i < 8; i++) ids.push((await puzzle(`f${i}`, 600, { themes: ['fork'], seed: 100 + i })).id)
     for (let i = 0; i < 8; i++) ids.push((await puzzle(`p${i}`, 600, { themes: ['pin'], seed: 200 + i })).id)
+    for (const id of ids) await served(id)
     for (const [i, id] of ids.entries()) {
       const mistakes = i < 8 && i % 2 === 0 ? 1 : 0
       await request(app.getHttpServer()).post(`/api/puzzles/${id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, mistakes, attemptId: randomUUID() })
