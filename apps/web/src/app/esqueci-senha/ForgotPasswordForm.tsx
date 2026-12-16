@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
         </form>
       )}
 
-      <p className="text-center mt-6 text-[16px]">
+      <p className="text-center mt-6 text-caption">
         <Link href="/login" className="link-pen">
           {t.auth.forgot.back}
         </Link>

@@ -113,14 +113,14 @@ export function DiagnosisHero({
   return (
     <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,520px)] gap-5 md:gap-16 items-start">
       <div className="contents md:block">
-        <p className="diag-who order-1 text-[18px] sm:text-[20px]">
+        <p className="diag-who order-1 text-body sm:text-sub">
           <b>{diagnosis.username}</b>,{' '}
           {format(v.whoGames, { count: formatNumber(locale, diagnosis.gamesAnalyzed), platform: PLATFORM_LABEL[diagnosis.platform] })}
         </p>
-        <h2 id="resultado" className="diag-title order-2 pt-1 md:pt-3 text-[38px] sm:text-[52px] lg:text-[64px] text-ink-900">
+        <h2 id="resultado" className="diag-title order-2 pt-1 md:pt-3 text-display sm:text-hero lg:text-hero text-ink-900">
           {lesson.title ?? highlight.sentence}
         </h2>
-        <p className="order-4 md:mt-5 max-w-[34ch] font-display text-[19px] sm:text-[23px] leading-[1.4] text-ink-600">
+        <p className="order-4 md:mt-5 max-w-[34ch] font-display text-body sm:text-sub leading-[1.4] text-ink-600">
           <WithMoves template={lesson.lede} played={lesson.played.label.replace(/[?!]+$/, '')} course={lesson.course.label.replace(/[?!]+$/, '')} />
         </p>
         <div className="order-5 md:mt-7">
@@ -137,20 +137,20 @@ export function DiagnosisHero({
         </div>
         <div className="order-6 md:mt-8 max-w-[520px]">
           <ScoreRuler stat={weakness} t={t} locale={locale} />
-          {highlight.confidence && <p className="mt-1 text-[15px] text-ink-600 leading-relaxed">{highlight.confidence}</p>}
+          {highlight.confidence && <p className="mt-1 text-caption text-ink-600 leading-relaxed">{highlight.confidence}</p>}
         </div>
       </div>
 
       <figure className="order-3 w-full">
         <div className="w-full [&>svg]:w-full [&>svg]:h-auto" dangerouslySetInnerHTML={{ __html: board }} />
-        <figcaption className="mt-2.5 font-display italic text-[15px] sm:text-[17px] text-ink-500">
+        <figcaption className="mt-2.5 font-display italic text-caption sm:text-body text-ink-500">
           {format(v.figcaption, { line: lesson.line })}
         </figcaption>
-        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px] text-ink-600">
-          <dt className="diag-note-move text-[20px] text-(--diag-loss)">{lesson.played.label}</dt>
-          <dd className="font-display text-[17px] self-center">{lesson.notePlayed}</dd>
-          <dt className="diag-note-move text-[20px] text-(--diag-gain)">{lesson.course.label}</dt>
-          <dd className="font-display text-[17px] self-center">{lesson.noteCourse}</dd>
+        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-caption text-ink-600">
+          <dt className="diag-note-move text-sub text-(--diag-loss)">{lesson.played.label}</dt>
+          <dd className="font-display text-body self-center">{lesson.notePlayed}</dd>
+          <dt className="diag-note-move text-sub text-(--diag-gain)">{lesson.course.label}</dt>
+          <dd className="font-display text-body self-center">{lesson.noteCourse}</dd>
         </dl>
       </figure>
     </div>
@@ -162,13 +162,13 @@ export function OpeningFootnotes({ openings, t, locale }: { openings: OpeningSta
   if (openings.length === 0) return null
   return (
     <section className="mt-14 border-t border-border-subtle pt-5" aria-labelledby="outras-aberturas">
-      <h3 id="outras-aberturas" className="font-display text-[20px] text-ink-700">
+      <h3 id="outras-aberturas" className="font-display text-sub text-ink-700">
         {t.visual.footnotesTitle}
       </h3>
       <ol className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-1.5">
         {openings.map((o, i) => (
-          <li key={`${o.family}-${o.color}`} className="font-display text-[18px] leading-snug text-ink-600">
-            <sup className="mr-1 text-[12px] text-ink-400">{i + 1}</sup>
+          <li key={`${o.family}-${o.color}`} className="font-display text-body leading-snug text-ink-600">
+            <sup className="mr-1 text-caption text-ink-400">{i + 1}</sup>
             {t.visual.footnote.split(/(\{points\})/).map((piece, k) =>
               piece === '{points}' ? (
                 <span key={k} className={cn('font-semibold tabular-nums', o.pointsDiff < 0 ? 'text-(--diag-loss)' : 'text-(--diag-gain)')}>

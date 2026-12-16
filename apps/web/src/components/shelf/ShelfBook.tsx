@@ -135,7 +135,7 @@ function CoverLettering({
   return (
     <>
       {(side || badge) && (
-        <span className="smallcaps-garamond flex items-start justify-between gap-1.5 text-[12px] sm:text-[14px] text-(--gold)">
+        <span className="smallcaps-garamond flex items-start justify-between gap-1.5 text-caption sm:text-caption text-(--gold)">
           <span>{side}</span>
           {badge && (
             <span lang={language} className="lang-badge">
@@ -148,7 +148,7 @@ function CoverLettering({
         lang={language}
         className={cn(
           'mt-1 sm:mt-2.5 font-display font-medium leading-[1.04] text-(--cover-ink)',
-          long ? 'text-[16px] sm:text-[22px]' : 'text-[19px] sm:text-[27px]',
+          long ? 'text-caption sm:text-sub' : 'text-body sm:text-title',
         )}
       >
         {name}
@@ -164,7 +164,7 @@ function CoverLettering({
         ) : (
           <span aria-hidden className="block aspect-square w-full border-2 border-(--gold)/40" />
         )}
-        <span className="mt-2 sm:mt-2.5 flex items-center justify-between font-body text-[10.5px] sm:text-[11.5px] font-medium text-(--gold)">
+        <span className="mt-2 sm:mt-2.5 flex items-center justify-between font-body text-caption sm:text-caption font-medium text-(--gold)">
           <span aria-hidden className="[&_path]:fill-(--gold) [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4">
             <BrandSymbol label="" />
           </span>
