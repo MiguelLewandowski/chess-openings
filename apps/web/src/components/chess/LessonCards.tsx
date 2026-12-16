@@ -17,10 +17,10 @@ export function LessonCards({ lessonId, cards, activeId, t }: { lessonId: string
 
   return (
     <section aria-labelledby="lesson-cards" className="mt-7 border-t border-paper-edge pt-4">
-      <h2 id="lesson-cards" className="text-[12px] font-semibold uppercase tracking-[0.08em]">
+      <h2 id="lesson-cards" className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="nb-label">{t.lesson.cards.title}</span>
       </h2>
-      <p className="mt-1 text-[13px] text-ink-500">{t.lesson.cards.subtitle}</p>
+      <p className="mt-1 text-caption text-ink-700">{t.lesson.cards.subtitle}</p>
       <ul className="mt-2 flex flex-col">
         {cards.map((card) => {
           const active = card.id === activeId
@@ -31,13 +31,13 @@ export function LessonCards({ lessonId, cards, activeId, t }: { lessonId: string
                 aria-current={active ? 'page' : undefined}
                 className="group flex min-h-12 items-center gap-3 border-b border-dashed border-paper-edge py-2 last:border-b-0"
               >
-                <span className={cn('moves min-w-0 flex-1 truncate text-[17px]', active ? 'nb-highlight font-semibold text-ink-900' : 'text-ink-800 group-hover:text-ink-900')}>
+                <span className={cn('moves min-w-0 flex-1 truncate text-body', active ? 'nb-highlight font-semibold text-ink-900' : 'text-ink-800 group-hover:text-ink-900')}>
                   <MoveText text={card.title.replace(CARD_PREFIX, '')} />
                 </span>
                 {card.cardKind === 'TRAP' ? (
                   <span className="nb-stamp shrink-0">{t.chess.cardKind.TRAP}</span>
                 ) : card.cardKind ? (
-                  <span className="nb-ink shrink-0 text-[15px]">{t.chess.cardKind[card.cardKind]}</span>
+                  <span className="nb-ink shrink-0 text-caption">{t.chess.cardKind[card.cardKind]}</span>
                 ) : null}
                 <ChevronRight className="w-4 h-4 shrink-0 text-ink-400 group-hover:text-ink-700" aria-hidden />
               </Link>

@@ -82,7 +82,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [playNextMove, playPreviousMove])
 
-  const stepped = Boolean(onStartPractice || onRewatch)
   const watching = mode === 'watch'
 
   const headingRow = (
@@ -123,10 +122,9 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     <div className="flex flex-col">
       {top}
 
-      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-[13px] font-semibold text-ink-600">
+      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-caption font-semibold text-ink-600">
         {stage}
-        {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
-        {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
+        {moveOf && <span className="font-normal text-ink-700 tabular-nums"> · {moveOf}</span>}
         {!watching && <RunCounters />}
         {!watching && <ComboChip className="ml-2 align-middle" />}
         {!watching && <SoundToggle className="ml-1 -my-1 align-middle" />}
@@ -156,13 +154,13 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         <button
           type="button"
           onClick={onStartPractice}
-          className="mt-3 self-start rounded-[6px] text-[14px] font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-3 self-start rounded-[6px] text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t.chess.coach.skipToPractice}
         </button>
       )}
       {!watching && (
-        <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">
+        <p className="mt-3 text-caption text-ink-700 leading-relaxed">
           {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
         </p>
       )}
@@ -192,7 +190,7 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
   const style = useNotationStyle()
   const text = move ? formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage) : startLabel
   return (
-    <p className={cn('mt-0.5 @4xl:mt-4 font-display font-semibold leading-tight', move ? 'moves text-[28px] @4xl:text-[40px] text-ink-900' : 'text-[22px] @4xl:text-[30px] text-ink-700')}>
+    <p className={cn('mt-0.5 @4xl:mt-4 font-display font-semibold leading-tight', move ? 'moves text-title @4xl:text-display text-ink-900' : 'text-sub @4xl:text-title text-ink-700')}>
       {text}
     </p>
   )
@@ -222,7 +220,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
     <div ref={ref} aria-live="polite" className="mt-2 @4xl:mt-3">
       {verdict === 'correct' && (
         // A new key per right move replays the pop and the warm flash behind the tick.
-        <p key={currentNodeId ?? 'start'} className="nb-ink text-[18px] @4xl:text-[20px] text-accent!">
+        <p key={currentNodeId ?? 'start'} className="nb-ink text-body @4xl:text-sub text-accent!">
           <span className="habit-pop habit-glow inline-block rounded-[6px] px-1.5 -mx-1.5">
             <span aria-hidden>✓ </span>
             {t.chess.coach.correct}
@@ -230,7 +228,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
         </p>
       )}
       {verdict === 'wrong' && (
-        <p className="nb-ink text-[18px] @4xl:text-[20px] text-margin-ink!">
+        <p className="nb-ink text-body @4xl:text-sub text-margin-ink!">
           {struck && (
             <>
               <s className="decoration-2">{struck}</s>
@@ -240,7 +238,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
           {t.chess.coach.wrong}
         </p>
       )}
-      <p className="mt-1 @4xl:mt-2 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[20px] @4xl:leading-[1.65] text-ink-900">
+      <p className="mt-1 @4xl:mt-2 max-w-[60ch] font-display text-body leading-[1.55] @4xl:text-sub @4xl:leading-[1.65] text-ink-900">
         <GlossaryText text={offLine ? t.lesson.reader.tryAgain : said.text} language={offLine ? courseLanguage : said.language} />
       </p>
     </div>
@@ -277,10 +275,10 @@ function LineText() {
 
   return (
     <section aria-label={t.lesson.reader.line} className="mt-7 border-t border-paper-edge pt-4">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em]">
-        <span className="text-ink-500">{t.lesson.reader.line}</span>
+      <h2 className="text-caption font-semibold uppercase tracking-[0.08em]">
+        <span className="text-ink-700">{t.lesson.reader.line}</span>
       </h2>
-      <p className="moves mt-2 text-[17px] leading-[1.9]">
+      <p className="moves mt-2 text-body leading-[1.9]">
         {moves.map((move) => (
           <span key={move.id}>
             <span
@@ -310,7 +308,7 @@ function LineText() {
 function KeyHint() {
   const { t } = useI18n()
   return (
-    <p className="mt-4 hidden items-center gap-1.5 text-[12px] text-ink-500 @4xl:flex [@media(pointer:coarse)]:hidden!">
+    <p className="mt-4 hidden items-center gap-1.5 text-caption text-ink-700 @4xl:flex [@media(pointer:coarse)]:hidden!">
       <kbd className="nb-kbd">←</kbd>
       <kbd className="nb-kbd">→</kbd>
       <span>{t.lesson.reader.shortcuts}</span>
@@ -409,7 +407,7 @@ function RunCounters() {
     mistakes > 0 ? plural(locale, mistakes, t.chess.result.mistakes) : null,
     hints > 0 ? plural(locale, hints, t.chess.result.hints) : null,
   ].filter(Boolean)
-  return <span className="font-normal text-ink-500"> · {parts.join(' · ')}</span>
+  return <span className="font-normal text-ink-700"> · {parts.join(' · ')}</span>
 }
 
 // The end of a practice run, as the closing page of a chapter: the verdict, what it cost, the
@@ -461,10 +459,10 @@ function ChapterClosing({
   return (
     <section className="rise-in flex flex-col @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5" aria-labelledby="chapter-closing">
       <p className="nb-label">{t.lesson.reader.closing}</p>
-      <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="mt-2 focus:outline-none font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
+      <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="mt-2 focus:outline-none font-display font-semibold text-title sm:text-display leading-tight">
         <span className="text-ink-900">{resultTitle(m, completion, reviewable)}</span>
       </h2>
-      <p className="mt-1 text-[15px] text-ink-600">
+      <p className="mt-1 text-caption text-ink-600">
         {mistakes === 0 && hints === 0
           ? m.clean
           : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
@@ -472,8 +470,8 @@ function ChapterClosing({
 
       {sessionDone && (
         <div className="mt-4 max-w-[60ch] border-l-2 border-accent pl-4">
-          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
+          <p className="font-display font-semibold text-sub leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>
+          <p className="mt-1 text-caption leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
         </div>
       )}
 
@@ -485,13 +483,13 @@ function ChapterClosing({
       ) : completion ? (
         <dl className={cn('mt-6 grid gap-x-8 gap-y-4', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
           <div>
-            <dt className="text-[13px] text-ink-500">{m.earned}</dt>
-            <dd className="nb-ink text-[36px] leading-tight">+{format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}</dd>
+            <dt className="text-caption text-ink-700">{m.earned}</dt>
+            <dd className="nb-ink text-display leading-tight">+{format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}</dd>
           </div>
           {completion.nextReview && (
             <div>
-              <dt className="text-[13px] text-ink-500">{m.nextReview}</dt>
-              <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">
+              <dt className="text-caption text-ink-700">{m.nextReview}</dt>
+              <dd className="font-display font-semibold text-title leading-tight text-ink-900">
                 {nextReviewText(m, locale, completion.nextReview)}
               </dd>
             </div>
@@ -499,8 +497,8 @@ function ChapterClosing({
         </dl>
       ) : completionStatus === 'failed' ? (
         <div className="mt-6 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
-          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{m.notSavedHint}</p>
+          <p className="font-display font-semibold text-sub leading-snug text-ink-900">{m.notSaved}</p>
+          <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
           <Button variant="secondary" className="mt-3" onClick={retryRecording}>
             <RefreshCcw className="w-4 h-4" aria-hidden />
             {m.saveAgain}
@@ -517,7 +515,7 @@ function ChapterClosing({
       {note}
 
       {lastWords && (
-        <p className="mt-6 max-w-[60ch] font-display text-[18px] leading-[1.65] text-ink-800">
+        <p className="mt-6 max-w-[60ch] font-display text-body leading-[1.65] text-ink-800">
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}
@@ -529,7 +527,7 @@ function ChapterClosing({
         </Link>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] font-semibold">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-caption font-semibold">
         {!sessionDone && (
           <Link href="/painel" className="text-accent underline-offset-4 hover:underline">
             {t.lesson.reader.backToToday}

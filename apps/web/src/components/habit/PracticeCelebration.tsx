@@ -24,7 +24,7 @@ export function ComboChip({ className }: { className?: string }) {
       key={combo}
       title={t.habit.comboTitle}
       className={cn(
-        'habit-bump inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums whitespace-nowrap',
+        'habit-bump inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold tabular-nums whitespace-nowrap',
         combo >= 4 ? 'bg-reward text-on-reward' : 'bg-reward-soft text-reward-strong',
         className,
       )}
@@ -53,8 +53,9 @@ function LevelBar({ before, after }: { before: LevelProgress; after: LevelProgre
   )
 }
 
-// What the result screen celebrates once the run is recorded: the XP being added up, where it
-// came from, the level, the day's goal, the streak, the course and any new milestone.
+// What the result screen celebrates once the run is recorded: the XP being added up, when the line
+// comes back, the level and any new milestone; where the XP came from, the day's goal, the streak
+// and the course wait behind "Ver detalhes".
 export function PracticeCelebration({ celebration, nextReview }: { celebration: CompletionCelebration; nextReview: string | null }) {
   const { t, locale } = useI18n()
   const h = t.habit.result
@@ -80,24 +81,22 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
     <div className="mt-6 flex flex-col gap-5">
       <dl className={cn('grid gap-x-8', nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
         <div>
-          <dt className="text-[13px] text-ink-500">{t.chess.result.earned}</dt>
-          <dd className="nb-ink text-[36px] leading-tight text-reward-strong! tabular-nums" aria-label={format(t.chess.result.xp, { xp: formatNumber(locale, c.xpBreakdown.total) })}>
+          <dt className="text-caption text-ink-700">{t.chess.result.earned}</dt>
+          <dd className="nb-ink text-hero leading-tight text-reward-strong! tabular-nums" aria-label={format(t.chess.result.xp, { xp: formatNumber(locale, c.xpBreakdown.total) })}>
             +{format(t.chess.result.xp, { xp: formatNumber(locale, xp) })}
           </dd>
-          <dd className="text-[12px] text-ink-500 mt-0.5">{parts.join(' · ')}</dd>
-          {c.earlyPractice && <dd className="text-[12px] text-ink-500">{h.early}</dd>}
         </div>
         {nextReview && (
           <div>
-            <dt className="text-[13px] text-ink-500">{t.chess.result.nextReview}</dt>
-            <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">{nextReview}</dd>
+            <dt className="text-caption text-ink-700">{t.chess.result.nextReview}</dt>
+            <dd className="font-display font-semibold text-title leading-tight text-ink-900">{nextReview}</dd>
           </div>
         )}
       </dl>
 
       <div>
         <div className="flex items-center gap-3">
-          <span className="text-[13px] font-semibold text-ink-700 whitespace-nowrap">{format(h.level, { level: formatNumber(locale, c.levelAfter.level) })}</span>
+          <span className="text-caption font-semibold text-ink-700 whitespace-nowrap">{format(h.level, { level: formatNumber(locale, c.levelAfter.level) })}</span>
           <LevelBar before={c.levelBefore} after={c.levelAfter} />
         </div>
         {levelUp ? (
@@ -105,7 +104,7 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
             <span className="nb-stamp habit-stamp-in !text-reward-strong">{format(h.levelUp, { level: formatNumber(locale, c.levelAfter.level) })}</span>
           </p>
         ) : (
-          <p className="mt-1 text-[12px] text-ink-500">
+          <p className="mt-1 text-caption text-ink-700">
             {format(h.toNext, {
               xp: formatNumber(locale, c.levelAfter.xpForNextLevel - c.levelAfter.xpIntoLevel),
               level: formatNumber(locale, c.levelAfter.level + 1),
@@ -114,30 +113,36 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
         )}
       </div>
 
+      {/* The account of the XP, the day's goal, the streak and the course: behind one fold, so the
+          XP, the level and the next lesson are what the closing page says. */}
+      <details className="border-t border-border-subtle pt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-caption font-semibold text-ink-900">{h.details}</summary>
+        <div className="mt-2 flex flex-col gap-4">
+      <p className="text-caption text-ink-700">{parts.join(' · ')}{c.earlyPractice && <> · {h.early}</>}</p>
       <div className="flex items-center gap-3">
         <GoalRing
           ratio={c.dailyGoal.ratio}
           size={40}
           label={format(t.habit.goal.ring, { xp: formatNumber(locale, c.dailyGoal.xp), goal: formatNumber(locale, c.dailyGoal.goal) })}
         >
-          {c.dailyGoal.reached && <span className="text-[13px] font-bold text-reward-strong">✓</span>}
+          {c.dailyGoal.reached && <span className="text-caption font-bold text-reward-strong">✓</span>}
         </GoalRing>
         <div className="min-w-0">
-          <p className={cn('text-[14px] font-semibold', c.dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
+          <p className={cn('text-caption font-semibold', c.dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
             {c.dailyGoal.reached ? h.goalReached : h.goal}
           </p>
-          <p className="text-[13px] text-ink-500 tabular-nums">
+          <p className="text-caption text-ink-700 tabular-nums">
             {format(c.dailyGoal.reached ? t.habit.goal.over : h.goalProgress, { xp: formatNumber(locale, c.dailyGoal.xp), goal: formatNumber(locale, c.dailyGoal.goal) })}
           </p>
         </div>
-        <p className="ml-auto inline-flex items-center gap-1 text-[14px] font-semibold text-ink-900 whitespace-nowrap">
+        <p className="ml-auto inline-flex items-center gap-1 text-caption font-semibold text-ink-900 whitespace-nowrap">
           <Flame className="h-4 w-4 text-reward" aria-hidden />
           {plural(locale, c.streak, h.streak)}
         </p>
       </div>
 
       {(c.earnedFreeze || c.usedFreezes > 0) && (
-        <p className="flex items-start gap-2 text-[13px] text-ink-700">
+        <p className="flex items-start gap-2 text-caption text-ink-700">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
           {c.earnedFreeze ? h.freezeEarned : plural(locale, c.usedFreezes, h.freezeUsed)}
         </p>
@@ -145,7 +150,7 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
 
       {c.course.totalLessons > 0 && (
         <div>
-          <p className="text-[13px] text-ink-700">
+          <p className="text-caption text-ink-700">
             {format(h.course, { done: formatNumber(locale, c.course.completedLessons), total: formatNumber(locale, c.course.totalLessons) })}
             {' · '}
             {formatNumber(locale, c.course.completedLessons / c.course.totalLessons, { style: 'percent' })}
@@ -155,6 +160,8 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
           </div>
         </div>
       )}
+        </div>
+      </details>
 
       {c.newAchievements.length > 0 && (
         <div className="rounded-[10px] border border-reward/40 bg-reward-subtle px-4 py-3">
@@ -162,8 +169,8 @@ export function PracticeCelebration({ celebration, nextReview }: { celebration: 
           <ul className="mt-2 flex flex-col gap-1.5">
             {c.newAchievements.map((key) => (
               <li key={key}>
-                <span className="font-display font-semibold text-[19px] leading-tight text-ink-900">{t.habit.achievements.items[key].name}</span>
-                <span className="text-[13px] text-ink-600"> · {t.habit.achievements.items[key].detail}</span>
+                <span className="font-display font-semibold text-body leading-tight text-ink-900">{t.habit.achievements.items[key].name}</span>
+                <span className="text-caption text-ink-600"> · {t.habit.achievements.items[key].detail}</span>
               </li>
             ))}
           </ul>
