@@ -27,6 +27,7 @@ const SAME_EVERYWHERE = new Set([
   'Email',
   'E-mail',
   'XP',
+  'Total',
   'SM-2',
   'Combo',
   'Combo ×{count}',
