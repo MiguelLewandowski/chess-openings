@@ -54,6 +54,7 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
+  { href: '/play', label: 'games' },
   { href: '/profile', label: 'profile' },
 ]
 
@@ -517,7 +518,7 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
     >
       {CHAPTERS.map((chapter, index) => {
         const active = isActive(pathname, chapter.href)

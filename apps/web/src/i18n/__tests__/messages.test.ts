@@ -19,6 +19,8 @@ const SAME_EVERYWHERE = new Set([
   'Lichess',
   'Chess.com',
   'Stockfish',
+  'Stockfish 19',
+  'Chessground 9.2.1',
   'Menu',
   'Idioma',
   'Perfil',

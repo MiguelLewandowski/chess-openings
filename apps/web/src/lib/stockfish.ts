@@ -1,5 +1,6 @@
 import { parseUciInfo, type Evaluation } from './eval-bar'
-import { parseBestMove, type UciMove } from './sparring'
+import { parseBestMove } from './sparring'
+import { collectCandidates, type Candidate } from './sparring-bot'
 
 const ENGINE_URL = '/stockfish/stockfish-19-lite-single.js'
 
@@ -56,9 +57,25 @@ export class StockfishEngine {
     this.send('isready')
   }
 
-  async bestMove(fen: string, { skill, movetimeMs }: { skill: number; movetimeMs: number }): Promise<UciMove | null> {
-    const line = await this.search(fen, skill, `go movetime ${movetimeMs}`)
-    return line ? parseBestMove(line) : null
+  // The engine's best `multiPv` moves at `depth`, best first, at full strength: the sparring bot
+  // picks among them (see chooseBotMove). Null when superseded.
+  async candidates(fen: string, { depth, multiPv }: { depth: number; multiPv: number }): Promise<Candidate[] | null> {
+    const lines: string[] = []
+    const line = await this.search(fen, { skill: 20, multiPv }, `go depth ${depth}`, (info) => lines.push(info))
+    return line ? collectCandidates(lines) : null
+  }
+
+  // Full-strength evaluation of `fen` with the move it recommends (UCI), for the hint and the
+  // end-of-game review. Null when superseded.
+  async analyzeWithMove(fen: string, { depth }: { depth: number }): Promise<{ evaluation: Evaluation | null; bestMove: string | null } | null> {
+    let latest: Evaluation | null = null
+    const line = await this.search(fen, { skill: 20 }, `go depth ${depth}`, (info) => {
+      const parsed = parseUciInfo(info, fen)
+      if (parsed) latest = parsed.evaluation
+    })
+    if (!line) return null
+    const best = parseBestMove(line)
+    return { evaluation: latest, bestMove: best ? best.from + best.to + (best.promotion ?? '') : null }
   }
 
   // Full-strength evaluation of `fen` down to `depth`. `onUpdate` receives each deeper result
@@ -66,7 +83,7 @@ export class StockfishEngine {
   // null when the analysis was superseded or cancelled.
   async analyze(fen: string, { depth, onUpdate }: { depth: number; onUpdate?: (evaluation: Evaluation) => void }): Promise<Evaluation | null> {
     let latest: Evaluation | null = null
-    const line = await this.search(fen, 20, `go depth ${depth}`, (info) => {
+    const line = await this.search(fen, { skill: 20 }, `go depth ${depth}`, (info) => {
       const parsed = parseUciInfo(info, fen)
       if (!parsed) return
       latest = parsed.evaluation
@@ -89,7 +106,7 @@ export class StockfishEngine {
     this.worker.terminate()
   }
 
-  private async search(fen: string, skill: number, go: string, onInfo?: (line: string) => void): Promise<string | null> {
+  private async search(fen: string, { skill, multiPv = 1 }: { skill: number; multiPv?: number }, go: string, onInfo?: (line: string) => void): Promise<string | null> {
     await this.ready
     this.cancel()
     const generation = this.generation
@@ -99,6 +116,7 @@ export class StockfishEngine {
       this.pending = { resolve, onInfo }
       this.searching = true
       this.send(`setoption name Skill Level value ${skill}`)
+      this.send(`setoption name MultiPV value ${multiPv}`)
       this.send(`position fen ${fen}`)
       this.send(go)
     })

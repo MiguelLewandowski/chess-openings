@@ -176,7 +176,7 @@ export const openings = defineMessages(
     },
     play: {
       title: 'Jogar contra o Stockfish',
-      subtitle: 'Teste a posição da lição numa partida livre',
+      subtitle: 'Uma partida de treino, com dica, desfazer e revisão no fim',
       back: 'Voltar à lição',
       backToOpenings: 'Voltar à biblioteca',
     },
@@ -357,7 +357,7 @@ export const openings = defineMessages(
       },
       play: {
         title: 'Play against Stockfish',
-        subtitle: "Try the lesson's position in a free game",
+        subtitle: 'A practice game, with hints, takebacks and a review at the end',
         back: 'Back to the lesson',
         backToOpenings: 'Back to the library',
       },
@@ -538,7 +538,7 @@ export const openings = defineMessages(
       },
       play: {
         title: 'Jugar contra Stockfish',
-        subtitle: 'Prueba la posición de la lección en una partida libre',
+        subtitle: 'Una partida de práctica, con pistas, deshacer y revisión al final',
         back: 'Volver a la lección',
         backToOpenings: 'Volver a la biblioteca',
       },
