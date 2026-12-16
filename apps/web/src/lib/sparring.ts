@@ -105,3 +105,41 @@ export function playHref({
   query.set('n', nonce)
   return `/play?${query.toString()}`
 }
+
+// One position of the free game and the move that led to it (null for the first).
+export interface Ply {
+  fen: string
+  san: string | null
+  uci: string | null
+  lastMove: [string, string] | null
+}
+
+export interface SparringReport {
+  gameId: string
+  startFen: string
+  moves: string[]
+  player: SparringColor
+  resigned: boolean
+  level: string
+}
+
+// What goes to the API: the game's own first position and its moves (UCI), so a game that
+// started from a redo is reported from that position, with only the moves played since.
+export function gameReport({ gameId, plies, player, resigned, level }: { gameId: string; plies: Ply[]; player: SparringColor; resigned: boolean; level: string }): SparringReport {
+  return { gameId, startFen: plies[0].fen, moves: plies.flatMap((p) => (p.uci ? [p.uci] : [])), player, resigned, level }
+}
+
+// "Redo from this move": a new game whose first position is the one before the mistake. The last
+// move stays highlighted, so the student sees what was just played there.
+export function redoFrom(plies: Ply[], index: number): Ply[] {
+  const at = plies[index]
+  return [{ fen: at.fen, san: null, uci: null, lastMove: at.lastMove }]
+}
+
+// The HTTP status in an error of the API client ("API error 404: …"); null for anything else
+// (no answer at all, a timeout), which is a network failure, not a refusal.
+export function apiErrorStatus(error: unknown): number | null {
+  if (!(error instanceof Error)) return null
+  const match = /^API error (\d{3})\b/.exec(error.message)
+  return match ? Number(match[1]) : null
+}

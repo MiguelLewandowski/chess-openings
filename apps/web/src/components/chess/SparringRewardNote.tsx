@@ -4,24 +4,34 @@ import { MIN_STUDENT_MOVES_FOR_XP, SPARRING_DAILY_LIMIT, type SparringReward } f
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 
-// What a finished game (or review) earned, in one or two lines. Nothing while it is being sent.
-export function SparringRewardNote({ reward, kind }: { reward: SparringReward | 'offline' | null; kind: 'game' | 'review' }) {
+// What a finished game (or review) earned, in one or two lines; `null` while it is being sent.
+// "failed": the API did not answer, so nothing is claimed (the review offers to try again).
+export function SparringRewardNote({ reward, kind }: { reward: SparringReward | 'failed' | null; kind: 'game' | 'review' }) {
   const { t } = useI18n()
-  const m = t.chess.sparring
+  const m = t.chess.sparring.reward
   if (reward === null) return null
-  if (reward === 'offline') {
-    return <p className="text-[17px] text-ink-600">{kind === 'game' ? m.reward.offline : m.review.finished}</p>
+  if (reward === 'failed') {
+    return (
+      <p role="status" className="text-[17px] text-ink-600">
+        {kind === 'game' ? m.offline : m.reviewFailed}
+      </p>
+    )
   }
 
   const text = (() => {
-    if (kind === 'review') {
-      if (reward.counted) return format(m.reward.reviewCounted, { xp: reward.xpEarned })
-      return reward.reason === 'daily-limit' ? format(m.reward.reviewLimit, { limit: SPARRING_DAILY_LIMIT }) : m.review.finished
+    if (reward.counted) return format(kind === 'game' ? m.counted : m.reviewCounted, { xp: reward.xpEarned })
+    switch (reward.reason) {
+      case 'too-short':
+        return format(kind === 'game' ? m.tooShort : m.reviewTooShort, { moves: MIN_STUDENT_MOVES_FOR_XP })
+      case 'unknown-start':
+        return kind === 'game' ? m.unknownStart : m.reviewUnknownStart
+      case 'daily-limit':
+        return format(kind === 'game' ? m.dailyLimit : m.reviewLimit, { limit: SPARRING_DAILY_LIMIT })
+      case 'already-reviewed':
+        return m.reviewAlready
+      default:
+        return null
     }
-    if (reward.counted) return format(m.reward.counted, { xp: reward.xpEarned })
-    if (reward.reason === 'too-short') return format(m.reward.tooShort, { moves: MIN_STUDENT_MOVES_FOR_XP })
-    if (reward.reason === 'daily-limit') return format(m.reward.dailyLimit, { limit: SPARRING_DAILY_LIMIT })
-    return null
   })()
 
   return (
@@ -29,7 +39,7 @@ export function SparringRewardNote({ reward, kind }: { reward: SparringReward | 
       {text && <p className={reward.counted ? 'text-[17px] font-semibold text-reward-strong' : 'text-[17px] text-ink-600'}>{text}</p>}
       {reward.newAchievements.map((key) => (
         <p key={key} className="text-[17px] font-semibold text-ink-900">
-          {format(m.reward.achievement, { name: t.habit.achievements.items[key].name })}
+          {format(m.achievement, { name: t.habit.achievements.items[key].name })}
         </p>
       ))}
     </div>

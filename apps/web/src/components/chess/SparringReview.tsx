@@ -9,11 +9,11 @@ import type { SparringColor } from '@/lib/sparring'
 import { keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
 import type { StockfishEngine } from '@/lib/stockfish'
 import { sanToLanguage } from '@/lib/notation-words'
-import { reviewSparringGameAction } from '@/app/actions/sparring.actions'
+import { reviewSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 import { SparringRewardNote } from './SparringRewardNote'
-import type { Ply } from './SparringBoard'
+import type { Ply } from '@/lib/sparring'
 
 // Each position is read at this depth: enough to see a hung piece or a short mate, quick
 // enough (a fraction of a second) for a 40-move game to be reviewed in seconds.
@@ -35,6 +35,7 @@ export default function SparringReview({
   player,
   getEngine,
   gameId,
+  resendGame,
   onFocus,
   onRedo,
 }: {
@@ -42,6 +43,8 @@ export default function SparringReview({
   player: SparringColor
   getEngine: () => StockfishEngine | null
   gameId: string
+  // Sends the game again, for a review whose game the API never received.
+  resendGame: () => Promise<SparringActionResult>
   onFocus: (focus: ReviewFocus | null) => void
   onRedo: (index: number) => void
 }) {
@@ -49,7 +52,7 @@ export default function SparringReview({
   const r = t.chess.sparring.review
   const [state, setState] = useState<State>({ stage: 'analyzing', done: 0, total: plies.length })
   const [selected, setSelected] = useState<number | null>(null)
-  const [reward, setReward] = useState<SparringReward | 'offline' | 'sending' | null>(null)
+  const [reward, setReward] = useState<SparringReward | 'failed' | 'sending' | null>(null)
 
   useEffect(() => {
     const engine = getEngine()
@@ -82,10 +85,17 @@ export default function SparringReview({
     onFocus({ index: moment.index, played: state.plies[moment.index].uci, best: state.bests[moment.index] ?? state.plies[moment.index].uci })
   }
 
+  // A review of a game the API never got (its first send failed) sends the game first, then
+  // the review again. No answer, or a second refusal, is said as such: never "done" without XP.
   const finish = async () => {
     setReward('sending')
-    const result = await reviewSparringGameAction(gameId)
-    setReward(result ?? 'offline')
+    let result = await reviewSparringGameAction(gameId)
+    if (result.status === 'not-found' && (await resendGame()).status === 'ok') result = await reviewSparringGameAction(gameId)
+    if (result.status !== 'ok') {
+      setReward('failed')
+      return
+    }
+    setReward(result.reward)
     onFocus(null)
     setSelected(null)
   }
@@ -135,6 +145,13 @@ export default function SparringReview({
         <Button variant="primary" size="lg" onClick={finish} disabled={reward === 'sending'}>
           {r.finish}
         </Button>
+      ) : reward === 'failed' ? (
+        <div className="flex flex-col gap-2">
+          <SparringRewardNote reward="failed" kind="review" />
+          <Button variant="secondary" size="lg" onClick={finish}>
+            {t.chess.sparring.reward.retry}
+          </Button>
+        </div>
       ) : (
         <SparringRewardNote reward={reward} kind="review" />
       )}

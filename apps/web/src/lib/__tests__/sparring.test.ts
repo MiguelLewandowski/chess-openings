@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveRows, parseBestMove, playBackLink, playHref, sideToMove, sparringOutcome } from '../sparring'
+import { apiErrorStatus, gameReport, moveRows, parseBestMove, playBackLink, playHref, redoFrom, sideToMove, sparringOutcome, type Ply } from '../sparring'
 
 describe('moveRows', () => {
   it('pairs the moves under the numbers of the starting position', () => {
@@ -106,5 +106,47 @@ describe('playHref', () => {
   it('makes every new game a new address, even with the same position, side and opponent', () => {
     const same = { color: 'white' as const, level: 'l400' }
     expect(playHref(same)).not.toBe(playHref(same))
+  })
+})
+
+describe('gameReport and redoFrom', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+  const afterE5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+  const afterNf3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'
+  const plies: Ply[] = [
+    { fen: start, san: null, uci: null, lastMove: null },
+    { fen: afterE4, san: 'e4', uci: 'e2e4', lastMove: ['e2', 'e4'] },
+    { fen: afterE5, san: 'e5', uci: 'e7e5', lastMove: ['e7', 'e5'] },
+    { fen: afterNf3, san: 'Nf3', uci: 'g1f3', lastMove: ['g1', 'f3'] },
+  ]
+
+  it('reports the game from its first position with every move', () => {
+    expect(gameReport({ gameId: 'g', plies, player: 'white', resigned: true, level: 'l400' })).toEqual({
+      gameId: 'g',
+      startFen: start,
+      moves: ['e2e4', 'e7e5', 'g1f3'],
+      player: 'white',
+      resigned: true,
+      level: 'l400',
+    })
+  })
+
+  it('starts a redo at the position before the mistake, so the new game reports only the new moves', () => {
+    const redo = redoFrom(plies, 2)
+    expect(redo).toEqual([{ fen: afterE5, san: null, uci: null, lastMove: ['e7', 'e5'] }])
+    const replayed: Ply[] = [...redo, { fen: 'x', san: 'Bc4', uci: 'f1c4', lastMove: ['f1', 'c4'] }]
+    expect(gameReport({ gameId: 'g2', plies: replayed, player: 'white', resigned: true, level: 'l400' })).toMatchObject({
+      startFen: afterE5,
+      moves: ['f1c4'],
+    })
+  })
+})
+
+describe('apiErrorStatus', () => {
+  it('reads the HTTP status the API client puts in its errors, and nothing from other errors', () => {
+    expect(apiErrorStatus(new Error('API error 404: {"statusCode":404}'))).toBe(404)
+    expect(apiErrorStatus(new Error('fetch failed'))).toBeNull()
+    expect(apiErrorStatus('nope')).toBeNull()
   })
 })

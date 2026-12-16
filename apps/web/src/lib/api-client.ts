@@ -26,16 +26,7 @@ import { headers as requestHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
-
-// A finished game against the engine, as the browser played it (the API replays the moves).
-export interface SparringGameReport {
-  gameId: string
-  startFen: string
-  moves: string[]
-  player: 'white' | 'black'
-  resigned: boolean
-  level?: string
-}
+import type { SparringReport } from './sparring'
 
 export interface ApiUser {
   id: string
@@ -313,7 +304,7 @@ export const apiClient = {
   },
   sparring: {
     starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
-    record: (game: SparringGameReport, token: string) =>
+    record: (game: SparringReport, token: string) =>
       apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
     review: (gameId: string, token: string) =>
       apiFetch<SparringReward>(`/sparring/games/${encodeURIComponent(gameId)}/review`, { method: 'POST', token }),

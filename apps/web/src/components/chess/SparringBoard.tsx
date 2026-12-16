@@ -12,13 +12,13 @@ import type { SparringCourse, SparringReward } from '@chess-openings/domain'
 import { Button, Card } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
-import { moveRows, sideToMove, sparringOutcome, type SparringColor, type SparringOutcome, type PlayBackLink } from '@/lib/sparring'
+import { gameReport, moveRows, redoFrom, sideToMove, sparringOutcome, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { botLevel, chooseBotMove, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
-import { recordSparringGameAction } from '@/app/actions/sparring.actions'
+import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import EvalBar from './EvalBar'
 import { NotationToggle } from './NotationToggle'
 import { SparringLevelPicker, SparringStartPicker } from './SparringSetup'
@@ -28,13 +28,6 @@ import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 import { SparringRewardNote } from './SparringRewardNote'
-
-export interface Ply {
-  fen: string
-  san: string | null
-  uci: string | null
-  lastMove: [Key, Key] | null
-}
 
 type Phase = 'player' | 'engine' | 'over'
 
@@ -76,7 +69,7 @@ export default function SparringBoard({
   const [confirmResign, setConfirmResign] = useState(false)
   const [hint, setHint] = useState<Hint | null>(null)
   const [gameId, setGameId] = useState(newGameId)
-  const [reward, setReward] = useState<SparringReward | 'offline' | null>(null)
+  const [reward, setReward] = useState<SparringReward | 'failed' | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [focus, setFocus] = useState<ReviewFocus | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -84,6 +77,8 @@ export default function SparringBoard({
   const cgRef = useRef<Api | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
   const recordedRef = useRef<string | null>(null)
+  // The last game sent, to send it again when its review finds the API never got it.
+  const reportRef = useRef<SparringReport | null>(null)
   const { t, locale } = useI18n()
   const m = t.chess.sparring
   const level = botLevel(levelKey)
@@ -101,7 +96,7 @@ export default function SparringBoard({
       const result = ChessWrapper.playMove(last.fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
       if (!result) return prev
       const move = result.moveDetails
-      return [...prev, { fen: result.newFen, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from as Key, move.to as Key] }]
+      return [...prev, { fen: result.newFen, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from, move.to] }]
     })
     setHint(null)
   }, [])
@@ -144,7 +139,7 @@ export default function SparringBoard({
     cgRef.current?.set({
       fen: shown.fen,
       turnColor: sideToMove(shown.fen),
-      lastMove: shown.lastMove ?? undefined,
+      lastMove: (shown.lastMove as [Key, Key] | null) ?? undefined,
       check: new Chess(shown.fen).inCheck(),
       movable: { color: player, free: false, dests: !focus && phase === 'player' ? ChessWrapper.getLegalMovesMap(shown.fen) : new Map() },
     })
@@ -179,11 +174,18 @@ export default function SparringBoard({
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
-    const moves = plies.flatMap((p) => (p.uci ? [p.uci] : []))
-    recordSparringGameAction({ gameId, startFen, moves, player, resigned: endReason === 'resigned', level: levelKey }).then((result) =>
-      setReward(result ?? 'offline'),
-    )
-  }, [endReason, gameId, plies, startFen, player, levelKey])
+    const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey })
+    reportRef.current = report
+    recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
+  }, [endReason, gameId, plies, player, levelKey])
+
+  const resendGame = useCallback(async (): Promise<SparringActionResult> => {
+    const report = reportRef.current
+    if (!report) return { status: 'error' }
+    const result = await recordSparringGameAction(report)
+    if (result.status === 'ok') setReward(result.reward)
+    return result
+  }, [])
 
   const getEngine = useCallback(() => engineRef.current, [])
 
@@ -228,8 +230,9 @@ export default function SparringBoard({
   }
 
   const restart = () => startNewGame([{ fen: startFen, san: null, uci: null, lastMove: null }])
-  // "Redo from this move": the game goes back to the position before the mistake, as a new game.
-  const redoFrom = (index: number) => startNewGame(plies.slice(0, index + 1))
+  // "Redo from this move": a new game from the position before the mistake. It is reported from
+  // there, with only the moves played since (see gameReport).
+  const redo = (index: number) => startNewGame(redoFrom(plies, index))
 
   const hintLabel = hint?.stage === 'piece' ? m.hintMove : m.hint
   const hintText = hint?.stage === 'thinking' ? m.hintThinking : hint?.stage === 'piece' ? m.hintPiece : null
@@ -267,8 +270,9 @@ export default function SparringBoard({
               player={player}
               getEngine={getEngine}
               gameId={gameId}
+              resendGame={resendGame}
               onFocus={setFocus}
-              onRedo={redoFrom}
+              onRedo={redo}
             />
           )}
 
@@ -288,7 +292,7 @@ export default function SparringBoard({
 
           {!reviewOpen && <SparringLevelPicker value={levelKey} onChange={setLevelKey} />}
 
-          <MoveList plies={plies} startFen={startFen} />
+          <MoveList plies={plies} startFen={plies[0].fen} />
 
           {!outcome && <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />}
 
