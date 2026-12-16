@@ -10,8 +10,8 @@ const FOOLS_MATE = ['f2f3', 'e7e5', 'g2g4', 'd8h4']
 
 // A legal game of `plies` half-moves that has not ended: always the first legal move that does
 // not repeat a position, so no draw by repetition comes in the way.
-function quietGame(plies: number): string[] {
-  const game = new Chess()
+function quietGame(plies: number, startFen = START): string[] {
+  const game = new Chess(startFen)
   const seen = new Set<string>()
   const moves: string[] = []
   for (let i = 0; i < plies; i++) {
@@ -72,18 +72,56 @@ describe('SparringController (e2e)', () => {
     expect(stored[0]).toMatchObject({ ending: 'resigned', studentMoves: 10, level: 'l400' })
   })
 
-  it('records a quick mate without XP, and pays its review once', async () => {
+  it('records a quick mate without XP, and pays nothing for its review either', async () => {
     const gameId = randomUUID()
     const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'black', resigned: false })
     expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
 
     const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
-    const reviewAgain = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
 
     expect(review.status).toBe(200)
+    expect(review.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
+    expect(review.body.newAchievements).not.toContain('first-review')
+  })
+
+  it('pays the review of a full game once', async () => {
+    const gameId = randomUUID()
+    await send({ gameId, startFen: START, moves: quietGame(20), player: 'white', resigned: true })
+
+    const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
+    const again = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
+
     expect(review.body).toMatchObject({ counted: true, xpEarned: 3 })
     expect(review.body.newAchievements).toContain('first-review')
-    expect(reviewAgain.body).toMatchObject({ counted: false, reason: 'already-reviewed' })
+    expect(again.body).toMatchObject({ counted: false, reason: 'already-reviewed' })
+  })
+
+  it('pays nothing for a game from a position the student never studied', async () => {
+    // A rook and king against a lone king: a quick mate anyone could post.
+    const odd = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'
+    const game = new Chess(odd)
+    const moves: string[] = []
+    for (let i = 0; i < 20; i++) {
+      const next = game.moves({ verbose: true }).find((m) => {
+        const probe = new Chess(game.fen())
+        probe.move(m)
+        return !probe.isGameOver()
+      })
+      if (!next) break
+      game.move(next)
+      moves.push(next.from + next.to)
+    }
+    const res = await send({ gameId: randomUUID(), startFen: odd, moves, player: 'white', resigned: true })
+    expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'unknown-start' })
+  })
+
+  it('stops paying games past the daily limit, under the default daily goal', async () => {
+    const results = []
+    for (let i = 0; i < 3; i++) {
+      results.push((await send({ gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true })).body)
+    }
+    expect(results.map((r) => r.counted)).toEqual([true, true, false])
+    expect(results[2].reason).toBe('daily-limit')
   })
 
   it('refuses illegal moves and a game that has not ended', async () => {
@@ -122,11 +160,33 @@ describe('SparringController (e2e)', () => {
     await ctx.prisma.move.create({ data: { exerciseId: exercise.id, parentId: e4.id, san: 'c6', fen: afterC6 } })
     await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: exercise.id, nextReview: new Date() } })
 
+    // A paid course whose third lesson is past the free sample: finished once, but locked now.
+    const paid = await ctx.prisma.opening.create({
+      data: {
+        name: 'Paid Course',
+        slug: 'paid-course',
+        styleTags: [],
+        accessMode: 'PAID',
+        freeLessonCount: 0,
+        lessons: { create: [{ title: 'Locked', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE' } } }] },
+      },
+      include: { lessons: { include: { exercises: true } } },
+    })
+    const lockedExercise = paid.lessons[0].exercises[0]
+    await ctx.prisma.move.create({ data: { exerciseId: lockedExercise.id, san: 'e4', fen: afterE4 } })
+    await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: lockedExercise.id, nextReview: new Date() } })
+
     const res = await request(app.getHttpServer()).get('/api/sparring/starts').set('Authorization', auth)
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual([
       { openingName: 'Caro-Kann', openingSlug: 'caro-kann', starts: [{ lessonId: opening.lessons[0].id, lessonTitle: 'Main line', order: 1, fen: afterC6, color: 'black' }] },
     ])
+
+    // A game from that lesson's end pays; one from the locked lesson's end does not.
+    const fromLesson = await send({ gameId: randomUUID(), startFen: afterC6, moves: quietGame(21, afterC6), player: 'black', resigned: true })
+    const fromLocked = await send({ gameId: randomUUID(), startFen: afterE4, moves: quietGame(20, afterE4), player: 'black', resigned: true })
+    expect(fromLesson.body).toMatchObject({ counted: true })
+    expect(fromLocked.body).toMatchObject({ counted: false, reason: 'unknown-start' })
   })
 })

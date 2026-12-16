@@ -5,7 +5,6 @@ import {
   RecordSparringGame,
   ReviewSparringGame,
   SparringGameNotFoundError,
-  mainLine,
   reachedAchievements,
   type AchievementKey,
   type SparringCourse,
@@ -17,10 +16,9 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { PrismaSparringGameRepository } from '../../infrastructure/repositories/prisma-sparring-game.repository'
 import { SparringReplayerService } from '../../infrastructure/services/sparring-replayer.service'
 import { sparringCounts } from '../../infrastructure/sparring-counts.query'
+import { findSparringStarts } from '../../infrastructure/sparring-starts.query'
 import { ProgressService } from '../progress/progress.service'
 import type { RecordSparringGameDto } from './dto/sparring.dto'
-
-const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 @Injectable()
 export class SparringService {
@@ -121,48 +119,9 @@ export class SparringService {
     return { counted: verdict.counted, xpEarned: verdict.xp, reason: verdict.counted ? null : verdict.reason, newAchievements }
   }
 
-  // Read side: the end of every lesson the student finished, so a game starts from a position
-  // they know. A card does not complete a lesson (same rule as findCompletedLessonIds).
-  async findStarts(userId: string): Promise<SparringCourse[]> {
-    const done = await this.prisma.userProgress.findMany({
-      where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial: false } } } },
-      select: { exercise: { select: { lessonId: true } } },
-    })
-    const lessonIds = [...new Set(done.map((d) => d.exercise.lessonId))]
-    if (lessonIds.length === 0) return []
-
-    const lessons = await this.prisma.lesson.findMany({
-      where: { id: { in: lessonIds } },
-      select: {
-        id: true,
-        title: true,
-        order: true,
-        opening: { select: { name: true, slug: true } },
-        exercises: {
-          where: { type: 'PRACTICE', cardKind: null },
-          select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
-          take: 1,
-        },
-      },
-      orderBy: [{ opening: { name: 'asc' } }, { order: 'asc' }],
-    })
-
-    const courses = new Map<string, SparringCourse>()
-    for (const lesson of lessons) {
-      const exercise = lesson.exercises[0]
-      if (!exercise) continue
-      const line = mainLine(exercise.moves)
-      const startFen = exercise.initialFen ?? STARTING_FEN
-      const fen = line[line.length - 1]?.fen ?? startFen
-      // The student is the side of the line's first move, unless the opponent opens it.
-      const firstMover = startFen.split(' ')[1] === 'b' ? 'black' : 'white'
-      const other = firstMover === 'white' ? 'black' : 'white'
-      const color = line[0]?.isOpponentResponse ? other : firstMover
-      const course = courses.get(lesson.opening.slug) ?? { openingName: lesson.opening.name, openingSlug: lesson.opening.slug, starts: [] }
-      course.starts.push({ lessonId: lesson.id, lessonTitle: lesson.title, order: lesson.order, fen, color })
-      courses.set(lesson.opening.slug, course)
-    }
-    return [...courses.values()]
+  // Read side: where a game can start (see findSparringStarts).
+  findStarts(userId: string): Promise<SparringCourse[]> {
+    return findSparringStarts(this.prisma, userId)
   }
 }
 
