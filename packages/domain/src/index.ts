@@ -1,5 +1,6 @@
 export * from './entities/UserProgress'
 export * from './entities/Level'
+export * from './entities/Craft'
 export * from './entities/PracticeScore'
 export * from './entities/DailyGoal'
 export * from './entities/Streak'

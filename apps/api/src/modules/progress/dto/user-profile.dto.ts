@@ -11,6 +11,7 @@ class OpeningProgressDto implements OpeningProgress {
   @ApiProperty({ description: 'The tutorial (how the pieces move) rather than an opening.' }) isTutorial: boolean
   @ApiProperty() completedLessons: number
   @ApiProperty() totalLessons: number
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Last progress recorded in this course.' }) lastStudiedAt: string | null
 }
 
 class ReviewStatsDto implements ReviewStats {
@@ -54,6 +55,7 @@ export class UserProfileDto implements UserProfile {
   @ApiProperty({ type: Object, description: "The day's goal, streak and freezes (same as GET /progress/today)." }) today: TodaySummary
   @ApiProperty({ type: [Object], description: 'Milestones reached, oldest first.' }) achievements: UnlockedAchievement[]
   @ApiProperty({ type: Object, nullable: true, description: 'The locked milestone closest to done.' }) nextAchievement: AchievementProgress | null
+  @ApiProperty({ type: [Object], description: 'The locked milestones closest to done, at most three.' }) upcomingAchievements: AchievementProgress[]
   @ApiProperty({ type: ContinueLessonDto, nullable: true }) continueLesson: ContinueLessonDto | null
   @ApiProperty({ type: [OpeningProgressDto] }) openings: OpeningProgressDto[]
 }

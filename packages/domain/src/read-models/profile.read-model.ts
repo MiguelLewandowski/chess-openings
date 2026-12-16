@@ -48,6 +48,8 @@ export interface OpeningProgress {
   isTutorial: boolean
   completedLessons: number
   totalLessons: number
+  // When the student last recorded progress in this course (ISO); null when never.
+  lastStudiedAt: string | null
 }
 
 export interface ReviewStats {
@@ -96,6 +98,8 @@ export interface UserProfile {
   today: TodaySummary
   achievements: UnlockedAchievement[]
   nextAchievement: AchievementProgress | null
+  // The locked milestones closest to done (see achievementsInProgress), at most three.
+  upcomingAchievements: AchievementProgress[]
   continueLesson: ContinueLesson | null
   openings: OpeningProgress[]
 }
