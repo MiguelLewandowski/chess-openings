@@ -14,6 +14,7 @@ import {
   MAX_WHOLE_GAME_PLIES,
   PARTIAL_GAMES_CACHE_TTL_MS,
   PlatformClient,
+  WHOLE_GAMES_CACHE_TTL_MS,
   TtlCache,
 } from './game-source-http'
 
@@ -74,11 +75,12 @@ export class LichessGamesSource implements IGameHistorySource {
     const read = await this.client.getLines(
       `https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`,
       'application/x-ndjson',
+      query.gaveUp,
     )
     if (read === null) throw new PlayerNotFoundError('lichess', query.username)
 
     const history = { games: parseLichessLines(read.lines, username, whole), complete: read.complete }
-    this.cache.set(key, history, history.complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    this.cache.set(key, history, !history.complete ? PARTIAL_GAMES_CACHE_TTL_MS : whole ? WHOLE_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
     return history
   }
 }

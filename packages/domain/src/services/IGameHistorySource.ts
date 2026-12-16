@@ -52,6 +52,8 @@ export interface GameHistoryQuery {
   speeds: GameSpeed[]
   // The whole game (not only the opening) with the evaluation of each ply when there is one.
   wholeGames?: boolean
+  // True once whoever asked gave up (closed the page): a request still waiting is not sent.
+  gaveUp?: () => boolean
 }
 
 export interface GameHistory {

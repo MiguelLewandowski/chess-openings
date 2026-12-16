@@ -20,8 +20,8 @@ export interface SaveGameMistakesInput {
 export class LoadMistakeGames {
   constructor(private readonly sources: GameSources) {}
 
-  async execute(platform: GamePlatform, username: string): Promise<MistakeGames> {
-    const history = await this.sources[platform].recentGames({ username, maxGames: MISTAKE_GAMES, speeds: MISTAKE_SPEEDS, wholeGames: true })
+  async execute(platform: GamePlatform, username: string, gaveUp?: () => boolean): Promise<MistakeGames> {
+    const history = await this.sources[platform].recentGames({ username, maxGames: MISTAKE_GAMES, speeds: MISTAKE_SPEEDS, wholeGames: true, gaveUp })
     return {
       platform,
       username,
@@ -56,22 +56,32 @@ export class SaveGameMistakes {
     const games = new Map(history.games.map((g) => [g.id, g]))
 
     const accepted: NewGameMistake[] = []
+    const refused = { gameGone: 0, notConfirmed: 0, overLimit: 0 }
     const seen = new Set<string>()
     const perGame = new Map<string, number>()
     for (const mistake of found) {
-      if (accepted.length >= MISTAKES_PER_IMPORT) break
       const key = `${mistake.gameId}:${mistake.ply}`
       const game = games.get(mistake.gameId)
-      if (seen.has(key) || !game || (perGame.get(game.id) ?? 0) >= MISTAKES_PER_GAME) continue
-      const card = this.check(platform, game, mistake)
-      if (!card) continue
+      if (!game) {
+        refused.gameGone++
+        continue
+      }
+      const card = seen.has(key) ? null : this.check(platform, game, mistake)
+      if (!card) {
+        refused.notConfirmed++
+        continue
+      }
+      if (accepted.length >= MISTAKES_PER_IMPORT || (perGame.get(game.id) ?? 0) >= MISTAKES_PER_GAME) {
+        refused.overLimit++
+        continue
+      }
       seen.add(key)
       perGame.set(game.id, (perGame.get(game.id) ?? 0) + 1)
       accepted.push(card)
     }
 
     const saved = accepted.length > 0 ? await this.repo.saveNew(userId, accepted) : 0
-    return { saved, rejected: found.length - accepted.length }
+    return { saved, rejected: found.length - accepted.length, refused }
   }
 
   private check(platform: GamePlatform, game: PlayedGame, mistake: FoundGameMistake): NewGameMistake | null {

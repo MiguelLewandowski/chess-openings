@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common'
 import {
   PUZZLE_DAILY_XP_CAP,
   PUZZLE_SOLVED_XP,
+  GameSourceUnavailableError,
   PlayerNotFoundError,
   type GameHistory,
   type GameHistoryQuery,
@@ -39,6 +40,7 @@ class FakeSource implements IGameHistorySource {
   async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     this.calls.push(query)
     if (query.username === 'ninguem') throw new PlayerNotFoundError('lichess', query.username)
+    if (query.username === 'fila') throw new GameSourceUnavailableError('lichess', 'busy', 20)
     return { games: [GAME], complete: true }
   }
 }
@@ -80,18 +82,24 @@ describe('MistakesController (e2e, fake game source)', () => {
 
     expect((await http().get('/api/mistakes/games?platform=lichess&username=ninguem').set('Authorization', auth())).status).toBe(404)
     expect((await http().get('/api/mistakes/games?platform=lichess&username=a b').set('Authorization', auth())).status).toBe(400)
+    // The platform's queue is full: 503 with when to come back, which the page shows.
+    const busy = await http().get('/api/mistakes/games?platform=lichess&username=fila').set('Authorization', auth())
+    expect(busy.status).toBe(503)
+    expect(busy.body).toMatchObject({ code: 'SOURCE_UNAVAILABLE', retryAfterSeconds: 20 })
+    // The request carries a way to tell the source the student left.
+    expect(typeof lichess.calls[0].gaveUp).toBe('function')
   })
 
   it('keeps the position the server replayed, refuses what the game does not back, and never doubles a card', async () => {
     const first = await save([MISSED_MATE, { ...MISSED_MATE, ply: 5 }, { ...MISSED_MATE, gameId: 'made-up' }, { ...MISSED_MATE, ply: 4, bestMove: 'h5h4' }])
     expect(first.status).toBe(200)
     // ply 5 is the opponent's; the made-up game is not the player's; ply 4's "better move" is the one played.
-    expect(first.body).toEqual({ saved: 1, rejected: 3 })
+    expect(first.body).toEqual({ saved: 1, rejected: 3, refused: { gameGone: 1, notConfirmed: 2, overLimit: 0 } })
 
     const stored = await ctx.prisma.gameMistake.findFirstOrThrow()
     expect(stored).toMatchObject({ fen: BEFORE_QF3, playedSan: 'Qf3', bestSan: 'Qxf7#', gameUrl: 'https://lichess.org/golden1', kind: 'missed-mate' })
 
-    expect((await save([MISSED_MATE])).body).toEqual({ saved: 0, rejected: 0 })
+    expect((await save([MISSED_MATE])).body).toMatchObject({ saved: 0, rejected: 0 })
     expect(await ctx.prisma.gameMistake.count()).toBe(1)
     // A kind the board rules do not know is refused before it reaches the domain.
     expect((await save([{ ...MISSED_MATE, kind: 'blunder' }])).status).toBe(400)

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Request, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Request, Res, UseGuards } from '@nestjs/common'
+import type { Response } from 'express'
 import { Throttle } from '@nestjs/throttler'
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { MistakesService } from './mistakes.service'
@@ -26,9 +27,14 @@ export class MistakesController {
   })
   @ApiResponse({ status: 200, description: 'The games.' })
   @ApiResponse({ status: 404, description: 'No such player on the platform.' })
-  @ApiResponse({ status: 503, description: 'The platform is rate limiting or did not answer.' })
-  games(@Query() query: MistakeGamesQueryDto) {
-    return this.mistakesService.games(query.platform, query.username)
+  @ApiResponse({ status: 503, description: 'The platform did not answer, its queue here is full or its per-minute ceiling was reached; retryAfterSeconds says when to try again.' })
+  games(@Query() query: MistakeGamesQueryDto, @Res({ passthrough: true }) res: Response) {
+    // The browser left before the answer (closed the page): a request still queued is not sent.
+    let gaveUp = false
+    res.on('close', () => {
+      if (!res.writableEnded) gaveUp = true
+    })
+    return this.mistakesService.games(query.platform, query.username, () => gaveUp)
   }
 
   @Post()
