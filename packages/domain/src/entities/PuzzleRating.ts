@@ -109,3 +109,18 @@ export function dailyPuzzleSeed(now: Date = new Date()): number {
   }
   return hash % 2 ** 31
 }
+
+// Puzzles are stored by rating band so a draw only walks the bands of its window, in the order of
+// the random key: a range on the rating itself cannot use the key's order (a theme with no puzzle
+// low down made the draw read the whole table).
+export const PUZZLE_BAND_SIZE = 50
+
+export function puzzleBand(rating: number): number {
+  return Math.max(0, Math.floor(rating / PUZZLE_BAND_SIZE))
+}
+
+export function puzzleBands(min: number, max: number): number[] {
+  const bands: number[] = []
+  for (let b = puzzleBand(min); b <= puzzleBand(max); b++) bands.push(b)
+  return bands
+}

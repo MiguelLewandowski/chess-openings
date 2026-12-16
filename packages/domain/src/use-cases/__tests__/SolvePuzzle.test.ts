@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { PuzzleNotFoundError, SolvePuzzle } from '../SolvePuzzle'
-import { FinishPuzzleRush, InvalidRushScoreError } from '../FinishPuzzleRush'
+import { PuzzleAnswerRefusedError, PuzzleNotFoundError, SolvePuzzle } from '../SolvePuzzle'
+import { FinishPuzzleRush, InvalidRushScoreError, RushRunRefusedError } from '../FinishPuzzleRush'
+import type { PuzzleXpEntry } from '../../entities/PuzzleLimits'
+import { PUZZLE_DAILY_XP_CAP, RUSH_DAILY_XP_CAP } from '../../entities/PuzzleLimits'
 import type { IPuzzleRepository, PuzzlePlayerRecord } from '../../repositories/IPuzzleRepository'
 import type { IUserRepository, UserStreak } from '../../repositories/IUserRepository'
 import { PUZZLE_START_RATING, PUZZLE_SOLVED_XP } from '../../entities/PuzzleRating'
@@ -15,14 +17,29 @@ interface Setup {
   attempted?: boolean
   inARow?: number
   user?: Partial<UserStreak>
+  servedAt?: Date | null
+  xpToday?: PuzzleXpEntry[]
+  rushRun?: { startedAt: Date; served: number; finished: boolean } | null
 }
 
-function make({ player = null, puzzleRating = 600, attempted = false, inARow = 0, user = {} }: Setup = {}) {
+function make({
+  player = null,
+  puzzleRating = 600,
+  attempted = false,
+  inARow = 0,
+  user = {},
+  servedAt = new Date(now.getTime() - 20_000),
+  xpToday = [],
+  rushRun = { startedAt: new Date(now.getTime() - 60_000), served: 40, finished: false },
+}: Setup = {}) {
   const puzzleRepo: IPuzzleRepository = {
     findPuzzle: vi.fn().mockResolvedValue(puzzleRating === null ? null : { id: 'p1', rating: puzzleRating }),
     findPlayer: vi.fn().mockResolvedValue(player),
     hasAttempted: vi.fn().mockResolvedValue(attempted),
     solvedInARow: vi.fn().mockResolvedValue(inARow),
+    servedAt: vi.fn().mockResolvedValue(servedAt),
+    puzzleXpSince: vi.fn().mockResolvedValue(xpToday),
+    findRushRun: vi.fn().mockResolvedValue(rushRun),
   }
   const userRepo: IUserRepository = {
     findStreak: vi.fn().mockResolvedValue({
@@ -99,6 +116,24 @@ describe('SolvePuzzle', () => {
     await expect(new SolvePuzzle(puzzleRepo, userRepo).execute({ userId: 'u', puzzleId: 'x', run: clean }, now)).rejects.toThrow(PuzzleNotFoundError)
   })
 
+  it('should refuse an answer to a puzzle the API never served', async () => {
+    const { puzzleRepo, userRepo } = make({ servedAt: null })
+    await expect(new SolvePuzzle(puzzleRepo, userRepo).execute({ userId: 'u', puzzleId: 'p1', run: clean }, now)).rejects.toThrow(PuzzleAnswerRefusedError)
+  })
+
+  it('should refuse an answer sent right after the puzzle was served', async () => {
+    const { puzzleRepo, userRepo } = make({ servedAt: new Date(now.getTime() - 500) })
+    await expect(new SolvePuzzle(puzzleRepo, userRepo).execute({ userId: 'u', puzzleId: 'p1', run: clean }, now)).rejects.toThrow(PuzzleAnswerRefusedError)
+  })
+
+  it('should stop paying once the day reached the puzzle XP cap, but still rate', async () => {
+    const { puzzleRepo, userRepo } = make({ xpToday: [{ at: now, xp: PUZZLE_DAILY_XP_CAP - 1, rush: false }] })
+    const r = await new SolvePuzzle(puzzleRepo, userRepo).execute({ userId: 'u', puzzleId: 'p1', run: clean }, now)
+    expect(r.xpEarned).toBe(1)
+    expect(r.dailyCapReached).toBe(true)
+    expect(r.rated).toBe(true)
+  })
+
   it('should report the daily goal reached by this puzzle', async () => {
     const { puzzleRepo, userRepo } = make({ user: { dailyXp: 18, dailyXpDate: now } })
     const r = await new SolvePuzzle(puzzleRepo, userRepo).execute({ userId: 'u', puzzleId: 'p1', run: clean }, now)
@@ -107,30 +142,41 @@ describe('SolvePuzzle', () => {
 })
 
 describe('FinishPuzzleRush', () => {
-  it('should pay the run, keep the best score and advance the streak', async () => {
-    const { puzzleRepo, userRepo } = make({ player: { rating: 900, ratedAttempts: 10, rushBest: 8 } })
-    const r = await new FinishPuzzleRush(puzzleRepo, userRepo).execute({ userId: 'u', score: 12 }, now)
+  const finish = (setup: Setup, score: number) => {
+    const { puzzleRepo, userRepo } = make(setup)
+    return new FinishPuzzleRush(puzzleRepo, userRepo).execute({ userId: 'u', runId: 'r1', score }, now)
+  }
 
+  it('should pay the run, keep the best score and advance the streak', async () => {
+    const r = await finish({ player: { rating: 900, ratedAttempts: 10, rushBest: 8 } }, 12)
     expect(r).toMatchObject({ score: 12, best: 12, newBest: true, xpEarned: 6 })
     expect(r.streak.streak).toBe(5)
     expect(r.dailyXp).toBe(6)
   })
 
   it('should keep the old best on a weaker run', async () => {
-    const { puzzleRepo, userRepo } = make({ player: { rating: 900, ratedAttempts: 10, rushBest: 20 } })
-    const r = await new FinishPuzzleRush(puzzleRepo, userRepo).execute({ userId: 'u', score: 5 }, now)
-    expect(r).toMatchObject({ best: 20, newBest: false })
+    expect(await finish({ player: { rating: 900, ratedAttempts: 10, rushBest: 20 } }, 5)).toMatchObject({ best: 20, newBest: false })
   })
 
   it('should not touch the streak for an empty run', async () => {
-    const { puzzleRepo, userRepo } = make()
-    const r = await new FinishPuzzleRush(puzzleRepo, userRepo).execute({ userId: 'u', score: 0 }, now)
+    const r = await finish({}, 0)
     expect(r.streak.streak).toBe(4)
     expect(r.xpEarned).toBe(0)
   })
 
+  it('should pay a second run of the day only what is left of the quick mode cap', async () => {
+    const r = await finish({ xpToday: [{ at: now, xp: RUSH_DAILY_XP_CAP - 2, rush: true }] }, 20)
+    expect(r.xpEarned).toBe(2)
+  })
+
   it('should refuse an impossible score', async () => {
-    const { puzzleRepo, userRepo } = make()
-    await expect(new FinishPuzzleRush(puzzleRepo, userRepo).execute({ userId: 'u', score: 500 }, now)).rejects.toThrow(InvalidRushScoreError)
+    await expect(finish({}, 500)).rejects.toThrow(InvalidRushScoreError)
+  })
+
+  it('should refuse a run the API never started, one already closed, a late one and more points than puzzles', async () => {
+    await expect(finish({ rushRun: null }, 3)).rejects.toThrow(RushRunRefusedError)
+    await expect(finish({ rushRun: { startedAt: now, served: 40, finished: true } }, 3)).rejects.toThrow(RushRunRefusedError)
+    await expect(finish({ rushRun: { startedAt: new Date(now.getTime() - 10 * 60_000), served: 40, finished: false } }, 3)).rejects.toThrow(RushRunRefusedError)
+    await expect(finish({ rushRun: { startedAt: now, served: 5, finished: false } }, 6)).rejects.toThrow(RushRunRefusedError)
   })
 })
