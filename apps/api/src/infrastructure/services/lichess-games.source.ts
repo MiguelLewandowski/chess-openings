@@ -6,12 +6,15 @@ import {
   type GameSpeed,
   type IGameHistorySource,
   type PlayedGame,
+  type PlyEval,
 } from '@chess-openings/domain'
 import {
   GAMES_CACHE_TTL_MS,
   MAX_PLIES_KEPT,
+  MAX_WHOLE_GAME_PLIES,
   PARTIAL_GAMES_CACHE_TTL_MS,
   PlatformClient,
+  WHOLE_GAMES_CACHE_TTL_MS,
   TtlCache,
 } from './game-source-http'
 
@@ -32,7 +35,7 @@ interface LichessGame {
   opening?: { eco: string; name: string }
   moves?: string
   initialFen?: string
-  analysis?: Array<{ eval?: number; mate?: number }>
+  analysis?: Array<{ eval?: number; mate?: number; best?: string }>
 }
 
 const SPEEDS: readonly GameSpeed[] = ['blitz', 'rapid', 'classical']
@@ -56,7 +59,8 @@ export class LichessGamesSource implements IGameHistorySource {
   async recentGames(query: GameHistoryQuery): Promise<GameHistory> {
     const username = query.username.toLowerCase()
     const speeds = SPEEDS.filter((s) => query.speeds.includes(s))
-    const key = `${username}|${query.maxGames}|${speeds.join(',')}`
+    const whole = query.wholeGames === true
+    const key = `${username}|${query.maxGames}|${speeds.join(',')}|${whole ? 'whole' : 'opening'}`
     const cached = this.cache.get(key)
     if (cached) return cached
 
@@ -71,27 +75,28 @@ export class LichessGamesSource implements IGameHistorySource {
     const read = await this.client.getLines(
       `https://lichess.org/api/games/user/${encodeURIComponent(username)}?${params}`,
       'application/x-ndjson',
+      query.gaveUp,
     )
     if (read === null) throw new PlayerNotFoundError('lichess', query.username)
 
-    const history = { games: parseLichessLines(read.lines, username), complete: read.complete }
-    this.cache.set(key, history, history.complete ? GAMES_CACHE_TTL_MS : PARTIAL_GAMES_CACHE_TTL_MS)
+    const history = { games: parseLichessLines(read.lines, username, whole), complete: read.complete }
+    this.cache.set(key, history, !history.complete ? PARTIAL_GAMES_CACHE_TTL_MS : whole ? WHOLE_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
     return history
   }
 }
 
-export function parseLichessLines(lines: string[], username: string): PlayedGame[] {
+export function parseLichessLines(lines: string[], username: string, whole = false): PlayedGame[] {
   const player = username.toLowerCase()
   const games: PlayedGame[] = []
   for (const line of lines) {
     if (!line.trim()) continue
-    const game = toPlayedGame(JSON.parse(line) as LichessGame, player)
+    const game = toPlayedGame(JSON.parse(line) as LichessGame, player, whole)
     if (game) games.push(game)
   }
   return games
 }
 
-function toPlayedGame(raw: LichessGame, player: string): PlayedGame | null {
+function toPlayedGame(raw: LichessGame, player: string, whole: boolean): PlayedGame | null {
   if (raw.variant !== 'standard' || raw.initialFen || NOT_PLAYED.has(raw.status)) return null
   if (!SPEEDS.includes(raw.speed as GameSpeed) || !raw.moves || !raw.opening) return null
 
@@ -116,9 +121,21 @@ function toPlayedGame(raw: LichessGame, player: string): PlayedGame | null {
       name: raw.opening.name,
       eco: raw.opening.eco ?? null,
     },
-    moves: raw.moves.split(' ').slice(0, MAX_PLIES_KEPT),
+    moves: raw.moves.split(' ').slice(0, whole ? MAX_WHOLE_GAME_PLIES : MAX_PLIES_KEPT),
     evalCpAfterOpening: evalAt(raw.analysis, EVAL_PLY_INDEX),
+    ...(whole ? { plyEvals: plyEvals(raw.analysis) } : {}),
   }
+}
+
+// Every ply's evaluation, from White's side, with the move Lichess recommended where it judged
+// the move a mistake. Null for a game never analysed there.
+function plyEvals(analysis: LichessGame['analysis']): PlyEval[] | null {
+  if (!analysis || analysis.length === 0) return null
+  return analysis.slice(0, MAX_WHOLE_GAME_PLIES).map((entry) => ({
+    cp: entry.eval ?? null,
+    mate: entry.mate ?? null,
+    best: entry.best ?? null,
+  }))
 }
 
 function evalAt(analysis: LichessGame['analysis'], index: number): number | null {

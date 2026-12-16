@@ -15,6 +15,7 @@ import { today } from './today'
 import { reminders } from './reminders'
 import { habit } from './habit'
 import { puzzle } from './puzzle'
+import { mistakes } from './mistakes'
 import { licenses } from './licenses'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
@@ -35,6 +36,7 @@ const AREAS = {
   reminders,
   habit,
   puzzle,
+  mistakes,
   licenses,
 }
 
