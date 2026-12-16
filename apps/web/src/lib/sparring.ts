@@ -82,12 +82,26 @@ export function playBackLink(from: string | undefined): PlayBackLink {
 }
 
 // The address of a new game: from a position (the end of a lesson, or the start), with a side
-// and an opponent; `lesson` is only the title shown above the board.
-export function playHref({ fen, color, level, lesson }: { fen?: string; color: SparringColor; level: string; lesson?: string }): string {
+// and an opponent; `lesson` is only the title shown above the board. `n` makes each request a
+// new address, so "start the game" always starts a fresh one, even from the same position.
+export function playHref({
+  fen,
+  color,
+  level,
+  lesson,
+  nonce = Math.random().toString(36).slice(2, 10),
+}: {
+  fen?: string
+  color: SparringColor
+  level: string
+  lesson?: string
+  nonce?: string
+}): string {
   const query = new URLSearchParams()
   if (fen) query.set('fen', fen)
   query.set('color', color)
   query.set('level', level)
   if (lesson) query.set('lesson', lesson)
+  query.set('n', nonce)
   return `/play?${query.toString()}`
 }

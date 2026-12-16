@@ -36,9 +36,9 @@ export default async function PlayPage({
     // `fen` and `color` come from the lesson's "play from this position" button or from the
     // start picker; `from` is the lesson to go back to; `level` the opponent; `lesson` the title
     // of the lesson whose end the game starts from.
-    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string }>
+    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; n?: string }>
 }) {
-    const [{ fen, color, from, level, lesson }, { t: messages }, courses] = await Promise.all([searchParams, getI18n(), loadStarts()])
+    const [{ fen, color, from, level, lesson, n }, { t: messages }, courses] = await Promise.all([searchParams, getI18n(), loadStarts()])
     const t = messages.openings.play
     const startFen = fen && ChessWrapper.isValidFen(fen) ? fen : ChessWrapper.STARTING_FEN
     const player = color === "black" ? "black" : "white"
@@ -62,9 +62,10 @@ export default async function PlayPage({
             </PageHeader>
 
             <PageBody>
-                {/* Keyed by the position and side so opening another one starts a fresh game. */}
+                {/* Keyed by everything that defines a game, plus the start picker's nonce (`n`), so
+                    "start the game" always remounts the board, even with the same position. */}
                 <SparringBoard
-                    key={`${startFen}:${player}`}
+                    key={`${startFen}:${player}:${initialLevel}:${n ?? ""}`}
                     startFen={startFen}
                     player={player}
                     initialLevel={initialLevel}

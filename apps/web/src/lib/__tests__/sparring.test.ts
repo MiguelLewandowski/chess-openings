@@ -100,6 +100,11 @@ describe('playHref', () => {
   })
 
   it('leaves the position out for the start of the game', () => {
-    expect(playHref({ color: 'white', level: 'l400' })).toBe('/play?color=white&level=l400')
+    expect(playHref({ color: 'white', level: 'l400', nonce: 'x' })).toBe('/play?color=white&level=l400&n=x')
+  })
+
+  it('makes every new game a new address, even with the same position, side and opponent', () => {
+    const same = { color: 'white' as const, level: 'l400' }
+    expect(playHref(same)).not.toBe(playHref(same))
   })
 })
