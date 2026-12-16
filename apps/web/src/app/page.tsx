@@ -12,7 +12,6 @@ import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
 import { BrandLogo, buttonClasses } from "@/components/ui";
 import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
-import { toRoman } from "@/lib/shell-desk";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
@@ -69,12 +68,12 @@ export default async function Home() {
       <main id="conteudo">
         <section aria-labelledby="titulo" className="pt-12 sm:pt-[70px] text-center">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 id="titulo" className="font-display font-medium text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.03] tracking-[-0.01em] max-w-[900px] mx-auto text-ink-900">
+            <h1 id="titulo" className="font-display font-medium text-display sm:text-hero lg:text-hero leading-[1.03] tracking-[-0.01em] max-w-[900px] mx-auto text-ink-900">
               {titleBefore}
               <em className="text-(--title-em)">{home.hero.play}</em>
               {titleAfter}
             </h1>
-            <p className="mt-5 sm:mt-6 mx-auto max-w-[640px] font-display text-[19px] sm:text-[22px] leading-relaxed text-ink-700">{lead}</p>
+            <p className="mt-5 sm:mt-6 mx-auto max-w-[640px] font-display text-body sm:text-sub leading-relaxed text-ink-700">{lead}</p>
             <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-[18px]">
               <GuestEntryButton
                 label={home.hero.open}
@@ -84,13 +83,10 @@ export default async function Home() {
                 guided
                 buttonClassName="w-full sm:w-auto"
               />
-              <p className="text-[16px] leading-snug text-ink-600 text-center sm:text-left">
-                {home.hero.free}
-                <br className="hidden sm:block" /> {home.hero.freeHow}
-              </p>
+              <p className="text-caption leading-snug text-ink-700 text-center sm:text-left">{home.hero.free}</p>
             </div>
             {firstSteps && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-[14px] text-ink-500">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-caption text-ink-700">
                 <span>{home.hero.beginner}</span>
                 <GuestEntryButton
                   label={home.hero.beginnerLink}
@@ -98,7 +94,7 @@ export default async function Home() {
                   size="sm"
                   next={firstSteps}
                   guided
-                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-[14px]! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-caption! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
                 />
               </div>
             )}
@@ -110,17 +106,16 @@ export default async function Home() {
           )}
         </section>
 
-        <Steps t={home} />
-
+        {/* The three steps (choose, play, review) repeated the lead above the button: out. */}
         <div className="below-fold pt-16 sm:pt-24">
           <DemoSection
             caption={home.demo.caption}
             intro={
               <>
-                <h2 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.06] tracking-[-0.01em] text-ink-900">
+                <h2 className="font-display font-medium text-title sm:text-display leading-[1.06] tracking-[-0.01em] text-ink-900">
                   {home.demo.title}
                 </h2>
-                <p className="mt-4 text-[16px] sm:text-[17px] text-ink-700 leading-relaxed max-w-[34rem]">
+                <p className="mt-4 text-caption sm:text-body text-ink-700 leading-relaxed max-w-[34rem]">
                   {format(home.demo.lead, { next: t.chess.coach.nextMove })}
                 </p>
               </>
@@ -133,7 +128,7 @@ export default async function Home() {
                     {home.closing.register}
                   </Link>
                 </div>
-                <p className="mt-2.5 text-[15px] text-ink-600">{home.demo.guestNote}</p>
+                <p className="mt-2.5 text-caption text-ink-700">{home.demo.guestNote}</p>
               </div>
             }
           />
@@ -149,10 +144,10 @@ export default async function Home() {
       </main>
 
       <footer className="border-t border-(--wall-rule)">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[16px] text-ink-600">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-caption text-ink-700">
           <BrandLogo className="h-7" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-display italic text-[15px]">{home.closing.colophon}</span>
+            <span className="font-display italic text-caption">{home.closing.colophon}</span>
             <LanguageSwitcher />
           </div>
         </div>
@@ -176,29 +171,6 @@ function Header({ t }: { t: HomeText }) {
   );
 }
 
-// How it works: three sheets numbered like a book's chapters, right under the shelf.
-function Steps({ t }: { t: HomeText }) {
-  return (
-    <section aria-labelledby="como-funciona" className="below-fold [contain-intrinsic-size:auto_320px]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
-        <h2 id="como-funciona" className="sr-only">{t.steps.label}</h2>
-        <ol className="grid gap-4 md:grid-cols-3 md:gap-5">
-          {t.steps.items.map((step, index) => (
-            <li key={step.title} className="rounded-[2px] bg-surface-card px-5 pt-4 pb-5 shadow-(--shadow-paper)">
-              <span aria-hidden className="smallcaps-garamond block text-[30px] leading-none text-brass-ink">
-                {toRoman(index + 1).toLowerCase()}
-              </span>
-              <h3 className="mt-2 font-display text-[23px] font-semibold leading-tight text-ink-900">{step.title}</h3>
-              <p className="mt-1.5 text-[17px] leading-snug text-ink-600">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-// Version 3's block: the question, the form that runs the real diagnosis, and a real card.
 async function DiagnosisSection({ t }: { t: HomeText }) {
   const { locale } = await getI18n();
   const text = t.diagnosis;
@@ -206,14 +178,14 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
     <section id="diagnostico" aria-labelledby="diagnostico-titulo" className="below-fold scroll-mt-4 border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-x-14 gap-y-12 items-center">
         <div>
-          <h2 id="diagnostico-titulo" className="font-display font-medium text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.01em] text-ink-900">
+          <h2 id="diagnostico-titulo" className="font-display font-medium text-display sm:text-hero leading-[1.02] tracking-[-0.01em] text-ink-900">
             {text.title}
           </h2>
-          <p className="mt-5 font-display text-[19px] sm:text-[21px] leading-relaxed text-ink-700 max-w-[30rem]">{text.lead}</p>
+          <p className="mt-5 font-display text-body sm:text-sub leading-relaxed text-ink-700 max-w-[30rem]">{text.lead}</p>
           <DiagnosisForm platform="lichess" username="" />
         </div>
         <figure className="relative">
-          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-[15px] font-medium text-ink-700">
+          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-caption font-medium text-ink-700">
             {text.example}
           </span>
           <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[3px] bg-[#fbfbfa] p-2 sm:p-3 shadow-(--shadow-stack) no-underline">
@@ -229,7 +201,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
               className="block w-full h-auto rounded-[8px]"
             />
           </Link>
-          <figcaption className="mt-3 text-[16px] text-ink-600 leading-relaxed">
+          <figcaption className="mt-3 text-caption text-ink-600 leading-relaxed">
             {text.cardCaption}{" "}
             <Link href="/diagnostico/lichess/EricRosen" className="link-pen">
               {text.seeFull}
@@ -248,13 +220,13 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
     <section id="quiz" aria-labelledby="quiz-titulo" className="below-fold scroll-mt-4 border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <div className="text-center">
-          <h2 id="quiz-titulo" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.08] text-ink-900">{text.title}</h2>
-          <p className="mt-3 font-display text-[19px] text-ink-700">{text.lead}</p>
+          <h2 id="quiz-titulo" className="font-display font-medium text-title sm:text-display leading-[1.08] text-ink-900">{text.title}</h2>
+          <p className="mt-3 font-display text-body text-ink-700">{text.lead}</p>
         </div>
         <div className="mt-10 sm:mt-12 mx-auto max-w-[920px] -rotate-[0.6deg] motion-reduce:rotate-0 rounded-[3px] bg-(--slip) p-6 sm:p-9 shadow-xl grid grid-cols-1 md:grid-cols-[1fr_1.25fr] gap-8 items-center">
           <div>
-            <h3 className="font-display font-medium text-[28px] sm:text-[32px] leading-[1.1] text-ink-900">{text.quizTitle}</h3>
-            <p className="mt-3 font-display text-[18px] leading-relaxed text-ink-700">
+            <h3 className="font-display font-medium text-title sm:text-title leading-[1.1] text-ink-900">{text.quizTitle}</h3>
+            <p className="mt-3 font-display text-body leading-relaxed text-ink-700">
               {format(text.quizText, { questions: formatNumber(locale, STYLE_QUIZ.length), boards: formatNumber(locale, BOARD_QUESTIONS.length) })}
             </p>
             <Link href="/quiz" className={buttonClasses({ size: "lg", className: "mt-6" })}>
@@ -265,7 +237,7 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
             {BOARD_QUESTIONS.slice(0, 3).map((question) => {
               const credit = (quiz.questions as Record<string, { short?: string }>)[question.id]?.short ?? "";
               return (
-                <li key={question.id} className="text-[14px] leading-snug text-(--slip-ink) font-medium">
+                <li key={question.id} className="text-caption leading-snug text-(--slip-ink) font-medium">
                   <MiniBoard
                     fen={question.fen}
                     orientation={question.sideToMove === "b" ? "black" : "white"}
@@ -288,8 +260,8 @@ function Closing({ t }: { t: HomeText }) {
   return (
     <section aria-labelledby="fecho" className="below-fold on-wood mt-8 bg-(--closing) text-(--closing-ink) text-center">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
-        <h2 id="fecho" className="font-display font-medium text-[38px] sm:text-[58px] leading-[1.05] text-(--closing-ink)">{t.closing.title}</h2>
-        <p className="mt-4 mx-auto max-w-[560px] font-display text-[18px] sm:text-[20px] leading-relaxed text-(--closing-mute)">{t.closing.lead}</p>
+        <h2 id="fecho" className="font-display font-medium text-display sm:text-hero leading-[1.05] text-(--closing-ink)">{t.closing.title}</h2>
+        <p className="mt-4 mx-auto max-w-[560px] font-display text-body sm:text-sub leading-relaxed text-(--closing-mute)">{t.closing.lead}</p>
         <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
           <GuestEntryButton label={t.closing.guest} variant="primary" size="lg" />
           <Link
