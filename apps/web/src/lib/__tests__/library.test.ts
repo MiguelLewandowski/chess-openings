@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
 import { arrangeLibrary, readingState, type LibraryBook } from '../library'
 
 type Lang = 'pt' | 'en' | 'es'
@@ -86,6 +87,13 @@ describe('arrangeLibrary', () => {
       { kind: 'white', language: 'pt', slugs: ['abertura-do-bispo'] },
       { kind: 'more', language: 'pt', slugs: ['pago-sem-amostra'] },
     ])
+  })
+
+  it('should shelve the tutorials in the order a beginner takes them, a finished one after', () => {
+    const fresh = [book(FUNDAMENTALS_SLUG, { isTutorial: true, side: null }), book(FIRST_STEPS_SLUG, { isTutorial: true, side: null, total: 10 })]
+    expect(shelves(fresh)).toEqual([{ kind: 'start', language: 'pt', slugs: [FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG] }])
+    const firstDone = [book(FUNDAMENTALS_SLUG, { isTutorial: true, side: null }), book(FIRST_STEPS_SLUG, { isTutorial: true, side: null, done: 10, total: 10 })]
+    expect(shelves(firstDone)).toEqual([{ kind: 'start', language: 'pt', slugs: [FUNDAMENTALS_SLUG, FIRST_STEPS_SLUG] }])
   })
 
   it('should give each other language its own shelf, tutorial first, in a stable order', () => {

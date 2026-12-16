@@ -25,8 +25,10 @@ import {
   type TodaySummary,
   type UnlockedAchievement,
   currentStreak,
+  byCatalogOrder,
   lessonTrack,
   levelFromXp,
+  nextTutorial,
   mainLine,
   openingFirstMoves,
   type ContinueLesson,
@@ -47,6 +49,7 @@ const OPENING_PREVIEW_PLIES = 4
 interface ProfileOpening {
   name: string
   slug: string
+  isTutorial: boolean
   language: Language
   lessons: {
     id: string
@@ -381,7 +384,8 @@ export class ProgressService {
             orderBy: { order: 'asc' },
           },
         },
-        // Same order as the catalog: the tutorial first, so a new user is pointed to it.
+        // Same order as the catalog (re-sorted below): the tutorials first, so a new user is
+        // pointed to them.
         orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }],
       }),
       this.prisma.userProgress.findMany({
@@ -484,14 +488,15 @@ export class ProgressService {
       today,
       achievements,
       nextAchievement: nextAchievement(stats, unlockedKeys),
-      continueLesson: this.pickContinueLesson(openings, progress, completedLessonIds),
+      continueLesson: this.pickContinueLesson([...openings].sort(byCatalogOrder), progress, completedLessonIds),
       openings: openingProgress,
     }
   }
 
   // The lesson the trail suggests (see lessonTrack) in the opening the user touched most
-  // recently; for a user with no progress, the first lesson of the catalog. When every lesson
-  // of that opening is done, the most recently studied lesson is offered again as a review.
+  // recently; for a user with no progress, the first lesson of the catalog (the first
+  // tutorial). When every lesson of that opening is done, the most recently studied lesson is
+  // offered again as a review; a finished tutorial hands over to the next one instead.
   private pickContinueLesson(
     openings: ProfileOpening[],
     progress: { updatedAt: Date; exercise: { lessonId: string } }[],
@@ -502,9 +507,13 @@ export class ProgressService {
       null,
     )
 
-    const opening = latest
+    let opening = latest
       ? openings.find((o) => o.lessons.some((l) => l.id === latest.exercise.lessonId))
       : openings.find((o) => o.lessons.length > 0)
+    // A finished tutorial leads on to the next one of the sequence; after the last one there is
+    // no suggestion, and the plan of the day sends the student to the catalog to pick an opening.
+    const finished = (o: ProfileOpening) => o.lessons.every((l) => completedLessonIds.has(l.id))
+    while (opening?.isTutorial && finished(opening)) opening = nextTutorial(openings, opening.slug) ?? undefined
     if (!opening) return null
 
     const { nextLessonId } = lessonTrack(opening.lessons, completedLessonIds)

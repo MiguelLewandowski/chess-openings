@@ -6,6 +6,19 @@ export interface ScriptedMove {
   san: string
   comment?: string
   arrows?: string[]
+  // What the comment promises about this move, checked on the board (see check.ts).
+  proof?: MoveProof
+}
+
+// Claims checked with chess.js after the move is played. "c7>e8": the piece on c7 attacks an
+// enemy piece on e8. "b5>c6>e8": the piece on b5 attacks c6 and, with c6 out of the way, e8
+// behind it (a pin or a skewer).
+export interface MoveProof {
+  mate?: boolean
+  check?: boolean
+  stalemate?: boolean
+  attacks?: string[]
+  through?: string[]
 }
 
 // A step of a practice: the student's move (every entry in `accept` is a right answer), the
@@ -14,10 +27,17 @@ export interface PracticeStep {
   accept: string[]
   comment: string
   reply?: ScriptedMove
+  proof?: MoveProof
+  // How the engine judges the student's move (see check.ts): 'sound' (default) — no accepted
+  // move throws the position away; 'best' — besides that, every move left out of `accept` is
+  // clearly worse, so a student who finds another good move is never told it is wrong.
+  engine?: 'sound' | 'best'
 }
 
 export interface TutorialLesson {
   title: string
+  // The side the student plays (and sees at the bottom of the board). White by default.
+  orientation?: 'white' | 'black'
   demo: { fen: string; moves: ScriptedMove[] }
   practice: { title: string; fen: string; intro: string; opening?: ScriptedMove; steps: PracticeStep[] }
 }
@@ -33,23 +53,31 @@ export interface Tutorial {
 export function tutorialToPgn(tutorial: Tutorial): string {
   const games: string[] = []
   for (const lesson of tutorial.lessons) {
-    games.push(game(tutorial.studyName, lesson.title, lesson.demo.fen, '', demoMovetext(lesson)))
+    const orientation = lesson.orientation ?? 'white'
+    games.push(game(tutorial.studyName, lesson.title, orientation, lesson.demo.fen, '', demoMovetext(lesson)))
     const { practice } = lesson
     games.push(
-      game(tutorial.studyName, `${lesson.title} | Prática: ${practice.title}`, practice.fen, practice.intro, practiceMovetext(lesson)),
+      game(
+        tutorial.studyName,
+        `${lesson.title} | Prática: ${practice.title}`,
+        orientation,
+        practice.fen,
+        practice.intro,
+        practiceMovetext(lesson),
+      ),
     )
   }
   return games.join('\n\n') + '\n'
 }
 
-function game(studyName: string, chapter: string, fen: string, intro: string, movetext: string): string {
+function game(studyName: string, chapter: string, orientation: string, fen: string, intro: string, movetext: string): string {
   const tags = [
     ['Event', `${studyName}: ${chapter}`],
     ['Site', '?'],
     ['Result', '*'],
     ['StudyName', studyName],
     ['ChapterName', chapter],
-    ['Orientation', 'white'],
+    ['Orientation', orientation],
     ['SetUp', '1'],
     ['FEN', fen],
   ]

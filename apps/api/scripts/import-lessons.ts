@@ -65,6 +65,13 @@ async function main(): Promise<void> {
     process.exit(values.help ? 0 : 1)
   }
 
+  // Every file of the call becomes one course: two tutorials in the same call would merge into
+  // one and replace the lessons (and the students' progress) of the tutorial already imported.
+  if (values.tutorial && positionals.length > 1) {
+    console.error('--tutorial importa um arquivo por chamada: cada tutorial é um curso. Nunca reimporte primeiros-passos.pgn (zera o progresso dos alunos nele).')
+    process.exit(1)
+  }
+
   const style = values.estilo === undefined ? undefined : parseOpeningStyle(values.estilo)
   if (style === null) {
     console.error(`Estilo desconhecido: "${values.estilo}". Use posicional, equilibrado ou tatico.`)
