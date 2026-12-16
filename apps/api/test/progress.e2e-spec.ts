@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
@@ -86,7 +87,8 @@ describe('ProgressController (e2e)', () => {
     const res = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
     const afterSecond = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
 
-    expect(res.body).toMatchObject({ xpEarned: 15, intervalDays: 6 })
+    // A review of a line still being learned (interval of 1 day) pays 10, not the 15 of a new line.
+    expect(res.body).toMatchObject({ xpEarned: 10, intervalDays: 6, celebration: { xpBreakdown: { kind: 'hardReview', total: 10 } } })
     expect(afterSecond!.interval).toBeGreaterThan(afterFirst!.interval)
     expect(afterSecond!.repetitions).toBe(2)
   })
@@ -102,9 +104,10 @@ describe('ProgressController (e2e)', () => {
     const progress = await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })
 
     expect(first.body).toMatchObject({ quality: 4, xpEarned: 8, intervalDays: 1 })
-    expect(second.body).toMatchObject({ quality: 4, xpEarned: 4, intervalDays: 1, nextReview: first.body.nextReview })
+    // The slip of the second run is a corrected mistake in a review (10 XP), halved for being early.
+    expect(second.body).toMatchObject({ quality: 4, xpEarned: 5, intervalDays: 1, nextReview: first.body.nextReview })
     expect(progress).toMatchObject({ repetitions: 1, interval: 1 })
-    expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: progress!.userId } })).xp).toBe(12)
+    expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: progress!.userId } })).xp).toBe(13)
   })
 
   it('A run with too much help fails the line: review tomorrow and less XP', async () => {
@@ -131,7 +134,7 @@ describe('ProgressController (e2e)', () => {
     expect(res.status).toBe(201)
     expect(res.body.xpEarned).toBe(17)
     expect(res.body.celebration).toMatchObject({
-      xpBreakdown: { base: 10, perfectBonus: 5, comboBonus: 2, total: 17 },
+      xpBreakdown: { kind: 'new', base: 10, perfectBonus: 5, correctionBonus: 0, comboBonus: 2, total: 17 },
       levelBefore: { level: 1, xpIntoLevel: 0 },
       levelAfter: { level: 1, xpIntoLevel: 17 },
       dailyGoal: { xp: 17, goal: 20, reached: false, reachedNow: false },
@@ -150,7 +153,7 @@ describe('ProgressController (e2e)', () => {
 
     const again = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
 
-    // 15 + 7 XP crosses the default goal of 20: that one is new, the first run's are not.
+    // 15 + 5 XP (an early review, half of 10) reaches the default goal of 20: that one is new, the first run's are not.
     expect(again.body.celebration.newAchievements).toEqual(['daily-goal'])
   })
 
@@ -425,6 +428,42 @@ describe('ProgressController (e2e)', () => {
     const card = profile.body.openings.find((o: { slug: string }) => o.slug === 'primeiros-passos')
     expect(card.firstMoves).toBe('')
   })
+
+  it('The tutorials go in the order a beginner takes them, and a finished one hands over to the next', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    // By name "Fundamentos" comes first; the beginner needs how the pieces move first.
+    const tutorial = (name: string, slug: string) =>
+      ctx.prisma.opening.create({
+        data: {
+          name,
+          slug,
+          styleTags: [],
+          isTutorial: true,
+          lessons: { create: { title: 'Lição', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE', initialFen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1' } } } },
+        },
+        include: { lessons: { include: { exercises: true } } },
+      })
+    const fundamentals = await tutorial('Fundamentos: do primeiro lance à primeira abertura', FUNDAMENTALS_SLUG)
+    const firstSteps = await tutorial('Primeiros passos: como as peças se movem', FIRST_STEPS_SLUG)
+    for (const course of [firstSteps, fundamentals]) {
+      await ctx.prisma.move.create({ data: { san: 'Ra8#', fen: 'fen-after-ra8', exerciseId: course.lessons[0].exercises[0].id } })
+    }
+
+    const catalog = await request(http).get('/api/openings')
+    expect(catalog.body.map((o: { slug: string }) => o.slug)).toEqual([FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, 'italian-game'])
+
+    const continueSlug = async () =>
+      (await request(http).get('/api/progress/profile').set('Authorization', auth)).body.continueLesson?.openingSlug ?? null
+    expect(await continueSlug()).toBe(FIRST_STEPS_SLUG)
+
+    await request(http).post(`/api/progress/${firstSteps.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(await continueSlug()).toBe(FUNDAMENTALS_SLUG)
+
+    // After the last tutorial there is no suggestion: the plan of the day sends to the catalog.
+    await request(http).post(`/api/progress/${fundamentals.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(await continueSlug()).toBeNull()
+  })
 })
 
 // The web resends a finished run when the first answer is lost (timeout, failed request, a
@@ -500,7 +539,7 @@ describe('ProgressController idempotent completion (e2e)', () => {
     await send({ ...PERFECT_RUN, attemptId: ATTEMPT })
     await send({ ...PERFECT_RUN, attemptId: OTHER_ATTEMPT })
 
-    expect((await userState()).xp).toBe(22)
+    expect((await userState()).xp).toBe(20)
     expect((await ctx.prisma.practiceSubmission.count())).toBe(2)
   })
 
@@ -508,7 +547,7 @@ describe('ProgressController idempotent completion (e2e)', () => {
     await send(PERFECT_RUN)
     await send(PERFECT_RUN)
 
-    expect((await userState()).xp).toBe(22)
+    expect((await userState()).xp).toBe(20)
   })
 
   it('rejects an attemptId that is not a UUID → 400', async () => {

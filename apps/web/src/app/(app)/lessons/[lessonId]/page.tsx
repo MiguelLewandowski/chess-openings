@@ -35,9 +35,18 @@ import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/l
 import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
+import { tutorialEnd } from "@/lib/tutorial-end"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
+
+// The last lesson of a tutorial leads on: to the next tutorial, or, after the last one, to the
+// catalog to pick an opening. Without the catalog (API down), the catalog page is still right.
+async function afterTutorial(slug: string, token: string, t: Messages): Promise<{ url: string; label: string }> {
+    const catalog = await apiClient.openings.findAll(token).catch(() => [])
+    const end = tutorialEnd(catalog, slug)
+    return end.kind === 'tutorial' ? { url: end.url, label: format(t.lesson.nextCourse, { name: end.name }) } : { url: end.url, label: t.lesson.chooseOpening }
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
     const session = await getSession()
@@ -107,7 +116,11 @@ export default async function LessonPage({
         ? nextCard
             ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
             : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
-        : { url: nextLesson ? `/lessons/${nextLesson.id}` : `/openings/${lesson.opening.slug}`, label: t.lesson.nextLesson }
+        : nextLesson
+        ? { url: `/lessons/${nextLesson.id}`, label: t.lesson.nextLesson }
+        : lesson.opening.isTutorial
+        ? await afterTutorial(lesson.opening.slug, session.apiToken, t)
+        : { url: `/openings/${lesson.opening.slug}`, label: t.lesson.nextLesson }
 
     if (!selectedExercise) {
         return (

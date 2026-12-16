@@ -1,0 +1,439 @@
+[Event "Fundamentos: do primeiro lance à primeira abertura: Quanto vale cada peça"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Quanto vale cada peça"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1"]
+
+1. Nxd5 {Cada peça tem um valor em pontos: peão 1, cavalo 3, bispo 3, torre 5 e dama 9. Aqui um cavalo, que vale 3, capturou uma dama, que vale 9. [%cal Gc3d5]} Kd7 {O rei não tem preço: perder o rei é perder a partida. Por isso ele fica fora da conta.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Quanto vale cada peça | Prática: capture a peça que vale mais"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Quanto vale cada peça | Prática: capture a peça que vale mais"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/8/3n4/r7/8/8/3Q2K1 w - - 0 1"]
+
+{Sua dama pode capturar a torre ou o cavalo, e nenhum dos dois está defendido. Fique com a peça que vale mais.} 1. Qxa4 {Isso! A torre vale 5, o cavalo vale 3.} 1... Nb4 {O cavalo saiu de d5, mas parou numa casa que ninguém defende. Capture-o também.} 2. Qxb4 {Perfeito: peça sem defesa é ponto de graça.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Trocas boas e trocas ruins"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Trocas boas e trocas ruins"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "4k3/8/3p4/4n3/8/8/8/4R1K1 w - - 0 1"]
+
+1. Rxe5+ {Antes de capturar, olhe quem defende a peça. Este cavalo tem a proteção do peão de d6. [%cal Ge1e5,Rd6e5]} dxe5 {Você entregou a torre (5) e levou o cavalo (3): perdeu 2 pontos. Isso é uma troca ruim.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Trocas boas e trocas ruins | Prática: troque para cima"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Trocas boas e trocas ruins | Prática: troque para cima"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "6k1/5pp1/1p3r1p/2n5/3B4/8/5PPP/2R3K1 w - - 0 1"]
+
+{A torre de f6 e o cavalo de c5 estão defendidos por peões. Uma troca boa é dar uma peça barata por uma cara. Qual captura ganha mais pontos?} 1. Bxf6 {Isso! O bispo (3) levou a torre (5). Mesmo que o peão recapture, você ganhou 2 pontos.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Xeque: fugir, bloquear ou capturar"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Xeque: fugir, bloquear ou capturar"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "2b1k3/8/8/8/8/3B4/8/R3K3 w - - 0 1"]
+
+1. Bb5+ {Xeque! O rei atacado precisa se salvar já. Existem só três saídas. [%cal Gd3b5,Rb5e8]} Bd7 {Primeira saída: bloquear. O bispo preto entrou no caminho do ataque. [%cal Gc8d7]} 2. Bxd7+ {O bispo branco capturou o bloqueio e deu xeque de novo.} Kxd7 {Segunda saída: capturar a peça que dá xeque. Aqui o próprio rei capturou. [%cal Ge8d7]} 3. Ra7+ {Mais um xeque, agora da torre. [%cal Ga1a7]} Kc6 {Terceira saída: fugir para uma casa que ninguém ataca. [%cal Gd7c6]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Xeque: fugir, bloquear ou capturar | Prática: saia dos três xeques"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Xeque: fugir, bloquear ou capturar | Prática: saia dos três xeques"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r1bq1rk1/pp3ppp/3b4/4n3/8/8/PPP2PPP/RNBQKBNR b KQ - 0 1"]
+
+{As pretas vão atacar o seu rei. Responda a cada xeque do jeito que o comentário pedir.} 1... Nd3+ {Xeque do cavalo! Capture quem está dando xeque com o bispo de f1. [%cal Rd3e1]} 2. Bxd3 {Isso! Capturar a peça atacante resolve o xeque e ainda ganha material.} 2... Re8+ {Agora a torre dá xeque pela coluna e. Bloqueie o caminho levando o bispo para e2. [%cal Re8e1]} 3. Be2 {Bloqueio feito: o bispo ficou entre a torre e o rei.} 3... Qa5+ {Xeque da dama pela diagonal. Desta vez, fuja com o rei para a única casa segura. [%cal Ra5e1]} 4. Kf1 {Muito bem: você usou as três saídas do xeque. Fugir, bloquear e capturar.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do corredor"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do corredor"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"]
+
+1. Rd8# {Xeque-mate! O rei preto está preso atrás dos próprios peões, como num corredor sem saída. A torre ataca a última fileira e ele não tem para onde ir. [%cal Gd1d8]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do corredor | Prática: abra caminho e dê o mate"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do corredor | Prática: abra caminho e dê o mate"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "2r3k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1"]
+
+{A torre de c8 defende a última fileira. Com duas torres na coluna e, você consegue vencê-la.} 1. Re8+ {Isso! Xeque, e a torre preta é obrigada a capturar.} 1... Rxe8 {A defensora saiu do lugar. Agora a segunda torre entra pela coluna livre.} 2. Rxe8# {Mate do corredor! Para se proteger dele, abra uma janela para o rei, como h3 ou h6.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A escada: mate com duas torres"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A escada: mate com duas torres"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/8/8/R7/1R4K1 w - - 0 1"]
+
+1. Ra5 {A torre fecha a quinta fileira: o rei preto não pode mais descer. [%cal Ga2a5]} Kd6 {O rei preto procura uma saída.} 2. Rb6+ {A outra torre dá xeque uma fileira acima. Uma prende, a outra empurra: é o degrau da escada. [%cal Gb1b6]} Kc7 {O rei sobe e ataca a torre de b6.} 3. Rh6 {Quando o rei chega perto, a torre foge para o outro lado do tabuleiro e continua fechando a fileira. [%cal Gb6h6]} Kd7 {O rei preto já está preso nas duas últimas fileiras.} 4. Ra7+ {Mais um degrau. [%cal Ga5a7]} Ke8 {Só sobrou a última fileira.} 5. Rh8# {Xeque-mate: uma torre vigia a sétima fileira e a outra ataca a oitava. [%cal Gh6h8]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A escada: mate com duas torres | Prática: suba a escada"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A escada: mate com duas torres | Prática: suba a escada"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/3k4/R7/8/8/8/1R4K1 w - - 0 1"]
+
+{A torre de a5 já prende o rei preto acima da quinta fileira. Dê xeque com a outra torre em b6.} 1. Rb6+ {Isso! O rei preto precisa subir.} 1... Ke7 {Agora a torre de a5 dá o próximo xeque, na sétima fileira.} 2. Ra7+ {Mais um degrau. Sobrou só a última fileira para o rei.} 2... Kd8 {Termine a escada: leve a torre de b6 até a última fileira.} 3. Rb8# {Xeque-mate com duas torres!} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Dama e rei: o mate sem afogar"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Dama e rei: o mate sem afogar"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/2K5/8/1Q6 w - - 0 1"]
+
+1. Qb6 {Cuidado! O rei preto não está em xeque e não tem nenhuma casa livre. Isso é afogamento, e afogamento é empate. Com uma dama a mais, você jogou fora a vitória. [%cal Gb1b6]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Dama e rei: o mate sem afogar | Prática: traga o rei e dê mate"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Dama e rei: o mate sem afogar | Prática: traga o rei e dê mate"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "k7/8/8/2K5/8/8/8/1Q6 w - - 0 1"]
+
+{A dama sozinha não dá mate: ela precisa da ajuda do rei. Leve o seu rei para c6.} 1. Kc6 {Isso! O rei preto ainda tem a casa a7, então não é afogamento.} 1... Ka7 {Agora a dama dá mate numa casa protegida pelo seu rei.} 2. Qb7# {Xeque-mate! O rei preto não pode capturar a dama porque o seu rei a defende.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do pastor e como se defender"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do pastor e como se defender"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. e4 {O mate do pastor é a armadilha mais famosa de quem está começando.} e5 2. Bc4 {O bispo mira f7, a casa mais fraca das pretas: só o rei a defende. [%cal Gc4f7]} Nc6 3. Qh5 {A dama também mira f7. São duas peças contra uma casa defendida só pelo rei. [%cal Gh5f7,Gc4f7]} Nf6 {As pretas atacaram a dama, mas esqueceram de f7.} 4. Qxf7# {Xeque-mate em quatro lances. O rei não pode recapturar porque o bispo protege a dama.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do pastor e como se defender | Prática: defenda-se com as pretas"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do pastor e como se defender | Prática: defenda-se com as pretas"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+{Agora você joga de pretas e as brancas tentam o mate do pastor. Comece respondendo com o peão do rei.} 1. e4 {As brancas abriram com 1.e4. Responda com e5.} e5 {Isso! Você também disputa o centro.} 2. Qh5 {A dama ataca e5 e f7. Defenda o peão de e5 desenvolvendo o cavalo para c6. [%cal Rh5e5,Rh5f7]} Nc6 {Bom: o peão está defendido e o cavalo saiu para o jogo.} 3. Bc4 {Agora a ameaça é Dxf7, mate! Bloqueie a diagonal da dama com o peão g6. [%cal Rh5f7,Rc4f7]} g6 {Isso! A dama precisa sair, e não há mais mate em f7.} 4. Qf3 {A dama voltou a mirar f7 por outro caminho. Defenda desenvolvendo o cavalo de g8 para f6, que fecha a coluna f. [%cal Rf3f7]} Nf6 {Defesa completa, e com uma peça nova no jogo! Quem traz a dama cedo só perde tempo quando a defesa está atenta.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O garfo do cavalo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O garfo do cavalo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1"]
+
+1. Nc7+ {Garfo: um lance que ataca duas peças ao mesmo tempo. O cavalo dá xeque no rei e ataca a torre de a8. [%cal Gc7e8,Gc7a8]} Kd7 {O rei precisa sair do xeque, e a torre fica sozinha.} 2. Nxa8 {O cavalo leva a torre. O garfo funciona melhor quando uma das peças atacadas é o rei. [%cal Gc7a8]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O garfo do cavalo | Prática: garfo no rei e na dama"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O garfo do cavalo | Prática: garfo no rei e na dama"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "6k1/5ppp/2N5/3q4/8/8/5PPP/6K1 w - - 0 1"]
+
+{Procure uma casa de onde o seu cavalo ataque o rei e a dama ao mesmo tempo.} 1. Ne7+ {Garfo! Xeque no rei e ataque à dama.} 1... Kf8 {O rei saiu do xeque. Agora colha o fruto do garfo.} 2. Nxd5 {Um cavalo de 3 pontos ganhou uma dama de 9.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Ataque duplo da dama"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Ataque duplo da dama"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r3k3/ppp5/8/8/7b/8/5P2/3QK3 w - - 0 1"]
+
+1. Qa4+ {A dama anda em todas as direções, por isso ataca duas coisas com facilidade: o rei pela diagonal e o bispo solto pela fileira. [%cal Ga4e8,Ga4h4]} c6 {As pretas bloqueiam o xeque com o peão.} 2. Qxh4 {E o bispo sem defesa cai. Peça solta é o alvo preferido do ataque duplo. [%cal Ga4h4]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Ataque duplo da dama | Prática: xeque e ataque"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Ataque duplo da dama | Prática: xeque e ataque"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r3k2r/ppp2ppp/8/8/7b/2P5/PP3PPP/R2Q2K1 w - - 0 1"]
+
+{O bispo de h4 está sem defesa. Encontre um xeque da dama que também o ataque.} 1. Qa4+ {Isso! Xeque pela diagonal e ataque ao bispo pela fileira.} 1... c6 {O peão bloqueou o xeque. O bispo continua solto.} 2. Qxh4 {Peça ganha com um único lance que fazia duas ameaças.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A cravada"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A cravada"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "4k3/7p/2n5/8/3P4/8/8/4KB2 w - - 0 1"]
+
+1. Bb5 {Cravada: o cavalo não pode sair de c6, porque o rei atrás dele ficaria em xeque. Está preso no lugar. [%cal Gb5e8]} h6 2. d5 {Uma peça cravada é um alvo parado. O peão ataca o cavalo, que não pode fugir. [%cal Gd5c6]} h5 3. dxc6 {O cavalo cai por um peão.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A cravada | Prática: ataque a peça cravada"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A cravada | Prática: ataque a peça cravada"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r3k2r/pp3ppp/2n5/1B6/3P4/8/PPP2PPP/R3K2R w KQkq - 0 1"]
+
+{O seu bispo já crava o cavalo de c6 contra o rei. Ataque o cavalo com um peão.} 1. d5 {Isso! O cavalo não pode sair, porque deixaria o rei em xeque.} 1... h6 {As pretas não conseguem salvar o cavalo. Capture-o com o peão.} 2. dxc6 {Peça ganha! A cravada transforma uma peça em alvo fixo.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O espeto"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O espeto"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "q7/8/8/3k4/8/7B/8/4K3 w - - 0 1"]
+
+1. Bg2+ {Espeto: o contrário da cravada. A peça da frente é a mais valiosa. O rei leva xeque e precisa sair da diagonal... [%cal Gg2a8]} Kc5 {O rei saiu da frente.} 2. Bxa8 {...e a dama que estava atrás dele fica desprotegida. [%cal Gg2a8]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O espeto | Prática: espete o rei e a torre"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O espeto | Prática: espete o rei e a torre"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/8/r2k4/8/8/4K2R w - - 0 1"]
+
+{O rei e a torre pretos estão na mesma fileira. Dê um xeque que atravesse os dois.} 1. Rh4+ {Espeto! O rei tem que sair da quarta fileira.} 1... Kc5 {O rei fugiu e deixou a torre para trás.} 2. Rxa4 {A torre caiu. Peças na mesma linha do rei são alvo de espeto.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O ataque descoberto"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O ataque descoberto"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "4k3/8/q7/8/4N3/8/8/4R1K1 w - - 0 1"]
+
+1. Nc5+ {Ataque descoberto: uma peça sai da frente e revela o ataque da que estava atrás. O cavalo saiu, a torre dá xeque e o cavalo ainda ataca a dama. [%cal Ge1e8,Gc5a6]} Kf7 {O rei resolve o xeque, mas não dá para salvar a dama no mesmo lance.} 2. Nxa6 {Dois ataques, uma resposta só: a dama cai.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O ataque descoberto | Prática: descubra a torre"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O ataque descoberto | Prática: descubra a torre"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "3q2k1/pp3ppp/8/8/8/3B4/PP3PPP/3R2K1 w - - 0 1"]
+
+{O seu bispo está na frente da torre, que mira a dama preta. Tire o bispo dando xeque.} 1. Bxh7+ {Isso! O bispo dá xeque e a torre passa a atacar a dama.} 1... Kxh7 {O rei capturou o bispo. Agora capture a dama.} 2. Rxd8 {Você deu um bispo e ganhou a dama.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: ocupe o centro"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: ocupe o centro"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. e4 {As quatro casas do meio (d4, e4, d5, e5) são o centro. Uma peça no centro alcança mais casas do que na borda. [%cal Ge2e4]} e5 {As pretas também querem a sua parte do centro.} 2. Nf3 {O cavalo sai atacando e5 e ajuda a controlar o centro. [%cal Gf3e5]} Nc6 {O cavalo preto defende e5.} 3. d4 {O segundo peão central desafia e5. Quem manda no centro tem mais espaço para as peças. [%cal Gd2d4]} exd4 4. Nxd4 {O cavalo recaptura e fica no meio do tabuleiro, forte e ativo.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: ocupe o centro | Prática: conquiste o centro"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: ocupe o centro | Prática: conquiste o centro"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+{Comece pelo centro: avance o peão do rei duas casas.} 1. e4 {Isso! O peão ocupa e4 e abre caminho para o bispo e a dama.} 1... e5 {Agora desenvolva o cavalo de g1 para f3, atacando e5.} 2. Nf3 {Ótimo: o cavalo saiu e já pressiona o centro.} 2... Nc6 {O peão de e5 está defendido. Desafie-o com o peão da dama: d4.} 3. d4 {Dois peões disputando o centro. É assim que começa uma boa partida.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: desenvolva e faça o roque"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: desenvolva e faça o roque"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. e4 e5 2. Nf3 {Desenvolver é tirar as peças da casa inicial. Cavalos costumam sair antes dos bispos.} Nc6 3. Bc4 {O bispo sai para uma diagonal aberta, mirando f7. [%cal Gc4f7]} Bc5 4. O-O {Roque cedo: o rei sai do centro, onde as colunas vão se abrir, e a torre entra no jogo. [%cal Ge1g1,Gh1f1]} Nf6 {Em quatro lances, cada lado já desenvolveu peças. Ninguém mexeu a mesma peça duas vezes.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: desenvolva e faça o roque | Prática: desenvolva até rocar"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: desenvolva e faça o roque | Prática: desenvolva até rocar"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"]
+
+{Os dois lados já tiraram um cavalo e um bispo. Ainda falta o seu cavalo de b1: leve-o para c3.} 4. Nc3 {Isso! Mais uma peça no jogo, vigiando d5 e e4.} 4... Nf6 {Agora abra a diagonal do bispo de c1 com o peão d3, que também defende e4.} 5. d3 {Bom: o bispo de c1 já pode sair e e4 está seguro.} 5... d6 {Hora de proteger o rei. Faça o roque.} 6. O-O {Peças desenvolvidas e rei seguro: a abertura cumpriu o seu papel.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: não tire a dama cedo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: não tire a dama cedo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. e4 d5 2. exd5 Qxd5 {A dama preta saiu logo no segundo lance. Ela é valiosa demais para ficar exposta.} 3. Nc3 {O cavalo se desenvolve e ataca a dama ao mesmo tempo. Ela precisa se mexer de novo. [%cal Gc3d5]} Qa5 {Segundo lance da mesma peça. Enquanto isso, as brancas tiram peças novas.} 4. d4 {Cada ataque à dama é um lance a mais para quem ataca. Na abertura, tempo vale tanto quanto material.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Abertura: não tire a dama cedo | Prática: ganhe tempo na dama"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Abertura: não tire a dama cedo | Prática: ganhe tempo na dama"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3"]
+
+{A dama preta está no centro cedo demais. Desenvolva uma peça atacando-a.} 3. Nc3 {Isso! Peça nova no jogo e a dama tem que fugir.} 3... Qe6+ {A dama deu xeque. Bloqueie com uma peça que ainda não saiu: o bispo de f1 vai para e2.} 4. Be2 {Bloqueio com desenvolvimento. Repare: a dama preta já jogou duas vezes, e as suas peças saíram de casa.} 4... Nc6 {Agora ocupe o centro com o peão d4. Ele ameaça ir a d5 e atacar a dama e o cavalo de uma vez.} 5. d4 {Centro e peças no jogo, contra uma dama que andou sozinha.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do louco"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do louco"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. f3 {Um lance fraco: abre a diagonal que leva ao rei branco. [%cal Re1h4]} e5 {As pretas abrem caminho para a dama.} 2. g4 {Outro peão sai da frente do rei. A diagonal h4-e1 ficou escancarada.} Qh4# {Mate do louco: o mais rápido que existe, em dois lances. Não abra os peões da frente do rei sem motivo. [%cal Gh4e1]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: O mate do louco | Prática: puna os peões abertos"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "O mate do louco | Prática: puna os peões abertos"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+{Você está de pretas. As brancas vão enfraquecer o próprio rei.} 1. g4 {As brancas avançaram o peão g. Responda com e5, abrindo a diagonal da sua dama.} e5 {Isso! Centro ocupado e dama livre para sair.} 2. f4 {Agora o peão f também saiu. Encontre o mate em um lance.} Qh4# {Mate do louco! A diagonal até o rei branco estava vazia.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A armadilha de Légal"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A armadilha de Légal"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5"]
+
+5. Nxe5 {O cavalo pega o peão e deixa a dama para o bispo de g4. Parece um erro, mas é uma armadilha. [%cal Gf3e5,Rg4d1]} dxe5 {As pretas desconfiaram e capturaram o cavalo.} 6. Qxg4 {Então a dama leva o bispo. As brancas ganharam um peão sem risco. [%cal Gd1g4]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A armadilha de Légal | Prática: arme o mate de Légal"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A armadilha de Légal | Prática: arme o mate de Légal"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5"]
+
+{O bispo preto crava o seu cavalo de f3 contra a dama. Mesmo assim, capture o peão de e5 com esse cavalo.} 5. Nxe5 {Corajoso! Se as pretas pegarem a dama, há mate.} 5... Bxd1 {As pretas caíram: capturaram a dama. Dê xeque em f7 com o bispo.} 6. Bxf7+ {Xeque! O rei só tem uma casa.} 6... Ke7 {Feche a rede com o outro cavalo.} 7. Nd5# {Mate de Légal! Três peças menores venceram sem a dama.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Rei e peão: a oposição"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Rei e peão: a oposição"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/4K3/8/4P3/8 w - - 0 1"]
+
+1. e3 {Os reis estão frente a frente, com uma casa entre eles: isso é oposição. Quem precisa mover perde terreno. O peão gasta um lance e passa a vez ao preto. [%cal Ge2e3]} Kd6 {O rei preto é obrigado a ceder um lado.} 2. Kf5 {O rei branco avança pelo lado livre e vai na frente do peão abrir caminho. [%cal Ge4f5]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Rei e peão: a oposição | Prática: tome a oposição"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Rei e peão: a oposição | Prática: tome a oposição"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/3k4/8/8/2K5/4P3/8 w - - 0 1"]
+
+{Para o peão chegar à dama, o seu rei precisa ir na frente dele. Comece tomando a oposição: coloque o rei frente a frente com o rei preto, com uma casa entre os dois.} 1. Kd4 {Isso! Reis frente a frente e a vez é das pretas: elas precisam ceder.} 1... Ke6 {O rei preto foi para a direita. Tome a oposição de novo.} 2. Ke4 {Oposição outra vez! Sempre que o rei preto ceder, o seu avança pelo lado livre, à frente do peão. Assim o final está ganho.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A regra do quadrado"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A regra do quadrado"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7K/8/8/P7/8/8/8/6k1 w - - 0 1"]
+
+1. a6 {Para saber se o rei alcança um peão, imagine um quadrado da casa do peão até a de promoção. Se o rei entra nele, alcança o peão. Este rei preto está fora. [%cal Ga5a8]} Kf2 {O rei preto corre, mas está longe demais.} 2. a7 Ke3 3. a8=Q {O peão virou dama. O rei estava fora do quadrado e nunca chegaria a tempo.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: A regra do quadrado | Prática: entre no quadrado"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "A regra do quadrado | Prática: entre no quadrado"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/5K2/p7/8/8/8/8 w - - 0 1"]
+
+{O peão preto de a5 corre para a1. O quadrado dele vai de a5 até e1. Só uma casa leva o seu rei para dentro dele.} 1. Ke5 {Dentro do quadrado! Agora o rei alcança o peão.} 1... a4 {O quadrado encolheu: agora vai de a4 até d1. Continue dentro dele.} 2. Kd4 {Isso, sempre na diagonal, rumo à casa de promoção.} 2... a3 {Mais um passo.} 3. Kc3 {Quase lá.} 3... a2 {Fique na frente da casa de promoção.} 4. Kb2 {O peão não tem como passar.} 4... a1=Q+ {O peão virou dama, mas o seu rei está do lado. Capture-a!} 5. Kxa1 {Peão alcançado: dentro do quadrado, o rei sempre chega a tempo.} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Como estudar uma abertura aqui"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Como estudar uma abertura aqui"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+1. e4 {Agora você está pronto para uma abertura. Cada livro da estante ensina uma, lição por lição. Primeiro você assiste a linha com os comentários.} e5 {Depois joga a mesma linha de memória, e o tabuleiro avisa quando errar.} 2. Bc4 {Esta é a Abertura do Bispo, um bom primeiro livro: o bispo mira f7, como você viu no mate do pastor. Dias depois, a lição volta como revisão, bem quando ia cair da memória. [%cal Gc4f7]} *
+
+[Event "Fundamentos: do primeiro lance à primeira abertura: Como estudar uma abertura aqui | Prática: os primeiros lances do bispo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Fundamentos: do primeiro lance à primeira abertura"]
+[ChapterName "Como estudar uma abertura aqui | Prática: os primeiros lances do bispo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+
+{Jogue os primeiros lances da Abertura do Bispo. Comece pelo centro.} 1. e4 {Isso! O peão abre a diagonal do bispo.} 1... e5 {Agora coloque o bispo em c4, mirando f7.} 2. Bc4 {A Abertura do Bispo está no tabuleiro.} 2... Nf6 {O cavalo preto ataca e4. Defenda-o com o peão d3.} 3. d3 {Fim dos fundamentos! Escolha um livro de abertura na estante e continue de onde parou aqui.} *

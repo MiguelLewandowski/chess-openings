@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
 import { entryLessonPath, firstLessonPath, guidedPath, isGuidedVisit, tutorialPath } from '@/lib/first-visit'
 
 const course = (lessons: { id: string; order: number }[]) => ({ lessons })
@@ -99,6 +100,11 @@ describe('tutorialPath', () => {
 
   it('falls back to any tutorial when there is none in the language', () => {
     expect(tutorialPath([entry('defesa-francesa', 'es'), tutorial('primeiros-passos', 'pt')], 'es')).toBe('/lessons/primeiros-passos1')
+  })
+
+  it('opens how the pieces move before the fundamentals, though the API sends them by name', () => {
+    const catalog = [tutorial(FUNDAMENTALS_SLUG, 'pt'), tutorial(FIRST_STEPS_SLUG, 'pt')]
+    expect(tutorialPath(catalog, 'pt')).toBe(`/lessons/${FIRST_STEPS_SLUG}1`)
   })
 
   it('has nowhere to go without a tutorial', () => {

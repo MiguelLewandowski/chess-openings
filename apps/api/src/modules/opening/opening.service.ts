@@ -3,6 +3,7 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
 import {
+  byCatalogOrder,
   ChooseOpeningStyle,
   OPENING_STYLES,
   OpeningFamilyNotFoundError,
@@ -75,12 +76,15 @@ export class OpeningService {
     const [openings, choices, owned] = await Promise.all([
       this.prisma.opening.findMany({
         select: OPENING_SELECT,
-        // A tutorial (how the pieces move) is where a beginner starts, so it leads the catalog.
+        // The tutorials (how the pieces move, then the fundamentals) are where a beginner starts,
+        // so they lead the catalog.
         orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }],
       }),
       this.findChoices(userId),
       this.findOwned(userId),
     ])
+    // The database sorts by name; the tutorials go in the order a beginner takes them.
+    openings.sort(byCatalogOrder)
 
     const families = new Map<string, OpeningRow[]>()
     for (const opening of openings) {

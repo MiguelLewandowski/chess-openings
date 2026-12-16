@@ -1,6 +1,6 @@
 import { schedulePractice } from '../entities/UserProgress'
 import type { SM2Result } from '../entities/UserProgress'
-import { practiceQuality, practiceXpBreakdown, type PracticeAttempt, type PracticeXpBreakdown } from '../entities/PracticeScore'
+import { practiceKind, practiceQuality, practiceXpBreakdown, type PracticeAttempt, type PracticeXpBreakdown } from '../entities/PracticeScore'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { advanceStreak, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
@@ -47,7 +47,8 @@ export class CompleteExercise {
 
     const quality = practiceQuality(attempt)
     const { sm2Result, early } = schedulePractice(existing, quality, now)
-    const xpBreakdown = practiceXpBreakdown(attempt, early)
+    // The kind comes from the state before this run: how hard the line was when it was asked.
+    const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(existing), early })
     const xpEarned = xpBreakdown.total
 
     const streak = advanceStreak(

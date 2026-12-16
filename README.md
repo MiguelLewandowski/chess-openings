@@ -16,6 +16,9 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
 - **Primeiros passos:** tutorial de como as peças se movem (uma lição por peça, mais roque,
   en passant, promoção e xeque-mate), com tarefas que aceitam qualquer lance certo. Aparece
   primeiro no catálogo, dá XP e fica fora das revisões
+- **Fundamentos:** o tutorial seguinte, do primeiro lance à primeira abertura (20 lições: valor
+  das peças, xeque, mates básicos, táticas, princípios de abertura, armadilhas, finais de peão e
+  como estudar uma abertura aqui). O fim do Primeiros passos leva a ele, e o fim dele às aberturas
 - Catálogo de aberturas com uma **trilha de lições**: cada lição mostra a linha comentada e
   depois pede que você a jogue de memória, com um botão de **dica** em dois níveis (a peça,
   depois o lance)
@@ -110,7 +113,7 @@ pnpm db:seed              # recria as contas de demonstração
 pnpm db:seed:reviews      # gera revisões SM-2 vencidas para o aluno demo
 pnpm lessons:generate --source <estudo-lichess> --dry-run   # rascunho de lições com IA
 pnpm lessons:import <arquivo.pgn>... [--tutorial]           # importa PGNs revisados no banco do DATABASE_URL
-pnpm --filter @chess-openings/lesson-author tutorial         # gera content/primeiros-passos.pgn
+pnpm --filter @chess-openings/lesson-author tutorial         # gera content/primeiros-passos.pgn e content/fundamentos.pgn
 ```
 
 ### Geração de lições com IA (POC)

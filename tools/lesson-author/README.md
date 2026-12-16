@@ -188,18 +188,46 @@ copie para `.claude/agents/` e `.claude/skills/`.
    `[REVISAR`. Para produção, rode com o `DATABASE_URL` apontando para a URL pública do banco.
    Reimportar a mesma abertura substitui as lições (e zera o progresso dos alunos nelas).
 
-## Tutorial "Primeiros passos"
+## Tutoriais: "Primeiros passos" e "Fundamentos"
 
-O tutorial de como as peças se movem não usa IA: está escrito em
-[`src/tutorial/primeiros-passos.ts`](src/tutorial/primeiros-passos.ts). Cada lição tem uma
-demonstração e um capítulo `<lição> | Prática: ...` com tarefas; no último passo, todas as
-respostas em `accept` valem (viram variações). O gerador joga cada lance no chess.js antes de
-escrever o PGN — o importador corta a linha em silêncio no primeiro lance inválido.
+Os tutoriais não usam IA: estão escritos em
+[`src/tutorial/primeiros-passos.ts`](src/tutorial/primeiros-passos.ts) (como as peças se movem) e
+[`src/tutorial/fundamentos.ts`](src/tutorial/fundamentos.ts) (do primeiro lance à primeira
+abertura: valor das peças, xeque, mates básicos, táticas, princípios de abertura, armadilhas,
+finais de peão). Cada lição tem uma demonstração e um capítulo `<lição> | Prática: ...` com
+tarefas; no último passo, todas as respostas em `accept` valem (viram variações). `orientation:
+'black'` faz o aluno jogar de pretas. O gerador joga cada lance no chess.js antes de escrever o
+PGN — o importador corta a linha em silêncio no primeiro lance inválido. A ordem em que o aluno
+faz os tutoriais está em `TUTORIAL_SEQUENCE` (`packages/domain`), pelo slug do curso.
+
+Nenhuma lição pode ensinar errado, e isso é conferido em duas camadas
+([`src/tutorial/check.ts`](src/tutorial/check.ts)):
+
+- **tabuleiro (chess.js, sempre):** todo lance é legal, o aluno joga com o lado certo e cada
+  `proof` se confirma — `mate`, `check`, `stalemate`, `attacks: ['c7>e8']` (a peça de c7 ataca
+  uma peça adversária em e8: o garfo de fato ataca as duas) e `through: ['b5>c6>e8']` (cravada
+  ou espeto alinhados). Quando a prática promete material ("peça ganha", "ganhou a dama",
+  "ganha material"), a linha principal precisa terminar com o aluno à frente, já descontada a
+  melhor captura de volta do adversário;
+- **engine (Stockfish, no Fundamentos):** nenhuma resposta aceita entrega a vantagem, e num passo
+  `engine: 'best'` todo lance fora de `accept` é claramente pior, para o aluno que achou outro
+  lance bom não ouvir que errou.
 
 ```bash
-pnpm --filter @chess-openings/lesson-author tutorial     # gera content/primeiros-passos.pgn
-pnpm lessons:import content/primeiros-passos.pgn --tutorial
+pnpm --filter @chess-openings/lesson-author tutorial         # gera content/primeiros-passos.pgn e content/fundamentos.pgn
+pnpm --filter @chess-openings/lesson-author tutorial:check   # tabuleiro + engine (precisa de STOCKFISH_PATH)
+pnpm lessons:import content/fundamentos.pgn --tutorial --check
+pnpm lessons:import content/fundamentos.pgn --tutorial
 ```
+
+> **Um arquivo por chamada; nunca reimporte `primeiros-passos.pgn`.** Reimportar um curso troca as
+> lições e zera o progresso dos alunos nelas, e dois arquivos na mesma chamada viram um curso só.
+> O importador recusa mais de um arquivo com `--tutorial`. O gerador reescreve os dois PGNs, mas só
+> o tutorial novo ou alterado deve ser importado.
+
+O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine só com
+`STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
+quebrado de propósito.
 
 ## Opções úteis
 

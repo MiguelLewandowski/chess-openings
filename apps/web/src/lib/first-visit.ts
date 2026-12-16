@@ -2,7 +2,7 @@
 // lesson starts guided (the student plays the line's moves along an arrow, see GameStore). The
 // mark travels in the address, so it needs no storage and a shared lesson link stays ordinary.
 
-import { canOpenLesson, type AccessMode, type Language } from '@chess-openings/domain'
+import { byTutorialSequence, canOpenLesson, type AccessMode, type Language } from '@chess-openings/domain'
 
 export const FIRST_LESSON_PARAM = 'primeira'
 
@@ -63,9 +63,10 @@ export function entryLessonPath(catalog: readonly EntryCatalogCourse[], locale: 
   return undefined
 }
 
-// The tutorial for someone who never played: the one in the visitor's language, else any.
+// The tutorial for someone who never played: the first of the sequence (how the pieces move)
+// in the visitor's language, else any.
 export function tutorialPath(catalog: readonly EntryCatalogCourse[], locale: Language): string | undefined {
-  const tutorials = catalog.filter((course) => course.isTutorial)
+  const tutorials = catalog.filter((course) => course.isTutorial).sort(byTutorialSequence)
   return firstLessonPath(tutorials.find((course) => course.language === locale) ?? tutorials[0] ?? null)
 }
 
