@@ -6,6 +6,9 @@
 @import "chessground/assets/chessground.brown.css";
 @import "chessground/assets/chessground.cburnett.css";
 
+/* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
+@custom-variant short (@media (max-height: 759px));
+
 /* ─── Design tokens: identity 6, "Síntese" ────────────────────────────
    Source: docs/estudio/prototipos/identidades/i6/tokens.css. Five materials, one job each:
      WOOD (walnut)  = the frame. Sidebar, public header, the shelf, a board's frame. Never the
@@ -1261,6 +1264,20 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     border-radius: 4px;
     background: linear-gradient(180deg, #F0D497, #B48A3C);
     box-shadow: 0 1px 1px rgba(0,0,0,.5);
+  }
+  /* The admin menu: a popover in the top layer (never clipped by the sidebar), set beside the
+     button that opens it (under it when the side has no room, as in the phone drawer). Without
+     anchor positioning it opens in the middle of the screen. */
+  .admin-menu {
+    inset: auto;
+    margin: 0 0 0 10px;
+    position-area: right span-bottom;
+    position-try-fallbacks: flip-block, bottom span-right, top span-right;
+    background: var(--wood-deep);
+    box-shadow: inset 0 0 0 1px rgba(195,154,74,.35), 0 8px 24px rgba(20,12,4,.45);
+  }
+  @supports not (anchor-name: --a) {
+    .admin-menu { inset: 0; margin: auto; height: fit-content; }
   }
   /* A thin brass rule with the filled part: the day's reviews and the level. */
   .brass-track { position: relative; display: block; height: 6px; border-radius: 2px; background: rgba(255,240,210,.12); box-shadow: inset 0 0 0 1px rgba(195,154,74,.35); overflow: hidden; }

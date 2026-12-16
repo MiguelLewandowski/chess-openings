@@ -1,0 +1,119 @@
+import { createElement, type ComponentProps } from 'react'
+import { prerenderToNodeStream } from 'react-dom/static'
+import { describe, expect, it } from 'vitest'
+import type { TodaySummary } from '@chess-openings/domain'
+import { I18nProvider } from '@/i18n/client'
+import { messagesFor } from '@/i18n/messages'
+import type { DeskSummary } from '@/lib/shell-desk'
+import { SidebarContent, type ShellUser } from '../AppShell'
+
+const t = messagesFor('pt')
+
+const admin: ShellUser = { name: 'Admin Demo', email: 'admin@chess.dev', isAdmin: true, isGuest: false }
+
+const today: TodaySummary = {
+  dailyGoal: { xp: 40, goal: 100, ratio: 0.4, reached: false },
+  goalChosen: true,
+  streak: 6,
+  streakFreezes: 1,
+  pomodorosToday: 0,
+}
+
+const deskSummary: DeskSummary = {
+  pendingReviews: 3,
+  reviewsDone: 2,
+  reviewsTotal: 5,
+  streak: 6,
+  xp: 1234,
+  level: 4,
+  levelPercent: 40,
+  xpToNext: 160,
+}
+
+const ADMIN_HREFS = ['/admin/import', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
+
+// Waits for the desk (it suspends on the promise) so the drawer is in the markup.
+async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Promise<string> {
+  const node = createElement(SidebarContent, {
+    user: admin,
+    today,
+    pathname: '/painel',
+    onNavigate: () => {},
+    desk: Promise.resolve(deskSummary),
+    ...props,
+  })
+  const { prelude } = await prerenderToNodeStream(
+    createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, node),
+  )
+  let html = ''
+  for await (const chunk of prelude) html += String(chunk)
+  return html
+}
+
+function firstClass(html: string): string {
+  return /class="([^"]*)"/.exec(html)?.[1] ?? ''
+}
+
+// The element that opens with `marker` and everything up to the closing tag of the same name.
+function elementWith(html: string, marker: string): string {
+  const start = html.indexOf(marker)
+  if (start < 0) return ''
+  const open = html.lastIndexOf('<', start)
+  const tag = /^<(\w+)/.exec(html.slice(open))?.[1] ?? 'div'
+  let depth = 0
+  const re = new RegExp(`<${tag}[\\s>]|</${tag}>`, 'g')
+  re.lastIndex = open
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    depth += m[0].startsWith('</') ? -1 : 1
+    if (depth === 0) return html.slice(open, m.index + m[0].length)
+  }
+  return html.slice(open)
+}
+
+// The owner's rule: the desktop sidebar never scrolls, in either width, from 600 px of height.
+// The real measure is the Playwright check in docs/testes-e2e/2026-12-16-sidebar-sem-scroll;
+// this locks the causes found: a scrolling container and the admin list stacked in the menu.
+describe.each([
+  ['expanded', false],
+  ['collapsed', true],
+])('desktop sidebar, %s', (_name, collapsed) => {
+  it('does not scroll from 600 px of height', async () => {
+    const html = await render({ collapsed, onToggle: () => {} })
+    const root = firstClass(html)
+    // The rail stays overflow-visible so its labels can spill to the right; the full menu clips.
+    if (!collapsed) expect(root).toContain('overflow-hidden')
+    expect(root).not.toMatch(/(^|\s)overflow-(x-|y-)?(auto|scroll)(\s|$)/)
+  })
+
+  it('keeps the four admin links behind one control', async () => {
+    const html = await render({ collapsed, onToggle: () => {} })
+    expect(html.match(/popovertarget=/gi)).toHaveLength(1)
+    const menu = elementWith(html, 'popover=')
+    for (const href of ADMIN_HREFS) {
+      expect(html.split(`href="${href}"`)).toHaveLength(2)
+      expect(menu).toContain(`href="${href}"`)
+    }
+  })
+
+  it('hides on short screens only what the dashboard also shows', async () => {
+    const html = await render({ collapsed, onToggle: () => {} })
+    const shortHidden = [...html.matchAll(/<[^>]*class="[^"]*\bshort:hidden\b[^"]*"[^>]*>/g)].map((m) => m[0])
+    expect(shortHidden.length).toBeGreaterThan(0)
+    // Never the chapters, the profile or the way out.
+    expect(elementWith(html, 'href="/profile"')).not.toContain('short:hidden')
+    for (const tag of shortHidden) {
+      expect(tag).not.toContain('toc-link')
+      expect(tag).not.toContain('href="/profile"')
+      expect(tag).not.toContain('type="submit"')
+    }
+  })
+})
+
+describe('phone drawer', () => {
+  it('never scrolls sideways', async () => {
+    const html = await render({})
+    const root = firstClass(html)
+    expect(root).toContain('overflow-x-hidden')
+    expect(root).not.toMatch(/(^|\s)overflow-(x-)?(auto|scroll)(\s|$)/)
+  })
+})

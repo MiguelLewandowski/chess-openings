@@ -1,10 +1,21 @@
 'use client'
 
-import { Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  Suspense,
+  use,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   ChartColumn,
+  ChevronRight,
   Download,
   KeyRound,
   ListOrdered,
@@ -12,6 +23,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Wrench,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -87,12 +99,13 @@ function isLesson(fullPathname: string): boolean {
 }
 
 // The rail's label: shown beside the control on hover or keyboard focus. The control carries the
-// same text as its aria-label, so this copy is hidden from screen readers.
+// same text as its aria-label, so this copy is hidden from screen readers. At rest it is not drawn
+// at all (display none), so the hidden labels do not widen the rail past its 72 px.
 function RailTip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-[14px] font-semibold text-surface-card opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-[14px] font-semibold text-surface-card opacity-0 shadow-md transition-[opacity,display] transition-discrete duration-150 group-hover:block group-hover:opacity-100 group-focus-visible:block group-focus-visible:opacity-100 group-has-[:focus-visible]:block group-has-[:focus-visible]:opacity-100 starting:group-hover:opacity-0 starting:group-focus-visible:opacity-0 motion-reduce:transition-none"
     >
       {children}
     </span>
@@ -194,7 +207,7 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'toc-link relative grid min-h-11 grid-cols-[26px_auto_minmax(12px,1fr)_auto] items-baseline gap-2 rounded-[4px] pl-2 pr-2.5 pt-[11px] pb-[9px] text-[18px] leading-tight no-underline transition-colors duration-150',
+        'toc-link relative grid min-h-10 grid-cols-[26px_auto_minmax(12px,1fr)_auto] items-baseline gap-2 rounded-[4px] pl-2 pr-2.5 pt-[9px] pb-[7px] text-[18px] leading-tight no-underline transition-colors duration-150',
         active
           ? 'text-brass-light font-semibold bg-white/[.09] ring-1 ring-inset ring-brass/35'
           : 'text-on-wood hover:bg-white/[.07]',
@@ -210,26 +223,76 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
   )
 }
 
-function AdminLink({ item, pathname, onNavigate, collapsed }: { item: AdminItem; pathname: string; onNavigate: () => void; collapsed: boolean }) {
+// The four admin pages behind one control, so the menu keeps its height. The list opens as a
+// popover beside the button: it lives in the top layer, so the sidebar never clips or scrolls it.
+function AdminMenu({ pathname, onNavigate, collapsed }: { pathname: string; onNavigate: () => void; collapsed: boolean }) {
   const { t } = useI18n()
-  const active = isActive(pathname, item.href)
-  const Icon = item.icon
-  const label = t.common.nav[item.label]
+  const menuRef = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const menuId = `admin-menu-${id.replace(/[^\w-]/g, '')}`
+  const anchor = `--${menuId}`
+  const label = t.common.nav.admin
+  const active = ADMIN_NAV.some((item) => isActive(pathname, item.href))
+
   return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      aria-current={active ? 'page' : undefined}
-      aria-label={collapsed ? label : undefined}
-      className={cn(
-        'group relative flex items-center rounded-[6px] text-[16px] no-underline transition-colors duration-150',
-        collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 gap-3 px-2.5 py-2',
-        active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
-      )}
-    >
-      <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
-      {collapsed ? <RailTip>{label}</RailTip> : label}
-    </Link>
+    <>
+      <button
+        type="button"
+        popoverTarget={menuId}
+        aria-label={collapsed ? label : undefined}
+        style={{ anchorName: anchor } as CSSProperties}
+        className={cn(
+          'group relative flex items-center rounded-[6px] text-[16px] transition-colors duration-150',
+          collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 w-full gap-3 px-2.5 py-2 text-left',
+          active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
+        )}
+      >
+        <Wrench aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+        {collapsed ? (
+          <RailTip>{label}</RailTip>
+        ) : (
+          <>
+            <span className="flex-1">{label}</span>
+            <ChevronRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.6} />
+          </>
+        )}
+      </button>
+      <div
+        ref={menuRef}
+        id={menuId}
+        popover="auto"
+        aria-label={label}
+        style={{ positionAnchor: anchor } as CSSProperties}
+        className="admin-menu w-60 rounded-[6px] p-1.5 text-on-wood"
+      >
+        <p className="smallcaps px-2.5 pt-1 pb-1.5 text-[15px] text-brass-light">{label}</p>
+        <ul className="grid gap-0.5">
+          {ADMIN_NAV.map((item) => {
+            const Icon = item.icon
+            const current = isActive(pathname, item.href)
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    menuRef.current?.hidePopover()
+                    onNavigate()
+                  }}
+                  aria-current={current ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-10 items-center gap-3 rounded-[6px] px-2.5 py-2 text-[16px] no-underline transition-colors duration-150',
+                    current ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
+                  )}
+                >
+                  <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+                  {t.common.nav[item.label]}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </>
   )
 }
 
@@ -280,7 +343,7 @@ function DeskDrawer({
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
   return (
-    <section aria-label={text.title} className="desk-drawer grid gap-3 rounded-[6px] px-3 pt-[22px] pb-3">
+    <section aria-label={text.title} className="desk-drawer grid gap-2.5 rounded-[6px] px-3 pt-5 pb-2.5">
       <p className="smallcaps text-center text-[15px] text-brass-light">{text.title}</p>
       {today && (
         <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
@@ -293,9 +356,11 @@ function DeskDrawer({
           </span>
         </Link>
       )}
+      {/* On a short screen the reviews, the streak and the timer give way: the dashboard shows all
+          three, and the reviews also sit beside "Hoje". */}
       {summary && (
         <>
-          <div className="grid gap-1.5">
+          <div className="grid gap-1.5 short:hidden">
             <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
               <span>{text.reviews}</span>
               <span className="tabular-nums">
@@ -325,7 +390,7 @@ function DeskDrawer({
         </>
       )}
       {(today || summary) && (
-        <div className="grid gap-0.5">
+        <div className="grid gap-0.5 short:hidden">
           <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
             <span>{text.streak}</span>
             <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
@@ -335,7 +400,7 @@ function DeskDrawer({
           )}
         </div>
       )}
-      {extra ?? <PomodoroChip tone="wood" />}
+      <div className="short:hidden">{extra ?? <PomodoroChip tone="wood" />}</div>
       <Link
         href="/profile"
         onClick={onNavigate}
@@ -382,24 +447,24 @@ interface SidebarContentProps {
   onToggle?: () => void
 }
 
-function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
+export function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
   if (collapsed) {
     return (
-      <div className="flex h-full flex-col items-center px-3.5 py-5">
+      <div className="flex h-full flex-col items-center px-3.5 py-4">
         <Link href="/painel" aria-label="Casa Philidor" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline">
           <BrandSymbol tone="wood" className="h-9 w-9" />
         </Link>
         {onToggle && (
-          <div className="pt-2 pb-4">
+          <div className="pt-1 pb-3">
             <CollapseToggle collapsed onToggle={onToggle} />
           </div>
         )}
 
         <nav aria-label={t.common.nav.main}>
-          <ol className="flex flex-col items-center gap-1">
+          <ol className="flex flex-col items-center gap-0.5">
             {CHAPTERS.map((chapter, index) => (
               <li key={chapter.href}>
                 <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed desk={desk} />
@@ -408,28 +473,23 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
           </ol>
           {user.isAdmin && (
             <>
-              <div role="separator" aria-label={t.common.nav.admin} className="mx-auto my-3 h-px w-8 bg-brass/40" />
-              <ul className="flex flex-col items-center gap-0.5">
-                {ADMIN_NAV.map((item) => (
-                  <li key={item.href}>
-                    <AdminLink item={item} pathname={pathname} onNavigate={onNavigate} collapsed />
-                  </li>
-                ))}
-              </ul>
+              <div role="separator" className="mx-auto my-2.5 h-px w-8 bg-brass/40" />
+              <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed />
             </>
           )}
         </nav>
 
+        {/* The goal and the timer give way on a short screen; both are on the dashboard. */}
         {today && (
-          <Link href="/painel" onClick={onNavigate} className="group relative mt-5 flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
+          <Link href="/painel" onClick={onNavigate} className="group relative mt-3 flex h-11 w-11 short:hidden items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
             <WoodGoalRing today={today} size={32} />
           </Link>
         )}
-        <PomodoroChip compact tone="wood" className="mt-1" />
+        <PomodoroChip compact tone="wood" className="mt-1 short:hidden" />
 
         <div className="flex-1" />
 
-        <div className="group relative mb-2">
+        <div className="group relative mb-1">
           <LanguageSwitcher compact tone="wood" />
           <RailTip>{t.common.language.choose}</RailTip>
         </div>
@@ -460,8 +520,16 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto px-4 pt-5 pb-4">
-      <div className="flex items-center justify-between gap-2 pb-6 pl-1">
+    // Everything fits from 600 px of height, so the desktop menu never scrolls; below that (a
+    // laptop zoomed in) scrolling is the last resort. The phone drawer has no toggle and may scroll
+    // down on a phone lying on its side, never sideways.
+    <div
+      className={cn(
+        'flex h-full flex-col px-4 pt-4 pb-3',
+        onToggle ? 'overflow-hidden [@media(max-height:599px)]:overflow-y-auto' : 'overflow-x-hidden overflow-y-auto',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 pb-4 pl-1">
         <Link href="/painel" onClick={onNavigate} className="no-underline">
           <BrandLogo tone="wood" className="h-8" />
         </Link>
@@ -478,26 +546,19 @@ function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, co
         </ol>
 
         {user.isAdmin && (
-          <>
-            <p className="smallcaps px-2.5 pt-6 pb-1.5 text-[15px] text-on-wood-muted">{t.common.nav.admin}</p>
-            <ul className="grid gap-0.5">
-              {ADMIN_NAV.map((item) => (
-                <li key={item.href}>
-                  <AdminLink item={item} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
-                </li>
-              ))}
-            </ul>
-          </>
+          <div className="mt-3 border-t border-brass/25 pt-2 pl-1">
+            <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed={false} />
+          </div>
         )}
       </nav>
 
-      <div className="min-h-6 flex-1" />
+      <div className="min-h-4 flex-1" />
 
       <Suspense fallback={null}>
         <DeskDrawer desk={desk} today={today} user={user} onNavigate={onNavigate} extra={deskExtra} />
       </Suspense>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-2 flex items-center justify-between gap-2">
         <LanguageSwitcher tone="wood" />
         <form action={logoutAction}>
           <button
