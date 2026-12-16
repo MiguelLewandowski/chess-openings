@@ -257,6 +257,8 @@ export class PuzzleService {
       coursesFinished: 0,
       level: result.levelAfter.level,
       pomodoros: 0,
+      sparringGames: 0,
+      gameReviews: 0,
       puzzlesSolved: solvedBefore + (result.result === 'solved' ? 1 : 0),
     }).filter((key) => !before.has(key))
 

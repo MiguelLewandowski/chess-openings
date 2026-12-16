@@ -153,6 +153,7 @@ export default async function Home() {
           <BrandLogo className="h-7" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="font-display italic text-[15px]">{home.closing.colophon}</span>
+            <Link href="/licencas" className="underline underline-offset-2 hover:text-ink-900">{t.licenses.title}</Link>
             <LanguageSwitcher />
           </div>
         </div>

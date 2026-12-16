@@ -2,17 +2,6 @@ import { Chess } from 'chess.js'
 
 export type SparringColor = 'white' | 'black'
 
-export type SparringLevel = 'easy' | 'medium' | 'hard'
-
-// Skill Level (0–20) weakens Stockfish's choices; the think time caps how deep it looks. The
-// lite build is already weaker than full Stockfish, so "hard" is strong but not superhuman.
-// The names of the levels are in the interface messages (chess.sparring.levels).
-export const SPARRING_LEVELS: Record<SparringLevel, { skill: number; movetimeMs: number }> = {
-  easy: { skill: 1, movetimeMs: 150 },
-  medium: { skill: 8, movetimeMs: 400 },
-  hard: { skill: 20, movetimeMs: 1200 },
-}
-
 export interface UciMove {
   from: string
   to: string
@@ -55,6 +44,8 @@ export function moveRows(moves: string[], startFen: string): MoveRow[] {
 export type SparringOutcome =
   | { result: 'win' | 'loss'; reason: 'checkmate' }
   | { result: 'draw'; reason: 'stalemate' | 'repetition' | 'insufficient' | 'fifty-moves' }
+  // Only the student resigns; the board never says so (see SparringBoard).
+  | { result: 'loss'; reason: 'resigned' }
 
 // How the game ended, from the student's point of view; null while it goes on. `history` is
 // the list of positions played, needed to spot a threefold repetition.
@@ -88,4 +79,67 @@ export interface PlayBackLink {
 
 export function playBackLink(from: string | undefined): PlayBackLink {
   return from && /^\/lessons\/[\w-]+$/.test(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
+}
+
+// The address of a new game: from a position (the end of a lesson, or the start), with a side
+// and an opponent; `lesson` is only the title shown above the board. `n` makes each request a
+// new address, so "start the game" always starts a fresh one, even from the same position.
+export function playHref({
+  fen,
+  color,
+  level,
+  lesson,
+  nonce = Math.random().toString(36).slice(2, 10),
+}: {
+  fen?: string
+  color: SparringColor
+  level: string
+  lesson?: string
+  nonce?: string
+}): string {
+  const query = new URLSearchParams()
+  if (fen) query.set('fen', fen)
+  query.set('color', color)
+  query.set('level', level)
+  if (lesson) query.set('lesson', lesson)
+  query.set('n', nonce)
+  return `/play?${query.toString()}`
+}
+
+// One position of the free game and the move that led to it (null for the first).
+export interface Ply {
+  fen: string
+  san: string | null
+  uci: string | null
+  lastMove: [string, string] | null
+}
+
+export interface SparringReport {
+  gameId: string
+  startFen: string
+  moves: string[]
+  player: SparringColor
+  resigned: boolean
+  level: string
+}
+
+// What goes to the API: the game's own first position and its moves (UCI), so a game that
+// started from a redo is reported from that position, with only the moves played since.
+export function gameReport({ gameId, plies, player, resigned, level }: { gameId: string; plies: Ply[]; player: SparringColor; resigned: boolean; level: string }): SparringReport {
+  return { gameId, startFen: plies[0].fen, moves: plies.flatMap((p) => (p.uci ? [p.uci] : [])), player, resigned, level }
+}
+
+// "Redo from this move": a new game whose first position is the one before the mistake. The last
+// move stays highlighted, so the student sees what was just played there.
+export function redoFrom(plies: Ply[], index: number): Ply[] {
+  const at = plies[index]
+  return [{ fen: at.fen, san: null, uci: null, lastMove: at.lastMove }]
+}
+
+// The HTTP status in an error of the API client ("API error 404: …"); null for anything else
+// (no answer at all, a timeout), which is a network failure, not a refusal.
+export function apiErrorStatus(error: unknown): number | null {
+  if (!(error instanceof Error)) return null
+  const match = /^API error (\d{3})\b/.exec(error.message)
+  return match ? Number(match[1]) : null
 }

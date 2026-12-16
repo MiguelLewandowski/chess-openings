@@ -47,6 +47,7 @@ model User {
   practiceSubmissions PracticeSubmission[]
   achievements      UserAchievement[]
   pomodoros         PomodoroSession[]
+  sparringGames     SparringGame[]
   openingChoices    UserOpeningChoice[]
   courseAccesses    CourseAccess[]
   courseRequests    CourseRequest[]
@@ -331,6 +332,30 @@ model PomodoroSession {
 
   @@unique([userId, startedAt])
   @@index([userId, endedAt])
+}
+
+// Partida livre contra o Stockfish no navegador. O servidor refaz os lances (UCI) para saber como
+// terminou; o resultado e o nível do bot nunca mudam o XP. `gameId` vem do navegador e torna o
+// reenvio da mesma partida inofensivo.
+model SparringGame {
+  id           String    @id @default(cuid())
+  userId       String
+  gameId       String
+  startFen     String
+  moves        String[]
+  player       String
+  // Nível do bot escolhido (l400…l1600), só para os números; não entra na pontuação.
+  level        String?
+  ending       String
+  studentMoves Int
+  xpEarned     Int
+  reviewedAt   DateTime?
+  reviewXp     Int       @default(0)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId])
+  @@index([userId, createdAt])
 }
 
 // --- PUZZLES (Modo Punição) ---
