@@ -1,0 +1,132 @@
+import request from 'supertest'
+import { randomUUID } from 'node:crypto'
+import { Chess } from 'chess.js'
+import type { INestApplication } from '@nestjs/common'
+import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+// Fool's mate: Black mates on move 2.
+const FOOLS_MATE = ['f2f3', 'e7e5', 'g2g4', 'd8h4']
+
+// A legal game of `plies` half-moves that has not ended: always the first legal move that does
+// not repeat a position, so no draw by repetition comes in the way.
+function quietGame(plies: number): string[] {
+  const game = new Chess()
+  const seen = new Set<string>()
+  const moves: string[] = []
+  for (let i = 0; i < plies; i++) {
+    const next = game.moves({ verbose: true }).find((m) => {
+      const probe = new Chess(game.fen())
+      probe.move(m)
+      return !probe.isGameOver() && !seen.has(probe.fen().split(' ').slice(0, 4).join(' '))
+    })
+    if (!next) throw new Error('No quiet move')
+    game.move(next)
+    seen.add(game.fen().split(' ').slice(0, 4).join(' '))
+    moves.push(next.from + next.to + (next.promotion ?? ''))
+  }
+  return moves
+}
+
+describe('SparringController (e2e)', () => {
+  let ctx: TestContext
+  let app: INestApplication
+  let auth: string
+
+  beforeAll(async () => {
+    ctx = await createTestApp()
+    app = ctx.app
+  })
+
+  beforeEach(async () => {
+    await resetDatabase(ctx.prisma)
+    const register = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'player@example.com', password: 'securepass123', name: 'Player' })
+    auth = `Bearer ${register.body.token}`
+  })
+
+  afterAll(() => app.close())
+
+  const send = (body: Record<string, unknown>) => request(app.getHttpServer()).post('/api/sparring/games').set('Authorization', auth).send(body)
+
+  it('POST /api/sparring/games without token → 401', async () => {
+    const res = await request(app.getHttpServer()).post('/api/sparring/games').send({})
+    expect(res.status).toBe(401)
+  })
+
+  it('pays a full game once, whatever the result, and unlocks the first game', async () => {
+    const game = { gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true, level: 'l400' }
+
+    const first = await send(game)
+    const again = await send(game)
+
+    expect(first.status).toBe(200)
+    expect(first.body).toMatchObject({ counted: true, xpEarned: 5, reason: null, today: { dailyGoal: { xp: 5 } } })
+    expect(first.body.newAchievements).toContain('first-game')
+    expect(again.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'duplicate' })
+    const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
+    expect(user.xp).toBe(5)
+    const stored = await ctx.prisma.sparringGame.findMany()
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toMatchObject({ ending: 'resigned', studentMoves: 10, level: 'l400' })
+  })
+
+  it('records a quick mate without XP, and pays its review once', async () => {
+    const gameId = randomUUID()
+    const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'black', resigned: false })
+    expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
+
+    const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
+    const reviewAgain = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
+
+    expect(review.status).toBe(200)
+    expect(review.body).toMatchObject({ counted: true, xpEarned: 3 })
+    expect(review.body.newAchievements).toContain('first-review')
+    expect(reviewAgain.body).toMatchObject({ counted: false, reason: 'already-reviewed' })
+  })
+
+  it('refuses illegal moves and a game that has not ended', async () => {
+    const illegal = await send({ gameId: randomUUID(), startFen: START, moves: ['e2e5'], player: 'white', resigned: true })
+    const unfinished = await send({ gameId: randomUUID(), startFen: START, moves: quietGame(4), player: 'white', resigned: false })
+    expect(illegal.status).toBe(400)
+    expect(unfinished.status).toBe(400)
+    expect(await ctx.prisma.sparringGame.count()).toBe(0)
+  })
+
+  it('a review of a game never sent → 404', async () => {
+    const res = await request(app.getHttpServer()).post(`/api/sparring/games/${randomUUID()}/review`).set('Authorization', auth)
+    expect(res.status).toBe(404)
+  })
+
+  it('GET /api/sparring/starts lists the end of the finished lessons, with the side studied', async () => {
+    const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
+    const opening = await ctx.prisma.opening.create({
+      data: {
+        name: 'Caro-Kann',
+        slug: 'caro-kann',
+        styleTags: [],
+        lessons: {
+          create: [
+            { title: 'Main line', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE' } } },
+            { title: 'Not studied', order: 2, exercises: { create: { title: 'Practice', type: 'PRACTICE' } } },
+          ],
+        },
+      },
+      include: { lessons: { include: { exercises: true }, orderBy: { order: 'asc' } } },
+    })
+    const exercise = opening.lessons[0].exercises[0]
+    const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    const afterC6 = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+    const e4 = await ctx.prisma.move.create({ data: { exerciseId: exercise.id, san: 'e4', fen: afterE4, isOpponentResponse: true } })
+    await ctx.prisma.move.create({ data: { exerciseId: exercise.id, parentId: e4.id, san: 'c6', fen: afterC6 } })
+    await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: exercise.id, nextReview: new Date() } })
+
+    const res = await request(app.getHttpServer()).get('/api/sparring/starts').set('Authorization', auth)
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([
+      { openingName: 'Caro-Kann', openingSlug: 'caro-kann', starts: [{ lessonId: opening.lessons[0].id, lessonTitle: 'Main line', order: 1, fen: afterC6, color: 'black' }] },
+    ])
+  })
+})
