@@ -19,7 +19,7 @@ export function AuthField({
   const errorId = `${id}-error`;
   return (
     <div>
-      <label htmlFor={id} className="smallcaps-garamond mb-1 block text-caption text-ink-600">
+      <label htmlFor={id} className="smallcaps-garamond mb-1 block text-[20px] text-ink-600">
         {label}
       </label>
       <input

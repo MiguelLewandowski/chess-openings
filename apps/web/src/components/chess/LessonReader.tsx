@@ -123,7 +123,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     <div className="flex flex-col">
       {top}
 
-      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-[13px] font-semibold text-ink-600">
+      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-caption font-semibold text-ink-600">
         {stage}
         {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
         {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
@@ -156,13 +156,13 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         <button
           type="button"
           onClick={onStartPractice}
-          className="mt-3 self-start rounded-[6px] text-[14px] font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-3 self-start rounded-[6px] text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t.chess.coach.skipToPractice}
         </button>
       )}
       {!watching && (
-        <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">
+        <p className="mt-3 text-caption text-ink-500 leading-relaxed">
           {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
         </p>
       )}
@@ -277,7 +277,7 @@ function LineText() {
 
   return (
     <section aria-label={t.lesson.reader.line} className="mt-7 border-t border-paper-edge pt-4">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em]">
+      <h2 className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="text-ink-500">{t.lesson.reader.line}</span>
       </h2>
       <p className="moves mt-2 text-[17px] leading-[1.9]">
@@ -310,7 +310,7 @@ function LineText() {
 function KeyHint() {
   const { t } = useI18n()
   return (
-    <p className="mt-4 hidden items-center gap-1.5 text-[12px] text-ink-500 @4xl:flex [@media(pointer:coarse)]:hidden!">
+    <p className="mt-4 hidden items-center gap-1.5 text-caption text-ink-500 @4xl:flex [@media(pointer:coarse)]:hidden!">
       <kbd className="nb-kbd">←</kbd>
       <kbd className="nb-kbd">→</kbd>
       <span>{t.lesson.reader.shortcuts}</span>
@@ -464,7 +464,7 @@ function ChapterClosing({
       <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="mt-2 focus:outline-none font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
         <span className="text-ink-900">{resultTitle(m, completion, reviewable)}</span>
       </h2>
-      <p className="mt-1 text-[15px] text-ink-600">
+      <p className="mt-1 text-caption text-ink-600">
         {mistakes === 0 && hints === 0
           ? m.clean
           : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
@@ -473,7 +473,7 @@ function ChapterClosing({
       {sessionDone && (
         <div className="mt-4 max-w-[60ch] border-l-2 border-accent pl-4">
           <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
+          <p className="mt-1 text-caption leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
         </div>
       )}
 
@@ -485,12 +485,12 @@ function ChapterClosing({
       ) : completion ? (
         <dl className={cn('mt-6 grid gap-x-8 gap-y-4', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
           <div>
-            <dt className="text-[13px] text-ink-500">{m.earned}</dt>
+            <dt className="text-caption text-ink-500">{m.earned}</dt>
             <dd className="nb-ink text-[36px] leading-tight">+{format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}</dd>
           </div>
           {completion.nextReview && (
             <div>
-              <dt className="text-[13px] text-ink-500">{m.nextReview}</dt>
+              <dt className="text-caption text-ink-500">{m.nextReview}</dt>
               <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">
                 {nextReviewText(m, locale, completion.nextReview)}
               </dd>
@@ -500,7 +500,7 @@ function ChapterClosing({
       ) : completionStatus === 'failed' ? (
         <div className="mt-6 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
           <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-ink-600">{m.notSavedHint}</p>
+          <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
           <Button variant="secondary" className="mt-3" onClick={retryRecording}>
             <RefreshCcw className="w-4 h-4" aria-hidden />
             {m.saveAgain}
@@ -529,7 +529,7 @@ function ChapterClosing({
         </Link>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] font-semibold">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-caption font-semibold">
         {!sessionDone && (
           <Link href="/painel" className="text-accent underline-offset-4 hover:underline">
             {t.lesson.reader.backToToday}

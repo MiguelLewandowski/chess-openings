@@ -194,7 +194,7 @@
   --color-wood-low:      #2F1E14;
   --color-wood-deep:     #24170E;
   --color-on-wood:       #F2E6CC;
-  --color-on-wood-muted: #D2BD98;
+  --color-on-wood-muted: #DCC8A4;
   --color-leather:       #1F4D3A;
   --color-leather-high:  #2A6650;
   --color-leather-low:   #163829;
@@ -203,7 +203,7 @@
   /* brass is only a rule, a rim or a fill; brass-light is brass text on wood or leather; brass-ink
      is brass text on paper. */
   --color-brass:         #C39A4A;
-  --color-brass-light:   #E6C887;
+  --color-brass-light:   #F0D49A;
   --color-brass-ink:     #7A5A1C;
   --color-on-brass:      #2A1C0C;
   --color-ribbon:        #9B2A24;
@@ -333,14 +333,14 @@
     --color-wood-low:      #2A1B10;
     --color-wood-deep:     #1C120A;
     --color-on-wood:       #F0E3C8;
-    --color-on-wood-muted: #CDB896;
+    --color-on-wood-muted: #D8C4A0;
     --color-leather:       #1D4636;
     --color-leather-high:  #275C47;
     --color-leather-low:   #12301F;
     --color-paper-live:    #2B231A;
     --color-paper-kraft:   #5A4A33;
     --color-brass:         #B88E45;
-    --color-brass-light:   #EACB88;
+    --color-brass-light:   #F2D69C;
     --color-brass-ink:     #DDB86A;
     --color-ribbon:        #A83A31;
     --color-ribbon-ink:    #F0897E;
