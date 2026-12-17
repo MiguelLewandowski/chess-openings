@@ -12,7 +12,6 @@ import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
 import { BrandLogo, buttonClasses } from "@/components/ui";
 import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
-import { toRoman } from "@/lib/shell-desk";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
@@ -86,7 +85,6 @@ export default async function Home() {
               />
               <p className="text-[16px] leading-snug text-ink-600 text-center sm:text-left">
                 {home.hero.free}
-                <br className="hidden sm:block" /> {home.hero.freeHow}
               </p>
             </div>
             {firstSteps && (
@@ -110,8 +108,7 @@ export default async function Home() {
           )}
         </section>
 
-        <Steps t={home} />
-
+        {/* The three steps (choose, play, review) repeated the lead above the button: out. */}
         <div className="below-fold pt-16 sm:pt-24">
           <DemoSection
             caption={home.demo.caption}
@@ -174,28 +171,6 @@ function Header({ t }: { t: HomeText }) {
       </nav>
       <Link href="/login" className={`${publicHeaderLink} font-semibold`}>{t.header.login}</Link>
     </PublicHeader>
-  );
-}
-
-// How it works: three sheets numbered like a book's chapters, right under the shelf.
-function Steps({ t }: { t: HomeText }) {
-  return (
-    <section aria-labelledby="como-funciona" className="below-fold [contain-intrinsic-size:auto_320px]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20">
-        <h2 id="como-funciona" className="sr-only">{t.steps.label}</h2>
-        <ol className="grid gap-4 md:grid-cols-3 md:gap-5">
-          {t.steps.items.map((step, index) => (
-            <li key={step.title} className="rounded-[2px] bg-surface-card px-5 pt-4 pb-5 shadow-(--shadow-paper)">
-              <span aria-hidden className="smallcaps-garamond block text-[30px] leading-none text-brass-ink">
-                {toRoman(index + 1).toLowerCase()}
-              </span>
-              <h3 className="mt-2 font-display text-[23px] font-semibold leading-tight text-ink-900">{step.title}</h3>
-              <p className="mt-1.5 text-[17px] leading-snug text-ink-600">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
   );
 }
 

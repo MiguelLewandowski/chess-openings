@@ -8,10 +8,6 @@ export const quiz = defineMessages(
       title: 'Quiz de estilo',
       description: 'Doze perguntas, quatro delas em partidas de campeões. Descubra que tipo de jogador você é e por qual caminho começar.',
     },
-    entry: {
-      question: 'Que tipo de jogador você é?',
-      link: 'Faça o quiz de estilo',
-    },
     progress: 'pergunta {n} de {total}',
     progressLabel: 'Progresso do quiz',
     skip: 'pular',
@@ -251,10 +247,6 @@ export const quiz = defineMessages(
         title: 'Style quiz',
         description: "Twelve questions, four of them from champions' games. Find out what kind of player you are and which path to start with.",
       },
-      entry: {
-        question: 'What kind of player are you?',
-        link: 'Take the style quiz',
-      },
       progress: 'question {n} of {total}',
       progressLabel: 'Quiz progress',
       skip: 'skip',
@@ -491,10 +483,6 @@ export const quiz = defineMessages(
       meta: {
         title: 'Quiz de estilo',
         description: 'Doce preguntas, cuatro de ellas en partidas de campeones. Descubre qué tipo de jugador eres y por qué camino empezar.',
-      },
-      entry: {
-        question: '¿Qué tipo de jugador eres?',
-        link: 'Haz el quiz de estilo',
       },
       progress: 'pregunta {n} de {total}',
       progressLabel: 'Progreso del quiz',

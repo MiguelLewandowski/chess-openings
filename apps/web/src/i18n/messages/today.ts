@@ -61,10 +61,6 @@ export const today = defineMessages(
       broken: 'A sequência parou. Um exercício hoje recomeça a contagem.',
       atRisk: { one: '1 dia. Um exercício hoje mantém a sequência.', other: '{count} dias. Um exercício hoje mantém a sequência.' },
       active: { one: '1 dia, e hoje já conta.', other: '{count} dias, e hoje já conta.' },
-      slipped: 'A que mais escapou',
-      slippedText: 'Entre as revisões de hoje, é a que você mais errou.',
-      slippedAction: 'Revisar esta',
-      slippedEmpty: 'Nada escapou por enquanto. Quando uma posição der trabalho, ela fica colada aqui.',
     },
     notebooks: {
       title: 'Meus cadernos',
@@ -136,10 +132,6 @@ export const today = defineMessages(
         broken: 'The streak stopped. One exercise today starts the count again.',
         atRisk: { one: '1 day. One exercise today keeps the streak.', other: '{count} days. One exercise today keeps the streak.' },
         active: { one: '1 day, and today already counts.', other: '{count} days, and today already counts.' },
-        slipped: 'The one that slipped most',
-        slippedText: "Of today's reviews, it is the one you missed most.",
-        slippedAction: 'Review this one',
-        slippedEmpty: 'Nothing slipped so far. When a position gives you trouble, it gets taped here.',
       },
       notebooks: {
         title: 'My notebooks',
@@ -210,10 +202,6 @@ export const today = defineMessages(
         broken: 'La racha se detuvo. Un ejercicio hoy reinicia la cuenta.',
         atRisk: { one: '1 día. Un ejercicio hoy mantiene la racha.', other: '{count} días. Un ejercicio hoy mantiene la racha.' },
         active: { one: '1 día, y hoy ya cuenta.', other: '{count} días, y hoy ya cuenta.' },
-        slipped: 'La que más se escapó',
-        slippedText: 'De los repasos de hoy, es la que más fallaste.',
-        slippedAction: 'Repasar esta',
-        slippedEmpty: 'Nada se escapó por ahora. Cuando una posición te cueste, queda pegada aquí.',
       },
       notebooks: {
         title: 'Mis cuadernos',

@@ -83,7 +83,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [playNextMove, playPreviousMove])
 
-  const stepped = Boolean(onStartPractice || onRewatch)
   const watching = mode === 'watch'
 
   const headingRow = (
@@ -125,7 +124,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
       <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-caption font-semibold text-ink-600">
         {stage}
-        {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
         {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
         {!watching && <RunCounters />}
         {!watching && <ComboChip className="ml-2 align-middle" />}
@@ -160,11 +158,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         >
           {t.chess.coach.skipToPractice}
         </button>
-      )}
-      {!watching && (
-        <p className="mt-3 text-caption text-ink-500 leading-relaxed">
-          {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
-        </p>
       )}
       {!watching && <KeyboardMove />}
 

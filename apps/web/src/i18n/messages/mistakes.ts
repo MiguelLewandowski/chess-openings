@@ -16,7 +16,6 @@ export const mistakes = defineMessages(
     },
     summary: {
       title: 'Seus erros mais comuns',
-      empty: 'Ainda não há exercícios. Busque suas partidas abaixo e os erros aparecem aqui, contados por tipo.',
       total: { one: '1 exercício guardado', other: '{count} exercícios guardados' },
       due: { one: '1 para revisar hoje', other: '{count} para revisar hoje' },
       noneDue: 'Nada para revisar hoje. Os exercícios voltam nos dias marcados, ou busque partidas novas.',
@@ -100,7 +99,6 @@ export const mistakes = defineMessages(
       },
       summary: {
         title: 'Your most common mistakes',
-        empty: 'No exercises yet. Look up your games below and your mistakes show up here, counted by kind.',
         total: { one: '1 exercise saved', other: '{count} exercises saved' },
         due: { one: '1 to review today', other: '{count} to review today' },
         noneDue: 'Nothing to review today. The exercises come back on their days, or look up new games.',
@@ -183,7 +181,6 @@ export const mistakes = defineMessages(
       },
       summary: {
         title: 'Tus errores más comunes',
-        empty: 'Todavía no hay ejercicios. Busca tus partidas abajo y los errores aparecen aquí, contados por tipo.',
         total: { one: '1 ejercicio guardado', other: '{count} ejercicios guardados' },
         due: { one: '1 para repasar hoy', other: '{count} para repasar hoy' },
         noneDue: 'Nada para repasar hoy. Los ejercicios vuelven en sus días, o busca partidas nuevas.',

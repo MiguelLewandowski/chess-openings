@@ -20,7 +20,6 @@ export const lesson = defineMessages(
     chooseOpening: 'Escolher uma abertura',
     cards: {
       title: 'Cartões de treino',
-      subtitle: 'Posições desta lição que voltam sozinhas nas revisões.',
     },
     reader: {
       lessonNumber: 'Lição {number}',
@@ -66,7 +65,6 @@ export const lesson = defineMessages(
       chooseOpening: 'Pick an opening',
       cards: {
         title: 'Training cards',
-        subtitle: 'Positions from this lesson that come back on their own in your reviews.',
       },
       reader: {
         lessonNumber: 'Lesson {number}',
@@ -111,7 +109,6 @@ export const lesson = defineMessages(
       chooseOpening: 'Elegir una apertura',
       cards: {
         title: 'Tarjetas de práctica',
-        subtitle: 'Posiciones de esta lección que vuelven solas en tus repasos.',
       },
       reader: {
         lessonNumber: 'Lección {number}',

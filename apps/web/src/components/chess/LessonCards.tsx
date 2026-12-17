@@ -20,7 +20,6 @@ export function LessonCards({ lessonId, cards, activeId, t }: { lessonId: string
       <h2 id="lesson-cards" className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="nb-label">{t.lesson.cards.title}</span>
       </h2>
-      <p className="mt-1 text-caption text-ink-500">{t.lesson.cards.subtitle}</p>
       <ul className="mt-2 flex flex-col">
         {cards.map((card) => {
           const active = card.id === activeId
