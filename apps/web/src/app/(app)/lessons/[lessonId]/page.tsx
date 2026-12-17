@@ -246,12 +246,14 @@ export default async function LessonPage({
                         rest, and only the page's text scrolls inside it (see LessonReader). The student
                         can make the board smaller with the handle at its corner (`--board-pref`, never
                         under 280px nor past what fits), and the page takes the space it frees. The sheet's
-                        height is the screen minus the body's padding (3rem), the phone bar below lg
-                        (3.5rem) and the course-language notice when there is one. */}
+                        height is the screen minus the body's padding (2rem on a computer, 3rem below
+                        lg), the phone bar below lg (3.5rem) and the course-language notice when there
+                        is one. Nothing else is reserved: the diagram's caption sits in the page, beside
+                        the board, and the page keeps at least 22rem, 20px away from it. */}
                     <div
                         data-lesson-sheet
                         style={screen.notice ? ({ '--lesson-notice': '2.25rem' } as CSSProperties) : undefined}
-                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-3rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] max-lg:[--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-6.5rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(24rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-6 @4xl:h-[calc(100dvh-3rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
+                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-2rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] max-lg:[--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-6.5rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-5 @4xl:h-[calc(100dvh-2rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
                     >
                         <figure
                             data-lesson-board
@@ -264,7 +266,8 @@ export default async function LessonPage({
                                     </BoardFrame>
                                     <BoardResizeHandle className="hidden @4xl:flex" />
                                 </div>
-                                <div className="max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:hidden">
+                                {/* Beside the page the caption moves into it (see LessonReader), so the board takes the row. */}
+                                <div className="max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:hidden @4xl:hidden">
                                     <DiagramCaption />
                                 </div>
                             </div>

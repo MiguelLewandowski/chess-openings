@@ -102,8 +102,10 @@ export function BoardResizeHandle({ className }: { className?: string }) {
       onKeyDown={onKeyDown}
       className={cn(
         'absolute -right-4 -bottom-4 z-10 h-5 w-5 cursor-nwse-resize touch-none select-none rounded-[5px]',
-        // A 36px target for a finger, larger than the 20px grip it draws.
-        "before:absolute before:-inset-2 before:content-['']",
+        // A 36px target for a finger, larger than the 20px grip it draws. It grows toward the board,
+        // never past the grip: with the board 16px from the window's bottom, the grip ends at the
+        // edge, and anything below it would make the page scroll.
+        "before:absolute before:-top-4 before:-left-4 before:right-0 before:bottom-0 before:content-['']",
         'items-center justify-center bg-(--board-frame) text-brass shadow-(--shadow-board)',
         'opacity-70 hover:opacity-100 focus-visible:opacity-100 transition-opacity',
         className,
