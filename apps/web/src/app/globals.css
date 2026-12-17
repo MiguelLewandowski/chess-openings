@@ -9,6 +9,23 @@
 /* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
 @custom-variant short (@media (max-height: 759px));
 
+/* The theme is the reader's choice: System (default), Light or Dark (lib/theme-preference). The
+   root layout writes a chosen side on <html data-theme> from a cookie; with System there is no
+   attribute and the operating system decides. Every night rule goes through these two variants
+   (`@variant dark { … }` in CSS, `dark:` in a class), never through a bare media query on the system scheme. */
+@custom-variant dark {
+  &:where([data-theme=dark], [data-theme=dark] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme=light]), :root:not([data-theme=light]) *) { @slot; }
+  }
+}
+@custom-variant light {
+  &:where([data-theme=light], [data-theme=light] *) { @slot; }
+  @media not (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme=dark]), :root:not([data-theme=dark]) *) { @slot; }
+  }
+}
+
 /* ─── Design tokens: identity 6, "Síntese" ────────────────────────────
    Source: docs/estudio/prototipos/identidades/i6/tokens.css. Five materials, one job each:
      WOOD (walnut)  = the frame. Sidebar, public header, the shelf, a board's frame. Never the
@@ -244,8 +261,8 @@
    would vanish into the black otherwise) and the grain gains a light fibre. Leather turns into a
    lighter green as text and as a fill (with dark text on it); brass and ribbon lift to read on
    the dark paper. */
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     color-scheme: dark;
 
     --board-light: #D6BE93;
@@ -562,8 +579,8 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    The near-white of the brand kit instead of the app's cream: cream paper with a serif is
    what AI-made pages look like today, and the walnut board already brings the warmth. Light
    theme only; in the dark theme the page keeps the app's dark tokens. */
-@media (prefers-color-scheme: light) {
-  .diag-a {
+.diag-a {
+  @variant light {
     --color-surface-app: #fbfbfa;
     --color-surface-card: #ffffff;
     --color-surface-raised: #f4f4f1;
@@ -656,9 +673,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    with an in-out curve, so it settles instead of snapping. Only transform and opacity animate
    (visibility and z-index just switch, with delays). */
 .bookshop { --ribbon: var(--color-ribbon); --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
-@media (prefers-color-scheme: dark) {
-  .bookshop { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; }
-}
+.bookshop { @variant dark { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; } }
 .bookshop .cloth-green { --cloth: var(--cloth-green); }
 .bookshop .cloth-wine { --cloth: var(--cloth-wine); }
 .bookshop .cloth-navy { --cloth: var(--cloth-navy); }
@@ -713,9 +728,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   pointer-events: none;
   transition: transform 640ms cubic-bezier(0.45, 0, 0.55, 1), opacity 640ms cubic-bezier(0.45, 0, 0.55, 1);
 }
-@media (prefers-color-scheme: dark) {
-  .bookshop .shelf-shadow { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); }
-}
+.bookshop .shelf-shadow { @variant dark { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); } }
 .bookshop .book {
   position: relative;
   display: block;
