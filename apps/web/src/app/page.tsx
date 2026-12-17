@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { STYLE_QUIZ, type BoardQuestion, type OpeningCover, type OpeningSummary } from "@chess-openings/domain";
@@ -10,6 +11,8 @@ import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
+import { LessonHero } from "@/components/landing/LessonHeroes";
+import { parseHeroVariant, type HeroVariant } from "@/lib/hero-variant";
 import { BrandLogo, buttonClasses } from "@/components/ui";
 import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
 import { GuestEntryButton } from "@/components/GuestButton";
@@ -33,11 +36,19 @@ async function catalog(): Promise<{ openings: OpeningSummary[]; covers: OpeningC
 
 const BOARD_QUESTIONS = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === "board");
 
+type HomeSearch = Promise<{ hero?: string | string[] }>;
+
+// The first screens under study (?hero=a|b|c) are for comparing, not for search engines.
+export async function generateMetadata({ searchParams }: { searchParams: HomeSearch }): Promise<Metadata> {
+  return parseHeroVariant((await searchParams).hero) ? { robots: { index: false, follow: false } } : {};
+}
+
 // No loading.tsx here (nor at the root, which would wrap this page): the landing is sent in one
 // piece, so the phone paints the hero as soon as it arrives instead of after the whole page.
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: HomeSearch }) {
   // The landing page is for visitors; a signed-in user goes straight to the app.
   if (await getSession()) redirect("/painel");
+  const variant: HeroVariant | null = parseHeroVariant((await searchParams).hero);
 
   const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
   const home = t.home;
@@ -62,10 +73,32 @@ export default async function Home() {
       {/* The first paint waits until the parser reaches the demo, past the hero and the shelf:
           painting a half-arrived header or book and then completing it would shift the layout.
           React hoists this into <head>; browsers without rel=expect just paint as they parse. */}
-      <link rel="expect" href="#demo" blocking="render" />
+      <link rel="expect" href={variant ? "#hero-licao" : "#demo"} blocking="render" />
       <Header t={home} />
 
       <main id="conteudo">
+        {/* Under study: the first screen opens on the real lesson; the shelf moves just under it
+            and the demo further down, now the hero, leaves the page. */}
+        {variant && (
+          <>
+            <LessonHero
+              variant={variant}
+              home={home}
+              locale={locale}
+              books={shelf.books}
+              covers={coverById}
+              firstLesson={firstLesson}
+              firstSteps={firstSteps}
+            />
+            {/* C keeps a small shelf beside the lesson on a computer; on a phone it comes here. */}
+            {shelf.books.length > 0 && (
+              <div id="estante" className={`scroll-mt-4 pt-10 sm:pt-14 ${variant === "c" ? "lg:hidden" : ""}`}>
+                <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
+              </div>
+            )}
+          </>
+        )}
+        {!variant && (<>
         <section aria-labelledby="titulo" className="pt-12 sm:pt-[70px] text-center">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <h1 id="titulo" className="font-display font-medium text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.03] tracking-[-0.01em] max-w-[900px] mx-auto text-ink-900">
@@ -137,6 +170,7 @@ export default async function Home() {
             }
           />
         </div>
+        </>)}
 
         <DiagnosisSection t={home} />
 

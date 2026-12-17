@@ -923,22 +923,22 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 .bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .title-page { visibility: visible; transition-delay: 0s; }
 .bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
 @media (hover: hover) {
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover { z-index: 5; transition-delay: 0s; }
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .book-3d {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover { z-index: 5; transition-delay: 0s; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover .book-3d {
     transform: translateY(0px) perspective(1400px) rotateX(0deg) rotateY(4deg) translateY(0px);
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .front-board {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover .front-board {
     transform: rotateY(-128deg);
     transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
   }
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .leaf {
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover .leaf {
     visibility: visible;
     transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-118deg - var(--k) * 2deg));
     transition: transform 520ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(160ms + var(--k) * 90ms), visibility 0s;
   }
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .title-page { visibility: visible; transition-delay: 0s; }
-  .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover .title-page { visibility: visible; transition-delay: 0s; }
+  .bookshop :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
 }
 
 /* Reduced motion: the row never cruises (ShelfCarousel) and the opening is shorter, about
@@ -947,10 +947,31 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   .bookshop .shelf-book { transition-delay: 400ms; }
   .bookshop .book-3d, .bookshop .front-board { transition: transform 400ms cubic-bezier(0.45, 0, 0.55, 1); }
   .bookshop .title-page { transition-delay: 400ms; }
-  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) { transition-delay: 0s; }
-  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .book-3d, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .front-board { transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .bookshop .leaf, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .leaf { visibility: hidden; transform: translateZ(calc(-0.3px * var(--k))); }
+  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover) { transition-delay: 0s; }
+  .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover) .book-3d, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover) .front-board { transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .bookshop .leaf, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row, .hero-shelf-row) .shelf-book:hover) .leaf { visibility: hidden; transform: translateZ(calc(-0.3px * var(--k))); }
 }
+/* ─── The small shelf beside the landing's lesson (?hero=c, under study) ─────
+   Four books of the same kind, smaller: their covers carry only the name and the board, and the
+   title page only the name and the invitation, so nothing on them falls under 16px. The row
+   scrolls sideways; it stretches up and down like the library's, so an open cover is not cut. */
+.bookshop .hero-shelf-row {
+  position: relative; z-index: 2;
+  display: flex; align-items: flex-end; gap: 12px;
+  margin: -56px 0 -40px; padding: 72px 12px 40px 56px;
+  list-style: none;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.bookshop .hero-shelf-row::-webkit-scrollbar { display: none; }
+.bookshop .hero-shelf .shelf-book { --w: 124px; --h: 180px; --t: 16px; --corner-size: 10px; }
+.bookshop .hero-shelf .front-cover { padding: 10px 9px 10px 14px; }
+.bookshop .hero-shelf .title-page { padding: 14% 8% 10%; }
+.bookshop .hero-shelf :is(.tp-imprint, .tp-rule, .tp-side, .tp-go small) { display: none; }
+.bookshop .hero-shelf .tp-name { font-size: 18px; }
+.bookshop .hero-shelf .tp-go { font-size: 16px; }
+
 /* ─── The library: static shelves of the same books (/openings) ──────────
    Each shelf is a native horizontal scroller (LibraryShelf), never moving by itself. The bay
    bleeds into the page's gutter so the wall and the plank run edge to edge of the column; the

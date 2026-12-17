@@ -28,6 +28,16 @@ export const home = defineMessages(
       beginner: 'Nunca jogou xadrez?',
       beginnerLink: 'Comece do zero: a trilha até os 1000',
     },
+    // The first screen opening on the real lesson (?hero=a|b|c, under study).
+    heroLesson: {
+      course: 'Abertura do Bispo',
+      // The end screen's main button: the course itself, through the guest entry.
+      next: 'Continuar o curso',
+      // The app's window around the lesson (variant B), for screen readers.
+      window: 'A lição dentro do app',
+      // On the featured book's title page (variant C): the lesson opens beside the shelf.
+      here: 'Abrir aqui',
+    },
     // How it works, under the shelf: three numbered steps.
     shelf: {
       label: 'A estante: os cursos',
@@ -137,6 +147,12 @@ export const home = defineMessages(
         beginner: 'Never played chess?',
         beginnerLink: 'Start from zero: the path to 1000',
       },
+      heroLesson: {
+        course: 'Bishop’s Opening',
+        next: 'Continue the course',
+        window: 'The lesson inside the app',
+        here: 'Open here',
+      },
       shelf: {
         label: 'The shelf: the courses',
         white: 'With White',
@@ -239,6 +255,12 @@ export const home = defineMessages(
         free: 'Un minuto, gratis y sin registro.',
         beginner: '¿Nunca jugaste al ajedrez?',
         beginnerLink: 'Empieza de cero: el camino a los 1000',
+      },
+      heroLesson: {
+        course: 'Apertura de Alfil',
+        next: 'Seguir con el curso',
+        window: 'La lección dentro de la app',
+        here: 'Abrir aquí',
       },
       shelf: {
         label: 'La estantería: los cursos',
