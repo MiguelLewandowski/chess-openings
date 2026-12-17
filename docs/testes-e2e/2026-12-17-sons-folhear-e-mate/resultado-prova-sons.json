@@ -1,0 +1,105 @@
+{
+  "results": [
+    {
+      "ok": true,
+      "nome": "Landing 1280, hover antes de clicar: folhas viram",
+      "detalhe": "folhas usadas=7, ângulos=-113,-115,-117,-118,-120,-121,-123"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 1280, hover antes de clicar: sem som e sem AudioContext",
+      "detalhe": "ctx=0 sons=0"
+    },
+    {
+      "ok": true,
+      "nome": "Primeiro clique na página cria um AudioContext",
+      "detalhe": "ctx=1"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 1280, hover depois do clique: som de folhear tocou",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Folhas com o tempo do som: 7–8, começam em 160 ms e aceleram",
+      "detalhe": "delays=160,250,327,402,465,522,573"
+    },
+    {
+      "ok": true,
+      "nome": "Folhas vão virando ao longo da animação",
+      "detalhe": "120ms:0 260ms:2 400ms:3 540ms:6 700ms:7 1000ms:7"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 1280 sem rolagem lateral",
+      "detalhe": "overflow=0"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 390, primeiro toque: livro abre e vira 7–8 folhas",
+      "detalhe": "aberto=true, folhas=8, 150ms:1 300ms:3 450ms:5 600ms:8 900ms:8"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 390, primeiro toque: AudioContext e som",
+      "detalhe": "ctx=1 sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Landing 390 sem rolagem lateral",
+      "detalhe": "overflow=0"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 1280: 7–8 folhas viram",
+      "detalhe": "folhas=8, 150ms:0 300ms:3 450ms:6 600ms:8 900ms:8"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 1280: som de folhear",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 1280 sem rolagem lateral",
+      "detalhe": "overflow=0"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 390: 7–8 folhas viram",
+      "detalhe": "folhas=8, 150ms:0 300ms:2 450ms:5 600ms:8 900ms:8"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 390: som de folhear",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 390 sem rolagem lateral",
+      "detalhe": "overflow=0"
+    },
+    {
+      "ok": true,
+      "nome": "Puzzle de mate em 1: o lance do aluno toca \"mate\"",
+      "detalhe": "sons=[\"correct\",\"move:check\",\"mate\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Partida: o aluno dá mate e toca \"mate\", não \"game-end\"",
+      "detalhe": "sons=[\"move:check\",\"mate\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Partida: o aluno leva mate e toca \"game-end\", não \"mate\"",
+      "detalhe": "sons=[\"move:check:opponent\",\"game-end\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Sem erro no console nem exceção na página",
+      "detalhe": "0 erros (0 avisos de recurso ignorados)"
+    }
+  ],
+  "errors": []
+}
