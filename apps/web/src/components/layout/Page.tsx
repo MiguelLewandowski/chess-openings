@@ -36,9 +36,11 @@ export function PageHeader({
 // (the sidebar and side columns take part of the viewport) via @-variants. `className` goes
 // on an inner element: a container query never matches the container itself, so @-variants
 // placed on <main> would silently never apply.
+// `compact`: the screens with a board (lesson, puzzles). On a computer they keep 16px around the
+// page, as Lichess and Chess.com do, so the board can take the room a wider margin would waste.
 export function PageBody({ children, className, compact = false }: { children: ReactNode; className?: string; compact?: boolean }) {
   return (
-    <main className={cn(GUTTER, '@container', compact ? 'py-3 sm:py-6' : 'py-6 sm:py-8')}>
+    <main className={cn('@container', compact ? 'px-4 sm:px-6 lg:px-4 py-3 sm:py-6 lg:py-4' : cn(GUTTER, 'py-6 sm:py-8'))}>
       <div className={className}>{children}</div>
     </main>
   )

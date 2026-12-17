@@ -43,11 +43,13 @@ describe('tutorialToPgn', () => {
     expect(() => tutorialToPgn(lesson([{ accept: ['Rh8'], comment: 'x' }]))).toThrow(/lance ilegal Rh8/)
   })
 
-  it('should only accept several answers on the last step', () => {
+  it('should write the alternatives of a middle step as single-move variations, before the reply', () => {
     const steps = [
-      { accept: ['Ra5', 'Ra6'], comment: 'x', reply: { san: 'Kg7' } },
-      { accept: ['Rb5'], comment: 'y' },
+      { accept: ['Ra5', 'Ra6'], comment: 'A torre na quinta.', reply: { san: 'Kg7', comment: 'Agora para o lado.' } },
+      { accept: ['Rb5'], comment: 'Fim.' },
     ]
-    expect(() => tutorialToPgn(lesson(steps))).toThrow(/último passo/)
+    // No comment on a middle alternative: the step's feedback talks about the book's move, and the
+    // app answers an alternative with its own words before going on from the book's move.
+    expect(tutorialToPgn(lesson(steps))).toContain('1. Ra5 {A torre na quinta.} (1. Ra6) 1... Kg7 {Agora para o lado.} 2. Rb5 {Fim.}')
   })
 })

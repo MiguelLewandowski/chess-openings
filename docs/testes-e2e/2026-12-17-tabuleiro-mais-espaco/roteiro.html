@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+  "id": "2026-12-17-tabuleiro-mais-espaco",
+  "titulo": "Tabuleiro maior: menos espaço vazio em volta dele no computador",
+  "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/140",
+  "ambiente": "Local (pnpm dev:all) ou a preview do PR, num computador com janela de 1280x720 ou maior",
+  "geradoEm": "17/12/2026",
+  "oQueMudou": "No computador, a margem em volta do tabuleiro caiu para 16px, o vão até o painel para 20px e o painel ao lado pede no mínimo 22rem (antes 24rem). Na lição, a linha da avaliação (Posição equilibrada (+0,3)) saiu de baixo do tabuleiro e foi para o painel, logo abaixo do lance; no treino tático o tabuleiro agora cresce até a altura da janela. No máximo, o tabuleiro ficou 68px maior em 1280x720 e 48px maior em 1920x1080 na lição, e de 144 a 160px maior nos puzzles. Celular, cores, letras, barra lateral e a partida (/play) ficaram iguais.",
+  "foraDoEscopo": [
+    "/play: já usava 16px de vão e barras de jogador de 40px; ficou igual (624px em 1280x720, 984px em 1920x1080)",
+    "Treino de erros e de segurança: usam o mesmo palco dos puzzles, mas o banco de teste não tinha dados para abrir essas telas",
+    "Tablet em pé e celular: layout de uma coluna, não mudou (conferido em 390x844 e 1024x768 sem diferença de regra)"
+  ],
+  "fluxos": [
+    {
+      "nome": "Lição com o tabuleiro no máximo, sem rolar a página",
+      "tipo": "principal",
+      "quem": "Aluno logado, no computador",
+      "preCondicao": "Janela de 1280x720 (ou maior). Tamanho automático do tabuleiro: dê dois cliques na alça do canto se você tinha escolhido um tamanho.",
+      "passos": [
+        "Abra uma lição em Biblioteca",
+        "Olhe as margens: tabuleiro a uns 16px do topo, da barra lateral e da base",
+        "Clique em \"Próximo lance\" algumas vezes",
+        "Tente rolar a página com a roda do mouse"
+      ],
+      "esperado": "O tabuleiro ocupa a altura toda menos 16px em cima e embaixo (ou a largura que sobra ao lado do painel), a página não rola e \"Próximo lance\" fica sempre visível.",
+      "verificadoPeloAgente": "Playwright em 1280x720, 1440x900 e 1920x1080: tabuleiro 600, 760 e 1048px, scrollHeight igual à altura da janela, botões visíveis (depois.json)."
+    },
+    {
+      "nome": "A avaliação aparece no painel, embaixo do lance",
+      "tipo": "principal",
+      "quem": "Aluno logado, no computador",
+      "preCondicao": "Lição aberta na etapa \"Veja a linha\"",
+      "passos": [
+        "Olhe embaixo do lance escrito grande (ex.: \"Posição inicial\")",
+        "Avance um lance com \"Próximo lance\"",
+        "Clique em \"Já conheço a linha: ir para a prática\""
+      ],
+      "esperado": "Na linha aparece \"Posição equilibrada (+0,3)\" (ou o veredito do lance) logo abaixo do lance, e nada embaixo do tabuleiro; na prática a avaliação some.",
+      "verificadoPeloAgente": "Playwright em 1280x720: texto \"Posição equilibrada (+0,3)\" no painel e a linha invisível na prática."
+    },
+    {
+      "nome": "Treino tático com tabuleiro grande",
+      "tipo": "principal",
+      "quem": "Aluno logado, no computador",
+      "preCondicao": "Haver puzzles no banco (Treino > Treino tático)",
+      "passos": [
+        "Abra Treino > \"Treino tático\" (/treino/jogar)",
+        "Compare com o tamanho de antes: o tabuleiro vai quase até a base da janela",
+        "Resolva o puzzle"
+      ],
+      "esperado": "Tabuleiro de 600px em 1280x720 (antes 440px) e de 1004px em 1920x1080 (antes 860px), painel ao lado a 20px, página sem rolar.",
+      "verificadoPeloAgente": "Playwright: 600/760/1004px em 1280x720, 1440x900 e 1920x1080, sem rolar; /treino/rapido também sem rolar em 1280x720."
+    },
+    {
+      "nome": "A alça continua funcionando e não faz a página rolar",
+      "tipo": "regressao",
+      "quem": "Aluno logado, no computador",
+      "preCondicao": "Lição aberta em 1920x1080 (o tabuleiro encosta a 16px da base, a alça fica no limite da janela)",
+      "passos": [
+        "Arraste a alça do canto para cima e para a esquerda",
+        "Recarregue a página",
+        "Dê dois cliques na alça"
+      ],
+      "esperado": "O tabuleiro diminui e o painel cresce; o tamanho fica salvo ao recarregar; os dois cliques voltam ao máximo; a página nunca rola.",
+      "verificadoPeloAgente": "medir-tabuleiro.cjs do PR #136 rodado de novo: 14 de 14 checagens passaram (máximo 600px em 1280x720 e 1048px em 1920x1080)."
+    },
+    {
+      "nome": "Celular continua como antes",
+      "tipo": "regressao",
+      "quem": "Aluno logado, celular (ou janela de 390x844)",
+      "preCondicao": "Mesma lição",
+      "passos": [
+        "Abra a lição no celular",
+        "Olhe embaixo do tabuleiro"
+      ],
+      "esperado": "A avaliação continua embaixo do tabuleiro, sem alça, e o painel desce embaixo dele como antes.",
+      "verificadoPeloAgente": "Playwright em 390x844: legenda embaixo do tabuleiro visível, sem alça; medir-licao.cjs passou nos 29 casos."
+    },
+    {
+      "nome": "Janela estreita não deixa o painel apertado demais",
+      "tipo": "negativo",
+      "quem": "Aluno logado, no computador",
+      "preCondicao": "Lição aberta",
+      "passos": [
+        "Diminua a largura da janela aos poucos até uns 1180px"
+      ],
+      "esperado": "O tabuleiro encolhe para manter o painel com pelo menos 22rem (352px); abaixo da largura das duas colunas a página passa a ser uma coluna, e o texto do painel nunca fica cortado na lateral.",
+      "verificadoPeloAgente": ""
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

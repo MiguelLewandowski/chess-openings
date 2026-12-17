@@ -26,8 +26,8 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex-1">
-      <PageBody compact className="mx-auto w-full max-w-[1360px]">
-        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 sm:mb-4 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+      <PageBody compact className="w-full">
+        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 sm:mb-4 lg:mb-2 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
           <ChevronLeft className="w-4 h-4" aria-hidden />
           {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
         </Link>

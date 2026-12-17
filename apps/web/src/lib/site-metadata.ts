@@ -6,7 +6,7 @@ import { localizedPath } from '@/i18n/negotiate'
 // Packages and code identifiers keep the old "chess-openings" name on purpose.
 export const BRAND_NAME = 'Casa Philidor'
 
-// The link preview card from the brand kit (docs/estudio/marca/kit-casa-philidor/og-image.png).
+// The link preview card from the brand kit (docs/estudio/marca/logo-porta-livro/og-image.svg).
 const OG_IMAGE = '/og-image.png'
 
 // Link previews need an absolute image URL. SITE_URL wins; on Railway the public domain is

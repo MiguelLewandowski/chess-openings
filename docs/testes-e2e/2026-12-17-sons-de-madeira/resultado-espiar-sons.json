@@ -1,0 +1,77 @@
+[
+  {
+    "ok": true,
+    "nome": "Landing sem toque: nenhum AudioContext e nenhum som",
+    "detalhe": "AudioContext criados=0, sons=0"
+  },
+  {
+    "ok": true,
+    "nome": "Landing não baixa arquivo de áudio",
+    "detalhe": "requisições de áudio=0"
+  },
+  {
+    "ok": true,
+    "nome": "Primeiros passos, roque (demonstração)",
+    "detalhe": "move:castle move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "Primeiros passos, en passant (demonstração)",
+    "detalhe": "move:move:opponent move:capture"
+  },
+  {
+    "ok": true,
+    "nome": "Primeiros passos, promoção (demonstração)",
+    "detalhe": "move:promote move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "Primeiros passos, xeque (demonstração)",
+    "detalhe": "move:check move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "Latência tecla -> som agendado (mediana)",
+    "detalhe": "9 ms em 8 sons; mínimo 6 ms"
+  },
+  {
+    "ok": true,
+    "nome": "Lição prática: lance do aluno soa (madeira + nota de acerto)",
+    "detalhe": "correct move:move move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "Lição prática: resposta do computador soa como adversário",
+    "detalhe": "correct move:move move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "Lição prática: lance fora da linha dá o som suave de erro",
+    "detalhe": "wrong"
+  },
+  {
+    "ok": true,
+    "nome": "Som desligado pelo botão: silêncio",
+    "detalhe": "sons=0, aria-pressed=false"
+  },
+  {
+    "ok": true,
+    "nome": "/play: seu lance soa",
+    "detalhe": "move:move move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "/play: lance do computador soa como adversário",
+    "detalhe": "move:move move:move:opponent"
+  },
+  {
+    "ok": true,
+    "nome": "/play: botão de som no painel",
+    "detalhe": "botões=1"
+  },
+  {
+    "ok": true,
+    "nome": "Quiz: escolher um lance soa",
+    "detalhe": "move:capture"
+  }
+]
