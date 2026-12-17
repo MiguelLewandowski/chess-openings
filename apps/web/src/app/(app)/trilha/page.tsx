@@ -7,7 +7,9 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { percent } from '@/lib/profile'
-import { stepHref, trailNextHref } from '@/lib/trail'
+import { cookies } from 'next/headers'
+import { KNOWS_MOVES_COOKIE, knowsTheMoves, stepHref, trailNextHref, trailOptions } from '@/lib/trail'
+import { SkipRulesButton } from '@/components/trail/SkipRulesButton'
 import { cn } from '@/lib/cn'
 import { buttonClasses } from '@/components/ui'
 import { CheckBox, NotebookSheet, PencilProgress } from '@/components/notebook'
@@ -23,16 +25,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.trail.meta.title }
 }
 
-// "From zero to 1000": the beginner's guide, a path of five phases on the notebook page. One main
-// action (continue: the next step not done); the phase in progress open, the others folded with
-// their count. Nothing is locked: a phase further on is only drawn lighter.
+// "From zero to 1000": the beginner's guide, a path of five phases on the notebook page. Linear:
+// one main action (continue: the first step not done, in order) and the steps after it marked
+// "up next", without emphasis. Nothing is locked: any step still opens on a click.
 export default async function TrailPage() {
   const session = await getSession()
   if (!session) redirect(loginPathFor('/trilha'))
-  const [{ t: messages, locale }, trail] = await Promise.all([getI18n(), apiClient.trail.progress(session.apiToken)])
+  const cookieStore = await cookies()
+  const options = trailOptions(cookieStore, session.userId)
+  const [{ t: messages, locale }, trail] = await Promise.all([getI18n(), apiClient.trail.progress(session.apiToken, options)])
   const t = messages.trail
+  // Who answered "I already know how the pieces move" may skip the rules as a whole; inside the
+  // trail the way on never jumps.
+  const rulesDone = trail.phases[0]?.state === 'done'
+  const canSkipRules = !options.skipRules && !rulesDone && knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId)
   const nextStep = trail.next ? findStep(trail, trail.next.step) : null
   const currentPhase = trail.next?.phase ?? null
+  // Linear: every step after the next one, not done yet, waits as "up next", without emphasis.
+  const order = trail.phases.flatMap((p) => p.steps)
+  const nextIndex = trail.next ? order.findIndex((s) => s.key === trail.next?.step) : order.length
+  const upNextSteps = new Set(order.slice(nextIndex + 1).filter((s) => !s.done).map((s) => s.key))
 
   return (
     <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
@@ -61,6 +73,12 @@ export default async function TrailPage() {
               </div>
             </div>
           </div>
+          {canSkipRules && (
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-2">
+              <SkipRulesButton userId={session.userId} label={t.skipRules} />
+              <p className="text-caption text-ink-600">{t.skipRulesDetail}</p>
+            </div>
+          )}
         </header>
 
         <ol aria-label={t.heading} className="mt-8 sm:mt-10">
@@ -72,6 +90,8 @@ export default async function TrailPage() {
               total={trail.phases.length}
               current={phase.key === currentPhase}
               nextStep={trail.next?.step ?? null}
+              upNext={upNextSteps.has.bind(upNextSteps)}
+              skipped={options.skipRules && phase.key === 'rules' && phase.state !== 'done'}
               last={index === trail.phases.length - 1}
               locale={locale}
               t={t}
@@ -108,6 +128,8 @@ function PhaseBlock({
   total,
   current,
   nextStep,
+  upNext,
+  skipped,
   last,
   locale,
   t,
@@ -117,6 +139,8 @@ function PhaseBlock({
   total: number
   current: boolean
   nextStep: string | null
+  upNext: (key: string) => boolean
+  skipped: boolean
   last: boolean
   locale: Locale
   t: T
@@ -162,12 +186,12 @@ function PhaseBlock({
               {format(t.stepsDone, { done: formatNumber(locale, phase.doneSteps), total: formatNumber(locale, phase.totalSteps) })}
             </span>
             {done && <span className="nb-stamp">{t.milestone}</span>}
-            {ahead && <span className="italic">{t.ahead}</span>}
+            {skipped ? <span className="italic">{t.rulesSkipped}</span> : ahead && <span className="italic">{t.ahead}</span>}
           </span>
         </summary>
         <ul className="mt-3">
           {phase.steps.map((step) => (
-            <StepRow key={step.key} step={step} next={step.key === nextStep} locale={locale} t={t} />
+            <StepRow key={step.key} step={step} next={step.key === nextStep} upNext={!skipped && upNext(step.key)} locale={locale} t={t} />
           ))}
         </ul>
       </details>
@@ -175,7 +199,7 @@ function PhaseBlock({
   )
 }
 
-function StepRow({ step, next, locale, t }: { step: TrailStepView; next: boolean; locale: Locale; t: T }) {
+function StepRow({ step, next, upNext, locale, t }: { step: TrailStepView; next: boolean; upNext: boolean; locale: Locale; t: T }) {
   const text = t.steps[step.key as keyof T['steps']]
   const missing = step.to.kind === 'lesson' && step.to.lessonId === null
   return (
@@ -190,10 +214,11 @@ function StepRow({ step, next, locale, t }: { step: TrailStepView; next: boolean
       >
         <CheckBox done={step.done} className="mt-1" />
         <span className="min-w-0">
-          <span className={cn('block font-display font-medium text-[20px] sm:text-[22px] leading-snug text-ink-900 group-hover:text-accent', step.done && 'nb-done')}>
+          <span className={cn('block font-display font-medium text-[20px] sm:text-[22px] leading-snug group-hover:text-accent', upNext ? 'text-ink-700' : 'text-ink-900', step.done && 'nb-done')}>
             {text.title}
             {step.done && <span className="sr-only"> ({t.doneLabel})</span>}
             {next && <span className="ml-2 align-middle text-caption font-semibold text-ribbon-ink not-italic">{t.next}</span>}
+            {upNext && <span className="ml-2 align-middle text-caption font-normal text-ink-600 not-italic">{t.upNext}</span>}
           </span>
           <span className="block text-body leading-snug text-ink-700">{missing ? t.missingCourse : text.why}</span>
           <span className="mt-0.5 block text-caption text-ink-600 tabular-nums">

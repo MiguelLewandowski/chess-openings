@@ -53,6 +53,15 @@ describe('TrailController (e2e)', () => {
     return res.body
   }
 
+  it('skips the rules for someone who already knows how the pieces move (?skip=rules)', async () => {
+    await course(FIRST_STEPS_SLUG, 10)
+    const fundamentals = await course(FUNDAMENTALS_SLUG, 20)
+    const res = await request(app.getHttpServer()).get('/api/trail?skip=rules').set('Authorization', auth).expect(200)
+    expect((res.body as TrailProgress).next).toEqual({ phase: 'no-blunders', step: 'piece-values', to: { kind: 'lesson', lessonId: fundamentals[0].id } })
+    expect((await trail()).next?.phase).toBe('rules')
+    await request(app.getHttpServer()).get('/api/trail?skip=everything').set('Authorization', auth).expect(400)
+  })
+
   it('GET /api/trail without a token → 401', () => request(app.getHttpServer()).get('/api/trail').expect(401))
 
   it('starts on the first lesson of how the pieces move, then moves on as lessons are done', async () => {

@@ -23,6 +23,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Route,
   Wrench,
   X,
   type LucideIcon,
@@ -40,6 +41,7 @@ import { format, formatNumber, plural } from '@/i18n/format'
 import { splitLocalePrefix } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
 import { toRoman, type DeskSummary } from '@/lib/shell-desk'
+import { TRAIL_PATH } from '@/lib/trail'
 import {
   isSidebarShortcut,
   readSidebarCollapsed,
@@ -226,7 +228,7 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
 
 // The four admin pages behind one control, so the menu keeps its height. The list opens as a
 // popover beside the button: it lives in the top layer, so the sidebar never clips or scrolls it.
-function AdminMenu({ pathname, onNavigate, collapsed }: { pathname: string; onNavigate: () => void; collapsed: boolean }) {
+function AdminMenu({ pathname, onNavigate, collapsed, iconOnly = false }: { pathname: string; onNavigate: () => void; collapsed: boolean; iconOnly?: boolean }) {
   const { t } = useI18n()
   const menuRef = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -240,16 +242,17 @@ function AdminMenu({ pathname, onNavigate, collapsed }: { pathname: string; onNa
       <button
         type="button"
         popoverTarget={menuId}
-        aria-label={collapsed ? label : undefined}
+        aria-label={collapsed || iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
         style={{ anchorName: anchor } as CSSProperties}
         className={cn(
           'group relative flex items-center rounded-[6px] text-[16px] transition-colors duration-150',
-          collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 w-full gap-3 px-2.5 py-2 text-left',
+          collapsed ? 'h-11 w-11 justify-center' : iconOnly ? 'h-10 w-10 shrink-0 justify-center' : 'min-h-10 w-full gap-3 px-2.5 py-2 text-left',
           active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
         )}
       >
         <Wrench aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
-        {collapsed ? (
+        {collapsed || iconOnly ? (
           <RailTip>{label}</RailTip>
         ) : (
           <>
@@ -294,6 +297,30 @@ function AdminMenu({ pathname, onNavigate, collapsed }: { pathname: string; onNa
         </ul>
       </div>
     </>
+  )
+}
+
+// The beginner trail, always one click away from the menu, whatever the student did or answered
+// on the dashboard. Not a numbered chapter: a way in, like a bookmark.
+function TrailLink({ pathname, onNavigate, collapsed }: { pathname: string; onNavigate: () => void; collapsed: boolean }) {
+  const { t } = useI18n()
+  const active = isActive(pathname, TRAIL_PATH)
+  const label = t.common.nav.trail
+  return (
+    <Link
+      href={TRAIL_PATH}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? label : undefined}
+      className={cn(
+        'group relative flex items-center rounded-[6px] text-[16px] no-underline transition-colors duration-150',
+        collapsed ? 'h-11 w-11 justify-center' : 'min-h-10 min-w-0 flex-1 gap-3 px-2.5 py-2',
+        active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
+      )}
+    >
+      <Route aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+      {collapsed ? <RailTip>{label}</RailTip> : <span className="truncate">{label}</span>}
+    </Link>
   )
 }
 
@@ -439,12 +466,11 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
               </li>
             ))}
           </ol>
-          {user.isAdmin && (
-            <>
-              <div role="separator" className="mx-auto my-2.5 h-px w-8 bg-brass/40" />
-              <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed />
-            </>
-          )}
+          <div role="separator" className="mx-auto my-2 h-px w-8 bg-brass/40" />
+          <div className="flex flex-col items-center gap-0.5">
+            <TrailLink pathname={pathname} onNavigate={onNavigate} collapsed />
+            {user.isAdmin && <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed />}
+          </div>
         </nav>
 
         {/* The goal and the timer give way on a short screen; both are on the dashboard. */}
@@ -522,11 +548,11 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
           ))}
         </ol>
 
-        {user.isAdmin && (
-          <div className="mt-3 border-t border-brass/25 pt-2 pl-1">
-            <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed={false} />
-          </div>
-        )}
+        {/* The trail and, for an admin, the tools share one row: the menu keeps its height. */}
+        <div className="mt-3 flex items-center gap-1 border-t border-brass/25 pt-2 pl-1">
+          <TrailLink pathname={pathname} onNavigate={onNavigate} collapsed={false} />
+          {user.isAdmin && <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed={false} iconOnly />}
+        </div>
       </nav>
 
       <div className="min-h-4 flex-1" />
@@ -616,7 +642,8 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
   const showTabs = !isLesson(pathname)
   const current =
     CHAPTERS.find((chapter) => isActive(pathname, chapter.href))?.label ??
-    ADMIN_NAV.find((item) => isActive(pathname, item.href))?.label
+    ADMIN_NAV.find((item) => isActive(pathname, item.href))?.label ??
+    (isActive(pathname, TRAIL_PATH) ? 'trail' : undefined)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

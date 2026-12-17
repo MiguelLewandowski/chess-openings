@@ -64,6 +64,7 @@ describe('SparringController (e2e)', () => {
     expect(first.status).toBe(200)
     expect(first.body).toMatchObject({ counted: true, xpEarned: 5, reason: null, today: { dailyGoal: { xp: 5 } } })
     expect(first.body.newAchievements).toContain('first-game')
+    expect(first.body.countsForTrail).toBe(true)
     expect(again.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'duplicate' })
     const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
     expect(user.xp).toBe(5)
@@ -76,6 +77,8 @@ describe('SparringController (e2e)', () => {
     const gameId = randomUUID()
     const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'black', resigned: false })
     expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
+    // Too short for the beginner trail too: the end of the game says so instead of moving on.
+    expect(res.body.countsForTrail).toBe(false)
 
     const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
 
@@ -187,6 +190,8 @@ describe('SparringController (e2e)', () => {
     const fromLesson = await send({ gameId: randomUUID(), startFen: afterC6, moves: quietGame(21, afterC6), player: 'black', resigned: true })
     const fromLocked = await send({ gameId: randomUUID(), startFen: afterE4, moves: quietGame(20, afterE4), player: 'black', resigned: true })
     expect(fromLesson.body).toMatchObject({ counted: true })
+    // Paid, but from a set-up position: the trail counts only games from the start.
+    expect(fromLesson.body.countsForTrail).toBe(false)
     expect(fromLocked.body).toMatchObject({ counted: false, reason: 'unknown-start' })
   })
 })

@@ -7,9 +7,16 @@ import {
   knowsMovesCookie,
   knowsTheMoves,
   phaseNumber,
+  dashboardTrailEntry,
   stepHref,
   trailLessonPath,
   trailNextHref,
+  trailFollowHref,
+  SKIP_RULES_COOKIE,
+  skipRulesCookie,
+  trailOptions,
+  latestOnly,
+  trailEndAction,
 } from '@/lib/trail'
 
 describe('stepHref', () => {
@@ -70,5 +77,64 @@ describe('the "I already know how the pieces move" answer', () => {
     expect(knowsTheMoves('u1', 'u1')).toBe(true)
     expect(knowsTheMoves('u1', 'u2')).toBe(false)
     expect(knowsTheMoves(undefined, 'u1')).toBe(false)
+  })
+})
+
+describe('dashboardTrailEntry', () => {
+  const fresh = beginnerTrailProgress(emptyTrailFacts())
+  const started = { ...fresh, started: true }
+
+  it('asks the one question on a first visit, and shows the card to someone on the trail', () => {
+    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: true, trail: fresh })).toBe('question')
+    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: started })).toBe('card')
+  })
+
+  it('leaves a discreet link for everyone else: "I already know", an opening student, no trail read', () => {
+    expect(dashboardTrailEntry({ knowsMoves: true, firstVisit: true, trail: started })).toBe('link')
+    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: fresh })).toBe('link')
+    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: null })).toBe('link')
+    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: { ...started, next: null } })).toBe('link')
+  })
+})
+
+describe('trailFollowHref', () => {
+  it('leads to the next step, or to the trail page when nothing is left', () => {
+    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    expect(trailFollowHref(beginnerTrailProgress(facts).next)).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
+    expect(trailFollowHref(null)).toBe('/trilha')
+  })
+})
+
+describe('skipping the rules ("Pular para a fase 1")', () => {
+  it('is kept in a cookie of this student and read back as the trail option', () => {
+    expect(skipRulesCookie('u1')).toBe(`${SKIP_RULES_COOKIE}=u1; path=/; max-age=31536000; samesite=lax`)
+    const jar = (value?: string) => ({ get: (name: string) => (name === SKIP_RULES_COOKIE && value ? { value } : undefined) })
+    expect(trailOptions(jar('u1'), 'u1')).toEqual({ skipRules: true })
+    expect(trailOptions(jar('u1'), 'u2')).toEqual({ skipRules: false })
+    expect(trailOptions(jar(), 'u1')).toEqual({ skipRules: false })
+  })
+})
+
+describe('trailEndAction (the main button at the end of a lesson or game opened by the trail)', () => {
+  it('leads to the next step once the work is saved or while it is being saved', () => {
+    expect(trailEndAction('saved')).toBe('next')
+    expect(trailEndAction('saving')).toBe('next')
+  })
+
+  it('goes back to the trail when saving failed: the next step would still be this one', () => {
+    expect(trailEndAction('failed')).toBe('see-trail')
+  })
+})
+
+describe('latestOnly (answers of the trail read out of order)', () => {
+  it('keeps only the answer of the last request, whatever order they arrive in', () => {
+    const latest = latestOnly()
+    const first = latest.start()
+    const second = latest.start()
+    expect(second()).toBe(true)
+    expect(first()).toBe(false)
+    const third = latest.start()
+    expect(second()).toBe(false)
+    expect(third()).toBe(true)
   })
 })
