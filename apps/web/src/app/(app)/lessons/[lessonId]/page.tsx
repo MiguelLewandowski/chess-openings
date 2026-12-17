@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { cache, type CSSProperties } from "react"
 import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
+import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
 import LessonSession from "@/components/chess/LessonSession"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import DiagramCaption from "@/components/chess/DiagramCaption"
@@ -242,22 +243,27 @@ export default async function LessonPage({
                     {/* From the two-column layout the lesson fits the screen without scrolling, as on
                         Lichess and Chessable: the board is as large as the height allows (or the width
                         left beside the page's minimum), the page sits right beside it and takes the
-                        rest, and only the page's text scrolls inside it (see LessonReader). The sheet's
+                        rest, and only the page's text scrolls inside it (see LessonReader). The student
+                        can make the board smaller with the handle at its corner (`--board-pref`, never
+                        under 280px nor past what fits), and the page takes the space it frees. The sheet's
                         height is the screen minus the body's padding (3rem), the phone bar below lg
                         (3.5rem) and the course-language notice when there is one. */}
                     <div
                         data-lesson-sheet
                         style={screen.notice ? ({ '--lesson-notice': '2.25rem' } as CSSProperties) : undefined}
-                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(calc(100dvh-3rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] max-lg:[--lesson-board:min(calc(100dvh-6.5rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(24rem,46rem)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-6 @4xl:h-[calc(100dvh-3rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
+                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-3rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] max-lg:[--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-6.5rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(24rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-6 @4xl:h-[calc(100dvh-3rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
                     >
                         <figure
                             data-lesson-board
                             className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
                         >
                             <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
-                                <BoardFrame inked className="w-full aspect-square">
-                                    <Board />
-                                </BoardFrame>
+                                <div className="relative">
+                                    <BoardFrame inked className="w-full aspect-square">
+                                        <Board />
+                                    </BoardFrame>
+                                    <BoardResizeHandle className="hidden @4xl:flex" />
+                                </div>
                                 <div className="max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:hidden">
                                     <DiagramCaption />
                                 </div>

@@ -113,6 +113,12 @@ export const chess = defineMessages(
       value: 'Avaliação do Stockfish: {value}',
       computing: 'Calculando a avaliação',
     },
+    boardSize: {
+      label: 'Tamanho do tabuleiro',
+      title: 'Arraste para mudar o tamanho do tabuleiro. Duplo clique volta ao automático.',
+      auto: 'Automático, o maior que cabe na tela',
+      size: '{size} pixels',
+    },
     sparring: {
       strength: 'Adversário',
       levelRating: 'cerca de {rating}',
@@ -353,6 +359,12 @@ export const chess = defineMessages(
         value: 'Stockfish evaluation: {value}',
         computing: 'Computing the evaluation',
       },
+      boardSize: {
+        label: 'Board size',
+        title: 'Drag to resize the board. Double-click to go back to automatic.',
+        auto: 'Automatic, the largest that fits the screen',
+        size: '{size} px wide',
+      },
       sparring: {
         strength: 'Opponent',
         levelRating: 'about {rating}',
@@ -591,6 +603,12 @@ export const chess = defineMessages(
       evalBar: {
         value: 'Evaluación de Stockfish: {value}',
         computing: 'Calculando la evaluación',
+      },
+      boardSize: {
+        label: 'Tamaño del tablero',
+        title: 'Arrastra para cambiar el tamaño del tablero. Doble clic vuelve al automático.',
+        auto: 'Automático, el mayor que cabe en la pantalla',
+        size: '{size} píxeles',
       },
       sparring: {
         strength: 'Rival',
