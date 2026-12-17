@@ -427,9 +427,9 @@ export const sounds = {
       knock(ctx, to, now, { at: 0.12, pitch: 0.78, gain: 1.3, weight: 1 })
       MATE_CHORD.forEach((f, i) => marimba(ctx, to, now, f, 0.2 + i * 0.035, 1 - i * 0.05, i === MATE_CHORD.length - 1 ? 0.09 : 0.13))
     }),
-  // A book opening on the shelf: a thumb riffling through thick book paper (version 1 of the
-  // listening page). When it may play is sound-cues.ts.
-  pageTurn: () => play('page-turn', riffleScore('thick')),
+  // A book opening on the shelf: a thumb riffling through a big hardcover (version 3 of the
+  // listening page, the owner's pick). When it may play is sound-cues.ts.
+  pageTurn: () => play('page-turn', riffleScore('hardcover')),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {

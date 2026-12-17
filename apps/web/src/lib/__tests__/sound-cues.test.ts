@@ -78,6 +78,13 @@ describe('riffleVariation', () => {
     }
   })
 
+  it('ends the hardcover (the one the app plays) by 0.58 s, clear of the next one 0.6 s later', () => {
+    for (const random of dice) {
+      const r = riffleVariation('hardcover', random)
+      expect(r.settle.at + r.settle.length).toBeLessThanOrEqual(0.58)
+    }
+  })
+
   it('lets the leaves go in order, each gap no longer than the one before (the thumb speeds up)', () => {
     for (const preset of presets) {
       for (const random of dice) {

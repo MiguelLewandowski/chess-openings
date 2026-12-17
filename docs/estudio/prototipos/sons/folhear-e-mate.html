@@ -54,8 +54,7 @@
   <h2>Folhear: três versões novas</h2>
   <p>Mais perto de um livro de verdade: cada folha que solta do dedão faz um estalo seco e curto e logo um sopro de papel deslizando; por baixo, o dedão arrastando na borda; no fim, a pilha assentando num toque abafado, sem o "flap" alto. As folhas nunca saem iguais. Tudo grave e médio, entre 0,45 e 0,6 s.</p>
   <div class="options">
-    <section class="option pick">
-      <span class="tag">Recomendado, já no app</span>
+    <section class="option">
       <h3>1. Papel de livro grosso</h3>
       <p>8 a 9 folhas encorpadas, deslize médio-grave, assenta macio. Cerca de 0,5 s.</p>
       <button type="button" data-play="riffleThick">Tocar 1</button>
@@ -65,15 +64,16 @@
       <p>9 a 10 folhas finas e rápidas, estalo um pouco mais claro, quase sem corpo. Cerca de 0,47 s.</p>
       <button type="button" data-play="rifflePocket">Tocar 2</button>
     </section>
-    <section class="option">
+    <section class="option pick">
+      <span class="tag">Sua escolha, já no app</span>
       <h3>3. Capa dura grande</h3>
-      <p>7 a 8 folhas pesadas, deslize mais longo e grave, a pilha assenta mais fundo. Cerca de 0,57 s.</p>
+      <p>7 a 8 folhas pesadas, deslize mais longo e grave, a pilha assenta mais fundo. De 0,52 a 0,58 s.</p>
       <button type="button" data-play="riffleHardcover">Tocar 3</button>
     </section>
   </div>
   <div class="row">
     <button type="button" data-play="riffleOld">Comparar: folhear atual (o médio da rodada anterior)</button>
-    <button type="button" data-play="riffleSweep">Passar o mouse por três livros (versão 1, um a cada 0,6 s)</button>
+    <button type="button" data-play="riffleSweep">Passar o mouse por três livros (versão 3, um a cada 0,6 s)</button>
   </div>
 
   <h2>Xeque-mate</h2>
@@ -233,7 +233,7 @@ function riffleOld(t, preset) {
 const BOOKS = {
   thick: { leaves: 8, extra: 1, run: [0.4, 0.44], click: 950, slide: 560, slideLength: [0.03, 0.045], drag: { band: 420, level: 0.05 }, settle: { length: [0.08, 0.1], band: 340, gain: 0.55 } },
   pocket: { leaves: 9, extra: 1, run: [0.4, 0.42], click: 1150, slide: 680, slideLength: [0.015, 0.025], drag: { band: 520, level: 0.035 }, settle: { length: [0.065, 0.075], band: 420, gain: 0.4 } },
-  hardcover: { leaves: 7, extra: 1, run: [0.44, 0.48], click: 850, slide: 470, slideLength: [0.04, 0.055], drag: { band: 360, level: 0.06 }, settle: { length: [0.09, 0.11], band: 280, gain: 0.7 } },
+  hardcover: { leaves: 7, extra: 1, run: [0.44, 0.48], click: 850, slide: 470, slideLength: [0.04, 0.055], drag: { band: 360, level: 0.06 }, settle: { length: [0.08, 0.1], band: 280, gain: 0.7 } },
 }
 function riffleVariation(preset) {
   const book = BOOKS[preset], R = Math.random, between = ([a, b]) => a + R() * (b - a)
@@ -299,7 +299,7 @@ const sounds = {
   rifflePocket(now) { riffle(now, 'pocket') },
   riffleHardcover(now) { riffle(now, 'hardcover') },
   riffleOld(now) { riffleOld(now, 'medium') },
-  riffleSweep(now) { riffle(now, 'thick'); riffle(now + 0.6, 'thick'); riffle(now + 1.2, 'thick') },
+  riffleSweep(now) { riffle(now, 'hardcover'); riffle(now + 0.6, 'hardcover'); riffle(now + 1.2, 'hardcover') },
 }
 document.addEventListener('click', (e) => {
   const name = e.target.closest('[data-play]')?.dataset.play

@@ -90,7 +90,7 @@ const BOOKS: Record<RifflePreset, Book> = {
     slide: 470,
     slideLength: [0.04, 0.055],
     drag: { band: 360, level: 0.06 },
-    settle: { length: [0.09, 0.11], band: 280, gain: 0.7 },
+    settle: { length: [0.08, 0.1], band: 280, gain: 0.7 },
   },
 }
 
