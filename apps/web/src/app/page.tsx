@@ -90,7 +90,7 @@ export default async function Home() {
               </p>
             </div>
             {firstSteps && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-[14px] text-ink-500">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-caption text-ink-500">
                 <span>{home.hero.beginner}</span>
                 <GuestEntryButton
                   label={home.hero.beginnerLink}
@@ -98,7 +98,7 @@ export default async function Home() {
                   size="sm"
                   next={firstSteps}
                   guided
-                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-[14px]! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-caption! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
                 />
               </div>
             )}
@@ -133,7 +133,7 @@ export default async function Home() {
                     {home.closing.register}
                   </Link>
                 </div>
-                <p className="mt-2.5 text-[15px] text-ink-600">{home.demo.guestNote}</p>
+                <p className="mt-2.5 text-caption text-ink-600">{home.demo.guestNote}</p>
               </div>
             }
           />
@@ -152,7 +152,7 @@ export default async function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[16px] text-ink-600">
           <BrandLogo className="h-7" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-display italic text-[15px]">{home.closing.colophon}</span>
+            <span className="font-display italic text-caption">{home.closing.colophon}</span>
             <Link href="/licencas" className="underline underline-offset-2 hover:text-ink-900">{t.licenses.title}</Link>
             <LanguageSwitcher />
           </div>
@@ -214,7 +214,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
           <DiagnosisForm platform="lichess" username="" />
         </div>
         <figure className="relative">
-          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-[15px] font-medium text-ink-700">
+          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-caption font-medium text-ink-700">
             {text.example}
           </span>
           <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[3px] bg-[#fbfbfa] p-2 sm:p-3 shadow-(--shadow-stack) no-underline">
@@ -266,7 +266,7 @@ function BooksellerSection({ home, quiz, locale }: { home: HomeText; quiz: Messa
             {BOARD_QUESTIONS.slice(0, 3).map((question) => {
               const credit = (quiz.questions as Record<string, { short?: string }>)[question.id]?.short ?? "";
               return (
-                <li key={question.id} className="text-[14px] leading-snug text-(--slip-ink) font-medium">
+                <li key={question.id} className="text-caption leading-snug text-(--slip-ink) font-medium">
                   <MiniBoard
                     fen={question.fen}
                     orientation={question.sideToMove === "b" ? "black" : "white"}

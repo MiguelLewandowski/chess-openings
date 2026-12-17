@@ -35,7 +35,7 @@ export default function EvalBar({ evaluation, orientation, hidden = false, class
       aria-label={hidden ? undefined : description}
       aria-hidden={hidden || undefined}
       title={hidden ? undefined : description}
-      className={cn('flex w-full sm:w-7 shrink-0', hidden && 'invisible', className)}
+      className={cn('flex w-full sm:w-11 shrink-0', hidden && 'invisible', className)}
     >
       <div className="flex sm:hidden items-center gap-2 w-full">
         <div className="relative h-2 flex-1 rounded-full overflow-hidden ring-1 ring-border-default bg-piece-black">
@@ -49,7 +49,7 @@ export default function EvalBar({ evaluation, orientation, hidden = false, class
         </div>
         <span
           className={cn(
-            'w-10 text-right font-mono text-[12px] font-semibold tabular-nums',
+            'w-12 text-right font-sans text-caption font-semibold tabular-nums',
             shown ? 'text-ink-700' : 'text-ink-400',
           )}
         >
@@ -67,7 +67,7 @@ export default function EvalBar({ evaluation, orientation, hidden = false, class
         />
         <span
           className={cn(
-            'absolute inset-x-0 text-center font-mono text-[11px] font-bold tabular-nums leading-none',
+            'absolute inset-x-0 text-center font-sans text-caption font-bold tabular-nums leading-none',
             !shown ? 'top-1/2 -translate-y-1/2 text-ink-400' : labelAtStart ? 'bottom-1.5' : 'top-1.5',
             shown && (whiteAhead ? 'text-piece-black' : 'text-piece-white'),
           )}

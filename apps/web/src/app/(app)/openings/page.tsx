@@ -91,13 +91,13 @@ export default async function OpeningsCatalogPage() {
             <PageBody>
                 {dueReviews.length > 0 && <DueToday reviews={dueReviews} />}
 
-                <p className="text-[14px] text-ink-600">
+                <p className="text-caption text-ink-600">
                     {t.catalog.diagnosisPrompt}{" "}
                     <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
                         {t.catalog.diagnosisLink}
                     </Link>
                 </p>
-                <p className="mt-1 text-[14px] text-ink-600">
+                <p className="mt-1 text-caption text-ink-600">
                     {messages.quiz.entry.question}{" "}
                     <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
                         {messages.quiz.entry.link}
@@ -147,9 +147,9 @@ function ShelfHeading({ shelf, locale, t }: { shelf: Shelf<Book>; locale: Locale
         <>
             <h2 className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight text-ink-900">
                 {shelfTitle(shelf, t)}
-                <span className="ml-2 align-baseline font-body text-[13px] font-medium text-ink-500">{plural(locale, shelf.books.length, t.library.books)}</span>
+                <span className="ml-2 align-baseline font-body text-caption font-medium text-ink-500">{plural(locale, shelf.books.length, t.library.books)}</span>
             </h2>
-            <p className="mt-0.5 text-[14px] text-ink-600">{t.library.notes[shelf.kind]}</p>
+            <p className="mt-0.5 text-caption text-ink-600">{t.library.notes[shelf.kind]}</p>
         </>
     );
 }
@@ -210,7 +210,7 @@ function BlankBook({ locale, t }: { locale: Locale; t: T }) {
             ariaLabel={b.label}
             coverContent={
                 <span className="flex h-full flex-col justify-center text-center px-1">
-                    <span className="font-display italic text-[15px] sm:text-[20px] leading-snug text-[#6E5A40]">{b.title}</span>
+                    <span className="font-display italic text-caption sm:text-[20px] leading-snug text-[#6E5A40]">{b.title}</span>
                     <span className="mt-3 sm:mt-4 mx-auto h-px w-1/3 bg-[#B99A5E]" aria-hidden />
                     <h3 className="mt-3 sm:mt-4 font-display font-medium text-[19px] sm:text-[26px] leading-[1.05]">{b.action}</h3>
                 </span>
@@ -231,14 +231,14 @@ function EmptyCatalog({ isAdmin, t }: { isAdmin: boolean; t: T }) {
             <h2 className="font-display font-semibold text-[28px] text-ink-900">{t.catalog.emptyTitle}</h2>
             {isAdmin ? (
                 <>
-                    <p className="mt-3 text-ink-600 leading-relaxed text-[15px]">{t.catalog.emptyAdmin}</p>
+                    <p className="mt-3 text-ink-600 leading-relaxed text-body">{t.catalog.emptyAdmin}</p>
                     <Link href="/admin/import" className={buttonClasses({ className: "mt-6" })}>
                         <PlusCircle className="w-5 h-5" />
                         {t.catalog.importFirst}
                     </Link>
                 </>
             ) : (
-                <p className="mt-3 text-ink-600 leading-relaxed text-[15px]">{t.catalog.emptyStudent}</p>
+                <p className="mt-3 text-ink-600 leading-relaxed text-body">{t.catalog.emptyStudent}</p>
             )}
         </div>
     );

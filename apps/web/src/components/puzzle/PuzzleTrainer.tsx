@@ -135,7 +135,7 @@ export function PuzzleTrainer({
 
   return (
     <PuzzleStage>
-      <p className="text-[15px] font-semibold text-ink-600">
+      <p className="text-caption font-semibold text-ink-600">
         {puzzleSourceLabel(t, source, theme)}
         <span className="font-normal text-ink-500"> · {format(p.puzzleRating, { rating: formatNumber(locale, card.rating) })}</span>
       </p>
@@ -148,7 +148,7 @@ export function PuzzleTrainer({
           <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
             {p.next}
           </button>
-          <p className="text-[15px] text-ink-500">
+          <p className="text-caption text-ink-500">
             {p.nextKey} ·{' '}
             <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
               {p.lichess}

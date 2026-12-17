@@ -54,7 +54,7 @@ export function GuestEntryButton({
         {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (label ?? t.auth.guest.enter)}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-center text-[15px] text-danger font-medium">
+        <p role="alert" className="mt-2 text-center text-caption text-danger font-medium">
           {error}
         </p>
       )}
@@ -67,13 +67,13 @@ export default function GuestButton({ next }: { next?: string }) {
   const { t } = useI18n();
   return (
     <div>
-      <div className="flex items-center gap-3 my-5 text-[15px] text-ink-400" aria-hidden>
+      <div className="flex items-center gap-3 my-5 text-caption text-ink-400" aria-hidden>
         <span className="h-px flex-1 bg-border-default" />
         {t.auth.guest.or}
         <span className="h-px flex-1 bg-border-default" />
       </div>
       <GuestEntryButton next={next} size="lg" buttonClassName="w-full" />
-      <p className="mt-2 text-center text-[15px] text-ink-500">
+      <p className="mt-2 text-center text-caption text-ink-500">
         {t.auth.guest.note}
       </p>
     </div>

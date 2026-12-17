@@ -31,7 +31,11 @@ export function StyleCard({
   })
 
   return (
+    // The compact card is a thumbnail of the whole card (its title and player are written beside
+    // it at reading size): a picture, not text to read, so it is out of the 16 px rule.
     <figure
+      data-thumbnail={compact || undefined}
+      aria-hidden={compact || undefined}
       className={cn(
         'bg-surface-card text-ink-900 shadow-(--shadow-board) rounded-[3px]',
         compact ? 'p-1.5 w-[148px]' : 'p-2.5 w-full max-w-[400px]',
@@ -42,7 +46,7 @@ export function StyleCard({
         <div className="flex items-center justify-between gap-2">
           {/* `!`: the logo's own h-9 would otherwise win (cn does not merge classes). */}
           <BrandLogo className={compact ? 'h-2.5! min-w-0' : 'h-4! min-w-0'} />
-          <span className={cn('font-display italic text-ink-500', compact ? 'text-[8px]' : 'text-[14px]')}>{labels.label}</span>
+          <span className={cn('font-display italic text-ink-500', compact ? 'text-[8px]' : 'text-caption')}>{labels.label}</span>
         </div>
         <p className={cn('font-display font-medium leading-none tracking-[-0.01em]', compact ? 'mt-2 text-[17px]' : 'mt-5 text-[40px]')}>{card.title}</p>
         <p className={cn('font-display italic text-ink-700', compact ? 'mt-0.5 text-[9px]' : 'mt-1.5 text-[18px]')}>
@@ -52,7 +56,7 @@ export function StyleCard({
           className={cn('border border-border-strong bg-surface-raised [&>svg]:block [&>svg]:h-auto [&>svg]:w-full', compact ? 'mt-1.5 p-0.5' : 'mt-4 p-1')}
           dangerouslySetInnerHTML={{ __html: board }}
         />
-        {!compact && <figcaption className="font-display italic text-[13px] leading-snug text-ink-500 mt-1.5">{card.caption}</figcaption>}
+        {!compact && <figcaption className="font-display italic text-caption leading-snug text-ink-500 mt-1.5">{card.caption}</figcaption>}
         <dl className={cn('border-t border-border-default', compact ? 'mt-1.5 pt-1' : 'mt-4 pt-2.5')}>
           {card.traits.map((trait) => (
             <div key={trait.key} className={cn('flex items-center justify-between font-display', compact ? 'text-[8px] py-px' : 'text-[17px] py-1')}>
@@ -73,7 +77,7 @@ export function StyleCard({
             </div>
           ))}
         </dl>
-        <div className={cn('flex items-baseline justify-between gap-2 border-t border-border-default font-display', compact ? 'mt-1.5 pt-1 text-[8px]' : 'mt-3 pt-2.5 text-[15px]')}>
+        <div className={cn('flex items-baseline justify-between gap-2 border-t border-border-default font-display', compact ? 'mt-1.5 pt-1 text-[8px]' : 'mt-3 pt-2.5 text-caption')}>
           <span className="font-semibold text-accent">{card.path}</span>
           {name && <i className="text-ink-500 truncate">{name}</i>}
         </div>
