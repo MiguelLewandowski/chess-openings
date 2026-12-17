@@ -77,6 +77,8 @@ describe('beginnerTrailProgress', () => {
 
   it('marks a lesson step done only when all its lessons are done, and points at the first missing one', () => {
     const half = beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && (o === 1 || o === 3)) }))
+    expect(half.started).toBe(true)
+    expect(half.doneSteps).toBe(0)
     const step = half.phases[0].steps[0]
     expect(step).toMatchObject({ key: 'pieces-lines', done: false, current: 2, target: 4, to: { kind: 'lesson', lessonId: 'pp2' } })
 

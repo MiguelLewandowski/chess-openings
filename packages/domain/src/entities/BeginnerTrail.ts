@@ -201,6 +201,8 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   }
   const doneSteps = phases.reduce((sum, p) => sum + p.doneSteps, 0)
   const totalSteps = phases.reduce((sum, p) => sum + p.totalSteps, 0)
-  return { phases, next, doneSteps, totalSteps, started: doneSteps > 0 }
+  // Started as soon as anything counts (one lesson of a step of four), not only a whole step.
+  const started = phases.some((p) => p.steps.some((s) => s.current > 0))
+  return { phases, next, doneSteps, totalSteps, started }
 }
 

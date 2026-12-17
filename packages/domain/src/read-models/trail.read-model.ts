@@ -42,6 +42,6 @@ export interface TrailProgress {
   next: { phase: string; step: string; to: TrailStepTarget } | null
   doneSteps: number
   totalSteps: number
-  // At least one step done: the dashboard shows the trail card from then on.
+  // Something already counts (a lesson, a puzzle, a game): the dashboard shows the trail card.
   started: boolean
 }
