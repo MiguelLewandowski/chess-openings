@@ -63,6 +63,31 @@ export function entryLessonPath(catalog: readonly EntryCatalogCourse[], locale: 
   return undefined
 }
 
+// The course of the landing's lesson (the Bishop's Opening, the Portuguese entry course): the
+// lesson after the first, where the landing's closing leads, when the course exists in the
+// visitor's language and a visitor may open that lesson. Otherwise undefined: the landing then
+// leads to its main button's lesson instead.
+export const DEMO_COURSE = ENTRY_COURSE.pt
+
+export function demoCourseNextLesson(catalog: readonly EntryCatalogCourse[], locale: Language): string | undefined {
+  for (const course of catalog) {
+    if (course.isTutorial || course.language !== locale) continue
+    const lessons = course.slug === DEMO_COURSE ? course.lessons : course.paths.find((path) => path.slug === DEMO_COURSE)?.lessons
+    if (!lessons?.length) continue
+    const ordered = [...lessons].sort((a, b) => a.order - b.order)
+    const next = ordered[1] ?? ordered[0]
+    const open = canOpenLesson({
+      accessMode: course.access.mode,
+      freeLessonCount: course.access.freeLessonCount,
+      lessons,
+      lessonId: next.id,
+      hasAccess: course.access.granted,
+    })
+    if (open) return `/lessons/${next.id}`
+  }
+  return undefined
+}
+
 // The tutorial for someone who never played: the first of the sequence (how the pieces move)
 // in the visitor's language, else any.
 export function tutorialPath(catalog: readonly EntryCatalogCourse[], locale: Language): string | undefined {

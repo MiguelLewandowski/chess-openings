@@ -60,9 +60,11 @@ interface LessonReaderProps {
   closingNote?: ReactNode
   onStartPractice?: () => void
   onRewatch?: () => void
+  // The end screen's way back to the day's page; off for the landing's visitor, who has none.
+  backToToday?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, onStartPractice, onRewatch, backToToday = true }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -118,6 +120,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           note={closingNote}
           onRestart={restartExercise}
           onRewatch={onRewatch}
+          backToToday={backToToday}
         />
       </div>
     )
@@ -467,6 +470,7 @@ function ChapterClosing({
   note,
   onRestart,
   onRewatch,
+  backToToday,
 }: {
   comment: CoachLine
   reviewable: boolean
@@ -476,6 +480,7 @@ function ChapterClosing({
   note?: ReactNode
   onRestart: () => void
   onRewatch?: () => void
+  backToToday: boolean
 }) {
   const completion = useGameStore((s) => s.completion)
   const completionStatus = useGameStore((s) => s.completionStatus)
@@ -579,7 +584,7 @@ function ChapterClosing({
           <ChevronRight className="w-5 h-5" aria-hidden />
         </Link>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
-          {!sessionDone && (
+          {!sessionDone && backToToday && (
             <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
               {t.lesson.reader.backToToday}
             </Link>

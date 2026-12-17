@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
-import { entryLessonPath, tutorialPath } from "@/lib/first-visit";
+import { demoCourseNextLesson, entryLessonPath, tutorialPath } from "@/lib/first-visit";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
@@ -59,7 +59,13 @@ export default async function Home() {
 
       <main id="conteudo">
         {/* The first screen is the real lesson, played right there; the shelf follows just under it. */}
-        <LandingHero home={home} firstLesson={firstLesson} firstSteps={firstSteps} />
+        <LandingHero
+          home={home}
+          guest={t.common.guest}
+          firstLesson={firstLesson}
+          firstSteps={firstSteps}
+          demoNext={demoCourseNextLesson(shelf.books, locale)}
+        />
 
         {shelf.books.length > 0 && (
           <div id="estante" className="scroll-mt-4 pt-10 sm:pt-14">

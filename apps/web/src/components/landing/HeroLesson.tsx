@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import Board from '@/components/chess/Board'
 import BoardFrame from '@/components/chess/BoardFrame'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
@@ -25,11 +25,14 @@ export function HeroLesson({
   board,
   nextUrl,
   nextLabel,
+  closingNote,
   className,
 }: {
   board: string
   nextUrl: string
   nextLabel: string
+  // Under the closing's result: that nothing was kept, and the way to keep it.
+  closingNote?: ReactNode
   className?: string
 }) {
   const { t } = useI18n()
@@ -68,6 +71,9 @@ export function HeroLesson({
             nextLabel={nextLabel}
             guided
             tracker={<DemoCompletion />}
+            closingNote={closingNote}
+            // A visitor has no day's page to go back to (it would send them to the login).
+            backToToday={false}
           />
         </NotebookSheet>
       </div>
@@ -84,8 +90,8 @@ function DemoCompletion() {
 
   useEffect(() => {
     if (mode !== 'practice' || status !== 'completed' || completion) return
-    const { mistakes, pieceHints, revealedMoves, setCompletion } = useGameStore.getState()
-    setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves }))
+    const { mistakes, pieceHints, revealedMoves, bestCombo, setCompletion } = useGameStore.getState()
+    setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }))
   }, [mode, status, completion])
 
   return null

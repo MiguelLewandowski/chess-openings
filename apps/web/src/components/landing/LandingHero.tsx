@@ -1,4 +1,5 @@
 import { GuestEntryButton } from '@/components/GuestButton'
+import { GuestSaveInvite } from '@/components/GuestSaveInvite'
 import { loginPathFor } from '@/lib/safe-next-path'
 import type { Messages } from '@/i18n/messages'
 import { HeroLesson } from './HeroLesson'
@@ -12,20 +13,35 @@ type HomeText = Messages['home']
 // never so wide that the page beside it drops under its 22rem, and never past 640px.
 const BOARD = 'max(300px, min(calc(100dvh - 13.5rem), calc(100cqw - 23.25rem), 640px))'
 
+// Where the closing's main button leads: the next lesson of the course the landing's lesson comes
+// from, when it exists in the visitor's language; otherwise the main button's own lesson, under
+// its own words. A visitor goes through the login page, which lets them in as a guest.
+export function landingClosing(home: HomeText, demoNext: string | undefined, firstLesson: string | undefined): { url: string; label: string } {
+  if (demoNext) return { url: loginPathFor(demoNext), label: home.heroLesson.next }
+  return { url: firstLesson ? loginPathFor(firstLesson) : '/register', label: home.hero.open }
+}
+
 const BEGINNER_BUTTON =
   'min-h-11 px-1! text-body! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!'
 
 export function LandingHero({
   home,
+  guest,
   firstLesson,
   firstSteps,
+  demoNext,
 }: {
   home: HomeText
+  // The guest's words (common.guest): the closing's invitation to keep the progress.
+  guest: Messages['common']['guest']
   // The first lesson of the entry course (the main button) and of the beginner trail.
   firstLesson: string | undefined
   firstSteps: string | undefined
+  // The lesson after the landing's one, in its course (see demoCourseNextLesson).
+  demoNext: string | undefined
 }) {
   const [before, after] = home.hero.title.split('{play}')
+  const closing = landingClosing(home, demoNext, firstLesson)
   return (
     <section aria-labelledby="titulo" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-3 sm:pt-5">
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
@@ -51,13 +67,14 @@ export function LandingHero({
           )}
         </div>
       </div>
-      {/* The closing's main button continues the course; a visitor goes through the login page,
-          which lets them in as a guest and back to the lesson. */}
       <HeroLesson
         className="mt-3 sm:mt-4"
         board={BOARD}
-        nextUrl={firstLesson ? loginPathFor(firstLesson) : '/register'}
-        nextLabel={home.heroLesson.next}
+        nextUrl={closing.url}
+        nextLabel={closing.label}
+        closingNote={
+          <GuestSaveInvite t={{ ...guest, saveBody: home.heroLesson.saveBody }} next={demoNext ?? firstLesson ?? '/openings'} />
+        }
       />
     </section>
   )

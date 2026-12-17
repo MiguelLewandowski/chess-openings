@@ -29,6 +29,7 @@ export default function LessonSession({
   guided = false,
   closingNote,
   tracker = <ProgressTracker />,
+  backToToday = true,
 }: {
   // The page's heading and margin notes, drawn by the server around the reader.
   heading: ReactNode
@@ -48,6 +49,8 @@ export default function LessonSession({
   // What records a finished practice run: the server's ProgressTracker; the landing's lesson,
   // played without an account, passes its own (see HeroLesson).
   tracker?: ReactNode
+  // The end screen's way back to the day's page (see LessonReader); off on the landing.
+  backToToday?: boolean
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -118,6 +121,7 @@ export default function LessonSession({
         closingNote={closingNote}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
+        backToToday={backToToday}
       />
     </>
   )

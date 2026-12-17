@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
-import { LandingHero } from '../LandingHero'
+import { loginPathFor } from '@/lib/safe-next-path'
+import { LandingHero, landingClosing } from '../LandingHero'
 
 const t = messagesFor('pt')
 
@@ -12,7 +13,7 @@ const render = ({ firstSteps }: { firstSteps: string | undefined } = { firstStep
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LandingHero, { home: t.home, firstLesson: '/lessons/bispo-1', firstSteps }),
+      createElement(LandingHero, { home: t.home, guest: t.common.guest, firstLesson: '/lessons/bispo-1', firstSteps, demoNext: '/lessons/bispo-2' }),
     ),
   )
 
@@ -42,5 +43,23 @@ describe('LandingHero', () => {
 
   it('leaves the beginner\'s line out when there is no tutorial', () => {
     expect(render({ firstSteps: undefined })).not.toContain(t.home.hero.beginner)
+  })
+})
+
+describe('landingClosing', () => {
+  it('continues the landing lesson\'s own course where it exists (Portuguese)', () => {
+    expect(landingClosing(t.home, '/lessons/bispo-2', '/lessons/bispo-1')).toEqual({
+      url: loginPathFor('/lessons/bispo-2'),
+      label: t.home.heroLesson.next,
+    })
+  })
+
+  it.each(['en', 'es'] as const)('in %s, without that course, leads to the main button\'s lesson under its words', (locale) => {
+    const home = messagesFor(locale).home
+    expect(landingClosing(home, undefined, '/lessons/caro-1')).toEqual({ url: loginPathFor('/lessons/caro-1'), label: home.hero.open })
+  })
+
+  it('falls back to signing up when there is no lesson at all', () => {
+    expect(landingClosing(t.home, undefined, undefined).url).toBe('/register')
   })
 })
