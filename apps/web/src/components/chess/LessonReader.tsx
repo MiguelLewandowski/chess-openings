@@ -13,7 +13,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { moveLabel, type CoachLine } from '@/lib/coach-message'
 import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
-import { practiceFeedback } from '@/lib/practice-feedback'
+import { coachWords, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
 import { runCost } from '@/lib/celebration'
 import DiagramCaption from './DiagramCaption'
@@ -224,12 +224,13 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
 }
 
 // The verdict on the last practice move (green ink, or the move struck through in the margin's
-// ink) and the coach's words, set as a book's text. One live region, read once per change.
+// ink) and the coach's words, set as a book's text: first what the coach said about the student's
+// move, then the opponent's reply (the next instruction). One live region, read once per change.
 function Words({ comment, watching }: { comment: CoachLine; watching: boolean }) {
   const { t } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
-  const said = useNarration(comment)
+  const moveComment = useGameStore((s) => s.moveComment)
   const feedback = useGameStore((s) =>
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
@@ -240,8 +241,10 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
 
+  const lines = coachWords({ comment, moveComment: verdict ? moveComment : null })
+
   const ref = useRef<HTMLDivElement>(null)
-  useKeepInView(ref, `${said.text}|${verdict ?? ''}`)
+  useKeepInView(ref, `${JSON.stringify(lines)}|${verdict ?? ''}`)
 
   return (
     <div ref={ref} aria-live="polite" className="mt-2">
@@ -265,10 +268,26 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
           {t.chess.coach.wrong}
         </p>
       )}
-      <p className="mt-1 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[18px] @4xl:leading-[1.5] text-ink-900">
-        <GlossaryText text={offLine ? t.lesson.reader.tryAgain : said.text} language={offLine ? courseLanguage : said.language} />
-      </p>
+      {offLine ? (
+        <p className={WORDS_TEXT}>
+          <GlossaryText text={t.lesson.reader.tryAgain} language={courseLanguage} />
+        </p>
+      ) : (
+        lines.map((line, index) => <SaidLine key={index} line={line} className={cn(WORDS_TEXT, index > 0 && 'mt-2')} />)
+      )}
     </div>
+  )
+}
+
+const WORDS_TEXT = 'mt-1 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[18px] @4xl:leading-[1.5] text-ink-900'
+
+// One thing the coach says, in the language and notation the student reads.
+function SaidLine({ line, className }: { line: CoachLine; className: string }) {
+  const said = useNarration(line)
+  return (
+    <p className={className}>
+      <GlossaryText text={said.text} language={said.language} />
+    </p>
   )
 }
 
@@ -466,8 +485,9 @@ function ChapterClosing({
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const { t, locale } = useI18n()
   const m = t.chess.result
-  const said = useNarration(comment)
-  const lastWords = !(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text
+  const moveComment = useGameStore((s) => s.moveComment)
+  // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
+  const lastWords = coachWords({ comment, moveComment }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
   // The day's session ends with this review: no next one, back to the dashboard.
   const sessionDone = review !== undefined && review.left === 0
   const nextReview = completion?.nextReview ? nextReviewText(m, locale, completion.nextReview) : null
@@ -521,6 +541,14 @@ function ChapterClosing({
         </div>
       )}
 
+      {lastWords.length > 0 && (
+        <div className="mt-4">
+          {lastWords.map((line, index) => (
+            <SaidLine key={index} line={line} className={cn('max-w-[60ch] font-display text-[18px] leading-[1.5] text-ink-800', index > 0 && 'mt-2')} />
+          ))}
+        </div>
+      )}
+
       {note}
 
       {/* Everything fits on one screen, so the button keeps its place instead of the sticky footer. */}
@@ -549,18 +577,13 @@ function ChapterClosing({
         )}
       </div>
 
-      {(completion || lastWords) && (
+      {completion && (
         <details className="group mt-4 border-t border-paper-edge pt-3 text-caption leading-relaxed text-ink-600">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
             <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
             {t.habit.result.details}
           </summary>
           <div className="mt-3 flex flex-col gap-3">
-            {lastWords && (
-              <p className="max-w-[60ch] font-display text-[18px] leading-[1.6] text-ink-800">
-                <GlossaryText text={said.text} language={said.language} />
-              </p>
-            )}
             {completion?.celebration ? (
               <CelebrationDetails celebration={completion.celebration} nextReview={nextReview} />
             ) : (
