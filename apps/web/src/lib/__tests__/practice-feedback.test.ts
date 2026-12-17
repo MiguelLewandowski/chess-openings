@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { practiceFeedback } from '../practice-feedback'
+import { coachWords, practiceFeedback } from '../practice-feedback'
+import { coachLine } from '../coach-message'
 
 const moves = [
   { id: 'w1', parentId: null, isOpponentResponse: true },
@@ -45,5 +46,29 @@ describe('practiceFeedback', () => {
 
   it('should report the end of the run', () => {
     expect(practiceFeedback({ ...base, status: 'completed', currentNodeId: 'w2' })).toBe('done')
+  })
+})
+
+describe('coachWords', () => {
+  const said = coachLine.text('O peão do rei no centro.')
+  const reply = coachLine.text('As pretas espelham.')
+
+  it('should say only the comment when there is no move comment', () => {
+    expect(coachWords({ comment: reply, moveComment: null })).toEqual([reply])
+  })
+
+  it('should put the comment on the student move first and the reply after it', () => {
+    expect(coachWords({ comment: reply, moveComment: said })).toEqual([said, reply])
+  })
+
+  it('should say the move comment once while the opponent is still thinking', () => {
+    expect(coachWords({ comment: said, moveComment: said })).toEqual([said])
+    expect(coachWords({ comment: coachLine.text('O peão do rei no centro.'), moveComment: said })).toEqual([said])
+  })
+
+  it('should not repeat the generic end line under the closing words', () => {
+    const done = coachLine.copy('lessonCompleted')
+    expect(coachWords({ comment: done, moveComment: null })).toEqual([done])
+    expect(coachWords({ comment: done, moveComment: said })).toEqual([said])
   })
 })

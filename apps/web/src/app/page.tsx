@@ -87,16 +87,18 @@ export default async function Home() {
                 {home.hero.free}
               </p>
             </div>
+            {/* For someone who never played: the first lesson of the beginner trail, guided, with
+                no sign-up; its end leads to the trail ("do zero aos 1000"). */}
             {firstSteps && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 text-caption text-ink-500">
-                <span>{home.hero.beginner}</span>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 text-body text-ink-700">
+                <span className="font-semibold">{home.hero.beginner}</span>
                 <GuestEntryButton
                   label={home.hero.beginnerLink}
                   variant="ghost"
                   size="sm"
                   next={firstSteps}
-                  guided
-                  buttonClassName="min-h-11 sm:min-h-8 px-1.5! text-caption! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                  trail
+                  buttonClassName="min-h-11 px-1.5! text-body! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
                 />
               </div>
             )}

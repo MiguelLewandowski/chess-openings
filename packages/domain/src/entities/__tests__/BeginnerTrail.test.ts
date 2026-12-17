@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '../TutorialSequence'
+import { PUZZLE_THEMES } from '../PuzzleTheme'
+import {
+  BEGINNER_TRAIL,
+  TRAIL_COURSES,
+  TRAIL_PUZZLE_THEMES,
+  beginnerTrailProgress,
+  botLevelRating,
+  emptyTrailFacts,
+  trailBotGame,
+  type TrailFacts,
+} from '../BeginnerTrail'
+
+// Every lesson the trail names, completed or not, with a made-up id per course and order.
+function lessons(completed: (course: string, order: number) => boolean = () => false): TrailFacts['lessons'] {
+  const all: TrailFacts['lessons'][number][] = []
+  for (let order = 1; order <= 10; order++) all.push({ course: FIRST_STEPS_SLUG, order, id: `pp${order}`, completed: completed(FIRST_STEPS_SLUG, order) })
+  for (let order = 1; order <= 20; order++) all.push({ course: FUNDAMENTALS_SLUG, order, id: `fu${order}`, completed: completed(FUNDAMENTALS_SLUG, order) })
+  return all
+}
+
+const facts = (over: Partial<TrailFacts> = {}): TrailFacts => ({ ...emptyTrailFacts(), lessons: lessons(), ...over })
+
+describe('BEGINNER_TRAIL (the static definition)', () => {
+  it('has the five phases of the report, from the rules to closing the door', () => {
+    expect(BEGINNER_TRAIL.map((p) => p.key)).toEqual(['rules', 'no-blunders', 'first-strike', 'opening-traps', 'close-door'])
+  })
+
+  it('gives every phase 3 to 8 steps, each key unique', () => {
+    const keys = BEGINNER_TRAIL.flatMap((p) => p.steps.map((s) => s.key))
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const phase of BEGINNER_TRAIL) {
+      expect(phase.steps.length).toBeGreaterThanOrEqual(3)
+      expect(phase.steps.length).toBeLessThanOrEqual(8)
+    }
+  })
+
+  it('points only at the two tutorial courses, inside their real lesson range', () => {
+    expect(TRAIL_COURSES).toEqual([FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG])
+    for (const step of BEGINNER_TRAIL.flatMap((p) => p.steps)) {
+      if (step.check.kind !== 'lessons') continue
+      for (const ref of step.check.lessons) {
+        expect(TRAIL_COURSES).toContain(ref.course)
+        expect(ref.order).toBeGreaterThanOrEqual(1)
+        expect(ref.order).toBeLessThanOrEqual(ref.course === FIRST_STEPS_SLUG ? 10 : 20)
+      }
+    }
+  })
+
+  it('uses only puzzle themes the training already offers', () => {
+    for (const theme of TRAIL_PUZZLE_THEMES) expect(PUZZLE_THEMES).toContain(theme)
+  })
+
+  it('names the rating a student usually has on leaving each phase, never a promise of time', () => {
+    expect(BEGINNER_TRAIL.map((p) => p.rating)).toEqual([null, { from: 400, to: 600 }, { from: 600, to: 800 }, { from: 800, to: 1000 }, { from: 1000, to: 1000 }])
+  })
+})
+
+describe('botLevelRating', () => {
+  it('reads the rating of a level key and rejects anything else', () => {
+    expect(botLevelRating('l400')).toBe(400)
+    expect(botLevelRating('l1000')).toBe(1000)
+    expect(botLevelRating(null)).toBeNull()
+    expect(botLevelRating('sf1500')).toBeNull()
+  })
+})
+
+describe('beginnerTrailProgress', () => {
+  it('starts a newcomer on the first lesson of the rules, nothing done', () => {
+    const trail = beginnerTrailProgress(facts())
+    expect(trail.started).toBe(false)
+    expect(trail.doneSteps).toBe(0)
+    expect(trail.totalSteps).toBe(BEGINNER_TRAIL.flatMap((p) => p.steps).length)
+    expect(trail.next).toEqual({ phase: 'rules', step: 'pieces-lines', to: { kind: 'lesson', lessonId: 'pp1' } })
+    expect(trail.phases.map((p) => p.state)).toEqual(['open', 'ahead', 'ahead', 'ahead', 'ahead'])
+  })
+
+  it('marks a lesson step done only when all its lessons are done, and points at the first missing one', () => {
+    const half = beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && (o === 1 || o === 3)) }))
+    expect(half.started).toBe(true)
+    expect(half.doneSteps).toBe(0)
+    const step = half.phases[0].steps[0]
+    expect(step).toMatchObject({ key: 'pieces-lines', done: false, current: 2, target: 4, to: { kind: 'lesson', lessonId: 'pp2' } })
+
+    const all = beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o <= 4) }))
+    expect(all.phases[0].steps[0]).toMatchObject({ done: true, current: 4, target: 4, to: { kind: 'lesson', lessonId: 'pp1' } })
+    expect(all.next).toEqual({ phase: 'rules', step: 'pieces-jumps', to: { kind: 'lesson', lessonId: 'pp5' } })
+  })
+
+  it('never marks a step done whose course is missing from the library, and sends it to the library', () => {
+    const trail = beginnerTrailProgress(facts({ lessons: [] }))
+    expect(trail.phases[0].steps[0]).toMatchObject({ done: false, current: 0, target: 4, to: { kind: 'lesson', lessonId: null } })
+  })
+
+  it('counts solved puzzles of a theme up to the target', () => {
+    const trail = beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 30, hangingPiece: 5 } }))
+    const steps = trail.phases[1].steps
+    expect(steps.find((s) => s.key === 'mate-in-one')).toMatchObject({ done: true, current: 12, target: 12, to: { kind: 'puzzles', theme: 'mateIn1' } })
+    expect(steps.find((s) => s.key === 'hanging-pieces')).toMatchObject({ done: false, current: 5, target: 12 })
+  })
+
+  it('counts a finished game against the weakest bot, won or not, as the first game', () => {
+    const trail = beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: false }] }))
+    expect(trail.phases[0].steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true, to: { kind: 'bot', level: 'l400' } })
+  })
+
+  it('counts a win against a stronger bot for a weaker one, never the other way around', () => {
+    const strong = beginnerTrailProgress(facts({ botGames: [{ level: 'l800', won: true }] }))
+    expect(strong.phases[2].steps.find((s) => s.key === 'beat-clara')).toMatchObject({ done: true, current: 1 })
+    const weak = beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: true }] }))
+    expect(weak.phases[2].steps.find((s) => s.key === 'beat-clara')).toMatchObject({ done: false, current: 0 })
+    expect(weak.phases[1].steps.find((s) => s.key === 'beat-bento')).toMatchObject({ done: false, current: 1, target: 3 })
+  })
+
+  it('opens the next phase once most of the previous one is done, and locks nothing', () => {
+    // Phase 0 has 5 steps: 3 done is the majority.
+    const three = beginnerTrailProgress(facts({ lessons: lessons((c, o) => (c === FIRST_STEPS_SLUG && o <= 9)) }))
+    expect(three.phases[0].doneSteps).toBe(3)
+    expect(three.phases.map((p) => p.state)).toEqual(['open', 'open', 'ahead', 'ahead', 'ahead'])
+    const two = beginnerTrailProgress(facts({ lessons: lessons((c, o) => (c === FIRST_STEPS_SLUG && o <= 6)) }))
+    expect(two.phases[1].state).toBe('ahead')
+  })
+
+  it('opens a phase where the student already did something, even out of order (someone who knows how to play)', () => {
+    const trail = beginnerTrailProgress(facts({ solvedByTheme: { skewer: 12 } }))
+    expect(trail.phases[4].state).toBe('open')
+    expect(trail.next?.phase).toBe('rules')
+  })
+
+  it('marks a phase done when every step is done, and has no next step at the end', () => {
+    const everything = beginnerTrailProgress({
+      lessons: lessons(() => true),
+      solvedByTheme: Object.fromEntries(TRAIL_PUZZLE_THEMES.map((t) => [t, 12])),
+      safetySolved: 100,
+      botGames: [1, 2, 3].map(() => ({ level: 'l1000', won: true })),
+      openingLessonsDone: 5,
+      mistakesSolved: 10,
+    })
+    expect(everything.phases.every((p) => p.state === 'done')).toBe(true)
+    expect(everything.doneSteps).toBe(everything.totalSteps)
+    expect(everything.next).toBeNull()
+  })
+
+  it('counts the safety drill, the lessons of an opening course and the own mistakes', () => {
+    const trail = beginnerTrailProgress(facts({ safetySolved: 12, openingLessonsDone: 3, mistakesSolved: 4 }))
+    const all = trail.phases.flatMap((p) => p.steps)
+    expect(all.find((s) => s.key === 'safety-check')).toMatchObject({ done: true, to: { kind: 'safety' } })
+    expect(all.find((s) => s.key === 'safety-habit')).toMatchObject({ done: false, current: 12, target: 36 })
+    expect(all.find((s) => s.key === 'opening-course')).toMatchObject({ done: true, to: { kind: 'library' } })
+    expect(all.find((s) => s.key === 'own-mistakes')).toMatchObject({ done: false, current: 4, target: 10, to: { kind: 'mistakes' } })
+  })
+})
+
+describe('trailBotGame (which games against a bot the trail counts)', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  // Back-rank mate in one: what "Play from here" on a lesson, "Redo from this move" or
+  // /play?fen=... hand the student. Ra8# is one move: never a game.
+  const CORRIDOR = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'
+  const full = { startFen: START, moveCount: 21, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 11 }
+
+  it('counts a full game from the starting position, won or lost', () => {
+    expect(trailBotGame(full)).toEqual({ level: 'l600', won: true })
+    expect(trailBotGame({ ...full, player: 'black', studentMoves: 10 })).toEqual({ level: 'l600', won: false })
+    expect(trailBotGame({ ...full, ending: 'draw' })).toEqual({ level: 'l600', won: false })
+  })
+
+  it('never counts a mate in one from a set-up position (the corridor mate, a1a8)', () => {
+    const corridor = { startFen: CORRIDOR, moveCount: 1, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 1 }
+    expect(trailBotGame(corridor)).toBeNull()
+    const trail = beginnerTrailProgress(facts({ botGames: [corridor].flatMap((g) => trailBotGame(g) ?? []) }))
+    const steps = trail.phases.flatMap((p) => p.steps)
+    expect(steps.find((s) => s.key === 'first-game')).toMatchObject({ done: false })
+    expect(steps.find((s) => s.key === 'beat-clara')).toMatchObject({ done: false })
+  })
+
+  it('never counts a long game that began away from the starting position', () => {
+    expect(trailBotGame({ ...full, startFen: CORRIDOR })).toBeNull()
+  })
+
+  it('never counts a resign on move 0, a short game or one still going on', () => {
+    expect(trailBotGame({ ...full, moveCount: 0, ending: 'resigned', studentMoves: 0 })).toBeNull()
+    expect(trailBotGame({ ...full, moveCount: 7, studentMoves: 4 })).toBeNull()
+    expect(trailBotGame({ ...full, ending: 'ongoing' })).toBeNull()
+  })
+})
+
+describe('beginnerTrailProgress started (whether the dashboard shows the trail card)', () => {
+  it('starts with progress in the first two phases only', () => {
+    expect(beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 1 } })).started).toBe(true)
+    expect(beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: false }] })).started).toBe(true)
+  })
+
+  it('does not start for someone who already plays: a fork puzzle, a skewer, an own mistake', () => {
+    expect(beginnerTrailProgress(facts({ solvedByTheme: { fork: 3, skewer: 2 } })).started).toBe(false)
+    expect(beginnerTrailProgress(facts({ mistakesSolved: 4 })).started).toBe(false)
+    // A lesson of an opening course counts in phase 3, not here.
+    expect(beginnerTrailProgress(facts({ openingLessonsDone: 1 })).started).toBe(false)
+  })
+
+  it('does not start for someone studying an opening course with nothing of the rules done', () => {
+    expect(beginnerTrailProgress(facts({ openingLessonsDone: 2, solvedByTheme: { mateIn1: 5 }, safetySolved: 3 })).started).toBe(false)
+  })
+
+  it('starts for someone studying an opening course who also began the rules', () => {
+    const trail = beginnerTrailProgress(facts({ openingLessonsDone: 2, lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) }))
+    expect(trail.started).toBe(true)
+  })
+})

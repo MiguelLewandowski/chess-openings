@@ -26,7 +26,7 @@ export const home = defineMessages(
       free: 'Um minuto, grátis e sem cadastro.',
       // For someone who does not know how the pieces move yet: the tutorial instead.
       beginner: 'Nunca jogou xadrez?',
-      beginnerLink: 'Comece pelos movimentos das peças',
+      beginnerLink: 'Comece do zero: a trilha até os 1000',
     },
     // How it works, under the shelf: three numbered steps.
     shelf: {
@@ -135,7 +135,7 @@ export const home = defineMessages(
         open: 'Play the first lesson',
         free: 'One minute, free, no sign-up.',
         beginner: 'Never played chess?',
-        beginnerLink: 'Start with how the pieces move',
+        beginnerLink: 'Start from zero: the path to 1000',
       },
       shelf: {
         label: 'The shelf: the courses',
@@ -238,7 +238,7 @@ export const home = defineMessages(
         open: 'Jugar la primera lección',
         free: 'Un minuto, gratis y sin registro.',
         beginner: '¿Nunca jugaste al ajedrez?',
-        beginnerLink: 'Empieza por cómo se mueven las piezas',
+        beginnerLink: 'Empieza de cero: el camino a los 1000',
       },
       shelf: {
         label: 'La estantería: los cursos',

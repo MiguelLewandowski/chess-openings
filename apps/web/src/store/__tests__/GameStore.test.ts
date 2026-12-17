@@ -459,3 +459,87 @@ describe('combo', () => {
     expect(store().bestCombo).toBe(0)
   })
 })
+
+// A step with alternatives in the middle of the practice: e4 is the book's move and goes on; d4
+// also serves and is written without a continuation (as the Lucena's Rd5).
+describe('practice with an alternative in the middle', () => {
+  const D4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1'
+  const TREE: ExerciseMove[] = [
+    { ...LINE[0], coachInsights: { comment: 'O peão do rei no centro.' } },
+    { ...LINE[1], coachInsights: { comment: 'As pretas espelham. Desenvolva o cavalo.' } },
+    LINE[2],
+    { id: 'alt', san: 'd4', fen: D4, parentId: null, isOpponentResponse: false, coachInsights: null, visualMarkers: null },
+  ]
+
+  beforeEach(() => store().setupExercise(START, TREE, { exerciseId: 'ex' }))
+
+  it('accepts the alternative without a mistake and carries on from the book move', () => {
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(true)
+    expect(store().currentNodeId).toBe('m1')
+    expect(store().fen).toBe(LINE[0].fen)
+    expect(store().status).toBe('thinking')
+    expect(store().mistakes).toBe(0)
+    expect(store().combo).toBe(1)
+    expect(store().moveComment).toEqual(coachLine.move('alsoGood', 'e4', LINE[0].fen))
+  })
+
+  it('lets the opponent answer the book move after an alternative', () => {
+    store().handlePlayerMove('d2', 'd4')
+    store().commitOpponentMove()
+    expect(store().currentNodeId).toBe('m2')
+    expect(store().status).toBe('idle')
+    expect(store().moveComment).toEqual(coachLine.move('alsoGood', 'e4', LINE[0].fen))
+    expect(store().comment).toEqual(coachLine.text('As pretas espelham. Desenvolva o cavalo.'))
+  })
+})
+
+// The coach's words on the student's move stay on the screen above the opponent's reply.
+describe('the comment on the student move', () => {
+  const COMMENTED: ExerciseMove[] = [
+    { ...LINE[0], coachInsights: { comment: 'O peão do rei no centro.' } },
+    { ...LINE[1], coachInsights: { comment: 'As pretas espelham. Desenvolva o cavalo.' } },
+    { ...LINE[2], coachInsights: { comment: 'O cavalo ataca e5. É afogamento?' } },
+  ]
+
+  beforeEach(() => store().setupExercise(START, COMMENTED, { exerciseId: 'ex' }))
+
+  it('keeps the move comment when the opponent replies with its own', () => {
+    store().handlePlayerMove('e2', 'e4')
+    expect(store().moveComment).toEqual(coachLine.text('O peão do rei no centro.'))
+    store().commitOpponentMove()
+    expect(store().moveComment).toEqual(coachLine.text('O peão do rei no centro.'))
+    expect(store().comment).toEqual(coachLine.text('As pretas espelham. Desenvolva o cavalo.'))
+  })
+
+  it('ends with the last move comment, the closing words of the practice', () => {
+    reachNf3()
+    store().handlePlayerMove('g1', 'f3')
+    expect(store().status).toBe('completed')
+    expect(store().comment).toEqual(coachLine.text('O cavalo ataca e5. É afogamento?'))
+    expect(store().moveComment).toEqual(coachLine.text('O cavalo ataca e5. É afogamento?'))
+  })
+
+  it('drops it on a mistake, a hint and a restart', () => {
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    store().handlePlayerMove('a2', 'a3')
+    expect(store().moveComment).toBeNull()
+
+    store().restartExercise()
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    store().requestHint()
+    expect(store().moveComment).toBeNull()
+
+    store().restartExercise()
+    expect(store().moveComment).toBeNull()
+  })
+})
+
+describe('the comment on a move without words of its own', () => {
+  it('keeps nothing for the closing, so the end screen says no generic "good move"', () => {
+    store().setupExercise(START, LINE, { exerciseId: 'ex' })
+    store().handlePlayerMove('e2', 'e4')
+    expect(store().moveComment).toBeNull()
+  })
+})

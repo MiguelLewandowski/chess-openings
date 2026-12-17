@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
+import {
+  KNOWS_MOVES_COOKIE,
+  TRAIL_PARAM,
+  isTrailVisit,
+  knowsMovesCookie,
+  knowsTheMoves,
+  phaseNumber,
+  stepHref,
+  trailLessonPath,
+  trailNextHref,
+} from '@/lib/trail'
+
+describe('stepHref', () => {
+  it('opens a lesson marked as a trail step, so its end leads back to the trail', () => {
+    expect(stepHref({ kind: 'lesson', lessonId: 'abc' })).toBe(`/lessons/abc?${TRAIL_PARAM}=1`)
+  })
+
+  it('sends a lesson of a course not in the library to the library', () => {
+    expect(stepHref({ kind: 'lesson', lessonId: null })).toBe('/openings')
+  })
+
+  it('opens the training of the theme, the safety drill, the own mistakes and the bot, each marked', () => {
+    expect(stepHref({ kind: 'puzzles', theme: 'fork' })).toBe('/treino/jogar?modo=tema&tema=fork&de=trilha')
+    expect(stepHref({ kind: 'safety' })).toBe('/treino/seguranca?de=trilha')
+    expect(stepHref({ kind: 'mistakes' })).toBe('/treino/erros?de=trilha')
+    expect(stepHref({ kind: 'bot', level: 'l400' })).toBe('/play?level=l400&from=%2Ftrilha')
+    expect(stepHref({ kind: 'library' })).toBe('/openings')
+  })
+})
+
+describe('trailNextHref', () => {
+  it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
+    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
+    expect(trailNextHref({ phases: [], next: null, doneSteps: 1, totalSteps: 1, started: true })).toBe('/trilha')
+  })
+})
+
+describe('trailLessonPath', () => {
+  it('marks the first lesson of the landing as guided and as a trail step', () => {
+    expect(trailLessonPath('/lessons/a')).toBe(`/lessons/a?primeira=1&${TRAIL_PARAM}=1`)
+    expect(trailLessonPath('/painel')).toBe('/painel')
+  })
+})
+
+describe('isTrailVisit', () => {
+  it('reads the mark, but not on a review (a requested exercise)', () => {
+    expect(isTrailVisit({ [TRAIL_PARAM]: '1' })).toBe(true)
+    expect(isTrailVisit({ [TRAIL_PARAM]: '1', exercise: 'x' })).toBe(false)
+    expect(isTrailVisit({})).toBe(false)
+  })
+})
+
+describe('phaseNumber', () => {
+  it('counts the phases from zero, as the report names them', () => {
+    const trail = beginnerTrailProgress(emptyTrailFacts())
+    expect(phaseNumber(trail, 'rules')).toBe(0)
+    expect(phaseNumber(trail, 'close-door')).toBe(4)
+  })
+})
+
+describe('the "I already know how the pieces move" answer', () => {
+  it('is kept for a year in a cookie of this student', () => {
+    expect(knowsMovesCookie('u1')).toBe(`${KNOWS_MOVES_COOKIE}=u1; path=/; max-age=31536000; samesite=lax`)
+  })
+
+  it('is read back only for the student who answered, so another account on the browser is still asked', () => {
+    expect(knowsTheMoves('u1', 'u1')).toBe(true)
+    expect(knowsTheMoves('u1', 'u2')).toBe(false)
+    expect(knowsTheMoves(undefined, 'u1')).toBe(false)
+  })
+})

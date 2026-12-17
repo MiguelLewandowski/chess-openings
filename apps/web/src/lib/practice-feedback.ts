@@ -1,4 +1,5 @@
 import type { GameStatus, HintLevel, SessionMode } from '@/store/GameStore'
+import type { CoachLine } from './coach-message'
 
 // What the practice screen tells the student about their last move. The store only knows the
 // session's state; whether the move just played was the student's (and so was right, since
@@ -27,4 +28,18 @@ export function practiceFeedback({ status, mode, guided = false, hintLevel, curr
   // Back on the student's turn: praise only if the move before the opponent's reply was theirs.
   const previous = current ? moves.find((m) => m.id === current.parentId) : undefined
   return previous && !previous.isOpponentResponse ? 'correct' : 'turn'
+}
+
+// What the coach says, in reading order: the words on the student's last move first, then the
+// current line (the opponent's reply and the next instruction). Said once while they are the same,
+// and the generic end line gives way to the practice's own closing words.
+export function coachWords({ comment, moveComment }: { comment: CoachLine; moveComment: CoachLine | null }): CoachLine[] {
+  if (!moveComment) return [comment]
+  const genericEnd = comment.kind === 'copy' && comment.key === 'lessonCompleted'
+  if (genericEnd || sameLine(comment, moveComment)) return [moveComment]
+  return [moveComment, comment]
+}
+
+function sameLine(a: CoachLine, b: CoachLine): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
 }

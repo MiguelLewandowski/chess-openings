@@ -18,7 +18,7 @@ deixa de ser o aluno bom e passa a ser o gabarito.
 |---|---|---|
 | O importador aceita PGN que começa de uma posição (`[SetUp "1"]` + `[FEN ...]`)? | Sim | `pnpm lessons:import <teste>.pgn --check` deu "Formato OK" com uma lição e uma prática começando de FEN |
 | A lição (teoria) e a prática podem começar fora da posição inicial? | Sim | `Exercise.initialFen` no `schema.prisma`; o curso "Fundamentos" já tem "A regra do quadrado" e "Rei e peão: a oposição" assim |
-| A prática pode ser uma lista de tarefas com mais de uma resposta certa? | Sim, com um limite | Capítulo `"<lição> \| Prática: ..."`; cada variação do PGN é outra resposta aceita. O gerador só deixa o **último** passo ter várias respostas (ver Limites) |
+| A prática pode ser uma lista de tarefas com mais de uma resposta certa? | Sim, com um limite | Capítulo `"<lição> \| Prática: ..."`; cada variação do PGN é outra resposta aceita. Qualquer passo pode ter várias respostas: no meio, o app aceita o alternativo e segue pelo lance do livro (ver Limites) |
 | Cartões de revisão (SM-2) a partir de uma posição? | Sim no formato | Cartões são capítulos `"<lição> \| Crítica: ..."` com FEN; não testei cartão num livro |
 | Entra nas revisões espaçadas? | Sim, se importar sem `--tutorial` | `Opening.isTutorial` falso = lições entram nas revisões |
 
@@ -60,12 +60,15 @@ Feito neste PR (o mínimo para o piloto):
 
 ## Limites conhecidos (e o que fazer)
 
-- **Só o último passo da prática aceita mais de um lance.** No meio da prática, um lance fora da
-  árvore conta como erro no app. Na Lucena, no 1º passo, `Rd4` ganha em 38 meios-lances e
-  `Rd5`/`Rd3` ganham em 40: o verificador aceita a lição (o lance do livro é o mais rápido), mas
-  o aluno que jogar `Rd5` vai ouvir "não é o lance". Conserto proposto (PR próprio, mexe no
-  app): gravar no PGN uma lista de "também serve" por passo (lances que mantêm o resultado) e o
-  app responder "também ganha, mas o caminho do livro é mais curto" sem contar erro.
+- ~~Só o último passo da prática aceita mais de um lance.~~ **Resolvido** (PR
+  `feat/pratica-varios-lances-e-comentario`). Qualquer passo pode listar mais lances em `accept`
+  (o primeiro é o do livro). No PGN, os outros viram variações de um lance só, sem continuação
+  (`1. Rd4 {...} (1. Rd5) (1. Rd3) 1... Ra1`). O app aceita o alternativo sem contar erro, diz
+  "Também serve! O caminho do livro é Td4, e seguimos por ele." e continua a partir do lance do
+  livro (regra no domínio: `entities/PracticeMove.ts`). O verificador julga cada lance de
+  `accept` na tablebase: alternativo que piora o resultado reprova. Na Lucena o passo 1 aceita
+  `Rd4`, `Rd5` e `Rd3`. Os outros passos 'best' ainda recusam lances que ganham mais devagar
+  (ex.: `Kc8` ganha em 38 contra 34 de `Kc7`): é a régua do 'best', não limite do app.
 - **Distância**: com até 5 peças a API dá a distância até o mate; com 6–7 peças só a distância
   até o próximo lance de peão ou captura. "Mais rápido" fica menos intuitivo nesses casos.
 - **O texto não é conferido por código.** "O quadrado vai de g4 até c8" ou "é afogamento" é
@@ -138,17 +141,16 @@ Os 2 erros factuais que o revisor achou (e que o verificador não pega, porque s
 e8" (ele vai para uma dessas casas). Corrigidos antes do PR. Isso confirma que o revisor de
 texto é obrigatório no fluxo.
 
-Achado de produto no teste no navegador: na prática por tarefas, o app mostra o comentário da
-**resposta do adversário** (a instrução seguinte) e troca o comentário do **último** lance pelo
-cartão "Perfeito!". O texto que o livro escreve como retorno ao lance do aluno não fica na tela (2 s depois do
-lance já é o da resposta; no último lance, o cartão de fim).
-Vale também para o curso Fundamentos. Para os livros: a lição de cada passo precisa ir no
-comentário da resposta, e o fecho precisa de um lugar no app (PR próprio).
+Achado de produto no teste no navegador: na prática por tarefas, o app mostrava o comentário da
+**resposta do adversário** (a instrução seguinte) no lugar do comentário do lance do aluno, e
+escondia o comentário do **último** lance em "ver detalhes" do cartão de fim. **Resolvido** no
+mesmo PR: o comentário do lance do aluno fica na tela, acima do da resposta, e o fecho aparece
+no cartão de fim, acima de "Próxima lição".
 
 ## Riscos
 
-1. Ensinar o lance "mais rápido" como único certo (limite acima): resolver antes de publicar
-   os livros 1 e 2.
+1. Ensinar o lance "mais rápido" como único certo: resolvido no app (alternativos em qualquer
+   passo); falta o autor listar os alternativos de cada passo (o dossiê `--posicao` mostra quais).
 2. Lição de mais de 7 peças julgada só pelo Stockfish (livro 3 e meio-jogo).
 3. Texto com casa ou fileira errada: depende do revisor; vale criar provas no JSON.
 4. Reimportar um livro zera o progresso dos alunos nele: importar cada livro uma vez, inteiro.

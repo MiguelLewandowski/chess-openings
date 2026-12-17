@@ -1,0 +1,234 @@
+// "From zero to 1000": the beginner's trail, in the five phases of the study report (docs/estudio/
+// reports/Do zero aos 1000 de rating.md). Static and versioned here, pointing only at content the
+// app already has: the two tutorial courses (by slug and lesson order, the stable keys of an
+// imported course), the puzzle themes, the safety drill, the bots and the own-mistakes drill.
+// Every step is measured from data the app already stores; none is ticked by hand.
+// The progress is a read (CQRS-lite): the API gathers TrailFacts, this turns them into the view.
+
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
+import type { PuzzleTheme } from './PuzzleTheme'
+import { isFullGame, isStartingPosition, sparringOutcome, type SparringEnding } from './SparringGame'
+import type { TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
+
+export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
+
+export interface TrailLessonRef {
+  course: string
+  order: number
+}
+
+export type TrailCheck =
+  // Done when every lesson is done (a lesson is done once its main exercise has progress).
+  | { kind: 'lessons'; lessons: readonly TrailLessonRef[] }
+  // Distinct puzzles of the theme solved without a hint.
+  | { kind: 'puzzles'; theme: PuzzleTheme; target: number }
+  // Safety-drill answers marked right.
+  | { kind: 'safety'; target: number }
+  // Finished games against this bot or a stronger one, any result.
+  | { kind: 'bot-game'; level: string; target: number }
+  // Games won against this bot or a stronger one.
+  | { kind: 'bot-win'; level: string; target: number }
+  // Lessons done in opening courses (not the tutorials).
+  | { kind: 'opening-lessons'; target: number }
+  // Cards of the own-mistakes drill answered right.
+  | { kind: 'mistakes'; target: number }
+
+export interface TrailStep {
+  key: string
+  // About how long the step takes, for the "5 min" beside it: a rough guide, not a deadline.
+  minutes: number
+  check: TrailCheck
+}
+
+export interface TrailPhase {
+  key: TrailPhaseKey
+  // The usual rating (Chess.com rapid) on leaving the phase; null for the rules, before any rating.
+  // A typical range, never a promise: the report warns against "X hours = +Y points".
+  rating: { from: number; to: number } | null
+  steps: readonly TrailStep[]
+}
+
+// A block of 12 positions of the same theme, as in the Steps method the report follows.
+const BLOCK = 12
+
+const pp = (...orders: number[]): TrailLessonRef[] => orders.map((order) => ({ course: FIRST_STEPS_SLUG, order }))
+const fu = (...orders: number[]): TrailLessonRef[] => orders.map((order) => ({ course: FUNDAMENTALS_SLUG, order }))
+
+export const BEGINNER_TRAIL: readonly TrailPhase[] = [
+  {
+    key: 'rules',
+    rating: null,
+    steps: [
+      { key: 'pieces-lines', minutes: 12, check: { kind: 'lessons', lessons: pp(1, 2, 3, 4) } }, // pawn, rook, bishop, queen
+      { key: 'pieces-jumps', minutes: 6, check: { kind: 'lessons', lessons: pp(5, 6) } }, // knight, king
+      { key: 'special-moves', minutes: 9, check: { kind: 'lessons', lessons: pp(7, 8, 9) } }, // castling, en passant, promotion
+      { key: 'check-and-mate', minutes: 6, check: { kind: 'lessons', lessons: [...pp(10), ...fu(3)] } },
+      { key: 'first-game', minutes: 10, check: { kind: 'bot-game', level: 'l400', target: 1 } },
+    ],
+  },
+  {
+    key: 'no-blunders',
+    rating: { from: 400, to: 600 },
+    steps: [
+      { key: 'piece-values', minutes: 6, check: { kind: 'lessons', lessons: fu(1, 2) } }, // values, good and bad trades
+      { key: 'hanging-pieces', minutes: 10, check: { kind: 'puzzles', theme: 'hangingPiece', target: BLOCK } },
+      { key: 'mate-in-one', minutes: 8, check: { kind: 'puzzles', theme: 'mateIn1', target: BLOCK } },
+      { key: 'safety-check', minutes: 10, check: { kind: 'safety', target: BLOCK } },
+      { key: 'beat-bento', minutes: 30, check: { kind: 'bot-win', level: 'l400', target: 3 } },
+    ],
+  },
+  {
+    key: 'first-strike',
+    rating: { from: 600, to: 800 },
+    steps: [
+      { key: 'double-attacks', minutes: 6, check: { kind: 'lessons', lessons: fu(8, 9) } }, // knight fork, queen double attack
+      { key: 'basic-mates', minutes: 10, check: { kind: 'lessons', lessons: fu(4, 5, 6) } }, // back rank, ladder, queen and king
+      { key: 'forks', minutes: 10, check: { kind: 'puzzles', theme: 'fork', target: BLOCK } },
+      { key: 'back-rank', minutes: 10, check: { kind: 'puzzles', theme: 'backRankMate', target: BLOCK } },
+      { key: 'safety-habit', minutes: 25, check: { kind: 'safety', target: 3 * BLOCK } },
+      { key: 'beat-clara', minutes: 15, check: { kind: 'bot-win', level: 'l600', target: 1 } },
+    ],
+  },
+  {
+    key: 'opening-traps',
+    rating: { from: 800, to: 1000 },
+    steps: [
+      { key: 'golden-rules', minutes: 9, check: { kind: 'lessons', lessons: fu(13, 14, 15) } }, // centre, develop and castle, queen out early
+      { key: 'opening-traps', minutes: 9, check: { kind: 'lessons', lessons: fu(7, 16, 17) } }, // scholar's, fool's, Légal
+      { key: 'pins-and-skewers', minutes: 9, check: { kind: 'lessons', lessons: fu(10, 11, 12) } }, // pin, skewer, discovered attack
+      { key: 'pins', minutes: 10, check: { kind: 'puzzles', theme: 'pin', target: BLOCK } },
+      { key: 'mate-in-two', minutes: 12, check: { kind: 'puzzles', theme: 'mateIn2', target: BLOCK } },
+      { key: 'study-opening', minutes: 3, check: { kind: 'lessons', lessons: fu(20) } },
+      { key: 'opening-course', minutes: 15, check: { kind: 'opening-lessons', target: 3 } },
+      { key: 'beat-davi', minutes: 15, check: { kind: 'bot-win', level: 'l800', target: 1 } },
+    ],
+  },
+  {
+    key: 'close-door',
+    rating: { from: 1000, to: 1000 },
+    steps: [
+      { key: 'pawn-endings', minutes: 6, check: { kind: 'lessons', lessons: fu(18, 19) } }, // opposition, rule of the square
+      { key: 'own-mistakes', minutes: 15, check: { kind: 'mistakes', target: 10 } },
+      { key: 'discovered', minutes: 10, check: { kind: 'puzzles', theme: 'discoveredAttack', target: BLOCK } },
+      { key: 'skewers', minutes: 10, check: { kind: 'puzzles', theme: 'skewer', target: BLOCK } },
+      { key: 'beat-elisa', minutes: 15, check: { kind: 'bot-win', level: 'l1000', target: 1 } },
+    ],
+  },
+]
+
+const allChecks = BEGINNER_TRAIL.flatMap((phase) => phase.steps.map((step) => step.check))
+
+export const TRAIL_COURSES: readonly string[] = [FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG]
+export const TRAIL_PUZZLE_THEMES: readonly PuzzleTheme[] = [
+  ...new Set(allChecks.flatMap((check) => (check.kind === 'puzzles' ? [check.theme] : []))),
+]
+
+// What the API reads for the trail; nothing else is needed.
+export interface TrailFacts {
+  // The lessons of TRAIL_COURSES present in the library, done or not.
+  lessons: readonly { course: string; order: number; id: string; completed: boolean }[]
+  solvedByTheme: Readonly<Record<string, number>>
+  safetySolved: number
+  // One entry per finished game against a bot.
+  botGames: readonly { level: string | null; won: boolean }[]
+  openingLessonsDone: number
+  mistakesSolved: number
+}
+
+export function emptyTrailFacts(): TrailFacts {
+  return { lessons: [], solvedByTheme: {}, safetySolved: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
+}
+
+// A game against a bot as stored, with its moves counted rather than listed.
+export interface RecordedBotGame {
+  startFen: string
+  moveCount: number
+  player: string
+  level: string | null
+  ending: SparringEnding
+  studentMoves: number
+}
+
+// What the trail counts of a game: only a full game (played to the end, enough moves of the
+// student) from the starting position. A game from a set-up position ("Play from here" on a
+// lesson, "Redo from this move", /play?fen=...) can start a move from mate, and a resign on
+// move 0 is no game: neither beats a bot. Null when the game does not count.
+export function trailBotGame(game: RecordedBotGame): TrailFacts['botGames'][number] | null {
+  if (!isStartingPosition(game.startFen) || !isFullGame(game)) return null
+  const outcome = sparringOutcome(game)
+  return outcome ? { level: game.level, won: outcome === 'win' } : null
+}
+
+// "l600" -> 600; anything else (an older game without level, an engine key) -> null.
+export function botLevelRating(level: string | null): number | null {
+  const match = level ? /^l(\d+)$/.exec(level) : null
+  return match ? Number(match[1]) : null
+}
+
+function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'current' | 'target' | 'to'> {
+  switch (check.kind) {
+    case 'lessons': {
+      const found = check.lessons.map((ref) => facts.lessons.find((l) => l.course === ref.course && l.order === ref.order))
+      const present = found.filter((l) => l !== undefined)
+      const firstMissing = present.find((l) => !l.completed) ?? present[0]
+      return {
+        current: present.filter((l) => l.completed).length,
+        target: check.lessons.length,
+        to: { kind: 'lesson', lessonId: firstMissing?.id ?? null },
+      }
+    }
+    case 'puzzles':
+      return { current: facts.solvedByTheme[check.theme] ?? 0, target: check.target, to: { kind: 'puzzles', theme: check.theme } }
+    case 'safety':
+      return { current: facts.safetySolved, target: check.target, to: { kind: 'safety' } }
+    case 'bot-game':
+    case 'bot-win': {
+      const floor = botLevelRating(check.level) ?? Infinity
+      const games = facts.botGames.filter((g) => (botLevelRating(g.level) ?? -1) >= floor && (check.kind === 'bot-game' || g.won))
+      return { current: games.length, target: check.target, to: { kind: 'bot', level: check.level } }
+    }
+    case 'opening-lessons':
+      return { current: facts.openingLessonsDone, target: check.target, to: { kind: 'library' } }
+    case 'mistakes':
+      return { current: facts.mistakesSolved, target: check.target, to: { kind: 'mistakes' } }
+  }
+}
+
+function stepView(step: TrailStep, facts: TrailFacts): TrailStepView {
+  const { current, target, to } = measure(step.check, facts)
+  return { key: step.key, minutes: step.minutes, done: current >= target, current: Math.min(current, target), target, to }
+}
+
+// Nothing is ever locked. A phase looks open from the start (the rules), once most of the phase
+// before it is done, or as soon as the student did something in it (someone who already plays).
+export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPhase[] = BEGINNER_TRAIL): TrailProgress {
+  let previousMostlyDone = true
+  const phases = trail.map((phase) => {
+    const steps = phase.steps.map((step) => stepView(step, facts))
+    const doneSteps = steps.filter((s) => s.done).length
+    const state: TrailPhaseState =
+      doneSteps === steps.length ? 'done' : previousMostlyDone || doneSteps > 0 ? 'open' : 'ahead'
+    previousMostlyDone = doneSteps * 2 > steps.length
+    return { key: phase.key, rating: phase.rating, state, doneSteps, totalSteps: steps.length, steps }
+  })
+
+  let next: TrailProgress['next'] = null
+  for (const phase of phases) {
+    const step = phase.steps.find((s) => !s.done)
+    if (step) {
+      next = { phase: phase.key, step: step.key, to: step.to }
+      break
+    }
+  }
+  const doneSteps = phases.reduce((sum, p) => sum + p.doneSteps, 0)
+  const totalSteps = phases.reduce((sum, p) => sum + p.totalSteps, 0)
+  // The dashboard card is for a beginner: started as soon as anything of the first two phases
+  // counts (one lesson of a step of four), not only a whole step. Progress further on (a fork
+  // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
+  // with nothing of the rules done, even with a mate-in-one puzzle solved.
+  const progressIn = (phase: TrailPhaseView | undefined) => phase?.steps.some((s) => s.current > 0) ?? false
+  const [rules, noBlunders] = phases
+  const started = (progressIn(rules) || progressIn(noBlunders)) && !(facts.openingLessonsDone > 0 && !progressIn(rules))
+  return { phases, next, doneSteps, totalSteps, started }
+}
+

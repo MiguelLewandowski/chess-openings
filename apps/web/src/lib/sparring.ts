@@ -74,10 +74,11 @@ function isThreefold(history: string[]): boolean {
 export interface PlayBackLink {
   href: string
   // Which words the link shows; the page writes them in the interface language.
-  target: 'lesson' | 'openings'
+  target: 'lesson' | 'trail' | 'openings'
 }
 
 export function playBackLink(from: string | undefined): PlayBackLink {
+  if (from === '/trilha') return { href: from, target: 'trail' }
   return from && /^\/lessons\/[\w-]+$/.test(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
 }
 
@@ -89,12 +90,15 @@ export function playHref({
   color,
   level,
   lesson,
+  from,
   nonce = Math.random().toString(36).slice(2, 10),
 }: {
   fen?: string
   color: SparringColor
   level: string
   lesson?: string
+  // Where "back" leads (see playBackLink), kept from the picker into the game.
+  from?: string
   nonce?: string
 }): string {
   const query = new URLSearchParams()
@@ -102,6 +106,7 @@ export function playHref({
   query.set('color', color)
   query.set('level', level)
   if (lesson) query.set('lesson', lesson)
+  if (from) query.set('from', from)
   query.set('n', nonce)
   return `/play?${query.toString()}`
 }
