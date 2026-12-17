@@ -72,6 +72,19 @@ describe('the pilot book against the tablebase', () => {
     expect(found).toContainEqual(expect.stringMatching(/Rd4.*também.*seria marcado como erro/))
   })
 
+  it('should pass a middle step that accepts every move as fast as the book one (Lucena: Rd5 and Rd3)', async () => {
+    const lucena = lessonOf(book, 'A posição de Lucena')
+    expect(lucena.practice.steps[0].accept).toEqual(['Rd4', 'Rd5', 'Rd3'])
+    expect(await messages(lucena)).toEqual([])
+  })
+
+  it('should fail an alternative in the middle of the practice that throws the win away (golden fixture: Rd6 draws)', async () => {
+    const lucena = lessonOf(book, 'A posição de Lucena')
+    const [first, ...rest] = lucena.practice.steps
+    const broken = withSteps(lucena, [{ ...first, accept: ['Rd4', 'Rd5', 'Rd3', 'Rd6'] }, ...rest])
+    expect(await messages(broken)).toContainEqual(expect.stringMatching(/Rd6 entrega o resultado: vitória vira empate/))
+  })
+
   it('should fail a "best" step in a drawn position when another drawing move is left out', async () => {
     const opposition = lessonOf(book, 'A oposição')
     const step = opposition.practice.steps.at(-1)!
