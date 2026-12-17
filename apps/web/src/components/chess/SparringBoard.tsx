@@ -418,7 +418,6 @@ export default function SparringBoard({
             <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink-700" title={lessonTitle ?? undefined}>
               {lessonTitle ? format(m.start.fromLesson, { lesson: lessonTitle }) : m.moves}
             </h1>
-            <SoundToggle className="shrink-0" />
             <NotationToggle className="shrink-0" />
           </header>
 
@@ -451,8 +450,11 @@ export default function SparringBoard({
             </div>
           )}
 
-          <div className="border-t border-border-subtle px-1.5 py-1">
-            <GameNav viewed={viewedPly} last={last} onView={view} />
+          <div className="flex items-center gap-1 border-t border-border-subtle px-1.5 py-1">
+            <div className="min-w-0 flex-1">
+              <GameNav viewed={viewedPly} last={last} onView={view} />
+            </div>
+            <SoundToggle className="h-10 w-10 shrink-0 rounded-[6px]" />
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">
