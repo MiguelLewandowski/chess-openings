@@ -268,54 +268,80 @@ function paperNoise(ctx: AudioContext): AudioBuffer {
   return paper
 }
 
-function paperBurst(ctx: AudioContext, to: AudioNode, at: number, filter: BiquadFilterType, f: number, q: number, peak: number, decay: number) {
+interface Burst {
+  filter: BiquadFilterType
+  f: number
+  q: number
+  peak: number
+  attack: number
+  decay: number
+}
+
+function paperBurst(ctx: AudioContext, to: AudioNode, at: number, b: Burst) {
   const source = ctx.createBufferSource()
   source.buffer = paperNoise(ctx)
   const band = ctx.createBiquadFilter()
-  band.type = filter
-  band.frequency.value = f
-  band.Q.value = q
-  source.connect(band).connect(envelope(ctx, at, peak, 0.002, decay)).connect(to)
-  // A different stretch of the noise for each leaf, so no two slaps are the same sample.
+  band.type = b.filter
+  band.frequency.value = b.f
+  band.Q.value = b.q
+  source.connect(band).connect(envelope(ctx, at, b.peak, b.attack, b.decay)).connect(to)
+  // A different stretch of the noise each time, so no two leaves are the same sample.
   source.start(at, Math.random() * 0.35)
-  source.stop(at + decay + 0.03)
+  source.stop(at + b.attack + b.decay + 0.03)
 }
 
-// A thumb riffling through the pages: a run of leaves, each a short slap of paper (noise through
-// a low-middle band, nothing above ~1.6 kHz so it never hisses) over a breath of air, quicker and
-// softer towards the end, then the cover's flap with a little body under it. The timing comes
-// from riffleVariation (sound-cues.ts), different every time.
+// A thumb riffling through a book (the timing and the paper come from riffleVariation, in
+// sound-cues.ts). Each leaf: a dry click of its edge snapping free (a few milliseconds), a short
+// slide of paper on paper and a little low body; under the run, the thumb dragging along the
+// edge; at the end, the pile settling in a muffled double tap. Nothing above ~1.5 kHz.
 function riffleScore(preset: RifflePreset): Score {
   const r = riffleVariation(preset)
   return (ctx, to, t) => {
-    const air = ctx.createBufferSource()
-    air.buffer = paperNoise(ctx)
-    const airBand = ctx.createBiquadFilter()
-    airBand.type = 'bandpass'
-    airBand.frequency.value = 600 * r.tone
-    airBand.Q.value = 0.7
-    const airGain = ctx.createGain()
-    airGain.gain.setValueAtTime(0, t)
-    airGain.gain.linearRampToValueAtTime(0.05 * r.gain, t + 0.04)
-    airGain.gain.linearRampToValueAtTime(0, t + r.flapAt)
-    air.connect(airBand).connect(airGain).connect(to)
-    air.start(t)
-    air.stop(t + r.flapAt + 0.02)
+    const end = t + r.settle.at
+    const drag = ctx.createBufferSource()
+    drag.buffer = paperNoise(ctx)
+    const dragBand = ctx.createBiquadFilter()
+    dragBand.type = 'bandpass'
+    dragBand.frequency.value = r.drag.band
+    dragBand.Q.value = 0.6
+    const dragGain = ctx.createGain()
+    const steps = 24
+    const curve = new Float32Array(steps)
+    for (let i = 0; i < steps; i++) {
+      const x = i / (steps - 1)
+      const shape = Math.min(1, x / 0.1) * (x > 0.8 ? (1 - x) / 0.2 : 1)
+      curve[i] = r.drag.level * shape * (0.75 + 0.25 * Math.random())
+    }
+    curve[0] = 0
+    curve[steps - 1] = 0
+    dragGain.gain.setValueAtTime(0, t)
+    dragGain.gain.setValueCurveAtTime(curve, t, r.settle.at)
+    drag.connect(dragBand).connect(dragGain).connect(to)
+    drag.start(t)
+    drag.stop(end + 0.02)
 
-    for (const leaf of r.leaves) paperBurst(ctx, to, t + leaf.at, 'bandpass', leaf.band, 1.3, 0.22 * leaf.gain * r.gain, 0.028)
+    for (const leaf of r.leaves) {
+      const at = t + leaf.at
+      paperBurst(ctx, to, at, { filter: 'bandpass', f: leaf.click, q: 2.2, peak: 0.28 * leaf.gain, attack: 0.001, decay: 0.006 })
+      paperBurst(ctx, to, at + 0.002, { filter: 'bandpass', f: leaf.slide, q: 0.9, peak: 0.13 * leaf.gain, attack: 0.004, decay: leaf.slideLength })
+      paperBurst(ctx, to, at, { filter: 'lowpass', f: 420, q: 0.7, peak: 0.07 * leaf.gain, attack: 0.002, decay: 0.02 })
+    }
 
-    const at = t + r.flapAt
-    paperBurst(ctx, to, at, 'bandpass', 380 * r.tone, 1, 0.36 * r.gain, 0.09)
-    paperBurst(ctx, to, at, 'lowpass', 900, 0.7, 0.12 * r.gain, 0.06)
+    const settle = { filter: 'lowpass' as const, f: r.settle.band, q: 0.8, attack: 0.004 }
+    paperBurst(ctx, to, end, { ...settle, peak: 0.32 * r.settle.gain, decay: r.settle.length * 0.7 })
+    paperBurst(ctx, to, end + 0.018, { ...settle, peak: 0.16 * r.settle.gain, decay: r.settle.length * 0.5 })
     const thud = ctx.createOscillator()
     thud.type = 'sine'
-    thud.frequency.setValueAtTime(140 * r.tone, at)
-    thud.frequency.exponentialRampToValueAtTime(85, at + 0.08)
-    thud.connect(envelope(ctx, at, 0.14 * r.gain, 0.003, 0.09)).connect(to)
-    thud.start(at)
-    thud.stop(at + 0.13)
+    thud.frequency.setValueAtTime(r.settle.band / 3, end)
+    thud.frequency.exponentialRampToValueAtTime(70, end + 0.06)
+    thud.connect(envelope(ctx, end, 0.09 * r.settle.gain, 0.003, 0.06)).connect(to)
+    thud.start(end)
+    thud.stop(end + 0.1)
   }
 }
+
+// C major from C3 to E4: the mate's chord.
+const MATE_CHORD = [130.81, 164.81, 196, 261.63, 329.63]
 
 type Score = (ctx: AudioContext, to: AudioNode, now: number) => void
 
@@ -389,21 +415,19 @@ export const sounds = {
       mallet(ctx, to, now, 392, 0.16, 0.3, 0.12)
       mallet(ctx, to, now, 523.25, 0.24, 0.8, 0.14)
     }),
-  // The student's checkmate: the heavy knock of the piece and a marimba climbing C major from C3
-  // to C4, the last note held with its third. Stronger than the end of a line, still low and
-  // warm (variation A of docs/estudio/prototipos/sons/folhear-e-mate.html).
+  // The student's checkmate: the piece set down firmly (a knock, then a heavier one) and a
+  // marimba chord strummed from C3 up to E4, held for about a second. Stronger than the end of a
+  // line, still low and warm (variation C of docs/estudio/prototipos/sons/folhear-e-mate.html,
+  // the owner's pick).
   mate: () =>
     play('mate', (ctx, to, now) => {
-      knock(ctx, to, now, { pitch: 0.82, gain: 1.25, weight: 1 })
-      marimba(ctx, to, now, 130.81, 0.1, 0.4, 0.17)
-      marimba(ctx, to, now, 164.81, 0.2, 0.4, 0.17)
-      marimba(ctx, to, now, 196, 0.3, 0.45, 0.17)
-      marimba(ctx, to, now, 261.63, 0.42, 1, 0.18)
-      marimba(ctx, to, now, 164.81, 0.42, 0.9, 0.09)
+      knock(ctx, to, now, { pitch: 0.9, gain: 0.8, weight: 0.4 })
+      knock(ctx, to, now, { at: 0.12, pitch: 0.78, gain: 1.3, weight: 1 })
+      MATE_CHORD.forEach((f, i) => marimba(ctx, to, now, f, 0.2 + i * 0.035, 1 - i * 0.05, i === MATE_CHORD.length - 1 ? 0.09 : 0.13))
     }),
-  // A book opening on the shelf: a thumb riffling through its pages (the "medium" riffle of the
+  // A book opening on the shelf: a thumb riffling through thick book paper (version 1 of the
   // listening page). When it may play is sound-cues.ts.
-  pageTurn: () => play('page-turn', riffleScore('medium')),
+  pageTurn: () => play('page-turn', riffleScore('thick')),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {
