@@ -12,10 +12,10 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/3p4/8/5P2/8/4P3/4K3 w - - 0 1',
         moves: [
-          { san: 'e4', comment: 'No primeiro lance, o peão pode avançar uma ou duas casas. Aqui ele avançou duas.', arrows: ['Ge2e4'] },
-          { san: 'Kg7', comment: 'No xadrez cada lado joga uma vez: agora o rei preto se mexe.' },
-          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. O peão de f4 o protege.', arrows: ['Ge4e5'] },
-          { san: 'Kf7', comment: 'O rei preto anda de novo.' },
+          { san: 'e4', comment: 'Cada peça do xadrez tem um valor em pontos, para você saber quais são as mais preciosas. Este é o peão: vale 1. No primeiro lance, ele pode avançar uma ou duas casas. Aqui ele avançou duas.', arrows: ['Ge2e4'] },
+          { san: 'Kg7', comment: 'Agora é a vez do rei preto: cada lado joga uma vez. As outras peças valem mais: o cavalo 3, o bispo 3, a torre 5 e a dama 9.' },
+          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 o protege.', arrows: ['Ge4e5'] },
+          { san: 'Kf7', comment: 'O rei preto anda de novo. E quanto vale o rei? Ele não tem preço: perder o rei é perder a partida.' },
           { san: 'exd6', comment: 'O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado.', arrows: ['Ge5d6'] },
         ],
       },
@@ -43,9 +43,9 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/8/8/8/8/8/R3K3 w - - 0 1',
         moves: [
-          { san: 'Ra5', comment: 'A torre anda em linha reta, para cima e para baixo, quantas casas quiser.', arrows: ['Ga1a5'] },
+          { san: 'Ra5', comment: 'A torre vale 5 pontos. Ela anda em linha reta, para cima e para baixo, quantas casas quiser.', arrows: ['Ga1a5'] },
           { san: 'Kg7', comment: 'O rei preto se mexe.' },
-          { san: 'Rf5', comment: 'Ela também anda para os lados, desde que o caminho esteja livre.', arrows: ['Ga5f5'] },
+          { san: 'Rf5', comment: 'Ela também anda para os lados, desde que o caminho esteja livre. Andando longe para cima, para baixo e para os lados, a torre alcança muitas casas. Por isso vale 5.', arrows: ['Ga5f5'] },
           { san: 'Kg6', comment: 'O rei preto chega perto da torre para tentar capturá-la.' },
           { san: 'Rf1', comment: 'Como anda longe, a torre escapa numa jogada só, para o outro lado do tabuleiro.', arrows: ['Gf5f1'] },
         ],
@@ -72,11 +72,11 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/8/8/8/8/8/2B1K3 w - - 0 1',
         moves: [
-          { san: 'Bf4', comment: 'O bispo anda na diagonal, quantas casas quiser.', arrows: ['Gc1f4'] },
+          { san: 'Bf4', comment: 'O bispo vale 3 pontos. Ele anda na diagonal, quantas casas quiser.', arrows: ['Gc1f4'] },
           { san: 'Kg7', comment: 'O rei preto se mexe.' },
           { san: 'Bb8', comment: 'A cada jogada ele pode trocar de diagonal.', arrows: ['Gf4b8'] },
           { san: 'Kf6', comment: 'O rei preto anda de novo.' },
-          { san: 'Bh2', comment: 'Repare: este bispo começou numa casa escura e só pisa em casas escuras. Cada bispo fica a partida inteira na mesma cor.', arrows: ['Gb8h2'] },
+          { san: 'Bh2', comment: 'Repare: este bispo começou numa casa escura e só pisa em casas escuras. Cada bispo fica a partida inteira na mesma cor. Por alcançar só metade das casas, ele vale 3, menos que a torre.', arrows: ['Gb8h2'] },
         ],
       },
       practice: {
@@ -101,11 +101,11 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/8/8/8/8/8/3QK3 w - - 0 1',
         moves: [
-          { san: 'Qd5', comment: 'A dama junta a torre e o bispo: anda em linha reta...', arrows: ['Gd1d5'] },
+          { san: 'Qd5', comment: 'A dama vale 9 pontos. Ela junta a torre e o bispo: anda em linha reta...', arrows: ['Gd1d5'] },
           { san: 'Kg7', comment: 'O rei preto se mexe.' },
           { san: 'Qa8', comment: '...e também na diagonal, quantas casas quiser.', arrows: ['Gd5a8'] },
           { san: 'Kf6', comment: 'O rei preto anda de novo.' },
-          { san: 'Qh1', comment: 'Por andar em todas as direções, a dama é a peça mais forte do tabuleiro.', arrows: ['Ga8h1'] },
+          { san: 'Qh1', comment: 'Por andar em todas as direções, a dama é a peça mais forte do tabuleiro: vale 9, mais que uma torre e um bispo juntos.', arrows: ['Ga8h1'] },
         ],
       },
       practice: {
@@ -127,9 +127,9 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/8/8/8/8/5PPP/4K1N1 w - - 0 1',
         moves: [
-          { san: 'Nf3', comment: 'O cavalo anda em "L": duas casas numa direção e uma para o lado. Ele é a única peça que pula por cima das outras.', arrows: ['Gg1f3'] },
+          { san: 'Nf3', comment: 'O cavalo vale 3 pontos, como o bispo. Ele anda em "L": duas casas numa direção e uma para o lado. Ele é a única peça que pula por cima das outras.', arrows: ['Gg1f3'] },
           { san: 'Kg7', comment: 'O rei preto se mexe.' },
-          { san: 'Nd4', comment: 'De novo em "L": duas casas para o lado e uma para cima.', arrows: ['Gf3d4'] },
+          { san: 'Nd4', comment: 'De novo em "L": duas casas para o lado e uma para cima. O cavalo não vai longe, mas nenhuma peça no caminho o atrapalha. Por isso vale 3.', arrows: ['Gf3d4'] },
           { san: 'Kf6', comment: 'O rei preto anda de novo.' },
           { san: 'Nb5', comment: 'O cavalo sempre troca a cor da casa: de uma casa escura vai para uma clara, e vice-versa.', arrows: ['Gd4b5'] },
         ],
@@ -156,7 +156,7 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       demo: {
         fen: '7k/8/8/8/8/8/8/4K3 w - - 0 1',
         moves: [
-          { san: 'Ke2', comment: 'O rei anda uma casa em qualquer direção.', arrows: ['Ge1e2'] },
+          { san: 'Ke2', comment: 'O rei não tem preço: perder o rei é perder a partida. Ele anda uma casa em qualquer direção.', arrows: ['Ge1e2'] },
           { san: 'Kg7', comment: 'O rei preto também anda uma casa.' },
           { san: 'Kf3', comment: 'Na diagonal também vale.', arrows: ['Ge2f3'] },
           { san: 'Kf6', comment: 'O rei preto se aproxima.' },
@@ -235,7 +235,7 @@ export const PRIMEIROS_PASSOS: Tutorial = {
         fen: '8/4P1k1/8/8/8/8/8/4K3 w - - 0 1',
         moves: [
           { san: 'e8=Q', comment: 'Quando o peão chega à última fileira, ele vira outra peça. Quase sempre escolhemos a dama.', arrows: ['Ge7e8'] },
-          { san: 'Kf6', comment: 'Agora você tem uma dama nova no tabuleiro.' },
+          { san: 'Kf6', comment: 'Agora você tem uma dama nova: o peão, que valia 1, virou uma peça que vale 9.' },
         ],
       },
       practice: {
