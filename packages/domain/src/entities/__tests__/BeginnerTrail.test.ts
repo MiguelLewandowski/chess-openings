@@ -8,6 +8,7 @@ import {
   beginnerTrailProgress,
   botLevelRating,
   emptyTrailFacts,
+  trailAdvance,
   trailBotGame,
   type TrailFacts,
 } from '../BeginnerTrail'
@@ -54,6 +55,30 @@ describe('BEGINNER_TRAIL (the static definition)', () => {
 
   it('names the rating a student usually has on leaving each phase, never a promise of time', () => {
     expect(BEGINNER_TRAIL.map((p) => p.rating)).toEqual([null, { from: 400, to: 600 }, { from: 600, to: 800 }, { from: 800, to: 1000 }, { from: 1000, to: 1000 }])
+  })
+})
+
+// A beginner's teacher reading the order (the Steps method): nothing advanced comes early.
+describe('BEGINNER_TRAIL order', () => {
+  const steps = BEGINNER_TRAIL.flatMap((phase, index) => phase.steps.map((step) => ({ ...step, phase: index })))
+
+  it('keeps phase 0 to the rules and the moves: no puzzle, no drill, no win to chase', () => {
+    for (const step of BEGINNER_TRAIL[0].steps) expect(['lessons', 'bot-game']).toContain(step.check.kind)
+  })
+
+  it('brings the first puzzle only after every piece moves and mate is taught', () => {
+    const firstPuzzle = steps.findIndex((s) => s.check.kind === 'puzzles')
+    const rulesDone = steps.findIndex((s) => s.key === 'check-and-mate')
+    expect(firstPuzzle).toBeGreaterThan(rulesDone)
+  })
+
+  it('meets the bots from the weakest to the strongest', () => {
+    const levels = steps.flatMap((s) => (s.check.kind === 'bot-game' || s.check.kind === 'bot-win' ? [botLevelRating(s.check.level) ?? 0] : []))
+    expect(levels).toEqual([...levels].sort((a, b) => a - b))
+  })
+
+  it('leaves the opening course to the end, right before the last game', () => {
+    expect(steps.slice(-3).map((s) => s.key)).toEqual(['study-opening', 'opening-course', 'beat-elisa'])
   })
 })
 
@@ -113,13 +138,12 @@ describe('beginnerTrailProgress', () => {
     expect(weak.phases[1].steps.find((s) => s.key === 'beat-bento')).toMatchObject({ done: false, current: 1, target: 3 })
   })
 
-  it('opens the next phase once most of the previous one is done, and locks nothing', () => {
-    // Phase 0 has 5 steps: 3 done is the majority.
+  it('is linear: the phase after the current one waits as "next up" even when most of this one is done', () => {
+    // Phase 0 has 5 steps: 3 done is the majority, and still the next phase is not opened ahead of time.
     const three = beginnerTrailProgress(facts({ lessons: lessons((c, o) => (c === FIRST_STEPS_SLUG && o <= 9)) }))
     expect(three.phases[0].doneSteps).toBe(3)
-    expect(three.phases.map((p) => p.state)).toEqual(['open', 'open', 'ahead', 'ahead', 'ahead'])
-    const two = beginnerTrailProgress(facts({ lessons: lessons((c, o) => (c === FIRST_STEPS_SLUG && o <= 6)) }))
-    expect(two.phases[1].state).toBe('ahead')
+    expect(three.phases.map((p) => p.state)).toEqual(['open', 'ahead', 'ahead', 'ahead', 'ahead'])
+    expect(three.next?.step).toBe('check-and-mate')
   })
 
   it('opens a phase where the student already did something, even out of order (someone who knows how to play)', () => {
@@ -205,5 +229,59 @@ describe('beginnerTrailProgress started (whether the dashboard shows the trail c
   it('starts for someone studying an opening course who also began the rules', () => {
     const trail = beginnerTrailProgress(facts({ openingLessonsDone: 2, lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) }))
     expect(trail.started).toBe(true)
+  })
+})
+
+describe('beginnerTrailProgress with the rules skipped ("I already know how the pieces move")', () => {
+  it('starts the way on at phase 1, the rules left open to anyone who wants them', () => {
+    const trail = beginnerTrailProgress(facts(), BEGINNER_TRAIL, { skipRules: true })
+    expect(trail.next).toEqual({ phase: 'no-blunders', step: 'piece-values', to: { kind: 'lesson', lessonId: 'fu1' } })
+    expect(trail.phases[0].steps[0]).toMatchObject({ done: false, to: { kind: 'lesson', lessonId: 'pp1' } })
+  })
+
+  it('still walks in order from there, never jumping inside the trail', () => {
+    const trail = beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 12 } }), BEGINNER_TRAIL, { skipRules: true })
+    expect(trail.next?.step).toBe('piece-values')
+  })
+})
+
+describe('trailAdvance (what one action changed on the trail)', () => {
+  const ruleLessons = (upTo: number) => lessons((course, order) => course === FIRST_STEPS_SLUG && order <= upTo)
+
+  it('names the next step to take after the action, read from the trail after it', () => {
+    const before = beginnerTrailProgress(facts({ lessons: ruleLessons(0) }))
+    const after = beginnerTrailProgress(facts({ lessons: ruleLessons(1) }))
+    const advance = trailAdvance(before, after)
+    // One lesson of four: the next step is still the same one, now at its second lesson.
+    expect(advance.next).toEqual({ phase: 'rules', step: 'pieces-lines', to: { kind: 'lesson', lessonId: 'pp2' } })
+    expect(advance.doneSteps).toEqual([])
+    expect(advance.closedPhase).toBeNull()
+  })
+
+  it('lists the step the action finished and moves on to the following one', () => {
+    const before = beginnerTrailProgress(facts({ lessons: ruleLessons(3) }))
+    const after = beginnerTrailProgress(facts({ lessons: ruleLessons(4) }))
+    const advance = trailAdvance(before, after)
+    expect(advance.doneSteps).toEqual(['pieces-lines'])
+    expect(advance.next?.step).toBe('pieces-jumps')
+    expect(advance.closedPhase).toBeNull()
+  })
+
+  it('tells the phase that closed with this action, and only then', () => {
+    const allRules = lessons((course, order) => course === FIRST_STEPS_SLUG || (course === FUNDAMENTALS_SLUG && order === 3))
+    const before = beginnerTrailProgress(facts({ lessons: allRules }))
+    const after = beginnerTrailProgress(facts({ lessons: allRules, botGames: [{ level: 'l400', won: false }] }))
+    const advance = trailAdvance(before, after)
+    expect(advance.doneSteps).toEqual(['first-game'])
+    expect(advance.closedPhase).toBe('rules')
+    expect(advance.next).toMatchObject({ phase: 'no-blunders', step: 'piece-values' })
+    // Read again later, nothing new closes: the celebration is shown once.
+    expect(trailAdvance(after, after).closedPhase).toBeNull()
+  })
+
+  it('has no next step once the trail is complete', () => {
+    const before = beginnerTrailProgress(facts())
+    const done = { ...before, next: null }
+    expect(trailAdvance(before, done).next).toBeNull()
   })
 })
