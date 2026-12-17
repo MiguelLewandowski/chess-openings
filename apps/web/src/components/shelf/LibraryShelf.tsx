@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { listenForPageTurns } from '@/lib/page-turn-sound'
 import { ShelfArrow } from './ShelfArrow'
 
 // One shelf of the library: a heading, a row of books on a plank and, only when the row is wider
@@ -47,6 +48,8 @@ export function LibraryShelf({
     ro.observe(row)
 
     // ── A tap on a touch screen: the first one opens the book, the second goes in. ──
+    // A book opening turns a page. The row never moves by itself here.
+    const pageTurns = listenForPageTurns(row, { place: 'library' })
     let lastPointer = ''
     let open: HTMLElement | null = null
     const close = () => {
@@ -64,6 +67,7 @@ export function LibraryShelf({
       close()
       li.setAttribute('data-open', '')
       open = li
+      pageTurns.tapped()
       // The cover swings out to the left: make room for it when the book is near an edge.
       const box = li.getBoundingClientRect()
       const frame = row.getBoundingClientRect()
@@ -81,6 +85,7 @@ export function LibraryShelf({
     document.addEventListener('pointerdown', onDocumentPointerDown)
     return () => {
       ro.disconnect()
+      pageTurns.stop()
       row.removeEventListener('scroll', measure)
       row.removeEventListener('pointerdown', onPointerDown)
       row.removeEventListener('click', onClick, true)

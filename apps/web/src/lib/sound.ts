@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { woodVariation, type MoveSoundKind } from './move-sound'
+import { pageTurnVariation } from './sound-cues'
 
 // The board's sounds, synthesised with the Web Audio API: no file to download, so no page gets
 // heavier, and nothing borrowed from another site. A move is a heavy wooden piece set down on a
@@ -24,6 +25,17 @@ export function parseSoundSetting(value: string | null): boolean {
 }
 
 let unsavedSetting: boolean | null = null
+
+// What the speaker button saved; null when the visitor never chose (the page-turn on hover
+// waits for a choice on the landing).
+export function readSavedSoundSetting(): 'on' | 'off' | null {
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY)
+    return value === 'on' || value === 'off' ? value : null
+  } catch {
+    return unsavedSetting === null ? null : unsavedSetting ? 'on' : 'off'
+  }
+}
 
 function readSoundOn(): boolean {
   try {
@@ -72,7 +84,7 @@ export function comboFrequency(combo: number): number {
 
 let touched = false
 
-function userHasTouched(): boolean {
+export function userHasTouched(): boolean {
   if (touched) return true
   if (typeof navigator === 'undefined') return false
   const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
@@ -224,6 +236,92 @@ function mallet(ctx: AudioContext, to: AudioNode, start: number, f: number, at: 
   }
 }
 
+// A marimba bar: the fundamental, a bright fourth partial gone in a blink, and a soft sub-octave
+// from the resonator tube that gives it body.
+function marimba(ctx: AudioContext, to: AudioNode, start: number, f: number, at: number, duration: number, volume: number) {
+  const t = start + at
+  const partials = [
+    { ratio: 1, amp: 1, decay: duration },
+    { ratio: 3.9, amp: 0.22, decay: Math.min(0.12, duration * 0.2) },
+    { ratio: 0.5, amp: 0.25, decay: duration * 0.6 },
+  ]
+  for (const p of partials) {
+    const osc = ctx.createOscillator()
+    osc.type = 'sine'
+    osc.frequency.value = f * p.ratio
+    osc.connect(envelope(ctx, t, volume * p.amp, 0.003, p.decay)).connect(to)
+    osc.start(t)
+    osc.stop(t + p.decay + 0.03)
+  }
+}
+
+// --- Paper ------------------------------------------------------------------------------------
+
+let paper: AudioBuffer | null = null
+
+function paperNoise(ctx: AudioContext): AudioBuffer {
+  if (paper && paper.sampleRate === ctx.sampleRate) return paper
+  const length = Math.floor(ctx.sampleRate * 0.5)
+  paper = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = paper.getChannelData(0)
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
+  return paper
+}
+
+// A page turning: the sheet sliding through the air (noise through a low-middle band that rises
+// and falls with the page, its level wavering the way paper crackles, nothing above ~1.7 kHz so
+// it never hisses), then a short, low flap as it lands on the others.
+function pageTurnScore(): Score {
+  const v = pageTurnVariation()
+  return (ctx, to, t) => {
+    const d = v.duration
+    const sheet = ctx.createBufferSource()
+    sheet.buffer = paperNoise(ctx)
+    const band = ctx.createBiquadFilter()
+    band.type = 'bandpass'
+    band.Q.value = 0.8
+    band.frequency.setValueAtTime(500 * v.tone, t)
+    band.frequency.linearRampToValueAtTime(1150 * v.tone, t + d * 0.45)
+    band.frequency.linearRampToValueAtTime(650 * v.tone, t + d)
+    const soft = ctx.createBiquadFilter()
+    soft.type = 'lowpass'
+    soft.frequency.value = 1700
+    const gain = ctx.createGain()
+    const steps = 32
+    const curve = new Float32Array(steps)
+    for (let i = 0; i < steps; i++) {
+      const x = i / (steps - 1)
+      const shape = x < 0.4 ? x / 0.4 : Math.pow(1 - (x - 0.4) / 0.6, 1.6)
+      curve[i] = 0.2 * v.gain * shape * (0.7 + 0.3 * Math.random())
+    }
+    curve[0] = 0
+    curve[steps - 1] = 0
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.setValueCurveAtTime(curve, t, d)
+    sheet.connect(band).connect(soft).connect(gain).connect(to)
+    sheet.start(t)
+    sheet.stop(t + d + 0.02)
+
+    const at = t + d * 0.85
+    const flap = ctx.createBufferSource()
+    flap.buffer = paperNoise(ctx)
+    const flapBand = ctx.createBiquadFilter()
+    flapBand.type = 'bandpass'
+    flapBand.frequency.value = 420 * v.tone
+    flapBand.Q.value = 1.1
+    flap.connect(flapBand).connect(envelope(ctx, at, 0.3 * v.gain, 0.002, 0.05)).connect(to)
+    flap.start(at, 0.2)
+    flap.stop(at + 0.08)
+    const thud = ctx.createOscillator()
+    thud.type = 'sine'
+    thud.frequency.setValueAtTime(150 * v.tone, at)
+    thud.frequency.exponentialRampToValueAtTime(95, at + 0.06)
+    thud.connect(envelope(ctx, at, 0.08 * v.gain, 0.003, 0.06)).connect(to)
+    thud.start(at)
+    thud.stop(at + 0.1)
+  }
+}
+
 type Score = (ctx: AudioContext, to: AudioNode, now: number) => void
 
 function play(name: string, score: Score) {
@@ -296,6 +394,20 @@ export const sounds = {
       mallet(ctx, to, now, 392, 0.16, 0.3, 0.12)
       mallet(ctx, to, now, 523.25, 0.24, 0.8, 0.14)
     }),
+  // The student's checkmate: the heavy knock of the piece and a marimba climbing C major from C3
+  // to C4, the last note held with its third. Stronger than the end of a line, still low and
+  // warm (variation A of docs/estudio/prototipos/sons/folhear-e-mate.html).
+  mate: () =>
+    play('mate', (ctx, to, now) => {
+      knock(ctx, to, now, { pitch: 0.82, gain: 1.25, weight: 1 })
+      marimba(ctx, to, now, 130.81, 0.1, 0.4, 0.17)
+      marimba(ctx, to, now, 164.81, 0.2, 0.4, 0.17)
+      marimba(ctx, to, now, 196, 0.3, 0.45, 0.17)
+      marimba(ctx, to, now, 261.63, 0.42, 1, 0.18)
+      marimba(ctx, to, now, 164.81, 0.42, 0.9, 0.09)
+    }),
+  // A book opening on the shelf: a page of paper turning. When it may play is sound-cues.ts.
+  pageTurn: () => play('page-turn', pageTurnScore()),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {
