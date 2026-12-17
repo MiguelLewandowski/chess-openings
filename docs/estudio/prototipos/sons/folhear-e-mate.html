@@ -48,14 +48,38 @@
 <body>
 <main>
   <h1>Folhear o livro e xeque-mate</h1>
-  <p class="lead">Três versões do som de xeque-mate e três do folhear (o dedão passando pelas páginas) para escolher. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
+  <p class="lead">Três folhears novos, mais realistas, para escolher (com o atual ao lado para comparar), e o xeque-mate C que você escolheu, já no app. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
   <p class="label">Abra direto no navegador e use fone ou caixa de som: os graves somem no alto-falante do notebook.</p>
 
-  <h2>Xeque-mate: qual comemora melhor?</h2>
-  <p>Toca só quando o aluno dá o mate (lição, puzzle, partida contra o computador). Quando ele leva mate, fica o som de fim de partida de hoje, para comparar abaixo.</p>
+  <h2>Folhear: três versões novas</h2>
+  <p>Mais perto de um livro de verdade: cada folha que solta do dedão faz um estalo seco e curto e logo um sopro de papel deslizando; por baixo, o dedão arrastando na borda; no fim, a pilha assentando num toque abafado, sem o "flap" alto. As folhas nunca saem iguais. Tudo grave e médio, entre 0,45 e 0,6 s.</p>
   <div class="options">
     <section class="option pick">
       <span class="tag">Recomendado, já no app</span>
+      <h3>1. Papel de livro grosso</h3>
+      <p>8 a 9 folhas encorpadas, deslize médio-grave, assenta macio. Cerca de 0,5 s.</p>
+      <button type="button" data-play="riffleThick">Tocar 1</button>
+    </section>
+    <section class="option">
+      <h3>2. Edição de bolso</h3>
+      <p>9 a 10 folhas finas e rápidas, estalo um pouco mais claro, quase sem corpo. Cerca de 0,47 s.</p>
+      <button type="button" data-play="rifflePocket">Tocar 2</button>
+    </section>
+    <section class="option">
+      <h3>3. Capa dura grande</h3>
+      <p>7 a 8 folhas pesadas, deslize mais longo e grave, a pilha assenta mais fundo. Cerca de 0,57 s.</p>
+      <button type="button" data-play="riffleHardcover">Tocar 3</button>
+    </section>
+  </div>
+  <div class="row">
+    <button type="button" data-play="riffleOld">Comparar: folhear atual (o médio da rodada anterior)</button>
+    <button type="button" data-play="riffleSweep">Passar o mouse por três livros (versão 1, um a cada 0,6 s)</button>
+  </div>
+
+  <h2>Xeque-mate</h2>
+  <p>Toca só quando o aluno dá o mate (lição, puzzle, partida contra o computador). Quando ele leva mate, fica o som de fim de partida de hoje, para comparar abaixo.</p>
+  <div class="options">
+    <section class="option">
       <h3>A. Marimba subindo</h3>
       <p>O "toc" pesado da peça e quatro notas de marimba subindo (dó, mi, sol, dó), a última fica soando com a terça junto. Cerca de 1,2 s.</p>
       <button type="button" data-play="mateA">Tocar A</button>
@@ -65,7 +89,8 @@
       <p>O mesmo "toc", arpejo mais grave (sol) em vibrafone, com o tremolo lento que deixa o som "boiando". Mais calmo, menos festa.</p>
       <button type="button" data-play="mateB">Tocar B</button>
     </section>
-    <section class="option">
+    <section class="option pick">
+      <span class="tag">Sua escolha, já no app</span>
       <h3>C. Batida e acorde</h3>
       <p>Dois "tocs" (a peça batendo firme no tabuleiro) e o acorde inteiro em um rasgueado rápido, como uma mão passando nas teclas.</p>
       <button type="button" data-play="mateC">Tocar C</button>
@@ -76,30 +101,6 @@
     <button type="button" data-play="complete">Comparar: fim de lição atual</button>
   </div>
 
-  <h2>Folhear o livro: qual soa melhor?</h2>
-  <p>O dedão passando por várias páginas: batidas de papel cada vez mais rápidas e mais baixas, e o "flap" da capa no fim. Grave e médio, sem chiado. Cada clique sai um pouco diferente.</p>
-  <div class="options">
-    <section class="option">
-      <h3>1. Rápido</h3>
-      <p>6 a 7 páginas em 0,36 a 0,40 s. Um "frrt" curto e discreto.</p>
-      <button type="button" data-play="riffleShort">Tocar 1</button>
-    </section>
-    <section class="option pick">
-      <span class="tag">Recomendado, já no app</span>
-      <h3>2. Médio</h3>
-      <p>8 páginas em 0,44 a 0,50 s. Dá para ouvir as folhas uma a uma e acaba antes do próximo som (no máximo um a cada 0,6 s).</p>
-      <button type="button" data-play="riffleMedium">Tocar 2</button>
-    </section>
-    <section class="option">
-      <h3>3. Longo</h3>
-      <p>9 a 10 páginas em 0,54 a 0,60 s. O mais "livro de verdade", mas encosta no próximo quando se passa o mouse por vários livros.</p>
-      <button type="button" data-play="riffleLong">Tocar 3</button>
-    </section>
-  </div>
-  <div class="row">
-    <button type="button" data-play="riffleSweep">Passar o mouse por três livros (o médio, um a cada 0,6 s)</button>
-  </div>
-
   <h2>Detalhes</h2>
   <details>
     <summary>Onde cada som toca no app</summary>
@@ -107,7 +108,7 @@
       <dt>Folhear</dt><dd>Estante da página inicial e prateleiras da biblioteca: ao abrir um livro com toque, clique de teclado ou passando o mouse. O carrossel andando sozinho nunca toca.</dd>
       <dt>Mouse</dt><dd>Só depois que a pessoa já clicou na página. Na página inicial, o visitante que nunca escolheu "som ligado" ouve só o toque, não o mouse.</dd>
       <dt>Limite</dt><dd>No máximo uma página a cada 0,6 s.</dd>
-      <dt>Mate</dt><dd>Lição e puzzle (o último lance da linha é do aluno e dá mate) e partida contra o computador (vitória por mate).</dd>
+      <dt>Mate</dt><dd>Versão C. Lição e puzzle (o último lance da linha é do aluno e dá mate) e partida contra o computador (vitória por mate).</dd>
     </dl>
   </details>
   <details>
@@ -190,9 +191,9 @@ function vibes(start, f, at, duration, volume) {
   lfo.start(t); lfo.stop(t + duration + 0.05)
 }
 // Mirrors riffleVariation (apps/web/src/lib/sound-cues.ts) and riffleScore (sound.ts).
-const RIFFLES = { short: { leaves: 6, extra: 1, from: 0.36, to: 0.4 }, medium: { leaves: 8, extra: 0, from: 0.44, to: 0.5 }, long: { leaves: 9, extra: 1, from: 0.54, to: 0.6 } }
-function riffleVariation(preset) {
-  const shape = RIFFLES[preset], R = Math.random
+const OLD_RIFFLES = { short: { leaves: 6, extra: 1, from: 0.36, to: 0.4 }, medium: { leaves: 8, extra: 0, from: 0.44, to: 0.5 }, long: { leaves: 9, extra: 1, from: 0.54, to: 0.6 } }
+function oldRiffleVariation(preset) {
+  const shape = OLD_RIFFLES[preset], R = Math.random
   const count = shape.leaves + Math.min(shape.extra, Math.floor(R() * (shape.extra + 1)))
   const duration = shape.from + R() * (shape.to - shape.from)
   const tone = 0.9 + R() * 0.2
@@ -206,26 +207,75 @@ function riffleVariation(preset) {
   }
   return { leaves, flapAt: duration, tone, gain: 0.85 + R() * 0.15 }
 }
-function paperBurst(at, type, f, q, peak, decay) {
+function oldBurst(at, type, f, q, peak, decay) {
   const src = ctx.createBufferSource(); src.buffer = longNoise
   const band = ctx.createBiquadFilter(); band.type = type; band.frequency.value = f; band.Q.value = q
   src.connect(band).connect(envelope(at, peak, 0.002, decay)).connect(out)
   src.start(at, Math.random() * 0.35); src.stop(at + decay + 0.03)
 }
-function riffle(t, preset) {
+function riffleOld(t, preset) {
   longNoise = longNoise || buffer(0.8)
-  const r = riffleVariation(preset)
+  const r = oldRiffleVariation(preset)
   const air = ctx.createBufferSource(); air.buffer = longNoise
   const airBand = ctx.createBiquadFilter(); airBand.type = 'bandpass'; airBand.frequency.value = 600 * r.tone; airBand.Q.value = 0.7
   const airGain = ctx.createGain(); airGain.gain.setValueAtTime(0, t)
   airGain.gain.linearRampToValueAtTime(0.05 * r.gain, t + 0.04); airGain.gain.linearRampToValueAtTime(0, t + r.flapAt)
   air.connect(airBand).connect(airGain).connect(out); air.start(t); air.stop(t + r.flapAt + 0.02)
-  for (const leaf of r.leaves) paperBurst(t + leaf.at, 'bandpass', leaf.band, 1.3, 0.22 * leaf.gain * r.gain, 0.028)
+  for (const leaf of r.leaves) oldBurst(t + leaf.at, 'bandpass', leaf.band, 1.3, 0.22 * leaf.gain * r.gain, 0.028)
   const at = t + r.flapAt
-  paperBurst(at, 'bandpass', 380 * r.tone, 1, 0.36 * r.gain, 0.09)
-  paperBurst(at, 'lowpass', 900, 0.7, 0.12 * r.gain, 0.06)
+  oldBurst(at, 'bandpass', 380 * r.tone, 1, 0.36 * r.gain, 0.09)
+  oldBurst(at, 'lowpass', 900, 0.7, 0.12 * r.gain, 0.06)
   const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(140 * r.tone, at); thud.frequency.exponentialRampToValueAtTime(85, at + 0.08)
   thud.connect(envelope(at, 0.14 * r.gain, 0.003, 0.09)).connect(out); thud.start(at); thud.stop(at + 0.13)
+}
+// The new riffle. Mirrors riffleVariation (apps/web/src/lib/sound-cues.ts) and riffleScore
+// (sound.ts).
+const BOOKS = {
+  thick: { leaves: 8, extra: 1, run: [0.4, 0.44], click: 950, slide: 560, slideLength: [0.03, 0.045], drag: { band: 420, level: 0.05 }, settle: { length: [0.08, 0.1], band: 340, gain: 0.55 } },
+  pocket: { leaves: 9, extra: 1, run: [0.4, 0.42], click: 1150, slide: 680, slideLength: [0.015, 0.025], drag: { band: 520, level: 0.035 }, settle: { length: [0.065, 0.075], band: 420, gain: 0.4 } },
+  hardcover: { leaves: 7, extra: 1, run: [0.44, 0.48], click: 850, slide: 470, slideLength: [0.04, 0.055], drag: { band: 360, level: 0.06 }, settle: { length: [0.09, 0.11], band: 280, gain: 0.7 } },
+}
+function riffleVariation(preset) {
+  const book = BOOKS[preset], R = Math.random, between = ([a, b]) => a + R() * (b - a)
+  const count = book.leaves + Math.min(book.extra, Math.floor(R() * (book.extra + 1)))
+  const run = between(book.run), tone = 0.94 + R() * 0.12
+  const gaps = []; for (let i = 0; i < count; i++) gaps.push(Math.pow(0.88, i) * (0.9 + R() * 0.2))
+  const scale = run / gaps.reduce((a, b) => a + b, 0)
+  const leaves = []; let at = 0
+  for (let i = 0; i < count; i++) {
+    const fade = 1 - (0.55 * i) / Math.max(1, count - 1)
+    leaves.push({ at, gain: fade * (0.85 + R() * 0.15), click: book.click * tone * (0.88 + R() * 0.24), slide: book.slide * tone * (0.85 + R() * 0.3), slideLength: between(book.slideLength) })
+    at += gaps[i] * scale
+  }
+  return { leaves, drag: { band: book.drag.band * tone, level: book.drag.level }, settle: { at: run, length: between(book.settle.length), band: book.settle.band * tone, gain: book.settle.gain } }
+}
+function paperBurst(at, b) {
+  const src = ctx.createBufferSource(); src.buffer = longNoise
+  const f = ctx.createBiquadFilter(); f.type = b.filter; f.frequency.value = b.f; f.Q.value = b.q
+  src.connect(f).connect(envelope(at, b.peak, b.attack, b.decay)).connect(out)
+  src.start(at, Math.random() * 0.35); src.stop(at + b.attack + b.decay + 0.03)
+}
+function riffle(t, preset) {
+  longNoise = longNoise || buffer(0.8)
+  const r = riffleVariation(preset), end = t + r.settle.at
+  const drag = ctx.createBufferSource(); drag.buffer = longNoise
+  const db = ctx.createBiquadFilter(); db.type = 'bandpass'; db.frequency.value = r.drag.band; db.Q.value = 0.6
+  const dg = ctx.createGain(); const n = 24; const curve = new Float32Array(n)
+  for (let i = 0; i < n; i++) { const x = i / (n - 1); curve[i] = r.drag.level * Math.min(1, x / 0.1) * (x > 0.8 ? (1 - x) / 0.2 : 1) * (0.75 + 0.25 * Math.random()) }
+  curve[0] = 0; curve[n - 1] = 0
+  dg.gain.setValueAtTime(0, t); dg.gain.setValueCurveAtTime(curve, t, r.settle.at)
+  drag.connect(db).connect(dg).connect(out); drag.start(t); drag.stop(end + 0.02)
+  for (const leaf of r.leaves) {
+    const at = t + leaf.at
+    paperBurst(at, { filter: 'bandpass', f: leaf.click, q: 2.2, peak: 0.28 * leaf.gain, attack: 0.001, decay: 0.006 })
+    paperBurst(at + 0.002, { filter: 'bandpass', f: leaf.slide, q: 0.9, peak: 0.13 * leaf.gain, attack: 0.004, decay: leaf.slideLength })
+    paperBurst(at, { filter: 'lowpass', f: 420, q: 0.7, peak: 0.07 * leaf.gain, attack: 0.002, decay: 0.02 })
+  }
+  const settle = { filter: 'lowpass', f: r.settle.band, q: 0.8, attack: 0.004 }
+  paperBurst(end, { ...settle, peak: 0.32 * r.settle.gain, decay: r.settle.length * 0.7 })
+  paperBurst(end + 0.018, { ...settle, peak: 0.16 * r.settle.gain, decay: r.settle.length * 0.5 })
+  const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(r.settle.band / 3, end); thud.frequency.exponentialRampToValueAtTime(70, end + 0.06)
+  thud.connect(envelope(end, 0.09 * r.settle.gain, 0.003, 0.06)).connect(out); thud.start(end); thud.stop(end + 0.1)
 }
 const C3 = 130.81, E3 = 164.81, G3 = 196, C4 = 261.63, E4 = 329.63, G2 = 98, B2 = 123.47, D3 = 146.83
 const sounds = {
@@ -245,10 +295,11 @@ const sounds = {
   },
   gameEnd(now) { knock(now, { pitch: 0.9, weight: 1 }); mallet(now, 196, 0.08, 0.7, 0.12); mallet(now, 261.63, 0.12, 0.8, 0.11) },
   complete(now) { mallet(now, 261.63, 0, 0.35, 0.12); mallet(now, 329.63, 0.09, 0.35, 0.12); mallet(now, 392, 0.18, 0.6, 0.13) },
-  riffleShort(now) { riffle(now, 'short') },
-  riffleMedium(now) { riffle(now, 'medium') },
-  riffleLong(now) { riffle(now, 'long') },
-  riffleSweep(now) { riffle(now, 'medium'); riffle(now + 0.6, 'medium'); riffle(now + 1.2, 'medium') },
+  riffleThick(now) { riffle(now, 'thick') },
+  rifflePocket(now) { riffle(now, 'pocket') },
+  riffleHardcover(now) { riffle(now, 'hardcover') },
+  riffleOld(now) { riffleOld(now, 'medium') },
+  riffleSweep(now) { riffle(now, 'thick'); riffle(now + 0.6, 'thick'); riffle(now + 1.2, 'thick') },
 }
 document.addEventListener('click', (e) => {
   const name = e.target.closest('[data-play]')?.dataset.play
