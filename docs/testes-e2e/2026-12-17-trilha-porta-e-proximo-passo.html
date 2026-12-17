@@ -41,18 +41,17 @@
 </head>
 <body>
 <main id="app"></main>
-<script id="dados" type="application/json">
-{
+<script id="dados" type="application/json">{
   "id": "2026-12-17-trilha-porta-e-proximo-passo",
   "titulo": "Trilha do zero aos 1000: sempre achável, linear e com \"Próximo passo\" direto",
-  "pr": "",
+  "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/153",
   "ambiente": "Local (pnpm dev:all com banco de teste, Primeiros passos e Fundamentos importados) ou o ar depois do deploy",
   "geradoEm": "17/12/2026",
   "oQueMudou": "A trilha tem entrada fixa na barra lateral (e no menu do celular) e uma linha discreta no painel para quem não vê o cartão grande. Lição, partida, puzzles e treino de segurança abertos pela trilha terminam com \"Próximo: <passo>\" indo direto ao passo seguinte, e a partida curta avisa que não contou. A trilha ficou linear (passos futuros \"a seguir\"), o curso de abertura foi para o fim e quem respondeu \"Já sei\" pode pular a fase 0. Não mudou: o conteúdo das lições, a regra do que conta, o cartão grande só para quem está começando.",
   "foraDoEscopo": [
     "Treino com os próprios erros aberto pela trilha: continua só com \"Voltar à trilha\" (não foi pedido)",
     "Abas de baixo do celular: seguem com 5 abas; a trilha está no menu (botão de três linhas), porque a sexta aba não cabe em 390 px",
-    "Prova no navegador e e2e da API: pendentes, o dono estava em call (CPU)"
+    "Puzzles e segurança e \"Pular para a fase 1\" não passaram pelo robô (sem puzzles importados no banco de teste): conferir à mão"
   ],
   "fluxos": [
     {
@@ -60,47 +59,78 @@
       "tipo": "principal",
       "quem": "Aluno logado, no computador (1280x720) e no celular (390x844)",
       "preCondicao": "Conta que já fez uma lição de curso de abertura e respondeu \"Já sei\" no painel (ex.: aluno demo)",
-      "passos": ["Abra /painel", "Procure \"Do zero aos 1000\" na barra lateral (ou no menu de três linhas no celular)", "No painel, procure a linha \"Trilha do zero aos 1000 →\"", "Clique em qualquer um dos dois"],
-      "esperado": "Os dois aparecem sem rolar a barra lateral e levam para /trilha; o cartão grande \"Sua trilha\" não aparece para esta conta."
+      "passos": [
+        "Abra /painel",
+        "Procure \"Do zero aos 1000\" na barra lateral (ou no menu de três linhas no celular)",
+        "No painel, procure a linha \"Trilha do zero aos 1000 →\"",
+        "Clique em qualquer um dos dois"
+      ],
+      "esperado": "Os dois aparecem sem rolar a barra lateral e levam para /trilha; o cartão grande \"Sua trilha\" não aparece para esta conta.",
+      "verificadoPeloAgente": "Playwright headless, 1280x720 e 390x844: linha no painel, item na barra lateral e no menu do celular levam a /trilha (fluxos.cjs, fluxo a)."
     },
     {
       "nome": "Barra lateral não rola com o item novo (ADMIN)",
       "tipo": "regressao",
       "quem": "admin@chess.dev, janela 1280x600 e 1366x657, barra aberta e recolhida",
       "preCondicao": "Conta ADMIN (o menu mais longo)",
-      "passos": ["Abra /painel com a barra aberta", "Confira que \"Do zero aos 1000\" e a chave inglesa (Administração) dividem a mesma linha", "Clique na chave inglesa e veja as 4 páginas de admin", "Recolha a barra (tecla [) e confira o ícone da trilha"],
-      "esperado": "Nenhuma barra de rolagem na lateral, para baixo ou para o lado; \"Sair\" visível; o menu de admin abre com as 4 páginas."
+      "passos": [
+        "Abra /painel com a barra aberta",
+        "Confira que \"Do zero aos 1000\" e a chave inglesa (Administração) dividem a mesma linha",
+        "Clique na chave inglesa e veja as 4 páginas de admin",
+        "Recolha a barra (tecla [) e confira o ícone da trilha"
+      ],
+      "esperado": "Nenhuma barra de rolagem na lateral, para baixo ou para o lado; \"Sair\" visível; o menu de admin abre com as 4 páginas.",
+      "verificadoPeloAgente": "medir-sidebar.cjs com ADMIN: 1280x600, 1366x657, 1440x760 e 1920x1080, aberta e recolhida, sem rolagem; popover com as 4 páginas visíveis."
     },
     {
       "nome": "Lição da trilha leva direto ao próximo passo",
       "tipo": "principal",
       "quem": "Aluno novo (ou visitante)",
       "preCondicao": "Nenhuma lição de Primeiros passos feita",
-      "passos": ["Abra /trilha e clique \"Começar do zero\"", "Faça a lição O peão até o fim", "Veja o botão principal do fim da lição", "Clique nele"],
-      "esperado": "O botão diz \"Próximo: Peão, torre, bispo e dama\" e abre a lição A torre direto (sem passar pela /trilha); há também o link \"Ver a trilha\"."
+      "passos": [
+        "Abra /trilha e clique \"Começar do zero\"",
+        "Faça a lição O peão até o fim",
+        "Veja o botão principal do fim da lição",
+        "Clique nele"
+      ],
+      "esperado": "O botão diz \"Próximo: Peão, torre, bispo e dama\" e abre a lição A torre direto (sem passar pela /trilha); há também o link \"Ver a trilha\".",
+      "verificadoPeloAgente": "Playwright: fim da lição mostra \"Próximo: Peão, torre, bispo e dama\" e o clique abre a lição seguinte com ?trilha=1, em 1280 e 390."
     },
     {
       "nome": "Partida inteira contra o Bento, vinda da trilha",
       "tipo": "principal",
       "quem": "Aluno com as 4 lições de regras feitas",
       "preCondicao": "Próximo passo é \"Sua primeira partida contra o Bento\"",
-      "passos": ["Em /trilha clique \"Continuar a trilha\" e comece a partida", "Jogue pelo menos 10 lances seus até o fim (ou abandone depois de 10 lances)", "Veja o quadro de fim de partida"],
-      "esperado": "Uma linha curta \"Fase 0 concluída: Regras · Agora: Não entregar\" e o botão principal \"Próximo: Quanto vale cada peça\" (fase 1), com \"Revisar\" e \"Nova partida\" menores e \"Ver a trilha\"."
+      "passos": [
+        "Em /trilha clique \"Continuar a trilha\" e comece a partida",
+        "Jogue pelo menos 10 lances seus até o fim (ou abandone depois de 10 lances)",
+        "Veja o quadro de fim de partida"
+      ],
+      "esperado": "Uma linha curta \"Fase 0 concluída: Regras · Agora: Não entregar\" e o botão principal \"Próximo: Quanto vale cada peça\" (fase 1), com \"Revisar\" e \"Nova partida\" menores e \"Ver a trilha\".",
+      "verificadoPeloAgente": "Playwright: partida de 13 lances contra o Bento, desistência; quadro com \"Fase 0 concluída: Regras\" e \"Próximo: Quanto vale cada peça\", clique abre a lição."
     },
     {
       "nome": "Partida curta não conta",
       "tipo": "negativo",
       "quem": "Aluno vindo da trilha para a partida",
       "preCondicao": "Partida aberta pela trilha",
-      "passos": ["Comece a partida e abandone antes do 10º lance", "Veja o quadro de fim de partida"],
-      "esperado": "Aparece \"Esta partida não conta para a trilha: jogue uma inteira, desde o início\" e o botão principal é \"Nova partida\" (não leva ao próximo passo)."
+      "passos": [
+        "Comece a partida e abandone antes do 10º lance",
+        "Veja o quadro de fim de partida"
+      ],
+      "esperado": "Aparece \"Esta partida não conta para a trilha: jogue uma inteira, desde o início\" e o botão principal é \"Nova partida\" (não leva ao próximo passo).",
+      "verificadoPeloAgente": "Playwright: 2 lances e desistência, em 1280 e 390: aviso de que não conta e \"Nova partida\" em destaque."
     },
     {
       "nome": "Puzzles e segurança: meta cumprida oferece o próximo passo",
       "tipo": "principal",
       "quem": "Aluno na fase 1",
       "preCondicao": "Passo \"Peças penduradas\" com 11 de 12 resolvidos (ou segurança com 11 de 12 acertos)",
-      "passos": ["Abra o passo pela trilha", "Resolva mais um puzzle sem dica", "Veja o painel ao lado do tabuleiro"],
+      "passos": [
+        "Abra o passo pela trilha",
+        "Resolva mais um puzzle sem dica",
+        "Veja o painel ao lado do tabuleiro"
+      ],
       "esperado": "Aparece \"Meta do passo cumprida: Peças penduradas\" e o botão \"Próximo: <primeiro passo pendente>\" (ex.: \"Mate em um lance\"); \"Próximo puzzle\" continua como botão secundário."
     },
     {
@@ -108,13 +138,15 @@
       "tipo": "regressao",
       "quem": "Aluno que respondeu \"Já sei\"",
       "preCondicao": "Fase 0 não concluída",
-      "passos": ["Abra /trilha", "Confira que só o próximo passo está em destaque e os seguintes dizem \"a seguir\"", "Clique \"Pular para a fase 1\""],
+      "passos": [
+        "Abra /trilha",
+        "Confira que só o próximo passo está em destaque e os seguintes dizem \"a seguir\"",
+        "Clique \"Pular para a fase 1\""
+      ],
       "esperado": "\"Continuar a trilha\" passa a apontar \"Quanto vale cada peça\"; a fase 0 fica marcada \"pulada\" e suas lições continuam clicáveis; o curso de abertura aparece só na fase 4."
     }
   ]
-}
-
-</script>
+}</script>
 <script>
 (function () {
   const d = JSON.parse(document.getElementById("dados").textContent);
