@@ -121,6 +121,20 @@ describe.each([
   })
 })
 
+// The beginner trail is always a click away, whatever the student did or answered on the dashboard.
+describe('trail entry', () => {
+  it.each([
+    ['expanded', { collapsed: false, onToggle: () => {} }],
+    ['collapsed', { collapsed: true, onToggle: () => {} }],
+    ['phone drawer', {}],
+  ])('is in the %s menu, outside the admin popover', async (_name, props) => {
+    const html = await render({ ...props, user: { ...admin, isAdmin: false } })
+    expect(html.split('href="/trilha"')).toHaveLength(2)
+    const adminHtml = await render(props)
+    expect(elementWith(adminHtml, 'popover=')).not.toContain('href="/trilha"')
+  })
+})
+
 describe('phone drawer', () => {
   it('never scrolls sideways', async () => {
     const html = await render({})

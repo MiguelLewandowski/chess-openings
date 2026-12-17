@@ -25,4 +25,7 @@ export interface SparringReward {
   reason: string | null
   today: TodaySummary
   newAchievements: AchievementKey[]
+  // A recorded game the beginner trail counts (a full game from the starting position, see
+  // trailBotGame): its end leads to the next step instead of saying it did not count.
+  countsForTrail: boolean
 }

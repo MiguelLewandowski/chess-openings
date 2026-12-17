@@ -8,7 +8,8 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { getI18n } from '@/i18n/server'
-import { TRAIL_PATH, isFromTrail } from '@/lib/trail'
+import { cookies } from 'next/headers'
+import { TRAIL_PATH, isFromTrail, trailOptions } from '@/lib/trail'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -22,7 +23,12 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
   const fromTrail = isFromTrail(await searchParams)
   const session = await getSession()
   if (!session) redirect(loginPathFor('/treino/seguranca'))
-  const [{ t }, next] = await Promise.all([getI18n(), apiClient.safety.next(session.apiToken)])
+  const [{ t }, next, trail] = await Promise.all([
+    getI18n(),
+    apiClient.safety.next(session.apiToken),
+    // Opened from the trail: the trail as the drill starts, so the goal of the step can be noticed.
+    fromTrail ? apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null) : null,
+  ])
 
   return (
     <div className="flex-1">
@@ -32,7 +38,7 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
           {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
         </Link>
         <h1 className="sr-only">{t.safety.heading}</h1>
-        <SafetyTrainer initial={next.card} dueLeft={next.dueLeft} />
+        <SafetyTrainer initial={next.card} dueLeft={next.dueLeft} trail={trail} />
       </PageBody>
     </div>
   )

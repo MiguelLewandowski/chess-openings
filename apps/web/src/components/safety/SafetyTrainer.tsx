@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { BoardPiece, SafetyAttemptOutcome, SafetyCard, SafetyPieceVerdict } from '@chess-openings/domain'
 import { answerSafetyAction, nextSafetyAction } from '@/app/actions/safety.actions'
+import type { TrailProgress } from '@chess-openings/domain'
+import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { buttonClasses } from '@/components/ui'
 import { NotebookSheet } from '@/components/notebook'
 import { SafetyBoard, type SquareMark } from './SafetyBoard'
@@ -25,7 +27,16 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 // The safety drill, one position after another: the question, the board to tap the pieces on,
 // "Check". The API grades the answer and sends back why each piece was or was not in danger;
 // the board then draws who takes what.
-export function SafetyTrainer({ initial, dueLeft: initialDueLeft }: { initial: SafetyCard | null; dueLeft: number }) {
+export function SafetyTrainer({
+  initial,
+  dueLeft: initialDueLeft,
+  trail,
+}: {
+  initial: SafetyCard | null
+  dueLeft: number
+  // Opened as a step of the beginner trail: once its goal is met, the way on is the next step.
+  trail?: TrailProgress | null
+}) {
   const { t, locale } = useI18n()
   const s = t.safety
   const [card, setCard] = useState<SafetyCard | null>(initial)
@@ -36,6 +47,8 @@ export function SafetyTrainer({ initial, dueLeft: initialDueLeft }: { initial: S
   const attemptId = useRef('')
   const shownAt = useRef(0)
   const nextButton = useRef<HTMLButtonElement>(null)
+  const { read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
+  const goalMet = (trailRead?.advance.doneSteps.length ?? 0) > 0
 
   useEffect(() => {
     attemptId.current = crypto.randomUUID()
@@ -65,10 +78,11 @@ export function SafetyTrainer({ initial, dueLeft: initialDueLeft }: { initial: S
       if (!answer) throw new Error('no session')
       setOutcome(answer)
       setPhase('done')
+      if (answer.result !== 'failed') void readTrail()
     } catch {
       setPhase('unsaved')
     }
-  }, [card, selected])
+  }, [card, selected, readTrail])
 
   const goNext = useCallback(async () => {
     const next = await nextSafetyAction().catch(() => null)
@@ -155,7 +169,14 @@ export function SafetyTrainer({ initial, dueLeft: initialDueLeft }: { initial: S
 
         {phase === 'done' ? (
           <div className="mt-6 flex flex-col gap-3">
-            <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+            {goalMet && (
+              <>
+                <StepGoalNote read={trailRead} />
+                <PhaseClosedNote read={trailRead} />
+                <TrailNextButton read={trailRead} className="w-full" />
+              </>
+            )}
+            <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
               {s.next}
             </button>
             <p className="text-[17px] text-ink-500">

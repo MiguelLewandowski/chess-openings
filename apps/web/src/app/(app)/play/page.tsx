@@ -10,6 +10,8 @@ import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
 import { playBackLink } from "@/lib/sparring"
 import { DEFAULT_BOT_LEVEL, isBotLevelKey } from "@/lib/sparring-bot"
+import { cookies } from "next/headers"
+import { trailOptions } from "@/lib/trail"
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await getI18n()
@@ -65,6 +67,10 @@ export default async function PlayPage({
 
     const startFen = fen && ChessWrapper.isValidFen(fen) ? fen : ChessWrapper.STARTING_FEN
     const lessonTitle = lesson && fen ? lesson.slice(0, 120) : null
+    // A game opened from the trail: the trail as the game starts, so its end can name the next step.
+    const trail = back.target === "trail" && session
+        ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)
+        : null
 
     // Keyed by everything that defines a game, plus the picker's nonce (`n`), so "play" always
     // remounts the board, even with the same position.
@@ -78,6 +84,7 @@ export default async function PlayPage({
             lessonTitle={lessonTitle}
             guest={guest}
             userName={userName}
+            trail={trail}
         />
     )
 }

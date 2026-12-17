@@ -98,8 +98,6 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
       { key: 'pins-and-skewers', minutes: 9, check: { kind: 'lessons', lessons: fu(10, 11, 12) } }, // pin, skewer, discovered attack
       { key: 'pins', minutes: 10, check: { kind: 'puzzles', theme: 'pin', target: BLOCK } },
       { key: 'mate-in-two', minutes: 12, check: { kind: 'puzzles', theme: 'mateIn2', target: BLOCK } },
-      { key: 'study-opening', minutes: 3, check: { kind: 'lessons', lessons: fu(20) } },
-      { key: 'opening-course', minutes: 15, check: { kind: 'opening-lessons', target: 3 } },
       { key: 'beat-davi', minutes: 15, check: { kind: 'bot-win', level: 'l800', target: 1 } },
     ],
   },
@@ -111,6 +109,9 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
       { key: 'own-mistakes', minutes: 15, check: { kind: 'mistakes', target: 10 } },
       { key: 'discovered', minutes: 10, check: { kind: 'puzzles', theme: 'discoveredAttack', target: BLOCK } },
       { key: 'skewers', minutes: 10, check: { kind: 'puzzles', theme: 'skewer', target: BLOCK } },
+      // An opening course only at the end: below 1000 tactics decide games, not memorised lines.
+      { key: 'study-opening', minutes: 3, check: { kind: 'lessons', lessons: fu(20) } },
+      { key: 'opening-course', minutes: 15, check: { kind: 'opening-lessons', target: 3 } },
       { key: 'beat-elisa', minutes: 15, check: { kind: 'bot-win', level: 'l1000', target: 1 } },
     ],
   },
@@ -199,27 +200,34 @@ function stepView(step: TrailStep, facts: TrailFacts): TrailStepView {
   return { key: step.key, minutes: step.minutes, done: current >= target, current: Math.min(current, target), target, to }
 }
 
-// Nothing is ever locked. A phase looks open from the start (the rules), once most of the phase
-// before it is done, or as soon as the student did something in it (someone who already plays).
-export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPhase[] = BEGINNER_TRAIL): TrailProgress {
-  let previousMostlyDone = true
-  const phases = trail.map((phase) => {
+export interface TrailOptions {
+  // "I already know how the pieces move": the way on starts at phase 1. The rules stay open.
+  skipRules?: boolean
+}
+
+// Linear: one way on, the first step not done in order (past the rules when they are skipped).
+// Nothing is ever locked, though: a phase further on is shown as "next up" (ahead) until the
+// student gets there or already did something in it (someone who already plays).
+export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPhase[] = BEGINNER_TRAIL, options: TrailOptions = {}): TrailProgress {
+  const views = trail.map((phase) => {
     const steps = phase.steps.map((step) => stepView(step, facts))
-    const doneSteps = steps.filter((s) => s.done).length
-    const state: TrailPhaseState =
-      doneSteps === steps.length ? 'done' : previousMostlyDone || doneSteps > 0 ? 'open' : 'ahead'
-    previousMostlyDone = doneSteps * 2 > steps.length
-    return { key: phase.key, rating: phase.rating, state, doneSteps, totalSteps: steps.length, steps }
+    return { phase, steps, doneSteps: steps.filter((s) => s.done).length }
   })
 
   let next: TrailProgress['next'] = null
-  for (const phase of phases) {
-    const step = phase.steps.find((s) => !s.done)
+  for (const { phase, steps } of views) {
+    if (options.skipRules && phase.key === 'rules') continue
+    const step = steps.find((s) => !s.done)
     if (step) {
       next = { phase: phase.key, step: step.key, to: step.to }
       break
     }
   }
+  const phases: TrailPhaseView[] = views.map(({ phase, steps, doneSteps }) => {
+    const state: TrailPhaseState =
+      doneSteps === steps.length ? 'done' : phase.key === next?.phase || steps.some((s) => s.current > 0) ? 'open' : 'ahead'
+    return { key: phase.key, rating: phase.rating, state, doneSteps, totalSteps: steps.length, steps }
+  })
   const doneSteps = phases.reduce((sum, p) => sum + p.doneSteps, 0)
   const totalSteps = phases.reduce((sum, p) => sum + p.totalSteps, 0)
   // The dashboard card is for a beginner: started as soon as anything of the first two phases
@@ -232,3 +240,22 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   return { phases, next, doneSteps, totalSteps, started }
 }
 
+
+// What one action (a lesson, a game, a puzzle) changed on the trail, from two reads around it:
+// the steps it finished, the phase it closed (null when none did, so a celebration shows once)
+// and the next step to take, the same "next" as the trail's own "Continue" button.
+export interface TrailAdvance {
+  doneSteps: string[]
+  closedPhase: string | null
+  next: TrailProgress['next']
+}
+
+export function trailAdvance(before: TrailProgress, after: TrailProgress): TrailAdvance {
+  const doneBefore = new Set(before.phases.flatMap((p) => p.steps.filter((s) => s.done).map((s) => s.key)))
+  const closedBefore = new Set(before.phases.filter((p) => p.state === 'done').map((p) => p.key))
+  return {
+    doneSteps: after.phases.flatMap((p) => p.steps.filter((s) => s.done && !doneBefore.has(s.key)).map((s) => s.key)),
+    closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key))?.key ?? null,
+    next: after.next,
+  }
+}
