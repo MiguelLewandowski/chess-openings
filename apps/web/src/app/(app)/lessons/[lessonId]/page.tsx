@@ -153,16 +153,16 @@ export default async function LessonPage({
     const heading = (
         <div>
             {/* On a phone the page starts right under the board: only the lesson's name, so the
-                move and its comment come into view above the footer. */}
+                move and its comment come into view above the footer. The course's name is already
+                the way back above the board. */}
             <p className="hidden @4xl:block mb-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-ink-500">
-                {courseName(lesson.opening.name)}
                 {branch && (
                     <>
-                        {" · "}
                         <span className="moves normal-case tracking-normal italic"><MoveText text={branch} /></span>
+                        {lessonNumber > 0 && " · "}
                     </>
                 )}
-                {lessonNumber > 0 && <>{" · "}{format(t.lesson.reader.lessonNumber, { number: lessonNumber })}</>}
+                {lessonNumber > 0 && format(t.lesson.reader.lessonNumber, { number: lessonNumber })}
             </p>
             <h1 className="font-display font-semibold text-sub @4xl:text-title leading-tight">
                 <span className="text-ink-900">{titleParts.name}</span>

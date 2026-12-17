@@ -48,12 +48,11 @@ function Summary({ overview, locale, t }: { overview: GameMistakeOverview; local
   const s = t.mistakes.summary
   const kinds = t.chess.sparring.review.kinds
   const most = overview.byKind[0]?.count ?? 0
+  // Nothing found yet: the importer below is the whole page, without an empty block above it.
+  if (overview.total === 0) return null
   return (
     <section aria-labelledby="erros-comuns" className="mt-10">
       <h2 id="erros-comuns" className="font-display font-medium text-[28px] text-ink-900">{s.title}</h2>
-      {overview.total === 0 ? (
-        <p className="mt-2 max-w-[60ch] text-[17px] leading-relaxed text-ink-600">{s.empty}</p>
-      ) : (
         <div className="mt-4 grid grid-cols-1 gap-8 @3xl:grid-cols-[minmax(0,1fr)_300px]">
           <ul className="flex flex-col gap-3">
             {overview.byKind.map(({ kind, count }) => (
@@ -83,7 +82,6 @@ function Summary({ overview, locale, t }: { overview: GameMistakeOverview; local
             )}
           </div>
         </div>
-      )}
     </section>
   )
 }
