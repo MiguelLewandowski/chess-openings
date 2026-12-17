@@ -1,5 +1,4 @@
 import type { OpeningSummary } from '@chess-openings/domain'
-import { MiniBoard } from '@/components/chess/MiniBoard'
 import { ShelfBook } from '@/components/shelf/ShelfBook'
 import { ShelfCarousel } from './ShelfCarousel'
 import { bookCover, clothFor, type Shelf } from '@/lib/bookshelf'
@@ -41,29 +40,11 @@ export function Bookshelf({
   )
 }
 
-// One course as a book of the shelf. `compact` is the small book beside the landing's lesson
-// (?hero=c): the cover keeps only the name and the board, at legible sizes, and `pageAction`
-// replaces the title page's invitation (the book whose lesson opens right there).
-export function Book({
-  course,
-  cover,
-  locale,
-  t,
-  compact = false,
-  pageAction,
-}: {
-  course: OpeningSummary
-  cover: CourseCover | null
-  locale: Locale
-  t: ShelfText
-  compact?: boolean
-  pageAction?: string
-}) {
+function Book({ course, cover, locale, t }: { course: OpeningSummary; cover: CourseCover | null; locale: Locale; t: ShelfText }) {
   const [name, subtitle] = courseName(course.name).split(/:\s*/, 2)
   const lessons = plural(locale, course.lessons.length, t.lessons)
   const side = course.isTutorial ? t.tutorial : cover ? (cover.player === 'white' ? t.white : t.black) : null
   const badge = course.language !== locale ? COURSE_LANGUAGE_BADGE[course.language] : null
-  const boardLabel = cover?.moves ? format(t.position, { name, moves: cover.moves }) : name
 
   return (
     <ShelfBook
@@ -78,29 +59,12 @@ export function Book({
       cover={cover}
       side={side}
       badge={badge}
-      boardLabel={boardLabel}
+      boardLabel={cover?.moves ? format(t.position, { name, moves: cover.moves }) : name}
       footer={lessons}
       pageNote={lessons}
-      pageAction={pageAction ?? t.start}
+      pageAction={t.start}
       // Read by screen readers: "Abertura do Bispo, de brancas, 15 lições".
       ariaLabel={[name, side?.toLowerCase(), lessons, badge].filter(Boolean).join(', ')}
-      coverContent={
-        compact ? (
-          <>
-            <span lang={course.language} className="font-display font-medium text-caption leading-[1.1] text-(--cover-ink)">
-              {name}
-            </span>
-            {cover && (
-              <MiniBoard
-                fen={cover.fen}
-                orientation={cover.player}
-                label={boardLabel}
-                className="mt-auto w-full rounded-none border-2 border-black/35 shadow-none"
-              />
-            )}
-          </>
-        ) : undefined
-      }
     />
   )
 }

@@ -38,7 +38,6 @@ describe('sounds', () => {
     vi.stubGlobal('window', { localStorage: { getItem: () => null }, AudioContext: Ctor })
     sounds.move('move')
     sounds.correct(1)
-    sounds.page()
     expect(Ctor).not.toHaveBeenCalled()
   })
 
@@ -52,6 +51,5 @@ describe('sounds', () => {
     })
     expect(() => sounds.correct(1)).not.toThrow()
     expect(() => sounds.move('capture', { opponent: true })).not.toThrow()
-    expect(() => sounds.page()).not.toThrow()
   })
 })

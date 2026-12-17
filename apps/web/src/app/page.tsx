@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { STYLE_QUIZ, type BoardQuestion, type OpeningCover, type OpeningSummary } from "@chess-openings/domain";
@@ -7,19 +6,17 @@ import { getSession } from "@/lib/session";
 import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
 import { entryLessonPath, tutorialPath } from "@/lib/first-visit";
-import DemoSection from "@/components/chess/DemoSection";
 import { MiniBoard } from "@/components/chess/MiniBoard";
 import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
-import { LessonHero } from "@/components/landing/LessonHeroes";
-import { parseHeroVariant, type HeroVariant } from "@/lib/hero-variant";
+import { LandingHero } from "@/components/landing/LandingHero";
 import { BrandLogo, buttonClasses } from "@/components/ui";
 import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
 import { getI18n } from "@/i18n/server";
-import { format, formatNumber, plural } from "@/i18n/format";
+import { format, formatNumber } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
 
@@ -36,19 +33,11 @@ async function catalog(): Promise<{ openings: OpeningSummary[]; covers: OpeningC
 
 const BOARD_QUESTIONS = STYLE_QUIZ.filter((q): q is BoardQuestion => q.kind === "board");
 
-type HomeSearch = Promise<{ hero?: string | string[] }>;
-
-// The first screens under study (?hero=a|b|c) are for comparing, not for search engines.
-export async function generateMetadata({ searchParams }: { searchParams: HomeSearch }): Promise<Metadata> {
-  return parseHeroVariant((await searchParams).hero) ? { robots: { index: false, follow: false } } : {};
-}
-
 // No loading.tsx here (nor at the root, which would wrap this page): the landing is sent in one
 // piece, so the phone paints the hero as soon as it arrives instead of after the whole page.
-export default async function Home({ searchParams }: { searchParams: HomeSearch }) {
+export default async function Home() {
   // The landing page is for visitors; a signed-in user goes straight to the app.
   if (await getSession()) redirect("/painel");
-  const variant: HeroVariant | null = parseHeroVariant((await searchParams).hero);
 
   const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
   const home = t.home;
@@ -60,117 +49,23 @@ export default async function Home({ searchParams }: { searchParams: HomeSearch 
   const firstLesson = entryLessonPath(shelf.books, locale);
   const firstSteps = tutorialPath(shelf.books, locale);
 
-  // "15 lições" in the lead only when every course on the shelf has that many.
-  const counts = new Set(shelf.inLocale.map((c) => c.lessons.length));
-  const lead =
-    counts.size === 1
-      ? format(home.hero.leadCount, { lessons: plural(locale, [...counts][0], home.shelf.lessons) })
-      : home.hero.lead;
-  const [titleBefore, titleAfter] = home.hero.title.split("{play}");
-
   return (
     <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
-      {/* The first paint waits until the parser reaches the demo, past the hero and the shelf:
-          painting a half-arrived header or book and then completing it would shift the layout.
-          React hoists this into <head>; browsers without rel=expect just paint as they parse. */}
-      <link rel="expect" href={variant ? "#hero-licao" : "#demo"} blocking="render" />
+      {/* The first paint waits until the parser reaches the diagnosis, past the hero and the
+          shelf: painting a half-arrived lesson or book and then completing it would shift the
+          layout. React hoists this into <head>; browsers without rel=expect just paint as they parse. */}
+      <link rel="expect" href="#diagnostico" blocking="render" />
       <Header t={home} />
 
       <main id="conteudo">
-        {/* Under study: the first screen opens on the real lesson; the shelf moves just under it
-            and the demo further down, now the hero, leaves the page. */}
-        {variant && (
-          <>
-            <LessonHero
-              variant={variant}
-              home={home}
-              locale={locale}
-              books={shelf.books}
-              covers={coverById}
-              firstLesson={firstLesson}
-              firstSteps={firstSteps}
-            />
-            {/* C keeps a small shelf beside the lesson on a computer; on a phone it comes here. */}
-            {shelf.books.length > 0 && (
-              <div id="estante" className={`scroll-mt-4 pt-10 sm:pt-14 ${variant === "c" ? "lg:hidden" : ""}`}>
-                <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
-              </div>
-            )}
-          </>
-        )}
-        {!variant && (<>
-        <section aria-labelledby="titulo" className="pt-12 sm:pt-[70px] text-center">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 id="titulo" className="font-display font-medium text-[40px] sm:text-[56px] lg:text-[68px] leading-[1.03] tracking-[-0.01em] max-w-[900px] mx-auto text-ink-900">
-              {titleBefore}
-              <em className="text-(--title-em)">{home.hero.play}</em>
-              {titleAfter}
-            </h1>
-            <p className="mt-5 sm:mt-6 mx-auto max-w-[640px] font-display text-[19px] sm:text-[22px] leading-relaxed text-ink-700">{lead}</p>
-            <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-[18px]">
-              <GuestEntryButton
-                label={home.hero.open}
-                variant="primary"
-                size="lg"
-                next={firstLesson}
-                guided
-                buttonClassName="w-full sm:w-auto"
-              />
-              <p className="text-[16px] leading-snug text-ink-600 text-center sm:text-left">
-                {home.hero.free}
-              </p>
-            </div>
-            {/* For someone who never played: the first lesson of the beginner trail, guided, with
-                no sign-up; its end leads to the trail ("do zero aos 1000"). */}
-            {firstSteps && (
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 text-body text-ink-700">
-                <span className="font-semibold">{home.hero.beginner}</span>
-                <GuestEntryButton
-                  label={home.hero.beginnerLink}
-                  variant="ghost"
-                  size="sm"
-                  next={firstSteps}
-                  trail
-                  buttonClassName="min-h-11 px-1.5! text-body! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
-                />
-              </div>
-            )}
-          </div>
-          {shelf.books.length > 0 && (
-            <div id="estante" className="scroll-mt-4">
-              <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
-            </div>
-          )}
-        </section>
+        {/* The first screen is the real lesson, played right there; the shelf follows just under it. */}
+        <LandingHero home={home} firstLesson={firstLesson} firstSteps={firstSteps} />
 
-        {/* The three steps (choose, play, review) repeated the lead above the button: out. */}
-        <div className="below-fold pt-16 sm:pt-24">
-          <DemoSection
-            caption={home.demo.caption}
-            intro={
-              <>
-                <h2 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.06] tracking-[-0.01em] text-ink-900">
-                  {home.demo.title}
-                </h2>
-                <p className="mt-4 text-[16px] sm:text-[17px] text-ink-700 leading-relaxed max-w-[34rem]">
-                  {format(home.demo.lead, { next: t.chess.coach.nextMove })}
-                </p>
-              </>
-            }
-            actions={
-              <div>
-                <div className="flex flex-wrap gap-2.5">
-                  <GuestEntryButton label={home.closing.guest} size="md" />
-                  <Link href="/register" className={buttonClasses({ variant: "secondary", size: "md" })}>
-                    {home.closing.register}
-                  </Link>
-                </div>
-                <p className="mt-2.5 text-caption text-ink-600">{home.demo.guestNote}</p>
-              </div>
-            }
-          />
-        </div>
-        </>)}
+        {shelf.books.length > 0 && (
+          <div id="estante" className="scroll-mt-4 pt-10 sm:pt-14">
+            <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
+          </div>
+        )}
 
         <DiagnosisSection t={home} />
 

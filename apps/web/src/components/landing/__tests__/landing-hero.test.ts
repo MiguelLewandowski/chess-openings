@@ -1,0 +1,46 @@
+import { createElement, type ComponentProps } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { I18nProvider } from '@/i18n/client'
+import { messagesFor } from '@/i18n/messages'
+import { LandingHero } from '../LandingHero'
+
+const t = messagesFor('pt')
+
+const render = ({ firstSteps }: { firstSteps: string | undefined } = { firstSteps: '/lessons/passos-1' }) =>
+  renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
+      createElement(LandingHero, { home: t.home, firstLesson: '/lessons/bispo-1', firstSteps }),
+    ),
+  )
+
+const count = (html: string, needle: string) => html.split(needle).length - 1
+
+describe('LandingHero', () => {
+  it('opens on the real lesson: the walnut-framed board and the notebook page of the lesson screen', () => {
+    const html = render()
+    expect(html).toContain('id="hero-licao"')
+    expect(html).toContain('bg-(--board-frame)')
+    expect(html).toContain('nb-plain')
+  })
+
+  it('has one title and one main button', () => {
+    const html = render()
+    expect(count(html, '<h1')).toBe(1)
+    expect(html).toContain(`<em class="text-(--title-em)">${t.home.hero.play}</em>`)
+    expect(count(html, t.home.hero.open)).toBe(1)
+  })
+
+  it('keeps the beginner\'s way in, short on a phone and whole from sm up', () => {
+    const html = render()
+    expect(html).toContain(t.home.hero.beginner)
+    expect(html).toMatch(new RegExp(`class="flex flex-col sm:hidden"><button[^>]*>${t.home.heroLesson.beginnerLink}<`))
+    expect(html).toMatch(new RegExp(`class="flex flex-col max-sm:hidden"><button[^>]*>${t.home.hero.beginnerLink}<`))
+  })
+
+  it('leaves the beginner\'s line out when there is no tutorial', () => {
+    expect(render({ firstSteps: undefined })).not.toContain(t.home.hero.beginner)
+  })
+})

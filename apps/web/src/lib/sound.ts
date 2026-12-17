@@ -296,22 +296,6 @@ export const sounds = {
       mallet(ctx, to, now, 392, 0.16, 0.3, 0.12)
       mallet(ctx, to, now, 523.25, 0.24, 0.8, 0.14)
     }),
-  // A book opening on the shelf: three leaves brushing past, soft noise in the paper's middle
-  // band, one after the other, under the wood's ceiling like everything else.
-  page: () =>
-    play('page', (ctx, to, now) => {
-      for (const [i, at] of [0, 0.07, 0.15].entries()) {
-        const leaf = ctx.createBufferSource()
-        leaf.buffer = noiseBuffer(ctx)
-        const band = ctx.createBiquadFilter()
-        band.type = 'bandpass'
-        band.frequency.value = 1500 - i * 220
-        band.Q.value = 0.7
-        leaf.connect(band).connect(envelope(ctx, now + at, 0.16 - i * 0.03, 0.012, 0.06)).connect(to)
-        leaf.start(now + at)
-        leaf.stop(now + at + 0.08)
-      }
-    }),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {
