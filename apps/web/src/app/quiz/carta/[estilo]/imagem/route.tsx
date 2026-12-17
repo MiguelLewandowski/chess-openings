@@ -1,3 +1,4 @@
+import { LOCKUP_WIDTH } from '@/components/ui/brand-paths'
 import { ImageResponse } from 'next/og'
 import { annotatedBoardSvg } from '@/lib/annotated-board'
 import { getI18n } from '@/i18n/server'
@@ -15,7 +16,7 @@ const C = {
   green: '#0f8460',
 }
 const BOARD = 616
-const LOGO_RATIO = 926 / 256
+const LOGO_RATIO = LOCKUP_WIDTH / 256
 
 type Params = Promise<{ estilo: string }>
 

@@ -66,9 +66,11 @@ SMALL = ' '.join([
 ])
 
 # --- lockup: simbolo + "Casa Philidor" em EB Garamond SemiBold em curvas --------------------------
-WORD_SIZE = 112
-WORD_X = 300
-WD, WW = G.text_path(G.SEMI, 'Casa Philidor', WORD_SIZE, WORD_X, 128 + 0.65 * WORD_SIZE / 2 + 6)
+# Corpo 150 (o prototipo usava 112): na barra de 32 px o nome sai com ~19 px de corpo, da altura dos
+# links do cabecalho; com 112 ficava miudo ao lado deles. Linha de base pela altura das maiusculas.
+WORD_SIZE = 150
+WORD_X = 296
+WD, WW = G.text_path(G.SEMI, 'Casa Philidor', WORD_SIZE, WORD_X, 128 + 0.65 * WORD_SIZE / 2)
 LOCK_W = round(WORD_X + WW + 8)
 
 
@@ -125,7 +127,7 @@ for name, content in variants.items():
     write(name, content)
 
 # OG 1200x630: lockup centrado no papel, com fio duplo de ex-libris
-og_scale = 0.9
+og_scale = 0.76
 og_w = LOCK_W * og_scale
 og = svg(f'<rect width="1200" height="630" fill="{PAPER}"/>'
          f'<rect x="40" y="40" width="1120" height="550" fill="none" stroke="{INK}" stroke-width="3"/>'

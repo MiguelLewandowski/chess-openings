@@ -1,3 +1,4 @@
+import { LOCKUP_WIDTH } from '@/components/ui/brand-paths'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
@@ -161,7 +162,7 @@ interface CardProps {
   locale: Locale
 }
 
-const LOGO_RATIO = 926 / 256
+const LOGO_RATIO = LOCKUP_WIDTH / 256
 
 // The logo of the kit: paths only, no text for the renderer to miss.
 function Logo({ src, height }: { src: string; height: number }) {
