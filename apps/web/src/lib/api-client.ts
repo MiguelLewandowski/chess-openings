@@ -303,7 +303,8 @@ export const apiClient = {
       }),
   },
   trail: {
-    progress: (token: string) => apiFetch<TrailProgress>('/trail', { token }),
+    progress: (token: string, options: { skipRules?: boolean } = {}) =>
+      apiFetch<TrailProgress>(options.skipRules ? '/trail?skip=rules' : '/trail', { token }),
   },
   lessons: {
     open: openLesson,

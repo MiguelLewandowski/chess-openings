@@ -21,7 +21,7 @@ import { MoveText } from '@/components/chess/MoveText'
 import { buttonClasses } from '@/components/ui'
 import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Tally } from '@/components/notebook'
 import { TrailQuestion, TrailTodayCard } from '@/components/trail/TrailCards'
-import { KNOWS_MOVES_COOKIE, knowsTheMoves } from '@/lib/trail'
+import { KNOWS_MOVES_COOKIE, TRAIL_PATH, dashboardTrailEntry, knowsTheMoves, trailOptions } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -42,17 +42,17 @@ export default async function TodayPage() {
   const { t: messages, locale } = await getI18n()
   const t = messages.today
 
-  const [profile, due, cookieStore, daily, trail] = await Promise.all([
+  const cookieStore = await cookies()
+  const [profile, due, daily, trail] = await Promise.all([
     apiClient.progress.profile(session.apiToken),
     apiClient.progress.dueReviews(session.apiToken),
-    cookies(),
     // A side task: without it (an empty puzzle table, an API hiccup) the plan stays as it is.
     apiClient.puzzles.daily(session.apiToken).catch(() => null),
-    // Also a side task: without the trail the dashboard stays as it was.
-    apiClient.trail.progress(session.apiToken).catch(() => null),
+    // Also a side task: without the trail the dashboard keeps only its link to it.
+    apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null),
   ])
   const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
-  // Answered "I already know how the pieces move": no question and no trail card.
+  // Answered "I already know how the pieces move": no question and no trail card, only the link.
   const knowsMoves = knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId)
   // A Server Component renders once per request: reading the clock here is deterministic.
   const now = new Date()
@@ -68,6 +68,7 @@ export default async function TodayPage() {
     now,
   })
   const firstVisit = plan.stage === 'first-visit'
+  const trailEntry = dashboardTrailEntry({ knowsMoves, firstVisit, trail })
   // On a first visit the next lesson is only a suggestion: no notebook is open yet.
   const notebooks = notebooksInProgress(profile.openings, firstVisit ? null : (profile.continueLesson?.openingSlug ?? null))
 
@@ -89,12 +90,14 @@ export default async function TodayPage() {
               {daily && <DailyPuzzleRow done={daily.result !== null} t={messages.puzzle.today} doneLabel={t.doneLabel} />}
             </ul>
             {/* The beginner trail: on a first visit, the one question (knows how to move the
-                pieces?); once on the trail, where they are and the next step. Nothing for someone
-                who answered they already know. */}
-            {knowsMoves ? null : firstVisit && !trail?.started ? (
-              <TrailQuestion userId={session.userId} t={messages.trail} />
-            ) : (
-              trail?.started && <TrailTodayCard trail={trail} locale={locale} t={messages.trail} />
+                pieces?); for a beginner on it, where they are and the next step; for everyone
+                else a discreet line, so the trail is never out of reach. */}
+            {trailEntry === 'question' && <TrailQuestion userId={session.userId} t={messages.trail} />}
+            {trailEntry === 'card' && trail && <TrailTodayCard trail={trail} locale={locale} t={messages.trail} />}
+            {trailEntry === 'link' && (
+              <Link href={TRAIL_PATH} className="inline-block mt-4 text-caption font-semibold text-accent hover:underline underline-offset-4">
+                {messages.trail.dashboardLink} →
+              </Link>
             )}
           </section>
 
