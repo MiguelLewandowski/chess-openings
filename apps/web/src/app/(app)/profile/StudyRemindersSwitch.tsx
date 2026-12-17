@@ -30,11 +30,11 @@ export function StudyRemindersSwitch({ initial }: { initial: boolean }) {
   return (
     <div className="flex items-center gap-2 shrink-0">
       {failed && (
-        <span role="alert" className="text-[12px] text-danger">
+        <span role="alert" className="text-caption text-danger">
           {t.failed}
         </span>
       )}
-      <span className="text-[13px] text-ink-600" aria-hidden>
+      <span className="text-caption text-ink-600" aria-hidden>
         {enabled ? t.on : t.off}
       </span>
       <button

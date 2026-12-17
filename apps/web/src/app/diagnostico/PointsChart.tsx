@@ -29,10 +29,10 @@ export function PointsChart({ openings, t, locale }: { openings: OpeningStat[]; 
   return (
     <figure className="mt-10">
       <figcaption>
-        <p className="font-display font-semibold text-[22px] sm:text-[26px] leading-tight text-ink-900">
+        <p className="font-display font-semibold text-sub sm:text-title leading-tight text-ink-900">
           {t.visual.chartTitle}
         </p>
-        <p className="mt-2 max-w-2xl text-[14px] text-ink-500 leading-relaxed">
+        <p className="mt-2 max-w-2xl text-caption text-ink-500 leading-relaxed">
           {t.visual.chartHelp}
         </p>
       </figcaption>
@@ -40,7 +40,7 @@ export function PointsChart({ openings, t, locale }: { openings: OpeningStat[]; 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
         {groups.map((group) => (
           <section key={group.color} aria-label={group.title}>
-            <h3 className="text-[15px] font-semibold text-ink-800">{group.title}</h3>
+            <h3 className="text-caption font-semibold text-ink-800">{group.title}</h3>
             <ul className="mt-3 space-y-3.5">
               {group.rows.map((row) => (
                 <li
@@ -53,11 +53,11 @@ export function PointsChart({ openings, t, locale }: { openings: OpeningStat[]; 
                     high: signed(row.high),
                   })}
                 >
-                  <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                  <div className="flex items-baseline justify-between gap-3 text-caption">
                     <span className="min-w-0 truncate text-ink-800">
                       {row.label} <span className="text-ink-400">· {row.games}</span>
                     </span>
-                    <span className="font-display oldstyle-nums text-[18px] leading-none text-ink-900 shrink-0">
+                    <span className="font-display oldstyle-nums text-body leading-none text-ink-900 shrink-0">
                       {signed(row.diff)}
                     </span>
                   </div>
@@ -79,7 +79,7 @@ export function PointsChart({ openings, t, locale }: { openings: OpeningStat[]; 
                 </li>
               ))}
             </ul>
-            <div className="mt-2 flex justify-between text-[12px] text-ink-400 oldstyle-nums" aria-hidden="true">
+            <div className="mt-2 flex justify-between text-caption text-ink-400 oldstyle-nums" aria-hidden="true">
               <span>{signed(-scaleMax)}</span>
               <span>{t.visual.chartAxis}</span>
               <span>{signed(scaleMax)}</span>

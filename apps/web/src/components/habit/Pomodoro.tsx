@@ -110,7 +110,7 @@ export function PomodoroEngine() {
       <div className={cn('flex items-start gap-3 rounded-[12px] border px-4 py-3 shadow-lg', notice.kind === 'focus-done' && notice.outcome?.counted ? 'border-reward/50 bg-reward-subtle' : 'border-border-default bg-surface-card')}>
         {notice.kind === 'break-over' ? <Timer className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden /> : <Coffee className="mt-0.5 h-5 w-5 shrink-0 text-reward-strong" aria-hidden />}
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-semibold text-ink-900">{text}</p>
+          <p className="text-caption font-semibold text-ink-900">{text}</p>
           {notice.kind === 'focus-done' && notice.outcome && notice.outcome.newAchievements.length > 0 && (
             <p className="mt-1">
               {notice.outcome.newAchievements.map((key) => (
@@ -138,7 +138,7 @@ export function PomodoroStartButton({ className, label, onStarted }: { className
         startPomodoro(settings)
         onStarted?.()
       }}
-      className={cn('inline-flex items-center gap-1.5 rounded-[8px] bg-accent px-3 py-1.5 text-[14px] font-semibold text-on-accent hover:bg-accent-hover', className)}
+      className={cn('inline-flex items-center gap-1.5 rounded-[8px] bg-accent px-3 py-1.5 text-caption font-semibold text-on-accent hover:bg-accent-hover', className)}
     >
       <Timer className="h-4 w-4" aria-hidden />
       {label ?? format(t.habit.pomodoro.start, { minutes: formatNumber(locale, settings.focusMinutes) })}
@@ -168,8 +168,8 @@ export function PomodoroChip({ compact = false, className, tone = 'paper' }: { c
         className={cn(
           'inline-flex items-center gap-1.5 rounded-[6px] font-semibold transition-colors',
           wood
-            ? 'text-[15px] text-brass-light ring-1 ring-inset ring-brass/45 hover:bg-white/10'
-            : 'text-[13px] text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
+            ? 'text-caption text-brass-light ring-1 ring-inset ring-brass/45 hover:bg-white/10'
+            : 'text-caption text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
           compact ? (wood ? 'h-10 w-10 justify-center' : 'h-9 w-9 justify-center') : wood ? 'min-h-10 w-full justify-center px-3 py-2' : 'px-2 py-1.5',
           className,
         )}
@@ -193,8 +193,8 @@ export function PomodoroChip({ compact = false, className, tone = 'paper' }: { c
       className={cn(
         'relative inline-flex items-center gap-1.5 overflow-hidden rounded-[6px] border font-semibold tabular-nums',
         wood
-          ? cn('text-[15px] border-brass/45 bg-white/[.06]', focus ? 'text-on-wood' : 'text-brass-light', !compact && 'w-full justify-center')
-          : cn('text-[13px]', focus ? 'border-accent/40 bg-accent-subtle text-accent' : 'border-reward/50 bg-reward-subtle text-reward-strong'),
+          ? cn('text-caption border-brass/45 bg-white/[.06]', focus ? 'text-on-wood' : 'text-brass-light', !compact && 'w-full justify-center')
+          : cn('text-caption', focus ? 'border-accent/40 bg-accent-subtle text-accent' : 'border-reward/50 bg-reward-subtle text-reward-strong'),
         compact ? 'pl-2 pr-1 py-1' : 'pl-2.5 pr-1 py-1',
         className,
       )}
@@ -221,7 +221,7 @@ export function PomodoroCard({ pomodorosToday }: { pomodorosToday: number }) {
 
   return (
     <div>
-      <p className="text-[14px] text-ink-700">{format(p.intro, { xp: formatNumber(locale, POMODORO_BONUS_XP) })}</p>
+      <p className="text-caption text-ink-700">{format(p.intro, { xp: formatNumber(locale, POMODORO_BONUS_XP) })}</p>
       <div role="group" aria-label={p.title} className="mt-3 flex flex-wrap gap-2">
         {POMODORO_PRESETS.map((preset) => {
           const selected = preset.focusMinutes === settings.focusMinutes && preset.breakMinutes === settings.breakMinutes
@@ -232,7 +232,7 @@ export function PomodoroCard({ pomodorosToday }: { pomodorosToday: number }) {
               aria-pressed={selected}
               aria-label={format(p.presetLabel, { focus: preset.focusMinutes, pause: preset.breakMinutes })}
               onClick={() => savePomodoroSettings(preset)}
-              className={cn('rounded-[8px] border px-2.5 py-1 text-[13px] font-semibold tabular-nums', selected ? 'border-accent bg-accent-soft text-ink-900' : 'border-border-default bg-surface-card text-ink-600 hover:border-accent')}
+              className={cn('rounded-[8px] border px-2.5 py-1 text-caption font-semibold tabular-nums', selected ? 'border-accent bg-accent-soft text-ink-900' : 'border-border-default bg-surface-card text-ink-600 hover:border-accent')}
             >
               {format(p.preset, { focus: preset.focusMinutes, pause: preset.breakMinutes })}
             </button>
@@ -240,7 +240,7 @@ export function PomodoroCard({ pomodorosToday }: { pomodorosToday: number }) {
         })}
       </div>
       <div className="mt-3">{state.phase === 'idle' ? <PomodoroStartButton /> : <PomodoroChip />}</div>
-      <p className="mt-2 text-[13px] text-ink-600">{pomodorosToday > 0 ? plural(locale, pomodorosToday, p.today) : p.none}</p>
+      <p className="mt-2 text-caption text-ink-600">{pomodorosToday > 0 ? plural(locale, pomodorosToday, p.today) : p.none}</p>
     </div>
   )
 }

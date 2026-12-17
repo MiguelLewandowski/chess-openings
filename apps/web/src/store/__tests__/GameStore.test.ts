@@ -339,7 +339,7 @@ describe('plain demonstration', () => {
 })
 
 describe('recording the result', () => {
-  const completion = { quality: 5, xpEarned: 20, nextReview: '2026-12-15T00:00:00.000Z' }
+  const completion = { quality: 5, xpEarned: 20, intervalDays: 6, nextReview: '2026-12-15T00:00:00.000Z' }
 
   beforeEach(() => store().setupExercise(START, LINE, { exerciseId: 'ex' }))
 

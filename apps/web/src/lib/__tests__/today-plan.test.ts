@@ -44,7 +44,7 @@ function input(overrides: Partial<PlanInput> = {}): PlanInput {
 }
 
 function opening(slug: string, completed: number, total: number, isTutorial = false): OpeningProgress {
-  return { id: slug, name: slug, slug, styleTags: [], firstMoves: '', language: 'pt', isTutorial, completedLessons: completed, totalLessons: total }
+  return { id: slug, name: slug, slug, styleTags: [], firstMoves: '', language: 'pt', isTutorial, completedLessons: completed, totalLessons: total, lastStudiedAt: null }
 }
 
 describe('reviewMinutes', () => {

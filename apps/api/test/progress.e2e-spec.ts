@@ -207,6 +207,9 @@ describe('ProgressController (e2e)', () => {
     expect(res.body.today).toMatchObject({ dailyGoal: { xp: 15, goal: 20 }, goalChosen: false, streak: 1, streakFreezes: 0 })
     expect(res.body.achievements.map((a: { key: string }) => a.key)).toEqual(['first-lesson', 'perfect-run', 'course-finished'])
     expect(res.body.nextAchievement).toMatchObject({ key: 'streak-3', current: 1, target: 3 })
+    expect(res.body.upcomingAchievements).toHaveLength(3)
+    expect(res.body.upcomingAchievements[0]).toEqual(res.body.nextAchievement)
+    expect(res.body.openings.some((o: { lastStudiedAt: string | null }) => o.lastStudiedAt !== null)).toBe(true)
   })
 
   describe('pomodoro', () => {

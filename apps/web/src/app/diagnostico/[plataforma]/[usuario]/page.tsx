@@ -56,10 +56,10 @@ export default async function DiagnosisPermanentPage({ params }: { params: Param
         </Suspense>
 
         <section className="mt-20 max-w-2xl" aria-labelledby="faca-o-seu">
-          <h2 id="faca-o-seu" className="font-display font-semibold text-[28px] sm:text-[34px] leading-tight">
+          <h2 id="faca-o-seu" className="font-display font-semibold text-title sm:text-title leading-tight">
             {text.visual.makeYoursTitle}
           </h2>
-          <p className="mt-3 text-[16px] text-ink-500 leading-relaxed">{text.visual.makeYoursText}</p>
+          <p className="mt-3 text-caption text-ink-500 leading-relaxed">{text.visual.makeYoursText}</p>
           <DiagnosisForm platform={query.platform} username="" />
         </section>
       </main>

@@ -59,22 +59,24 @@ export interface AchievementProgress {
   target: number
 }
 
-// The locked milestone closest to done (largest share of its target), to show what comes next:
-// right after a reward is when motivation drops, and a visible next step brings it back.
-export function nextAchievement(stats: AchievementStats, unlocked: readonly string[]): AchievementProgress | null {
-  let best: AchievementProgress | null = null
-  let bestShare = -1
-  for (const a of ACHIEVEMENTS) {
+// The locked milestones, closest to done first (largest share of the target), up to `limit`: what
+// the achievements screen shows "on the way". Ties keep the list's order.
+export function achievementsInProgress(stats: AchievementStats, unlocked: readonly string[], limit: number): AchievementProgress[] {
+  return ACHIEVEMENTS.flatMap((a) => {
     // Already reached but not stored yet (an old student before the backfill): not "next".
-    if (unlocked.includes(a.key) || stats[a.metric] >= a.target) continue
+    if (unlocked.includes(a.key) || stats[a.metric] >= a.target) return []
     const current = Math.min(stats[a.metric], a.target)
     // Everyone starts at level 1: count the levels climbed, not the one given.
     const floor = a.metric === 'level' ? 1 : 0
-    const share = (current - floor) / (a.target - floor)
-    if (share > bestShare) {
-      best = { key: a.key, current, target: a.target }
-      bestShare = share
-    }
-  }
-  return best
+    return [{ progress: { key: a.key, current, target: a.target }, share: (current - floor) / (a.target - floor) }]
+  })
+    .sort((a, b) => b.share - a.share)
+    .slice(0, limit)
+    .map((entry) => entry.progress)
+}
+
+// The locked milestone closest to done (largest share of its target), to show what comes next:
+// right after a reward is when motivation drops, and a visible next step brings it back.
+export function nextAchievement(stats: AchievementStats, unlocked: readonly string[]): AchievementProgress | null {
+  return achievementsInProgress(stats, unlocked, 1)[0] ?? null
 }

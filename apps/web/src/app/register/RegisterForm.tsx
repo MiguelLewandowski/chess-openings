@@ -108,7 +108,7 @@ export function RegisterForm({ next, isGuest }: { next: string; isGuest: boolean
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && <GuestButton />}
 
-      <p className="text-center mt-6 text-ink-600 text-[16px]">
+      <p className="text-center mt-6 text-ink-600 text-caption">
         {t.auth.register.hasAccount}{' '}
         <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="link-pen">
           {t.auth.register.login}

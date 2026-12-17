@@ -36,7 +36,7 @@ export function Funnel({ funnel, worst, text, locale }: { funnel: FunnelStep[]; 
         return (
           <li key={step.key} className="grid gap-1.5">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[14px] sm:text-[15px] text-ink-800">
+              <span className="text-caption sm:text-caption text-ink-800">
                 <span className="text-ink-500 tabular-nums mr-2">{index + 1}</span>
                 {label}
               </span>
@@ -50,10 +50,10 @@ export function Funnel({ funnel, worst, text, locale }: { funnel: FunnelStep[]; 
                   title={`${label}: ${formatNumber(locale, step.count)}`}
                 />
               </div>
-              <span className="w-14 text-right text-[17px] font-semibold text-ink-900">{formatNumber(locale, step.count)}</span>
+              <span className="w-14 text-right text-body font-semibold text-ink-900">{formatNumber(locale, step.count)}</span>
             </div>
             {step.rateFromPrevious !== null ? (
-              <span className="text-[13px] text-ink-600">{format(text.ofPrevious, { rate: percent(locale, step.rateFromPrevious) })}</span>
+              <span className="text-caption text-ink-600">{format(text.ofPrevious, { rate: percent(locale, step.rateFromPrevious) })}</span>
             ) : null}
           </li>
         )
@@ -71,8 +71,8 @@ export function StatTile({ label, field, daily, total, locale }: { label: string
   const max = Math.max(1, ...values)
   return (
     <div className={cn(CARD, 'p-4 flex flex-col gap-2 min-w-0')}>
-      <span className="text-[13px] text-ink-600">{label}</span>
-      <span className="text-[28px] leading-none font-semibold text-ink-900">{formatNumber(locale, total)}</span>
+      <span className="text-caption text-ink-600">{label}</span>
+      <span className="text-title leading-none font-semibold text-ink-900">{formatNumber(locale, total)}</span>
       <div className="flex h-8 items-end gap-px" aria-hidden>
         {daily.map((row, index) => (
           <div
@@ -97,8 +97,8 @@ export function DailyTable({ daily, text, locale }: { daily: DailyMetrics[]; tex
   ]
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-[14px]">
-        <thead className="bg-surface-sunken text-[13px] text-ink-600">
+      <table className="w-full min-w-[560px] text-left text-caption">
+        <thead className="bg-surface-sunken text-caption text-ink-600">
           <tr>
             <th className="px-4 py-2.5 font-semibold" />
             {columns.map(([field, label]) => (
@@ -127,8 +127,8 @@ export function RetentionTable({ retention, text, locale }: { retention: Retenti
   const columns = retention[0]?.weeks.length ?? 0
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-[14px] border-separate border-spacing-[2px]">
-        <thead className="text-[13px] text-ink-600">
+      <table className="w-full min-w-[520px] text-caption border-separate border-spacing-[2px]">
+        <thead className="text-caption text-ink-600">
           <tr>
             <th className="px-2 py-2 text-left font-semibold">{text.cohort}</th>
             <th className="px-2 py-2 text-right font-semibold">{text.people}</th>
@@ -166,11 +166,11 @@ export function RetentionTable({ retention, text, locale }: { retention: Retenti
 }
 
 export function DropOffTable({ rows, text, locale }: { rows: LessonDropOff[]; text: Text; locale: Locale }) {
-  if (rows.length === 0) return <p className="p-5 text-[14px] text-ink-600">{text.dropOffEmpty}</p>
+  if (rows.length === 0) return <p className="p-5 text-caption text-ink-600">{text.dropOffEmpty}</p>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] text-left text-[14px]">
-        <thead className="bg-surface-sunken text-[13px] text-ink-600">
+      <table className="w-full min-w-[480px] text-left text-caption">
+        <thead className="bg-surface-sunken text-caption text-ink-600">
           <tr>
             <th className="px-4 py-2.5 font-semibold">{text.lesson}</th>
             <th className="px-3 py-2.5 font-semibold text-right">{text.stopped}</th>
@@ -184,11 +184,11 @@ export function DropOffTable({ rows, text, locale }: { rows: LessonDropOff[]; te
             <tr key={row.lessonId}>
               <td className="px-4 py-2.5">
                 <span className="block text-ink-900">{row.lessonTitle}</span>
-                <span className="block text-[12px] text-ink-500">{row.course}</span>
+                <span className="block text-caption text-ink-500">{row.course}</span>
               </td>
               <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-ink-900">
                 {formatNumber(locale, row.stopped)}
-                {row.started > 0 ? <span className="ml-1 font-normal text-[12px] text-ink-500">({percent(locale, row.stopped / row.started)})</span> : null}
+                {row.started > 0 ? <span className="ml-1 font-normal text-caption text-ink-500">({percent(locale, row.stopped / row.started)})</span> : null}
               </td>
               <td className="px-3 py-2.5 text-right tabular-nums text-ink-700">{formatNumber(locale, row.leftAfter)}</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-ink-700">{formatNumber(locale, row.started)}</td>
@@ -202,13 +202,13 @@ export function DropOffTable({ rows, text, locale }: { rows: LessonDropOff[]; te
 }
 
 export function CoursesTable({ rows, text, locale }: { rows: CourseUsage[]; text: Text; locale: Locale }) {
-  if (rows.length === 0) return <p className="p-5 text-[14px] text-ink-600">{text.coursesEmpty}</p>
+  if (rows.length === 0) return <p className="p-5 text-caption text-ink-600">{text.coursesEmpty}</p>
   const max = Math.max(1, ...rows.map((row) => row.learners))
   return (
     <ul className="divide-y divide-border-subtle">
       {rows.map((row) => (
         <li key={row.course} className="px-4 py-3 grid gap-1.5">
-          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+          <div className="flex items-baseline justify-between gap-3 text-caption">
             <span className="text-ink-900 min-w-0 truncate">{row.course}</span>
             <span className="tabular-nums text-ink-900 font-semibold whitespace-nowrap">
               {formatNumber(locale, row.learners)} <span className="font-normal text-ink-500">{text.learners.toLowerCase()}</span>
@@ -217,7 +217,7 @@ export function CoursesTable({ rows, text, locale }: { rows: CourseUsage[]; text
           <div className="h-2 rounded-full bg-surface-sunken" aria-hidden>
             <div className="h-2 rounded-full bg-accent" style={{ width: `${(row.learners / max) * 100}%` }} />
           </div>
-          <span className="text-[12px] text-ink-500">{formatNumber(locale, row.practices)} {text.practices.toLowerCase()}</span>
+          <span className="text-caption text-ink-500">{formatNumber(locale, row.practices)} {text.practices.toLowerCase()}</span>
         </li>
       ))}
     </ul>

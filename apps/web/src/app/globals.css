@@ -51,9 +51,11 @@
   --tabbar-height: 64px;
 
   /* Walnut grain: thin fibres, wide bands and one long knot. CSS only, no image. */
-  --grain-shadow: rgba(0,0,0,.075);
-  --grain-light: rgba(255,236,200,.05);
-  --grain-knot: rgba(0,0,0,.10);
+  /* Soft on purpose: the grain reads as walnut without turning the labels on it into text on a
+     texture (meio-termo, 16/12/2026). */
+  --grain-shadow: rgba(0,0,0,.035);
+  --grain-light: rgba(255,236,200,.025);
+  --grain-knot: rgba(0,0,0,.05);
   --texture-grain:
     radial-gradient(ellipse 38% 3.5% at 28% 36%, var(--grain-knot), transparent 70%),
     radial-gradient(ellipse 30% 2.5% at 72% 71%, var(--grain-knot), transparent 70%),
@@ -82,6 +84,27 @@
   --font-body:    var(--font-eb-garamond), Georgia, "Times New Roman", serif;
   --font-label:   var(--font-eb-garamond), Georgia, serif;
   --font-sans:    var(--font-public-sans), system-ui, sans-serif;
+
+  /* The type scale: six sizes for the whole app (the meio-termo of 16/12/2026). Nothing under
+     16px, so a caption on paper or on walnut is never a squint; the titles keep their voice.
+     caption 16  – labels, buttons, captions, counts
+     body    18  – reading text (comments, sentences), 1.55, at most ~70 characters
+     sub     22  – a card's or a list's title
+     title   30  – a section's title
+     display 44  – a page's title on a wide screen
+     hero    56  – the landing's headline and the XP at the end of a lesson */
+  --text-caption: 1rem;
+  --text-caption--line-height: 1.45;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.55;
+  --text-sub: 1.375rem;
+  --text-sub--line-height: 1.3;
+  --text-title: 1.875rem;
+  --text-title--line-height: 1.15;
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.08;
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1.04;
   --font-mono:    var(--font-jetbrains-mono), ui-monospace, monospace;
 
   /* Paper. app = the room, card = a sheet, raised = a sheet under the lamp, sunken = a recess
@@ -171,7 +194,7 @@
   --color-wood-low:      #2F1E14;
   --color-wood-deep:     #24170E;
   --color-on-wood:       #F2E6CC;
-  --color-on-wood-muted: #D2BD98;
+  --color-on-wood-muted: #DCC8A4;
   --color-leather:       #1F4D3A;
   --color-leather-high:  #2A6650;
   --color-leather-low:   #163829;
@@ -180,7 +203,7 @@
   /* brass is only a rule, a rim or a fill; brass-light is brass text on wood or leather; brass-ink
      is brass text on paper. */
   --color-brass:         #C39A4A;
-  --color-brass-light:   #E6C887;
+  --color-brass-light:   #F0D49A;
   --color-brass-ink:     #7A5A1C;
   --color-on-brass:      #2A1C0C;
   --color-ribbon:        #9B2A24;
@@ -234,9 +257,9 @@
     --move-from:  rgba(114,184,150,.40);
     --move-to:    rgba(114,184,150,.50);
 
-    --grain-shadow: rgba(0,0,0,.28);
-    --grain-light: rgba(255,210,150,.075);
-    --grain-knot: rgba(0,0,0,.30);
+    --grain-shadow: rgba(0,0,0,.12);
+    --grain-light: rgba(255,210,150,.035);
+    --grain-knot: rgba(0,0,0,.14);
     --texture-paper: radial-gradient(rgba(255,230,190,.025) .8px, transparent 1.2px) 0 0 / 5px 5px;
     --lamp: rgba(255,186,100,.16);
     --shadow-paper: 0 1px 0 rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.35);
@@ -310,14 +333,14 @@
     --color-wood-low:      #2A1B10;
     --color-wood-deep:     #1C120A;
     --color-on-wood:       #F0E3C8;
-    --color-on-wood-muted: #CDB896;
+    --color-on-wood-muted: #D8C4A0;
     --color-leather:       #1D4636;
     --color-leather-high:  #275C47;
     --color-leather-low:   #12301F;
     --color-paper-live:    #2B231A;
     --color-paper-kraft:   #5A4A33;
     --color-brass:         #B88E45;
-    --color-brass-light:   #EACB88;
+    --color-brass-light:   #F2D69C;
     --color-brass-ink:     #DDB86A;
     --color-ribbon:        #A83A31;
     --color-ribbon-ink:    #F0897E;
@@ -417,7 +440,7 @@ p { text-wrap-style: pretty; }
   .moves {
     font-family: var(--font-display);
     font-variant-numeric: oldstyle-nums proportional-nums;
-    font-size: 1.1em;
+    font-size: 1em;
     letter-spacing: 0;
   }
   :is(h1, h2, h3, h4) .moves { font-size: 1em; }
@@ -576,7 +599,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   --wood-hi: var(--color-wood-high);
   --wood: var(--color-wood);
   --wood-lo: var(--color-wood-low);
-  --gold: #D9B86C;
+  --gold: #E8CD8C;
   --cover-ink: #F8EFDC;
   --slip: var(--color-surface-card);
   --slip-ink: var(--color-brass-ink);
@@ -847,13 +870,13 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   padding: 2px 4px;
   border: 1px solid rgba(217,184,108,.55);
   border-radius: 2px;
-  font-size: 8.5px;
+  font-size: 16px;
   line-height: 1;
   letter-spacing: .04em;
   text-transform: none;
 }
 @media (min-width: 640px) {
-  .bookshop .lang-badge { padding: 2px 5px; font-size: 9.5px; }
+  .bookshop .lang-badge { padding: 2px 5px; font-size: 16px; }
 }
 .bookshop .face-sheen, .bookshop .face-bevel, .bookshop .face-corner { pointer-events: none; }
 .bookshop .face-sheen {
@@ -1000,7 +1023,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 /* The stamps of the return slip. */
 .bookshop .stamp {
   display: inline-block;
-  font: 700 13px/1 var(--font-body);
+  font: 700 16px/1 var(--font-body);
   letter-spacing: .02em;
   text-transform: uppercase;
   color: var(--stamp);
@@ -1058,7 +1081,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   .nb-ink { font-family: var(--font-display); font-style: italic; color: var(--color-pen); }
   /* A small label written in the margin's red. */
   .nb-label {
-    font: 600 12px/1.5 var(--font-body);
+    font: 600 16px/1.5 var(--font-body);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--color-margin-ink);
@@ -1155,7 +1178,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
      lettering (the same values as the landing's covers), without the 3D turn. */
   .nb-cover {
     --cover-ink: #F8EFDC;
-    --cover-gold: #D9B86C;
+    --cover-gold: #E8CD8C;
     position: relative;
     color: var(--cover-ink);
     border-radius: 2px 6px 6px 2px;
@@ -1171,7 +1194,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
   .nb-stamp {
     display: inline-block;
-    font: 700 11px/1 var(--font-body);
+    font: 700 16px/1 var(--font-body);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--color-margin-ink);
@@ -1188,7 +1211,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    font: 600 11px/1 var(--font-body);
+    font: 600 16px/1 var(--font-body);
     color: var(--color-ink-600);
     border: 1px solid var(--color-border-default);
     border-bottom-width: 2px;
@@ -1308,4 +1331,106 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 }
 @media (prefers-reduced-motion: reduce) {
   .toc-link[aria-current="page"]::before { animation: none; }
+}
+
+/* ─── The pages (identity 6, clean) ─────────────────────────────────────
+   Inside the walnut shell the pages are plain paper and ink: a sheet (.sheet), the one card that
+   matters on a screen (.sheet-live), the ruler of a book's lessons (.ruler), a cloth cover
+   (.cloth-cover), brass medals and the receipt of the XP. One colour per meaning: green is the
+   action, brass only the moment of gain (XP, level, a milestone), the red ribbon only "you are
+   here". No wood and no texture inside the pages. Every colour comes from the tokens above. */
+@layer components {
+  .sheet { background: var(--color-surface-card); border-radius: 2px; box-shadow: var(--shadow-paper); }
+  .sheet-live { background: var(--color-paper-live); border-radius: 3px; box-shadow: var(--shadow-paper); }
+
+  /* The ruler: one tick per lesson (--n), the part done filled in ink; `data-gain` in brass. */
+  .ruler { --n: 10; display: grid; gap: 6px; }
+  .ruler-track {
+    position: relative;
+    display: block;
+    height: 10px;
+    border-radius: 2px;
+    background-color: var(--color-surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-border-default);
+    background-image: repeating-linear-gradient(90deg, var(--color-border-strong) 0 1px, transparent 1px calc(100% / var(--n)));
+    background-size: 100% 4px;
+    background-repeat: no-repeat;
+  }
+  .ruler-track > span { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--color-ink-700); border-radius: 0 2px 2px 0; }
+  .ruler-track > span[data-gain] { background: var(--color-reward); }
+  .ruler-thin .ruler-track { height: 6px; background-size: 100% 0; }
+  .ruler-thin .ruler-track > span { height: 6px; }
+
+  /* A cloth cover, flat, with its gilt rule and the cover position on a cream mount. */
+  .cloth-cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 5 / 7;
+    padding: 10px 9px 9px 13px;
+    overflow: hidden;
+    border-radius: 2px 4px 4px 2px;
+    color: #F4EDDF;
+    box-shadow: inset 0 0 0 4px var(--cloth), inset 0 0 0 5px rgba(217,196,150,.45), inset 4px 0 0 rgba(0,0,0,.18), 0 2px 6px rgba(48,30,14,.22);
+    background: var(--cloth);
+    transition: transform var(--dur-normal) var(--ease-out);
+  }
+  .cloth-cover[data-cloth="green"] { --cloth: var(--color-cloth-green); }
+  .cloth-cover[data-cloth="wine"] { --cloth: var(--color-cloth-wine); }
+  .cloth-cover[data-cloth="navy"] { --cloth: var(--color-cloth-navy); }
+  .cloth-cover[data-cloth="plum"] { --cloth: var(--color-cloth-plum); }
+  .cloth-cover[data-cloth="slate"] { --cloth: var(--color-cloth-slate); }
+  .cloth-cover[data-cloth="walnut"] { --cloth: var(--color-cloth-walnut); }
+  .cloth-cover[data-cloth="ochre"] { --cloth: var(--color-cloth-ochre); }
+  .cloth-cover .cover-board { --board-light: #F1E8D4; --board-dark: #B49A78; width: 84%; margin: auto auto 2px;
+    /* MiniBoard draws its own frame with utilities, which outrank this layer: the mount replaces it. */
+    border: 0 !important; border-radius: 0 !important; box-shadow: 0 0 0 2px #F1E8D4 !important; }
+  @media (hover: hover) { a:hover .cloth-cover { transform: translateY(-3px); } }
+
+  /* A brass medal (a milestone reached) or its empty socket (still locked). */
+  .medal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--medal, 56px);
+    height: var(--medal, 56px);
+    flex: none;
+    border-radius: 50%;
+    color: var(--color-on-brass);
+    background: var(--brass-metal);
+    box-shadow: inset 0 0 0 3px rgba(255,240,200,.5), 0 1px 3px rgba(0,0,0,.25);
+  }
+  .medal > svg { width: 44%; height: 44%; }
+  .medal[data-locked] { color: var(--color-ink-600); background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-border-strong); }
+
+  /* The receipt of the XP: lines with a dotted leader and the total. */
+  .receipt { display: grid; gap: 2px; }
+  .leader { border-bottom: 2px dotted var(--color-border-default); transform: translateY(-5px); }
+
+  /* The five crafts on a line; --pos (0 to 1) fills it up to the current one, in brass (a gain). */
+  .crafts { --pos: 0; position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .crafts::before, .crafts::after { content: ""; position: absolute; left: 10%; top: 13px; height: 3px; border-radius: 2px; }
+  .crafts::before { right: 10%; background: var(--color-border-default); }
+  .crafts::after { width: calc(80% * var(--pos)); background: var(--color-reward); }
+  .crafts > li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; text-align: center; font-family: var(--font-sans); font-size: var(--text-caption); line-height: 1.25; color: var(--color-ink-700); }
+  .crafts > li > i { width: 28px; height: 28px; border-radius: 50%; background: var(--color-surface-app); box-shadow: inset 0 0 0 2px var(--color-border-strong); }
+  .crafts > li[data-reached] > i { background: var(--brass-metal); box-shadow: none; }
+  .crafts > li[aria-current] { color: var(--color-ink-900); font-weight: 600; }
+  .crafts > li[aria-current] > i { box-shadow: 0 0 0 3px var(--color-surface-app), 0 0 0 5px var(--color-ink-900); }
+}
+@layer components {
+  /* The combo's count: a small brass plate, the one gain shown while playing. */
+  .brass-plate { display: inline-grid; place-items: center; border-radius: 4px; color: var(--color-on-brass); background: var(--brass-metal); box-shadow: inset 0 0 0 1.5px rgba(255,240,200,.5); font-family: var(--font-sans); font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+}
+
+/* A heading that receives focus from the code (the lesson's result, so the screen reader reads it)
+   is not something to operate: no ring round it. */
+:is(h1, h2, h3)[tabindex="-1"]:focus { outline: none; }
+
+/* On a phone the five crafts do not fit on one line at a legible size: they stack, one per row,
+   the dot, the name and the XP side by side. */
+@media (max-width: 639.98px) {
+  .crafts { grid-template-columns: 1fr; gap: 10px; }
+  .crafts::before, .crafts::after { display: none; }
+  .crafts > li { grid-template-columns: 28px minmax(0, 1fr) auto; justify-items: start; align-items: center; gap: 12px; text-align: left; }
 }

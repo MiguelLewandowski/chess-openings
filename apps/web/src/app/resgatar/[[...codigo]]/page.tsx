@@ -39,8 +39,8 @@ export default async function RedeemPage({ params, searchParams }: RedeemPagePro
         <BrandLogo className="h-10" />
       </Link>
       <div className="bg-surface-card border border-border-default rounded-[16px] p-6 sm:p-8 max-w-md w-full shadow-lg">
-        <h1 className="font-display font-semibold text-[30px] sm:text-[32px] text-ink-900 mb-1">{redeem.pageTitle}</h1>
-        <p className="text-ink-600 text-[15px] mb-6">{redeem.intro}</p>
+        <h1 className="font-display font-semibold text-title sm:text-title text-ink-900 mb-1">{redeem.pageTitle}</h1>
+        <p className="text-ink-600 text-caption mb-6">{redeem.intro}</p>
         <RedeemForm initialCode={code} />
       </div>
     </div>

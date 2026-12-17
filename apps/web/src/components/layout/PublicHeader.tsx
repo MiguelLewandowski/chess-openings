@@ -25,4 +25,4 @@ export function PublicHeader({ homeLabel, children }: { homeLabel: string; child
 
 // A link on the walnut bar.
 export const publicHeaderLink =
-  'inline-flex min-h-11 items-center rounded-[6px] px-2 text-[17px] text-on-wood no-underline hover:text-brass-light'
+  'inline-flex min-h-11 items-center rounded-[6px] px-2 text-body text-on-wood no-underline hover:text-brass-light'

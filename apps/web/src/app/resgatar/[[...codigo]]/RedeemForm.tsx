@@ -31,7 +31,7 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
   if (outcome?.ok) {
     return (
       <div role="status">
-        <p className="rounded-[8px] bg-success-soft px-4 py-3 text-[15px] font-semibold text-success-strong">{format(unlock.done, { course: outcome.courseName })}</p>
+        <p className="rounded-[8px] bg-success-soft px-4 py-3 text-caption font-semibold text-success-strong">{format(unlock.done, { course: outcome.courseName })}</p>
         <Link href={`/openings/${encodeURIComponent(outcome.course)}`} className={buttonClasses({ variant: 'primary', className: 'mt-5 w-full' })}>
           {redeem.goToCourse}
         </Link>
@@ -46,7 +46,7 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
         run(code)
       }}
     >
-      <label htmlFor="redeem-code" className="block text-[13px] font-semibold text-ink-700 mb-1.5">
+      <label htmlFor="redeem-code" className="block text-caption font-semibold text-ink-700 mb-1.5">
         {unlock.codeLabel}
       </label>
       <input
@@ -59,10 +59,10 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
         placeholder={unlock.codePlaceholder}
         aria-invalid={outcome && !outcome.ok ? true : undefined}
         aria-describedby={outcome && !outcome.ok ? 'redeem-error' : undefined}
-        className="h-11 w-full rounded-[8px] border border-border-default bg-surface-app px-4 font-mono text-[16px] tracking-wide text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+        className="h-11 w-full rounded-[8px] border border-border-default bg-surface-app px-4 font-mono text-caption tracking-wide text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
       />
       {outcome && !outcome.ok && (
-        <p id="redeem-error" role="alert" className="mt-2 text-[13px] font-medium text-danger">
+        <p id="redeem-error" role="alert" className="mt-2 text-caption font-medium text-danger">
           {outcome.error}
         </p>
       )}
