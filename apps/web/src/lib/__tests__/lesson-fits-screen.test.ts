@@ -51,6 +51,43 @@ describe('the checker (golden case)', () => {
   })
 })
 
+// The end card (17/12/2026): the practice's closing words come open there, and the longest real
+// one (the "Armadilha: 6..." card of the London System, ~242 characters) with a badge earned
+// pushed "Próxima lição" out of a 1280x720 screen. The words are clamped to four lines with a
+// "ver mais", and the button lives in a foot that never scrolls, under the part that does.
+// The real measure is docs/testes-e2e/2026-12-17-fecho-da-licao/medir-fecho.cjs.
+function closingViolations(reader: string): string[] {
+  const broken: string[] = []
+  const words = tagWith(reader, 'data-closing-words') ?? ''
+  if (!/line-clamp-4/.test(words)) broken.push('the closing words are not clamped to four lines')
+  const body = tagWith(reader, 'data-closing-body') ?? ''
+  if (!['@4xl:flex-1', '@4xl:min-h-0', '@4xl:overflow-y-auto'].every((c) => body.includes(c))) {
+    broken.push('the end card does not scroll above its foot')
+  }
+  const foot = tagWith(reader, 'data-closing-actions') ?? ''
+  if (!foot.includes('@4xl:shrink-0')) broken.push('the foot with the next lesson can shrink out of view')
+  const footAt = reader.indexOf('data-closing-actions')
+  const nextAt = reader.indexOf('href={nextLessonUrl}', footAt)
+  if (footAt < 0 || nextAt < 0) broken.push('the next lesson button is not in the foot')
+  return broken
+}
+
+describe('the checker of the end card (golden case)', () => {
+  it('flags the end card whose long closing words pushed the button out of view', () => {
+    const before = `<section className="rise-in flex flex-col">
+      <div className="mt-4">{lastWords.map((line) => <SaidLine line={line} />)}</div>
+      <div className="mt-5"><Link href={nextLessonUrl}>{nextLabel}</Link></div>
+    </section>`
+    expect(closingViolations(before)).toHaveLength(4)
+  })
+})
+
+describe('the end card keeps the next lesson in view', () => {
+  it('clamps the closing words and keeps the button in a foot that does not scroll', () => {
+    expect(closingViolations(read('components/chess/LessonReader.tsx'))).toEqual([])
+  })
+})
+
 describe('the lesson fits the screen beside the board', () => {
   it('keeps every piece of the one-screen layout', () => {
     const sources: LessonSources = {

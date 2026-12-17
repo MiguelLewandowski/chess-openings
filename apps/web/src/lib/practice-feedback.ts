@@ -31,13 +31,13 @@ export function practiceFeedback({ status, mode, guided = false, hintLevel, curr
 }
 
 // What the coach says, in reading order: the words on the student's last move first, then the
-// current line (the opponent's reply and the next instruction). Said once while they are the same,
-// and the generic end line gives way to the practice's own closing words.
-export function coachWords({ comment, moveComment }: { comment: CoachLine; moveComment: CoachLine | null }): CoachLine[] {
-  if (!moveComment) return [comment]
+// current line (the opponent's reply and the next instruction). Said once while the current line
+// is one of them, and the generic end line gives way to the practice's own closing words.
+export function coachWords({ comment, moveComments }: { comment: CoachLine; moveComments: CoachLine[] }): CoachLine[] {
+  if (moveComments.length === 0) return [comment]
   const genericEnd = comment.kind === 'copy' && comment.key === 'lessonCompleted'
-  if (genericEnd || sameLine(comment, moveComment)) return [moveComment]
-  return [moveComment, comment]
+  if (genericEnd || moveComments.some((line) => sameLine(comment, line))) return moveComments
+  return [...moveComments, comment]
 }
 
 function sameLine(a: CoachLine, b: CoachLine): boolean {
