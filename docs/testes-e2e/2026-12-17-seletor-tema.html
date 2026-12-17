@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+  "id": "2026-12-17-seletor-tema",
+  "titulo": "Trocar entre modo claro e escuro quando quiser",
+  "pr": "",
+  "ambiente": "Local (pnpm dev:all) com banco de desenvolvimento, ou a staging depois do merge em develop",
+  "geradoEm": "17/12/2026",
+  "oQueMudou": "Agora há um seletor de tema com três opções: Sistema (padrão, acompanha o aparelho), Claro e Escuro. A escolha fica num cookie e vale já no primeiro carregamento da página, sem piscar. As cores do modo escuro são as mesmas de antes; só passou a ser possível escolhê-las.",
+  "foraDoEscopo": [
+    "Ícone da aba do navegador (favicon): continua seguindo o sistema, de propósito.",
+    "Tela de erro geral (global-error): continua clara, porque não carrega os estilos do app.",
+    "Sincronizar a troca entre abas já abertas: a outra aba pega a escolha ao recarregar."
+  ],
+  "fluxos": [
+    {
+      "nome": "Escolher Escuro na barra lateral expandida",
+      "tipo": "principal",
+      "quem": "Aluno logado (aluno demo), no computador, em /painel",
+      "preCondicao": "Sistema do computador em modo claro; barra lateral expandida.",
+      "passos": ["No rodapé da barra lateral, ao lado do idioma (PT), clique no ícone de monitor", "Escolha \"Escuro\"", "Abra uma lição e veja o tabuleiro", "Recarregue a página (F5)"],
+      "esperado": "A página fica escura na hora, o ícone vira uma lua, o tabuleiro de madeira e as coordenadas seguem legíveis, e ao recarregar a página já abre escura, sem piscar claro antes.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Barra recolhida com conta ADMIN não rola",
+      "tipo": "regressao",
+      "quem": "admin@chess.dev, no computador, em /painel",
+      "preCondicao": "Janela com 600 px de altura (ou zoom até a altura útil ficar perto disso).",
+      "passos": ["Recolha a barra lateral (tecla [ )", "Veja o par de ícones idioma + tema lado a lado, acima do disco do perfil", "Passe o mouse em cada um", "Escolha \"Claro\" no ícone de tema"],
+      "esperado": "A barra recolhida não tem rolagem e o botão Sair aparece inteiro; cada ícone mostra a dica (\"Escolher o idioma\" / \"Escolher o tema\") sem cobrir o outro; a página fica clara.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Trocar o tema no celular e no Perfil",
+      "tipo": "principal",
+      "quem": "Aluno logado, celular (390 px de largura)",
+      "preCondicao": "Qualquer tema atual.",
+      "passos": ["Abra o menu do celular", "No rodapé, toque no ícone de tema e escolha \"Escuro\"", "Vá em Perfil, seção Preferências, linha \"Tema\"", "Escolha \"Sistema\""],
+      "esperado": "O menu do celular troca a página para escura; no Perfil o seletor mostra \"Escuro\" e, ao escolher \"Sistema\", a página volta a seguir o modo do celular.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Visitante: landing e login",
+      "tipo": "principal",
+      "quem": "Visitante sem login, aba anônima",
+      "preCondicao": "Nenhum cookie do site.",
+      "passos": ["Abra a página inicial", "No cabeçalho de madeira, ao lado do idioma, escolha \"Escuro\" no ícone de tema", "Role até a estante de livros e passe o mouse num livro", "Clique em \"Entrar\""],
+      "esperado": "A landing fica escura com a estante 3D, as capas e as páginas dos livros legíveis; a tela de login abre já escura.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Diagnóstico e gráfico em Claro com o sistema escuro",
+      "tipo": "regressao",
+      "quem": "Visitante, em /diagnostico/lichess/EricRosen",
+      "preCondicao": "Sistema do computador em modo ESCURO.",
+      "passos": ["Escolha \"Claro\" no ícone de tema do cabeçalho", "Veja o gráfico de pontos e o tabuleiro"],
+      "esperado": "A página fica clara (fundo quase branco do diagnóstico) mesmo com o sistema escuro; barras de rolagem e campos também claros.",
+      "verificadoPeloAgente": ""
+    },
+    {
+      "nome": "Sistema continua sendo o padrão",
+      "tipo": "negativo",
+      "quem": "Visitante, aba anônima",
+      "preCondicao": "Nenhum cookie do site.",
+      "passos": ["Abra a página inicial com o sistema em escuro", "Troque o sistema para claro sem recarregar"],
+      "esperado": "Sem escolha feita, o site segue o sistema (escuro, depois claro) e o seletor mostra \"Sistema\"; nada fica preso no tema anterior.",
+      "verificadoPeloAgente": ""
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>
