@@ -1,0 +1,26 @@
+1280x720-claro: ok
+  {"heroBottom":696,"actionsBottom":645,"board":488,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1280}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":500,"barTop":597,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":597,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":438,"barTop":597,"visible":true}]
+  SEO {"title":"Casa Philidor · Aberturas de xadrez que ficam na memória","description":"Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.","ogTitle":"Casa Philidor · Aberturas de xadrez que ficam na memória","ogDescription":"Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.","ogImage":"http://localhost:3590/og-image.png","robots":null}
+1366x768-claro: ok
+  {"heroBottom":744,"actionsBottom":693,"board":536,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1366}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":500,"barTop":645,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":645,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":438,"barTop":645,"visible":true}]
+1920x1080-claro: ok
+  {"heroBottom":832,"actionsBottom":754,"board":624,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1920}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":554,"barTop":706,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":706,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":465,"barTop":733,"visible":true}]
+390x844-claro: ok
+  {"heroBottom":1142,"actionsBottom":1126,"board":344,"beginner":"Comece do zero","beginnerInFold":true,"scrollWidth":390}
+  [{"move":"e2e4","answered":true,"commentTop":728,"commentBottom":841,"barTop":1154,"visible":true},{"move":"f1c4","answered":true,"commentTop":728,"commentBottom":841,"barTop":1154,"visible":true},{"move":"d2d3","answered":true,"commentTop":701,"commentBottom":753,"barTop":1031,"visible":true}]
+1280x720-escuro: ok
+  {"heroBottom":696,"actionsBottom":645,"board":488,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1280}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":500,"barTop":597,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":597,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":438,"barTop":597,"visible":true}]
+  SEO {"title":"Casa Philidor · Aberturas de xadrez que ficam na memória","description":"Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.","ogTitle":"Casa Philidor · Aberturas de xadrez que ficam na memória","ogDescription":"Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.","ogImage":"http://localhost:3590/og-image.png","robots":null}
+1366x768-escuro: ok
+  {"heroBottom":744,"actionsBottom":693,"board":536,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1366}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":500,"barTop":645,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":645,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":438,"barTop":645,"visible":true}]
+1920x1080-escuro: ok
+  {"heroBottom":832,"actionsBottom":754,"board":624,"beginner":"Comece do zero: a trilha até os 1000","beginnerInFold":true,"scrollWidth":1920}
+  [{"move":"e2e4","answered":true,"commentTop":438,"commentBottom":554,"barTop":706,"visible":true},{"move":"f1c4","answered":true,"commentTop":438,"commentBottom":554,"barTop":706,"visible":true},{"move":"d2d3","answered":true,"commentTop":411,"commentBottom":465,"barTop":733,"visible":true}]
+390x844-escuro: ok
+  {"heroBottom":1142,"actionsBottom":1126,"board":344,"beginner":"Comece do zero","beginnerInFold":true,"scrollWidth":390}
+  [{"move":"e2e4","answered":true,"commentTop":728,"commentBottom":841,"barTop":1154,"visible":true},{"move":"f1c4","answered":true,"commentTop":728,"commentBottom":841,"barTop":1154,"visible":true},{"move":"d2d3","answered":true,"commentTop":701,"commentBottom":753,"barTop":1031,"visible":true}]

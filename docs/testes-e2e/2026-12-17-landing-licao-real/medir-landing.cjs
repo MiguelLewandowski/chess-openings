@@ -3,7 +3,8 @@
 // actions in view, and the beginner's way in ("Nunca jogou xadrez? Comece do zero") is in it too.
 // Phone (390x844): the board takes the width, nothing overflows sideways, and after each of the
 // visitor's moves (1.e4, 2.Bc4, 3.d3) the comment starts on screen and no action bar covers it. On every size the board must answer each move. Prints: the first
-// screen and the shelf just under it. Also reads the page's title, description and og tags.
+// screen and the shelf just under it, in the light and the dark theme (the `theme` cookie). Also
+// reads the page's title, description and og tags.
 // Usage: BASE=http://localhost:3590 OUT=<folder> node medir-landing.cjs   (needs `playwright`)
 const { chromium } = require('playwright')
 
@@ -50,8 +51,13 @@ const commentPlace = () => {
 ;(async () => {
   const browser = await chromium.launch()
   let failed = 0
-  for (const [name, width, height] of SIZES) {
-    const page = await browser.newPage({ viewport: { width, height } })
+  for (const theme of ['light', 'dark'])
+  for (const [size, width, height] of SIZES) {
+    const name = `${size}-${theme === 'light' ? 'claro' : 'escuro'}`
+    // The theme the visitor chose, as the site keeps it: the `theme` cookie (PR #156).
+    const context = await browser.newContext({ viewport: { width, height } })
+    await context.addCookies([{ name: 'theme', value: theme, url: BASE }])
+    const page = await context.newPage()
     await page.goto(BASE + '/', { waitUntil: 'load', timeout: 120000 })
     await page.waitForSelector('#hero-licao [data-lesson-actions]', { timeout: 90000 })
     await page.waitForTimeout(500)
@@ -117,8 +123,8 @@ const commentPlace = () => {
     console.log(`${name}: ${problems.length ? 'FALHOU ' + problems.join(' | ') : 'ok'}`)
     console.log('  ' + JSON.stringify({ ...fold, seo: undefined }))
     console.log('  ' + JSON.stringify(moves))
-    if (name === '1280x720') console.log('  SEO ' + JSON.stringify(fold.seo))
-    await page.close()
+    if (size === '1280x720') console.log('  SEO ' + JSON.stringify(fold.seo))
+    await context.close()
   }
   await browser.close()
   process.exit(failed ? 1 : 0)
