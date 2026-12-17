@@ -33,7 +33,7 @@ export function SparringLevelPicker({ value, onChange }: { value: BotLevelKey; o
           >
             <input type="radio" name={name} value={level.key} checked={value === level.key} onChange={() => onChange(level.key)} className="sr-only" />
             <span className="text-[17px] font-semibold leading-tight">{level.name}</span>
-            <span className={cn('text-[15px] leading-tight', value === level.key ? 'text-on-act' : 'text-ink-600')}>{format(m.levelRating, { rating: level.rating })}</span>
+            <span className={cn('text-caption leading-tight', value === level.key ? 'text-on-act' : 'text-ink-600')}>{format(m.levelRating, { rating: level.rating })}</span>
           </label>
         ))}
       </div>

@@ -123,7 +123,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     <div className="flex flex-col">
       {top}
 
-      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-[13px] font-semibold text-ink-600">
+      <p className="@4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-4 text-caption font-semibold text-ink-600">
         {stage}
         {stepped && <span className="font-normal text-ink-500"> · {format(t.chess.coach.step, { step: watching ? 1 : 2 })}</span>}
         {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
@@ -156,13 +156,13 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         <button
           type="button"
           onClick={onStartPractice}
-          className="mt-3 self-start rounded-[6px] text-[14px] font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-3 self-start rounded-[6px] text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t.chess.coach.skipToPractice}
         </button>
       )}
       {!watching && (
-        <p className="mt-3 text-[13px] text-ink-500 leading-relaxed">
+        <p className="mt-3 text-caption text-ink-500 leading-relaxed">
           {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
         </p>
       )}
@@ -277,10 +277,10 @@ function LineText() {
 
   return (
     <section aria-label={t.lesson.reader.line} className="mt-7 border-t border-paper-edge pt-4">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em]">
+      <h2 className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="text-ink-500">{t.lesson.reader.line}</span>
       </h2>
-      <p className="moves mt-2 text-[17px] leading-[1.9]">
+      <p className="moves mt-2 text-body leading-[1.9]">
         {moves.map((move) => (
           <span key={move.id}>
             <span
@@ -310,7 +310,7 @@ function LineText() {
 function KeyHint() {
   const { t } = useI18n()
   return (
-    <p className="mt-4 hidden items-center gap-1.5 text-[12px] text-ink-500 @4xl:flex [@media(pointer:coarse)]:hidden!">
+    <p className="mt-4 hidden items-center gap-1.5 text-caption text-ink-500 @4xl:flex [@media(pointer:coarse)]:hidden!">
       <kbd className="nb-kbd">←</kbd>
       <kbd className="nb-kbd">→</kbd>
       <span>{t.lesson.reader.shortcuts}</span>
@@ -479,7 +479,7 @@ function ChapterClosing({
         )}
       </div>
       {/* A clean run says so in its title; only the cost of a bumpy one needs words. */}
-      {cost && <p className="mt-1 text-[16px] text-ink-600">{cost}</p>}
+      {cost && <p className="mt-1 text-caption text-ink-600">{cost}</p>}
 
       {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
 
@@ -488,7 +488,7 @@ function ChapterClosing({
       {!completion && completionStatus === 'failed' && (
         <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
           <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
-          <p className="mt-1 text-[16px] leading-relaxed text-ink-600">{m.notSavedHint}</p>
+          <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
           <Button variant="secondary" className="mt-3" onClick={retryRecording}>
             <RefreshCcw className="w-4 h-4" aria-hidden />
             {m.saveAgain}
@@ -506,7 +506,7 @@ function ChapterClosing({
         </Link>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] font-semibold">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
         {!sessionDone && (
           <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
             {t.lesson.reader.backToToday}
@@ -525,7 +525,7 @@ function ChapterClosing({
       </div>
 
       {(completion || lastWords) && (
-        <details className="group mt-4 border-t border-paper-edge pt-3 text-[16px] leading-relaxed text-ink-600">
+        <details className="group mt-4 border-t border-paper-edge pt-3 text-caption leading-relaxed text-ink-600">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
             <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
             {t.habit.result.details}
@@ -545,10 +545,7 @@ function ChapterClosing({
                 </p>
               )
             )}
-            {/* The link's own size is the board pages' 13px; here it reads with the rest. */}
-            <div className="[&>a]:text-[16px]">
-              <PlayFromHere />
-            </div>
+            <PlayFromHere className="self-start" />
           </div>
         </details>
       )}

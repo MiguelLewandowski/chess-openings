@@ -31,14 +31,14 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
     <section aria-labelledby="memoria" className="below-fold border-t border-(--wall-rule)">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 grid grid-cols-1 lg:grid-cols-[1fr_470px] gap-x-16 gap-y-12 items-center">
         <div>
-          <h2 id="memoria" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.08] text-ink-900">
+          <h2 id="memoria" className="font-display font-medium text-title sm:text-display leading-[1.08] text-ink-900">
             {t.title}
           </h2>
-          <p className="mt-5 text-[17px] sm:text-[19px] text-ink-700 leading-relaxed font-display">
+          <p className="mt-5 text-body sm:text-body text-ink-700 leading-relaxed font-display">
             {format(t.library, { days: formatDayList(PERFECT.slice(1), locale, t.days) })}
           </p>
-          <p className="mt-4 text-[17px] sm:text-[19px] text-ink-700 leading-relaxed font-display">{t.earlier}</p>
-          <p className="mt-4 text-[15px] text-ink-500 leading-relaxed">
+          <p className="mt-4 text-body sm:text-body text-ink-700 leading-relaxed font-display">{t.earlier}</p>
+          <p className="mt-4 text-caption text-ink-500 leading-relaxed">
             {format(t.rules, {
               mistake: formatNumber(locale, PRACTICE_PENALTY.mistake),
               pieceHint: formatNumber(locale, PRACTICE_PENALTY.pieceHint),
@@ -51,14 +51,14 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
         <figure className="relative mx-auto w-full max-w-[470px] rotate-1 sm:rotate-2 motion-reduce:rotate-0 rounded-[3px] bg-(--slip) px-5 sm:px-8 pt-7 pb-7 shadow-xl">
           <div aria-hidden className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 -rotate-2 bg-(--wall-back)/80 shadow-sm" />
           <figcaption className="text-center">
-            <span className="smallcaps-garamond block text-[16px] text-(--slip-ink)">{t.slip}</span>
-            <span className="mt-2 block font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">
+            <span className="smallcaps-garamond block text-[20px] text-(--slip-ink)">{t.slip}</span>
+            <span className="mt-2 block font-display font-medium text-sub sm:text-sub leading-tight text-ink-900">
               {book ? format(t.book, { name: book }) : t.bookFallback}
             </span>
           </figcaption>
           <table className="mt-5 w-full border-collapse font-body">
             <thead>
-              <tr className="border-b-[1.5px] border-(--slip-ink)/50 text-left text-[14px] font-semibold text-(--slip-ink)">
+              <tr className="border-b-[1.5px] border-(--slip-ink)/50 text-left text-caption font-semibold text-(--slip-ink)">
                 <th scope="col" className="py-2 pr-2">{t.howYouPlayed}</th>
                 <th scope="col" className="py-2 pl-2">{t.nextReview}</th>
               </tr>
@@ -68,7 +68,7 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
                 const mastered = MASTERED_AT === index + 1
                 return (
                   <tr key={index} className="border-b border-(--slip-rule)">
-                    <td className="h-12 pr-2 text-[14px] text-ink-700">{index === 0 ? t.firstTime : t.again}</td>
+                    <td className="h-12 pr-2 text-caption text-ink-700">{index === 0 ? t.firstTime : t.again}</td>
                     <td className="h-12 pl-2">
                       <span className={cn('stamp', mastered && 'stamp-ok')}>
                         {plural(locale, interval, t.days)}
@@ -79,14 +79,14 @@ export function ReturnSlipSection({ book, locale, t }: { book: string | null; lo
                 )
               })}
               <tr className="border-b border-(--slip-rule)">
-                <td className="h-12 pr-2 text-[14px] text-ink-700">{t.mistakeAndRevealed}</td>
+                <td className="h-12 pr-2 text-caption text-ink-700">{t.mistakeAndRevealed}</td>
                 <td className="h-12 pl-2">
                   <span className="stamp">{BAD_RUN < 3 ? t.tomorrow : plural(locale, badRunInterval, t.days)}</span>
                 </td>
               </tr>
             </tbody>
           </table>
-          <p className="mt-4 font-body text-[15px] leading-relaxed text-(--slip-ink)">
+          <p className="mt-4 font-body text-caption leading-relaxed text-(--slip-ink)">
             {format(t.footnote, { days: numbers(locale, reviewDays(PERFECT)), intervals: numbers(locale, ONE_MISTAKE) })}
           </p>
         </figure>

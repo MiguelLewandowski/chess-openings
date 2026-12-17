@@ -52,20 +52,20 @@ export function UnlockCourse({ description, canRedeem, className }: UnlockCourse
           <Lock className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <h2 id="unlock-course-title" className="font-display font-semibold text-[24px] sm:text-[26px] leading-tight text-ink-900">
+          <h2 id="unlock-course-title" className="font-display font-semibold text-sub sm:text-title leading-tight text-ink-900">
             {unlock.title}
           </h2>
-          <p className="mt-1 text-[15px] text-ink-700 leading-relaxed">{description}</p>
+          <p className="mt-1 text-caption text-ink-700 leading-relaxed">{description}</p>
         </div>
       </div>
 
       {done ? (
-        <p role="status" className="mt-5 rounded-[8px] bg-success-soft px-4 py-3 text-[14px] font-semibold text-success-strong">
+        <p role="status" className="mt-5 rounded-[8px] bg-success-soft px-4 py-3 text-caption font-semibold text-success-strong">
           {done}
         </p>
       ) : canRedeem ? (
         <form onSubmit={submit} className="mt-5">
-          <label htmlFor="access-code" className="block text-[13px] font-semibold text-ink-700 mb-1.5">
+          <label htmlFor="access-code" className="block text-caption font-semibold text-ink-700 mb-1.5">
             {unlock.codeLabel}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -80,21 +80,21 @@ export function UnlockCourse({ description, canRedeem, className }: UnlockCourse
               placeholder={unlock.codePlaceholder}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'access-code-error' : undefined}
-              className="h-11 sm:h-10 w-full sm:max-w-[260px] rounded-[8px] border border-border-default bg-surface-app px-4 font-mono text-[15px] tracking-wide text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+              className="h-11 sm:h-10 w-full sm:max-w-[260px] rounded-[8px] border border-border-default bg-surface-app px-4 font-mono text-caption tracking-wide text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
             />
             <button type="submit" disabled={pending} className={buttonClasses({ variant: 'primary' })}>
               {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : unlock.submit}
             </button>
           </div>
           {error && (
-            <p id="access-code-error" role="alert" className="mt-2 text-[13px] font-medium text-danger">
+            <p id="access-code-error" role="alert" className="mt-2 text-caption font-medium text-danger">
               {error}
             </p>
           )}
         </form>
       ) : (
         <div className="mt-5">
-          <p className="text-[14px] text-ink-600">{unlock.guestHint}</p>
+          <p className="text-caption text-ink-600">{unlock.guestHint}</p>
           <Link href={`/register?next=${encodeURIComponent('/resgatar')}`} className={buttonClasses({ variant: 'primary', className: 'mt-3' })}>
             {unlock.guestCta}
           </Link>

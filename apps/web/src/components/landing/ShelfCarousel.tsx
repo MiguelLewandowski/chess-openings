@@ -559,7 +559,7 @@ export function ShelfCarousel({
             type="button"
             onClick={togglePause}
             className={cn(
-              'pointer-events-auto inline-flex h-11 items-center rounded-[6px] bg-surface-card px-4 font-body text-[16px] font-medium text-ink-900',
+              'pointer-events-auto inline-flex h-11 items-center rounded-[6px] bg-surface-card px-4 font-body text-caption font-medium text-ink-900',
               'shadow-[inset_0_0_0_1px_var(--color-border-strong)] cursor-pointer hover:bg-surface-raised',
             )}
           >

@@ -35,7 +35,7 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                     <h2 id="revisoes-hoje" className="font-display font-semibold text-[24px] text-ink-900 leading-tight">
                         {plural(locale, dueCount, t.title)}
                     </h2>
-                    <p className="text-[14px] text-ink-600 mt-0.5">
+                    <p className="text-caption text-ink-600 mt-0.5">
                         {t.text}
                     </p>
                 </div>
@@ -65,13 +65,13 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                                 className="group flex items-center justify-between gap-4 py-3 text-ink-900"
                             >
                                 <span className="min-w-0">
-                                    <span className="block text-[15px] font-semibold group-hover:text-accent transition-colors">
+                                    <span className="block text-caption font-semibold group-hover:text-accent transition-colors">
                                         <MoveText text={name} language={lesson.opening.language} />
                                         {kind && <span className="font-normal text-ink-600">, {kind}</span>}
                                     </span>
-                                    <span className="block text-[13px] text-ink-600 truncate">{courseName(lesson.opening.name)}</span>
+                                    <span className="block text-caption text-ink-600 truncate">{courseName(lesson.opening.name)}</span>
                                 </span>
-                                <span className="flex items-center gap-2 shrink-0 text-[13px] text-ink-600">
+                                <span className="flex items-center gap-2 shrink-0 text-caption text-ink-600">
                                     {daysOverdue > 0 && plural(language, daysOverdue, course.openings.dueToday.overdue)}
                                     <ChevronRight className="w-4 h-4 text-ink-400 group-hover:text-accent transition-colors" aria-hidden />
                                 </span>
@@ -81,7 +81,7 @@ export default async function DueToday({ reviews }: { reviews: DueReview[] }) {
                 })}
             </ul>
             {hidden > 0 && (
-                <p className="pt-3 border-t border-reward/20 text-[13px] text-ink-600">
+                <p className="pt-3 border-t border-reward/20 text-caption text-ink-600">
                     {plural(locale, hidden, t.more)}
                 </p>
             )}

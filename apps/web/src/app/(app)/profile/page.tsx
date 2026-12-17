@@ -90,7 +90,7 @@ function agendaLine(profile: UserProfile, locale: Locale, t: T): string {
 function StreakPill({ streak, locale, t }: { streak: number; locale: Locale; t: T }) {
   return (
     <div
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-reward-soft text-reward-strong font-bold text-[13px] shrink-0"
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-reward-soft text-reward-strong font-bold text-caption shrink-0"
       title={t.streak.title}
     >
       <Flame className="w-4 h-4" aria-hidden />
@@ -110,7 +110,7 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
   return (
     <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
       <section aria-label={t.level.section}>
-        <p className="font-display font-semibold text-[22px] text-ink-900">
+        <p className="font-display font-semibold text-sub text-ink-900">
           {t.level.word} <span className="oldstyle-nums">{formatNumber(locale, level)}</span>, {levelTitle(level, t.levels).toLowerCase()}
         </p>
         <ProgressBar
@@ -119,7 +119,7 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
           label={t.level.progress}
           className="mt-3"
         />
-        <p className="mt-2 text-[13px] text-ink-600">
+        <p className="mt-2 text-caption text-ink-600">
           {format(t.level.xpToNext, {
             xp: formatNumber(locale, xpForNextLevel - xpIntoLevel),
             next: formatNumber(locale, level + 1),
@@ -130,16 +130,16 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
 
       <section aria-label={t.reviews.title}>
         <div className="flex items-baseline justify-between gap-3">
-          <p className="font-display font-semibold text-[22px] text-ink-900">{t.reviews.title}</p>
+          <p className="font-display font-semibold text-sub text-ink-900">{t.reviews.title}</p>
           {reviews.due > 0 ? (
             <Link href="/painel" className={buttonClasses({ size: 'sm' })}>
               {format(t.reviews.reviewNow, { count: formatNumber(locale, reviews.due) })}
             </Link>
           ) : (
-            <span className="text-[13px] font-semibold text-success">{t.reviews.upToDate}</span>
+            <span className="text-caption font-semibold text-success">{t.reviews.upToDate}</span>
           )}
         </div>
-        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-[14px]">
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-caption">
           <dt className="text-ink-600">{t.reviews.today}</dt>
           <dd className="text-ink-900 font-semibold text-right">{formatNumber(locale, reviews.due)}</dd>
           <dt className="text-ink-600">{t.reviews.next}</dt>
@@ -159,7 +159,7 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
       </section>
 
       <section aria-label={t.streak.section}>
-        <p className="font-display font-semibold text-[22px] text-ink-900">
+        <p className="font-display font-semibold text-sub text-ink-900">
           <span className="oldstyle-nums">{formatNumber(locale, profile.streak)}</span> {plural(locale, profile.streak, t.streak.inARow)}
         </p>
         <ol className="grid grid-cols-7 gap-1 mt-3" aria-label={t.streak.week}>
@@ -177,11 +177,11 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
                   !day.studied && !day.frozen && !day.isToday && 'bg-surface-sunken',
                 )}
               />
-              <span className={cn('text-[12px]', day.isToday ? 'font-semibold text-ink-900' : 'text-ink-500')}>{day.label}</span>
+              <span className={cn('text-caption', day.isToday ? 'font-semibold text-ink-900' : 'text-ink-500')}>{day.label}</span>
             </li>
           ))}
         </ol>
-        <p className={cn('text-[13px] leading-snug mt-3', hint.className)}>{t.streak[hint.text]}</p>
+        <p className={cn('text-caption leading-snug mt-3', hint.className)}>{t.streak[hint.text]}</p>
       </section>
 
     </Card>
@@ -202,9 +202,9 @@ function Preferences({
 }) {
   return (
     <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-      <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.preferences.title}</h2>
+      <h2 className="font-display font-semibold text-sub text-ink-900">{t.preferences.title}</h2>
       <section aria-label={t.preferences.notation}>
-        <p className="text-[14px] text-ink-700">
+        <p className="text-caption text-ink-700">
           {t.preferences.notationLead} (<span className="moves">{t.preferences.notationSample}</span>) {t.preferences.notationOr} (
           {t.preferences.notationWords})
         </p>
@@ -213,19 +213,19 @@ function Preferences({
 
       <section aria-label={languageLabel}>
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[14px] font-semibold text-ink-900">{languageLabel}</p>
+          <p className="text-caption font-semibold text-ink-900">{languageLabel}</p>
           <LanguageSwitcher className="shrink-0 border border-border-default" />
         </div>
-        <p className="mt-1.5 text-[13px] text-ink-500 leading-snug">{t.preferences.languageHint}</p>
+        <p className="mt-1.5 text-caption text-ink-500 leading-snug">{t.preferences.languageHint}</p>
       </section>
 
       {reminders && (
         <section aria-label={remindersT.label}>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[14px] font-semibold text-ink-900">{remindersT.label}</p>
+            <p className="text-caption font-semibold text-ink-900">{remindersT.label}</p>
             <StudyRemindersSwitch initial={reminders.enabled} />
           </div>
-          <p className="mt-1.5 text-[13px] text-ink-500 leading-snug">{remindersT.hint}</p>
+          <p className="mt-1.5 text-caption text-ink-500 leading-snug">{remindersT.hint}</p>
         </section>
       )}
     </Card>
@@ -237,9 +237,9 @@ function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string
   if (!isStyleArchetype(styleArchetype)) {
     return (
       <Card className="p-5">
-        <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.profile.title}</h2>
-        <p className="mt-2 text-[14px] text-ink-600 leading-snug">{t.profile.invite}</p>
-        <Link href="/quiz" className="mt-3 inline-block text-[14px] font-semibold text-accent hover:underline underline-offset-4">
+        <h2 className="font-display font-semibold text-sub text-ink-900">{t.profile.title}</h2>
+        <p className="mt-2 text-caption text-ink-600 leading-snug">{t.profile.invite}</p>
+        <Link href="/quiz" className="mt-3 inline-block text-caption font-semibold text-accent hover:underline underline-offset-4">
           {t.profile.inviteLink}
         </Link>
       </Card>
@@ -248,16 +248,16 @@ function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string
   const card = styleCard(styleArchetype, t, locale)
   return (
     <Card className="p-5">
-      <h2 className="font-display font-semibold text-[22px] text-ink-900">{t.profile.title}</h2>
+      <h2 className="font-display font-semibold text-sub text-ink-900">{t.profile.title}</h2>
       <div className="mt-4 flex gap-4 items-start">
         <StyleCard card={card} name={name} compact labels={{ label: t.card.label, playsLike: t.card.playsLike }} className="shrink-0" />
         <div className="min-w-0">
-          <p className="font-display font-medium text-[24px] leading-tight text-ink-900">{card.title}</p>
-          <p className="font-display italic text-[16px] text-ink-600">
+          <p className="font-display font-medium text-sub leading-tight text-ink-900">{card.title}</p>
+          <p className="font-display italic text-caption text-ink-600">
             {t.card.playsLike} {card.champion.split(' ').slice(-1)[0]}
           </p>
-          <p className="mt-2 text-[14px] font-semibold text-accent">{card.path}</p>
-          <Link href="/quiz" className="mt-2 inline-block text-[14px] text-ink-600 underline underline-offset-4 hover:text-ink-900">
+          <p className="mt-2 text-caption font-semibold text-accent">{card.path}</p>
+          <Link href="/quiz" className="mt-2 inline-block text-caption text-ink-600 underline underline-offset-4 hover:text-ink-900">
             {t.profile.retake}
           </Link>
         </div>
@@ -270,8 +270,8 @@ function AccountLine({ profile, displayName, locale, t }: { profile: UserProfile
   const archetype = isStyleArchetype(profile.styleArchetype) ? t.archetypes[profile.styleArchetype] : null
 
   return (
-    <div className="px-1 text-[13px] text-ink-600 leading-relaxed">
-      <p className="font-semibold text-ink-900 text-[14px]">{displayName}</p>
+    <div className="px-1 text-caption text-ink-600 leading-relaxed">
+      <p className="font-semibold text-ink-900 text-caption">{displayName}</p>
       {profile.name && !isGuestEmail(profile.email) && <p>{profile.email}</p>}
       <p>
         {format(t.account.summary, {

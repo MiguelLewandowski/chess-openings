@@ -144,7 +144,7 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
         />
       )}
       {!revealed && (
-        <button type="button" onClick={() => advance(answers)} className="mt-6 text-[14px] font-display italic text-ink-500 underline underline-offset-4 hover:text-ink-900">
+        <button type="button" onClick={() => advance(answers)} className="mt-6 text-caption font-display italic text-ink-500 underline underline-offset-4 hover:text-ink-900">
           {text.skip}
         </button>
       )}
@@ -156,7 +156,7 @@ function Progress({ n, text }: { n: number; text: QuizText }) {
   const value = Math.round(((n - 1) / TOTAL) * 100)
   return (
     <div className="flex items-center justify-end gap-4 mb-6 sm:mb-8">
-      <span className="font-display italic text-[16px] text-ink-600">{format(text.progress, { n, total: TOTAL })}</span>
+      <span className="font-display italic text-caption text-ink-600">{format(text.progress, { n, total: TOTAL })}</span>
       <div
         role="progressbar"
         aria-label={text.progressLabel}
@@ -212,7 +212,7 @@ function BoardStep({
   return (
     <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 md:gap-12 items-start">
       <div className="md:order-2">
-        <p className="font-display text-[17px] sm:text-[19px] text-ink-600 leading-snug">
+        <p className="font-display text-body sm:text-body text-ink-600 leading-snug">
           {masterAt >= 0 ? (
             <>
               <i>{qText.credit.slice(0, masterAt)}</i>
@@ -228,7 +228,7 @@ function BoardStep({
           ref={headingRef}
           tabIndex={-1}
           aria-live="polite"
-          className="font-display font-medium text-[34px] sm:text-[46px] lg:text-[54px] leading-[1.04] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
+          className="font-display font-medium text-title sm:text-display lg:text-hero leading-[1.04] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
         >
           {reveal && chosenOption ? (
             reveal.matchesMaster ? (
@@ -254,7 +254,7 @@ function BoardStep({
           label={format(text.boardLabel, { credit: qText.short, side })}
           onMove={onMove}
         />
-        {!revealed && <p className="mt-3 font-display italic text-[15px] text-ink-500">{text.boardHint}</p>}
+        {!revealed && <p className="mt-3 font-display italic text-caption text-ink-500">{text.boardHint}</p>}
       </div>
 
       <div className="md:order-3 md:col-start-2">
@@ -275,13 +275,13 @@ function BoardStep({
                     isChosen && 'bg-accent-subtle border-l-[3px] border-accent disabled:hover:bg-accent-subtle',
                   )}
                 >
-                  <span className={cn('font-display font-semibold text-[22px] sm:text-[26px]', isChosen ? 'text-accent' : 'text-ink-900')}>
+                  <span className={cn('font-display font-semibold text-sub sm:text-title', isChosen ? 'text-accent' : 'text-ink-900')}>
                     {quizMove(question, option.san, locale)}
                   </span>
-                  <span className="text-[16px] sm:text-[17px] font-display text-ink-700 leading-snug">
+                  <span className="text-caption sm:text-body font-display text-ink-700 leading-snug">
                     {optionNotes[option.id]}
                     {(isMaster || isChosen) && (
-                      <span className="block font-display italic text-[14px] text-ink-500 mt-0.5">
+                      <span className="block font-display italic text-caption text-ink-500 mt-0.5">
                         {[isMaster ? format(text.masterMove, { master: question.master }) : null, isChosen ? text.yourChoice : null]
                           .filter(Boolean)
                           .join(' · ')}
@@ -296,7 +296,7 @@ function BoardStep({
 
         {reveal && (
           <div className="mt-6">
-            <p className="border-l border-border-strong pl-4 font-display text-[18px] sm:text-[19px] leading-relaxed text-ink-700 max-w-[46ch]">
+            <p className="border-l border-border-strong pl-4 font-display text-body sm:text-body leading-relaxed text-ink-700 max-w-[46ch]">
               {formatMoves(qText.note, notation, locale)}
               {reveal.bothPlayable && <> {text.bothPlayable}</>}
             </p>
@@ -344,11 +344,11 @@ function PreferenceStep({
   const optionTexts = qText.options as Record<string, string>
   return (
     <div className="max-w-[720px]">
-      <p className="font-display italic text-[17px] sm:text-[19px] text-ink-600">{text.preferenceKicker}</p>
+      <p className="font-display italic text-body sm:text-body text-ink-600">{text.preferenceKicker}</p>
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="font-display font-medium text-[32px] sm:text-[44px] lg:text-[50px] leading-[1.06] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
+        className="font-display font-medium text-title sm:text-display lg:text-hero leading-[1.06] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
       >
         {qText.prompt}
       </h1>
@@ -358,14 +358,14 @@ function PreferenceStep({
             <button
               type="button"
               onClick={() => onChoose(option.id)}
-              className="w-full text-left px-3 py-4 font-display text-[19px] sm:text-[21px] text-ink-800 leading-snug hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent transition-colors"
+              className="w-full text-left px-3 py-4 font-display text-body sm:text-sub text-ink-800 leading-snug hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent transition-colors"
             >
               {optionTexts[option.id]}
             </button>
           </li>
         ))}
       </ul>
-      <p className="mt-4 font-display italic text-[15px] text-ink-500">{text.preferenceHint}</p>
+      <p className="mt-4 font-display italic text-caption text-ink-500">{text.preferenceHint}</p>
     </div>
   )
 }
@@ -407,7 +407,7 @@ function QuizResult({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 lg:gap-16 items-start">
       <div>
-        <p className="diag-who text-[18px] sm:text-[20px]">
+        <p className="diag-who text-body sm:text-sub">
           {clean && (
             <>
               <b>{clean}</b>,{' '}
@@ -418,18 +418,18 @@ function QuizResult({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-display font-medium text-[40px] sm:text-[56px] lg:text-[64px] leading-[1.02] tracking-[-0.015em] text-ink-900 mt-2 outline-none text-balance"
+          className="font-display font-medium text-display sm:text-hero lg:text-hero leading-[1.02] tracking-[-0.015em] text-ink-900 mt-2 outline-none text-balance"
         >
           {format(text.result.title, { name: archetype.name, champion: ARCHETYPE_CHAMPION[style].split(' ').slice(-1)[0] })}
         </h1>
-        <p className="mt-5 font-display text-[19px] sm:text-[21px] leading-[1.5] text-ink-700 max-w-[46ch]">{archetype.text}</p>
-        <p className="mt-4 font-display text-[16px] text-ink-600">
+        <p className="mt-5 font-display text-body sm:text-sub leading-[1.5] text-ink-700 max-w-[46ch]">{archetype.text}</p>
+        <p className="mt-4 font-display text-caption text-ink-600">
           <b className="font-semibold text-ink-900">{ARCHETYPE_CHAMPION[style]}</b>, {archetype.reign}.
         </p>
 
         {result.picks.length > 0 && (
           <div className="mt-8">
-            <p className="font-display font-semibold text-[24px] text-accent">
+            <p className="font-display font-semibold text-sub text-accent">
               {format(text.result.count, { count: winners, total: tally.answered, name: archetype.short })}
             </p>
             <div className="mt-2 flex gap-1" aria-hidden>
@@ -437,7 +437,7 @@ function QuizResult({
                 <span key={i} className={cn('h-5 flex-1 max-w-16', p === style ? 'bg-accent' : 'bg-border-strong')} />
               ))}
             </div>
-            <p className="mt-2 flex flex-wrap justify-between gap-x-4 font-display text-[15px] text-ink-600">
+            <p className="mt-2 flex flex-wrap justify-between gap-x-4 font-display text-caption text-ink-600">
               <i>{text.result.eachMark}</i>
               {others.length > 0 && (
                 <span>{format(text.result.others, { list: others.map((o) => `${text.archetypes[o.s].short} ${o.n}`).join(', ') })}</span>
@@ -448,8 +448,8 @@ function QuizResult({
 
         {tally.provisional && (
           <div role="note" className="mt-6 border-l-2 border-warning pl-4">
-            <p className="font-display font-semibold text-[18px] text-ink-900">{text.result.provisionalTitle}</p>
-            <p className="mt-1 font-display text-[16px] text-ink-700">{plural(locale, tally.answered, text.result.provisional)}</p>
+            <p className="font-display font-semibold text-body text-ink-900">{text.result.provisionalTitle}</p>
+            <p className="mt-1 font-display text-caption text-ink-700">{plural(locale, tally.answered, text.result.provisional)}</p>
             <button
               type="button"
               onClick={onAnswerSkipped}
@@ -461,7 +461,7 @@ function QuizResult({
         )}
 
         <div className="mt-8 py-6 border-y border-border-default flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 justify-between">
-          <p className="font-display text-[18px] leading-snug text-ink-700 max-w-[34ch]">
+          <p className="font-display text-body leading-snug text-ink-700 max-w-[34ch]">
             {pathBefore}
             <b className="font-semibold text-accent">{pathName}</b>
             {pathAfter} {text.result.pathWhy[result.path]}
@@ -472,7 +472,7 @@ function QuizResult({
         </div>
 
         <div className="mt-6">
-          <label htmlFor="nome-na-carta" className="block text-[14px] font-semibold text-ink-900">
+          <label htmlFor="nome-na-carta" className="block text-caption font-semibold text-ink-900">
             {text.result.nameLabel}
           </label>
           <input
@@ -480,10 +480,10 @@ function QuizResult({
             value={name}
             maxLength={24}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1.5 w-full max-w-xs h-11 px-3 rounded-[8px] border border-border-default bg-surface-card text-[16px] text-ink-900 focus-visible:outline-2 focus-visible:outline-accent"
+            className="mt-1.5 w-full max-w-xs h-11 px-3 rounded-[8px] border border-border-default bg-surface-card text-caption text-ink-900 focus-visible:outline-2 focus-visible:outline-accent"
             aria-describedby="nome-na-carta-nota"
           />
-          <p id="nome-na-carta-nota" className="mt-1 text-[13px] text-ink-500">
+          <p id="nome-na-carta-nota" className="mt-1 text-caption text-ink-500">
             {text.result.nameHint}
           </p>
         </div>
@@ -495,14 +495,14 @@ function QuizResult({
           </button>
         </div>
 
-        <p className="mt-4 text-[14px] text-ink-600" aria-live="polite">
+        <p className="mt-4 text-caption text-ink-600" aria-live="polite">
           {signedIn ? (saved ? text.result.saved : null) : (
             <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
               {text.result.guestSave}
             </Link>
           )}
         </p>
-        <p className="mt-6 font-display italic text-[16px] text-ink-500 max-w-[52ch]">{text.result.fun}</p>
+        <p className="mt-6 font-display italic text-caption text-ink-500 max-w-[52ch]">{text.result.fun}</p>
       </div>
 
       <div className="flex justify-center lg:justify-end">

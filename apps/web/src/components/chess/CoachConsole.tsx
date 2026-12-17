@@ -113,7 +113,7 @@ export default function CoachConsole({
     <Card className="flex flex-col h-full overflow-hidden">
       <div className="px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 border-b border-border-subtle">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display font-semibold text-ink-900 text-[19px]">
+          <h2 className="font-display font-semibold text-ink-900 text-body">
             {watching ? t.chess.coach.watchTitle : t.chess.coach.practiceTitle}
           </h2>
           <NotationToggle />
@@ -134,7 +134,7 @@ export default function CoachConsole({
             />
           </div>
           {!watching && <RunCounters />}
-          <span className="text-[12px] font-semibold text-ink-500 tabular-nums whitespace-nowrap">{stepLabel}</span>
+          <span className="text-caption font-semibold text-ink-500 tabular-nums whitespace-nowrap">{stepLabel}</span>
         </div>
       </div>
 
@@ -202,12 +202,12 @@ function FeedbackPanel({ text, language, watching }: { text: string; language: L
       )}
     >
       {style && (
-        <p className={cn('flex items-center gap-1.5 text-[13px] font-bold mb-1', style.title)}>
+        <p className={cn('flex items-center gap-1.5 text-caption font-bold mb-1', style.title)}>
           {Icon && <Icon className="w-4 h-4" aria-hidden />}
           {t.chess.coach[style.label]}
         </p>
       )}
-      <p className={cn('text-[16px] leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-900')}>
+      <p className={cn('text-body leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-900')}>
         <GlossaryText text={text} language={language} />
       </p>
     </div>
@@ -226,7 +226,7 @@ export function PlayFromHere({ className }: { className?: string }) {
     <Link
       href={`/play?${query.toString()}`}
       className={cn(
-        'inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent hover:text-accent-hover transition-colors',
+        'inline-flex items-center gap-1.5 text-caption font-semibold text-accent hover:text-accent-hover transition-colors',
         className,
       )}
     >
@@ -291,7 +291,7 @@ function WatchControls({
       {onStartPractice && (
         <button
           onClick={onStartPractice}
-          className="rounded-[6px] px-2 py-1 text-[13px] font-semibold text-ink-500 hover:text-ink-900 transition-colors self-center"
+          className="rounded-[6px] px-2 py-1 text-caption font-semibold text-ink-500 hover:text-ink-900 transition-colors self-center"
         >
           {t.chess.coach.skipToPractice}
         </button>
@@ -335,7 +335,7 @@ function PracticeControls({
         <Lightbulb className="w-4 h-4 text-warning" aria-hidden />
         {label}
       </Button>
-      <p className="text-[12px] text-ink-500 text-center leading-relaxed">
+      <p className="text-caption text-ink-500 text-center leading-relaxed">
         {reviewable ? t.chess.coach.costReviewable : t.chess.coach.cost}
       </p>
     </div>
@@ -349,7 +349,7 @@ function RunCounters() {
   if (mistakes === 0 && hints === 0) return null
 
   return (
-    <div className="flex items-center gap-3 text-[12px] font-semibold text-ink-500">
+    <div className="flex items-center gap-3 text-caption font-semibold text-ink-500">
       {mistakes > 0 && (
         <span className="inline-flex items-center gap-1" title={t.chess.coach.mistakesTitle}>
           <XCircle className="w-3.5 h-3.5 text-danger" aria-hidden />
@@ -414,10 +414,10 @@ function PracticeResult({
 
   return (
     <Card className="rise-in flex flex-col h-full p-5 sm:p-7">
-      <h2 className={cn('font-display font-semibold text-[28px] sm:text-[30px] leading-tight', passed ? 'text-ink-900' : 'text-reward-strong')}>
+      <h2 className={cn('font-display font-semibold text-title sm:text-title leading-tight', passed ? 'text-ink-900' : 'text-reward-strong')}>
         {resultTitle(m, completion, reviewable)}
       </h2>
-      <p className="text-[16px] text-ink-500 mt-1">
+      <p className="text-caption text-ink-500 mt-1">
         {mistakes === 0 && hints === 0
           ? m.clean
           : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
@@ -427,16 +427,16 @@ function PracticeResult({
         completion ? (
           <dl className={cn('mt-5 grid gap-x-6 border-y border-border-subtle py-3', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
             <div>
-              <dt className="text-[16px] text-ink-500">{m.earned}</dt>
-              <dd className="font-display font-semibold text-[26px] leading-tight text-reward-strong oldstyle-nums">
+              <dt className="text-caption text-ink-500">{m.earned}</dt>
+              <dd className="font-display font-semibold text-title leading-tight text-reward-strong oldstyle-nums">
                 {format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}
               </dd>
             </div>
             {/* A tutorial has no next review. */}
             {completion.nextReview && (
               <div>
-                <dt className="text-[16px] text-ink-500">{m.nextReview}</dt>
-                <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">
+                <dt className="text-caption text-ink-500">{m.nextReview}</dt>
+                <dd className="font-display font-semibold text-title leading-tight text-ink-900">
                   {nextReviewText(m, locale, completion.nextReview)}
                 </dd>
               </div>
@@ -453,7 +453,7 @@ function PracticeResult({
 
       {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
       {!(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text && (
-        <p className="mt-5 text-ink-700 text-[16px] leading-relaxed">
+        <p className="mt-5 text-ink-700 text-body leading-relaxed">
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}

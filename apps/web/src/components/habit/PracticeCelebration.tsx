@@ -24,7 +24,7 @@ export function ComboChip({ className }: { className?: string }) {
       key={combo}
       title={t.habit.comboTitle}
       className={cn(
-        'habit-bump inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums whitespace-nowrap',
+        'habit-bump inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold tabular-nums whitespace-nowrap',
         combo >= 4 ? 'bg-reward text-on-reward' : 'bg-reward-soft text-reward-strong',
         className,
       )}
@@ -84,14 +84,14 @@ export function CelebrationSummary({ celebration }: { celebration: CompletionCel
   return (
     <>
       {progress.kind === 'levelUp' ? (
-        <p className="mt-4 flex items-center gap-2 text-[17px] font-semibold text-reward-strong">
+        <p className="mt-4 flex items-center gap-2 text-body font-semibold text-reward-strong">
           <Sparkles className="h-5 w-5 shrink-0" aria-hidden />
           {format(h.levelUp, { level: n(progress.level) })}
         </p>
       ) : (
-        <p className="mt-4 flex items-center gap-2.5 text-[17px] text-ink-700">
+        <p className="mt-4 flex items-center gap-2.5 text-body text-ink-700">
           <GoalRing ratio={progress.ratio} size={28} stroke={3} label={format(t.habit.goal.ring, { xp: n(progress.xp), goal: n(progress.goal) })}>
-            {progress.reached && <span className="text-[13px] font-bold text-reward-strong" aria-hidden>✓</span>}
+            {progress.reached && <span className="text-caption font-bold text-reward-strong" aria-hidden>✓</span>}
           </GoalRing>
           <span className={cn('font-semibold', progress.reached ? 'text-reward-strong' : 'text-ink-900')}>{progress.reached ? h.goalReached : h.goal}</span>
           <span className="tabular-nums text-ink-600">{format(h.goalProgress, { xp: n(progress.xp), goal: n(progress.goal) })}</span>
@@ -99,7 +99,7 @@ export function CelebrationSummary({ celebration }: { celebration: CompletionCel
       )}
 
       {c.newAchievements.length > 0 && (
-        <p className="mt-2 flex items-start gap-2 text-[17px] leading-snug">
+        <p className="mt-2 flex items-start gap-2 text-body leading-snug">
           <Award className="mt-0.5 h-5 w-5 shrink-0 text-reward-strong" aria-hidden />
           <span>
             <span className="font-semibold text-reward-strong">{plural(locale, c.newAchievements.length, h.newAchievement)}:</span>{' '}

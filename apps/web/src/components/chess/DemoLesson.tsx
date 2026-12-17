@@ -121,10 +121,10 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
 
   return (
     <Card className="rise-in p-5 sm:p-6">
-      <h2 className="font-display font-semibold text-[26px] text-ink-900 leading-tight">
+      <h2 className="font-display font-semibold text-title text-ink-900 leading-tight">
         {quality === 5 ? text.perfect : passed ? text.passed : text.failed}
       </h2>
-      <p className="text-[14px] text-ink-500 mt-1">
+      <p className="text-caption text-ink-500 mt-1">
         {format(text.summary, {
           mistakes: mistakes === 0 ? text.noMistakes : plural(locale, mistakes, text.mistakes),
           hints: hints === 0 ? text.noHints : plural(locale, hints, text.hints),
@@ -133,7 +133,7 @@ function DemoResult({ onRewatch }: { onRewatch: () => void }) {
         })}
       </p>
 
-      <p className="mt-4 text-[15px] text-ink-700 leading-relaxed">
+      <p className="mt-4 text-caption text-ink-700 leading-relaxed">
         {passed ? (
           <>
             {before}
