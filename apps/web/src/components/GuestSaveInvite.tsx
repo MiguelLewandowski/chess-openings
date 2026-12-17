@@ -13,7 +13,7 @@ export function GuestSaveInvite({
   next: string
 }) {
   return (
-    <aside aria-labelledby="guest-save" className="mt-6 max-w-[60ch] rounded-[10px] border border-accent-soft bg-accent-subtle p-4">
+    <aside aria-labelledby="guest-save" className="mt-5 max-w-[60ch] rounded-[10px] border border-accent-soft bg-accent-subtle p-4">
       <h3 id="guest-save" className="font-display font-semibold text-sub leading-snug text-ink-900">
         {t.saveTitle}
       </h3>

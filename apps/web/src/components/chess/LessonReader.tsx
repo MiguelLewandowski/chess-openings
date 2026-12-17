@@ -7,7 +7,7 @@ import { useGameStore, type GameStatus } from '@/store/GameStore'
 import { Button, buttonClasses } from '@/components/ui'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { useI18n } from '@/i18n/client'
-import { format, formatNumber, plural } from '@/i18n/format'
+import { format, plural } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { ChessWrapper } from '@/lib/chess'
 import { moveLabel, type CoachLine } from '@/lib/coach-message'
@@ -15,6 +15,7 @@ import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
+import { runCost } from '@/lib/celebration'
 import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './CoachConsole'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
@@ -22,7 +23,7 @@ import { GlossaryText } from './GlossaryText'
 import { KeyboardMove } from './KeyboardMove'
 import { NotationToggle } from './NotationToggle'
 import { SoundToggle } from '@/components/habit/SoundToggle'
-import { ComboChip, PracticeCelebration } from '@/components/habit/PracticeCelebration'
+import { CelebrationDetails, CelebrationSummary, ComboChip, EarnedXp } from '@/components/habit/PracticeCelebration'
 import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 
 // The lesson's page in the notebook: the move on the board written large, its comment set like
@@ -111,7 +112,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           onRestart={restartExercise}
           onRewatch={onRewatch}
         />
-        {bottom}
       </div>
     )
   }
@@ -280,7 +280,7 @@ function LineText() {
       <h2 className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="text-ink-500">{t.lesson.reader.line}</span>
       </h2>
-      <p className="moves mt-2 text-[17px] leading-[1.9]">
+      <p className="moves mt-2 text-body leading-[1.9]">
         {moves.map((move) => (
           <span key={move.id}>
             <span
@@ -412,8 +412,10 @@ function RunCounters() {
   return <span className="font-normal text-ink-500"> · {parts.join(' · ')}</span>
 }
 
-// The end of a practice run, as the closing page of a chapter: the verdict, what it cost, the
-// XP written in pen, when the line comes back, and the way on.
+// The end of a practice run, on one screen without scrolling (as Duolingo, Lichess and Brilliant
+// do): the verdict with the XP beside it, one line of progress, a milestone only if this run
+// unlocked it, and the way on. The breakdown, the rule, the level, the streak and the coach's
+// last words wait folded under "see details", after the buttons.
 function ChapterClosing({
   comment,
   reviewable,
@@ -443,6 +445,8 @@ function ChapterClosing({
   const lastWords = !(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text
   // The day's session ends with this review: no next one, back to the dashboard.
   const sessionDone = review !== undefined && review.left === 0
+  const nextReview = completion?.nextReview ? nextReviewText(m, locale, completion.nextReview) : null
+  const cost = runCost(m, locale, mistakes, hints)
 
   // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
   // so the screen reader reads it and Tab goes on from here instead of from the top of the page.
@@ -460,45 +464,29 @@ function ChapterClosing({
 
   return (
     <section className="rise-in flex flex-col @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5" aria-labelledby="chapter-closing">
-      <p className="nb-label">{t.lesson.reader.closing}</p>
-      <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="mt-2 focus:outline-none font-display font-semibold text-[32px] sm:text-[36px] leading-tight">
-        <span className="text-ink-900">{resultTitle(m, completion, reviewable)}</span>
-      </h2>
-      <p className="mt-1 text-caption text-ink-600">
-        {mistakes === 0 && hints === 0
-          ? m.clean
-          : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="outline-none! font-display font-semibold text-[32px] @4xl:text-[36px] leading-tight text-ink-900">
+          {resultTitle(m, completion, reviewable)}
+        </h2>
+        {completion ? (
+          <EarnedXp xp={completion.celebration?.xpBreakdown.total ?? completion.xpEarned} />
+        ) : (
+          completionStatus !== 'failed' && (
+            <span className="h-[36px] w-[110px] rounded-[6px] bg-paper-edge/60 animate-pulse" aria-live="polite" aria-busy>
+              <span className="sr-only">{m.computing}</span>
+            </span>
+          )
+        )}
+      </div>
+      {/* A clean run says so in its title; only the cost of a bumpy one needs words. */}
+      {cost && <p className="mt-1 text-caption text-ink-600">{cost}</p>}
 
-      {sessionDone && (
-        <div className="mt-4 max-w-[60ch] border-l-2 border-accent pl-4">
-          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>
-          <p className="mt-1 text-caption leading-relaxed text-ink-600">{t.lesson.reader.reviewsDoneHint}</p>
-        </div>
-      )}
+      {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
 
-      {completion?.celebration ? (
-        <PracticeCelebration
-          celebration={completion.celebration}
-          nextReview={completion.nextReview ? nextReviewText(m, locale, completion.nextReview) : null}
-        />
-      ) : completion ? (
-        <dl className={cn('mt-6 grid gap-x-8 gap-y-4', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
-          <div>
-            <dt className="text-caption text-ink-500">{m.earned}</dt>
-            <dd className="nb-ink text-[36px] leading-tight">+{format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}</dd>
-          </div>
-          {completion.nextReview && (
-            <div>
-              <dt className="text-caption text-ink-500">{m.nextReview}</dt>
-              <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">
-                {nextReviewText(m, locale, completion.nextReview)}
-              </dd>
-            </div>
-          )}
-        </dl>
-      ) : completionStatus === 'failed' ? (
-        <div className="mt-6 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
+      {completion?.celebration && <CelebrationSummary celebration={completion.celebration} />}
+
+      {!completion && completionStatus === 'failed' && (
+        <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
           <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
           <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
           <Button variant="secondary" className="mt-3" onClick={retryRecording}>
@@ -506,48 +494,61 @@ function ChapterClosing({
             {m.saveAgain}
           </Button>
         </div>
-      ) : (
-        <div className="mt-6 grid grid-cols-2 gap-4" aria-live="polite" aria-busy>
-          <span className="sr-only">{m.computing}</span>
-          <div className="h-[64px] rounded-[6px] bg-paper-edge/60 animate-pulse" />
-          <div className="h-[64px] rounded-[6px] bg-paper-edge/60 animate-pulse" />
-        </div>
       )}
 
       {note}
 
-      {lastWords && (
-        <p className="mt-6 max-w-[60ch] font-display text-[18px] leading-[1.65] text-ink-800">
-          <GlossaryText text={said.text} language={said.language} />
-        </p>
-      )}
-
-      <div className={cn(ACTION_BAR, 'mt-7')}>
+      {/* Everything fits on one screen, so the button keeps its place instead of the sticky footer. */}
+      <div className="mt-5">
         <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
           {nextLabel}
           <ChevronRight className="w-5 h-5" aria-hidden />
         </Link>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-caption font-semibold">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
         {!sessionDone && (
-          <Link href="/painel" className="text-accent underline-offset-4 hover:underline">
+          <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
             {t.lesson.reader.backToToday}
           </Link>
         )}
-        <button type="button" onClick={onRestart} className="inline-flex items-center gap-1.5 text-ink-600 hover:text-ink-900">
-          <RefreshCcw className="w-4 h-4" aria-hidden />
+        <button type="button" onClick={onRestart} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
+          <RefreshCcw className="w-4 h-4 max-sm:hidden" aria-hidden />
           {m.restart}
         </button>
         {onRewatch && (
-          <button type="button" onClick={onRewatch} className="inline-flex items-center gap-1.5 text-ink-600 hover:text-ink-900">
-            <Eye className="w-4 h-4" aria-hidden />
+          <button type="button" onClick={onRewatch} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
+            <Eye className="w-4 h-4 max-sm:hidden" aria-hidden />
             {m.rewatch}
           </button>
         )}
       </div>
 
-      <PlayFromHere className="mt-5 self-start" />
+      {(completion || lastWords) && (
+        <details className="group mt-4 border-t border-paper-edge pt-3 text-caption leading-relaxed text-ink-600">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
+            {t.habit.result.details}
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            {lastWords && (
+              <p className="max-w-[60ch] font-display text-[18px] leading-[1.6] text-ink-800">
+                <GlossaryText text={said.text} language={said.language} />
+              </p>
+            )}
+            {completion?.celebration ? (
+              <CelebrationDetails celebration={completion.celebration} nextReview={nextReview} />
+            ) : (
+              nextReview && (
+                <p>
+                  {m.nextReview}: <span className="font-semibold text-ink-900">{nextReview}</span>
+                </p>
+              )
+            )}
+            <PlayFromHere className="self-start" />
+          </div>
+        </details>
+      )}
     </section>
   )
 }

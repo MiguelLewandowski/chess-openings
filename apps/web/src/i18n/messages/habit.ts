@@ -36,6 +36,7 @@ export const habit = defineMessages(
       freezeUsed: { one: 'Um protetor segurou sua sequência no dia que faltou.', other: '{count} protetores seguraram sua sequência.' },
       course: 'Curso: {done} de {total} lições',
       newAchievement: { one: 'Conquista nova', other: '{count} conquistas novas' },
+      details: 'Ver detalhes',
     },
     goal: {
       title: 'Meta do dia',
@@ -137,6 +138,7 @@ export const habit = defineMessages(
         freezeUsed: { one: 'A streak freeze covered the day you missed.', other: '{count} streak freezes covered the days you missed.' },
         course: 'Course: {done} of {total} lessons',
         newAchievement: { one: 'New milestone', other: '{count} new milestones' },
+        details: 'See details',
       },
       goal: {
         title: 'Daily goal',
@@ -237,6 +239,7 @@ export const habit = defineMessages(
         freezeUsed: { one: 'Un protector mantuvo tu racha el día que faltaste.', other: '{count} protectores mantuvieron tu racha.' },
         course: 'Curso: {done} de {total} lecciones',
         newAchievement: { one: 'Logro nuevo', other: '{count} logros nuevos' },
+        details: 'Ver detalles',
       },
       goal: {
         title: 'Meta del día',

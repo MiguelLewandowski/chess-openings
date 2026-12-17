@@ -9,6 +9,8 @@ import {
   type PracticeKind,
   type PracticeXpBreakdown,
 } from '@chess-openings/domain'
+import { format, plural, type PluralForms } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
 
 // Which moments of a finished run deserve more than the ordinary chord.
 export function celebrationHighlights(c: CompletionCelebration): { fanfare: boolean } {
@@ -42,4 +44,29 @@ export function xpRule() {
     corrected: CORRECTED_MISTAKES_MAX,
     comboMax: COMBO_BONUS_MAX_XP,
   }
+}
+
+export type ClosingProgress =
+  | { kind: 'levelUp'; level: number }
+  | { kind: 'goal'; xp: number; goal: number; ratio: number; reached: boolean }
+
+// The one line of progress the end screen has room for: a new level when the run earned one,
+// otherwise where the day's goal stands. The rest waits behind "see details".
+export function closingProgress(c: CompletionCelebration): ClosingProgress {
+  if (c.levelAfter.level > c.levelBefore.level) return { kind: 'levelUp', level: c.levelAfter.level }
+  const { xp, goal, ratio, reached } = c.dailyGoal
+  return { kind: 'goal', xp, goal, ratio, reached }
+}
+
+// What a bumpy run cost, naming only what happened ("1 dica.", not "0 erros e 1 dica."). A clean
+// run says so in its title, so it gets no line.
+export function runCost(
+  m: { cost: string; mistakes: PluralForms; hints: PluralForms },
+  locale: Locale,
+  mistakes: number,
+  hints: number,
+): string | null {
+  if (mistakes === 0 && hints === 0) return null
+  if (mistakes > 0 && hints > 0) return format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })
+  return `${mistakes > 0 ? plural(locale, mistakes, m.mistakes) : plural(locale, hints, m.hints)}.`
 }
