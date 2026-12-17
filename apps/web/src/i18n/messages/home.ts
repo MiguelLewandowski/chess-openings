@@ -24,20 +24,11 @@ export const home = defineMessages(
       // The first lesson of the first book, played right away as a guest.
       open: 'Jogar a primeira lição',
       free: 'Um minuto, grátis e sem cadastro.',
-      freeHow: 'Você joga primeiro e decide depois.',
       // For someone who does not know how the pieces move yet: the tutorial instead.
       beginner: 'Nunca jogou xadrez?',
       beginnerLink: 'Comece pelos movimentos das peças',
     },
     // How it works, under the shelf: three numbered steps.
-    steps: {
-      label: 'Como funciona',
-      items: [
-        { title: 'Escolha um livro', text: 'Uma abertura por livro, de brancas ou de pretas.' },
-        { title: 'Jogue as lições', text: 'Você faz os lances no tabuleiro e o comentário explica cada um.' },
-        { title: 'Revise no dia certo', text: 'A repetição espaçada traz de volta só o que está para cair da memória.' },
-      ],
-    },
     shelf: {
       label: 'A estante: os cursos',
       white: 'De brancas',
@@ -143,17 +134,8 @@ export const home = defineMessages(
         lead: 'Each course is a book of lessons, explained move by move. The difference: the page opens again on the day you were about to forget it.',
         open: 'Play the first lesson',
         free: 'One minute, free, no sign-up.',
-        freeHow: 'You play first and decide later.',
         beginner: 'Never played chess?',
         beginnerLink: 'Start with how the pieces move',
-      },
-      steps: {
-        label: 'How it works',
-        items: [
-          { title: 'Pick a book', text: 'One opening per book, for White or for Black.' },
-          { title: 'Play the lessons', text: 'You make the moves on the board and the notes explain each one.' },
-          { title: 'Review on the right day', text: 'Spaced repetition brings back only what you are about to forget.' },
-        ],
       },
       shelf: {
         label: 'The shelf: the courses',
@@ -255,17 +237,8 @@ export const home = defineMessages(
         lead: 'Cada curso es un libro de lecciones comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
         open: 'Jugar la primera lección',
         free: 'Un minuto, gratis y sin registro.',
-        freeHow: 'Juegas primero y decides después.',
         beginner: '¿Nunca jugaste al ajedrez?',
         beginnerLink: 'Empieza por cómo se mueven las piezas',
-      },
-      steps: {
-        label: 'Cómo funciona',
-        items: [
-          { title: 'Elige un libro', text: 'Una apertura por libro, con blancas o con negras.' },
-          { title: 'Juega las lecciones', text: 'Tú haces las jugadas en el tablero y el comentario explica cada una.' },
-          { title: 'Repasa el día justo', text: 'La repetición espaciada trae de vuelta solo lo que estás por olvidar.' },
-        ],
       },
       shelf: {
         label: 'La estantería: los cursos',
