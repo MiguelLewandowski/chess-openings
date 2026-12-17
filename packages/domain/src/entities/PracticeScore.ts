@@ -20,7 +20,8 @@ import type { SM2State } from './UserProgress'
 
 // How a practice run went: what the student needed to get through the line.
 export interface PracticeAttempt {
-  // Moves played that were legal but not the line.
+  // Moves played that were legal but not the line. An alternative the lesson accepts (see
+  // PracticeMove) is a right move, never one of these.
   mistakes: number
   // Hints that only showed which piece to move.
   pieceHints: number
