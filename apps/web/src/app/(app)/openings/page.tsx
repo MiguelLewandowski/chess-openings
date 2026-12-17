@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import type { OpeningCover, OpeningSummary, UserProfile as Progress } from "@chess-openings/domain";
-import { apiClient, type DueReview } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { courseCover, COURSE_LANGUAGE_BADGE, type CourseCover } from "@/lib/course-cover";
 import { bookCover, clothFor, shelfCover } from "@/lib/bookshelf";
@@ -12,7 +12,6 @@ import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
-import DueToday from "@/components/DueToday";
 import { buttonClasses } from "@/components/ui";
 import { PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
 import { LibraryShelf } from "@/components/shelf/LibraryShelf";
@@ -50,11 +49,11 @@ export default async function OpeningsCatalogPage() {
     const t = messages.openings;
     const token = session?.apiToken ?? null;
     // Three requests for the whole library: the catalog, the covers and the student's progress.
-    const [openings, covers, progress, dueReviews] = await Promise.all([
+    // The day's reviews are not repeated here: they live on the dashboard and beside "Hoje".
+    const [openings, covers, progress] = await Promise.all([
         apiClient.openings.findAll(token ?? undefined),
         apiClient.openings.covers().catch(() => [] as OpeningCover[]),
         token ? apiClient.progress.profile(token).catch(() => null) : null,
-        token ? apiClient.progress.dueReviews(token).catch(() => [] as DueReview[]) : ([] as DueReview[]),
     ]);
 
     const coverById = new Map(covers.map((cover) => [cover.openingId, cover]));
@@ -78,41 +77,25 @@ export default async function OpeningsCatalogPage() {
     const isAdmin = session?.role === "ADMIN";
     // The blank book closes the last shelf of courses in the reader's language.
     const blankShelf = [...shelves].reverse().find((s) => s.kind === "white" || s.kind === "black" || s.kind === "more");
-    const tutorials = openings.filter((o) => o.isTutorial).length;
 
     return (
         // overflow-x-clip: an open cover near the screen's edge must not widen the page.
         <div className="bookshop flex-1 overflow-x-clip bg-(--wall)">
             <PageHeader>
-                <PageTitle subtitle={catalogCount(locale, t, openings.length - tutorials, tutorials)}>{t.meta.title}</PageTitle>
+                <PageTitle>{t.meta.title}</PageTitle>
                 <UserProfile sessionArchetype={session?.styleArchetype || null} />
             </PageHeader>
 
             <PageBody>
-                {dueReviews.length > 0 && <DueToday reviews={dueReviews} />}
-
-                <p className="text-caption text-ink-600">
-                    {t.catalog.diagnosisPrompt}{" "}
-                    <Link href="/diagnostico" className="font-semibold text-accent hover:underline underline-offset-4">
-                        {t.catalog.diagnosisLink}
-                    </Link>
-                </p>
-                <p className="mt-1 text-caption text-ink-600">
-                    {messages.quiz.entry.question}{" "}
-                    <Link href="/quiz" className="font-semibold text-accent hover:underline underline-offset-4">
-                        {messages.quiz.entry.link}
-                    </Link>
-                </p>
-
                 {shelves.length === 0 ? (
                     <EmptyCatalog isAdmin={isAdmin} t={t} />
                 ) : (
-                    <div className="mt-8 sm:mt-10 flex flex-col gap-12 sm:gap-14">
+                    <div className="flex flex-col gap-12 sm:gap-14">
                         {shelves.map((shelf) => (
                             <LibraryShelf
                                 key={`${shelf.kind}-${shelf.language}`}
                                 id={`prateleira-${shelf.kind}-${shelf.language}`}
-                                heading={<ShelfHeading shelf={shelf} locale={locale} t={t} />}
+                                heading={<ShelfHeading shelf={shelf} t={t} />}
                                 label={shelfTitle(shelf, t)}
                                 previous={t.library.previous}
                                 next={t.library.next}
@@ -142,16 +125,8 @@ function shelfTitle(shelf: Shelf<Book>, t: T): string {
     return t.library.shelves[shelf.kind];
 }
 
-function ShelfHeading({ shelf, locale, t }: { shelf: Shelf<Book>; locale: Locale; t: T }) {
-    return (
-        <>
-            <h2 className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight text-ink-900">
-                {shelfTitle(shelf, t)}
-                <span className="ml-2 align-baseline font-body text-caption font-medium text-ink-500">{plural(locale, shelf.books.length, t.library.books)}</span>
-            </h2>
-            <p className="mt-0.5 text-caption text-ink-600">{t.library.notes[shelf.kind]}</p>
-        </>
-    );
+function ShelfHeading({ shelf, t }: { shelf: Shelf<Book>; t: T }) {
+    return <h2 className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight text-ink-900">{shelfTitle(shelf, t)}</h2>;
 }
 
 function LibraryBookItem({ book, canDelete, locale, messages }: { book: Book; canDelete: boolean; locale: Locale; messages: Messages }) {
@@ -217,12 +192,6 @@ function BlankBook({ locale, t }: { locale: Locale; t: T }) {
             }
         />
     );
-}
-
-function catalogCount(locale: Locale, t: T, courses: number, tutorials: number): string {
-    const openings = plural(locale, courses, t.catalog.count);
-    if (tutorials === 0) return openings;
-    return format(t.catalog.countWithTutorials, { openings, tutorials: plural(locale, tutorials, t.catalog.tutorials) });
 }
 
 function EmptyCatalog({ isAdmin, t }: { isAdmin: boolean; t: T }) {

@@ -15,7 +15,6 @@ import { paywalledLessonIds, unlockSample } from '@/lib/course-access'
 import { courseName } from '@/lib/course-name'
 import { branchToLanguage } from '@/lib/notation-words'
 import { percent } from '@/lib/profile'
-import { reviewMinutes } from '@/lib/today-plan'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -102,9 +101,8 @@ export function CourseNotebook({
             className="row-span-2 sm:row-span-1"
           />
           <div className="min-w-0">
-            <p className="nb-ink text-caption sm:text-sub leading-snug">
-              {opening.isTutorial ? t.tutorial : cover ? t.notebookOf[cover.player] : null}
-            </p>
+            {/* The cover already says which side the book is for; only the tutorial is named here. */}
+            {opening.isTutorial && <p className="nb-ink text-caption sm:text-sub leading-snug">{t.tutorial}</p>}
             <h1 className="mt-0.5 font-display font-medium text-title sm:text-display leading-[1.08] tracking-[-0.02em] text-ink-900 [overflow-wrap:anywhere]">
               <span lang={opening.language}>{name}</span>
             </h1>
@@ -179,7 +177,6 @@ function MainAction({ action, language, locale, t }: { action: CourseAction; lan
             {format(t.orContinue, { number: formatNumber(locale, action.next.number) })}
           </Link>
         )}
-        <p className="text-caption text-ink-600 text-center sm:text-left sm:basis-full">{format(t.reviewDetail, { minutes: formatNumber(locale, reviewMinutes(action.count)) })}</p>
       </div>
     )
   }
@@ -290,9 +287,7 @@ function IndexLine({ row, language, locale, t, track }: { row: IndexRow; languag
           </>
         ) : current ? (
           <span className="nb-ink text-caption leading-none text-margin-ink">{t.here}</span>
-        ) : row.state === 'open' ? (
-          <span className="text-caption leading-none font-semibold text-ink-500 whitespace-nowrap">{format(t.xp, { xp: formatNumber(locale, MAX_XP_PER_LESSON) })}</span>
-        ) : (
+        ) : row.state === 'open' ? null : (
           <span className="sr-only">{row.state === 'paywalled' ? track.paywalled : track.locked}</span>
         )}
       </span>
