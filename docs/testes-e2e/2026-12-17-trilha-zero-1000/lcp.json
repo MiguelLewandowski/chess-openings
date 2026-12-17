@@ -1,0 +1,7 @@
+{
+  "como": "medir-lcp.cjs: 390x844, CPU 4x mais lenta, rede 4G lenta (1,6 Mbps, 150 ms), visitante novo, 7 cargas depois de 1 de aquecimento; next start (build de produção), API local",
+  "antes": { "runs": [2652, 2752, 3024, 3052, 3084, 3144, 3716], "median": 3052 },
+  "depois": { "runs": [3036, 3052, 3108, 3148, 3228, 3320, 3372], "median": 3148 },
+  "depois_2": { "runs": [2804, 2868, 2924, 3168, 3184, 3320, 3428], "median": 3168 },
+  "leitura": "Diferença de ~100 ms na mediana, menor que a variação entre cargas da mesma versão (~1 s). A mudança na landing é só texto e classe de um elemento que já existia; nenhum elemento, imagem ou script novo."
+}

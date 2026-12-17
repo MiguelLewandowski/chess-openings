@@ -1,0 +1,57 @@
+[
+  {
+    "step": "landing 390: chamada \"Comece do zero\" visivel sem rolar",
+    "ok": true,
+    "detail": "topo da chamada em y=500"
+  },
+  {
+    "step": "landing 1280: chamada \"Comece do zero\" visivel sem rolar",
+    "ok": true,
+    "detail": "topo da chamada em y=470"
+  },
+  {
+    "step": "landing -> primeira licao guiada, como passo da trilha, sem cadastro",
+    "ok": true,
+    "detail": "/lessons/c0mxrvl7wm0000009768f0ea?primeira=1&trilha=1"
+  },
+  {
+    "step": "primeira licao concluida e o fim oferece \"Voltar a trilha\"",
+    "ok": true,
+    "detail": "18 s do clique na landing ate o fim (com as pausas do robo)"
+  },
+  {
+    "step": "trilha marca 1 de 4 licoes no primeiro passo",
+    "ok": true,
+    "detail": "Peão, torre, bispo e damaPróximo passo As peças que andam em linha: é metade do "
+  },
+  {
+    "step": "primeiro passo marcado como feito",
+    "ok": true,
+    "detail": "Peão, torre, bispo e dama (feito) As peças que andam em linha: é metade do jogo. 4 de 4 li"
+  },
+  {
+    "step": "\"Continuar a trilha\" aponta o passo seguinte (Cavalo e rei)",
+    "ok": true,
+    "detail": "/lessons/c0mxrvl7wm00001o9768f0ea?trilha=1 · Cavalo e reiPróximo passo O cavalo salta e o rei é a peça qu"
+  },
+  {
+    "step": "painel mostra o cartao \"Sua trilha\" com a fase e o proximo passo",
+    "ok": true,
+    "detail": "Sua trilha: fase 0, Regras1 de 5 passosPróximo passo: Cavalo e rei · 6 minContinuar a trilha"
+  },
+  {
+    "step": "primeiro acesso ao painel pergunta \"Voce ja sabe mexer as pecas?\"",
+    "ok": true,
+    "detail": "Você já sabe mexer as peças? Ainda não Comece pela trilha do zero aos 1000 Já sei Escolha "
+  },
+  {
+    "step": "\"Ainda nao\" leva a trilha",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "step": "biblioteca tem a entrada da trilha",
+    "ok": true,
+    "detail": ""
+  }
+]
