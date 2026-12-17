@@ -3,8 +3,8 @@ import {
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
-  sparringOutcome,
-  type SparringEnding,
+  trailBotGame,
+  type RecordedBotGame,
   type TrailFacts,
   type TrailProgress,
 } from '@chess-openings/domain'
@@ -37,10 +37,10 @@ export class TrailService {
       }),
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
       this.prisma.gameMistakeAttempt.count({ where: { userId, result: 'solved' } }),
-      this.prisma.sparringGame.findMany({
-        where: { userId },
-        select: { startFen: true, moves: true, player: true, level: true, ending: true },
-      }),
+      // The moves only counted, never loaded: the trail needs how many, not which.
+      this.prisma.$queryRaw<RecordedBotGame[]>`
+        SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves"
+        FROM "SparringGame" WHERE "userId" = ${userId}`,
     ])
 
     const done = new Set(doneLessonRows.map((r) => r.exercise.lessonId))
@@ -51,10 +51,7 @@ export class TrailService {
       for (const theme of puzzle.themes) solvedByTheme[theme] = (solvedByTheme[theme] ?? 0) + 1
     }
 
-    const botGames = games.flatMap((game) => {
-      const outcome = sparringOutcome({ ...game, ending: game.ending as SparringEnding })
-      return outcome ? [{ level: game.level, won: outcome === 'win' }] : []
-    })
+    const botGames = games.flatMap((game) => trailBotGame(game) ?? [])
 
     return {
       lessons: trailLessons.map((l) => ({ course: l.opening.slug, order: l.order, id: l.id, completed: done.has(l.id) })),
