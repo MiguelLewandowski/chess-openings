@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { cache } from "react"
+import { cache, type CSSProperties } from "react"
 import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
 import LessonSession from "@/components/chess/LessonSession"
@@ -150,39 +150,60 @@ export default async function LessonPage({
     const lessonNumber = [...lesson.opening.lessons].sort((a, b) => a.order - b.order).findIndex(l => l.id === lesson.id) + 1
     const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
 
+    const isGuest = isGuestEmail(session.email)
+    const backHref = `/openings/${lesson.opening.slug}`
+    const backLabel = format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
+    const stamp = isCard && selectedExercise.cardKind
+        ? t.chess.cardKind[selectedExercise.cardKind]
+        : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
+
     const heading = (
         <div>
-            {/* On a phone the page starts right under the board: only the lesson's name, so the
-                move and its comment come into view above the footer. The course's name is already
-                the way back above the board. */}
-            <p className="hidden @4xl:block mb-1.5 text-caption font-semibold uppercase tracking-[0.08em] text-ink-500">
-                {branch && (
-                    <>
-                        <span className="moves normal-case tracking-normal italic"><MoveText text={branch} /></span>
-                        {lessonNumber > 0 && " · "}
-                    </>
-                )}
-                {lessonNumber > 0 && format(t.lesson.reader.lessonNumber, { number: lessonNumber })}
+            {/* From the two-column layout the way back to the course shares the line with the
+                lesson's number, so the page spends no row on it. On a phone the page starts right
+                under the board with only the lesson's name; the way back sits above the board. */}
+            <p className="hidden @4xl:flex flex-wrap items-center gap-x-2 mb-1 text-caption font-semibold text-ink-500">
+                <Link
+                    href={backHref}
+                    aria-label={backLabel}
+                    className="-ml-1 inline-flex items-center gap-0.5 rounded-[6px] pr-1 text-ink-600 hover:text-ink-900 transition-colors"
+                >
+                    <ChevronLeft className="w-4 h-4" aria-hidden />
+                    {courseName(lesson.opening.name)}
+                </Link>
+                {(branch || lessonNumber > 0) && <span aria-hidden>·</span>}
+                <span className="uppercase tracking-[0.08em]">
+                    {branch && (
+                        <>
+                            <span className="moves normal-case tracking-normal italic"><MoveText text={branch} /></span>
+                            {lessonNumber > 0 && " · "}
+                        </>
+                    )}
+                    {lessonNumber > 0 && format(t.lesson.reader.lessonNumber, { number: lessonNumber })}
+                </span>
             </p>
-            <h1 className="font-display font-semibold text-sub @4xl:text-title leading-tight">
-                <span className="text-ink-900">{titleParts.name}</span>
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="font-display font-semibold text-sub leading-tight">
+                    <span className="text-ink-900">{titleParts.name}</span>
+                </h1>
+                {stamp && <span className="nb-stamp">{stamp}</span>}
+                {isCard && (
+                    <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
+                        {t.lesson.backToLesson}
+                    </Link>
+                )}
+            </div>
             {titleParts.moves && (
                 <p className="hidden @4xl:block moves mt-0.5 italic text-caption text-ink-600">
                     <MoveText text={titleParts.moves} />
                 </p>
             )}
-            {(titleParts.kind === 'trap' || (isCard && selectedExercise.cardKind)) && (
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                    {isCard && selectedExercise.cardKind
-                        ? <span className="nb-stamp">{t.chess.cardKind[selectedExercise.cardKind]}</span>
-                        : <span className="nb-stamp">{t.chess.cardKind.TRAP}</span>}
-                    {isCard && (
-                        <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
-                            {t.lesson.backToLesson}
-                        </Link>
-                    )}
-                </div>
+            {/* The guest's notice, inside the lesson's header instead of a full row above it. */}
+            {isGuest && (
+                <p lang={interfaceLocale} className="hidden @4xl:block mt-1 text-caption text-ink-600">
+                    {interfaceT.common.guest.notice}.{' '}
+                    <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
+                </p>
             )}
         </div>
     )
@@ -198,22 +219,42 @@ export default async function LessonPage({
                     long comment scrolls beneath it (as Chessable does): reading never hides it.
                     On the end screen the phone's board steps back to a thumbnail, without its
                     caption, so the result and its buttons fit on one screen. */}
-                <PageBody compact className="mx-auto w-full max-w-[1360px]">
-                    <Link
-                        href={`/openings/${lesson.opening.slug}`}
-                        aria-label={format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })}
-                        className="mb-1 sm:mb-4 inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
-                    >
-                        <ChevronLeft className="w-4 h-4" aria-hidden />
-                        {courseName(lesson.opening.name)}
-                    </Link>
+                <PageBody compact className="w-full">
+                    {/* Above the board only on a phone or a narrow window; from the two-column
+                        layout the way back lives in the lesson's header. */}
+                    <div className="mb-1 sm:mb-4 flex items-center justify-between gap-3 @4xl:hidden">
+                        <Link
+                            href={backHref}
+                            aria-label={backLabel}
+                            className="inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
+                        >
+                            <ChevronLeft className="w-4 h-4" aria-hidden />
+                            {courseName(lesson.opening.name)}
+                        </Link>
+                        {isGuest && (
+                            <p lang={interfaceLocale} className="text-caption text-ink-600">
+                                {interfaceT.common.guest.name} ·{' '}
+                                <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
+                            </p>
+                        )}
+                    </div>
 
-                    <div data-lesson-sheet className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
+                    {/* From the two-column layout the lesson fits the screen without scrolling, as on
+                        Lichess and Chessable: the board is as large as the height allows (or the width
+                        left beside the page's minimum), the page sits right beside it and takes the
+                        rest, and only the page's text scrolls inside it (see LessonReader). The sheet's
+                        height is the screen minus the body's padding (3rem), the phone bar below lg
+                        (3.5rem) and the course-language notice when there is one. */}
+                    <div
+                        data-lesson-sheet
+                        style={screen.notice ? ({ '--lesson-notice': '2.25rem' } as CSSProperties) : undefined}
+                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(calc(100dvh-3rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] max-lg:[--lesson-board:min(calc(100dvh-6.5rem-var(--lesson-notice,0px)-2rem),calc(100cqw-24rem-1.5rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(24rem,46rem)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-6 @4xl:h-[calc(100dvh-3rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
+                    >
                         <figure
                             data-lesson-board
                             className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
                         >
-                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 @4xl:max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
+                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
                                 <BoardFrame inked className="w-full aspect-square">
                                     <Board />
                                 </BoardFrame>
@@ -223,7 +264,7 @@ export default async function LessonPage({
                             </div>
                         </figure>
 
-                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
+                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:flex-col @4xl:min-h-0 @4xl:overflow-hidden @4xl:px-6 @4xl:pt-5 @4xl:pb-5">
                             <LessonStartBeacon lessonId={lesson.id} />
                             {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                             <LessonSession

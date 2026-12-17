@@ -54,13 +54,16 @@ export default function DiagramCaption({ className }: { className?: string }) {
   }
 
   return (
-    <figcaption className={cn('mt-1.5 @4xl:mt-3 text-center', className)}>
+    // Beside the page the caption is one line (the lesson's height is counted to fit the screen):
+    // "Diagrama 2 · depois de 1...d5 · Posição equilibrada (+0,3)".
+    <figcaption className={cn('mt-1.5 text-center @4xl:mt-2 @4xl:flex @4xl:h-6 @4xl:items-center @4xl:justify-center @4xl:gap-x-2 @4xl:overflow-hidden @4xl:whitespace-nowrap', className)}>
       {/* On a phone the move is already written large beside the comment: the caption keeps only the verdict. */}
-      <span className="hidden @4xl:block font-display italic text-caption text-ink-600">{title}</span>
+      <span className="hidden @4xl:inline font-display italic text-caption text-ink-600">{title}</span>
+      {shown && <span aria-hidden className="hidden @4xl:inline text-caption text-ink-500">·</span>}
       {/* During practice the line is kept (invisible) beside the page so the board never moves;
           on a phone, where every line counts, it goes away. */}
       <span
-        className={cn('mt-0.5 block min-h-5 text-caption text-ink-500 tabular-nums', !shown && 'invisible @max-4xl:hidden')}
+        className={cn('mt-0.5 block min-h-5 text-caption text-ink-500 tabular-nums @4xl:mt-0 @4xl:inline @4xl:min-h-0 @4xl:min-w-0 @4xl:truncate', !shown && 'invisible @max-4xl:hidden')}
         aria-hidden={!shown || undefined}
         title={shown ? m.evaluation.title : undefined}
       >

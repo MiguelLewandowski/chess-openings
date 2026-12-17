@@ -697,7 +697,8 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
           </button>
         </header>
 
-        {user.isGuest && <GuestNotice />}
+        {/* The lesson carries its own compact notice in its header, so it keeps the whole screen. */}
+        {user.isGuest && !isLesson(pathname) && <GuestNotice />}
 
         {children}
 
