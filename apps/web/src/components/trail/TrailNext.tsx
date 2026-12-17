@@ -7,6 +7,7 @@ import { trailAdvance, type TrailAdvance, type TrailProgress } from '@chess-open
 import { trailProgressAction } from '@/app/actions/trail.actions'
 import { TRAIL_FOLLOW_PATH, TRAIL_PATH, phaseNumber, trailFollowHref } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { useI18n } from '@/i18n/client'
 import { format, formatNumber } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
@@ -39,8 +40,9 @@ export function TrailNextButton({ read, size = 'lg', className }: { read: TrailR
   const href = read ? trailFollowHref(read.advance.next) : TRAIL_FOLLOW_PATH
   const label = read ? (read.advance.next ? format(t.trail.nextNamed, { step: stepTitle(t.trail, read.advance.next.step) }) : t.trail.seeTrail) : t.trail.next
   return (
-    <Link href={href} data-trail-next className={buttonClasses({ size, className })}>
-      <span className="truncate">{label}</span>
+    // A long step name wraps to a second line instead of being cut (the size's height is a floor).
+    <Link href={href} data-trail-next className={buttonClasses({ size, className: cn('h-auto! py-2 text-center leading-snug', size === 'lg' ? 'min-h-12' : 'min-h-11', className) })}>
+      <span className="min-w-0 text-balance">{label}</span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </Link>
   )
@@ -64,8 +66,8 @@ export function PhaseClosedNote({ read }: { read: TrailRead | null }) {
   const phases = t.trail.phases as Record<string, { name: string }>
   const nextPhase = read.advance.next?.phase
   return (
-    <p role="status" className="rise-in mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[19px] leading-snug text-ink-900">
-      <span className="font-semibold text-reward-strong">
+    <p role="status" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[19px] leading-snug text-ink-900">
+      <span className="font-semibold text-ink-900">
         {format(t.trail.phaseClosed, { number: formatNumber(locale, phaseNumber(read.after, key)), phase: phases[key]?.name ?? key })}
       </span>
       {nextPhase && nextPhase !== key && <span className="text-ink-700">· {format(t.trail.phaseClosedNext, { phase: phases[nextPhase]?.name ?? nextPhase })}</span>}

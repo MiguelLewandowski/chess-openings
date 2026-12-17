@@ -547,12 +547,12 @@ export default function SparringBoard({
                   <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
                 ) : (
                   plies.length > 1 && (
-                    <Button variant={trailGame === 'counted' ? 'secondary' : 'primary'} size="md" onClick={openReview} className="w-full">
+                    <Button variant={trailGame === null ? 'primary' : 'secondary'} size="md" onClick={openReview} className="w-full">
                       {g.review}
                     </Button>
                   )
                 )}
-                <Button variant="secondary" size="md" className={action} onClick={restart}>
+                <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={action} onClick={restart}>
                   <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
                   {g.newGame}
                 </Button>
