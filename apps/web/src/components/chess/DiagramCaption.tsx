@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useGameStore } from '@/store/GameStore'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { useI18n } from '@/i18n/client'
@@ -19,7 +19,12 @@ const LESSON_DEPTH = 12
 // engine sees the position, in words with the number beside them. The words replace the old
 // evaluation bar, which a beginner could not read. The engine is quiet during practice (see
 // `showsEvalBar`); the line keeps its height so the board never moves.
-export default function DiagramCaption({ className }: { className?: string }) {
+// Two places, one per layout: under the board on a phone (`figure`, the verdict only) and, beside
+// the page, inside the page under the move (`panel`), so the board takes the whole height. Both are
+// mounted and CSS shows one; only the one on screen runs the engine.
+export default function DiagramCaption({ className, variant = 'figure' }: { className?: string; variant?: 'figure' | 'panel' }) {
+  const ref = useRef<HTMLElement>(null)
+  const displayed = useDisplayed(ref)
   const { t, locale } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
@@ -36,7 +41,7 @@ export default function DiagramCaption({ className }: { className?: string }) {
   const stored = node?.absoluteCp ?? null
 
   const shown = showsEvalBar(mode, status)
-  const computed = useEngineEvaluation(fen, { enabled: shown && stored === null && fen !== '', depth: LESSON_DEPTH })
+  const computed = useEngineEvaluation(fen, { enabled: displayed && shown && stored === null && fen !== '', depth: LESSON_DEPTH })
   const evaluation = stored !== null ? fromStoredCp(stored) : computed
 
   const m = t.lesson.reader
@@ -53,10 +58,24 @@ export default function DiagramCaption({ className }: { className?: string }) {
       : `${phrase} (${words.value})`
   }
 
+  if (variant === 'panel') {
+    // The move is written large right above it, so beside the page the caption is the verdict.
+    return (
+      <p
+        ref={ref as RefObject<HTMLParagraphElement>}
+        className={cn('hidden @4xl:block mt-0.5 min-h-6 text-caption text-ink-500 tabular-nums', !shown && 'invisible', className)}
+        aria-hidden={!shown || undefined}
+        title={shown ? m.evaluation.title : undefined}
+      >
+        {shown ? verdict ?? t.chess.evalBar.computing : ' '}
+      </p>
+    )
+  }
+
   return (
     // Beside the page the caption is one line (the lesson's height is counted to fit the screen):
     // "Diagrama 2 · depois de 1...d5 · Posição equilibrada (+0,3)".
-    <figcaption className={cn('mt-1.5 text-center @4xl:mt-2 @4xl:flex @4xl:h-6 @4xl:items-center @4xl:justify-center @4xl:gap-x-2 @4xl:overflow-hidden @4xl:whitespace-nowrap', className)}>
+    <figcaption ref={ref} className={cn('mt-1.5 text-center @4xl:mt-2 @4xl:flex @4xl:h-6 @4xl:items-center @4xl:justify-center @4xl:gap-x-2 @4xl:overflow-hidden @4xl:whitespace-nowrap', className)}>
       {/* On a phone the move is already written large beside the comment: the caption keeps only the verdict. */}
       <span className="hidden @4xl:inline font-display italic text-caption text-ink-600">{title}</span>
       {shown && <span aria-hidden className="hidden @4xl:inline text-caption text-ink-500">·</span>}
@@ -71,4 +90,18 @@ export default function DiagramCaption({ className }: { className?: string }) {
       </span>
     </figcaption>
   )
+}
+
+// Whether the element is laid out (not under `display: none`). ResizeObserver reports a hidden
+// element as 0x0, and reports again when a layout change shows or hides it.
+function useDisplayed(ref: RefObject<HTMLElement | null>): boolean {
+  const [displayed, setDisplayed] = useState(false)
+  useEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setDisplayed(element.getClientRects().length > 0))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return displayed
 }
