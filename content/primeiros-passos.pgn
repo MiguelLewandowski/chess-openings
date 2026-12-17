@@ -7,7 +7,7 @@
 [SetUp "1"]
 [FEN "7k/8/3p4/8/5P2/8/4P3/4K3 w - - 0 1"]
 
-1. e4 {No primeiro lance, o peão pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {No xadrez cada lado joga uma vez: agora o rei preto se mexe.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. O peão de f4 o protege. [%cal Ge4e5]} Kf7 {O rei preto anda de novo.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
+1. e4 {Cada peça do xadrez tem um valor em pontos, para você saber quais são as mais preciosas. Este é o peão: vale 1. No primeiro lance, ele pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {Agora é a vez do rei preto: cada lado joga uma vez. As outras peças valem mais: o cavalo 3, o bispo 3, a torre 5 e a dama 9.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 o protege. [%cal Ge4e5]} Kf7 {O rei preto anda de novo. E quanto vale o rei? Ele não tem preço: perder o rei é perder a partida.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
 
 [Event "Primeiros passos: como as peças se movem: O peão | Prática: avance e capture"]
 [Site "?"]
@@ -29,7 +29,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/8/8/8/8/R3K3 w - - 0 1"]
 
-1. Ra5 {A torre anda em linha reta, para cima e para baixo, quantas casas quiser. [%cal Ga1a5]} Kg7 {O rei preto se mexe.} 2. Rf5 {Ela também anda para os lados, desde que o caminho esteja livre. [%cal Ga5f5]} Kg6 {O rei preto chega perto da torre para tentar capturá-la.} 3. Rf1 {Como anda longe, a torre escapa numa jogada só, para o outro lado do tabuleiro. [%cal Gf5f1]} *
+1. Ra5 {A torre vale 5 pontos. Ela anda em linha reta, para cima e para baixo, quantas casas quiser. [%cal Ga1a5]} Kg7 {O rei preto se mexe.} 2. Rf5 {Ela também anda para os lados, desde que o caminho esteja livre. Andando longe para cima, para baixo e para os lados, a torre alcança muitas casas. Por isso vale 5. [%cal Ga5f5]} Kg6 {O rei preto chega perto da torre para tentar capturá-la.} 3. Rf1 {Como anda longe, a torre escapa numa jogada só, para o outro lado do tabuleiro. [%cal Gf5f1]} *
 
 [Event "Primeiros passos: como as peças se movem: A torre | Prática: capture e mova"]
 [Site "?"]
@@ -51,7 +51,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/8/8/8/8/2B1K3 w - - 0 1"]
 
-1. Bf4 {O bispo anda na diagonal, quantas casas quiser. [%cal Gc1f4]} Kg7 {O rei preto se mexe.} 2. Bb8 {A cada jogada ele pode trocar de diagonal. [%cal Gf4b8]} Kf6 {O rei preto anda de novo.} 3. Bh2 {Repare: este bispo começou numa casa escura e só pisa em casas escuras. Cada bispo fica a partida inteira na mesma cor. [%cal Gb8h2]} *
+1. Bf4 {O bispo vale 3 pontos. Ele anda na diagonal, quantas casas quiser. [%cal Gc1f4]} Kg7 {O rei preto se mexe.} 2. Bb8 {A cada jogada ele pode trocar de diagonal. [%cal Gf4b8]} Kf6 {O rei preto anda de novo.} 3. Bh2 {Repare: este bispo começou numa casa escura e só pisa em casas escuras. Cada bispo fica a partida inteira na mesma cor. Por alcançar só metade das casas, ele vale 3, menos que a torre. [%cal Gb8h2]} *
 
 [Event "Primeiros passos: como as peças se movem: O bispo | Prática: capture e mova"]
 [Site "?"]
@@ -73,7 +73,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/8/8/8/8/3QK3 w - - 0 1"]
 
-1. Qd5 {A dama junta a torre e o bispo: anda em linha reta... [%cal Gd1d5]} Kg7 {O rei preto se mexe.} 2. Qa8 {...e também na diagonal, quantas casas quiser. [%cal Gd5a8]} Kf6 {O rei preto anda de novo.} 3. Qh1 {Por andar em todas as direções, a dama é a peça mais forte do tabuleiro. [%cal Ga8h1]} *
+1. Qd5 {A dama vale 9 pontos. Ela junta a torre e o bispo: anda em linha reta... [%cal Gd1d5]} Kg7 {O rei preto se mexe.} 2. Qa8 {...e também na diagonal, quantas casas quiser. [%cal Gd5a8]} Kf6 {O rei preto anda de novo.} 3. Qh1 {Por andar em todas as direções, a dama é a peça mais forte do tabuleiro: vale 9, mais que uma torre e um bispo juntos. [%cal Ga8h1]} *
 
 [Event "Primeiros passos: como as peças se movem: A dama | Prática: capture os peões"]
 [Site "?"]
@@ -95,7 +95,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/8/8/8/5PPP/4K1N1 w - - 0 1"]
 
-1. Nf3 {O cavalo anda em "L": duas casas numa direção e uma para o lado. Ele é a única peça que pula por cima das outras. [%cal Gg1f3]} Kg7 {O rei preto se mexe.} 2. Nd4 {De novo em "L": duas casas para o lado e uma para cima. [%cal Gf3d4]} Kf6 {O rei preto anda de novo.} 3. Nb5 {O cavalo sempre troca a cor da casa: de uma casa escura vai para uma clara, e vice-versa. [%cal Gd4b5]} *
+1. Nf3 {O cavalo vale 3 pontos, como o bispo. Ele anda em "L": duas casas numa direção e uma para o lado. Ele é a única peça que pula por cima das outras. [%cal Gg1f3]} Kg7 {O rei preto se mexe.} 2. Nd4 {De novo em "L": duas casas para o lado e uma para cima. O cavalo não vai longe, mas nenhuma peça no caminho o atrapalha. Por isso vale 3. [%cal Gf3d4]} Kf6 {O rei preto anda de novo.} 3. Nb5 {O cavalo sempre troca a cor da casa: de uma casa escura vai para uma clara, e vice-versa. [%cal Gd4b5]} *
 
 [Event "Primeiros passos: como as peças se movem: O cavalo | Prática: capture e salte"]
 [Site "?"]
@@ -117,7 +117,7 @@
 [SetUp "1"]
 [FEN "7k/8/8/8/8/8/8/4K3 w - - 0 1"]
 
-1. Ke2 {O rei anda uma casa em qualquer direção. [%cal Ge1e2]} Kg7 {O rei preto também anda uma casa.} 2. Kf3 {Na diagonal também vale. [%cal Ge2f3]} Kf6 {O rei preto se aproxima.} 3. Kf4 {Os reis nunca ficam lado a lado: o rei não pode ir para uma casa atacada pelo adversário. [%cal Gf3f4]} *
+1. Ke2 {O rei não tem preço: perder o rei é perder a partida. Ele anda uma casa em qualquer direção. [%cal Ge1e2]} Kg7 {O rei preto também anda uma casa.} 2. Kf3 {Na diagonal também vale. [%cal Ge2f3]} Kf6 {O rei preto se aproxima.} 3. Kf4 {Os reis nunca ficam lado a lado: o rei não pode ir para uma casa atacada pelo adversário. [%cal Gf3f4]} *
 
 [Event "Primeiros passos: como as peças se movem: O rei | Prática: capture e fuja"]
 [Site "?"]
@@ -183,7 +183,7 @@
 [SetUp "1"]
 [FEN "8/4P1k1/8/8/8/8/8/4K3 w - - 0 1"]
 
-1. e8=Q {Quando o peão chega à última fileira, ele vira outra peça. Quase sempre escolhemos a dama. [%cal Ge7e8]} Kf6 {Agora você tem uma dama nova no tabuleiro.} *
+1. e8=Q {Quando o peão chega à última fileira, ele vira outra peça. Quase sempre escolhemos a dama. [%cal Ge7e8]} Kf6 {Agora você tem uma dama nova: o peão, que valia 1, virou uma peça que vale 9.} *
 
 [Event "Primeiros passos: como as peças se movem: Promoção | Prática: promova o peão"]
 [Site "?"]

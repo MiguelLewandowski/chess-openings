@@ -2,9 +2,10 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 
 // The walnut bar of the public pages (landing, log in, sign up): the logo on the left, the
-// language and the page's own links on the right. Not sticky: the landing's first screen is the
+// language, the theme and the page's own links on the right. Not sticky: the landing's first screen is the
 // shelf, and a bar following the reader would only take its height.
 export function PublicHeader({ homeLabel, children }: { homeLabel: string; children?: ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function PublicHeader({ homeLabel, children }: { homeLabel: string; child
         </Link>
         <div className="flex items-center gap-1 sm:gap-4">
           <LanguageSwitcher tone="wood" />
+          <ThemeSwitcher tone="wood" />
           {children}
         </div>
       </div>

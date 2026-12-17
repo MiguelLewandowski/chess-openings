@@ -1,0 +1,175 @@
+[Event "Finais de torre clássicos: Lucena: a ponte que corta os xeques"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Lucena: a ponte que corta os xeques"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1"]
+
+1. Rf1+ {O rei branco está preso em d8: c7 e c8 estão vigiadas pela torre preta, e e7 e e8 pelo rei preto. Primeiro, um xeque afasta o rei preto mais uma coluna.} Kg7 2. Rf4 {A torre vai para a 4ª fileira. É lá que ela vai virar ponte. [%cal Gf4d4]} Rc1 {As pretas esperam.} 3. Ke7 {Agora o rei branco sai de d8 e deixa a casa livre para o peão.} Re1+ {Começam os xeques por trás.} 4. Kd6 Rd1+ 5. Ke6 {O rei foge dos xeques sem se afastar do peão.} Re1+ 6. Kd5 {O rei desce até ficar uma fileira acima da torre.} Rd1+ 7. Rd4 {A ponte: a torre tampa a coluna d, os xeques acabam e o peão coroa. [%cal Gf4d4]} *
+
+[Event "Finais de torre clássicos: Lucena: a ponte que corta os xeques | Prática: construa a ponte na 4ª fileira"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Lucena: a ponte que corta os xeques | Prática: construa a ponte na 4ª fileira"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "4K3/2k1P3/8/8/8/8/5r2/3R4 w - - 0 1"]
+
+{Você joga de brancas. O rei branco está preso em e8, na frente do peão. Afaste o rei preto com um xeque, leve a torre para a 4ª fileira e só então saia com o rei.} 1. Rc1+ {O rei preto vai mais uma coluna para longe.} 1... Kb7 2. Rc4 {A torre na 4ª fileira, pronta para a ponte.} 2... Rf1 {As pretas esperam. Tire o rei da frente do peão.} 3. Kd7 {O rei sai e libera e8 para o peão.} 3... Rd1+ {Xeque por trás.} 4. Ke6 {Fugindo do xeque, colado ao peão.} 4... Re1+ 5. Kd6 {De d6 o rei ainda protege e7.} 5... Rd1+ 6. Ke5 {Agora o rei está uma fileira acima da torre.} 6... Re1+ {O último xeque. Feche a coluna e.} 7. Re4 {Ponte pronta: os xeques acabam e o peão coroa.} *
+
+[Event "Finais de torre clássicos: Philidor: a torre ativa empata, a passiva perde"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Philidor: a torre ativa empata, a passiva perde"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "3rk3/R7/4K3/4P3/8/8/8/8 w - - 0 1"]
+
+1. Rh7 {A torre preta ficou parada na última fileira e o rei branco já entrou na 6ª. Agora as brancas ameaçam Th8, que seria mate.} Kf8 {O rei foge do mate.} 2. Rh8+ {Xeque em raio-x: o rei sai da 8ª fileira e a torre de d8 cai.} Kg7 3. Rxd8 {Torre a mais: final ganho para as brancas. A defesa passiva não deu certo.} *
+
+[Event "Finais de torre clássicos: Philidor: a torre ativa empata, a passiva perde | Prática: ative a torre antes que o rei branco suba"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Philidor: a torre ativa empata, a passiva perde | Prática: ative a torre antes que o rei branco suba"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "3k3r/R7/8/3PK3/8/8/8/8 b - - 0 1"]
+
+{Você joga de pretas. O rei preto está na frente do peão. Não deixe a torre parada na última fileira: tire-a de lá antes que o rei branco chegue à 6ª.} 1... Rh6 {A torre sai da última fileira e fecha a 6ª: o rei branco não sobe.} (1... Rh1) (1... Rh2) (1... Rh3) (1... Rh4) (1... Rh5+) 2. d6 {Para avançar, as brancas empurram o peão. Só que agora o rei branco não tem onde se esconder.} Rh1 {Com o peão na 6ª, a torre vai para o fundo do tabuleiro, pronta para dar xeques por trás.} (2... Rh2) (2... Rh3) (2... Rh4) (2... Rh5+) (2... Rg6) (2... Kc8) (2... Ke8) 3. Ke6 {Agora as brancas ameaçam Ta8, mate. Xeque nele.} Re1+ {Xeque pela coluna e: o rei branco não tem abrigo.} (3... Rh6+) 4. Kd5 Rd1+ {E os xeques continuam. Empate.} (4... Rb1 {E os xeques continuam. Empate.}) (4... Rc1 {E os xeques continuam. Empate.}) (4... Rf1 {E os xeques continuam. Empate.}) (4... Rg1 {E os xeques continuam. Empate.}) (4... Rh1 {E os xeques continuam. Empate.}) (4... Re2 {E os xeques continuam. Empate.}) (4... Re3 {E os xeques continuam. Empate.}) (4... Kc8 {E os xeques continuam. Empate.}) (4... Ke8 {E os xeques continuam. Empate.}) *
+
+[Event "Finais de torre clássicos: Xeques pela lateral: a torre longe do peão"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Xeques pela lateral: a torre longe do peão"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "r7/4K1k1/4P3/8/8/8/8/5R2 b - - 0 1"]
+
+1... Ra7+ {A torre de f1 impede o rei preto de chegar à coluna e. O rei branco quer sair de e7 para abrir caminho ao peão. A defesa é dar xeques pela lateral, do lado mais largo do tabuleiro: em a7, a torre está a quatro colunas do peão.} 2. Kd6 {O rei branco sai da frente do peão, mas fica exposto.} Ra2 {A torre se afasta e espera.} 3. e7 {O peão chega à 7ª.} Ra6+ {Xeque de longe. Aqui era o único lance que empatava.} 4. Kc5 Ra5+ 5. Kb4 Re5 {Os xeques acabaram, e a torre se põe atrás do peão: se ele coroar, ela captura a dama.} *
+
+[Event "Finais de torre clássicos: Xeques pela lateral: a torre longe do peão | Prática: dê xeques pelo lado largo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Xeques pela lateral: a torre longe do peão | Prática: dê xeques pelo lado largo"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "7r/1k1K4/3P4/8/8/8/8/2R5 b - - 0 1"]
+
+{Você joga de pretas. A torre branca não deixa o seu rei chegar à coluna d. Dê xeques de longe, pela lateral, e quando eles acabarem ponha a torre atrás do peão.} 1... Rh7+ {Xeque de longe: a torre está a quatro colunas do peão.} 2. Ke6 {O rei branco sai da frente do peão.} Rh2 {A torre espera longe do rei branco.} (2... Rh3) (2... Rh4) (2... Rh5) (2... Rh6+) (2... Rh8) (2... Kb6) 3. d7 {O peão foi à 7ª.} Rh6+ {Xeque! Aqui era o único lance que salvava.} 4. Kf5 Rh5+ {Mais um xeque.} (4... Rd6) 5. Kg4 Rd5 {A torre atrás do peão: se ele coroar, ela toma a dama. Empate.} (5... Rh8 {A torre atrás do peão: se ele coroar, ela toma a dama. Empate.}) *
+
+[Event "Finais de torre clássicos: O rei cortado pela coluna não volta a tempo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "O rei cortado pela coluna não volta a tempo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7r/8/8/8/2P1k3/2K5/8/3R4 w - - 0 1"]
+
+1. c5 {A torre de d1 corta o rei preto: ele não pode pisar na coluna d para chegar ao peão. Com o rei inimigo do outro lado, o rei e o peão brancos avançam juntos. [%cal Gd1d8]} Rc8 {A torre preta ataca o peão de frente.} 2. Kc4 {O rei protege o peão.} Ke5 {O rei preto chega perto, mas a coluna d continua fechada para ele.} 3. Kb5 {O rei sobe ao lado do peão.} Rb8+ {Xeques para afastar o rei branco.} 4. Kc6 {O rei foge do xeque sem largar o peão. Com o rei preto cortado, as pretas não conseguem parar os dois juntos.} *
+
+[Event "Finais de torre clássicos: O rei cortado pela coluna não volta a tempo | Prática: avance com o rei inimigo cortado"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "O rei cortado pela coluna não volta a tempo | Prática: avance com o rei inimigo cortado"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r7/8/8/8/3k1P2/5K2/8/4R3 w - - 0 1"]
+
+{Você joga de brancas. A torre de e1 corta o rei preto na coluna e. Avance o peão e acompanhe-o com o rei.} 1. f5 {O peão avança; o rei preto não pode cruzar a coluna e.} 1... Rf8 {A torre preta ataca o peão de frente.} 2. Kf4 {O rei protege o peão.} (2. Kg4) 2... Kd5 3. Kg5 {O rei sobe ao lado do peão.} (3. Rd1+) 3... Rg8+ {Xeque para afastar o rei.} 4. Kf6 {O rei foge do xeque e continua protegendo o peão.} (4. Kh5 {O rei foge do xeque e continua protegendo o peão.}) (4. Kh6 {O rei foge do xeque e continua protegendo o peão.}) *
+
+[Event "Finais de torre clássicos: A torre atrás do peão passado"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "A torre atrás do peão passado"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r7/6k1/8/P6p/8/8/6KP/R7 w - - 0 1"]
+
+1. a6 {A torre branca está atrás do peão passado: a cada casa que ele anda, a torre ganha espaço. A torre preta, na frente dele, só pode bloquear.} Kf7 2. a7 {Com o peão na 7ª, a torre preta fica presa em a8: se sair, vem a8=D e as brancas ficam com uma torre a mais.} Kg7 {A torre preta não pode se mexer sem perder: as pretas mexem o rei.} 3. Kf3 {Enquanto a torre preta está presa, o rei branco vai buscar o peão de h5.} Kh7 4. Kf4 Kg7 5. Kg5 Kh7 6. Kxh5 {Peão ganho. A torre preta segue presa em a8 e o rei branco tem o caminho livre.} *
+
+[Event "Finais de torre clássicos: A torre atrás do peão passado | Prática: ponha a torre atrás do peão"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "A torre atrás do peão passado | Prática: ponha a torre atrás do peão"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "r7/6k1/8/P6p/8/8/6KP/1R6 w - - 0 1"]
+
+{Você joga de brancas. O peão de a5 é passado. A torre rende mais atrás dele.} 1. Ra1 {Atrás do peão: agora cada avanço dele deixa a torre mais forte.} (1. Rb5) 1... Kf7 2. a6 {O peão avança, empurrado pela torre.} (2. h3) (2. Kf1) (2. Kh1) (2. Kf2) (2. Kf3) (2. Ra2) (2. Ra3) (2. Ra4) (2. Kg1) (2. Kg3) (2. Kh3) 2... Kg7 3. a7 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.} (3. h3 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Ra2 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Ra3 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Ra4 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Ra5 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Kg1 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Kh1 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) (3. Kg3 {Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.}) *
+
+[Event "Finais de torre clássicos: A posição de Vancura: a torre ataca o peão de lado"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "A posição de Vancura: a torre ataca o peão de lado"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "R7/6k1/P4r2/8/8/8/8/1K6 w - - 0 1"]
+
+1. Kc2 {Peão de torre na 6ª, com a torre branca na frente dele. A torre preta, em f6, ataca o peão pelo lado, e o rei preto fica em g7. Esta é a posição de Vancura.} Rf2+ {Quando o rei branco vem apoiar o peão, a torre preta dá xeques sem sair da coluna f.} 2. Kc3 Rf3+ 3. Kb4 Rf4+ 4. Kb5 Rf5+ 5. Kb6 Rf6+ {De volta a f6, com xeque.} 6. Kb7 Rf7+ 7. Kb8 Rf8+ {O rei branco não acha abrigo. Empate.} *
+
+[Event "Finais de torre clássicos: A posição de Vancura: a torre ataca o peão de lado | Prática: monte a posição de Vancura"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "A posição de Vancura: a torre ataca o peão de lado | Prática: monte a posição de Vancura"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "R7/6k1/P7/8/8/8/5r2/1K6 b - - 0 1"]
+
+{Você joga de pretas. O peão de a6 está apoiado pela torre de a8. Leve a sua torre a uma casa da coluna f de onde ela ataque o peão de lado.} 1... Rf6 {Em f6 a torre ataca o peão pela 6ª fileira, e o rei preto fica em g7.} (1... Rf1+) (1... Rf4) (1... Rf5) (1... Rf7) 2. Kc2 {O rei branco vem apoiar o peão.} Rf2+ {Xeque: o rei branco não se aproxima em paz.} (2... Rb6) (2... Rc6+) (2... Rd6) (2... Re6) (2... Rg6) (2... Rh6) (2... Kh7) 3. Kc3 Rf3+ {Mais um xeque, sem sair da coluna f.} (3... Rf6) 4. Kb4 Rf4+ {Os xeques seguem enquanto o rei branco não tiver abrigo. Empate.} (4... Rf6 {Os xeques seguem enquanto o rei branco não tiver abrigo. Empate.}) *
+
+[Event "Finais de torre clássicos: Peão na 7ª: o rei preto fica em g7 ou h7"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Peão na 7ª: o rei preto fica em g7 ou h7"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "R7/P5k1/8/8/8/4K3/r7/8 w - - 0 1"]
+
+1. Kd4 {Torre branca na frente do peão, torre preta atrás dele. O rei preto fica em g7 ou h7. Com o rei preto em outra casa da 7ª fileira, a torre branca iria a h8 ameaçando coroar; se a torre preta tomasse o peão em a7, Th7+ a ganharia em raio-x.} Ra4+ {Quando o rei branco se aproxima, xeque pela lateral, sem a torre sair da coluna a.} 2. Kc5 Ra1 {A torre volta para longe. Ta5+ aqui perderia: o rei branco iria a b6, atacando a torre e se abrigando.} 3. Kb6 Rb1+ {Xeque pela coluna b.} 4. Kc7 Ra1 {De volta para trás do peão.} 5. Kb7 Rb1+ {O rei branco não se esconde. Empate.} *
+
+[Event "Finais de torre clássicos: Peão na 7ª: o rei preto fica em g7 ou h7 | Prática: guarde g7 e h7"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Peão na 7ª: o rei preto fica em g7 ou h7 | Prática: guarde g7 e h7"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "R7/P7/6k1/8/8/4K3/r7/8 b - - 0 1"]
+
+{Você joga de pretas. O peão de a7 está a um passo da dama, mas a torre branca o bloqueia em a8. Leve o rei para a casa certa e mantenha a torre atrás do peão.} 1... Kg7 {O rei em g7: se a torre branca for a h8, o rei a captura.} (1... Ra3+) (1... Kh7) 2. Kd4 {O rei branco vem para perto do peão.} Ra4+ {Xeque pela lateral; a torre continua atrás do peão.} (2... Ra1) (2... Rd2+) (2... Ra3) (2... Ra5) (2... Ra6) (2... Kh7) 3. Kc5 Ra1 {Longe do rei branco. Ta5+ seria um erro: Rb6 atacaria a torre.} (3... Ra2) (3... Ra3) (3... Ra6) 4. Kb6 Rb1+ {Xeque pela coluna b.} 5. Kc7 Ra1 {A torre volta para trás do peão. Empate.} (5... Rc1+ {A torre volta para trás do peão. Empate.}) *
+
+[Event "Finais de torre clássicos: Torre contra peão: rei e peão juntos empatam"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Torre contra peão: rei e peão juntos empatam"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/8/8/2k5/8/2p5/2R3K1 b - - 0 1"]
+
+1... Kb3 {O rei branco está longe. O rei preto vem proteger o peão de c2.} 2. Kf2 Kb2 {O rei ataca a torre de c1 e protege o peão. A torre não pode ficar ali.} 3. Rxc2+ {As brancas entregam a torre pelo peão.} Kxc2 {Só os reis restaram. Empate.} *
+
+[Event "Finais de torre clássicos: Torre contra peão: rei e peão juntos empatam | Prática: leve o rei para junto do peão"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de torre clássicos"]
+[ChapterName "Torre contra peão: rei e peão juntos empatam | Prática: leve o rei para junto do peão"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/8/8/5k2/8/5p2/1K3R2 b - - 0 1"]
+
+{Você joga de pretas. O peão de f2 está bloqueado pela torre de f1, mas o rei branco está longe. Traga o rei para apoiar o peão.} 1... Kg3 {O rei se aproxima do peão.} (1... Ke3) (1... Kf3) 2. Kc2 Kg2 {O rei protege f2 e ataca a torre de f1.} 3. Rxf2+ {A torre precisa se entregar pelo peão.} Kxf2 {Rei contra rei: empate.} *

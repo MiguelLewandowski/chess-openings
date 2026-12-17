@@ -20,6 +20,7 @@ import { Card } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -68,7 +69,7 @@ export default async function ProfilePage() {
       <PageBody className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 flex flex-col gap-6">
           <StudyPanel profile={profile} locale={locale} t={t} />
-          <Preferences t={t} languageLabel={messages.common.language.label} reminders={reminders} remindersT={messages.reminders.profile} />
+          <Preferences t={t} languageLabel={messages.common.language.label} themeT={messages.common.theme} reminders={reminders} remindersT={messages.reminders.profile} />
         </div>
 
         <aside className="flex flex-col gap-6">
@@ -160,15 +161,17 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
   )
 }
 
-// Settings: how moves are written, the language of the screens and the review e-mail.
+// Settings: how moves are written, the language, light or dark, and the review e-mail.
 function Preferences({
   t,
   languageLabel,
+  themeT,
   reminders,
   remindersT,
 }: {
   t: T
   languageLabel: string
+  themeT: Messages['common']['theme']
   reminders: { enabled: boolean } | null
   remindersT: Messages['reminders']['profile']
 }) {
@@ -189,6 +192,14 @@ function Preferences({
           <LanguageSwitcher className="shrink-0 border border-border-default" />
         </div>
         <p className="mt-1.5 text-caption text-ink-500 leading-snug">{t.preferences.languageHint}</p>
+      </section>
+
+      <section aria-label={themeT.label}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-caption font-semibold text-ink-900">{themeT.label}</p>
+          <ThemeSwitcher withLabel className="border border-border-default" />
+        </div>
+        <p className="mt-1.5 text-caption text-ink-500 leading-snug">{themeT.hint}</p>
       </section>
 
       {reminders && (

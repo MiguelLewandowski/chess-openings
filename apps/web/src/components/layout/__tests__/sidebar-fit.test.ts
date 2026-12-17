@@ -95,6 +95,18 @@ describe.each([
     }
   })
 
+  // The theme came after the rule: it shares the language's row (side by side) instead of
+  // adding a row, and stays visible on short screens.
+  it('puts the theme beside the language, in a row that was already there', async () => {
+    const html = await render({ collapsed, onToggle: () => {} })
+    const row = elementWith(html, `aria-label="${t.common.theme.group}"`)
+    expect(row).toContain(`aria-label="${t.common.theme.label}"`)
+    expect(row).toContain(`aria-label="${t.common.language.label}"`)
+    expect(firstClass(row)).toMatch(/(^|\s)flex(\s|$)/)
+    expect(firstClass(row)).not.toMatch(/flex-col|short:hidden/)
+    expect(html.split(`aria-label="${t.common.theme.label}"`)).toHaveLength(2)
+  })
+
   it('hides on short screens only what the dashboard also shows', async () => {
     const html = await render({ collapsed, onToggle: () => {} })
     const shortHidden = [...html.matchAll(/<[^>]*class="[^"]*\bshort:hidden\b[^"]*"[^>]*>/g)].map((m) => m[0])
@@ -115,5 +127,11 @@ describe('phone drawer', () => {
     const root = firstClass(html)
     expect(root).toContain('overflow-x-hidden')
     expect(root).not.toMatch(/(^|\s)overflow-(x-)?(auto|scroll)(\s|$)/)
+  })
+
+  it('lets the phone switch between light and dark too', async () => {
+    const html = await render({})
+    expect(html).toContain(`aria-label="${t.common.theme.label}"`)
+    for (const option of ['system', 'light', 'dark']) expect(html).toContain(`value="${option}"`)
   })
 })
