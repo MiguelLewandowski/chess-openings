@@ -27,6 +27,7 @@ export const common = defineMessages(
       closeMenu: 'Fechar menu',
       collapseMenu: 'Recolher menu',
       expandMenu: 'Expandir menu',
+      trail: 'Do zero aos 1000',
     },
     // The drawer at the foot of the menu: today's reviews, the streak and the level.
     desk: {
@@ -84,6 +85,7 @@ export const common = defineMessages(
         closeMenu: 'Close menu',
         collapseMenu: 'Collapse menu',
         expandMenu: 'Expand menu',
+        trail: 'From zero to 1000',
       },
       desk: {
         title: 'On the desk today',
@@ -137,6 +139,7 @@ export const common = defineMessages(
         closeMenu: 'Cerrar menú',
         collapseMenu: 'Contraer menú',
         expandMenu: 'Expandir menú',
+        trail: 'De cero a 1000',
       },
       desk: {
         title: 'En la mesa hoy',
