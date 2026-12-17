@@ -98,18 +98,18 @@ describe('sparringOutcome', () => {
   it('gives the win to whoever made the mating move', () => {
     // Scholar's mate: 7 plies from the start, White moves last.
     const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']
-    expect(sparringOutcome({ startFen: start, moves, ending: 'checkmate', player: 'white' })).toBe('win')
-    expect(sparringOutcome({ startFen: start, moves, ending: 'checkmate', player: 'black' })).toBe('loss')
+    expect(sparringOutcome({ startFen: start, moveCount: moves.length, ending: 'checkmate', player: 'white' })).toBe('win')
+    expect(sparringOutcome({ startFen: start, moveCount: moves.length, ending: 'checkmate', player: 'black' })).toBe('loss')
   })
 
   it('reads the side to move from the start position', () => {
-    expect(sparringOutcome({ startFen: blackToMove, moves: ['e7e5'], ending: 'checkmate', player: 'black' })).toBe('win')
+    expect(sparringOutcome({ startFen: blackToMove, moveCount: 1, ending: 'checkmate', player: 'black' })).toBe('win')
   })
 
   it('counts a resign as the student losing, and stalemate or draw as a draw', () => {
-    expect(sparringOutcome({ startFen: start, moves: ['e2e4'], ending: 'resigned', player: 'white' })).toBe('loss')
-    expect(sparringOutcome({ startFen: start, moves: [], ending: 'stalemate', player: 'white' })).toBe('draw')
-    expect(sparringOutcome({ startFen: start, moves: [], ending: 'draw', player: 'black' })).toBe('draw')
-    expect(sparringOutcome({ startFen: start, moves: [], ending: 'ongoing', player: 'black' })).toBeNull()
+    expect(sparringOutcome({ startFen: start, moveCount: 1, ending: 'resigned', player: 'white' })).toBe('loss')
+    expect(sparringOutcome({ startFen: start, moveCount: 0, ending: 'stalemate', player: 'white' })).toBe('draw')
+    expect(sparringOutcome({ startFen: start, moveCount: 0, ending: 'draw', player: 'black' })).toBe('draw')
+    expect(sparringOutcome({ startFen: start, moveCount: 0, ending: 'ongoing', player: 'black' })).toBeNull()
   })
 })

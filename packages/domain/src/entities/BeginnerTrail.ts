@@ -7,7 +7,8 @@
 
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import type { PuzzleTheme } from './PuzzleTheme'
-import type { TrailPhaseState, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
+import { isFullGame, isStartingPosition, sparringOutcome, type SparringEnding } from './SparringGame'
+import type { TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
 
@@ -138,6 +139,26 @@ export function emptyTrailFacts(): TrailFacts {
   return { lessons: [], solvedByTheme: {}, safetySolved: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
 }
 
+// A game against a bot as stored, with its moves counted rather than listed.
+export interface RecordedBotGame {
+  startFen: string
+  moveCount: number
+  player: string
+  level: string | null
+  ending: SparringEnding
+  studentMoves: number
+}
+
+// What the trail counts of a game: only a full game (played to the end, enough moves of the
+// student) from the starting position. A game from a set-up position ("Play from here" on a
+// lesson, "Redo from this move", /play?fen=...) can start a move from mate, and a resign on
+// move 0 is no game: neither beats a bot. Null when the game does not count.
+export function trailBotGame(game: RecordedBotGame): TrailFacts['botGames'][number] | null {
+  if (!isStartingPosition(game.startFen) || !isFullGame(game)) return null
+  const outcome = sparringOutcome(game)
+  return outcome ? { level: game.level, won: outcome === 'win' } : null
+}
+
 // "l600" -> 600; anything else (an older game without level, an engine key) -> null.
 export function botLevelRating(level: string | null): number | null {
   const match = level ? /^l(\d+)$/.exec(level) : null
@@ -201,8 +222,13 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   }
   const doneSteps = phases.reduce((sum, p) => sum + p.doneSteps, 0)
   const totalSteps = phases.reduce((sum, p) => sum + p.totalSteps, 0)
-  // Started as soon as anything counts (one lesson of a step of four), not only a whole step.
-  const started = phases.some((p) => p.steps.some((s) => s.current > 0))
+  // The dashboard card is for a beginner: started as soon as anything of the first two phases
+  // counts (one lesson of a step of four), not only a whole step. Progress further on (a fork
+  // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
+  // with nothing of the rules done, even with a mate-in-one puzzle solved.
+  const progressIn = (phase: TrailPhaseView | undefined) => phase?.steps.some((s) => s.current > 0) ?? false
+  const [rules, noBlunders] = phases
+  const started = (progressIn(rules) || progressIn(noBlunders)) && !(facts.openingLessonsDone > 0 && !progressIn(rules))
   return { phases, next, doneSteps, totalSteps, started }
 }
 

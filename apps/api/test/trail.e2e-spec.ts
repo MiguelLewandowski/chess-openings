@@ -4,7 +4,13 @@ import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, type TrailProgress } from '@chess-
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
-const SCHOLARS_MATE = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']
+// A full game (11 moves of White, more than the 10 of a full game) that White mates with Qxf7#.
+const LONG_MATE = [
+  'a2a3', 'a7a6', 'h2h3', 'h7h6', 'b2b3', 'a6a5', 'g2g3', 'h6h5', 'h3h4', 'a8a7', 'e2e4',
+  'h8h7', 'f1c4', 'a7a8', 'd1f3', 'h7h8', 'g1e2', 'a8a7', 'b1c3', 'h8h7', 'f3f7',
+]
+// Back-rank mate in one, as "Play from here", "Redo from this move" or /play?fen=... hand it over.
+const CORRIDOR = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'
 
 describe('TrailController (e2e)', () => {
   let ctx: TestContext
@@ -68,7 +74,7 @@ describe('TrailController (e2e)', () => {
 
   it('counts a won game against a bot, solved puzzles of a theme and lessons of an opening course', async () => {
     await ctx.prisma.sparringGame.create({
-      data: { userId, gameId: 'g1', startFen: START, moves: SCHOLARS_MATE, player: 'white', level: 'l600', ending: 'checkmate', studentMoves: 4, xpEarned: 0 },
+      data: { userId, gameId: 'g1', startFen: START, moves: LONG_MATE, player: 'white', level: 'l600', ending: 'checkmate', studentMoves: 11, xpEarned: 0 },
     })
     const puzzle = await ctx.prisma.puzzle.create({
       data: { lichessId: 'p1', fen: START, moves: 'e2e4 e7e5', rating: 800, themes: ['mateIn1', 'short'], band: 16 },
@@ -93,10 +99,24 @@ describe('TrailController (e2e)', () => {
 
   it('counts a lost game as a played game, not a win', async () => {
     await ctx.prisma.sparringGame.create({
-      data: { userId, gameId: 'g2', startFen: START, moves: SCHOLARS_MATE, player: 'black', level: 'l400', ending: 'checkmate', studentMoves: 3, xpEarned: 0 },
+      data: { userId, gameId: 'g2', startFen: START, moves: LONG_MATE, player: 'black', level: 'l400', ending: 'checkmate', studentMoves: 10, xpEarned: 0 },
     })
     const all = (await trail()).phases.flatMap((p) => p.steps)
     expect(all.find((s) => s.key === 'first-game')).toMatchObject({ done: true })
     expect(all.find((s) => s.key === 'beat-bento')).toMatchObject({ current: 0 })
+  })
+
+  it('never counts a mate in one from a set-up position nor a resign on move 0', async () => {
+    await ctx.prisma.sparringGame.createMany({
+      data: [
+        { userId, gameId: 'corridor', startFen: CORRIDOR, moves: ['a1a8'], player: 'white', level: 'l600', ending: 'checkmate', studentMoves: 1, xpEarned: 0 },
+        { userId, gameId: 'resign', startFen: START, moves: [], player: 'white', level: 'l1000', ending: 'resigned', studentMoves: 0, xpEarned: 0 },
+      ],
+    })
+    const progress = await trail()
+    const all = progress.phases.flatMap((p) => p.steps)
+    expect(all.find((s) => s.key === 'first-game')).toMatchObject({ done: false, current: 0 })
+    expect(all.find((s) => s.key === 'beat-clara')).toMatchObject({ done: false, current: 0 })
+    expect(progress.started).toBe(false)
   })
 })
