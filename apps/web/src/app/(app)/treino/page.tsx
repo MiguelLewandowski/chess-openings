@@ -45,8 +45,12 @@ export default async function TrainingPage() {
         <PageTitle>{t.heading}</PageTitle>
       </PageHeader>
       <PageBody className="mx-auto w-full max-w-[1180px]">
-        <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_320px]">
-          <section aria-labelledby="treino" className="min-w-0">
+        {/* The margin (puzzle of the day, mistakes, safety, quick mode) is much taller than the opening
+            section, so it spans both rows: the sections after the opening go in the second row of
+            the main column, beside the margin. Below the grid they left a blank column on the left
+            the margin's height. On a phone the order stays: opening, margin, the rest. */}
+        <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_320px] @4xl:grid-rows-[auto_1fr]">
+          <section aria-labelledby="treino" className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
             <p className="text-[17px] font-semibold text-ink-600">{t.rating.label}</p>
             <p className="font-display font-semibold text-[48px] leading-none text-ink-900 tabular-nums">{formatNumber(locale, overview.player.rating)}</p>
             <p className="mt-2 text-[17px] text-ink-600">
@@ -63,7 +67,7 @@ export default async function TrainingPage() {
             </Link>
           </section>
 
-          <aside className="min-w-0 flex flex-col gap-8 @4xl:border-l @4xl:border-dashed @4xl:border-ink-300 @4xl:pl-8">
+          <aside className="min-w-0 flex flex-col gap-8 @4xl:col-start-2 @4xl:row-start-1 @4xl:row-span-2 @4xl:border-l @4xl:border-dashed @4xl:border-ink-300 @4xl:pl-8">
             {daily && <DailyCard daily={daily} locale={locale} t={messages} />}
             <MistakesCard overview={mistakes} locale={locale} t={messages} />
             <SafetyEntry overview={safety} locale={locale} t={messages} />
@@ -76,11 +80,13 @@ export default async function TrainingPage() {
               </Link>
             </section>
           </aside>
-        </div>
 
-        <WeakThemes overview={overview} t={messages} />
-        <Themes t={messages} />
-        <Openings overview={overview} t={messages} />
+          <div data-training-more className="@container min-w-0 flex flex-col gap-14 @4xl:col-start-1 @4xl:row-start-2">
+            <WeakThemes overview={overview} t={messages} />
+            <Themes t={messages} />
+            <Openings overview={overview} t={messages} />
+          </div>
+        </div>
 
         <p className="mt-12 border-t border-border-subtle pt-3 text-caption text-ink-500">
           <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer" className="hover:text-ink-700 underline-offset-4 hover:underline">
@@ -157,7 +163,7 @@ function WeakThemes({ overview, t }: { overview: PuzzleOverview; t: Messages }) 
   // rest of the page down.
   if (weak.length === 0 && strong.length === 0) return null
   return (
-    <section aria-labelledby="temas-fracos" className="mt-14">
+    <section aria-labelledby="temas-fracos">
       <h2 id="temas-fracos" className="font-display font-medium text-[28px] text-ink-900">{d.title}</h2>
         <div className="mt-4 grid grid-cols-1 gap-8 @3xl:grid-cols-2">
           <ul className="flex flex-col gap-3">
@@ -193,7 +199,7 @@ function Themes({ t }: { t: Messages }) {
   const explain: Record<string, string> = th.explain
   // Picking one theme is the rare path (the adaptive training already mixes them): folded away.
   return (
-    <details className="group/temas mt-14">
+    <details className="group/temas">
       <summary className="flex cursor-pointer list-none items-center gap-2">
         <h2 id="temas" className="font-display font-medium text-[28px] text-ink-900">{th.title}</h2>
         <ChevronDown aria-hidden className="h-6 w-6 text-ink-500 transition-transform group-open/temas:rotate-180" />
@@ -218,7 +224,7 @@ function Themes({ t }: { t: Messages }) {
 function Openings({ overview, t }: { overview: PuzzleOverview; t: Messages }) {
   const o = t.puzzle.openings
   return (
-    <section aria-labelledby="aberturas" className="mt-14">
+    <section aria-labelledby="aberturas">
       <h2 id="aberturas" className="font-display font-medium text-[28px] text-ink-900">{o.title}</h2>
       <p className="mt-1 text-[17px] text-ink-600">{overview.openings.length > 0 ? o.detail : o.empty}</p>
       {overview.openings.length > 0 && (

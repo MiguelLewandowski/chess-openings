@@ -1,0 +1,146 @@
+[
+ {
+  "tag": "dados",
+  "name": "treino",
+  "w": 1280,
+  "h": 720,
+  "leftGap": 56,
+  "at": 1041,
+  "pageH": 1382
+ },
+ {
+  "tag": "dados",
+  "name": "treino",
+  "w": 1440,
+  "h": 900,
+  "leftGap": 56,
+  "at": 1041,
+  "pageH": 1382
+ },
+ {
+  "tag": "dados",
+  "name": "treino",
+  "w": 1920,
+  "h": 1080,
+  "leftGap": 56,
+  "at": 832,
+  "pageH": 1278
+ },
+ {
+  "tag": "dados",
+  "name": "treino",
+  "w": 390,
+  "h": 844,
+  "leftGap": 56,
+  "at": 2130,
+  "pageH": 2553
+ },
+ {
+  "tag": "dados",
+  "name": "erros",
+  "w": 1280,
+  "h": 720,
+  "leftGap": 123,
+  "at": 321,
+  "pageH": 892
+ },
+ {
+  "tag": "dados",
+  "name": "erros",
+  "w": 1440,
+  "h": 900,
+  "leftGap": 123,
+  "at": 321,
+  "pageH": 900
+ },
+ {
+  "tag": "dados",
+  "name": "erros",
+  "w": 1920,
+  "h": 1080,
+  "leftGap": 123,
+  "at": 321,
+  "pageH": 1080
+ },
+ {
+  "tag": "dados",
+  "name": "erros",
+  "w": 390,
+  "h": 844,
+  "leftGap": 56,
+  "at": 555,
+  "pageH": 1219
+ },
+ {
+  "tag": "vazio",
+  "name": "treino",
+  "w": 1280,
+  "h": 720,
+  "leftGap": 40,
+  "at": 421,
+  "pageH": 1219
+ },
+ {
+  "tag": "vazio",
+  "name": "treino",
+  "w": 1440,
+  "h": 900,
+  "leftGap": 40,
+  "at": 421,
+  "pageH": 1219
+ },
+ {
+  "tag": "vazio",
+  "name": "treino",
+  "w": 1920,
+  "h": 1080,
+  "leftGap": 40,
+  "at": 421,
+  "pageH": 1219
+ },
+ {
+  "tag": "vazio",
+  "name": "treino",
+  "w": 390,
+  "h": 844,
+  "leftGap": 40,
+  "at": 476,
+  "pageH": 1884
+ },
+ {
+  "tag": "vazio",
+  "name": "erros",
+  "w": 1280,
+  "h": 720,
+  "leftGap": 56,
+  "at": 156,
+  "pageH": 720
+ },
+ {
+  "tag": "vazio",
+  "name": "erros",
+  "w": 1440,
+  "h": 900,
+  "leftGap": 56,
+  "at": 156,
+  "pageH": 900
+ },
+ {
+  "tag": "vazio",
+  "name": "erros",
+  "w": 1920,
+  "h": 1080,
+  "leftGap": 56,
+  "at": 156,
+  "pageH": 1080
+ },
+ {
+  "tag": "vazio",
+  "name": "erros",
+  "w": 390,
+  "h": 844,
+  "leftGap": 56,
+  "at": 225,
+  "pageH": 889
+ }
+]
