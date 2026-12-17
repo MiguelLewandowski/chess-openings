@@ -69,9 +69,10 @@ interface GameState {
   // What the coach says; the screen turns it into text in the right language and notation.
   comment: CoachLine
   // The coach's words on the student's last right move. The opponent's reply brings its own
-  // comment (often the next instruction), and the screen shows this one above it instead of
-  // letting the reply wipe it out. Null before the first move and after a mistake or a hint.
-  moveComment: CoachLine | null
+  // comment (often the next instruction), and the screen shows these above it instead of
+  // letting the reply wipe them out. On an alternative, its notice and then the book move's
+  // comment. Empty before the first move and after a mistake, an illegal move or a hint.
+  moveComments: CoachLine[]
   exerciseMoves: ExerciseMove[]
   currentNodeId: string | null
   playerColor: 'white' | 'black'
@@ -124,7 +125,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   mode: 'practice',
   fen: ChessWrapper.STARTING_FEN,
   comment: coachLine.copy('yourTurn'),
-  moveComment: null,
+  moveComments: [],
   exerciseMoves: [],
   currentNodeId: null,
   playerColor: 'white',
@@ -168,7 +169,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       initialFen,
       initialComment,
       comment: initialComment,
-      moveComment: null,
+      moveComments: [],
       exerciseMoves: movesTree,
       currentNodeId: null,
       playerColor,
@@ -210,7 +211,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
-      set({ status: 'error', comment: coachLine.copy('illegalMove') })
+      set({ status: 'error', comment: coachLine.copy('illegalMove'), moveComments: [] })
       return false
     }
 
@@ -219,7 +220,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (judged.kind === 'miss') {
       // Also counted in a guided demonstration, so the board answers each miss; it is never
       // scored there, and the practice starts again from zero.
-      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), moveComment: null, mistakes: s.mistakes + 1, combo: 0 })
+      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), moveComments: [], mistakes: s.mistakes + 1, combo: 0 })
       return false
     }
 
@@ -231,10 +232,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     // A move found with a hint is not the student's own: it neither grows nor restarts the combo.
     const combo = s.hintLevel === 0 ? s.combo + 1 : 0
     const said = landingComment(status, expected, coachLine.move('goodMove', san, result.newFen), done)
-    // Only the course's own words (or the alternative's notice) outlive the reply; a generic
+    // Only the course's own words (and the alternative's notice) outlive the reply; a generic
     // "good move" would only crowd the screen and the closing.
     const notice = judged.kind === 'alternative' ? coachLine.move('alsoGood', expected.san, expected.fen) : null
-    const moveComment = notice ?? (said.kind === 'text' ? said : null)
+    const moveComments = [notice, said.kind === 'text' ? said : null].filter((line): line is CoachLine => line !== null)
     set({
       // The board's own FEN for the line's move; the tree's for an alternative, which leaves the board.
       fen: judged.kind === 'alternative' ? expected.fen : result.newFen,
@@ -244,7 +245,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       bestCombo: Math.max(s.bestCombo, combo),
       hintLevel: 0,
       comment: notice && !coachComment(expected) ? notice : said,
-      moveComment,
+      moveComments,
     })
     return true
   },
@@ -257,7 +258,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!next || next.isOpponentResponse) return
 
     if (s.hintLevel === 0) {
-      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, combo: 0, status: 'idle', comment: coachLine.copy('hintPiece'), moveComment: null })
+      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, combo: 0, status: 'idle', comment: coachLine.copy('hintPiece'), moveComments: [] })
     } else if (s.hintLevel === 1) {
       // Revealing the move replaces the piece hint that led to it, so it costs what a
       // revealed move costs, not both.
@@ -294,7 +295,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentNodeId: next.id,
       status,
       comment: landingComment(status, next, fallback, coachLine.copy('watchDone')),
-      moveComment: null,
+      moveComments: [],
     })
   },
 
@@ -327,7 +328,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const statusAt = (nodeId: string | null): GameStatus => (s.guided ? nextStatus(s.exerciseMoves, nodeId, s.mode, true) : 'idle')
 
     if (current.parentId === null) {
-      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, moveComment: null, status: statusAt(null) })
+      set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, moveComments: [], status: statusAt(null) })
       return
     }
 
@@ -339,7 +340,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       fen: prev.fen,
       currentNodeId: prev.id,
       comment: prevComment ? coachLine.text(prevComment) : coachLine.move('previousMove', prev.san, prev.fen),
-      moveComment: null,
+      moveComments: [],
       status: statusAt(prev.id),
     })
   },
@@ -377,7 +378,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       bestCombo,
       attemptId: attemptId ?? null,
       comment: landingComment('completed', last, coachLine.copy('lessonCompleted'), coachLine.copy('lessonCompleted')),
-      moveComment: null,
+      moveComments: [],
     })
   },
 }))

@@ -480,16 +480,23 @@ describe('practice with an alternative in the middle', () => {
     expect(store().status).toBe('thinking')
     expect(store().mistakes).toBe(0)
     expect(store().combo).toBe(1)
-    expect(store().moveComment).toEqual(coachLine.move('alsoGood', 'e4', LINE[0].fen))
+    expect(store().moveComments).toEqual([coachLine.move('alsoGood', 'e4', LINE[0].fen), coachLine.text('O peão do rei no centro.')])
   })
 
-  it('lets the opponent answer the book move after an alternative', () => {
+  it('keeps the notice and the book comment after the opponent answers the book move', () => {
     store().handlePlayerMove('d2', 'd4')
     store().commitOpponentMove()
     expect(store().currentNodeId).toBe('m2')
     expect(store().status).toBe('idle')
-    expect(store().moveComment).toEqual(coachLine.move('alsoGood', 'e4', LINE[0].fen))
+    expect(store().moveComments).toEqual([coachLine.move('alsoGood', 'e4', LINE[0].fen), coachLine.text('O peão do rei no centro.')])
     expect(store().comment).toEqual(coachLine.text('As pretas espelham. Desenvolva o cavalo.'))
+  })
+
+  it('keeps only the notice when the book move has no comment', () => {
+    store().setupExercise(START, [LINE[0], ...TREE.slice(1)], { exerciseId: 'ex' })
+    store().handlePlayerMove('d2', 'd4')
+    store().commitOpponentMove()
+    expect(store().moveComments).toEqual([coachLine.move('alsoGood', 'e4', LINE[0].fen)])
   })
 })
 
@@ -505,9 +512,9 @@ describe('the comment on the student move', () => {
 
   it('keeps the move comment when the opponent replies with its own', () => {
     store().handlePlayerMove('e2', 'e4')
-    expect(store().moveComment).toEqual(coachLine.text('O peão do rei no centro.'))
+    expect(store().moveComments).toEqual([coachLine.text('O peão do rei no centro.')])
     store().commitOpponentMove()
-    expect(store().moveComment).toEqual(coachLine.text('O peão do rei no centro.'))
+    expect(store().moveComments).toEqual([coachLine.text('O peão do rei no centro.')])
     expect(store().comment).toEqual(coachLine.text('As pretas espelham. Desenvolva o cavalo.'))
   })
 
@@ -516,23 +523,31 @@ describe('the comment on the student move', () => {
     store().handlePlayerMove('g1', 'f3')
     expect(store().status).toBe('completed')
     expect(store().comment).toEqual(coachLine.text('O cavalo ataca e5. É afogamento?'))
-    expect(store().moveComment).toEqual(coachLine.text('O cavalo ataca e5. É afogamento?'))
+    expect(store().moveComments).toEqual([coachLine.text('O cavalo ataca e5. É afogamento?')])
   })
 
   it('drops it on a mistake, a hint and a restart', () => {
     store().handlePlayerMove('e2', 'e4')
     store().commitOpponentMove()
     store().handlePlayerMove('a2', 'a3')
-    expect(store().moveComment).toBeNull()
+    expect(store().moveComments).toEqual([])
 
     store().restartExercise()
     store().handlePlayerMove('e2', 'e4')
     store().commitOpponentMove()
     store().requestHint()
-    expect(store().moveComment).toBeNull()
+    expect(store().moveComments).toEqual([])
 
     store().restartExercise()
-    expect(store().moveComment).toBeNull()
+    expect(store().moveComments).toEqual([])
+  })
+
+  it('drops it on an illegal move', () => {
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    expect(store().handlePlayerMove('g1', 'g4')).toBe(false)
+    expect(store().comment).toEqual(coachLine.copy('illegalMove'))
+    expect(store().moveComments).toEqual([])
   })
 })
 
@@ -540,6 +555,6 @@ describe('the comment on a move without words of its own', () => {
   it('keeps nothing for the closing, so the end screen says no generic "good move"', () => {
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
     store().handlePlayerMove('e2', 'e4')
-    expect(store().moveComment).toBeNull()
+    expect(store().moveComments).toEqual([])
   })
 })

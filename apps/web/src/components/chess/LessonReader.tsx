@@ -230,7 +230,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const { t } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
-  const moveComment = useGameStore((s) => s.moveComment)
+  const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
@@ -241,7 +241,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
 
-  const lines = coachWords({ comment, moveComment: verdict ? moveComment : null })
+  const lines = coachWords({ comment, moveComments: verdict ? moveComments : [] })
 
   const ref = useRef<HTMLDivElement>(null)
   useKeepInView(ref, `${JSON.stringify(lines)}|${verdict ?? ''}`)
@@ -485,9 +485,9 @@ function ChapterClosing({
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const { t, locale } = useI18n()
   const m = t.chess.result
-  const moveComment = useGameStore((s) => s.moveComment)
+  const moveComments = useGameStore((s) => s.moveComments)
   // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
-  const lastWords = coachWords({ comment, moveComment }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
+  const lastWords = coachWords({ comment, moveComments }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
   // The day's session ends with this review: no next one, back to the dashboard.
   const sessionDone = review !== undefined && review.left === 0
   const nextReview = completion?.nextReview ? nextReviewText(m, locale, completion.nextReview) : null
