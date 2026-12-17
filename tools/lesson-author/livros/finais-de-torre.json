@@ -1,0 +1,824 @@
+{
+  "studyName": "Finais de torre clássicos",
+  "lessons": [
+    {
+      "title": "Lucena: a ponte que corta os xeques",
+      "demo": {
+        "fen": "3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1",
+        "moves": [
+          {
+            "san": "Rf1+",
+            "comment": "O rei branco está preso em d8: c7 e c8 estão vigiadas pela torre preta, e e7 e e8 pelo rei preto. Primeiro, um xeque afasta o rei preto mais uma coluna."
+          },
+          {
+            "san": "Kg7"
+          },
+          {
+            "san": "Rf4",
+            "comment": "A torre vai para a 4ª fileira. É lá que ela vai virar ponte.",
+            "arrows": [
+              "Gf4d4"
+            ]
+          },
+          {
+            "san": "Rc1",
+            "comment": "As pretas esperam."
+          },
+          {
+            "san": "Ke7",
+            "comment": "Agora o rei branco sai de d8 e deixa a casa livre para o peão."
+          },
+          {
+            "san": "Re1+",
+            "comment": "Começam os xeques por trás."
+          },
+          {
+            "san": "Kd6"
+          },
+          {
+            "san": "Rd1+"
+          },
+          {
+            "san": "Ke6",
+            "comment": "O rei foge dos xeques sem se afastar do peão."
+          },
+          {
+            "san": "Re1+"
+          },
+          {
+            "san": "Kd5",
+            "comment": "O rei desce até ficar uma fileira acima da torre."
+          },
+          {
+            "san": "Rd1+"
+          },
+          {
+            "san": "Rd4",
+            "comment": "A ponte: a torre tampa a coluna d, os xeques acabam e o peão coroa.",
+            "arrows": [
+              "Gf4d4"
+            ]
+          }
+        ]
+      },
+      "practice": {
+        "title": "construa a ponte na 4ª fileira",
+        "fen": "4K3/2k1P3/8/8/8/8/5r2/3R4 w - - 0 1",
+        "intro": "Você joga de brancas. O rei branco está preso em e8, na frente do peão. Afaste o rei preto com um xeque, leve a torre para a 4ª fileira e só então saia com o rei.",
+        "steps": [
+          {
+            "accept": [
+              "Rc1+"
+            ],
+            "comment": "O rei preto vai mais uma coluna para longe.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb7"
+            }
+          },
+          {
+            "accept": [
+              "Rc4"
+            ],
+            "comment": "A torre na 4ª fileira, pronta para a ponte.",
+            "engine": "best",
+            "reply": {
+              "san": "Rf1",
+              "comment": "As pretas esperam. Tire o rei da frente do peão."
+            }
+          },
+          {
+            "accept": [
+              "Kd7"
+            ],
+            "comment": "O rei sai e libera e8 para o peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Rd1+",
+              "comment": "Xeque por trás."
+            }
+          },
+          {
+            "accept": [
+              "Ke6"
+            ],
+            "comment": "Fugindo do xeque, colado ao peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Re1+"
+            }
+          },
+          {
+            "accept": [
+              "Kd6"
+            ],
+            "comment": "De d6 o rei ainda protege e7.",
+            "engine": "best",
+            "reply": {
+              "san": "Rd1+"
+            }
+          },
+          {
+            "accept": [
+              "Ke5"
+            ],
+            "comment": "Agora o rei está uma fileira acima da torre.",
+            "engine": "best",
+            "reply": {
+              "san": "Re1+",
+              "comment": "O último xeque. Feche a coluna e."
+            }
+          },
+          {
+            "accept": [
+              "Re4"
+            ],
+            "comment": "Ponte pronta: os xeques acabam e o peão coroa.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Philidor: a torre ativa empata, a passiva perde",
+      "orientation": "black",
+      "demo": {
+        "fen": "3rk3/R7/4K3/4P3/8/8/8/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Rh7",
+            "comment": "A torre preta ficou parada na última fileira e o rei branco já entrou na 6ª. Agora as brancas ameaçam Th8, que seria mate."
+          },
+          {
+            "san": "Kf8",
+            "comment": "O rei foge do mate."
+          },
+          {
+            "san": "Rh8+",
+            "comment": "Xeque em raio-x: o rei sai da 8ª fileira e a torre de d8 cai."
+          },
+          {
+            "san": "Kg7"
+          },
+          {
+            "san": "Rxd8",
+            "comment": "Torre a mais: final ganho para as brancas. A defesa passiva não deu certo."
+          }
+        ]
+      },
+      "practice": {
+        "title": "ative a torre antes que o rei branco suba",
+        "fen": "3k3r/R7/8/3PK3/8/8/8/8 b - - 0 1",
+        "intro": "Você joga de pretas. O rei preto está na frente do peão. Não deixe a torre parada na última fileira: tire-a de lá antes que o rei branco chegue à 6ª.",
+        "steps": [
+          {
+            "accept": [
+              "Rh6",
+              "Rh1",
+              "Rh2",
+              "Rh3",
+              "Rh4",
+              "Rh5+"
+            ],
+            "comment": "A torre sai da última fileira e fecha a 6ª: o rei branco não sobe.",
+            "engine": "best",
+            "reply": {
+              "san": "d6",
+              "comment": "Para avançar, as brancas empurram o peão. Só que agora o rei branco não tem onde se esconder."
+            }
+          },
+          {
+            "accept": [
+              "Rh1",
+              "Rh2",
+              "Rh3",
+              "Rh4",
+              "Rh5+",
+              "Rg6",
+              "Kc8",
+              "Ke8"
+            ],
+            "comment": "Com o peão na 6ª, a torre vai para o fundo do tabuleiro, pronta para dar xeques por trás.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke6",
+              "comment": "Agora as brancas ameaçam Ta8, mate. Xeque nele."
+            }
+          },
+          {
+            "accept": [
+              "Re1+",
+              "Rh6+"
+            ],
+            "comment": "Xeque pela coluna e: o rei branco não tem abrigo.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd5"
+            }
+          },
+          {
+            "accept": [
+              "Rd1+",
+              "Rb1",
+              "Rc1",
+              "Rf1",
+              "Rg1",
+              "Rh1",
+              "Re2",
+              "Re3",
+              "Kc8",
+              "Ke8"
+            ],
+            "comment": "E os xeques continuam. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Xeques pela lateral: a torre longe do peão",
+      "orientation": "black",
+      "demo": {
+        "fen": "r7/4K1k1/4P3/8/8/8/8/5R2 b - - 0 1",
+        "moves": [
+          {
+            "san": "Ra7+",
+            "comment": "A torre de f1 impede o rei preto de chegar à coluna e. O rei branco quer sair de e7 para abrir caminho ao peão. A defesa é dar xeques pela lateral, do lado mais largo do tabuleiro: em a7, a torre está a quatro colunas do peão."
+          },
+          {
+            "san": "Kd6",
+            "comment": "O rei branco sai da frente do peão, mas fica exposto."
+          },
+          {
+            "san": "Ra2",
+            "comment": "A torre se afasta e espera."
+          },
+          {
+            "san": "e7",
+            "comment": "O peão chega à 7ª."
+          },
+          {
+            "san": "Ra6+",
+            "comment": "Xeque de longe. Aqui era o único lance que empatava."
+          },
+          {
+            "san": "Kc5"
+          },
+          {
+            "san": "Ra5+"
+          },
+          {
+            "san": "Kb4"
+          },
+          {
+            "san": "Re5",
+            "comment": "Os xeques acabaram, e a torre se põe atrás do peão: se ele coroar, ela captura a dama."
+          }
+        ]
+      },
+      "practice": {
+        "title": "dê xeques pelo lado largo",
+        "fen": "7r/1k1K4/3P4/8/8/8/8/2R5 b - - 0 1",
+        "intro": "Você joga de pretas. A torre branca não deixa o seu rei chegar à coluna d. Dê xeques de longe, pela lateral, e quando eles acabarem ponha a torre atrás do peão.",
+        "steps": [
+          {
+            "accept": [
+              "Rh7+"
+            ],
+            "comment": "Xeque de longe: a torre está a quatro colunas do peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke6",
+              "comment": "O rei branco sai da frente do peão."
+            }
+          },
+          {
+            "accept": [
+              "Rh2",
+              "Rh3",
+              "Rh4",
+              "Rh5",
+              "Rh6+",
+              "Rh8",
+              "Kb6"
+            ],
+            "comment": "A torre espera longe do rei branco.",
+            "engine": "best",
+            "reply": {
+              "san": "d7",
+              "comment": "O peão foi à 7ª."
+            }
+          },
+          {
+            "accept": [
+              "Rh6+"
+            ],
+            "comment": "Xeque! Aqui era o único lance que salvava.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf5"
+            }
+          },
+          {
+            "accept": [
+              "Rh5+",
+              "Rd6"
+            ],
+            "comment": "Mais um xeque.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg4"
+            }
+          },
+          {
+            "accept": [
+              "Rd5",
+              "Rh8"
+            ],
+            "comment": "A torre atrás do peão: se ele coroar, ela toma a dama. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "O rei cortado pela coluna não volta a tempo",
+      "demo": {
+        "fen": "7r/8/8/8/2P1k3/2K5/8/3R4 w - - 0 1",
+        "moves": [
+          {
+            "san": "c5",
+            "comment": "A torre de d1 corta o rei preto: ele não pode pisar na coluna d para chegar ao peão. Com o rei inimigo do outro lado, o rei e o peão brancos avançam juntos.",
+            "arrows": [
+              "Gd1d8"
+            ]
+          },
+          {
+            "san": "Rc8",
+            "comment": "A torre preta ataca o peão de frente."
+          },
+          {
+            "san": "Kc4",
+            "comment": "O rei protege o peão."
+          },
+          {
+            "san": "Ke5",
+            "comment": "O rei preto chega perto, mas a coluna d continua fechada para ele."
+          },
+          {
+            "san": "Kb5",
+            "comment": "O rei sobe ao lado do peão."
+          },
+          {
+            "san": "Rb8+",
+            "comment": "Xeques para afastar o rei branco."
+          },
+          {
+            "san": "Kc6",
+            "comment": "O rei foge do xeque sem largar o peão. Com o rei preto cortado, as pretas não conseguem parar os dois juntos."
+          }
+        ]
+      },
+      "practice": {
+        "title": "avance com o rei inimigo cortado",
+        "fen": "r7/8/8/8/3k1P2/5K2/8/4R3 w - - 0 1",
+        "intro": "Você joga de brancas. A torre de e1 corta o rei preto na coluna e. Avance o peão e acompanhe-o com o rei.",
+        "steps": [
+          {
+            "accept": [
+              "f5"
+            ],
+            "comment": "O peão avança; o rei preto não pode cruzar a coluna e.",
+            "engine": "best",
+            "reply": {
+              "san": "Rf8",
+              "comment": "A torre preta ataca o peão de frente."
+            }
+          },
+          {
+            "accept": [
+              "Kf4",
+              "Kg4"
+            ],
+            "comment": "O rei protege o peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd5"
+            }
+          },
+          {
+            "accept": [
+              "Kg5",
+              "Rd1+"
+            ],
+            "comment": "O rei sobe ao lado do peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Rg8+",
+              "comment": "Xeque para afastar o rei."
+            }
+          },
+          {
+            "accept": [
+              "Kf6",
+              "Kh5",
+              "Kh6"
+            ],
+            "comment": "O rei foge do xeque e continua protegendo o peão.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A torre atrás do peão passado",
+      "demo": {
+        "fen": "r7/6k1/8/P6p/8/8/6KP/R7 w - - 0 1",
+        "moves": [
+          {
+            "san": "a6",
+            "comment": "A torre branca está atrás do peão passado: a cada casa que ele anda, a torre ganha espaço. A torre preta, na frente dele, só pode bloquear."
+          },
+          {
+            "san": "Kf7"
+          },
+          {
+            "san": "a7",
+            "comment": "Com o peão na 7ª, a torre preta fica presa em a8: se sair, vem a8=D e as brancas ficam com uma torre a mais."
+          },
+          {
+            "san": "Kg7",
+            "comment": "A torre preta não pode se mexer sem perder: as pretas mexem o rei."
+          },
+          {
+            "san": "Kf3",
+            "comment": "Enquanto a torre preta está presa, o rei branco vai buscar o peão de h5."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Kf4"
+          },
+          {
+            "san": "Kg7"
+          },
+          {
+            "san": "Kg5"
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Kxh5",
+            "comment": "Peão ganho. A torre preta segue presa em a8 e o rei branco tem o caminho livre."
+          }
+        ]
+      },
+      "practice": {
+        "title": "ponha a torre atrás do peão",
+        "fen": "r7/6k1/8/P6p/8/8/6KP/1R6 w - - 0 1",
+        "intro": "Você joga de brancas. O peão de a5 é passado. A torre rende mais atrás dele.",
+        "steps": [
+          {
+            "accept": [
+              "Ra1",
+              "Rb5"
+            ],
+            "comment": "Atrás do peão: agora cada avanço dele deixa a torre mais forte.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf7"
+            }
+          },
+          {
+            "accept": [
+              "a6",
+              "h3",
+              "Kf1",
+              "Kh1",
+              "Kf2",
+              "Kf3",
+              "Ra2",
+              "Ra3",
+              "Ra4",
+              "Kg1",
+              "Kg3",
+              "Kh3"
+            ],
+            "comment": "O peão avança, empurrado pela torre.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg7"
+            }
+          },
+          {
+            "accept": [
+              "a7",
+              "h3",
+              "Ra2",
+              "Ra3",
+              "Ra4",
+              "Ra5",
+              "Kg1",
+              "Kh1",
+              "Kg3"
+            ],
+            "comment": "Na 7ª, o peão prende a torre preta em a8. O rei branco fica livre para ir buscar o peão de h5.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A posição de Vancura: a torre ataca o peão de lado",
+      "orientation": "black",
+      "demo": {
+        "fen": "R7/6k1/P4r2/8/8/8/8/1K6 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kc2",
+            "comment": "Peão de torre na 6ª, com a torre branca na frente dele. A torre preta, em f6, ataca o peão pelo lado, e o rei preto fica em g7. Esta é a posição de Vancura."
+          },
+          {
+            "san": "Rf2+",
+            "comment": "Quando o rei branco vem apoiar o peão, a torre preta dá xeques sem sair da coluna f."
+          },
+          {
+            "san": "Kc3"
+          },
+          {
+            "san": "Rf3+"
+          },
+          {
+            "san": "Kb4"
+          },
+          {
+            "san": "Rf4+"
+          },
+          {
+            "san": "Kb5"
+          },
+          {
+            "san": "Rf5+"
+          },
+          {
+            "san": "Kb6"
+          },
+          {
+            "san": "Rf6+",
+            "comment": "De volta a f6, com xeque."
+          },
+          {
+            "san": "Kb7"
+          },
+          {
+            "san": "Rf7+"
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Rf8+",
+            "comment": "O rei branco não acha abrigo. Empate."
+          }
+        ]
+      },
+      "practice": {
+        "title": "monte a posição de Vancura",
+        "fen": "R7/6k1/P7/8/8/8/5r2/1K6 b - - 0 1",
+        "intro": "Você joga de pretas. O peão de a6 está apoiado pela torre de a8. Leve a sua torre a uma casa da coluna f de onde ela ataque o peão de lado.",
+        "steps": [
+          {
+            "accept": [
+              "Rf6",
+              "Rf1+",
+              "Rf4",
+              "Rf5",
+              "Rf7"
+            ],
+            "comment": "Em f6 a torre ataca o peão pela 6ª fileira, e o rei preto fica em g7.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc2",
+              "comment": "O rei branco vem apoiar o peão."
+            }
+          },
+          {
+            "accept": [
+              "Rf2+",
+              "Rb6",
+              "Rc6+",
+              "Rd6",
+              "Re6",
+              "Rg6",
+              "Rh6",
+              "Kh7"
+            ],
+            "comment": "Xeque: o rei branco não se aproxima em paz.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc3"
+            }
+          },
+          {
+            "accept": [
+              "Rf3+",
+              "Rf6"
+            ],
+            "comment": "Mais um xeque, sem sair da coluna f.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb4"
+            }
+          },
+          {
+            "accept": [
+              "Rf4+",
+              "Rf6"
+            ],
+            "comment": "Os xeques seguem enquanto o rei branco não tiver abrigo. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Peão na 7ª: o rei preto fica em g7 ou h7",
+      "orientation": "black",
+      "demo": {
+        "fen": "R7/P5k1/8/8/8/4K3/r7/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kd4",
+            "comment": "Torre branca na frente do peão, torre preta atrás dele. O rei preto fica em g7 ou h7. Com o rei preto em outra casa da 7ª fileira, a torre branca iria a h8 ameaçando coroar; se a torre preta tomasse o peão em a7, Th7+ a ganharia em raio-x."
+          },
+          {
+            "san": "Ra4+",
+            "comment": "Quando o rei branco se aproxima, xeque pela lateral, sem a torre sair da coluna a."
+          },
+          {
+            "san": "Kc5"
+          },
+          {
+            "san": "Ra1",
+            "comment": "A torre volta para longe. Ta5+ aqui perderia: o rei branco iria a b6, atacando a torre e se abrigando."
+          },
+          {
+            "san": "Kb6"
+          },
+          {
+            "san": "Rb1+",
+            "comment": "Xeque pela coluna b."
+          },
+          {
+            "san": "Kc7"
+          },
+          {
+            "san": "Ra1",
+            "comment": "De volta para trás do peão."
+          },
+          {
+            "san": "Kb7"
+          },
+          {
+            "san": "Rb1+",
+            "comment": "O rei branco não se esconde. Empate."
+          }
+        ]
+      },
+      "practice": {
+        "title": "guarde g7 e h7",
+        "fen": "R7/P7/6k1/8/8/4K3/r7/8 b - - 0 1",
+        "intro": "Você joga de pretas. O peão de a7 está a um passo da dama, mas a torre branca o bloqueia em a8. Leve o rei para a casa certa e mantenha a torre atrás do peão.",
+        "steps": [
+          {
+            "accept": [
+              "Kg7",
+              "Ra3+",
+              "Kh7"
+            ],
+            "comment": "O rei em g7: se a torre branca for a h8, o rei a captura.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd4",
+              "comment": "O rei branco vem para perto do peão."
+            }
+          },
+          {
+            "accept": [
+              "Ra4+",
+              "Ra1",
+              "Rd2+",
+              "Ra3",
+              "Ra5",
+              "Ra6",
+              "Kh7"
+            ],
+            "comment": "Xeque pela lateral; a torre continua atrás do peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc5"
+            }
+          },
+          {
+            "accept": [
+              "Ra1",
+              "Ra2",
+              "Ra3",
+              "Ra6"
+            ],
+            "comment": "Longe do rei branco. Ta5+ seria um erro: Rb6 atacaria a torre.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb6"
+            }
+          },
+          {
+            "accept": [
+              "Rb1+"
+            ],
+            "comment": "Xeque pela coluna b.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc7"
+            }
+          },
+          {
+            "accept": [
+              "Ra1",
+              "Rc1+"
+            ],
+            "comment": "A torre volta para trás do peão. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Torre contra peão: rei e peão juntos empatam",
+      "orientation": "black",
+      "demo": {
+        "fen": "8/8/8/8/2k5/8/2p5/2R3K1 b - - 0 1",
+        "moves": [
+          {
+            "san": "Kb3",
+            "comment": "O rei branco está longe. O rei preto vem proteger o peão de c2."
+          },
+          {
+            "san": "Kf2"
+          },
+          {
+            "san": "Kb2",
+            "comment": "O rei ataca a torre de c1 e protege o peão. A torre não pode ficar ali."
+          },
+          {
+            "san": "Rxc2+",
+            "comment": "As brancas entregam a torre pelo peão."
+          },
+          {
+            "san": "Kxc2",
+            "comment": "Só os reis restaram. Empate."
+          }
+        ]
+      },
+      "practice": {
+        "title": "leve o rei para junto do peão",
+        "fen": "8/8/8/8/5k2/8/5p2/1K3R2 b - - 0 1",
+        "intro": "Você joga de pretas. O peão de f2 está bloqueado pela torre de f1, mas o rei branco está longe. Traga o rei para apoiar o peão.",
+        "steps": [
+          {
+            "accept": [
+              "Kg3",
+              "Ke3",
+              "Kf3"
+            ],
+            "comment": "O rei se aproxima do peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc2"
+            }
+          },
+          {
+            "accept": [
+              "Kg2"
+            ],
+            "comment": "O rei protege f2 e ataca a torre de f1.",
+            "engine": "best",
+            "reply": {
+              "san": "Rxf2+",
+              "comment": "A torre precisa se entregar pelo peão."
+            }
+          },
+          {
+            "accept": [
+              "Kxf2"
+            ],
+            "comment": "Rei contra rei: empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    }
+  ]
+}
