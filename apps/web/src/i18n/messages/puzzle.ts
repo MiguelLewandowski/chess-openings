@@ -134,7 +134,6 @@ export const puzzle = defineMessages(
     },
     today: {
       title: 'Resolver o puzzle do dia',
-      detail: 'Um golpe por dia, o mesmo para todo mundo',
       done: 'Puzzle do dia resolvido',
       action: 'Resolver',
     },
@@ -271,7 +270,6 @@ export const puzzle = defineMessages(
       },
       today: {
         title: 'Solve the puzzle of the day',
-        detail: 'One shot a day, the same for everyone',
         done: 'Puzzle of the day solved',
         action: 'Solve',
       },
@@ -407,7 +405,6 @@ export const puzzle = defineMessages(
       },
       today: {
         title: 'Resolver el problema del día',
-        detail: 'Un golpe al día, el mismo para todos',
         done: 'Problema del día resuelto',
         action: 'Resolver',
       },

@@ -43,7 +43,6 @@ export const habit = defineMessages(
       progress: '{xp} de {goal} XP',
       over: '{xp} XP (meta: {goal})',
       reached: 'Meta batida. O que vier agora é bônus.',
-      left: 'Faltam {xp} XP',
       change: 'Mudar a meta',
       choose: 'Escolha quanto estudar por dia',
       hint: 'Uma linha perfeita vale 15 XP.',
@@ -75,7 +74,6 @@ export const habit = defineMessages(
     },
     freezes: {
       held: { one: '1 protetor de ofensiva guardado', other: '{count} protetores de ofensiva guardados' },
-      none: 'A cada 7 dias seguidos você ganha um protetor: ele segura a sequência num dia que faltar.',
     },
     achievements: {
       title: 'Conquistas',
@@ -145,7 +143,6 @@ export const habit = defineMessages(
         progress: '{xp} of {goal} XP',
         over: '{xp} XP (goal: {goal})',
         reached: 'Goal reached. Anything more is a bonus.',
-        left: '{xp} XP to go',
         change: 'Change the goal',
         choose: 'Choose how much to study each day',
         hint: 'A perfect line is worth 15 XP.',
@@ -177,7 +174,6 @@ export const habit = defineMessages(
       },
       freezes: {
         held: { one: '1 streak freeze saved', other: '{count} streak freezes saved' },
-        none: 'Every 7 days in a row earns a streak freeze: it keeps your streak on a day you miss.',
       },
       achievements: {
         title: 'Milestones',
@@ -246,7 +242,6 @@ export const habit = defineMessages(
         progress: '{xp} de {goal} XP',
         over: '{xp} XP (meta: {goal})',
         reached: 'Meta cumplida. Lo que venga ahora es extra.',
-        left: 'Faltan {xp} XP',
         change: 'Cambiar la meta',
         choose: 'Elige cuánto estudiar por día',
         hint: 'Una línea perfecta vale 15 XP.',
@@ -278,7 +273,6 @@ export const habit = defineMessages(
       },
       freezes: {
         held: { one: '1 protector de racha guardado', other: '{count} protectores de racha guardados' },
-        none: 'Cada 7 días seguidos ganas un protector: mantiene tu racha un día que faltes.',
       },
       achievements: {
         title: 'Logros',
