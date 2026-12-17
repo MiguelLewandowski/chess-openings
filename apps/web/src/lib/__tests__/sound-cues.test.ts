@@ -7,7 +7,6 @@ const explicit = (now: number, extra: Partial<PageTurnRequest> = {}): PageTurnRe
   automatic: false,
   interacted: true,
   savedSetting: null,
-  place: 'landing',
   ...extra,
 })
 
@@ -18,13 +17,13 @@ describe('createPageTurnGate', () => {
 
   it('never turns a page while the row moves by itself', () => {
     const gate = createPageTurnGate()
-    expect(gate.allow(explicit(1000, { trigger: 'hover', automatic: true, savedSetting: 'on' }))).toBe(false)
+    expect(gate.allow(explicit(1000, { trigger: 'hover', automatic: true }))).toBe(false)
     expect(gate.allow(explicit(2000, { automatic: true }))).toBe(false)
   })
 
   it('allows at most one page every 600 ms, so a sweep of the pointer is not a burst', () => {
     const gate = createPageTurnGate()
-    const hover = (now: number) => gate.allow(explicit(now, { trigger: 'hover', savedSetting: 'on' }))
+    const hover = (now: number) => gate.allow(explicit(now, { trigger: 'hover' }))
     expect(hover(1000)).toBe(true)
     expect(hover(1200)).toBe(false)
     expect(hover(1599)).toBe(false)
@@ -39,25 +38,21 @@ describe('createPageTurnGate', () => {
   })
 
   it('stays silent when the student turned the sounds off', () => {
-    expect(createPageTurnGate().allow(explicit(1000, { savedSetting: 'off' }))).toBe(false)
-  })
-
-  it('never sounds on hover before the visitor has touched the page', () => {
-    expect(createPageTurnGate().allow(explicit(1000, { trigger: 'hover', interacted: false, savedSetting: 'on' }))).toBe(false)
-  })
-
-  it('on the landing, a visitor with no saved choice hears taps but not hovers', () => {
     const gate = createPageTurnGate()
-    expect(gate.allow(explicit(1000, { trigger: 'hover' }))).toBe(false)
-    expect(gate.allow(explicit(1001, { trigger: 'tap' }))).toBe(true)
+    expect(gate.allow(explicit(1000, { savedSetting: 'off' }))).toBe(false)
+    expect(gate.allow(explicit(2000, { trigger: 'hover', savedSetting: 'off' }))).toBe(false)
   })
 
-  it('on the landing, a visitor who chose sound on hears the hover too', () => {
-    expect(createPageTurnGate().allow(explicit(1000, { trigger: 'hover', savedSetting: 'on' }))).toBe(true)
+  it('is on by default: a visitor who never chose hears the first tap on a book', () => {
+    expect(createPageTurnGate().allow(explicit(1000, { savedSetting: null }))).toBe(true)
   })
 
-  it('in the library, the default (on) covers the hover once the student has touched the page', () => {
-    expect(createPageTurnGate().allow(explicit(1000, { trigger: 'hover', place: 'library' }))).toBe(true)
+  it('is on by default for the hover too, once the visitor has clicked, tapped or typed anywhere', () => {
+    expect(createPageTurnGate().allow(explicit(1000, { trigger: 'hover', savedSetting: null }))).toBe(true)
+  })
+
+  it('cannot sound on a hover before any click, tap or key: the browser does not allow it', () => {
+    expect(createPageTurnGate().allow(explicit(1000, { trigger: 'hover', interacted: false }))).toBe(false)
   })
 
   it('counts the keyboard focus as an explicit action', () => {

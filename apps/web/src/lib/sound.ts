@@ -26,8 +26,7 @@ export function parseSoundSetting(value: string | null): boolean {
 
 let unsavedSetting: boolean | null = null
 
-// What the speaker button saved; null when the visitor never chose (the page-turn on hover
-// waits for a choice on the landing).
+// What the speaker button saved; null when the visitor never chose (the sounds are then on).
 export function readSavedSoundSetting(): 'on' | 'off' | null {
   try {
     const value = window.localStorage.getItem(STORAGE_KEY)
@@ -119,14 +118,17 @@ function audio(): AudioContext | null {
   return context
 }
 
-// The first touch opens the context and wakes it, so the first move sounds on time instead of
-// waiting for the audio device to start.
+// The first click, tap or key anywhere on the page opens the context and wakes it, so the first
+// move, or the first book opened under the pointer, sounds on time. One listener per gesture for
+// the whole page, gone after the first. Hovering is not a gesture to the browser: before any of
+// these, nothing can play, and nothing here tries to get around that.
 function unlock() {
   touched = true
   for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true)
   audio()
 }
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'] as const
+// touchend too: older iOS only lets audio start at the end of a tap.
+const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'touchend'] as const
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock, { capture: true, passive: true })
 }

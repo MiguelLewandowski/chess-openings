@@ -327,7 +327,6 @@ export function ShelfCarousel({
     // A book opening turns a page, but never while the row moves by itself (the cruise, a glide
     // or a drag sliding books under a still pointer).
     const pageTurns = listenForPageTurns(vp, {
-      place: 'landing',
       isAutomatic: () => glide !== null || dragging || (cruise !== null && !hovering),
     })
 

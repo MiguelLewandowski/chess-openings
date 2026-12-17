@@ -14,10 +14,8 @@ export interface PageTurnRequest {
   automatic: boolean
   // The visitor has already clicked, tapped or typed on the page.
   interacted: boolean
-  // What the speaker button saved: null when the visitor never chose.
+  // What the speaker button saved: null when the visitor never chose (then it is on).
   savedSetting: 'on' | 'off' | null
-  // The landing is a shop window for visitors; the library is inside the app.
-  place: 'landing' | 'library'
 }
 
 // A pointer sweeping a row of books must not sound like riffling a deck of cards.
@@ -28,11 +26,8 @@ export function createPageTurnGate(gapMs = PAGE_TURN_GAP_MS) {
   return {
     allow(request: PageTurnRequest): boolean {
       if (request.automatic || request.savedSetting === 'off') return false
-      if (request.trigger === 'hover') {
-        if (!request.interacted) return false
-        // A visitor who never chose hears only what they do on purpose.
-        if (request.place === 'landing' && request.savedSetting !== 'on') return false
-      }
+      // The browser starts audio only after a click, tap or key; a hover before any is silent.
+      if (request.trigger === 'hover' && !request.interacted) return false
       if (request.now - last < gapMs) return false
       last = request.now
       return true

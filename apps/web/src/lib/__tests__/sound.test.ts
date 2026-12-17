@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { comboFrequency, parseSoundSetting, sounds } from '@/lib/sound'
 
 describe('parseSoundSetting', () => {
@@ -55,5 +55,58 @@ describe('sounds', () => {
     expect(() => sounds.move('capture', { opponent: true })).not.toThrow()
     expect(() => sounds.mate()).not.toThrow()
     expect(() => sounds.pageTurn()).not.toThrow()
+  })
+})
+
+describe('unlocking the audio on the first gesture', () => {
+  // A fresh module each time: the listeners are set up when it loads.
+  beforeEach(() => vi.resetModules())
+  afterEach(() => vi.unstubAllGlobals())
+
+  // A window that keeps its listeners, so the test can fire a real-looking gesture at it.
+  function fakeWindow() {
+    const listeners = new Map<string, ((event: unknown) => void)[]>()
+    const created: unknown[] = []
+    function FakeContext(this: Record<string, unknown>) {
+      created.push(this)
+      const node = () => ({ connect: (next: unknown) => next ?? node(), gain: { value: 0 }, frequency: { value: 0 }, Q: { value: 0 }, type: '' })
+      Object.assign(this, { state: 'running', currentTime: 0, destination: {}, createBiquadFilter: node, createGain: node, resume: () => Promise.resolve() })
+    }
+    const win = {
+      localStorage: { getItem: () => null },
+      AudioContext: FakeContext,
+      addEventListener: (type: string, fn: (event: unknown) => void) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
+      removeEventListener: (type: string, fn: (event: unknown) => void) => listeners.set(type, (listeners.get(type) ?? []).filter((f) => f !== fn)),
+      dispatchEvent: () => true,
+    }
+    const fire = (type: string) => {
+      for (const fn of listeners.get(type) ?? []) fn({ type })
+    }
+    return { win, listeners, created, fire }
+  }
+
+  it.each(['pointerdown', 'keydown', 'touchstart'])('opens the audio on the first %s anywhere on the page', async (gesture) => {
+    const { win, created, fire, listeners } = fakeWindow()
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: false } })
+    vi.stubGlobal('window', win)
+    const { userHasTouched } = await import('@/lib/sound')
+    expect(userHasTouched()).toBe(false)
+    expect(created).toHaveLength(0)
+    fire(gesture)
+    expect(userHasTouched()).toBe(true)
+    expect(created).toHaveLength(1)
+    // One listener for the whole page, removed once it has done its job.
+    expect(listeners.get(gesture)).toHaveLength(0)
+  })
+
+  it('does not open it on a mere hover (the browser would refuse)', async () => {
+    const { win, created, fire } = fakeWindow()
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: false } })
+    vi.stubGlobal('window', win)
+    const { userHasTouched } = await import('@/lib/sound')
+    fire('pointerover')
+    fire('mouseover')
+    expect(userHasTouched()).toBe(false)
+    expect(created).toHaveLength(0)
   })
 })

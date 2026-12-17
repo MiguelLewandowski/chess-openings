@@ -49,7 +49,7 @@ export function LibraryShelf({
 
     // ── A tap on a touch screen: the first one opens the book, the second goes in. ──
     // A book opening turns a page. The row never moves by itself here.
-    const pageTurns = listenForPageTurns(row, { place: 'library' })
+    const pageTurns = listenForPageTurns(row)
     let lastPointer = ''
     let open: HTMLElement | null = null
     const close = () => {

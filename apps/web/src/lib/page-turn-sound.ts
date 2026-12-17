@@ -1,14 +1,11 @@
-import { createPageTurnGate, type PageTurnRequest, type PageTurnTrigger } from './sound-cues'
+import { createPageTurnGate, type PageTurnTrigger } from './sound-cues'
 import { readSavedSoundSetting, sounds, userHasTouched } from './sound'
 
 // The page-turn of the shelves' books: a book opening under the pointer, the keyboard focus or a
 // first tap. One listener on the row, delegated to its `.shelf-book`s (the landing's clones
 // included). The rules of when it may play are in sound-cues.ts; `isAutomatic` tells whether the
 // row is moving by itself, so a book sliding under a still pointer stays silent.
-export function listenForPageTurns(
-  row: HTMLElement,
-  { place, isAutomatic = () => false }: { place: PageTurnRequest['place']; isAutomatic?: () => boolean },
-) {
+export function listenForPageTurns(row: HTMLElement, { isAutomatic = () => false }: { isAutomatic?: () => boolean } = {}) {
   const gate = createPageTurnGate()
   let hovered: Element | null = null
 
@@ -19,7 +16,6 @@ export function listenForPageTurns(
       automatic: trigger === 'hover' && isAutomatic(),
       interacted: userHasTouched(),
       savedSetting: readSavedSoundSetting(),
-      place,
     })
     if (allowed) sounds.pageTurn()
   }
