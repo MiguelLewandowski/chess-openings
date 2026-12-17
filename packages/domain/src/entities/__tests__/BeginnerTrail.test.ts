@@ -184,3 +184,26 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
     expect(trailBotGame({ ...full, ending: 'ongoing' })).toBeNull()
   })
 })
+
+describe('beginnerTrailProgress started (whether the dashboard shows the trail card)', () => {
+  it('starts with progress in the first two phases only', () => {
+    expect(beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 1 } })).started).toBe(true)
+    expect(beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: false }] })).started).toBe(true)
+  })
+
+  it('does not start for someone who already plays: a fork puzzle, a skewer, an own mistake', () => {
+    expect(beginnerTrailProgress(facts({ solvedByTheme: { fork: 3, skewer: 2 } })).started).toBe(false)
+    expect(beginnerTrailProgress(facts({ mistakesSolved: 4 })).started).toBe(false)
+    // A lesson of an opening course counts in phase 3, not here.
+    expect(beginnerTrailProgress(facts({ openingLessonsDone: 1 })).started).toBe(false)
+  })
+
+  it('does not start for someone studying an opening course with nothing of the rules done', () => {
+    expect(beginnerTrailProgress(facts({ openingLessonsDone: 2, solvedByTheme: { mateIn1: 5 }, safetySolved: 3 })).started).toBe(false)
+  })
+
+  it('starts for someone studying an opening course who also began the rules', () => {
+    const trail = beginnerTrailProgress(facts({ openingLessonsDone: 2, lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) }))
+    expect(trail.started).toBe(true)
+  })
+})

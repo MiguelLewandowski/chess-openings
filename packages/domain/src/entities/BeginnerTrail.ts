@@ -8,7 +8,7 @@
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import type { PuzzleTheme } from './PuzzleTheme'
 import { isFullGame, isStartingPosition, sparringOutcome, type SparringEnding } from './SparringGame'
-import type { TrailPhaseState, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
+import type { TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
 
@@ -222,8 +222,13 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   }
   const doneSteps = phases.reduce((sum, p) => sum + p.doneSteps, 0)
   const totalSteps = phases.reduce((sum, p) => sum + p.totalSteps, 0)
-  // Started as soon as anything counts (one lesson of a step of four), not only a whole step.
-  const started = phases.some((p) => p.steps.some((s) => s.current > 0))
+  // The dashboard card is for a beginner: started as soon as anything of the first two phases
+  // counts (one lesson of a step of four), not only a whole step. Progress further on (a fork
+  // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
+  // with nothing of the rules done, even with a mate-in-one puzzle solved.
+  const progressIn = (phase: TrailPhaseView | undefined) => phase?.steps.some((s) => s.current > 0) ?? false
+  const [rules, noBlunders] = phases
+  const started = (progressIn(rules) || progressIn(noBlunders)) && !(facts.openingLessonsDone > 0 && !progressIn(rules))
   return { phases, next, doneSteps, totalSteps, started }
 }
 
