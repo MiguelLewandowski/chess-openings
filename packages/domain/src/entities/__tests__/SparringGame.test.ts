@@ -9,6 +9,7 @@ import {
   isFullGame,
   judgeSparringGame,
   judgeSparringReview,
+  sparringOutcome,
 } from '../SparringGame'
 
 describe('judgeSparringGame', () => {
@@ -87,5 +88,28 @@ describe('isFullGame', () => {
     expect(isFullGame({ ending: 'resigned', studentMoves: MIN_STUDENT_MOVES_FOR_XP })).toBe(true)
     expect(isFullGame({ ending: 'checkmate', studentMoves: MIN_STUDENT_MOVES_FOR_XP - 1 })).toBe(false)
     expect(isFullGame({ ending: 'ongoing', studentMoves: 50 })).toBe(false)
+  })
+})
+
+describe('sparringOutcome', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  const blackToMove = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+
+  it('gives the win to whoever made the mating move', () => {
+    // Scholar's mate: 7 plies from the start, White moves last.
+    const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']
+    expect(sparringOutcome({ startFen: start, moves, ending: 'checkmate', player: 'white' })).toBe('win')
+    expect(sparringOutcome({ startFen: start, moves, ending: 'checkmate', player: 'black' })).toBe('loss')
+  })
+
+  it('reads the side to move from the start position', () => {
+    expect(sparringOutcome({ startFen: blackToMove, moves: ['e7e5'], ending: 'checkmate', player: 'black' })).toBe('win')
+  })
+
+  it('counts a resign as the student losing, and stalemate or draw as a draw', () => {
+    expect(sparringOutcome({ startFen: start, moves: ['e2e4'], ending: 'resigned', player: 'white' })).toBe('loss')
+    expect(sparringOutcome({ startFen: start, moves: [], ending: 'stalemate', player: 'white' })).toBe('draw')
+    expect(sparringOutcome({ startFen: start, moves: [], ending: 'draw', player: 'black' })).toBe('draw')
+    expect(sparringOutcome({ startFen: start, moves: [], ending: 'ongoing', player: 'black' })).toBeNull()
   })
 })
