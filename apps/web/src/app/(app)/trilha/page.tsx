@@ -36,7 +36,7 @@ export default async function TrailPage() {
 
   return (
     <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className="mx-auto max-w-[920px]">
+      <NotebookSheet ruled={false} className="mx-auto max-w-[920px] px-5 py-6 sm:px-10 sm:py-10">
         <header>
           <h1 className="font-display font-medium text-[40px] sm:text-[54px] leading-[1.1] tracking-[-0.02em] text-ink-900">{t.heading}</h1>
           <p className="mt-3 max-w-[40rem] font-display text-[19px] sm:text-[21px] leading-relaxed text-ink-700">{t.lead}</p>
