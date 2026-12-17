@@ -91,7 +91,7 @@ export default async function TrailPage() {
               current={phase.key === currentPhase}
               nextStep={trail.next?.step ?? null}
               upNext={upNextSteps.has.bind(upNextSteps)}
-              skipped={options.skipRules && index === 0 && phase.state !== 'done'}
+              skipped={options.skipRules && phase.key === 'rules' && phase.state !== 'done'}
               last={index === trail.phases.length - 1}
               locale={locale}
               t={t}

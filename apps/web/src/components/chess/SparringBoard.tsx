@@ -10,6 +10,7 @@ import { Chess } from 'chess.js'
 import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Undo2, Users, X } from 'lucide-react'
 import type { SparringReward, TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
+import { TRAIL_PATH } from '@/lib/trail'
 import { Button, buttonClasses } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
@@ -236,7 +237,7 @@ export default function SparringBoard({
 
   // Only a whole game from the start counts for the trail (the API says which): then the trail
   // is read again to name the next step; otherwise the end says why it did not count.
-  const trailGame = !onTrail || reward === null || reward === 'failed' ? null : reward.countsForTrail ? 'counted' : 'not-counted'
+  const trailGame = !onTrail || reward === null ? null : reward === 'failed' ? 'unsaved' : reward.countsForTrail ? 'counted' : 'not-counted'
   useEffect(() => {
     if (trailGame === 'counted') void readTrail()
   }, [trailGame, readTrail])
@@ -414,6 +415,23 @@ export default function SparringBoard({
                     </div>
                     <SeeTrailLink className="self-center py-1 text-[16px] font-semibold text-accent underline-offset-4 hover:underline" />
                   </div>
+                ) : trailGame === 'unsaved' ? (
+                  // The game was not saved: the trail did not move, so the way on is the trail.
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Link data-autofocus href={TRAIL_PATH} className={buttonClasses({ size: 'md', className: 'w-full' })}>
+                      {t.trail.seeTrail}
+                    </Link>
+                    <div className="grid grid-cols-2 gap-2">
+                      {plies.length > 1 && (
+                        <Button variant="secondary" size="md" onClick={openReview}>
+                          {g.review}
+                        </Button>
+                      )}
+                      <Button variant="secondary" size="md" onClick={restart} className={plies.length > 1 ? undefined : 'col-span-2'}>
+                        {g.newGame}
+                      </Button>
+                    </div>
+                  </div>
                 ) : trailGame === 'not-counted' ? (
                   <div className="mt-4 flex flex-col gap-2">
                     <Button data-autofocus variant="primary" size="md" onClick={restart} className="w-full">
@@ -545,6 +563,11 @@ export default function SparringBoard({
             {outcome && (
               <>
                 {trailGame === 'counted' && <TrailNextButton read={trailRead} size="md" className="w-full" />}
+                {trailGame === 'unsaved' && (
+                  <Link href={TRAIL_PATH} className={buttonClasses({ size: 'md', className: 'w-full' })}>
+                    {t.trail.seeTrail}
+                  </Link>
+                )}
                 {trailGame === 'not-counted' && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
                 {reviewOn ? (
                   <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />

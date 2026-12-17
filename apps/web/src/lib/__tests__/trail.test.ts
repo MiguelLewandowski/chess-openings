@@ -15,6 +15,8 @@ import {
   SKIP_RULES_COOKIE,
   skipRulesCookie,
   trailOptions,
+  latestOnly,
+  trailEndAction,
 } from '@/lib/trail'
 
 describe('stepHref', () => {
@@ -110,5 +112,29 @@ describe('skipping the rules ("Pular para a fase 1")', () => {
     expect(trailOptions(jar('u1'), 'u1')).toEqual({ skipRules: true })
     expect(trailOptions(jar('u1'), 'u2')).toEqual({ skipRules: false })
     expect(trailOptions(jar(), 'u1')).toEqual({ skipRules: false })
+  })
+})
+
+describe('trailEndAction (the main button at the end of a lesson or game opened by the trail)', () => {
+  it('leads to the next step once the work is saved or while it is being saved', () => {
+    expect(trailEndAction('saved')).toBe('next')
+    expect(trailEndAction('saving')).toBe('next')
+  })
+
+  it('goes back to the trail when saving failed: the next step would still be this one', () => {
+    expect(trailEndAction('failed')).toBe('see-trail')
+  })
+})
+
+describe('latestOnly (answers of the trail read out of order)', () => {
+  it('keeps only the answer of the last request, whatever order they arrive in', () => {
+    const latest = latestOnly()
+    const first = latest.start()
+    const second = latest.start()
+    expect(second()).toBe(true)
+    expect(first()).toBe(false)
+    const third = latest.start()
+    expect(second()).toBe(false)
+    expect(third()).toBe(true)
   })
 })

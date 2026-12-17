@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { trailAdvance, type TrailAdvance, type TrailProgress } from '@chess-openings/domain'
 import { trailProgressAction } from '@/app/actions/trail.actions'
-import { TRAIL_FOLLOW_PATH, TRAIL_PATH, phaseNumber, trailFollowHref } from '@/lib/trail'
+import { TRAIL_FOLLOW_PATH, TRAIL_PATH, latestOnly, phaseNumber, trailFollowHref } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useI18n } from '@/i18n/client'
@@ -25,10 +25,13 @@ export interface TrailRead {
 export function useTrailAdvance(trail: TrailProgress | null | undefined) {
   const [before] = useState(() => trail ?? null)
   const [read, setRead] = useState<TrailRead | null>(null)
+  const latest = useRef(latestOnly())
   const refresh = useCallback(async () => {
     if (!before) return
+    const isLatest = latest.current.start()
     const after = await trailProgressAction().catch(() => null)
-    if (after) setRead({ advance: trailAdvance(before, after), after })
+    // An older answer arriving late would show an older trail (a goal "not met yet" blinking).
+    if (after && isLatest()) setRead({ advance: trailAdvance(before, after), after })
   }, [before])
   return { onTrail: before !== null, read, refresh }
 }
@@ -41,7 +44,9 @@ export function TrailNextButton({ read, size = 'lg', className }: { read: TrailR
   const label = read ? (read.advance.next ? format(t.trail.nextNamed, { step: stepTitle(t.trail, read.advance.next.step) }) : t.trail.seeTrail) : t.trail.next
   return (
     // A long step name wraps to a second line instead of being cut (the size's height is a floor).
-    <Link href={href} data-trail-next className={buttonClasses({ size, className: cn('h-auto! py-2 text-center leading-snug', size === 'lg' ? 'min-h-12' : 'min-h-11', className) })}>
+    // No prefetch: the follow address reads the trail on the click, after the work is saved; a
+    // prefetch would read it before and lead to the step just done.
+    <Link href={href} prefetch={false} data-trail-next className={buttonClasses({ size, className: cn('h-auto! py-2 text-center leading-snug', size === 'lg' ? 'min-h-12' : 'min-h-11', className) })}>
       <span className="min-w-0 text-balance">{label}</span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </Link>

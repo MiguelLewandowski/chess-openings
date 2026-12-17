@@ -100,3 +100,22 @@ export function knowsTheMoves(raw: string | null | undefined, userId: string): b
     return false
   }
 }
+
+// The main button at the end of a lesson or a game opened by the trail. Until the work is saved
+// the next step reads on the click; if saving failed, the "next" step would still be this one,
+// so the way on is the trail itself.
+export function trailEndAction(save: 'saving' | 'saved' | 'failed'): 'next' | 'see-trail' {
+  return save === 'failed' ? 'see-trail' : 'next'
+}
+
+// Reads of the trail can come back out of order (two puzzles answered in a row): each request
+// asks whether it is still the latest before its answer is shown.
+export function latestOnly(): { start: () => () => boolean } {
+  let current = 0
+  return {
+    start: () => {
+      const id = ++current
+      return () => id === current
+    },
+  }
+}
