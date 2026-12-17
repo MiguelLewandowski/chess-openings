@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { MIN_STUDENT_MOVES_FOR_XP, SPARRING_DAILY_LIMIT, type SparringReward } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
-import { cn } from '@/lib/cn'
 import type { SparringColor } from '@/lib/sparring'
 import { keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
 import type { StockfishEngine } from '@/lib/stockfish'
@@ -18,44 +17,31 @@ import type { Ply } from '@/lib/sparring'
 // enough (a fraction of a second) for a 40-move game to be reviewed in seconds.
 const REVIEW_DEPTH = 11
 
-export interface ReviewFocus {
-  index: number
-  played: string
-  best: string
-}
-
-type State = { stage: 'analyzing'; done: number; total: number } | { stage: 'ready'; moments: KeyMoment[]; plies: ReviewPly[]; bests: (string | null)[] }
+export type ReviewState =
+  | { stage: 'analyzing'; done: number; total: number }
+  // `byPly`: the key moments by the ply of the costly move (the position after it), which is
+  // how the move list numbers its moves. `bests`: the engine's move in each position.
+  | { stage: 'ready'; moments: KeyMoment[]; byPly: ReadonlyMap<number, KeyMoment>; plies: ReviewPly[]; bests: (string | null)[] }
 
 // The end-of-game review: the engine reads every position of the game in the browser, and the
-// three moves that lost the most are shown with the better move and the kind of mistake.
-// Picking a moment shows it on the board; "redo" restarts the game right before it.
-export default function SparringReview({
+// three moves that lost the most become marks on the move list. `enabled` starts it.
+export function useSparringReview({
   plies,
   player,
   getEngine,
-  gameId,
-  resendGame,
-  onFocus,
-  onRedo,
+  enabled,
 }: {
   plies: Ply[]
   player: SparringColor
   getEngine: () => StockfishEngine | null
-  gameId: string
-  // Sends the game again, for a review whose game the API never received.
-  resendGame: () => Promise<SparringActionResult>
-  onFocus: (focus: ReviewFocus | null) => void
-  onRedo: (index: number) => void
-}) {
-  const { t, locale } = useI18n()
-  const r = t.chess.sparring.review
-  const [state, setState] = useState<State>({ stage: 'analyzing', done: 0, total: plies.length })
-  const [selected, setSelected] = useState<number | null>(null)
-  const [reward, setReward] = useState<SparringReward | 'failed' | 'sending' | null>(null)
+  enabled: boolean
+}): ReviewState | null {
+  // Kept with the game it belongs to, so a new game never shows the last one's review.
+  const [state, setState] = useState<{ of: Ply[]; review: ReviewState } | null>(null)
 
   useEffect(() => {
     const engine = getEngine()
-    if (!engine) return
+    if (!enabled || !engine) return
     let current = true
     const run = async () => {
       const analyses: PositionAnalysis[] = []
@@ -63,29 +49,70 @@ export default function SparringReview({
         const result = await engine.analyzeWithMove(plies[i].fen, { depth: REVIEW_DEPTH })
         if (!current) return
         analyses.push({ evaluation: result?.evaluation ?? { kind: 'cp', cp: 0 }, bestMove: result?.bestMove ?? null })
-        setState({ stage: 'analyzing', done: i + 1, total: plies.length })
+        setState({ of: plies, review: { stage: 'analyzing', done: i + 1, total: plies.length } })
       }
       const reviewPlies: ReviewPly[] = plies.slice(0, -1).map((ply, i) => ({ fen: ply.fen, uci: plies[i + 1].uci ?? '', san: plies[i + 1].san ?? '' }))
       const final = analyses[analyses.length - 1]
       const moments = keyMoments(reviewPlies, analyses.slice(0, -1), final, player)
-      setState({ stage: 'ready', moments, plies: reviewPlies, bests: analyses.map((a) => a.bestMove) })
+      const byPly = new Map(moments.map((moment) => [moment.index + 1, moment]))
+      setState({ of: plies, review: { stage: 'ready', moments, byPly, plies: reviewPlies, bests: analyses.map((a) => a.bestMove) } })
     }
     run()
     return () => {
       current = false
       engine.cancel()
-      onFocus(null)
     }
-  }, [plies, player, getEngine, onFocus])
+  }, [enabled, plies, player, getEngine])
 
-  const choose = (moment: KeyMoment) => {
-    if (state.stage !== 'ready') return
-    setSelected(moment.index)
-    onFocus({ index: moment.index, played: state.plies[moment.index].uci, best: state.bests[moment.index] ?? state.plies[moment.index].uci })
+  if (!enabled) return null
+  return state?.of === plies ? state.review : { stage: 'analyzing', done: 0, total: plies.length }
+}
+
+// The review's comment in the panel, for the move on the board: the kind of mistake, what was
+// played and what was better, and "redo from this move". On any other move, how to read the
+// marks (or that nothing cost much).
+export function ReviewComment({ review, viewed, onRedo }: { review: ReviewState; viewed: number; onRedo: (index: number) => void }) {
+  const { t, locale } = useI18n()
+  const r = t.chess.sparring.review
+
+  if (review.stage === 'analyzing') {
+    return (
+      <div className="flex flex-col gap-1.5" role="status">
+        <p className="text-[17px] text-ink-700">{format(r.analyzing, { done: review.done, total: review.total })}</p>
+        <div className="h-1.5 rounded-full bg-surface-sunken overflow-hidden" aria-hidden>
+          <div className="h-full bg-act transition-[width] duration-200" style={{ width: `${(100 * review.done) / Math.max(1, review.total)}%` }} />
+        </div>
+      </div>
+    )
   }
 
-  // A review of a game the API never got (its first send failed) sends the game first, then
-  // the review again. No answer, or a second refusal, is said as such: never "done" without XP.
+  const moment = review.byPly.get(viewed)
+  if (!moment) {
+    return <p className="text-[17px] text-ink-700">{review.moments.length > 0 ? t.chess.sparring.game.marked : r.none}</p>
+  }
+
+  const piece = moment.mistake.piece ? r.pieces[moment.mistake.piece] : ''
+  const best = sanToLanguage(moment.best, locale)
+  return (
+    <div className="flex flex-col gap-1" aria-live="polite">
+      <p className="text-[17px] font-semibold text-danger-strong">{r.kinds[moment.mistake.kind]}</p>
+      <p className="text-[17px] text-ink-900">{format(r.played, { played: sanToLanguage(moment.played, locale), best })}</p>
+      <p className="text-[16px] text-ink-600">{format(r.details[moment.mistake.kind], { best, piece })}</p>
+      <Button variant="secondary" size="md" onClick={() => onRedo(moment.index)} className="self-start mt-1">
+        <RotateCcw className="w-4 h-4" aria-hidden />
+        {r.redo}
+      </Button>
+    </div>
+  )
+}
+
+// "Finish the review", which is what earns its XP. A review of a game the API never got (its
+// first send failed) sends the game first, then the review again. No answer, or a second
+// refusal, is said as such: never "done" without XP.
+export function ReviewFinish({ gameId, resendGame, onDone }: { gameId: string; resendGame: () => Promise<SparringActionResult>; onDone: () => void }) {
+  const { t } = useI18n()
+  const [reward, setReward] = useState<SparringReward | 'failed' | 'sending' | null>(null)
+
   const finish = async () => {
     setReward('sending')
     let result = await reviewSparringGameAction(gameId)
@@ -95,67 +122,39 @@ export default function SparringReview({
       return
     }
     setReward(result.reward)
-    onFocus(null)
-    setSelected(null)
+    onDone()
   }
 
-  if (state.stage === 'analyzing') {
+  if (reward === null || reward === 'sending') {
     return (
-      <div className="flex flex-col gap-2" role="status">
-        <p className="font-display font-semibold text-[20px] text-ink-900">{r.title}</p>
-        <p className="text-[17px] text-ink-700">{format(r.analyzing, { done: state.done, total: state.total })}</p>
-        <div className="h-2 rounded-full bg-surface-sunken overflow-hidden" aria-hidden>
-          <div className="h-full bg-act transition-[width] duration-200" style={{ width: `${(100 * state.done) / Math.max(1, state.total)}%` }} />
-        </div>
+      <Button variant="primary" size="md" onClick={finish} disabled={reward === 'sending'} className="w-full">
+        {t.chess.sparring.review.finish}
+      </Button>
+    )
+  }
+  if (reward === 'failed') {
+    return (
+      <div className="flex flex-col gap-2">
+        <SparringRewardNote reward="failed" kind="review" />
+        <Button variant="secondary" size="md" onClick={finish} className="w-full">
+          {t.chess.sparring.reward.retry}
+        </Button>
       </div>
     )
   }
+  return <SparringRewardNote reward={reward} kind="review" />
+}
 
-  return (
-    <section aria-labelledby="sparring-review-title" className="flex flex-col gap-3">
-      <h2 id="sparring-review-title" className="font-display font-semibold text-[20px] text-ink-900">
-        {r.title}
-      </h2>
-      <p className="text-[17px] text-ink-700">{state.moments.length > 0 ? r.intro : r.none}</p>
-      <ol className="flex flex-col gap-3">
-        {state.moments.map((moment) => {
-          const piece = moment.mistake.piece ? r.pieces[moment.mistake.piece] : ''
-          const best = sanToLanguage(moment.best, locale)
-          return (
-            <li key={moment.index}>
-              <div className={cn('rounded-[8px] p-4 flex flex-col gap-2 shadow-[inset_0_0_0_1px_var(--color-border-subtle)]', selected === moment.index && 'shadow-[inset_0_0_0_2px_var(--color-act)] bg-surface-raised')}>
-                <button type="button" onClick={() => choose(moment)} aria-pressed={selected === moment.index} className="text-left flex flex-col gap-1 cursor-pointer">
-                  <span className="text-[17px] font-semibold text-ink-500">{format(r.moment, { number: moment.moveNumber })}</span>
-                  <span className="font-display font-semibold text-[20px] text-ink-900">{r.kinds[moment.mistake.kind]}</span>
-                  <span className="text-[17px] text-ink-900">{format(r.played, { played: sanToLanguage(moment.played, locale), best })}</span>
-                  <span className="text-[17px] text-ink-700">{format(r.details[moment.mistake.kind], { best, piece })}</span>
-                  <span className="text-[17px] text-ink-500">{format(r.lost, { points: moment.drop })}</span>
-                </button>
-                <Button variant="secondary" size="md" onClick={() => onRedo(moment.index)} className="self-start">
-                  <RotateCcw className="w-4 h-4" aria-hidden />
-                  {r.redo}
-                </Button>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-      {reward === null || reward === 'sending' ? (
-        <Button variant="primary" size="lg" onClick={finish} disabled={reward === 'sending'}>
-          {r.finish}
-        </Button>
-      ) : reward === 'failed' ? (
-        <div className="flex flex-col gap-2">
-          <SparringRewardNote reward="failed" kind="review" />
-          <Button variant="secondary" size="lg" onClick={finish}>
-            {t.chess.sparring.reward.retry}
-          </Button>
-        </div>
-      ) : (
-        <SparringRewardNote reward={reward} kind="review" />
-      )}
-    </section>
-  )
+// The board's arrows for a key moment: the move played (red) and the better one (green), drawn
+// on the position before the move.
+export function useMomentArrows(review: ReviewState | null, viewed: number): { index: number; played: string; best: string } | null {
+  return useMemo(() => {
+    if (!review || review.stage !== 'ready') return null
+    const moment = review.byPly.get(viewed)
+    if (!moment) return null
+    const played = review.plies[moment.index].uci
+    return { index: moment.index, played, best: review.bests[moment.index] ?? played }
+  }, [review, viewed])
 }
 
 // What a finished game (or review) earned, in one or two lines; `null` while it is being sent.
