@@ -9,7 +9,7 @@ export const habit = defineMessages(
     sound: {
       on: 'Som ligado',
       off: 'Som desligado',
-      toggle: 'Sons de acerto',
+      toggle: 'Sons do tabuleiro',
     },
     result: {
       base: { new: 'Linha nova', hardReview: 'Revisão difícil', firmReview: 'Revisão firme' },
@@ -109,7 +109,7 @@ export const habit = defineMessages(
       sound: {
         on: 'Sound on',
         off: 'Sound off',
-        toggle: 'Move sounds',
+        toggle: 'Board sounds',
       },
       result: {
         base: { new: 'New line', hardReview: 'Hard review', firmReview: 'Firm review' },
@@ -208,7 +208,7 @@ export const habit = defineMessages(
       sound: {
         on: 'Sonido activado',
         off: 'Sonido desactivado',
-        toggle: 'Sonidos de acierto',
+        toggle: 'Sonidos del tablero',
       },
       result: {
         base: { new: 'Línea nueva', hardReview: 'Repaso difícil', firmReview: 'Repaso firme' },

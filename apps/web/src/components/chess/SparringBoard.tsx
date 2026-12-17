@@ -19,6 +19,9 @@ import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
+import { useMoveSounds } from '@/hooks/useMoveSounds'
+import { sounds } from '@/lib/sound'
+import { SoundToggle } from '@/components/habit/SoundToggle'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { NotationToggle } from './NotationToggle'
 import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
@@ -118,6 +121,7 @@ export default function SparringBoard({
   const evaluation = useEngineEvaluation(shownFen, { enabled: true, depth: SPARRING_EVAL_DEPTH })
   const balance = material(shownFen)
   const botColor: SparringColor = player === 'white' ? 'black' : 'white'
+  useMoveSounds(shownFen, player)
   const marked = new Set(review?.stage === 'ready' ? review.byPly.keys() : [])
 
   const play = useCallback((uci: string) => {
@@ -206,6 +210,13 @@ export default function SparringBoard({
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
+  // The end of the game sounds once, after the last move's own knock.
+  useEffect(() => {
+    if (!endReason) return
+    const id = window.setTimeout(sounds.gameEnd, 350)
+    return () => window.clearTimeout(id)
+  }, [endReason, gameId])
+
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
@@ -407,6 +418,7 @@ export default function SparringBoard({
             <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink-700" title={lessonTitle ?? undefined}>
               {lessonTitle ? format(m.start.fromLesson, { lesson: lessonTitle }) : m.moves}
             </h1>
+            <SoundToggle className="shrink-0" />
             <NotationToggle className="shrink-0" />
           </header>
 

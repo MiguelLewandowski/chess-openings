@@ -150,7 +150,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
           {!watching && <RunCounters />}
           {!watching && <ComboChip className="ml-2 align-middle" />}
-          {!watching && <SoundToggle className="ml-1 -my-1 align-middle" />}
+          <SoundToggle className="ml-1 -my-1 align-middle" />
         </p>
         <span className="hidden @4xl:block"><NotationToggle /></span>
       </div>
