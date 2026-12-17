@@ -9,6 +9,23 @@
 /* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
 @custom-variant short (@media (max-height: 759px));
 
+/* The theme is the reader's choice: System (default), Light or Dark (lib/theme-preference). The
+   root layout writes a chosen side on <html data-theme> from a cookie; with System there is no
+   attribute and the operating system decides. Every night rule goes through these two variants
+   (`@variant dark { … }` in CSS, `dark:` in a class), never through a bare media query on the system scheme. */
+@custom-variant dark {
+  &:where([data-theme=dark], [data-theme=dark] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme=light]), :root:not([data-theme=light]) *) { @slot; }
+  }
+}
+@custom-variant light {
+  &:where([data-theme=light], [data-theme=light] *) { @slot; }
+  @media not (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme=dark]), :root:not([data-theme=dark]) *) { @slot; }
+  }
+}
+
 /* ─── Design tokens: identity 6, "Síntese" ────────────────────────────
    Source: docs/estudio/prototipos/identidades/i6/tokens.css. Five materials, one job each:
      WOOD (walnut)  = the frame. Sidebar, public header, the shelf, a board's frame. Never the
@@ -244,8 +261,8 @@
    would vanish into the black otherwise) and the grain gains a light fibre. Leather turns into a
    lighter green as text and as a fill (with dark text on it); brass and ribbon lift to read on
    the dark paper. */
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     color-scheme: dark;
 
     --board-light: #D6BE93;
@@ -562,8 +579,8 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    The near-white of the brand kit instead of the app's cream: cream paper with a serif is
    what AI-made pages look like today, and the walnut board already brings the warmth. Light
    theme only; in the dark theme the page keeps the app's dark tokens. */
-@media (prefers-color-scheme: light) {
-  .diag-a {
+.diag-a {
+  @variant light {
     --color-surface-app: #fbfbfa;
     --color-surface-card: #ffffff;
     --color-surface-raised: #f4f4f1;
@@ -651,14 +668,15 @@ cg-board square.move-dest:hover { background: var(--move-to); }
    Shared by the library (its static rows are below, .library-row). Kept together for merges. ShelfCarousel moves .shelf-track with a transform and clones the
    list on each side; the books are server markup. A book stands turned on the shelf; under the
    pointer (on devices that hover), the keyboard focus or a first tap ([data-open]) it squares up,
-   the front board swings open on the spine's hinge and three leaves turn to the title page.
+   the front board swings open on the spine's hinge and its leaves riffle to the title page: 7 or
+   8 of the 8 slots, each at the moment the sound clicks it (--leaf-delay, set by
+   lib/page-turn-sound.ts from the same riffle; a steady run before any script), a quick flick
+   that lands with a hint of a bounce, the pile settling.
    Leaving, the leaves fall back, the board closes and only then the book turns back, slower and
    with an in-out curve, so it settles instead of snapping. Only transform and opacity animate
    (visibility and z-index just switch, with delays). */
 .bookshop { --ribbon: var(--color-ribbon); --gilt: rgba(217,184,108,.6); --pages: #F3E9D2; --pages-line: #DCCDAA; --corner: #3A2A1C; --page-ink: #2A2118; --endpaper: #E7D9BB; }
-@media (prefers-color-scheme: dark) {
-  .bookshop { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; }
-}
+.bookshop { @variant dark { --pages: #D9CCB0; --pages-line: #BFAE8A; --endpaper: #CDBE9E; } }
 .bookshop .cloth-green { --cloth: var(--cloth-green); }
 .bookshop .cloth-wine { --cloth: var(--cloth-wine); }
 .bookshop .cloth-navy { --cloth: var(--cloth-navy); }
@@ -713,9 +731,7 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   pointer-events: none;
   transition: transform 640ms cubic-bezier(0.45, 0, 0.55, 1), opacity 640ms cubic-bezier(0.45, 0, 0.55, 1);
 }
-@media (prefers-color-scheme: dark) {
-  .bookshop .shelf-shadow { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); }
-}
+.bookshop .shelf-shadow { @variant dark { background: radial-gradient(closest-side, rgba(0,0,0,.7), rgba(0,0,0,0)); } }
 .bookshop .book {
   position: relative;
   display: block;
@@ -817,8 +833,10 @@ cg-board square.move-dest:hover { background: var(--move-to); }
     linear-gradient(90deg, rgba(80,50,20,.14), rgba(80,50,20,0) 10%),
     repeating-linear-gradient(180deg, transparent 0 13px, rgba(120,90,50,.10) 13px 14px),
     var(--pages);
-  transition: transform 360ms cubic-bezier(0.45, 0, 0.55, 1) calc((3 - var(--k)) * 40ms), visibility 0s linear 900ms;
+  transition: transform 360ms cubic-bezier(0.45, 0, 0.55, 1) calc((8 - var(--k)) * 20ms), visibility 0s linear 900ms;
 }
+/* A slot the current riffle does not turn (it plays 7 or 8 leaves). */
+.bookshop .leaf[data-skip] { opacity: 0; }
 
 /* The front board turns on the spine's hinge: the cloth outside, the endpaper inside. */
 .bookshop .front-board {
@@ -917,8 +935,8 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 }
 .bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .leaf {
   visibility: visible;
-  transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-118deg - var(--k) * 2deg));
-  transition: transform 520ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(160ms + var(--k) * 90ms), visibility 0s;
+  transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-112deg - var(--k) * 1.5deg));
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.06) var(--leaf-delay, calc(160ms + (var(--k) - 1) * 55ms)), visibility 0s;
 }
 .bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .title-page { visibility: visible; transition-delay: 0s; }
 .bookshop .shelf-book:is([data-open], :has(.book:focus-visible)) .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }
@@ -934,8 +952,8 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   }
   .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .leaf {
     visibility: visible;
-    transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-118deg - var(--k) * 2deg));
-    transition: transform 520ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(160ms + var(--k) * 90ms), visibility 0s;
+    transform: translateZ(calc(-0.3px * var(--k))) rotateY(calc(-112deg - var(--k) * 1.5deg));
+    transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.06) var(--leaf-delay, calc(160ms + (var(--k) - 1) * 55ms)), visibility 0s;
   }
   .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .title-page { visibility: visible; transition-delay: 0s; }
   .bookshop :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover .shelf-shadow { transform: scaleX(1.18) translateY(4px); opacity: .85; }

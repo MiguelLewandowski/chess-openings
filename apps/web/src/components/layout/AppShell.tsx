@@ -32,6 +32,7 @@ import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
 import type { TodaySummary } from '@chess-openings/domain'
@@ -482,9 +483,18 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
 
         <div className="flex-1" />
 
-        <div className="group relative mb-1">
-          <LanguageSwitcher compact tone="wood" />
-          <RailTip>{t.common.language.choose}</RailTip>
+        {/* Language and theme share one row (wider than the rail's column, as wide as the rail
+            allows), so the theme adds no height: the rail must fit in 600 px with the admin menu.
+            The row anchors the tips, so neither covers the other button. */}
+        <div role="group" aria-label={t.common.theme.group} className="relative -mx-2.5 mb-1 flex">
+          <div className="group">
+            <LanguageSwitcher narrow tone="wood" />
+            <RailTip>{t.common.language.choose}</RailTip>
+          </div>
+          <div className="group">
+            <ThemeSwitcher narrow tone="wood" />
+            <RailTip>{t.common.theme.choose}</RailTip>
+          </div>
         </div>
 
         <Link
@@ -552,7 +562,10 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
       </Suspense>
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <LanguageSwitcher tone="wood" />
+        <div role="group" aria-label={t.common.theme.group} className="flex items-center gap-1">
+          <LanguageSwitcher tone="wood" />
+          <ThemeSwitcher tone="wood" />
+        </div>
         <form action={logoutAction}>
           <button
             type="submit"

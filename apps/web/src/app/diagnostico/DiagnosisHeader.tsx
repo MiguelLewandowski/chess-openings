@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BrandLogo, BrandSymbol, buttonClasses } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import type { Messages } from '@/i18n/messages'
 
 export function DiagnosisHeader({ signedIn, text }: { signedIn: boolean; text: Messages['diagnosis']['page'] }) {
@@ -14,6 +15,7 @@ export function DiagnosisHeader({ signedIn, text }: { signedIn: boolean; text: M
         <nav className="flex items-center gap-1.5 sm:gap-2">
           {/* Under 360px the language shows as its icon, so both buttons still fit. */}
           <LanguageSwitcher className="max-[359px]:[&>span]:hidden" />
+          <ThemeSwitcher />
           {signedIn ? (
             <Link href="/openings" className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'whitespace-nowrap' })}>
               {text.goToOpenings}

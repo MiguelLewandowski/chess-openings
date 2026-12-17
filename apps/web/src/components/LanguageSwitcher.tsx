@@ -13,10 +13,13 @@ import { switchLocalePath } from '@/i18n/negotiate'
 export function LanguageSwitcher({
   className,
   compact = false,
+  narrow = false,
   tone = 'paper',
 }: {
   className?: string
   compact?: boolean
+  // Half of the rail's row, beside the theme.
+  narrow?: boolean
   // `wood`: on the walnut of the menu.
   tone?: 'paper' | 'wood'
 }) {
@@ -30,13 +33,13 @@ export function LanguageSwitcher({
         tone === 'wood'
           ? 'text-on-wood-muted hover:bg-white/10 hover:text-on-wood'
           : 'text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
-        compact ? 'h-11 w-11 justify-center' : 'h-8 px-2',
+        narrow ? 'h-11 w-8 justify-center' : compact ? 'h-11 w-11 justify-center' : 'h-8 px-2',
         className,
       )}
       title={t.common.language.choose}
     >
       <Languages aria-hidden className="h-4 w-4" />
-      {!compact && <span aria-hidden>{locale.toUpperCase()}</span>}
+      {!compact && !narrow && <span aria-hidden>{locale.toUpperCase()}</span>}
       <select
         aria-label={t.common.language.label}
         value={locale}

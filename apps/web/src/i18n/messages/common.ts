@@ -53,6 +53,14 @@ export const common = defineMessages(
       label: 'Idioma',
       choose: 'Escolher o idioma',
     },
+    // Light or dark paper: System follows the device, as GitHub does.
+    theme: {
+      label: 'Tema',
+      choose: 'Escolher o tema',
+      group: 'Idioma e tema',
+      hint: 'Sistema acompanha o modo claro ou escuro do seu aparelho.',
+      options: { system: 'Sistema', light: 'Claro', dark: 'Escuro' },
+    },
     // A course screen in another language than the interface says so on top, in the interface one.
     courseLanguage: {
       notice: { pt: 'Este livro é em português', en: 'Este livro é em inglês', es: 'Este livro é em espanhol' },
@@ -109,6 +117,13 @@ export const common = defineMessages(
         label: 'Language',
         choose: 'Choose the language',
       },
+      theme: {
+        label: 'Theme',
+        choose: 'Choose the theme',
+        group: 'Language and theme',
+        hint: 'System follows the light or dark mode of your device.',
+        options: { system: 'System', light: 'Light', dark: 'Dark' },
+      },
       courseLanguage: {
         notice: { pt: 'This book is in Portuguese', en: 'This book is in English', es: 'This book is in Spanish' },
         otherLanguages: 'In other languages',
@@ -162,6 +177,13 @@ export const common = defineMessages(
       language: {
         label: 'Idioma',
         choose: 'Elegir el idioma',
+      },
+      theme: {
+        label: 'Tema',
+        choose: 'Elegir el tema',
+        group: 'Idioma y tema',
+        hint: 'Sistema sigue el modo claro u oscuro de tu dispositivo.',
+        options: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
       },
       courseLanguage: {
         notice: { pt: 'Este libro está en portugués', en: 'Este libro está en inglés', es: 'Este libro está en español' },

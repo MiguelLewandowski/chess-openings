@@ -22,6 +22,7 @@ import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 import { sounds } from '@/lib/sound'
+import { sparringEndSound } from '@/lib/sound-cues'
 import { SoundToggle } from '@/components/habit/SoundToggle'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { NotationToggle } from './NotationToggle'
@@ -216,12 +217,14 @@ export default function SparringBoard({
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
-  // The end of the game sounds once, after the last move's own knock.
+  // The end of the game sounds once, after the last move's own knock: a marimba run when the
+  // student mates, the settled chord otherwise (mated, a draw, resigned).
+  const endSound = outcome ? sparringEndSound(outcome) : null
   useEffect(() => {
-    if (!endReason) return
-    const id = window.setTimeout(sounds.gameEnd, 350)
+    if (!endSound) return
+    const id = window.setTimeout(endSound === 'mate' ? sounds.mate : sounds.gameEnd, 350)
     return () => window.clearTimeout(id)
-  }, [endReason, gameId])
+  }, [endSound, gameId])
 
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
