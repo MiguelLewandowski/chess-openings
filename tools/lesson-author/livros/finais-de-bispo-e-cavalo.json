@@ -1,0 +1,402 @@
+{
+  "studyName": "Finais de bispo e cavalo",
+  "lessons": [
+    {
+      "title": "Mate de dois bispos: os bispos lado a lado fazem um muro",
+      "demo": {
+        "fen": "6k1/8/8/5K2/8/8/3BB3/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kf6",
+            "comment": "Os dois bispos sozinhos não dão mate: o rei branco precisa chegar perto. Ele se aproxima do rei preto."
+          },
+          {
+            "san": "Kf8"
+          },
+          {
+            "san": "Bb5",
+            "comment": "O bispo de casas claras fecha a diagonal que leva a e8 e d7. O rei preto fica preso no canto."
+          },
+          {
+            "san": "Kg8"
+          },
+          {
+            "san": "Kg6",
+            "comment": "O rei branco vigia f7, g7 e h7."
+          },
+          {
+            "san": "Kf8"
+          },
+          {
+            "san": "Bb4+",
+            "comment": "Agora o bispo de casas escuras dá xeque e empurra o rei de volta."
+          },
+          {
+            "san": "Kg8"
+          },
+          {
+            "san": "Bc4+",
+            "comment": "Os bispos trabalham juntos: um dá o xeque, o outro tira a casa de fuga."
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "Bc3#",
+            "comment": "Mate no canto. Os dois bispos em c3 e c4, lado a lado, cobrem as diagonais e o rei branco tira as outras casas.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "termine o mate de dois bispos",
+        "fen": "7k/8/5K2/8/8/8/3BB3/8 w - - 0 1",
+        "intro": "Você joga de brancas. O rei preto já está no canto. Aproxime o rei e use os dois bispos para o mate, sem afogar.",
+        "steps": [
+          {
+            "accept": [
+              "Kf7"
+            ],
+            "comment": "O rei branco toma g7 e g8. O rei preto só tem h7.",
+            "engine": "best",
+            "reply": {
+              "san": "Kh7"
+            }
+          },
+          {
+            "accept": [
+              "Bd3+"
+            ],
+            "comment": "Xeque com o bispo de casas claras: o rei volta para h8.",
+            "engine": "best",
+            "reply": {
+              "san": "Kh8"
+            }
+          },
+          {
+            "accept": [
+              "Bc3#"
+            ],
+            "comment": "Mate pela grande diagonal.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Mate de bispo e cavalo: o canto da cor do bispo",
+      "demo": {
+        "fen": "7k/8/8/4K3/4N3/8/8/2B5 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kf6",
+            "comment": "Com bispo e cavalo, o mate só sai no canto da cor do bispo. Este bispo anda nas casas escuras, e h8 é escura: o rei preto já está no canto certo."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Kf7",
+            "comment": "O rei branco prende o preto em h7 e h8."
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "Ba3",
+            "comment": "O bispo procura a diagonal certa para dar o xeque."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Bf8",
+            "comment": "Agora o bispo tira h6 do rei preto, que fica preso entre h7 e h8, e se prepara para o xeque em g7."
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "Bg7+",
+            "comment": "Xeque. O rei só tem h7."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Ng5#",
+            "comment": "Mate: o cavalo dá o xeque, o bispo e o rei tiram as casas de fuga.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "dê o mate com bispo e cavalo",
+        "fen": "7k/8/5K2/8/4N3/8/8/2B5 w - - 0 1",
+        "intro": "Você joga de brancas. O rei preto está em h8, o canto da cor do seu bispo. Feche a rede com rei, bispo e cavalo.",
+        "steps": [
+          {
+            "accept": [
+              "Kg6"
+            ],
+            "comment": "O rei branco toma g7 e h7.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg8"
+            }
+          },
+          {
+            "accept": [
+              "Bh6"
+            ],
+            "comment": "O bispo se prepara para dar xeque em g7.",
+            "engine": "best",
+            "reply": {
+              "san": "Kh8"
+            }
+          },
+          {
+            "accept": [
+              "Bg7+"
+            ],
+            "comment": "Xeque. O rei só tem g8.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg8"
+            }
+          },
+          {
+            "accept": [
+              "Nf6#"
+            ],
+            "comment": "Mate com o cavalo.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Bispo bom contra bispo ruim",
+      "demo": {
+        "fen": "8/8/3k1b2/4p3/2P1P3/3K4/3B4/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Bb4+",
+            "comment": "O peão preto de e5 está numa casa escura, a mesma cor do bispo preto: esse bispo é ruim, preso atrás do próprio peão e sem alcançar os peões brancos de c4 e e4, que estão em casas claras. O bispo branco também é de casas escuras, e por isso pode atacar o peão de e5."
+          },
+          {
+            "san": "Kd7"
+          },
+          {
+            "san": "Ke2",
+            "comment": "O rei branco vai para a ala do rei, onde vai atacar e5."
+          },
+          {
+            "san": "Bg7"
+          },
+          {
+            "san": "Ba3"
+          },
+          {
+            "san": "Bh6"
+          },
+          {
+            "san": "Kf3"
+          },
+          {
+            "san": "Bd2"
+          },
+          {
+            "san": "Bf8",
+            "comment": "O bispo bom sai do caminho e vigia g7 e h6, enquanto o rei branco segue para g4."
+          },
+          {
+            "san": "Kc6"
+          },
+          {
+            "san": "Kg4"
+          },
+          {
+            "san": "Be3"
+          },
+          {
+            "san": "Kf5",
+            "comment": "O rei branco ataca e5. O bispo preto ainda pode defender o peão, mas fica amarrado a ele, enquanto o rei e o bispo brancos ganham terreno."
+          }
+        ]
+      },
+      "practice": {
+        "title": "entre pelas casas que o bispo ruim não alcança",
+        "fen": "8/8/2b1k3/3p4/3P1P2/4K3/4B3/8 w - - 0 1",
+        "intro": "Você joga de brancas. O peão preto de d5 está numa casa clara, a mesma cor do bispo preto: ele é o bispo ruim. Comece com um xeque e depois leve o rei pelas casas escuras, que o bispo preto não alcança.",
+        "steps": [
+          {
+            "accept": [
+              "Bg4+"
+            ],
+            "comment": "Xeque: o rei preto precisa sair de e6.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke7"
+            }
+          },
+          {
+            "accept": [
+              "Kd2",
+              "Kd3"
+            ],
+            "comment": "O rei branco parte para a ala da dama.",
+            "engine": "best",
+            "reply": {
+              "san": "Bb7"
+            }
+          },
+          {
+            "accept": [
+              "Kc3",
+              "Bh3",
+              "Kc2",
+              "Kd3"
+            ],
+            "comment": "Rumo a b4 e c5, casas escuras onde o bispo preto não chega.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Bispos de cores opostas: o empate mesmo com dois peões a menos",
+      "orientation": "black",
+      "demo": {
+        "fen": "8/8/3bk3/8/3PP3/3K4/2B5/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "e5",
+            "comment": "As brancas têm dois peões a mais, mas os bispos andam em cores diferentes: o branco nas claras, o preto nas escuras. Cada um não consegue disputar as casas do outro."
+          },
+          {
+            "san": "Bc7",
+            "comment": "O bispo preto recua e continua vigiando e5."
+          },
+          {
+            "san": "Kc4"
+          },
+          {
+            "san": "Bxe5",
+            "comment": "O bispo se entrega por um peão."
+          },
+          {
+            "san": "dxe5"
+          },
+          {
+            "san": "Kxe5",
+            "comment": "O rei preto toma o outro peão. Sobrou um bispo sozinho, que não dá mate: empate."
+          }
+        ]
+      },
+      "practice": {
+        "title": "segure o empate com o bispo de outra cor",
+        "fen": "8/8/3bk3/8/3PP3/3K4/2B5/8 w - - 0 1",
+        "intro": "Você joga de pretas, com dois peões a menos. Os bispos são de cores opostas. Use o seu bispo e o seu rei para frear os peões.",
+        "opening": {
+          "san": "e5",
+          "comment": "O peão atacou o seu bispo."
+        },
+        "steps": [
+          {
+            "accept": [
+              "Bc7",
+              "Bxe5",
+              "Bb8"
+            ],
+            "comment": "O bispo recua sem perder de vista o peão de e5.",
+            "engine": "best",
+            "reply": {
+              "san": "d5+",
+              "comment": "O outro peão avança com xeque."
+            }
+          },
+          {
+            "accept": [
+              "Kxd5",
+              "Kxe5",
+              "Kd7",
+              "Ke7",
+              "Kf7"
+            ],
+            "comment": "O rei toma o peão.",
+            "engine": "best",
+            "reply": {
+              "san": "e6",
+              "comment": "O último peão branco avança."
+            }
+          },
+          {
+            "accept": [
+              "Kxe6",
+              "Bd6",
+              "Bd8",
+              "Kc6",
+              "Kd6"
+            ],
+            "comment": "Peão tomado. Contra um bispo sozinho, empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Cavalo contra peão de torre",
+      "demo": {
+        "fen": "8/8/8/8/1k6/8/p7/4N1K1 w - - 0 1",
+        "moves": [
+          {
+            "san": "Nd3+",
+            "comment": "Perto do canto, o cavalo tem poucas casas. Contra o peão de torre apoiado pelo rei, ele costuma chegar tarde."
+          },
+          {
+            "san": "Kc3",
+            "comment": "O rei preto ataca o cavalo e vigia b2."
+          },
+          {
+            "san": "Nc1",
+            "comment": "O cavalo vigia a2 e b3, mas não a casa de coroação."
+          },
+          {
+            "san": "a1=Q",
+            "comment": "O peão coroa: o cavalo não controla a1."
+          }
+        ]
+      },
+      "practice": {
+        "title": "pare o peão de torre com o cavalo",
+        "fen": "8/8/8/8/8/1k1N4/p7/6K1 w - - 0 1",
+        "intro": "Você joga de brancas. O peão de a2 está a um passo da dama, e o rei branco está longe. Só um lance do cavalo salva.",
+        "steps": [
+          {
+            "accept": [
+              "Nc1+"
+            ],
+            "comment": "Xeque, e de c1 o cavalo ataca o peão de a2.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb2",
+              "comment": "O rei preto ataca o cavalo e defende o peão."
+            }
+          },
+          {
+            "accept": [
+              "Nxa2"
+            ],
+            "comment": "O cavalo se troca pelo peão: depois de Rxa2 sobra rei contra rei, empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    }
+  ]
+}
