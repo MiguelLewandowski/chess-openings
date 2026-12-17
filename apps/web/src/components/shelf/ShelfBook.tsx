@@ -6,10 +6,13 @@ import { BrandSymbol } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { Cloth } from '@/lib/bookshelf'
 import type { CourseCover } from '@/lib/course-cover'
+import { LEAF_SLOTS } from '@/lib/riffle-leaves'
+
+const LEAF_KS = Array.from({ length: LEAF_SLOTS }, (_, i) => LEAF_SLOTS - i)
 
 // A cloth-bound book facing out with its cover, as on the landing's shelf and in the library.
 // It is a link to its course. Under the pointer or the keyboard focus (or a first tap, the
-// [data-open] its row sets) the book squares up, its cover swings open and a few leaves turn to
+// [data-open] its row sets) the book squares up, its cover swings open and its leaves riffle to
 // the title page. Server markup only; the motion is CSS (globals.css, "Shelf books"), scoped by
 // a .bookshop ancestor.
 export interface ShelfBookProps {
@@ -97,10 +100,12 @@ export function ShelfBook({
               {pageAction} <span aria-hidden>&rarr;</span>
             </span>
           </span>
-          {/* The leaves that turn on the way to the title page. */}
-          <span aria-hidden className="leaf" style={{ '--k': 3 } as CSSProperties} />
-          <span aria-hidden className="leaf" style={{ '--k': 2 } as CSSProperties} />
-          <span aria-hidden className="leaf" style={{ '--k': 1 } as CSSProperties} />
+          {/* The leaves that turn on the way to the title page, deepest first (k = 1 lies under the
+              cover and turns first). Their moments come from the riffle the sound plays
+              (lib/page-turn-sound.ts); before any script, a steady run. */}
+          {LEAF_KS.map((k) => (
+            <span key={k} aria-hidden className="leaf" data-slot={k} style={{ '--k': k } as CSSProperties} />
+          ))}
           <div className="front-board">
             <span aria-hidden className="front-inside" />
             <div className="front-cover">

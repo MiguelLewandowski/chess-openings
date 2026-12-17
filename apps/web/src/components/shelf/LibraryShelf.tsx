@@ -65,9 +65,9 @@ export function LibraryShelf({
       if (!li || lastPointer !== 'touch' || e.detail === 0 || li.hasAttribute('data-open')) return
       e.preventDefault()
       close()
+      pageTurns.tapped(li)
       li.setAttribute('data-open', '')
       open = li
-      pageTurns.tapped()
       // The cover swings out to the left: make room for it when the book is near an edge.
       const box = li.getBoundingClientRect()
       const frame = row.getBoundingClientRect()

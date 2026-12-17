@@ -318,9 +318,9 @@ export function ShelfCarousel({
     }
     const openOn = (li: HTMLElement) => {
       if (openBook && openBook !== li) openBook.removeAttribute('data-open')
+      pageTurns.tapped(li)
       li.setAttribute('data-open', '')
       openBook = li
-      pageTurns.tapped()
       wake()
     }
 

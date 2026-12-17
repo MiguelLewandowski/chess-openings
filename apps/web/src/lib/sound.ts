@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { woodVariation, type MoveSoundKind } from './move-sound'
-import { riffleVariation, type RifflePreset } from './sound-cues'
+import { APP_RIFFLE, riffleVariation, type Riffle } from './sound-cues'
+import { LEAVES_START_MS, leafOnsetsMs, settleMs } from './riffle-leaves'
 
 // The board's sounds, synthesised with the Web Audio API: no file to download, so no page gets
 // heavier, and nothing borrowed from another site. A move is a heavy wooden piece set down on a
@@ -296,10 +297,13 @@ function paperBurst(ctx: AudioContext, to: AudioNode, at: number, b: Burst) {
 // sound-cues.ts). Each leaf: a dry click of its edge snapping free (a few milliseconds), a short
 // slide of paper on paper and a little low body; under the run, the thumb dragging along the
 // edge; at the end, the pile settling in a muffled double tap. Nothing above ~1.5 kHz.
-function riffleScore(preset: RifflePreset): Score {
-  const r = riffleVariation(preset)
-  return (ctx, to, t) => {
-    const end = t + r.settle.at
+// The times are the book's (riffle-leaves.ts): from the moment it opens, each click when its leaf
+// lets go on screen, the settle when the pile lands, so what is heard matches what is seen.
+function riffleScore(r: Riffle): Score {
+  return (ctx, to, opened) => {
+    const t = opened + LEAVES_START_MS / 1000
+    const end = opened + settleMs(r) / 1000
+    const onsets = leafOnsetsMs(r)
     const drag = ctx.createBufferSource()
     drag.buffer = paperNoise(ctx)
     const dragBand = ctx.createBiquadFilter()
@@ -317,13 +321,13 @@ function riffleScore(preset: RifflePreset): Score {
     curve[0] = 0
     curve[steps - 1] = 0
     dragGain.gain.setValueAtTime(0, t)
-    dragGain.gain.setValueCurveAtTime(curve, t, r.settle.at)
+    dragGain.gain.setValueCurveAtTime(curve, t, end - t)
     drag.connect(dragBand).connect(dragGain).connect(to)
     drag.start(t)
     drag.stop(end + 0.02)
 
-    for (const leaf of r.leaves) {
-      const at = t + leaf.at
+    for (const [i, leaf] of r.leaves.entries()) {
+      const at = opened + onsets[i] / 1000
       paperBurst(ctx, to, at, { filter: 'bandpass', f: leaf.click, q: 2.2, peak: 0.28 * leaf.gain, attack: 0.001, decay: 0.006 })
       paperBurst(ctx, to, at + 0.002, { filter: 'bandpass', f: leaf.slide, q: 0.9, peak: 0.13 * leaf.gain, attack: 0.004, decay: leaf.slideLength })
       paperBurst(ctx, to, at, { filter: 'lowpass', f: 420, q: 0.7, peak: 0.07 * leaf.gain, attack: 0.002, decay: 0.02 })
@@ -428,8 +432,9 @@ export const sounds = {
       MATE_CHORD.forEach((f, i) => marimba(ctx, to, now, f, 0.2 + i * 0.035, 1 - i * 0.05, i === MATE_CHORD.length - 1 ? 0.09 : 0.13))
     }),
   // A book opening on the shelf: a thumb riffling through a big hardcover (version 3 of the
-  // listening page, the owner's pick). When it may play is sound-cues.ts.
-  pageTurn: () => play('page-turn', riffleScore('hardcover')),
+  // listening page, the owner's pick). Pass the riffle the book is turning on screen, so the
+  // clicks land on its leaves. When it may play is sound-cues.ts.
+  pageTurn: (riffle: Riffle = riffleVariation(APP_RIFFLE)) => play('page-turn', riffleScore(riffle)),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {

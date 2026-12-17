@@ -44,6 +44,9 @@ export function createPageTurnGate(gapMs = PAGE_TURN_GAP_MS) {
 // (fewer, heavier leaves and a deeper settle).
 export type RifflePreset = 'thick' | 'pocket' | 'hardcover'
 
+// The one the app plays (the owner's pick of the listening page).
+export const APP_RIFFLE: RifflePreset = 'hardcover'
+
 export interface Riffle {
   leaves: { at: number; gain: number; click: number; slide: number; slideLength: number }[]
   drag: { band: number; level: number }
