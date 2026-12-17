@@ -40,9 +40,43 @@ export function createPageTurnGate(gapMs = PAGE_TURN_GAP_MS) {
   }
 }
 
-// No two pages turn alike: a little longer or shorter, a little duller or brighter.
-export function pageTurnVariation(random: () => number = Math.random): { duration: number; tone: number; gain: number } {
-  return { duration: 0.27 + random() * 0.1, tone: 0.9 + random() * 0.2, gain: 0.85 + random() * 0.15 }
+// A thumb riffling through a book: a run of leaves slapping one after the other, the gaps
+// shrinking as the thumb speeds up, softer towards the end, then the cover's flap. Times in
+// seconds from the start; `band` is each leaf's pitch (the middle of its filter, in Hz).
+export type RifflePreset = 'short' | 'medium' | 'long'
+
+export interface Riffle {
+  leaves: { at: number; gain: number; band: number }[]
+  flapAt: number
+  tone: number
+  gain: number
+}
+
+const RIFFLES: Record<RifflePreset, { leaves: number; extra: number; from: number; to: number }> = {
+  short: { leaves: 6, extra: 1, from: 0.36, to: 0.4 },
+  medium: { leaves: 8, extra: 0, from: 0.44, to: 0.5 },
+  long: { leaves: 9, extra: 1, from: 0.54, to: 0.6 },
+}
+
+// Each gap is 0.88 of the one before, give or take 10%.
+const SPEED_UP = 0.88
+
+export function riffleVariation(preset: RifflePreset, random: () => number = Math.random): Riffle {
+  const shape = RIFFLES[preset]
+  const count = shape.leaves + Math.min(shape.extra, Math.floor(random() * (shape.extra + 1)))
+  const duration = shape.from + random() * (shape.to - shape.from)
+  const tone = 0.9 + random() * 0.2
+  const gaps: number[] = []
+  for (let i = 0; i < count; i++) gaps.push(Math.pow(SPEED_UP, i) * (0.9 + random() * 0.2))
+  const scale = duration / gaps.reduce((sum, gap) => sum + gap, 0)
+  const leaves: Riffle['leaves'] = []
+  let at = 0
+  for (let i = 0; i < count; i++) {
+    const fade = 1 - (0.55 * i) / Math.max(1, count - 1)
+    leaves.push({ at, gain: fade * (0.85 + random() * 0.15), band: 720 * tone * (0.85 + random() * 0.3) })
+    at += gaps[i] * scale
+  }
+  return { leaves, flapAt: duration, tone, gain: 0.85 + random() * 0.15 }
 }
 
 // --- Checkmate --------------------------------------------------------------------------------

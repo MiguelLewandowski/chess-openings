@@ -48,7 +48,7 @@
 <body>
 <main>
   <h1>Folhear o livro e xeque-mate</h1>
-  <p class="lead">Três versões do som de xeque-mate para escolher, e o som de página virando que o app toca ao abrir um livro da estante. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
+  <p class="lead">Três versões do som de xeque-mate e três do folhear (o dedão passando pelas páginas) para escolher. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
   <p class="label">Abra direto no navegador e use fone ou caixa de som: os graves somem no alto-falante do notebook.</p>
 
   <h2>Xeque-mate: qual comemora melhor?</h2>
@@ -76,11 +76,28 @@
     <button type="button" data-play="complete">Comparar: fim de lição atual</button>
   </div>
 
-  <h2>Folhear o livro</h2>
-  <p>Papel virando: um sopro de ruído grave e médio, sem chiado, que termina num "flap" baixinho. Cada clique sai um pouco diferente.</p>
+  <h2>Folhear o livro: qual soa melhor?</h2>
+  <p>O dedão passando por várias páginas: batidas de papel cada vez mais rápidas e mais baixas, e o "flap" da capa no fim. Grave e médio, sem chiado. Cada clique sai um pouco diferente.</p>
+  <div class="options">
+    <section class="option">
+      <h3>1. Rápido</h3>
+      <p>6 a 7 páginas em 0,36 a 0,40 s. Um "frrt" curto e discreto.</p>
+      <button type="button" data-play="riffleShort">Tocar 1</button>
+    </section>
+    <section class="option pick">
+      <span class="tag">Recomendado, já no app</span>
+      <h3>2. Médio</h3>
+      <p>8 páginas em 0,44 a 0,50 s. Dá para ouvir as folhas uma a uma e acaba antes do próximo som (no máximo um a cada 0,6 s).</p>
+      <button type="button" data-play="riffleMedium">Tocar 2</button>
+    </section>
+    <section class="option">
+      <h3>3. Longo</h3>
+      <p>9 a 10 páginas em 0,54 a 0,60 s. O mais "livro de verdade", mas encosta no próximo quando se passa o mouse por vários livros.</p>
+      <button type="button" data-play="riffleLong">Tocar 3</button>
+    </section>
+  </div>
   <div class="row">
-    <button type="button" data-play="pageTurn">Virar uma página</button>
-    <button type="button" data-play="pageTurnThrice">Três seguidas (como no app, uma a cada 0,6 s)</button>
+    <button type="button" data-play="riffleSweep">Passar o mouse por três livros (o médio, um a cada 0,6 s)</button>
   </div>
 
   <h2>Detalhes</h2>
@@ -172,34 +189,43 @@ function vibes(start, f, at, duration, volume) {
   }
   lfo.start(t); lfo.stop(t + duration + 0.05)
 }
-function pageTurn(start) {
-  const v = { duration: 0.27 + Math.random() * 0.1, tone: 0.9 + Math.random() * 0.2, gain: 0.85 + Math.random() * 0.15 }
-  const d = v.duration, t = start
-  longNoise = longNoise || buffer(0.5)
-  // The sheet sliding through the air: noise through a band that rises and falls with the
-  // page, its level wavering the way paper crackles.
-  const src = ctx.createBufferSource(); src.buffer = longNoise
-  const band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.Q.value = 0.8
-  band.frequency.setValueAtTime(500 * v.tone, t)
-  band.frequency.linearRampToValueAtTime(1150 * v.tone, t + d * 0.45)
-  band.frequency.linearRampToValueAtTime(650 * v.tone, t + d)
-  const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 1700
-  const g = ctx.createGain(); const n = 32; const curve = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const x = i / (n - 1)
-    const shape = x < 0.4 ? x / 0.4 : Math.pow(1 - (x - 0.4) / 0.6, 1.6)
-    curve[i] = 0.2 * v.gain * shape * (0.7 + 0.3 * Math.random())
+// Mirrors riffleVariation (apps/web/src/lib/sound-cues.ts) and riffleScore (sound.ts).
+const RIFFLES = { short: { leaves: 6, extra: 1, from: 0.36, to: 0.4 }, medium: { leaves: 8, extra: 0, from: 0.44, to: 0.5 }, long: { leaves: 9, extra: 1, from: 0.54, to: 0.6 } }
+function riffleVariation(preset) {
+  const shape = RIFFLES[preset], R = Math.random
+  const count = shape.leaves + Math.min(shape.extra, Math.floor(R() * (shape.extra + 1)))
+  const duration = shape.from + R() * (shape.to - shape.from)
+  const tone = 0.9 + R() * 0.2
+  const gaps = []; for (let i = 0; i < count; i++) gaps.push(Math.pow(0.88, i) * (0.9 + R() * 0.2))
+  const scale = duration / gaps.reduce((a, b) => a + b, 0)
+  const leaves = []; let at = 0
+  for (let i = 0; i < count; i++) {
+    const fade = 1 - (0.55 * i) / Math.max(1, count - 1)
+    leaves.push({ at, gain: fade * (0.85 + R() * 0.15), band: 720 * tone * (0.85 + R() * 0.3) })
+    at += gaps[i] * scale
   }
-  curve[0] = 0; curve[n - 1] = 0
-  g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(curve, t, d)
-  src.connect(band).connect(soft).connect(g).connect(out); src.start(t); src.stop(t + d + 0.02)
-  // The page landing on the others: a short, low flap.
-  const at = t + d * 0.85
-  const flap = ctx.createBufferSource(); flap.buffer = longNoise
-  const fb = ctx.createBiquadFilter(); fb.type = 'bandpass'; fb.frequency.value = 420 * v.tone; fb.Q.value = 1.1
-  flap.connect(fb).connect(envelope(at, 0.3 * v.gain, 0.002, 0.05)).connect(out); flap.start(at, 0.2); flap.stop(at + 0.08)
-  const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(150 * v.tone, at); thud.frequency.exponentialRampToValueAtTime(95, at + 0.06)
-  thud.connect(envelope(at, 0.08 * v.gain, 0.003, 0.06)).connect(out); thud.start(at); thud.stop(at + 0.1)
+  return { leaves, flapAt: duration, tone, gain: 0.85 + R() * 0.15 }
+}
+function paperBurst(at, type, f, q, peak, decay) {
+  const src = ctx.createBufferSource(); src.buffer = longNoise
+  const band = ctx.createBiquadFilter(); band.type = type; band.frequency.value = f; band.Q.value = q
+  src.connect(band).connect(envelope(at, peak, 0.002, decay)).connect(out)
+  src.start(at, Math.random() * 0.35); src.stop(at + decay + 0.03)
+}
+function riffle(t, preset) {
+  longNoise = longNoise || buffer(0.8)
+  const r = riffleVariation(preset)
+  const air = ctx.createBufferSource(); air.buffer = longNoise
+  const airBand = ctx.createBiquadFilter(); airBand.type = 'bandpass'; airBand.frequency.value = 600 * r.tone; airBand.Q.value = 0.7
+  const airGain = ctx.createGain(); airGain.gain.setValueAtTime(0, t)
+  airGain.gain.linearRampToValueAtTime(0.05 * r.gain, t + 0.04); airGain.gain.linearRampToValueAtTime(0, t + r.flapAt)
+  air.connect(airBand).connect(airGain).connect(out); air.start(t); air.stop(t + r.flapAt + 0.02)
+  for (const leaf of r.leaves) paperBurst(t + leaf.at, 'bandpass', leaf.band, 1.3, 0.22 * leaf.gain * r.gain, 0.028)
+  const at = t + r.flapAt
+  paperBurst(at, 'bandpass', 380 * r.tone, 1, 0.36 * r.gain, 0.09)
+  paperBurst(at, 'lowpass', 900, 0.7, 0.12 * r.gain, 0.06)
+  const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(140 * r.tone, at); thud.frequency.exponentialRampToValueAtTime(85, at + 0.08)
+  thud.connect(envelope(at, 0.14 * r.gain, 0.003, 0.09)).connect(out); thud.start(at); thud.stop(at + 0.13)
 }
 const C3 = 130.81, E3 = 164.81, G3 = 196, C4 = 261.63, E4 = 329.63, G2 = 98, B2 = 123.47, D3 = 146.83
 const sounds = {
@@ -219,8 +245,10 @@ const sounds = {
   },
   gameEnd(now) { knock(now, { pitch: 0.9, weight: 1 }); mallet(now, 196, 0.08, 0.7, 0.12); mallet(now, 261.63, 0.12, 0.8, 0.11) },
   complete(now) { mallet(now, 261.63, 0, 0.35, 0.12); mallet(now, 329.63, 0.09, 0.35, 0.12); mallet(now, 392, 0.18, 0.6, 0.13) },
-  pageTurn(now) { pageTurn(now) },
-  pageTurnThrice(now) { pageTurn(now); pageTurn(now + 0.6); pageTurn(now + 1.2) },
+  riffleShort(now) { riffle(now, 'short') },
+  riffleMedium(now) { riffle(now, 'medium') },
+  riffleLong(now) { riffle(now, 'long') },
+  riffleSweep(now) { riffle(now, 'medium'); riffle(now + 0.6, 'medium'); riffle(now + 1.2, 'medium') },
 }
 document.addEventListener('click', (e) => {
   const name = e.target.closest('[data-play]')?.dataset.play

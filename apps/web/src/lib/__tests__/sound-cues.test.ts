@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createPageTurnGate, pageTurnVariation, practiceFinishSound, sparringEndSound, type PageTurnRequest } from '@/lib/sound-cues'
+import { createPageTurnGate, riffleVariation, practiceFinishSound, sparringEndSound, type PageTurnRequest } from '@/lib/sound-cues'
 
 const explicit = (now: number, extra: Partial<PageTurnRequest> = {}): PageTurnRequest => ({
   trigger: 'tap',
@@ -65,19 +65,56 @@ describe('createPageTurnGate', () => {
   })
 })
 
-describe('pageTurnVariation', () => {
-  it('stays short (250–400 ms) and near its tone, whatever the dice say', () => {
-    for (const r of [0, 0.5, 0.999]) {
-      const v = pageTurnVariation(() => r)
-      expect(v.duration).toBeGreaterThanOrEqual(0.25)
-      expect(v.duration).toBeLessThanOrEqual(0.4)
-      expect(v.tone).toBeGreaterThan(0.85)
-      expect(v.tone).toBeLessThan(1.15)
+describe('riffleVariation', () => {
+  const dice = [() => 0, () => 0.5, () => 0.999, Math.random]
+
+  it('riffles 6 to 10 leaves in 350–600 ms, then the flap', () => {
+    for (const preset of ['short', 'medium', 'long'] as const) {
+      for (const random of dice) {
+        const r = riffleVariation(preset, random)
+        expect(r.leaves.length).toBeGreaterThanOrEqual(6)
+        expect(r.leaves.length).toBeLessThanOrEqual(10)
+        expect(r.flapAt).toBeGreaterThanOrEqual(0.35)
+        expect(r.flapAt).toBeLessThanOrEqual(0.6)
+        expect(r.leaves[r.leaves.length - 1].at).toBeLessThan(r.flapAt)
+      }
     }
   })
 
-  it('changes from one page to the next', () => {
-    expect(pageTurnVariation(() => 0)).not.toEqual(pageTurnVariation(() => 0.9))
+  it('plays the leaves in order, each gap no longer than the one before (the thumb speeds up)', () => {
+    for (const random of dice) {
+      const { leaves } = riffleVariation('medium', random)
+      expect(leaves[0].at).toBe(0)
+      for (let i = 2; i < leaves.length; i++) {
+        expect(leaves[i].at - leaves[i - 1].at).toBeGreaterThan(0)
+        expect(leaves[i].at - leaves[i - 1].at).toBeLessThanOrEqual((leaves[i - 1].at - leaves[i - 2].at) * 1.25)
+      }
+    }
+  })
+
+  it('fades out: the last leaf is softer than the first', () => {
+    const { leaves } = riffleVariation('medium', () => 0.5)
+    expect(leaves[leaves.length - 1].gain).toBeLessThan(leaves[0].gain * 0.7)
+  })
+
+  it('stays low and middle, never in the hiss', () => {
+    for (const random of dice) {
+      for (const leaf of riffleVariation('long', random).leaves) {
+        expect(leaf.band).toBeGreaterThan(400)
+        expect(leaf.band).toBeLessThan(1600)
+      }
+    }
+  })
+
+  it('grows longer from the short preset to the long one', () => {
+    const fixed = () => 0.5
+    expect(riffleVariation('short', fixed).flapAt).toBeLessThan(riffleVariation('medium', fixed).flapAt)
+    expect(riffleVariation('medium', fixed).flapAt).toBeLessThan(riffleVariation('long', fixed).flapAt)
+    expect(riffleVariation('short', fixed).leaves.length).toBeLessThan(riffleVariation('long', fixed).leaves.length)
+  })
+
+  it('never riffles the same way twice', () => {
+    expect(riffleVariation('medium', () => 0.1)).not.toEqual(riffleVariation('medium', () => 0.9))
   })
 })
 

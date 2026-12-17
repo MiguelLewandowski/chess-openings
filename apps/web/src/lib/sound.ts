@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { woodVariation, type MoveSoundKind } from './move-sound'
-import { pageTurnVariation } from './sound-cues'
+import { riffleVariation, type RifflePreset } from './sound-cues'
 
 // The board's sounds, synthesised with the Web Audio API: no file to download, so no page gets
 // heavier, and nothing borrowed from another site. A move is a heavy wooden piece set down on a
@@ -261,64 +261,59 @@ let paper: AudioBuffer | null = null
 
 function paperNoise(ctx: AudioContext): AudioBuffer {
   if (paper && paper.sampleRate === ctx.sampleRate) return paper
-  const length = Math.floor(ctx.sampleRate * 0.5)
+  const length = Math.floor(ctx.sampleRate * 0.8)
   paper = ctx.createBuffer(1, length, ctx.sampleRate)
   const data = paper.getChannelData(0)
   for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1
   return paper
 }
 
-// A page turning: the sheet sliding through the air (noise through a low-middle band that rises
-// and falls with the page, its level wavering the way paper crackles, nothing above ~1.7 kHz so
-// it never hisses), then a short, low flap as it lands on the others.
-function pageTurnScore(): Score {
-  const v = pageTurnVariation()
-  return (ctx, to, t) => {
-    const d = v.duration
-    const sheet = ctx.createBufferSource()
-    sheet.buffer = paperNoise(ctx)
-    const band = ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.Q.value = 0.8
-    band.frequency.setValueAtTime(500 * v.tone, t)
-    band.frequency.linearRampToValueAtTime(1150 * v.tone, t + d * 0.45)
-    band.frequency.linearRampToValueAtTime(650 * v.tone, t + d)
-    const soft = ctx.createBiquadFilter()
-    soft.type = 'lowpass'
-    soft.frequency.value = 1700
-    const gain = ctx.createGain()
-    const steps = 32
-    const curve = new Float32Array(steps)
-    for (let i = 0; i < steps; i++) {
-      const x = i / (steps - 1)
-      const shape = x < 0.4 ? x / 0.4 : Math.pow(1 - (x - 0.4) / 0.6, 1.6)
-      curve[i] = 0.2 * v.gain * shape * (0.7 + 0.3 * Math.random())
-    }
-    curve[0] = 0
-    curve[steps - 1] = 0
-    gain.gain.setValueAtTime(0, t)
-    gain.gain.setValueCurveAtTime(curve, t, d)
-    sheet.connect(band).connect(soft).connect(gain).connect(to)
-    sheet.start(t)
-    sheet.stop(t + d + 0.02)
+function paperBurst(ctx: AudioContext, to: AudioNode, at: number, filter: BiquadFilterType, f: number, q: number, peak: number, decay: number) {
+  const source = ctx.createBufferSource()
+  source.buffer = paperNoise(ctx)
+  const band = ctx.createBiquadFilter()
+  band.type = filter
+  band.frequency.value = f
+  band.Q.value = q
+  source.connect(band).connect(envelope(ctx, at, peak, 0.002, decay)).connect(to)
+  // A different stretch of the noise for each leaf, so no two slaps are the same sample.
+  source.start(at, Math.random() * 0.35)
+  source.stop(at + decay + 0.03)
+}
 
-    const at = t + d * 0.85
-    const flap = ctx.createBufferSource()
-    flap.buffer = paperNoise(ctx)
-    const flapBand = ctx.createBiquadFilter()
-    flapBand.type = 'bandpass'
-    flapBand.frequency.value = 420 * v.tone
-    flapBand.Q.value = 1.1
-    flap.connect(flapBand).connect(envelope(ctx, at, 0.3 * v.gain, 0.002, 0.05)).connect(to)
-    flap.start(at, 0.2)
-    flap.stop(at + 0.08)
+// A thumb riffling through the pages: a run of leaves, each a short slap of paper (noise through
+// a low-middle band, nothing above ~1.6 kHz so it never hisses) over a breath of air, quicker and
+// softer towards the end, then the cover's flap with a little body under it. The timing comes
+// from riffleVariation (sound-cues.ts), different every time.
+function riffleScore(preset: RifflePreset): Score {
+  const r = riffleVariation(preset)
+  return (ctx, to, t) => {
+    const air = ctx.createBufferSource()
+    air.buffer = paperNoise(ctx)
+    const airBand = ctx.createBiquadFilter()
+    airBand.type = 'bandpass'
+    airBand.frequency.value = 600 * r.tone
+    airBand.Q.value = 0.7
+    const airGain = ctx.createGain()
+    airGain.gain.setValueAtTime(0, t)
+    airGain.gain.linearRampToValueAtTime(0.05 * r.gain, t + 0.04)
+    airGain.gain.linearRampToValueAtTime(0, t + r.flapAt)
+    air.connect(airBand).connect(airGain).connect(to)
+    air.start(t)
+    air.stop(t + r.flapAt + 0.02)
+
+    for (const leaf of r.leaves) paperBurst(ctx, to, t + leaf.at, 'bandpass', leaf.band, 1.3, 0.22 * leaf.gain * r.gain, 0.028)
+
+    const at = t + r.flapAt
+    paperBurst(ctx, to, at, 'bandpass', 380 * r.tone, 1, 0.36 * r.gain, 0.09)
+    paperBurst(ctx, to, at, 'lowpass', 900, 0.7, 0.12 * r.gain, 0.06)
     const thud = ctx.createOscillator()
     thud.type = 'sine'
-    thud.frequency.setValueAtTime(150 * v.tone, at)
-    thud.frequency.exponentialRampToValueAtTime(95, at + 0.06)
-    thud.connect(envelope(ctx, at, 0.08 * v.gain, 0.003, 0.06)).connect(to)
+    thud.frequency.setValueAtTime(140 * r.tone, at)
+    thud.frequency.exponentialRampToValueAtTime(85, at + 0.08)
+    thud.connect(envelope(ctx, at, 0.14 * r.gain, 0.003, 0.09)).connect(to)
     thud.start(at)
-    thud.stop(at + 0.1)
+    thud.stop(at + 0.13)
   }
 }
 
@@ -406,8 +401,9 @@ export const sounds = {
       marimba(ctx, to, now, 261.63, 0.42, 1, 0.18)
       marimba(ctx, to, now, 164.81, 0.42, 0.9, 0.09)
     }),
-  // A book opening on the shelf: a page of paper turning. When it may play is sound-cues.ts.
-  pageTurn: () => play('page-turn', pageTurnScore()),
+  // A book opening on the shelf: a thumb riffling through its pages (the "medium" riffle of the
+  // listening page). When it may play is sound-cues.ts.
+  pageTurn: () => play('page-turn', riffleScore('medium')),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {
