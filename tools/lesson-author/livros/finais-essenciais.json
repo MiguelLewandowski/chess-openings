@@ -155,7 +155,7 @@
         "intro": "Agora é você, de brancas. O rei preto já foi empurrado para longe e a torre branca corta a coluna d. Leve a torre para a 4ª fileira: é lá que a ponte vai ficar.",
         "steps": [
           {
-            "accept": ["Rd4"],
+            "accept": ["Rd4", "Rd5", "Rd3"],
             "comment": "A torre está no lugar da ponte.",
             "engine": "best",
             "reply": { "san": "Ra1", "comment": "As pretas esperam. Tire o rei da frente do peão." }

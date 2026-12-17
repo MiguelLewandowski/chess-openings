@@ -23,6 +23,9 @@ export interface MoveProof {
 
 // A step of a practice: the student's move (every entry in `accept` is a right answer), the
 // feedback shown after it, and the opponent's reply, whose comment carries the next instruction.
+// The first entry of `accept` is the book's move. On the last step every entry ends the practice;
+// on a middle step the others are alternatives: the app accepts them, says the book's move and
+// goes on from it (the reply and the next steps only follow the book's move).
 export interface PracticeStep {
   accept: string[]
   comment: string
@@ -100,9 +103,6 @@ function practiceMovetext(lesson: TutorialLesson): string {
 
   practice.steps.forEach((step, i) => {
     const last = i === practice.steps.length - 1
-    if (step.accept.length > 1 && !last) {
-      throw new Error(`${where}: só o último passo pode aceitar mais de uma resposta (passo ${i + 1})`)
-    }
     if (last && step.reply) throw new Error(`${where}: o último passo não tem resposta do adversário`)
     if (!last && !step.reply) throw new Error(`${where}: o passo ${i + 1} precisa da resposta do adversário`)
 
@@ -110,10 +110,12 @@ function practiceMovetext(lesson: TutorialLesson): string {
     const fenBefore = chess.fen()
     const [main, ...alternatives] = step.accept
     parts.push(token(chess, { san: main, comment: step.comment }, first, where))
-    // Alternatives are variations of the main answer, each with the same feedback.
+    // Alternatives are single-move variations of the main answer. On the last step each keeps
+    // the feedback, the practice's closing words; on a middle step the feedback is about the
+    // book's move, so it is left out (the app says its own words, see PracticeMove in the domain).
     for (const alternative of alternatives) {
       const branch = load(fenBefore, where)
-      parts.push(`(${token(branch, { san: alternative, comment: step.comment }, true, where)})`)
+      parts.push(`(${token(branch, { san: alternative, comment: last ? step.comment : undefined }, true, where)})`)
     }
     if (step.reply) parts.push(token(chess, step.reply, true, where))
   })

@@ -10,6 +10,8 @@ import type { Tutorial, TutorialLesson } from '../tutorial/pgn'
 //   - in a step marked 'best', no move left out of `accept` keeps the result as well as the
 //     accepted ones (for a win: as fast or faster), so a student who finds it is never told
 //     he is wrong.
+// Every entry of `accept` is judged like a move of the lesson, so an alternative (a middle step's
+// "also right") never keeps less than the book's move: a win stays a win, a draw stays a draw.
 // Lessons with more pieces go to the engine (see lessonsForEngine).
 
 const NAME: Record<Outcome, string> = { win: 'vitória', draw: 'empate', loss: 'derrota' }
@@ -117,7 +119,7 @@ export async function judgeTablebaseStep(step: StudentStep, tablebase: Tablebase
   })
   if (!rival) return { problem: null, detail }
 
-  const fix = 'aceite-o também (só o último passo aceita mais de um lance) ou troque a posição'
+  const fix = 'aceite-o também (em `accept`, depois do lance do livro) ou troque a posição'
   if (outcome === 'draw') return { problem: `${rival.san} também empata e seria marcado como erro: ${fix}`, detail }
   const verb = outcome === 'win' ? 'também ganha' : 'também resiste'
   const pace = known && rival.distance !== null ? `, em ${rival.distance} meios-lances contra ${Math.max(...(distances as number[]))} de ${accepted.join('/')}` : ''
