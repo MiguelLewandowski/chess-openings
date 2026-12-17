@@ -74,6 +74,11 @@ describe('sparringOutcome', () => {
 })
 
 describe('playBackLink', () => {
+  it('goes back to the beginner trail when the game is one of its steps', () => {
+    expect(playBackLink('/trilha')).toEqual({ href: '/trilha', target: 'trail' })
+    expect(playHref({ color: 'white', level: 'l400', from: '/trilha', nonce: 'x' })).toBe('/play?color=white&level=l400&from=%2Ftrilha&n=x')
+  })
+
   it('goes back to the lesson the game came from', () => {
     expect(playBackLink('/lessons/abc-123')).toEqual({ href: '/lessons/abc-123', target: 'lesson' })
   })

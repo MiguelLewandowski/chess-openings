@@ -33,6 +33,7 @@ const SAME_EVERYWHERE = new Set([
   'Combo',
   'Combo ×{count}',
   '{focus} + {pause} min',
+  '{minutes} min',
   '{phase} {clock}',
   'XXXX-XXXX-XXXX',
   '{used} of {max}',

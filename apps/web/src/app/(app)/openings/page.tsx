@@ -9,6 +9,7 @@ import { bookCover, clothFor, shelfCover } from "@/lib/bookshelf";
 import { arrangeLibrary, readingState, type LibraryBook, type LibraryShelf as Shelf } from "@/lib/library";
 import { courseName } from "@/lib/course-name";
 import { getI18n } from "@/i18n/server";
+import { TrailEntry } from "@/components/trail/TrailCards";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
@@ -87,6 +88,10 @@ export default async function OpeningsCatalogPage() {
             </PageHeader>
 
             <PageBody>
+                {/* The way in for someone who arrived here without knowing how to play. */}
+                <div className="mb-10 sm:mb-12">
+                    <TrailEntry t={messages.trail} />
+                </div>
                 {shelves.length === 0 ? (
                     <EmptyCatalog isAdmin={isAdmin} t={t} />
                 ) : (

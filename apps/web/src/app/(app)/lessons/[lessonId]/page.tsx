@@ -37,6 +37,7 @@ import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
+import { TRAIL_PATH, isTrailVisit } from "@/lib/trail"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -66,7 +67,8 @@ export default async function LessonPage({
     params: Promise<{ lessonId: string }>
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
     // `primeira` marks the first lesson of a first visit, which starts guided (see first-visit).
-    searchParams: Promise<{ exercise?: string; primeira?: string }>
+    // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
+    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -109,7 +111,10 @@ export default async function LessonPage({
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
     const review = requested ? await reviewInQueue(requested.id, session.apiToken, session.userId) : null
-    const next = review
+    const fromTrail = isTrailVisit(resolvedSearch)
+    const next = fromTrail
+        ? { url: TRAIL_PATH, label: t.trail.backToTrail }
+        : review
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
             : { url: '/painel', label: t.lesson.reader.backToToday }
@@ -152,8 +157,8 @@ export default async function LessonPage({
     const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
 
     const isGuest = isGuestEmail(session.email)
-    const backHref = `/openings/${lesson.opening.slug}`
-    const backLabel = format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
+    const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
+    const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
     const stamp = isCard && selectedExercise.cardKind
         ? t.chess.cardKind[selectedExercise.cardKind]
         : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
@@ -170,7 +175,7 @@ export default async function LessonPage({
                     className="-ml-1 inline-flex items-center gap-0.5 rounded-[6px] pr-1 text-ink-600 hover:text-ink-900 transition-colors"
                 >
                     <ChevronLeft className="w-4 h-4" aria-hidden />
-                    {courseName(lesson.opening.name)}
+                    {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
                 </Link>
                 {(branch || lessonNumber > 0) && <span aria-hidden>·</span>}
                 <span className="uppercase tracking-[0.08em]">
@@ -230,7 +235,7 @@ export default async function LessonPage({
                             className="inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
                         >
                             <ChevronLeft className="w-4 h-4" aria-hidden />
-                            {courseName(lesson.opening.name)}
+                            {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
                         </Link>
                         {isGuest && (
                             <p lang={interfaceLocale} className="text-caption text-ink-600">

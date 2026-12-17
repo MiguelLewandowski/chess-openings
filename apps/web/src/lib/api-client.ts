@@ -1,4 +1,5 @@
 import type {
+  TrailProgress,
   FoundGameMistake,
   GameMistakeAttemptOutcome,
   GameMistakeNext,
@@ -300,6 +301,9 @@ export const apiClient = {
         body: JSON.stringify({ squares, attemptId }),
         token,
       }),
+  },
+  trail: {
+    progress: (token: string) => apiFetch<TrailProgress>('/trail', { token }),
   },
   lessons: {
     open: openLesson,

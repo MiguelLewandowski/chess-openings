@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn'
 import { MoveText } from '@/components/chess/MoveText'
 import { buttonClasses } from '@/components/ui'
 import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Tally } from '@/components/notebook'
+import { TrailQuestion, TrailTodayCard } from '@/components/trail/TrailCards'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -40,12 +41,14 @@ export default async function TodayPage() {
   const { t: messages, locale } = await getI18n()
   const t = messages.today
 
-  const [profile, due, cookieStore, daily] = await Promise.all([
+  const [profile, due, cookieStore, daily, trail] = await Promise.all([
     apiClient.progress.profile(session.apiToken),
     apiClient.progress.dueReviews(session.apiToken),
     cookies(),
     // A side task: without it (an empty puzzle table, an API hiccup) the plan stays as it is.
     apiClient.puzzles.daily(session.apiToken).catch(() => null),
+    // Also a side task: without the trail the dashboard stays as it was.
+    apiClient.trail.progress(session.apiToken).catch(() => null),
   ])
   const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
   // A Server Component renders once per request: reading the clock here is deterministic.
@@ -82,6 +85,13 @@ export default async function TodayPage() {
               ))}
               {daily && <DailyPuzzleRow done={daily.result !== null} t={messages.puzzle.today} doneLabel={t.doneLabel} />}
             </ul>
+            {/* The beginner trail: on a first visit, the one question (knows how to move the
+                pieces?); once on the trail, where they are and the next step. */}
+            {firstVisit && !trail?.started ? (
+              <TrailQuestion t={messages.trail} />
+            ) : (
+              trail?.started && <TrailTodayCard trail={trail} locale={locale} t={messages.trail} />
+            )}
           </section>
 
 

@@ -16,6 +16,7 @@ export function GuestEntryButton({
   variant = 'secondary',
   next,
   guided = false,
+  trail = false,
   className,
   buttonClassName,
 }: {
@@ -27,6 +28,8 @@ export function GuestEntryButton({
   next?: string;
   // Opens `next` (a lesson) guided, as the first lesson of a first visit (see first-visit).
   guided?: boolean;
+  // Opens `next` (the first lesson) as the first step of the beginner trail (see lib/trail).
+  trail?: boolean;
   className?: string;
   // Extra classes for the button itself (className styles the wrapper).
   buttonClassName?: string;
@@ -38,7 +41,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction(next, guided);
+      const result = await guestAction(next, guided, trail);
       if (result?.error) setError(result.error);
     });
   };

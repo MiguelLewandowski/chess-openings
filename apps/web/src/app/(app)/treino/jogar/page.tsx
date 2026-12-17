@@ -9,6 +9,7 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { getI18n } from '@/i18n/server'
+import { TRAIL_PATH, isFromTrail } from '@/lib/trail'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -20,10 +21,12 @@ const SOURCES: Record<string, PuzzleSource> = { adaptativo: 'adaptive', tema: 't
 
 // The board of a training run. The first puzzle comes with the page; the next ones come from the
 // board itself (a Server Action), one at a time.
-export default async function PuzzlePlayPage({ searchParams }: { searchParams: Promise<{ modo?: string; tema?: string }> }) {
+export default async function PuzzlePlayPage({ searchParams }: { searchParams: Promise<{ modo?: string; tema?: string; de?: string }> }) {
   const session = await getSession()
   if (!session) redirect(loginPathFor('/treino/jogar'))
-  const [{ modo, tema }, { t }] = await Promise.all([searchParams, getI18n()])
+  const [{ modo, tema, de }, { t }] = await Promise.all([searchParams, getI18n()])
+  // `de=trilha`: opened as a step of the beginner trail, so the way back leads there.
+  const fromTrail = isFromTrail({ de })
   const theme = tema && isPuzzleTheme(tema) ? tema : undefined
   let source = SOURCES[modo ?? ''] ?? 'adaptive'
   if (source === 'theme' && !theme) source = 'adaptive'
@@ -44,9 +47,9 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
   return (
     <div className="flex-1">
       <PageBody compact className="mx-auto w-full max-w-[1360px]">
-        <Link href="/treino" className="mb-1 sm:mb-4 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 sm:mb-4 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors">
           <ChevronLeft className="w-4 h-4" aria-hidden />
-          {t.puzzle.heading}
+          {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
         </Link>
         <h1 className="sr-only">{t.puzzle.meta.play}</h1>
         <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} />

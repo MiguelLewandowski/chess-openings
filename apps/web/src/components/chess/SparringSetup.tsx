@@ -39,6 +39,7 @@ export function SparringLobby({
 }) {
   const { t } = useI18n()
   const m = t.chess.sparring
+  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   const g = m.game
   const router = useRouter()
   const ids = useId()
@@ -67,8 +68,9 @@ export function SparringLobby({
   }, [shownFen, shownColor])
 
   const play = () => {
-    if (lessonStart) router.push(playHref({ fen: lessonStart.fen, color: lessonStart.color, level: levelKey, lesson: lessonStart.lessonTitle }))
-    else router.push(playHref({ color: pickColor(color, Math.random), level: levelKey }))
+    const from = back.target === 'openings' ? undefined : back.href
+    if (lessonStart) router.push(playHref({ fen: lessonStart.fen, color: lessonStart.color, level: levelKey, lesson: lessonStart.lessonTitle, from }))
+    else router.push(playHref({ color: pickColor(color, Math.random), level: levelKey, from }))
   }
 
   const pressed = 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-act'
@@ -92,8 +94,8 @@ export function SparringLobby({
           <header className="flex items-center gap-1 border-b border-border-subtle px-2 py-1.5">
             <Link
               href={back.href}
-              aria-label={back.target === 'lesson' ? m.backToLesson : m.backToOpenings}
-              title={back.target === 'lesson' ? m.backToLesson : m.backToOpenings}
+              aria-label={backLabel}
+              title={backLabel}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] text-ink-600 hover:bg-surface-sunken hover:text-ink-900"
             >
               <ArrowLeft className="h-5 w-5" aria-hidden />
