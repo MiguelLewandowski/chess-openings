@@ -471,17 +471,17 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 
 .cg-wrap coords { font-family: var(--font-body); font-weight: 700; font-size: clamp(9px, 1.6cqi, 12px); }
 .cg-wrap coords.files coord { text-transform: lowercase; }
-/* Full opacity and a darker/lighter ink than the squares themselves, so the coordinates pass
-   AA: frame brown on the light squares (7.0:1), piece white on the dark ones (4.8:1). */
+/* Ranks sit on the a-file (h-file for Black); file letters sit at the right edge of their own
+   square. So a1 (dark) takes the light ink and b1 (light) the frame brown. */
 .cg-wrap coords { opacity: 1; }
 .orientation-white .ranks :nth-child(odd),
-.orientation-white .files :nth-child(even),
-.orientation-black .ranks :nth-child(even),
-.orientation-black .files :nth-child(odd) { color: var(--piece-white); }
-.orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(even) { color: var(--piece-white); }
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(even),
 .orientation-black .ranks :nth-child(odd),
-.orientation-black .files :nth-child(even) { color: var(--board-frame); }
+.orientation-black .files :nth-child(odd) { color: var(--board-frame); }
 
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {
