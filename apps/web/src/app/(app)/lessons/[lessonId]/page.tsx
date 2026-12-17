@@ -195,7 +195,9 @@ export default async function LessonPage({
                     past the visible height, so the whole position always fits on screen.
                     On a phone the board shrinks on short screens so the move and the first lines
                     of its comment fit above the footer, and it sticks under the top bar while a
-                    long comment scrolls beneath it (as Chessable does): reading never hides it. */}
+                    long comment scrolls beneath it (as Chessable does): reading never hides it.
+                    On the end screen the phone's board steps back to a thumbnail, without its
+                    caption, so the result and its buttons fit on one screen. */}
                 <PageBody compact className="mx-auto w-full max-w-[1360px]">
                     <Link
                         href={`/openings/${lesson.opening.slug}`}
@@ -206,16 +208,18 @@ export default async function LessonPage({
                         {courseName(lesson.opening.name)}
                     </Link>
 
-                    <div data-lesson-sheet className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
+                    <div data-lesson-sheet className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @7xl:grid-cols-[minmax(0,1fr)_520px] @4xl:gap-10 @4xl:items-start">
                         <figure
                             data-lesson-board
                             className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
                         >
-                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] @4xl:max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
+                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 @4xl:max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
                                 <BoardFrame inked className="w-full aspect-square">
                                     <Board />
                                 </BoardFrame>
-                                <DiagramCaption />
+                                <div className="max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:hidden">
+                                    <DiagramCaption />
+                                </div>
                             </div>
                         </figure>
 

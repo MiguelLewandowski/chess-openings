@@ -417,7 +417,7 @@ function PracticeResult({
       <h2 className={cn('font-display font-semibold text-[28px] sm:text-[30px] leading-tight', passed ? 'text-ink-900' : 'text-reward-strong')}>
         {resultTitle(m, completion, reviewable)}
       </h2>
-      <p className="text-[14px] text-ink-500 mt-1">
+      <p className="text-[16px] text-ink-500 mt-1">
         {mistakes === 0 && hints === 0
           ? m.clean
           : format(m.cost, { mistakes: plural(locale, mistakes, m.mistakes), hints: plural(locale, hints, m.hints) })}
@@ -427,7 +427,7 @@ function PracticeResult({
         completion ? (
           <dl className={cn('mt-5 grid gap-x-6 border-y border-border-subtle py-3', completion.nextReview ? 'grid-cols-2' : 'grid-cols-1')}>
             <div>
-              <dt className="text-[13px] text-ink-500">{m.earned}</dt>
+              <dt className="text-[16px] text-ink-500">{m.earned}</dt>
               <dd className="font-display font-semibold text-[26px] leading-tight text-reward-strong oldstyle-nums">
                 {format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}
               </dd>
@@ -435,7 +435,7 @@ function PracticeResult({
             {/* A tutorial has no next review. */}
             {completion.nextReview && (
               <div>
-                <dt className="text-[13px] text-ink-500">{m.nextReview}</dt>
+                <dt className="text-[16px] text-ink-500">{m.nextReview}</dt>
                 <dd className="font-display font-semibold text-[26px] leading-tight text-ink-900">
                   {nextReviewText(m, locale, completion.nextReview)}
                 </dd>
@@ -453,7 +453,7 @@ function PracticeResult({
 
       {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
       {!(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text && (
-        <p className="mt-5 text-ink-700 text-[15px] leading-relaxed">
+        <p className="mt-5 text-ink-700 text-[16px] leading-relaxed">
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ACHIEVEMENTS, type CompletionCelebration } from '@chess-openings/domain'
-import { celebrationHighlights, levelShare, xpParts, xpRule } from '@/lib/celebration'
+import { celebrationHighlights, closingProgress, levelShare, runCost, xpParts, xpRule } from '@/lib/celebration'
 import { MESSAGE_AREAS } from '@/i18n/messages'
 
 const base: CompletionCelebration = {
@@ -62,5 +62,32 @@ describe('xpParts', () => {
 describe('xpRule', () => {
   it('takes the numbers of the rule from the domain, so the explanation cannot drift', () => {
     expect(xpRule()).toEqual({ newMax: 15, newBase: 10, perfect: 5, hardMax: 10, firmMax: 5, corrected: 2, comboMax: 3 })
+  })
+})
+
+describe('closingProgress', () => {
+  it('shows the level only when the run went up a level', () => {
+    const up = { ...base, levelAfter: { level: 2, xpIntoLevel: 5, xpForNextLevel: 200 } }
+    expect(closingProgress(up)).toEqual({ kind: 'levelUp', level: 2 })
+  })
+
+  it('otherwise shows the day goal, reached or not', () => {
+    expect(closingProgress(base)).toEqual({ kind: 'goal', xp: 15, goal: 20, ratio: 0.75, reached: false })
+    const reached = { ...base, dailyGoal: { xp: 25, goal: 20, ratio: 1, reached: true, reachedNow: true } }
+    expect(closingProgress(reached)).toEqual({ kind: 'goal', xp: 25, goal: 20, ratio: 1, reached: true })
+  })
+})
+
+describe('runCost', () => {
+  const m = MESSAGE_AREAS.chess.pt.result
+
+  it('says nothing about a clean run', () => {
+    expect(runCost(m, 'pt', 0, 0)).toBeNull()
+  })
+
+  it('names only what happened', () => {
+    expect(runCost(m, 'pt', 0, 1)).toBe('1 dica.')
+    expect(runCost(m, 'pt', 2, 0)).toBe('2 erros.')
+    expect(runCost(m, 'pt', 1, 3)).toBe('1 erro e 3 dicas.')
   })
 })
