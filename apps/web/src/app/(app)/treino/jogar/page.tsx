@@ -9,7 +9,8 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { getI18n } from '@/i18n/server'
-import { TRAIL_PATH, isFromTrail } from '@/lib/trail'
+import { cookies } from 'next/headers'
+import { TRAIL_PATH, isFromTrail, trailOptions } from '@/lib/trail'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -44,6 +45,9 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
     player = next.player
   }
 
+  // Opened from the trail: the trail as the run starts, so the goal of the step can be noticed.
+  const trail = fromTrail ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null) : null
+
   return (
     <div className="flex-1">
       <PageBody compact className="w-full">
@@ -52,7 +56,7 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
           {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
         </Link>
         <h1 className="sr-only">{t.puzzle.meta.play}</h1>
-        <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} />
+        <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} trail={trail} />
       </PageBody>
     </div>
   )

@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import {
+  BEGINNER_TRAIL,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
   trailBotGame,
   type RecordedBotGame,
   type TrailFacts,
+  type TrailOptions,
   type TrailProgress,
 } from '@chess-openings/domain'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -15,8 +17,8 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 export class TrailService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async progress(userId: string): Promise<TrailProgress> {
-    return beginnerTrailProgress(await this.facts(userId))
+  async progress(userId: string, options: TrailOptions = {}): Promise<TrailProgress> {
+    return beginnerTrailProgress(await this.facts(userId), BEGINNER_TRAIL, options)
   }
 
   private async facts(userId: string): Promise<TrailFacts> {

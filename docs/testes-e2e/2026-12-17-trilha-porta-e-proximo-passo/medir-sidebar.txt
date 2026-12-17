@@ -1,0 +1,16 @@
+admin popover links: [{"href":"/admin/import","visible":true},{"href":"/admin/codigos","visible":true},{"href":"/admin/pedidos","visible":true},{"href":"/admin/numeros","visible":true}]
+drawer admin popover links: [{"href":"/admin/import","visible":true},{"href":"/admin/codigos","visible":true},{"href":"/admin/pedidos","visible":true},{"href":"/admin/numeros","visible":true}]
+┌─────────┬───────────────────────┬──────────────┬──────────────┬─────────────┬─────────────┬───────────────────────────────────────────────────────────────────────────────────────┬────────────┬───────┬─────────┐
+│ (index) │ viewport              │ scrollHeight │ clientHeight │ scrollWidth │ clientWidth │ scrollers                                                                             │ sairBottom │ fits  │ widthOk │
+├─────────┼───────────────────────┼──────────────┼──────────────┼─────────────┼─────────────┼───────────────────────────────────────────────────────────────────────────────────────┼────────────┼───────┼─────────┤
+│ 0       │ '1280x600-expandida'  │ 600          │ 600          │ 276         │ 276         │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 588        │ true  │ true    │
+│ 1       │ '1280x600-recolhida'  │ 600          │ 600          │ 72          │ 72          │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 584        │ true  │ true    │
+│ 2       │ '1366x657-expandida'  │ 657          │ 657          │ 276         │ 276         │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 645        │ true  │ true    │
+│ 3       │ '1366x657-recolhida'  │ 657          │ 657          │ 72          │ 72          │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 641        │ true  │ true    │
+│ 4       │ '1440x760-expandida'  │ 760          │ 760          │ 276         │ 276         │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 748        │ true  │ true    │
+│ 5       │ '1440x760-recolhida'  │ 760          │ 760          │ 72          │ 72          │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 744        │ true  │ true    │
+│ 6       │ '1920x1080-expandida' │ 1080         │ 1080         │ 276         │ 276         │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 1068       │ true  │ true    │
+│ 7       │ '1920x1080-recolhida' │ 1080         │ 1080         │ 72          │ 72          │ 'DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0'                                           │ 1064       │ true  │ true    │
+│ 8       │ 'drawer 390x844'      │ 844          │ 844          │ 276         │ 276         │ 'DIV.flex.h-full.flex-col 844/844 276/276; DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0' │ 832        │ 'n/a' │ true    │
+│ 9       │ 'drawer 844x390'      │ 390          │ 390          │ 276         │ 276         │ 'DIV.flex.h-full.flex-col 591/390 276/276; DIV.admin-menu.w-60.rounded-[6px] 0/0 0/0' │ 579        │ 'n/a' │ true    │
+└─────────┴───────────────────────┴──────────────┴──────────────┴─────────────┴─────────────┴───────────────────────────────────────────────────────────────────────────────────────┴────────────┴───────┴─────────┘

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Lightbulb } from 'lucide-react'
-import { puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource } from '@chess-openings/domain'
+import { puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
+import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { useGameStore } from '@/store/GameStore'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { usePracticeSounds } from '@/hooks/usePracticeSounds'
@@ -30,11 +31,14 @@ export function PuzzleTrainer({
   player,
   source: initialSource,
   theme,
+  trail,
 }: {
   initial: PuzzleCard | null
   player: PuzzlePlayerSummary
   source: PuzzleSource
   theme?: string
+  // Opened as a step of the beginner trail: once its goal is met, the way on is the next step.
+  trail?: TrailProgress | null
 }) {
   const { t, locale } = useI18n()
   const p = t.puzzle.trainer
@@ -47,6 +51,8 @@ export function PuzzleTrainer({
   const [upcoming, setUpcoming] = useState<Promise<PuzzleCard | null> | null>(null)
   const attemptId = useRef<string>('')
   const nextButton = useRef<HTMLButtonElement>(null)
+  const { read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
+  const goalMet = (trailRead?.advance.doneSteps.length ?? 0) > 0
 
   const setupExercise = useGameStore((s) => s.setupExercise)
   const status = useGameStore((s) => s.status)
@@ -90,11 +96,12 @@ export function PuzzleTrainer({
             setOutcome(answer)
             setRating(answer.ratingAfter)
             setPhase('done')
+            if (answer.result !== 'failed') void readTrail()
           })
           .catch(() => setPhase('unsaved'))
           .finally(() => setUpcoming(fetchNext()))
       }),
-    [card, source, fetchNext],
+    [card, source, fetchNext, readTrail],
   )
 
   const goNext = useCallback(async () => {
@@ -145,7 +152,14 @@ export function PuzzleTrainer({
 
       {finished ? (
         <div className="mt-6 flex flex-col gap-3">
-          <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+          {goalMet && (
+            <>
+              <StepGoalNote read={trailRead} />
+              <PhaseClosedNote read={trailRead} />
+              <TrailNextButton read={trailRead} className="w-full" />
+            </>
+          )}
+          <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
             {p.next}
           </button>
           <p className="text-caption text-ink-500">

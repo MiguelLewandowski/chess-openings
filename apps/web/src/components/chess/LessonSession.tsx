@@ -5,6 +5,7 @@ import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameS
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import LessonReader, { type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
+import type { TrailProgress } from '@chess-openings/domain'
 
 const subscribeNothing = () => () => {}
 
@@ -28,6 +29,7 @@ export default function LessonSession({
   margin,
   guided = false,
   closingNote,
+  trail,
   tracker = <ProgressTracker />,
   backToToday = true,
 }: {
@@ -46,6 +48,9 @@ export default function LessonSession({
   guided?: boolean
   // Shown on the end screen under the result (the guest's invitation to keep the progress).
   closingNote?: ReactNode
+  // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
+  // straight to the next step.
+  trail?: TrailProgress | null
   // What records a finished practice run: the server's ProgressTracker; the landing's lesson,
   // played without an account, passes its own (see HeroLesson).
   tracker?: ReactNode
@@ -119,6 +124,7 @@ export default function LessonSession({
         reviewable={reviewable}
         review={reviewWay?.review}
         closingNote={closingNote}
+        trail={trail}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
         backToToday={backToToday}

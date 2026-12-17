@@ -1,7 +1,7 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import type { TrailProgress, TrailStepTarget } from '@chess-openings/domain'
+import type { TrailOptions, TrailProgress, TrailStepTarget } from '@chess-openings/domain'
 import { FIRST_LESSON_PARAM } from './first-visit'
 
 export const TRAIL_PATH = '/trilha'
@@ -29,7 +29,24 @@ export function stepHref(to: TrailStepTarget): string {
 
 // "Continue the trail": the next step not done; the trail itself once everything is done.
 export function trailNextHref(trail: TrailProgress): string {
-  return trail.next ? stepHref(trail.next.to) : TRAIL_PATH
+  return trailFollowHref(trail.next)
+}
+
+export function trailFollowHref(next: TrailProgress['next']): string {
+  return next ? stepHref(next.to) : TRAIL_PATH
+}
+
+// "Next step" before the end screen has read the trail again: this address reads it on the click
+// and goes straight to the step (see app/(app)/trilha/seguir).
+export const TRAIL_FOLLOW_PATH = '/trilha/seguir'
+
+// What the dashboard shows of the trail. The big card only for a beginner on it; the one
+// question on a first visit; for everyone else (answered "I already know", studies openings,
+// finished it, or the trail could not be read) a discreet link, so the trail is never out of reach.
+export function dashboardTrailEntry({ knowsMoves, firstVisit, trail }: { knowsMoves: boolean; firstVisit: boolean; trail: TrailProgress | null }): 'question' | 'card' | 'link' {
+  if (knowsMoves) return 'link'
+  if (firstVisit && !trail?.started) return 'question'
+  return trail?.started && trail.next ? 'card' : 'link'
 }
 
 // The landing's "start from zero": the first lesson, guided as a first visit and marked as a
@@ -62,11 +79,43 @@ export function knowsMovesCookie(userId: string): string {
   return `${KNOWS_MOVES_COOKIE}=${encodeURIComponent(userId)}; path=/; max-age=${ONE_YEAR}; samesite=lax`
 }
 
+// "Skip to phase 1", offered on the trail to whoever answered "I already know": the way on then
+// starts past the rules (the API's skip=rules). Also kept per student, for a year.
+export const SKIP_RULES_COOKIE = 'trail-skip-rules'
+
+export function skipRulesCookie(userId: string): string {
+  return `${SKIP_RULES_COOKIE}=${encodeURIComponent(userId)}; path=/; max-age=${ONE_YEAR}; samesite=lax`
+}
+
+// The trail as this student set it, read from the request's cookies.
+export function trailOptions(cookies: { get(name: string): { value: string } | undefined }, userId: string): Required<TrailOptions> {
+  return { skipRules: knowsTheMoves(cookies.get(SKIP_RULES_COOKIE)?.value, userId) }
+}
+
 export function knowsTheMoves(raw: string | null | undefined, userId: string): boolean {
   if (!raw) return false
   try {
     return decodeURIComponent(raw) === userId
   } catch {
     return false
+  }
+}
+
+// The main button at the end of a lesson or a game opened by the trail. Until the work is saved
+// the next step reads on the click; if saving failed, the "next" step would still be this one,
+// so the way on is the trail itself.
+export function trailEndAction(save: 'saving' | 'saved' | 'failed'): 'next' | 'see-trail' {
+  return save === 'failed' ? 'see-trail' : 'next'
+}
+
+// Reads of the trail can come back out of order (two puzzles answered in a row): each request
+// asks whether it is still the latest before its answer is shown.
+export function latestOnly(): { start: () => () => boolean } {
+  let current = 0
+  return {
+    start: () => {
+      const id = ++current
+      return () => id === current
+    },
   }
 }
