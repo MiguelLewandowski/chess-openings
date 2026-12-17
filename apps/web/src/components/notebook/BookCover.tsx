@@ -55,7 +55,7 @@ export function BookCover({
         )}
         <div className="mt-1.5 sm:mt-2.5 flex items-center justify-between gap-1 font-body text-caption sm:text-caption font-medium text-(--cover-gold)">
           <span className="[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5">
-            <BrandSymbol label="" />
+            <BrandSymbol label="" small />
           </span>
           <span className="truncate">{badge ?? lessons}</span>
         </div>

@@ -166,7 +166,7 @@ function CoverLettering({
         )}
         <span className="mt-2 sm:mt-2.5 flex items-center justify-between font-body text-caption sm:text-caption font-medium text-(--gold)">
           <span aria-hidden className="[&_path]:fill-(--gold) [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4">
-            <BrandSymbol label="" />
+            <BrandSymbol label="" small />
           </span>
           <span aria-hidden>{footer}</span>
         </span>

@@ -1,3 +1,4 @@
+import { LOCKUP_WIDTH } from '@/components/ui/brand-paths'
 import { ImageResponse } from 'next/og'
 import type { OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
@@ -127,7 +128,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
   const diagram: Diagram | null = lesson ?? figure?.diagram ?? null
   const boardSize = portrait ? PORTRAIT_BOARD : 534
   const board = diagram ? await boardImage(diagram, boardSize) : null
-  const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
+  const logo = dataUri(await fromPublic('brand', 'casa-philidor-papel.svg'))
   const props: CardProps = { logo, diagnosis, lesson, board, figure, username: query.username, platform: PLATFORM_LABEL[query.platform], link, t: t.diagnosis, locale }
   const generic: GenericProps | null = diagnosis
     ? null
@@ -161,7 +162,7 @@ interface CardProps {
   locale: Locale
 }
 
-const LOGO_RATIO = 1186.56 / 256
+const LOGO_RATIO = LOCKUP_WIDTH / 256
 
 // The logo of the kit: paths only, no text for the renderer to miss.
 function Logo({ src, height }: { src: string; height: number }) {

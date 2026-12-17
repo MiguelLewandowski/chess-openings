@@ -19,6 +19,9 @@ import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
+import { useMoveSounds } from '@/hooks/useMoveSounds'
+import { sounds } from '@/lib/sound'
+import { SoundToggle } from '@/components/habit/SoundToggle'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { NotationToggle } from './NotationToggle'
 import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
@@ -118,6 +121,7 @@ export default function SparringBoard({
   const evaluation = useEngineEvaluation(shownFen, { enabled: true, depth: SPARRING_EVAL_DEPTH })
   const balance = material(shownFen)
   const botColor: SparringColor = player === 'white' ? 'black' : 'white'
+  useMoveSounds(shownFen, player)
   const marked = new Set(review?.stage === 'ready' ? review.byPly.keys() : [])
 
   const play = useCallback((uci: string) => {
@@ -206,6 +210,13 @@ export default function SparringBoard({
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
+  // The end of the game sounds once, after the last move's own knock.
+  useEffect(() => {
+    if (!endReason) return
+    const id = window.setTimeout(sounds.gameEnd, 350)
+    return () => window.clearTimeout(id)
+  }, [endReason, gameId])
+
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
@@ -439,8 +450,11 @@ export default function SparringBoard({
             </div>
           )}
 
-          <div className="border-t border-border-subtle px-1.5 py-1">
-            <GameNav viewed={viewedPly} last={last} onView={view} />
+          <div className="flex items-center gap-1 border-t border-border-subtle px-1.5 py-1">
+            <div className="min-w-0 flex-1">
+              <GameNav viewed={viewedPly} last={last} onView={view} />
+            </div>
+            <SoundToggle className="h-10 w-10 shrink-0 rounded-[6px]" />
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">

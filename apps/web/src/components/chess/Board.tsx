@@ -7,12 +7,14 @@ import { Chessground } from 'chessground'
 import { Api } from 'chessground/api'
 import { ChessWrapper } from '@/lib/chess'
 import { hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { useMoveSounds } from '@/hooks/useMoveSounds'
 
 export default function Board() {
   const { fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel } = useGameStore()
   const boardRef = useRef<HTMLDivElement>(null)
 
   const cgRef = useRef<Api | null>(null)
+  useMoveSounds(fen, playerColor)
 
   useEffect(() => {
     if (!boardRef.current || cgRef.current) return
