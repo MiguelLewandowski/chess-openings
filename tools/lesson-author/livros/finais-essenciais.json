@@ -2,6 +2,460 @@
   "studyName": "Finais que todo mundo deveria conhecer",
   "lessons": [
     {
+      "title": "A escada das duas torres",
+      "demo": {
+        "fen": "8/8/8/8/2k5/8/6R1/K6R w - - 0 1",
+        "moves": [
+          {
+            "san": "Rg3",
+            "comment": "A torre de g3 fecha a 3ª fileira: o rei preto não pode mais descer. É o primeiro degrau da escada.",
+            "arrows": [
+              "Gg3a3"
+            ]
+          },
+          {
+            "san": "Kd4",
+            "comment": "O rei preto vem na direção das torres."
+          },
+          {
+            "san": "Rh4+",
+            "comment": "Xeque pela 4ª fileira. Como a 3ª continua fechada, o rei só pode subir."
+          },
+          {
+            "san": "Ke5"
+          },
+          {
+            "san": "Rg5+",
+            "comment": "As torres se revezam: uma dá o xeque, a outra segura a fileira de baixo."
+          },
+          {
+            "san": "Kf6",
+            "comment": "Agora o rei preto ataca a torre de g5."
+          },
+          {
+            "san": "Ra5",
+            "comment": "Torre atacada não espera ajuda: ela atravessa o tabuleiro para longe do rei inimigo e continua fechando a 5ª fileira.",
+            "arrows": [
+              "Gg5a5"
+            ]
+          },
+          {
+            "san": "Ke6"
+          },
+          {
+            "san": "Rh6+",
+            "comment": "Mais um degrau: xeque na 6ª fileira."
+          },
+          {
+            "san": "Kd7"
+          },
+          {
+            "san": "Ra7+",
+            "comment": "Xeque na 7ª. Só falta a última fileira."
+          },
+          {
+            "san": "Kc8"
+          },
+          {
+            "san": "Rh8#",
+            "comment": "Mate. A torre de a7 tira do rei toda a 7ª fileira e a de h8 dá o xeque na 8ª.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "suba a escada até o mate",
+        "fen": "8/8/8/4k3/7R/8/8/K5R1 w - - 0 1",
+        "intro": "Você joga de brancas. A torre de h4 já fecha a 4ª fileira. Empurre o rei preto até a última fileira, alternando as torres.",
+        "steps": [
+          {
+            "accept": [
+              "Rg5+",
+              "Kb2"
+            ],
+            "comment": "Xeque na 5ª, enquanto a torre de h4 continua fechando a 4ª.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd6",
+              "comment": "O rei subiu. Agora é a vez da outra torre."
+            }
+          },
+          {
+            "accept": [
+              "Rh6+"
+            ],
+            "comment": "Degrau da 6ª fileira.",
+            "engine": "best",
+            "reply": {
+              "san": "Kc7",
+              "comment": "Mais uma fileira para cima."
+            }
+          },
+          {
+            "accept": [
+              "Rg7+"
+            ],
+            "comment": "Xeque na 7ª. A torre de h6 continua fechando a 6ª.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb8",
+              "comment": "O rei chegou à última fileira. Feche a escada."
+            }
+          },
+          {
+            "accept": [
+              "Rh8#"
+            ],
+            "comment": "Mate: uma torre fecha a 7ª e a outra dá o xeque na 8ª.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Mate de dama: a dama a um salto de cavalo",
+      "demo": {
+        "fen": "8/2k5/8/3Q4/8/8/8/K7 w - - 0 1",
+        "moves": [
+          {
+            "san": "Qe6",
+            "comment": "A dama fica a um salto de cavalo do rei preto. Dali ela fecha a 6ª fileira, e o rei fica preso na 7ª e na 8ª.",
+            "arrows": [
+              "Be6a6"
+            ]
+          },
+          {
+            "san": "Kb7"
+          },
+          {
+            "san": "Qd6",
+            "comment": "O rei andou, a dama acompanha: de novo a um salto de cavalo. A caixa encolhe."
+          },
+          {
+            "san": "Kc8"
+          },
+          {
+            "san": "Qe7",
+            "comment": "A dama toma a 7ª fileira. O rei preto só pode andar pela última."
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Qd7",
+            "comment": "Agora o rei preto só tem a8 e b8. Chega de apertar com a dama."
+          },
+          {
+            "san": "Ka8",
+            "comment": "Atenção: aqui Dc7 deixaria o rei preto sem nenhum lance e sem estar em xeque. Isso é afogamento, e afogamento é empate."
+          },
+          {
+            "san": "Kb2",
+            "comment": "A dama fica parada segurando a 7ª fileira, e o rei branco vem ajudar.",
+            "arrows": [
+              "Gb2b6"
+            ]
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Kb3"
+          },
+          {
+            "san": "Ka8"
+          },
+          {
+            "san": "Kb4"
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Kb5"
+          },
+          {
+            "san": "Ka8"
+          },
+          {
+            "san": "Kb6",
+            "comment": "O rei branco chegou e cuida de a7 e b7."
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Qb7#",
+            "comment": "Mate. A dama em b7 está protegida pelo rei e o rei preto não tem para onde ir.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "traga o rei e dê o mate",
+        "fen": "1k6/3Q4/8/8/8/2K5/8/8 w - - 0 1",
+        "intro": "Você joga de brancas. A dama já prendeu o rei preto entre a8 e b8. Falta trazer o rei branco e dar o mate, sem afogar.",
+        "steps": [
+          {
+            "accept": [
+              "Kb4",
+              "Kc4",
+              "Kd4"
+            ],
+            "comment": "O rei branco sobe na direção do rei preto.",
+            "engine": "best",
+            "reply": {
+              "san": "Ka8",
+              "comment": "O rei preto só vai e volta entre a8 e b8."
+            }
+          },
+          {
+            "accept": [
+              "Kb5",
+              "Ka5",
+              "Kc5"
+            ],
+            "comment": "Mais perto.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb8"
+            }
+          },
+          {
+            "accept": [
+              "Kb6",
+              "Ka6",
+              "Kc6"
+            ],
+            "comment": "O rei branco toma conta de a7 e b7.",
+            "engine": "best",
+            "reply": {
+              "san": "Ka8",
+              "comment": "Agora é a hora do mate."
+            }
+          },
+          {
+            "accept": [
+              "Qb7#",
+              "Qa7#",
+              "Qc8#",
+              "Qd8#",
+              "Qe8#"
+            ],
+            "comment": "Mate, com a dama protegida pelo rei.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Mate de torre: reis frente a frente",
+      "demo": {
+        "fen": "3k4/8/4K3/8/8/8/8/R7 w - - 0 1",
+        "moves": [
+          {
+            "san": "Ra7",
+            "comment": "A torre fecha a 7ª fileira e prende o rei preto na última.",
+            "arrows": [
+              "Ga7h7"
+            ]
+          },
+          {
+            "san": "Kc8"
+          },
+          {
+            "san": "Kd6",
+            "comment": "Com uma torre só, o mate pede ajuda do rei: fora do canto, o xeque na última fileira só é mate quando os reis estão frente a frente, com uma casa entre eles."
+          },
+          {
+            "san": "Kb8",
+            "comment": "O rei preto ataca a torre de a7."
+          },
+          {
+            "san": "Rh7",
+            "comment": "A torre vai para longe e continua na 7ª. De quebra, passa a vez: agora as pretas é que precisam mexer o rei.",
+            "arrows": [
+              "Ga7h7"
+            ]
+          },
+          {
+            "san": "Kc8"
+          },
+          {
+            "san": "Kc6",
+            "comment": "O rei branco acompanha o preto pela 6ª fileira."
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Kb6",
+            "comment": "Reis frente a frente: b6 contra b8."
+          },
+          {
+            "san": "Ka8",
+            "comment": "O rei preto foge para o canto, mas a7 e b7 estão tomadas pelo rei branco."
+          },
+          {
+            "san": "Rh8#",
+            "comment": "Mate na última fileira.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "passe a vez com a torre e dê o mate",
+        "fen": "2k5/7R/3K4/8/8/8/8/8 w - - 0 1",
+        "intro": "Você joga de brancas. A torre prende o rei preto na última fileira, mas os reis ainda não estão frente a frente. Use a torre para passar a vez.",
+        "steps": [
+          {
+            "accept": [
+              "Rg7",
+              "Re7",
+              "Rf7"
+            ],
+            "comment": "Lance de espera: a torre segue na 7ª e agora quem precisa mexer é o rei preto.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb8",
+              "comment": "O rei preto se afastou do rei branco."
+            }
+          },
+          {
+            "accept": [
+              "Kc6"
+            ],
+            "comment": "O rei branco vai atrás dele.",
+            "engine": "best",
+            "reply": {
+              "san": "Ka8",
+              "comment": "O rei preto vai para o canto."
+            }
+          },
+          {
+            "accept": [
+              "Kb6"
+            ],
+            "comment": "Agora o rei branco tira a7 e b7 do rei preto.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb8",
+              "comment": "Reis frente a frente. Feche com a torre."
+            }
+          },
+          {
+            "accept": [
+              "Rg8#"
+            ],
+            "comment": "Mate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Afogamento: a armadilha de quem está ganhando",
+      "demo": {
+        "fen": "7k/8/8/6Q1/8/8/8/2K5 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kd2",
+            "comment": "A dama em g5 já prendeu o rei preto em h7 e h8. Com o rei preto em h8, Dg6 seria um desastre: ele não estaria em xeque e não teria nenhum lance. Isso é afogamento, e a partida termina empatada."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Ke3",
+            "comment": "Enquanto o rei branco caminha, a dama não se mexe. Assim o rei preto sempre tem uma casa, h7 ou h8."
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "Kf4"
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Kf5"
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "Kf6",
+            "comment": "O rei branco chegou a f6 e protege g7."
+          },
+          {
+            "san": "Kh7"
+          },
+          {
+            "san": "Qg7#",
+            "comment": "Mate em g7, com a dama protegida pelo rei.",
+            "proof": {
+              "mate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "dê o mate sem afogar",
+        "fen": "k7/8/8/1K6/8/8/8/2Q5 w - - 0 1",
+        "intro": "Você joga de brancas. O rei preto está no canto, quase sem casas. Antes de cada lance, confira: depois dele, o rei preto ainda tem para onde ir?",
+        "steps": [
+          {
+            "accept": [
+              "Kb6",
+              "Ka6",
+              "Kc6"
+            ],
+            "comment": "Bom: o rei preto ainda tem b8. Dc7 teria tirado todas as casas dele sem dar xeque, e seria empate por afogamento.",
+            "engine": "best",
+            "reply": {
+              "san": "Kb8",
+              "comment": "A única casa que sobrou. Olhe com cuidado: Dc6 agora afogaria."
+            }
+          },
+          {
+            "accept": [
+              "Qc7+",
+              "Qe1",
+              "Qc2",
+              "Qc3",
+              "Qe3",
+              "Qc4",
+              "Qf4+",
+              "Qc5",
+              "Ka6"
+            ],
+            "comment": "Com xeque não há afogamento. O rei preto só tem a8.",
+            "engine": "best",
+            "reply": {
+              "san": "Ka8"
+            }
+          },
+          {
+            "accept": [
+              "Qb7#",
+              "Qa7#",
+              "Qc8#",
+              "Qd8#"
+            ],
+            "comment": "Mate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
       "title": "O quadrado do peão",
       "demo": {
         "fen": "8/8/8/8/8/8/2P4k/K7 w - - 0 1",
@@ -9,18 +463,34 @@
           {
             "san": "c4",
             "comment": "Da casa inicial, o peão pode andar duas casas de uma vez. Por isso, antes deste lance, o quadrado já contava a partir de c3 (de c3 até h8), e o rei em h2 estava fora. Agora vai de c4 até g8.",
-            "arrows": ["Gc2c4", "Gc4c8"]
+            "arrows": [
+              "Gc2c4",
+              "Gc4c8"
+            ]
           },
           {
             "san": "Kg3",
             "comment": "O rei preto vem pela diagonal, o caminho mais curto, mas g3 continua uma fileira abaixo do quadrado."
           },
-          { "san": "c5" },
-          { "san": "Kf4", "comment": "Sempre uma fileira atrás do quadrado." },
-          { "san": "c6" },
-          { "san": "Ke5" },
-          { "san": "c7" },
-          { "san": "Kd6" },
+          {
+            "san": "c5"
+          },
+          {
+            "san": "Kf4",
+            "comment": "Sempre uma fileira atrás do quadrado."
+          },
+          {
+            "san": "c6"
+          },
+          {
+            "san": "Ke5"
+          },
+          {
+            "san": "c7"
+          },
+          {
+            "san": "Kd6"
+          },
           {
             "san": "c8=Q",
             "comment": "Dama. A conta do quadrado poupa o cálculo lance a lance: rei fora do quadrado na sua vez de jogar não alcança o peão."
@@ -38,31 +508,53 @@
         },
         "steps": [
           {
-            "accept": ["Kc4"],
+            "accept": [
+              "Kc4"
+            ],
             "comment": "Dentro do quadrado. De b3, c4 era a única casa do quadrado ao seu alcance.",
             "engine": "best",
-            "reply": { "san": "g5", "comment": "O quadrado encolheu: agora vai de g5 até d8. Entre de novo." }
+            "reply": {
+              "san": "g5",
+              "comment": "O quadrado encolheu: agora vai de g5 até d8. Entre de novo."
+            }
           },
           {
-            "accept": ["Kd5"],
+            "accept": [
+              "Kd5"
+            ],
             "comment": "Isso, sempre pela diagonal, rumo à casa de promoção.",
             "engine": "best",
-            "reply": { "san": "g6", "comment": "Agora o quadrado vai de g6 até e8." }
+            "reply": {
+              "san": "g6",
+              "comment": "Agora o quadrado vai de g6 até e8."
+            }
           },
           {
-            "accept": ["Ke6"],
+            "accept": [
+              "Ke6"
+            ],
             "comment": "Mais um passo e o rei encosta no peão.",
             "engine": "best",
-            "reply": { "san": "g7", "comment": "Falta um passo para a dama. Vigie a casa g8." }
+            "reply": {
+              "san": "g7",
+              "comment": "Falta um passo para a dama. Vigie a casa g8."
+            }
           },
           {
-            "accept": ["Kf7"],
+            "accept": [
+              "Kf7"
+            ],
             "comment": "O rei já toca g8: se o peão virar dama, ela cai na hora.",
             "engine": "best",
-            "reply": { "san": "g8=Q+", "comment": "Virou dama com xeque. Capture!" }
+            "reply": {
+              "san": "g8=Q+",
+              "comment": "Virou dama com xeque. Capture!"
+            }
           },
           {
-            "accept": ["Kxg8"],
+            "accept": [
+              "Kxg8"
+            ],
             "comment": "Peão alcançado. Rei contra rei não dá mate: empate.",
             "engine": "best"
           }
@@ -77,15 +569,38 @@
           {
             "san": "d3",
             "comment": "Reis frente a frente, com uma casa entre eles: é a oposição. Quem tem a vez perde terreno, porque é obrigado a ceder caminho. O peão gasta um lance e entrega a vez às pretas.",
-            "arrows": ["Gd4d6"]
+            "arrows": [
+              "Gd4d6"
+            ]
           },
-          { "san": "Kc6", "comment": "O rei preto precisa sair da frente e escolhe um lado." },
-          { "san": "Ke5", "comment": "O rei branco passa pelo outro lado e avança uma fileira.", "arrows": ["Gd4e5"] },
-          { "san": "Kd7" },
-          { "san": "Kd5", "comment": "Oposição de novo, uma fileira acima. A vez é das pretas outra vez." },
-          { "san": "Ke7" },
-          { "san": "Kc6", "comment": "O rei branco entra pelo lado livre." },
-          { "san": "Kd8" },
+          {
+            "san": "Kc6",
+            "comment": "O rei preto precisa sair da frente e escolhe um lado."
+          },
+          {
+            "san": "Ke5",
+            "comment": "O rei branco passa pelo outro lado e avança uma fileira.",
+            "arrows": [
+              "Gd4e5"
+            ]
+          },
+          {
+            "san": "Kd7"
+          },
+          {
+            "san": "Kd5",
+            "comment": "Oposição de novo, uma fileira acima. A vez é das pretas outra vez."
+          },
+          {
+            "san": "Ke7"
+          },
+          {
+            "san": "Kc6",
+            "comment": "O rei branco entra pelo lado livre."
+          },
+          {
+            "san": "Kd8"
+          },
           {
             "san": "Kd6",
             "comment": "Mais uma oposição, agora na 6ª fileira. O rei preto vai ter que ir para c8 ou e8; o branco entra pelo lado oposto (e7 ou c7), domina a casa de promoção e o peão sobe até virar dama."
@@ -99,20 +614,705 @@
         "intro": "Agora você defende, de pretas, e a vez é sua. O rei branco está colado atrás do peão, mas ainda dá para empatar: fique na frente do peão e tome a oposição sempre que o rei branco chegar.",
         "steps": [
           {
-            "accept": ["Ke8"],
-            "comment": "Isso! Recuar em linha reta, para a casa na frente do peão. Kd8 ou Kf8 perderiam: o rei branco tomaria a oposição e entraria em e7 ou na casa ao lado.",
+            "accept": [
+              "Ke8"
+            ],
+            "comment": "Isso! Recuar em linha reta, para a casa na frente do peão. Rd8 ou Rf8 perderiam: o rei branco tomaria a oposição e entraria em e7 ou na casa ao lado.",
             "engine": "best",
-            "reply": { "san": "Kd6", "comment": "O rei branco veio pelo lado. Tome a oposição: reis frente a frente, com uma casa no meio." }
+            "reply": {
+              "san": "Kd6",
+              "comment": "O rei branco veio pelo lado. Tome a oposição: reis frente a frente, com uma casa no meio."
+            }
           },
           {
-            "accept": ["Kd8"],
+            "accept": [
+              "Kd8"
+            ],
             "comment": "Oposição! O rei branco não tem casa para avançar.",
             "engine": "best",
-            "reply": { "san": "e7+", "comment": "O peão avançou com xeque. Fique na frente dele." }
+            "reply": {
+              "san": "e7+",
+              "comment": "O peão avançou com xeque. Fique na frente dele."
+            }
           },
           {
-            "accept": ["Ke8"],
+            "accept": [
+              "Ke8"
+            ],
             "comment": "Agora o branco só tem lances ruins: se o rei for para e6, o seu rei fica sem lance e é afogamento; em qualquer outra casa, o peão cai. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Casas-chave: o rei chega antes do peão",
+      "demo": {
+        "fen": "8/8/8/2k5/8/8/4P3/4K3 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kf2",
+            "comment": "Com o peão em e2, as casas-chave são d4, e4 e f4. Se o rei branco pisar numa delas, o peão vira dama, jogue o preto como jogar. O rei preto está mais perto de d4, então o branco vai pelo outro lado.",
+            "arrows": [
+              "Gf2f4"
+            ]
+          },
+          {
+            "san": "Kd4",
+            "comment": "O rei preto ocupa d4 e vigia e4."
+          },
+          {
+            "san": "Kf3",
+            "comment": "O rei branco mira f4."
+          },
+          {
+            "san": "Ke5",
+            "comment": "O rei preto corre para defender e4 e f4."
+          },
+          {
+            "san": "Ke3",
+            "comment": "Reis frente a frente, com uma casa no meio, e a vez é das pretas: o rei preto vai ter que ceder um lado. Repare que o peão ainda nem andou."
+          },
+          {
+            "san": "Kd5"
+          },
+          {
+            "san": "Kf4",
+            "comment": "O rei branco pisa em f4, uma casa-chave. Daqui para a frente o peão coroa."
+          },
+          {
+            "san": "Ke6"
+          },
+          {
+            "san": "Ke4",
+            "comment": "O rei vai na frente, abrindo caminho, e o peão vem atrás."
+          }
+        ]
+      },
+      "practice": {
+        "title": "pise numa casa-chave",
+        "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+        "intro": "Você joga de brancas. O peão está em e2, então as casas-chave são d4, e4 e f4. Leve o rei a uma delas e continue avançando com ele na frente do peão.",
+        "steps": [
+          {
+            "accept": [
+              "Ke4",
+              "Kd4",
+              "Kf4"
+            ],
+            "comment": "Casa-chave! Com o rei aqui, o rei preto não consegue mais parar o peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd6",
+              "comment": "O rei preto tenta barrar o caminho pela ala da dama."
+            }
+          },
+          {
+            "accept": [
+              "Kf5"
+            ],
+            "comment": "O rei branco avança pela ala livre.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke7",
+              "comment": "O rei preto volta para a frente do peão."
+            }
+          },
+          {
+            "accept": [
+              "Ke5",
+              "e3"
+            ],
+            "comment": "Reis frente a frente e a vez é das pretas: o rei preto vai ter que ceder e o branco segue subindo.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "O peão de torre empata",
+      "orientation": "black",
+      "demo": {
+        "fen": "7k/8/8/6K1/7P/8/8/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Kg6",
+            "comment": "Rei e peão contra rei costuma ganhar quando o rei vai na frente do peão. Com o peão de torre, não: se o rei preto chega ao canto, ninguém o tira de lá."
+          },
+          {
+            "san": "Kg8"
+          },
+          {
+            "san": "h5"
+          },
+          {
+            "san": "Kh8"
+          },
+          {
+            "san": "h6"
+          },
+          {
+            "san": "Kg8",
+            "comment": "O rei preto fica no canto, entre g8 e h8."
+          },
+          {
+            "san": "h7+"
+          },
+          {
+            "san": "Kh8",
+            "comment": "De volta a h8, agora bloqueando o peão."
+          },
+          {
+            "san": "Kh6",
+            "comment": "Afogamento: o rei preto não está em xeque e não tem lance. Empate.",
+            "proof": {
+              "stalemate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "corra para o canto",
+        "fen": "8/8/8/8/1k6/8/5K1P/8 b - - 0 1",
+        "intro": "Você joga de pretas. O peão de h2 quer coroar em h8. Se o seu rei chegar a tempo ao canto, ou à frente do peão, é empate.",
+        "steps": [
+          {
+            "accept": [
+              "Kc4",
+              "Kc5"
+            ],
+            "comment": "Rumo ao canto h8, pelo caminho mais curto.",
+            "engine": "best",
+            "reply": {
+              "san": "h4",
+              "comment": "O peão corre."
+            }
+          },
+          {
+            "accept": [
+              "Kd5",
+              "Kd4"
+            ],
+            "comment": "Agora pela diagonal, em direção a h8.",
+            "engine": "best",
+            "reply": {
+              "san": "h5"
+            }
+          },
+          {
+            "accept": [
+              "Ke6",
+              "Ke5"
+            ],
+            "comment": "O rei já está perto de f7.",
+            "engine": "best",
+            "reply": {
+              "san": "h6"
+            }
+          },
+          {
+            "accept": [
+              "Kf7",
+              "Kf6"
+            ],
+            "comment": "Agora o peão não passa de h7.",
+            "engine": "best",
+            "reply": {
+              "san": "h7",
+              "comment": "O peão chegou à 7ª. Vigie a casa h8."
+            }
+          },
+          {
+            "accept": [
+              "Kg7"
+            ],
+            "comment": "O rei ataca o peão e vigia h8: se ele virar dama, ela cai. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Triangulação: passar a vez com o rei",
+      "demo": {
+        "fen": "8/1p1k4/1P6/2PK4/8/8/8/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "Ke5",
+            "comment": "Se fosse a vez das pretas, o rei preto teria de sair de d7 e o branco avançaria. Como a vez é das brancas, o rei branco dá uma volta em triângulo, d5, e5, d4, para voltar a d5 com as pretas na vez.",
+            "arrows": [
+              "Gd5e5",
+              "Ge5d4"
+            ]
+          },
+          {
+            "san": "Kc6",
+            "comment": "O rei preto tenta acompanhar."
+          },
+          {
+            "san": "Kd4",
+            "comment": "Segundo lado do triângulo. É o único lance que mantém c5 protegido, e o único que ganha."
+          },
+          {
+            "san": "Kd7"
+          },
+          {
+            "san": "Kd5",
+            "comment": "De volta a d5: é a posição do começo, mas agora com as pretas na vez."
+          },
+          {
+            "san": "Kc8",
+            "comment": "O rei preto precisa ceder espaço."
+          },
+          {
+            "san": "Ke6"
+          },
+          {
+            "san": "Kd8"
+          },
+          {
+            "san": "Kd6"
+          },
+          {
+            "san": "Kc8"
+          },
+          {
+            "san": "Ke7",
+            "comment": "O rei branco vai buscar d7, ao lado do rei preto."
+          },
+          {
+            "san": "Kb8"
+          },
+          {
+            "san": "Kd7"
+          },
+          {
+            "san": "Ka8"
+          },
+          {
+            "san": "c6",
+            "comment": "Com o rei branco em d7, a ruptura c6 decide: um peão branco vai coroar."
+          }
+        ]
+      },
+      "orientation": "black",
+      "practice": {
+        "title": "passe a vez com um triângulo",
+        "fen": "8/8/8/8/4k2p/5p1P/8/5K2 b - - 0 1",
+        "intro": "Você joga de pretas e a vez é sua. Se fosse das brancas, o rei branco teria de se mexer e o seu rei entraria. Passe a vez sem mexer nos peões: o rei faz um triângulo e volta a e4.",
+        "steps": [
+          {
+            "accept": [
+              "Kf5",
+              "Ke5"
+            ],
+            "comment": "Primeiro lado do triângulo.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg1",
+              "comment": "As brancas esperam."
+            }
+          },
+          {
+            "accept": [
+              "Ke5"
+            ],
+            "comment": "Segundo lado.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf1"
+            }
+          },
+          {
+            "accept": [
+              "Ke4"
+            ],
+            "comment": "De volta a e4: a mesma posição do começo, agora com as brancas na vez.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf2",
+              "comment": "O rei branco é obrigado a se mexer."
+            }
+          },
+          {
+            "accept": [
+              "Kf4"
+            ],
+            "comment": "O rei preto avança e continua protegendo f3.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf1"
+            }
+          },
+          {
+            "accept": [
+              "Kg3"
+            ],
+            "comment": "O rei chega a g3 e o peão de h3 vai cair.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Rei ativo: no final, o rei é uma peça de ataque",
+      "demo": {
+        "fen": "8/6pp/8/8/3k4/8/6PP/2K5 b - - 0 1",
+        "moves": [
+          {
+            "san": "Ke3",
+            "comment": "Os peões são iguais, mas o rei preto já está no centro e o branco ficou para trás. O rei preto parte direto para os peões brancos."
+          },
+          {
+            "san": "Kd1",
+            "comment": "O rei branco chega tarde."
+          },
+          {
+            "san": "Kf2",
+            "comment": "O rei preto entra pela 2ª fileira e ataca g2."
+          },
+          {
+            "san": "g4",
+            "comment": "O peão foge do ataque."
+          },
+          {
+            "san": "g5",
+            "comment": "E fica preso: com o peão preto em g5, o de g4 não anda mais."
+          },
+          {
+            "san": "Kd2"
+          },
+          {
+            "san": "Kg1",
+            "comment": "O próximo alvo é h2."
+          },
+          {
+            "san": "Ke1"
+          },
+          {
+            "san": "Kxh2",
+            "comment": "Peão a mais para as pretas, e o rei delas segue ativo."
+          }
+        ]
+      },
+      "practice": {
+        "title": "leve o rei até os peões",
+        "fen": "8/p5k1/1p6/8/1P2K3/P7/8/8 w - - 0 1",
+        "intro": "Você joga de brancas. Os peões são iguais, mas o seu rei está no centro e o preto está longe. Use o rei para atacar os peões das pretas.",
+        "steps": [
+          {
+            "accept": [
+              "Kd5",
+              "b5"
+            ],
+            "comment": "O rei avança na direção dos peões pretos.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf7",
+              "comment": "O rei preto vem, mas está a muitas casas de distância."
+            }
+          },
+          {
+            "accept": [
+              "Kc6",
+              "b5"
+            ],
+            "comment": "O rei se instala ao lado dos peões pretos.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke7"
+            }
+          },
+          {
+            "accept": [
+              "Kb7",
+              "b5",
+              "a4"
+            ],
+            "comment": "O rei branco ataca a7 e o rei preto não chega para defender.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "O peão passado afastado puxa o rei para longe",
+      "demo": {
+        "fen": "8/8/8/3k2p1/P5P1/3K4/8/8 w - - 0 1",
+        "moves": [
+          {
+            "san": "a5",
+            "comment": "Este peão da coluna a está longe de tudo: é um peão passado afastado. Ao avançar, ele obriga o rei preto a ir atrás dele."
+          },
+          {
+            "san": "Kc6"
+          },
+          {
+            "san": "Ke4",
+            "comment": "Enquanto o rei preto persegue o peão de a, o rei branco vai para o outro lado."
+          },
+          {
+            "san": "Kb5"
+          },
+          {
+            "san": "Kf5",
+            "comment": "O rei branco ataca o peão de g5."
+          },
+          {
+            "san": "Kxa5",
+            "comment": "O rei preto ganhou o peão de a, mas está longe demais do resto."
+          },
+          {
+            "san": "Kxg5",
+            "comment": "Agora o peão de g4 corre com o rei ao lado, e o rei preto não chega a tempo."
+          }
+        ]
+      },
+      "practice": {
+        "title": "use o peão afastado como isca",
+        "fen": "8/8/8/1p2k3/1P5P/4K3/8/8 w - - 0 1",
+        "intro": "Você joga de brancas. O peão de h4 é passado e está longe do peão de b4. Use-o para afastar o rei preto e depois vá buscar o peão de b5.",
+        "steps": [
+          {
+            "accept": [
+              "h5"
+            ],
+            "comment": "O peão avança e o rei preto precisa vigiá-lo.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf5",
+              "comment": "O rei preto vai atrás do peão."
+            }
+          },
+          {
+            "accept": [
+              "Kd4"
+            ],
+            "comment": "O rei branco parte para a ala da dama.",
+            "engine": "best",
+            "reply": {
+              "san": "Kg5",
+              "comment": "O rei preto ataca o peão de h5."
+            }
+          },
+          {
+            "accept": [
+              "Kc5"
+            ],
+            "comment": "O rei branco chega ao peão de b5 enquanto o preto gasta tempo com o de h5.",
+            "engine": "best",
+            "reply": {
+              "san": "Kxh5"
+            }
+          },
+          {
+            "accept": [
+              "Kxb5"
+            ],
+            "comment": "Peão ganho. O peão de b4 vai coroar e o rei preto está do outro lado do tabuleiro.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "O bispo da cor errada não ganha",
+      "orientation": "black",
+      "demo": {
+        "fen": "7k/8/6K1/7P/8/8/8/5B2 w - - 0 1",
+        "moves": [
+          {
+            "san": "h6",
+            "comment": "O peão de h coroa em h8, uma casa escura. O bispo branco anda só nas casas claras: ele nunca vai conseguir tirar o rei preto do canto."
+          },
+          {
+            "san": "Kg8"
+          },
+          {
+            "san": "h7+"
+          },
+          {
+            "san": "Kh8",
+            "comment": "O rei volta para o canto, na frente do peão."
+          },
+          {
+            "san": "Bc4",
+            "comment": "O rei preto não está em xeque e não tem lance: afogamento, empate.",
+            "proof": {
+              "stalemate": true
+            }
+          }
+        ]
+      },
+      "practice": {
+        "title": "chegue ao canto da cor errada",
+        "fen": "8/8/8/2k5/7P/5K2/8/5B2 b - - 0 1",
+        "intro": "Você joga de pretas. O bispo branco é de casas claras e a casa de coroação, h8, é escura. Leve o rei até o canto e o empate é seu.",
+        "steps": [
+          {
+            "accept": [
+              "Kd5",
+              "Kd6"
+            ],
+            "comment": "Rumo ao canto.",
+            "engine": "best",
+            "reply": {
+              "san": "h5",
+              "comment": "O peão avança."
+            }
+          },
+          {
+            "accept": [
+              "Ke6"
+            ],
+            "comment": "Pela diagonal, sem perder tempo.",
+            "engine": "best",
+            "reply": {
+              "san": "h6"
+            }
+          },
+          {
+            "accept": [
+              "Kf7"
+            ],
+            "comment": "O rei já vigia g8; quando o peão for a h7, g7 também fica livre.",
+            "engine": "best",
+            "reply": {
+              "san": "h7",
+              "comment": "O peão chegou à 7ª."
+            }
+          },
+          {
+            "accept": [
+              "Kg7"
+            ],
+            "comment": "O rei ataca o peão e vigia h8.",
+            "engine": "best",
+            "reply": {
+              "san": "h8=Q+",
+              "comment": "O peão coroou com xeque. Capture a dama."
+            }
+          },
+          {
+            "accept": [
+              "Kxh8"
+            ],
+            "comment": "Rei e bispo sozinhos não dão mate. Empate.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Dama contra peão na 7ª: xeques e o rei que se aproxima",
+      "demo": {
+        "fen": "8/8/2K5/8/4Q3/8/3p4/5k2 w - - 0 1",
+        "moves": [
+          {
+            "san": "Qd3+",
+            "comment": "O peão está a um passo de virar dama e o rei branco está longe. A dama começa com xeques."
+          },
+          {
+            "san": "Ke1"
+          },
+          {
+            "san": "Qe3+",
+            "comment": "Xeque de novo. O rei preto só tem d1 ou f1."
+          },
+          {
+            "san": "Kd1",
+            "comment": "O rei preto vai para a frente do próprio peão, e o peão fica bloqueado."
+          },
+          {
+            "san": "Kd5",
+            "comment": "Era esse o momento: com o peão bloqueado, as brancas têm um lance livre, e o rei branco se aproxima.",
+            "arrows": [
+              "Gc6d5"
+            ]
+          },
+          {
+            "san": "Kc2",
+            "comment": "O rei preto sai da frente para soltar o peão."
+          },
+          {
+            "san": "Qe2",
+            "comment": "A dama crava o peão contra o rei e vigia d1."
+          },
+          {
+            "san": "Kc1"
+          },
+          {
+            "san": "Qc4+",
+            "comment": "Os xeques recomeçam, para levar o rei preto de volta a d1."
+          },
+          {
+            "san": "Kb1"
+          },
+          {
+            "san": "Qb3+"
+          },
+          {
+            "san": "Kc1"
+          },
+          {
+            "san": "Qc3+"
+          },
+          {
+            "san": "Kd1",
+            "comment": "De novo na frente do peão."
+          },
+          {
+            "san": "Ke4",
+            "comment": "Outro lance livre, outro passo do rei branco. Repetindo a manobra, o rei chega perto e o mate vem."
+          }
+        ]
+      },
+      "practice": {
+        "title": "force o rei preto a bloquear o peão",
+        "fen": "8/8/5K2/8/3Q4/8/4p3/2k5 w - - 0 1",
+        "intro": "Você joga de brancas. O peão de e2 quer coroar. Dê xeques até o rei preto se colocar diante do peão, em e1, e use o lance livre para aproximar o rei.",
+        "steps": [
+          {
+            "accept": [
+              "Qc3+",
+              "Qe3+"
+            ],
+            "comment": "Xeque. O rei preto vai para d1.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd1"
+            }
+          },
+          {
+            "accept": [
+              "Qd3+"
+            ],
+            "comment": "Xeque pela coluna d. O rei preto escolhe entre c1 e e1; em e1 ele bloqueia o próprio peão.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke1",
+              "comment": "O peão está bloqueado. Use o lance livre."
+            }
+          },
+          {
+            "accept": [
+              "Ke5",
+              "Kf5"
+            ],
+            "comment": "O rei branco se aproxima.",
+            "engine": "best",
+            "reply": {
+              "san": "Kf2",
+              "comment": "O rei preto sai da frente para soltar o peão."
+            }
+          },
+          {
+            "accept": [
+              "Qd2",
+              "Qd4+",
+              "Qc2"
+            ],
+            "comment": "A dama crava o peão contra o rei e vigia e1. Agora é só repetir: xeques até o rei voltar para a frente do peão, e mais um passo do rei branco.",
             "engine": "best"
           }
         ]
@@ -125,27 +1325,56 @@
         "moves": [
           {
             "san": "Re1+",
-            "comment": "O peão está na 7ª, mas o próprio rei branco tapa a casa de promoção em g8. Primeiro, um xeque empurra o rei preto mais uma coluna para longe."
+            "comment": "O peão está na 7ª, mas o próprio rei branco tapa a casa de promoção em g8. Primeiro, um xeque para afastar o rei preto mais uma coluna."
           },
-          { "san": "Kd7", "comment": "O rei preto se afasta mais uma coluna." },
+          {
+            "san": "Kd7",
+            "comment": "O rei preto se afasta mais uma coluna."
+          },
           {
             "san": "Re4",
             "comment": "Começa a ponte: a torre vai para a 4ª fileira. Lá na frente, ela vai cortar os xeques da torre preta.",
-            "arrows": ["Ge4g4"]
+            "arrows": [
+              "Ge4g4"
+            ]
           },
-          { "san": "Rh1", "comment": "As pretas esperam pela chance de dar xeques." },
-          { "san": "Kf7", "comment": "O rei branco sai da frente do peão." },
-          { "san": "Rf1+", "comment": "E os xeques começam pela coluna." },
-          { "san": "Kg6" },
-          { "san": "Rg1+" },
-          { "san": "Kf6" },
-          { "san": "Rf1+" },
-          { "san": "Kg5", "comment": "O rei desce até a fileira de cima da torre." },
-          { "san": "Rg1+" },
+          {
+            "san": "Rh1",
+            "comment": "As pretas esperam pela chance de dar xeques."
+          },
+          {
+            "san": "Kf7",
+            "comment": "O rei branco sai da frente do peão."
+          },
+          {
+            "san": "Rf1+",
+            "comment": "E os xeques começam pela coluna."
+          },
+          {
+            "san": "Kg6"
+          },
+          {
+            "san": "Rg1+"
+          },
+          {
+            "san": "Kf6"
+          },
+          {
+            "san": "Rf1+"
+          },
+          {
+            "san": "Kg5",
+            "comment": "O rei desce até a fileira de cima da torre."
+          },
+          {
+            "san": "Rg1+"
+          },
           {
             "san": "Rg4",
             "comment": "A ponte: a torre fecha a coluna g, os xeques acabam e o peão vira dama.",
-            "arrows": ["Ge4g4"]
+            "arrows": [
+              "Ge4g4"
+            ]
           }
         ]
       },
@@ -155,38 +1384,159 @@
         "intro": "Agora é você, de brancas. O rei preto já foi empurrado para longe e a torre branca corta a coluna d. Leve a torre para a 4ª fileira: é lá que a ponte vai ficar.",
         "steps": [
           {
-            "accept": ["Rd4", "Rd5", "Rd3"],
+            "accept": [
+              "Rd4",
+              "Rd5",
+              "Rd3"
+            ],
             "comment": "A torre está no lugar da ponte.",
             "engine": "best",
-            "reply": { "san": "Ra1", "comment": "As pretas esperam. Tire o rei da frente do peão." }
+            "reply": {
+              "san": "Ra1",
+              "comment": "As pretas esperam. Tire o rei da frente do peão."
+            }
           },
           {
-            "accept": ["Kc7"],
+            "accept": [
+              "Kc7"
+            ],
             "comment": "O rei saiu e libera b8 para o peão.",
             "engine": "best",
-            "reply": { "san": "Rc1+", "comment": "Xeque. Desça com o rei pela coluna b." }
+            "reply": {
+              "san": "Rc1+",
+              "comment": "Xeque. Desça com o rei pela coluna b."
+            }
           },
           {
-            "accept": ["Kb6"],
+            "accept": [
+              "Kb6"
+            ],
             "comment": "O rei continua colado ao peão.",
             "engine": "best",
-            "reply": { "san": "Rb1+", "comment": "Outro xeque. Saia pela coluna c." }
+            "reply": {
+              "san": "Rb1+",
+              "comment": "Outro xeque. Saia pela coluna c."
+            }
           },
           {
-            "accept": ["Kc6"],
-            "comment": "Fugindo dos xeques e descendo para perto da torre.",
+            "accept": [
+              "Kc6"
+            ],
+            "comment": "Fugindo dos xeques sem largar o peão: de c6 o rei ainda protege b7.",
             "engine": "best",
-            "reply": { "san": "Rc1+", "comment": "Mais um xeque. Desça mais uma fileira." }
+            "reply": {
+              "san": "Rc1+",
+              "comment": "Mais um xeque. Desça mais uma fileira."
+            }
           },
           {
-            "accept": ["Kb5"],
+            "accept": [
+              "Kb5"
+            ],
             "comment": "O rei está uma fileira acima da torre.",
             "engine": "best",
-            "reply": { "san": "Rb1+", "comment": "O último xeque. Feche a coluna b." }
+            "reply": {
+              "san": "Rb1+",
+              "comment": "O último xeque. Feche a coluna b."
+            }
           },
           {
-            "accept": ["Rb4"],
+            "accept": [
+              "Rb4"
+            ],
             "comment": "Ponte pronta: a torre tapa a coluna b, os xeques acabam e o peão vira dama.",
+            "engine": "best"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A posição de Philidor: a torre na 3ª fileira",
+      "orientation": "black",
+      "demo": {
+        "fen": "4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1",
+        "moves": [
+          {
+            "san": "Rb6",
+            "comment": "O rei preto está na frente do peão. A torre preta fica na 6ª fileira, a 3ª vista das pretas, e não deixa o rei branco subir para lá."
+          },
+          {
+            "san": "e6",
+            "comment": "Para avançar, as brancas empurram o peão. Mas agora o rei branco não tem mais onde se esconder dos xeques."
+          },
+          {
+            "san": "Rb1",
+            "comment": "Com o peão na 6ª, a torre preta vai para o fundo do tabuleiro e se prepara para dar xeques por trás."
+          },
+          {
+            "san": "Kd6",
+            "comment": "O rei branco ameaça Th8, que seria mate."
+          },
+          {
+            "san": "Rd1+",
+            "comment": "Xeque. O rei branco não tem abrigo."
+          },
+          {
+            "san": "Ke5"
+          },
+          {
+            "san": "Re1+"
+          },
+          {
+            "san": "Kd6"
+          },
+          {
+            "san": "Rd1+",
+            "comment": "Os xeques não acabam: empate."
+          }
+        ]
+      },
+      "practice": {
+        "title": "dê os xeques por trás",
+        "fen": "4k3/7R/4P3/3K4/8/8/8/r7 w - - 0 1",
+        "intro": "Você joga de pretas. O peão já chegou à 6ª e a sua torre está no fundo do tabuleiro, como na defesa de Philidor. Quando o rei branco se aproximar, dê xeques.",
+        "opening": {
+          "san": "Kd6",
+          "comment": "O rei branco ameaça Th8, mate. Xeque nele."
+        },
+        "steps": [
+          {
+            "accept": [
+              "Rd1+",
+              "Ra6+"
+            ],
+            "comment": "Xeque pela coluna d.",
+            "engine": "best",
+            "reply": {
+              "san": "Ke5",
+              "comment": "O rei branco se afasta. Continue com xeques."
+            }
+          },
+          {
+            "accept": [
+              "Re1+",
+              "Ra1",
+              "Rb1",
+              "Rc1",
+              "Rf1",
+              "Rg1",
+              "Rd2",
+              "Rd3",
+              "Kd8",
+              "Kf8"
+            ],
+            "comment": "Xeque por trás: o rei branco não tem onde se esconder.",
+            "engine": "best",
+            "reply": {
+              "san": "Kd6",
+              "comment": "Ele volta. Mais um xeque."
+            }
+          },
+          {
+            "accept": [
+              "Rd1+"
+            ],
+            "comment": "E assim até o fim: empate.",
             "engine": "best"
           }
         ]

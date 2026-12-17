@@ -80,7 +80,7 @@ export function pieceCount(fen: string): number {
 }
 
 // The public server asks for gentle use; the disk cache makes re-runs free.
-const REQUEST_GAP_MS = 300
+const REQUEST_GAP_MS = 1000
 
 export class LichessTablebase implements Tablebase {
   readonly name = 'syzygy (tablebase.lichess.ovh)'

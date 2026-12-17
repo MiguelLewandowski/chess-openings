@@ -1,3 +1,91 @@
+[Event "Finais que todo mundo deveria conhecer: A escada das duas torres"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "A escada das duas torres"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/8/2k5/8/6R1/K6R w - - 0 1"]
+
+1. Rg3 {A torre de g3 fecha a 3ª fileira: o rei preto não pode mais descer. É o primeiro degrau da escada. [%cal Gg3a3]} Kd4 {O rei preto vem na direção das torres.} 2. Rh4+ {Xeque pela 4ª fileira. Como a 3ª continua fechada, o rei só pode subir.} Ke5 3. Rg5+ {As torres se revezam: uma dá o xeque, a outra segura a fileira de baixo.} Kf6 {Agora o rei preto ataca a torre de g5.} 4. Ra5 {Torre atacada não espera ajuda: ela atravessa o tabuleiro para longe do rei inimigo e continua fechando a 5ª fileira. [%cal Gg5a5]} Ke6 5. Rh6+ {Mais um degrau: xeque na 6ª fileira.} Kd7 6. Ra7+ {Xeque na 7ª. Só falta a última fileira.} Kc8 7. Rh8# {Mate. A torre de a7 tira do rei toda a 7ª fileira e a de h8 dá o xeque na 8ª.} *
+
+[Event "Finais que todo mundo deveria conhecer: A escada das duas torres | Prática: suba a escada até o mate"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "A escada das duas torres | Prática: suba a escada até o mate"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/4k3/7R/8/8/K5R1 w - - 0 1"]
+
+{Você joga de brancas. A torre de h4 já fecha a 4ª fileira. Empurre o rei preto até a última fileira, alternando as torres.} 1. Rg5+ {Xeque na 5ª, enquanto a torre de h4 continua fechando a 4ª.} (1. Kb2) 1... Kd6 {O rei subiu. Agora é a vez da outra torre.} 2. Rh6+ {Degrau da 6ª fileira.} 2... Kc7 {Mais uma fileira para cima.} 3. Rg7+ {Xeque na 7ª. A torre de h6 continua fechando a 6ª.} 3... Kb8 {O rei chegou à última fileira. Feche a escada.} 4. Rh8# {Mate: uma torre fecha a 7ª e a outra dá o xeque na 8ª.} *
+
+[Event "Finais que todo mundo deveria conhecer: Mate de dama: a dama a um salto de cavalo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Mate de dama: a dama a um salto de cavalo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/2k5/8/3Q4/8/8/8/K7 w - - 0 1"]
+
+1. Qe6 {A dama fica a um salto de cavalo do rei preto. Dali ela fecha a 6ª fileira, e o rei fica preso na 7ª e na 8ª. [%cal Be6a6]} Kb7 2. Qd6 {O rei andou, a dama acompanha: de novo a um salto de cavalo. A caixa encolhe.} Kc8 3. Qe7 {A dama toma a 7ª fileira. O rei preto só pode andar pela última.} Kb8 4. Qd7 {Agora o rei preto só tem a8 e b8. Chega de apertar com a dama.} Ka8 {Atenção: aqui Dc7 deixaria o rei preto sem nenhum lance e sem estar em xeque. Isso é afogamento, e afogamento é empate.} 5. Kb2 {A dama fica parada segurando a 7ª fileira, e o rei branco vem ajudar. [%cal Gb2b6]} Kb8 6. Kb3 Ka8 7. Kb4 Kb8 8. Kb5 Ka8 9. Kb6 {O rei branco chegou e cuida de a7 e b7.} Kb8 10. Qb7# {Mate. A dama em b7 está protegida pelo rei e o rei preto não tem para onde ir.} *
+
+[Event "Finais que todo mundo deveria conhecer: Mate de dama: a dama a um salto de cavalo | Prática: traga o rei e dê o mate"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Mate de dama: a dama a um salto de cavalo | Prática: traga o rei e dê o mate"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "1k6/3Q4/8/8/8/2K5/8/8 w - - 0 1"]
+
+{Você joga de brancas. A dama já prendeu o rei preto entre a8 e b8. Falta trazer o rei branco e dar o mate, sem afogar.} 1. Kb4 {O rei branco sobe na direção do rei preto.} (1. Kc4) (1. Kd4) 1... Ka8 {O rei preto só vai e volta entre a8 e b8.} 2. Kb5 {Mais perto.} (2. Ka5) (2. Kc5) 2... Kb8 3. Kb6 {O rei branco toma conta de a7 e b7.} (3. Ka6) (3. Kc6) 3... Ka8 {Agora é a hora do mate.} 4. Qb7# {Mate, com a dama protegida pelo rei.} (4. Qa7# {Mate, com a dama protegida pelo rei.}) (4. Qc8# {Mate, com a dama protegida pelo rei.}) (4. Qd8# {Mate, com a dama protegida pelo rei.}) (4. Qe8# {Mate, com a dama protegida pelo rei.}) *
+
+[Event "Finais que todo mundo deveria conhecer: Mate de torre: reis frente a frente"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Mate de torre: reis frente a frente"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "3k4/8/4K3/8/8/8/8/R7 w - - 0 1"]
+
+1. Ra7 {A torre fecha a 7ª fileira e prende o rei preto na última. [%cal Ga7h7]} Kc8 2. Kd6 {Com uma torre só, o mate pede ajuda do rei: fora do canto, o xeque na última fileira só é mate quando os reis estão frente a frente, com uma casa entre eles.} Kb8 {O rei preto ataca a torre de a7.} 3. Rh7 {A torre vai para longe e continua na 7ª. De quebra, passa a vez: agora as pretas é que precisam mexer o rei. [%cal Ga7h7]} Kc8 4. Kc6 {O rei branco acompanha o preto pela 6ª fileira.} Kb8 5. Kb6 {Reis frente a frente: b6 contra b8.} Ka8 {O rei preto foge para o canto, mas a7 e b7 estão tomadas pelo rei branco.} 6. Rh8# {Mate na última fileira.} *
+
+[Event "Finais que todo mundo deveria conhecer: Mate de torre: reis frente a frente | Prática: passe a vez com a torre e dê o mate"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Mate de torre: reis frente a frente | Prática: passe a vez com a torre e dê o mate"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "2k5/7R/3K4/8/8/8/8/8 w - - 0 1"]
+
+{Você joga de brancas. A torre prende o rei preto na última fileira, mas os reis ainda não estão frente a frente. Use a torre para passar a vez.} 1. Rg7 {Lance de espera: a torre segue na 7ª e agora quem precisa mexer é o rei preto.} (1. Re7) (1. Rf7) 1... Kb8 {O rei preto se afastou do rei branco.} 2. Kc6 {O rei branco vai atrás dele.} 2... Ka8 {O rei preto vai para o canto.} 3. Kb6 {Agora o rei branco tira a7 e b7 do rei preto.} 3... Kb8 {Reis frente a frente. Feche com a torre.} 4. Rg8# {Mate.} *
+
+[Event "Finais que todo mundo deveria conhecer: Afogamento: a armadilha de quem está ganhando"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Afogamento: a armadilha de quem está ganhando"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/8/6Q1/8/8/8/2K5 w - - 0 1"]
+
+1. Kd2 {A dama em g5 já prendeu o rei preto em h7 e h8. Com o rei preto em h8, Dg6 seria um desastre: ele não estaria em xeque e não teria nenhum lance. Isso é afogamento, e a partida termina empatada.} Kh7 2. Ke3 {Enquanto o rei branco caminha, a dama não se mexe. Assim o rei preto sempre tem uma casa, h7 ou h8.} Kh8 3. Kf4 Kh7 4. Kf5 Kh8 5. Kf6 {O rei branco chegou a f6 e protege g7.} Kh7 6. Qg7# {Mate em g7, com a dama protegida pelo rei.} *
+
+[Event "Finais que todo mundo deveria conhecer: Afogamento: a armadilha de quem está ganhando | Prática: dê o mate sem afogar"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Afogamento: a armadilha de quem está ganhando | Prática: dê o mate sem afogar"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "k7/8/8/1K6/8/8/8/2Q5 w - - 0 1"]
+
+{Você joga de brancas. O rei preto está no canto, quase sem casas. Antes de cada lance, confira: depois dele, o rei preto ainda tem para onde ir?} 1. Kb6 {Bom: o rei preto ainda tem b8. Dc7 teria tirado todas as casas dele sem dar xeque, e seria empate por afogamento.} (1. Ka6) (1. Kc6) 1... Kb8 {A única casa que sobrou. Olhe com cuidado: Dc6 agora afogaria.} 2. Qc7+ {Com xeque não há afogamento. O rei preto só tem a8.} (2. Qe1) (2. Qc2) (2. Qc3) (2. Qe3) (2. Qc4) (2. Qf4+) (2. Qc5) (2. Ka6) 2... Ka8 3. Qb7# {Mate.} (3. Qa7# {Mate.}) (3. Qc8# {Mate.}) (3. Qd8# {Mate.}) *
+
 [Event "Finais que todo mundo deveria conhecer: O quadrado do peão"]
 [Site "?"]
 [Result "*"]
@@ -40,7 +128,161 @@
 [SetUp "1"]
 [FEN "8/4k3/4P3/4K3/8/8/8/8 b - - 0 1"]
 
-{Agora você defende, de pretas, e a vez é sua. O rei branco está colado atrás do peão, mas ainda dá para empatar: fique na frente do peão e tome a oposição sempre que o rei branco chegar.} 1... Ke8 {Isso! Recuar em linha reta, para a casa na frente do peão. Kd8 ou Kf8 perderiam: o rei branco tomaria a oposição e entraria em e7 ou na casa ao lado.} 2. Kd6 {O rei branco veio pelo lado. Tome a oposição: reis frente a frente, com uma casa no meio.} Kd8 {Oposição! O rei branco não tem casa para avançar.} 3. e7+ {O peão avançou com xeque. Fique na frente dele.} Ke8 {Agora o branco só tem lances ruins: se o rei for para e6, o seu rei fica sem lance e é afogamento; em qualquer outra casa, o peão cai. Empate.} *
+{Agora você defende, de pretas, e a vez é sua. O rei branco está colado atrás do peão, mas ainda dá para empatar: fique na frente do peão e tome a oposição sempre que o rei branco chegar.} 1... Ke8 {Isso! Recuar em linha reta, para a casa na frente do peão. Rd8 ou Rf8 perderiam: o rei branco tomaria a oposição e entraria em e7 ou na casa ao lado.} 2. Kd6 {O rei branco veio pelo lado. Tome a oposição: reis frente a frente, com uma casa no meio.} Kd8 {Oposição! O rei branco não tem casa para avançar.} 3. e7+ {O peão avançou com xeque. Fique na frente dele.} Ke8 {Agora o branco só tem lances ruins: se o rei for para e6, o seu rei fica sem lance e é afogamento; em qualquer outra casa, o peão cai. Empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: Casas-chave: o rei chega antes do peão"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Casas-chave: o rei chega antes do peão"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/2k5/8/8/4P3/4K3 w - - 0 1"]
+
+1. Kf2 {Com o peão em e2, as casas-chave são d4, e4 e f4. Se o rei branco pisar numa delas, o peão vira dama, jogue o preto como jogar. O rei preto está mais perto de d4, então o branco vai pelo outro lado. [%cal Gf2f4]} Kd4 {O rei preto ocupa d4 e vigia e4.} 2. Kf3 {O rei branco mira f4.} Ke5 {O rei preto corre para defender e4 e f4.} 3. Ke3 {Reis frente a frente, com uma casa no meio, e a vez é das pretas: o rei preto vai ter que ceder um lado. Repare que o peão ainda nem andou.} Kd5 4. Kf4 {O rei branco pisa em f4, uma casa-chave. Daqui para a frente o peão coroa.} Ke6 5. Ke4 {O rei vai na frente, abrindo caminho, e o peão vem atrás.} *
+
+[Event "Finais que todo mundo deveria conhecer: Casas-chave: o rei chega antes do peão | Prática: pise numa casa-chave"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Casas-chave: o rei chega antes do peão | Prática: pise numa casa-chave"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1"]
+
+{Você joga de brancas. O peão está em e2, então as casas-chave são d4, e4 e f4. Leve o rei a uma delas e continue avançando com ele na frente do peão.} 1. Ke4 {Casa-chave! Com o rei aqui, o rei preto não consegue mais parar o peão.} (1. Kd4) (1. Kf4) 1... Kd6 {O rei preto tenta barrar o caminho pela ala da dama.} 2. Kf5 {O rei branco avança pela ala livre.} 2... Ke7 {O rei preto volta para a frente do peão.} 3. Ke5 {Reis frente a frente e a vez é das pretas: o rei preto vai ter que ceder e o branco segue subindo.} (3. e3 {Reis frente a frente e a vez é das pretas: o rei preto vai ter que ceder e o branco segue subindo.}) *
+
+[Event "Finais que todo mundo deveria conhecer: O peão de torre empata"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O peão de torre empata"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "7k/8/8/6K1/7P/8/8/8 w - - 0 1"]
+
+1. Kg6 {Rei e peão contra rei costuma ganhar quando o rei vai na frente do peão. Com o peão de torre, não: se o rei preto chega ao canto, ninguém o tira de lá.} Kg8 2. h5 Kh8 3. h6 Kg8 {O rei preto fica no canto, entre g8 e h8.} 4. h7+ Kh8 {De volta a h8, agora bloqueando o peão.} 5. Kh6 {Afogamento: o rei preto não está em xeque e não tem lance. Empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: O peão de torre empata | Prática: corra para o canto"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O peão de torre empata | Prática: corra para o canto"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/8/8/1k6/8/5K1P/8 b - - 0 1"]
+
+{Você joga de pretas. O peão de h2 quer coroar em h8. Se o seu rei chegar a tempo ao canto, ou à frente do peão, é empate.} 1... Kc4 {Rumo ao canto h8, pelo caminho mais curto.} (1... Kc5) 2. h4 {O peão corre.} Kd5 {Agora pela diagonal, em direção a h8.} (2... Kd4) 3. h5 Ke6 {O rei já está perto de f7.} (3... Ke5) 4. h6 Kf7 {Agora o peão não passa de h7.} (4... Kf6) 5. h7 {O peão chegou à 7ª. Vigie a casa h8.} Kg7 {O rei ataca o peão e vigia h8: se ele virar dama, ela cai. Empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: Triangulação: passar a vez com o rei"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Triangulação: passar a vez com o rei"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/1p1k4/1P6/2PK4/8/8/8/8 w - - 0 1"]
+
+1. Ke5 {Se fosse a vez das pretas, o rei preto teria de sair de d7 e o branco avançaria. Como a vez é das brancas, o rei branco dá uma volta em triângulo, d5, e5, d4, para voltar a d5 com as pretas na vez. [%cal Gd5e5,Ge5d4]} Kc6 {O rei preto tenta acompanhar.} 2. Kd4 {Segundo lado do triângulo. É o único lance que mantém c5 protegido, e o único que ganha.} Kd7 3. Kd5 {De volta a d5: é a posição do começo, mas agora com as pretas na vez.} Kc8 {O rei preto precisa ceder espaço.} 4. Ke6 Kd8 5. Kd6 Kc8 6. Ke7 {O rei branco vai buscar d7, ao lado do rei preto.} Kb8 7. Kd7 Ka8 8. c6 {Com o rei branco em d7, a ruptura c6 decide: um peão branco vai coroar.} *
+
+[Event "Finais que todo mundo deveria conhecer: Triangulação: passar a vez com o rei | Prática: passe a vez com um triângulo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Triangulação: passar a vez com o rei | Prática: passe a vez com um triângulo"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/8/8/4k2p/5p1P/8/5K2 b - - 0 1"]
+
+{Você joga de pretas e a vez é sua. Se fosse das brancas, o rei branco teria de se mexer e o seu rei entraria. Passe a vez sem mexer nos peões: o rei faz um triângulo e volta a e4.} 1... Kf5 {Primeiro lado do triângulo.} (1... Ke5) 2. Kg1 {As brancas esperam.} Ke5 {Segundo lado.} 3. Kf1 Ke4 {De volta a e4: a mesma posição do começo, agora com as brancas na vez.} 4. Kf2 {O rei branco é obrigado a se mexer.} Kf4 {O rei preto avança e continua protegendo f3.} 5. Kf1 Kg3 {O rei chega a g3 e o peão de h3 vai cair.} *
+
+[Event "Finais que todo mundo deveria conhecer: Rei ativo: no final, o rei é uma peça de ataque"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Rei ativo: no final, o rei é uma peça de ataque"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/6pp/8/8/3k4/8/6PP/2K5 b - - 0 1"]
+
+1... Ke3 {Os peões são iguais, mas o rei preto já está no centro e o branco ficou para trás. O rei preto parte direto para os peões brancos.} 2. Kd1 {O rei branco chega tarde.} Kf2 {O rei preto entra pela 2ª fileira e ataca g2.} 3. g4 {O peão foge do ataque.} g5 {E fica preso: com o peão preto em g5, o de g4 não anda mais.} 4. Kd2 Kg1 {O próximo alvo é h2.} 5. Ke1 Kxh2 {Peão a mais para as pretas, e o rei delas segue ativo.} *
+
+[Event "Finais que todo mundo deveria conhecer: Rei ativo: no final, o rei é uma peça de ataque | Prática: leve o rei até os peões"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Rei ativo: no final, o rei é uma peça de ataque | Prática: leve o rei até os peões"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/p5k1/1p6/8/1P2K3/P7/8/8 w - - 0 1"]
+
+{Você joga de brancas. Os peões são iguais, mas o seu rei está no centro e o preto está longe. Use o rei para atacar os peões das pretas.} 1. Kd5 {O rei avança na direção dos peões pretos.} (1. b5) 1... Kf7 {O rei preto vem, mas está a muitas casas de distância.} 2. Kc6 {O rei se instala ao lado dos peões pretos.} (2. b5) 2... Ke7 3. Kb7 {O rei branco ataca a7 e o rei preto não chega para defender.} (3. b5 {O rei branco ataca a7 e o rei preto não chega para defender.}) (3. a4 {O rei branco ataca a7 e o rei preto não chega para defender.}) *
+
+[Event "Finais que todo mundo deveria conhecer: O peão passado afastado puxa o rei para longe"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O peão passado afastado puxa o rei para longe"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/3k2p1/P5P1/3K4/8/8 w - - 0 1"]
+
+1. a5 {Este peão da coluna a está longe de tudo: é um peão passado afastado. Ao avançar, ele obriga o rei preto a ir atrás dele.} Kc6 2. Ke4 {Enquanto o rei preto persegue o peão de a, o rei branco vai para o outro lado.} Kb5 3. Kf5 {O rei branco ataca o peão de g5.} Kxa5 {O rei preto ganhou o peão de a, mas está longe demais do resto.} 4. Kxg5 {Agora o peão de g4 corre com o rei ao lado, e o rei preto não chega a tempo.} *
+
+[Event "Finais que todo mundo deveria conhecer: O peão passado afastado puxa o rei para longe | Prática: use o peão afastado como isca"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O peão passado afastado puxa o rei para longe | Prática: use o peão afastado como isca"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/1p2k3/1P5P/4K3/8/8 w - - 0 1"]
+
+{Você joga de brancas. O peão de h4 é passado e está longe do peão de b4. Use-o para afastar o rei preto e depois vá buscar o peão de b5.} 1. h5 {O peão avança e o rei preto precisa vigiá-lo.} 1... Kf5 {O rei preto vai atrás do peão.} 2. Kd4 {O rei branco parte para a ala da dama.} 2... Kg5 {O rei preto ataca o peão de h5.} 3. Kc5 {O rei branco chega ao peão de b5 enquanto o preto gasta tempo com o de h5.} 3... Kxh5 4. Kxb5 {Peão ganho. O peão de b4 vai coroar e o rei preto está do outro lado do tabuleiro.} *
+
+[Event "Finais que todo mundo deveria conhecer: O bispo da cor errada não ganha"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O bispo da cor errada não ganha"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "7k/8/6K1/7P/8/8/8/5B2 w - - 0 1"]
+
+1. h6 {O peão de h coroa em h8, uma casa escura. O bispo branco anda só nas casas claras: ele nunca vai conseguir tirar o rei preto do canto.} Kg8 2. h7+ Kh8 {O rei volta para o canto, na frente do peão.} 3. Bc4 {O rei preto não está em xeque e não tem lance: afogamento, empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: O bispo da cor errada não ganha | Prática: chegue ao canto da cor errada"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "O bispo da cor errada não ganha | Prática: chegue ao canto da cor errada"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/8/2k5/7P/5K2/8/5B2 b - - 0 1"]
+
+{Você joga de pretas. O bispo branco é de casas claras e a casa de coroação, h8, é escura. Leve o rei até o canto e o empate é seu.} 1... Kd5 {Rumo ao canto.} (1... Kd6) 2. h5 {O peão avança.} Ke6 {Pela diagonal, sem perder tempo.} 3. h6 Kf7 {O rei já vigia g8; quando o peão for a h7, g7 também fica livre.} 4. h7 {O peão chegou à 7ª.} Kg7 {O rei ataca o peão e vigia h8.} 5. h8=Q+ {O peão coroou com xeque. Capture a dama.} Kxh8 {Rei e bispo sozinhos não dão mate. Empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: Dama contra peão na 7ª: xeques e o rei que se aproxima"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Dama contra peão na 7ª: xeques e o rei que se aproxima"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/2K5/8/4Q3/8/3p4/5k2 w - - 0 1"]
+
+1. Qd3+ {O peão está a um passo de virar dama e o rei branco está longe. A dama começa com xeques.} Ke1 2. Qe3+ {Xeque de novo. O rei preto só tem d1 ou f1.} Kd1 {O rei preto vai para a frente do próprio peão, e o peão fica bloqueado.} 3. Kd5 {Era esse o momento: com o peão bloqueado, as brancas têm um lance livre, e o rei branco se aproxima. [%cal Gc6d5]} Kc2 {O rei preto sai da frente para soltar o peão.} 4. Qe2 {A dama crava o peão contra o rei e vigia d1.} Kc1 5. Qc4+ {Os xeques recomeçam, para levar o rei preto de volta a d1.} Kb1 6. Qb3+ Kc1 7. Qc3+ Kd1 {De novo na frente do peão.} 8. Ke4 {Outro lance livre, outro passo do rei branco. Repetindo a manobra, o rei chega perto e o mate vem.} *
+
+[Event "Finais que todo mundo deveria conhecer: Dama contra peão na 7ª: xeques e o rei que se aproxima | Prática: force o rei preto a bloquear o peão"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "Dama contra peão na 7ª: xeques e o rei que se aproxima | Prática: force o rei preto a bloquear o peão"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/5K2/8/3Q4/8/4p3/2k5 w - - 0 1"]
+
+{Você joga de brancas. O peão de e2 quer coroar. Dê xeques até o rei preto se colocar diante do peão, em e1, e use o lance livre para aproximar o rei.} 1. Qc3+ {Xeque. O rei preto vai para d1.} (1. Qe3+) 1... Kd1 2. Qd3+ {Xeque pela coluna d. O rei preto escolhe entre c1 e e1; em e1 ele bloqueia o próprio peão.} 2... Ke1 {O peão está bloqueado. Use o lance livre.} 3. Ke5 {O rei branco se aproxima.} (3. Kf5) 3... Kf2 {O rei preto sai da frente para soltar o peão.} 4. Qd2 {A dama crava o peão contra o rei e vigia e1. Agora é só repetir: xeques até o rei voltar para a frente do peão, e mais um passo do rei branco.} (4. Qd4+ {A dama crava o peão contra o rei e vigia e1. Agora é só repetir: xeques até o rei voltar para a frente do peão, e mais um passo do rei branco.}) (4. Qc2 {A dama crava o peão contra o rei e vigia e1. Agora é só repetir: xeques até o rei voltar para a frente do peão, e mais um passo do rei branco.}) *
 
 [Event "Finais que todo mundo deveria conhecer: A posição de Lucena"]
 [Site "?"]
@@ -51,7 +293,7 @@
 [SetUp "1"]
 [FEN "6K1/4k1P1/8/8/8/8/7r/5R2 w - - 0 1"]
 
-1. Re1+ {O peão está na 7ª, mas o próprio rei branco tapa a casa de promoção em g8. Primeiro, um xeque empurra o rei preto mais uma coluna para longe.} Kd7 {O rei preto se afasta mais uma coluna.} 2. Re4 {Começa a ponte: a torre vai para a 4ª fileira. Lá na frente, ela vai cortar os xeques da torre preta. [%cal Ge4g4]} Rh1 {As pretas esperam pela chance de dar xeques.} 3. Kf7 {O rei branco sai da frente do peão.} Rf1+ {E os xeques começam pela coluna.} 4. Kg6 Rg1+ 5. Kf6 Rf1+ 6. Kg5 {O rei desce até a fileira de cima da torre.} Rg1+ 7. Rg4 {A ponte: a torre fecha a coluna g, os xeques acabam e o peão vira dama. [%cal Ge4g4]} *
+1. Re1+ {O peão está na 7ª, mas o próprio rei branco tapa a casa de promoção em g8. Primeiro, um xeque para afastar o rei preto mais uma coluna.} Kd7 {O rei preto se afasta mais uma coluna.} 2. Re4 {Começa a ponte: a torre vai para a 4ª fileira. Lá na frente, ela vai cortar os xeques da torre preta. [%cal Ge4g4]} Rh1 {As pretas esperam pela chance de dar xeques.} 3. Kf7 {O rei branco sai da frente do peão.} Rf1+ {E os xeques começam pela coluna.} 4. Kg6 Rg1+ 5. Kf6 Rf1+ 6. Kg5 {O rei desce até a fileira de cima da torre.} Rg1+ 7. Rg4 {A ponte: a torre fecha a coluna g, os xeques acabam e o peão vira dama. [%cal Ge4g4]} *
 
 [Event "Finais que todo mundo deveria conhecer: A posição de Lucena | Prática: construa a ponte"]
 [Site "?"]
@@ -62,4 +304,26 @@
 [SetUp "1"]
 [FEN "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 0 1"]
 
-{Agora é você, de brancas. O rei preto já foi empurrado para longe e a torre branca corta a coluna d. Leve a torre para a 4ª fileira: é lá que a ponte vai ficar.} 1. Rd4 {A torre está no lugar da ponte.} (1. Rd5) (1. Rd3) 1... Ra1 {As pretas esperam. Tire o rei da frente do peão.} 2. Kc7 {O rei saiu e libera b8 para o peão.} 2... Rc1+ {Xeque. Desça com o rei pela coluna b.} 3. Kb6 {O rei continua colado ao peão.} 3... Rb1+ {Outro xeque. Saia pela coluna c.} 4. Kc6 {Fugindo dos xeques e descendo para perto da torre.} 4... Rc1+ {Mais um xeque. Desça mais uma fileira.} 5. Kb5 {O rei está uma fileira acima da torre.} 5... Rb1+ {O último xeque. Feche a coluna b.} 6. Rb4 {Ponte pronta: a torre tapa a coluna b, os xeques acabam e o peão vira dama.} *
+{Agora é você, de brancas. O rei preto já foi empurrado para longe e a torre branca corta a coluna d. Leve a torre para a 4ª fileira: é lá que a ponte vai ficar.} 1. Rd4 {A torre está no lugar da ponte.} (1. Rd5) (1. Rd3) 1... Ra1 {As pretas esperam. Tire o rei da frente do peão.} 2. Kc7 {O rei saiu e libera b8 para o peão.} 2... Rc1+ {Xeque. Desça com o rei pela coluna b.} 3. Kb6 {O rei continua colado ao peão.} 3... Rb1+ {Outro xeque. Saia pela coluna c.} 4. Kc6 {Fugindo dos xeques sem largar o peão: de c6 o rei ainda protege b7.} 4... Rc1+ {Mais um xeque. Desça mais uma fileira.} 5. Kb5 {O rei está uma fileira acima da torre.} 5... Rb1+ {O último xeque. Feche a coluna b.} 6. Rb4 {Ponte pronta: a torre tapa a coluna b, os xeques acabam e o peão vira dama.} *
+
+[Event "Finais que todo mundo deveria conhecer: A posição de Philidor: a torre na 3ª fileira"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "A posição de Philidor: a torre na 3ª fileira"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1"]
+
+1... Rb6 {O rei preto está na frente do peão. A torre preta fica na 6ª fileira, a 3ª vista das pretas, e não deixa o rei branco subir para lá.} 2. e6 {Para avançar, as brancas empurram o peão. Mas agora o rei branco não tem mais onde se esconder dos xeques.} Rb1 {Com o peão na 6ª, a torre preta vai para o fundo do tabuleiro e se prepara para dar xeques por trás.} 3. Kd6 {O rei branco ameaça Th8, que seria mate.} Rd1+ {Xeque. O rei branco não tem abrigo.} 4. Ke5 Re1+ 5. Kd6 Rd1+ {Os xeques não acabam: empate.} *
+
+[Event "Finais que todo mundo deveria conhecer: A posição de Philidor: a torre na 3ª fileira | Prática: dê os xeques por trás"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais que todo mundo deveria conhecer"]
+[ChapterName "A posição de Philidor: a torre na 3ª fileira | Prática: dê os xeques por trás"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "4k3/7R/4P3/3K4/8/8/8/r7 w - - 0 1"]
+
+{Você joga de pretas. O peão já chegou à 6ª e a sua torre está no fundo do tabuleiro, como na defesa de Philidor. Quando o rei branco se aproximar, dê xeques.} 1. Kd6 {O rei branco ameaça Th8, mate. Xeque nele.} Rd1+ {Xeque pela coluna d.} (1... Ra6+) 2. Ke5 {O rei branco se afasta. Continue com xeques.} Re1+ {Xeque por trás: o rei branco não tem onde se esconder.} (2... Ra1) (2... Rb1) (2... Rc1) (2... Rf1) (2... Rg1) (2... Rd2) (2... Rd3) (2... Kd8) (2... Kf8) 3. Kd6 {Ele volta. Mais um xeque.} Rd1+ {E assim até o fim: empate.} *
