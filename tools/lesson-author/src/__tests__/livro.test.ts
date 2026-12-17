@@ -46,10 +46,14 @@ describe('outcomes of the tablebase', () => {
 })
 
 describe('the pilot book against the tablebase', () => {
-  it('should pass the board checks and the tablebase in all three lessons', async () => {
-    expect(book.lessons.map((l) => l.title)).toEqual(['O quadrado do peão', 'A oposição', 'A posição de Lucena'])
+  // The recorded answers cover the three pilot lessons; the rest of the book is checked live by
+  // `pnpm lessons:livro`.
+  it('should pass the board checks and the tablebase in the three pilot lessons', async () => {
+    const pilotTitles = ['O quadrado do peão', 'A oposição', 'A posição de Lucena']
+    const pilot = { ...book, lessons: book.lessons.filter((l) => pilotTitles.includes(l.title)) }
+    expect(pilot.lessons.map((l) => l.title)).toEqual(pilotTitles)
     expect(boardProblems(book)).toEqual([])
-    expect(await tablebaseProblems(book, recordedTablebase)).toEqual([])
+    expect(await tablebaseProblems(pilot, recordedTablebase)).toEqual([])
   })
 
   it('should also pass the two endgame lessons of the fundamentals, checked before only by Stockfish', async () => {
