@@ -1,0 +1,109 @@
+[Event "Finais de bispo e cavalo: Mate de dois bispos: os bispos lado a lado fazem um muro"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Mate de dois bispos: os bispos lado a lado fazem um muro"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "6k1/8/8/5K2/8/8/3BB3/8 w - - 0 1"]
+
+1. Kf6 {Os dois bispos sozinhos não dão mate: o rei branco precisa chegar perto. Ele se aproxima do rei preto.} Kf8 2. Bb5 {O bispo de casas claras fecha a diagonal que leva a e8 e d7. O rei preto fica preso no canto.} Kg8 3. Kg6 {O rei branco vigia f7, g7 e h7.} Kf8 4. Bb4+ {Agora o bispo de casas escuras dá xeque e empurra o rei de volta.} Kg8 5. Bc4+ {Os bispos trabalham juntos: um dá o xeque, o outro tira a casa de fuga.} Kh8 6. Bc3# {Mate no canto. Os dois bispos em c3 e c4, lado a lado, cobrem as diagonais e o rei branco tira as outras casas.} *
+
+[Event "Finais de bispo e cavalo: Mate de dois bispos: os bispos lado a lado fazem um muro | Prática: termine o mate de dois bispos"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Mate de dois bispos: os bispos lado a lado fazem um muro | Prática: termine o mate de dois bispos"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/5K2/8/8/8/3BB3/8 w - - 0 1"]
+
+{Você joga de brancas. O rei preto já está no canto. Aproxime o rei e use os dois bispos para o mate, sem afogar.} 1. Kf7 {O rei branco toma g7 e g8. O rei preto só tem h7.} 1... Kh7 2. Bd3+ {Xeque com o bispo de casas claras: o rei volta para h8.} 2... Kh8 3. Bc3# {Mate pela grande diagonal.} *
+
+[Event "Finais de bispo e cavalo: Mate de bispo e cavalo: o canto da cor do bispo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Mate de bispo e cavalo: o canto da cor do bispo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/8/4K3/4N3/8/8/2B5 w - - 0 1"]
+
+1. Kf6 {Com bispo e cavalo, o mate só sai no canto da cor do bispo. Este bispo anda nas casas escuras, e h8 é escura: o rei preto já está no canto certo.} Kh7 2. Kf7 {O rei branco prende o preto em h7 e h8.} Kh8 3. Ba3 {O bispo procura a diagonal certa para dar o xeque.} Kh7 4. Bf8 {Agora o bispo tira h6 do rei preto, que fica preso entre h7 e h8, e se prepara para o xeque em g7.} Kh8 5. Bg7+ {Xeque. O rei só tem h7.} Kh7 6. Ng5# {Mate: o cavalo dá o xeque, o bispo e o rei tiram as casas de fuga.} *
+
+[Event "Finais de bispo e cavalo: Mate de bispo e cavalo: o canto da cor do bispo | Prática: dê o mate com bispo e cavalo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Mate de bispo e cavalo: o canto da cor do bispo | Prática: dê o mate com bispo e cavalo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "7k/8/5K2/8/4N3/8/8/2B5 w - - 0 1"]
+
+{Você joga de brancas. O rei preto está em h8, o canto da cor do seu bispo. Feche a rede com rei, bispo e cavalo.} 1. Kg6 {O rei branco toma g7 e h7.} 1... Kg8 2. Bh6 {O bispo se prepara para dar xeque em g7.} 2... Kh8 3. Bg7+ {Xeque. O rei só tem g8.} 3... Kg8 4. Nf6# {Mate com o cavalo.} *
+
+[Event "Finais de bispo e cavalo: Bispo bom contra bispo ruim"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Bispo bom contra bispo ruim"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/3k1b2/4p3/2P1P3/3K4/3B4/8 w - - 0 1"]
+
+1. Bb4+ {O peão preto de e5 está numa casa escura, a mesma cor do bispo preto: esse bispo é ruim, preso atrás do próprio peão e sem alcançar os peões brancos de c4 e e4, que estão em casas claras. O bispo branco também é de casas escuras, e por isso pode atacar o peão de e5.} Kd7 2. Ke2 {O rei branco vai para a ala do rei, onde vai atacar e5.} Bg7 3. Ba3 Bh6 4. Kf3 Bd2 5. Bf8 {O bispo bom sai do caminho e vigia g7 e h6, enquanto o rei branco segue para g4.} Kc6 6. Kg4 Be3 7. Kf5 {O rei branco ataca e5. O bispo preto ainda pode defender o peão, mas fica amarrado a ele, enquanto o rei e o bispo brancos ganham terreno.} *
+
+[Event "Finais de bispo e cavalo: Bispo bom contra bispo ruim | Prática: entre pelas casas que o bispo ruim não alcança"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Bispo bom contra bispo ruim | Prática: entre pelas casas que o bispo ruim não alcança"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/2b1k3/3p4/3P1P2/4K3/4B3/8 w - - 0 1"]
+
+{Você joga de brancas. O peão preto de d5 está numa casa clara, a mesma cor do bispo preto: ele é o bispo ruim. Comece com um xeque e depois leve o rei pelas casas escuras, que o bispo preto não alcança.} 1. Bg4+ {Xeque: o rei preto precisa sair de e6.} 1... Ke7 2. Kd2 {O rei branco parte para a ala da dama.} (2. Kd3) 2... Bb7 3. Kc3 {Rumo a b4 e c5, casas escuras onde o bispo preto não chega.} (3. Bh3 {Rumo a b4 e c5, casas escuras onde o bispo preto não chega.}) (3. Kc2 {Rumo a b4 e c5, casas escuras onde o bispo preto não chega.}) (3. Kd3 {Rumo a b4 e c5, casas escuras onde o bispo preto não chega.}) *
+
+[Event "Finais de bispo e cavalo: Bispos de cores opostas: o empate mesmo com dois peões a menos"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Bispos de cores opostas: o empate mesmo com dois peões a menos"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/3bk3/8/3PP3/3K4/2B5/8 w - - 0 1"]
+
+1. e5 {As brancas têm dois peões a mais, mas os bispos andam em cores diferentes: o branco nas claras, o preto nas escuras. Cada um não consegue disputar as casas do outro.} Bc7 {O bispo preto recua e continua vigiando e5.} 2. Kc4 Bxe5 {O bispo se entrega por um peão.} 3. dxe5 Kxe5 {O rei preto toma o outro peão. Sobrou um bispo sozinho, que não dá mate: empate.} *
+
+[Event "Finais de bispo e cavalo: Bispos de cores opostas: o empate mesmo com dois peões a menos | Prática: segure o empate com o bispo de outra cor"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Bispos de cores opostas: o empate mesmo com dois peões a menos | Prática: segure o empate com o bispo de outra cor"]
+[Orientation "black"]
+[SetUp "1"]
+[FEN "8/8/3bk3/8/3PP3/3K4/2B5/8 w - - 0 1"]
+
+{Você joga de pretas, com dois peões a menos. Os bispos são de cores opostas. Use o seu bispo e o seu rei para frear os peões.} 1. e5 {O peão atacou o seu bispo.} Bc7 {O bispo recua sem perder de vista o peão de e5.} (1... Bxe5) (1... Bb8) 2. d5+ {O outro peão avança com xeque.} Kxd5 {O rei toma o peão.} (2... Kxe5) (2... Kd7) (2... Ke7) (2... Kf7) 3. e6 {O último peão branco avança.} Kxe6 {Peão tomado. Contra um bispo sozinho, empate.} (3... Bd6 {Peão tomado. Contra um bispo sozinho, empate.}) (3... Bd8 {Peão tomado. Contra um bispo sozinho, empate.}) (3... Kc6 {Peão tomado. Contra um bispo sozinho, empate.}) (3... Kd6 {Peão tomado. Contra um bispo sozinho, empate.}) *
+
+[Event "Finais de bispo e cavalo: Cavalo contra peão de torre"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Cavalo contra peão de torre"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/8/1k6/8/p7/4N1K1 w - - 0 1"]
+
+1. Nd3+ {Perto do canto, o cavalo tem poucas casas. Contra o peão de torre apoiado pelo rei, ele costuma chegar tarde.} Kc3 {O rei preto ataca o cavalo e vigia b2.} 2. Nc1 {O cavalo vigia a2 e b3, mas não a casa de coroação.} a1=Q {O peão coroa: o cavalo não controla a1.} *
+
+[Event "Finais de bispo e cavalo: Cavalo contra peão de torre | Prática: pare o peão de torre com o cavalo"]
+[Site "?"]
+[Result "*"]
+[StudyName "Finais de bispo e cavalo"]
+[ChapterName "Cavalo contra peão de torre | Prática: pare o peão de torre com o cavalo"]
+[Orientation "white"]
+[SetUp "1"]
+[FEN "8/8/8/8/8/1k1N4/p7/6K1 w - - 0 1"]
+
+{Você joga de brancas. O peão de a2 está a um passo da dama, e o rei branco está longe. Só um lance do cavalo salva.} 1. Nc1+ {Xeque, e de c1 o cavalo ataca o peão de a2.} 1... Kb2 {O rei preto ataca o cavalo e defende o peão.} 2. Nxa2 {O cavalo se troca pelo peão: depois de Rxa2 sobra rei contra rei, empate.} *
