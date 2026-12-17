@@ -16,6 +16,7 @@ import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
 import { runCost } from '@/lib/celebration'
+import DiagramCaption from './DiagramCaption'
 import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './CoachConsole'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
@@ -164,6 +165,8 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           move={current ?? null}
           startLabel={initialFen === ChessWrapper.STARTING_FEN ? t.lesson.reader.start : t.lesson.reader.startCard}
         />
+        {/* Beside the page the diagram's caption lives here, under the move, not under the board. */}
+        <DiagramCaption variant="panel" />
 
         <Words comment={comment} watching={watching} />
 
