@@ -1,136 +1,211 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Chessground } from 'chessground'
+import type { Api } from 'chessground/api'
+import { ArrowLeft } from 'lucide-react'
 import type { SparringCourse } from '@chess-openings/domain'
-import { Button, Card } from '@/components/ui'
+import { Button } from '@/components/ui'
+import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
-import { playHref, type SparringColor } from '@/lib/sparring'
+import { pickColor, type ColorChoice } from '@/lib/game-panel'
+import { playHref, type PlayBackLink, type SparringColor } from '@/lib/sparring'
 import { BOT_LEVELS, botLevel, type BotLevelKey } from '@/lib/sparring-bot'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
+import { BoardColumn, GameBoardFrame, PlayScreen, PlayerBar } from './GameScreen'
 
-// The opponent, one of seven named levels from about 400 to about 1600. Native radio buttons, so
-// the arrow keys move between them and a screen reader announces the group.
-export function SparringLevelPicker({ value, onChange }: { value: BotLevelKey; onChange: (key: BotLevelKey) => void }) {
+const NO_MATERIAL = { captured: [], advantage: 0 }
+
+// The opponent picker, the page's first screen (like Chess.com's "Play vs Computer"): the board
+// on the left, and on the right a compact grid of the seven bots (name and rating), the side to
+// play, where to start from, and one "Play" button.
+export function SparringLobby({
+  courses,
+  initialLevel,
+  initialColor,
+  back,
+  guest,
+  userName,
+}: {
+  courses: SparringCourse[]
+  initialLevel: BotLevelKey
+  initialColor: SparringColor
+  back: PlayBackLink
+  guest: boolean
+  userName: string
+}) {
   const { t } = useI18n()
   const m = t.chess.sparring
-  const name = useId()
-  const selected = botLevel(value)
-
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-[17px] font-semibold text-ink-700 mb-2">{m.strength}</legend>
-      <div className="grid grid-cols-2 sm:grid-cols-4 @4xl:grid-cols-2 gap-1.5">
-        {BOT_LEVELS.map((level) => (
-          <label
-            key={level.key}
-            className={cn(
-              'flex flex-col justify-center min-h-12 px-3 py-1.5 rounded-[6px] cursor-pointer transition-colors',
-              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-act',
-              value === level.key ? 'bg-act text-on-act' : 'shadow-[inset_0_0_0_1px_var(--color-border-strong)] text-ink-900 hover:bg-surface-raised',
-            )}
-          >
-            <input type="radio" name={name} value={level.key} checked={value === level.key} onChange={() => onChange(level.key)} className="sr-only" />
-            <span className="text-[17px] font-semibold leading-tight">{level.name}</span>
-            <span className={cn('text-caption leading-tight', value === level.key ? 'text-on-act' : 'text-ink-600')}>{format(m.levelRating, { rating: level.rating })}</span>
-          </label>
-        ))}
-      </div>
-      <p className="text-[17px] text-ink-700" aria-live="polite">
-        <span className="font-semibold text-ink-900">{selected.name}:</span> {m.levels[selected.key]}
-      </p>
-    </fieldset>
-  )
-}
-
-// A new game from the start (either side) or from the end of a lesson the student finished.
-export function SparringStartPicker({ courses, level, player }: { courses: SparringCourse[]; level: BotLevelKey; player: SparringColor }) {
-  const { t } = useI18n()
-  const s = t.chess.sparring.start
+  const g = m.game
   const router = useRouter()
   const ids = useId()
-  const [source, setSource] = useState<'initial' | 'lesson'>('initial')
-  const [color, setColor] = useState<SparringColor>(player)
-  const [courseSlug, setCourseSlug] = useState(courses[0]?.openingSlug ?? '')
-  const course = courses.find((c) => c.openingSlug === courseSlug) ?? courses[0]
-  const [lessonId, setLessonId] = useState(course?.starts[0]?.lessonId ?? '')
-  const start = course?.starts.find((st) => st.lessonId === lessonId) ?? course?.starts[0]
+  const [levelKey, setLevelKey] = useState<BotLevelKey>(initialLevel)
+  const [color, setColor] = useState<ColorChoice>(initialColor)
+  // "initial", or "<openingSlug>/<lessonId>" for the end of a finished lesson.
+  const [start, setStart] = useState('initial')
+  const lessonStart = courses.flatMap((c) => c.starts.map((st) => ({ value: `${c.openingSlug}/${st.lessonId}`, st }))).find((s) => s.value === start)?.st
+  const level = botLevel(levelKey)
+  // The preview board turns with the side chosen; "random" shows White's side.
+  const shownColor: SparringColor = lessonStart ? lessonStart.color : color === 'black' ? 'black' : 'white'
+  const shownFen = lessonStart?.fen ?? ChessWrapper.STARTING_FEN
 
-  const go = () => {
-    if (source === 'lesson' && start) router.push(playHref({ fen: start.fen, color: start.color, level, lesson: start.lessonTitle }))
-    else router.push(playHref({ color, level }))
+  const boardRef = useRef<HTMLDivElement>(null)
+  const cgRef = useRef<Api | null>(null)
+  useEffect(() => {
+    if (!boardRef.current) return
+    cgRef.current = Chessground(boardRef.current, { fen: ChessWrapper.STARTING_FEN, viewOnly: true })
+    return () => {
+      cgRef.current?.destroy()
+      cgRef.current = null
+    }
+  }, [])
+  useEffect(() => {
+    cgRef.current?.set({ fen: shownFen, orientation: shownColor })
+  }, [shownFen, shownColor])
+
+  const play = () => {
+    if (lessonStart) router.push(playHref({ fen: lessonStart.fen, color: lessonStart.color, level: levelKey, lesson: lessonStart.lessonTitle }))
+    else router.push(playHref({ color: pickColor(color, Math.random), level: levelKey }))
   }
 
-  const selectClass =
-    'w-full h-12 rounded-[6px] bg-surface-card px-3 text-[17px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]'
+  const pressed = 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-act'
 
   return (
-    <Card className="p-5">
-      <details>
-        <summary className="cursor-pointer text-[17px] font-semibold text-ink-900">{s.title}</summary>
-        <div className="mt-4 flex flex-col gap-4">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="sr-only">{s.title}</legend>
-            {(['initial', 'lesson'] as const).map((option) => (
-              <label key={option} className="flex items-center gap-3 text-[17px] text-ink-900 cursor-pointer">
-                <input type="radio" name={`${ids}-source`} checked={source === option} onChange={() => setSource(option)} className="h-5 w-5 accent-(--color-act)" />
-                {option === 'initial' ? s.initial : s.lesson}
-              </label>
-            ))}
-          </fieldset>
+    <PlayScreen
+      guest={guest}
+      boardOnPhone={false}
+      board={
+        <BoardColumn
+          top={<PlayerBar name={level.name} rating={level.rating} bot color={shownColor === 'white' ? 'black' : 'white'} material={NO_MATERIAL} status={null} />}
+          bottom={<PlayerBar name={userName} bot={false} color={shownColor} material={NO_MATERIAL} status={null} />}
+        >
+          <GameBoardFrame>
+            <div ref={boardRef} className="h-full w-full" />
+          </GameBoardFrame>
+        </BoardColumn>
+      }
+      panel={
+        <section aria-labelledby={`${ids}-title`} className="flex h-full flex-col rounded-[10px] bg-surface-card ring-1 ring-border-subtle overflow-hidden">
+          <header className="flex items-center gap-1 border-b border-border-subtle px-2 py-1.5">
+            <Link
+              href={back.href}
+              aria-label={back.target === 'lesson' ? m.backToLesson : m.backToOpenings}
+              title={back.target === 'lesson' ? m.backToLesson : m.backToOpenings}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] text-ink-600 hover:bg-surface-sunken hover:text-ink-900"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </Link>
+            <h1 id={`${ids}-title`} className="font-display text-[22px] font-semibold text-ink-900">
+              {g.lobbyTitle}
+            </h1>
+          </header>
 
-          {source === 'initial' ? (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-[17px] font-semibold text-ink-700 mb-1">{s.color}</legend>
-              <div className="flex gap-4">
-                {(['white', 'black'] as const).map((side) => (
-                  <label key={side} className="flex items-center gap-2 text-[17px] text-ink-900 cursor-pointer">
-                    <input type="radio" name={`${ids}-color`} checked={color === side} onChange={() => setColor(side)} className="h-5 w-5 accent-(--color-act)" />
-                    {s[side]}
-                  </label>
-                ))}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+            <fieldset>
+              <legend className="sr-only">{m.strength}</legend>
+              <div className="grid grid-cols-2 gap-1.5">
+                {BOT_LEVELS.map((bot) => {
+                  const selected = bot.key === levelKey
+                  return (
+                    <label
+                      key={bot.key}
+                      className={cn(
+                        'flex items-center gap-2.5 min-h-14 rounded-[8px] px-2.5 py-1.5 cursor-pointer transition-colors',
+                        pressed,
+                        selected ? 'bg-act text-on-act' : 'text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-subtle)] hover:bg-surface-raised',
+                      )}
+                    >
+                      <input type="radio" name={`${ids}-bot`} value={bot.key} checked={selected} onChange={() => setLevelKey(bot.key)} className="sr-only" />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-display text-[20px] font-semibold',
+                          selected ? 'bg-white/15 text-on-act' : 'bg-(--board-frame) text-brass-light',
+                        )}
+                      >
+                        {bot.name.slice(0, 1)}
+                      </span>
+                      <span className="flex flex-col leading-tight min-w-0">
+                        <span className="text-[17px] font-semibold truncate">{bot.name}</span>
+                        <span className={cn('text-[16px] tabular-nums', selected ? 'text-on-act' : 'text-ink-600')}>{bot.rating}</span>
+                      </span>
+                    </label>
+                  )
+                })}
               </div>
+              <p className="mt-2 text-[16px] text-ink-700" aria-live="polite">
+                <span className="sr-only">{format(m.levelRating, { rating: level.rating })}. </span>
+                {m.levels[level.key]}
+              </p>
             </fieldset>
-          ) : courses.length === 0 ? (
-            <p className="text-[17px] text-ink-600">{s.empty}</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-[17px] font-semibold text-ink-700">
-                {s.course}
-                <select
-                  className={selectClass}
-                  value={course?.openingSlug}
-                  onChange={(e) => {
-                    setCourseSlug(e.target.value)
-                    setLessonId(courses.find((c) => c.openingSlug === e.target.value)?.starts[0]?.lessonId ?? '')
-                  }}
-                >
-                  {courses.map((c) => (
-                    <option key={c.openingSlug} value={c.openingSlug}>
-                      {c.openingName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-[17px] font-semibold text-ink-700">
-                {s.lessonPick}
-                <select className={selectClass} value={start?.lessonId} onChange={(e) => setLessonId(e.target.value)}>
-                  {course?.starts.map((st) => (
-                    <option key={st.lessonId} value={st.lessonId}>
-                      {st.order}. {st.lessonTitle}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
 
-          <Button variant="primary" size="lg" onClick={go} disabled={source === 'lesson' && !start}>
-            {s.play}
-          </Button>
-        </div>
-      </details>
-    </Card>
+            {!lessonStart && (
+              <fieldset>
+                <legend className="mb-1.5 text-[17px] font-semibold text-ink-700">{m.start.color}</legend>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['white', 'random', 'black'] as const).map((side) => (
+                    <label
+                      key={side}
+                      className={cn(
+                        'flex h-11 items-center justify-center gap-2 rounded-[6px] text-[16px] font-semibold cursor-pointer transition-colors',
+                        pressed,
+                        color === side ? 'bg-act text-on-act' : 'shadow-[inset_0_0_0_1px_var(--color-border-strong)] text-ink-900 hover:bg-surface-raised',
+                      )}
+                    >
+                      <input type="radio" name={`${ids}-color`} checked={color === side} onChange={() => setColor(side)} className="sr-only" />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'h-4 w-4 shrink-0 rounded-full ring-1 ring-ink-600',
+                          side === 'white' ? 'bg-piece-white' : side === 'black' ? 'bg-piece-black' : 'bg-[linear-gradient(90deg,var(--color-piece-white)_50%,var(--color-piece-black)_50%)]',
+                        )}
+                      />
+                      {side === 'random' ? g.random : m.start[side]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {courses.length > 0 && (
+              <label className="flex flex-col gap-1.5 text-[17px] font-semibold text-ink-700">
+                {m.start.title}
+                <select
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  className="w-full h-11 rounded-[6px] bg-surface-card px-2.5 text-[16px] font-normal text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
+                >
+                  <option value="initial">{m.start.initial}</option>
+                  {courses.map((course) => (
+                    <optgroup key={course.openingSlug} label={course.openingName}>
+                      {course.starts.map((st) => (
+                        <option key={st.lessonId} value={`${course.openingSlug}/${st.lessonId}`}>
+                          {st.order}. {st.lessonTitle}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-border-subtle p-3">
+            <Button variant="primary" size="lg" onClick={play} className="w-full">
+              {g.play}
+            </Button>
+            <p className="text-[16px] text-ink-600">
+              {m.engine}{' '}
+              <Link href="/licencas" className="underline underline-offset-2 hover:text-ink-900">
+                {m.licenses}
+              </Link>
+            </p>
+          </div>
+        </section>
+      }
+    />
   )
 }

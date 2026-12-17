@@ -7,23 +7,23 @@ import type { Api } from 'chessground/api'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
 import { Chess } from 'chess.js'
-import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Undo2 } from 'lucide-react'
-import type { SparringCourse, SparringReward } from '@chess-openings/domain'
-import { Button, Card } from '@/components/ui'
+import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Undo2, Users, X } from 'lucide-react'
+import type { SparringReward } from '@chess-openings/domain'
+import { Button, buttonClasses } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
-import { gameReport, moveRows, redoFrom, sideToMove, sparringOutcome, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
+import { material, stepView } from '@/lib/game-panel'
+import { gameReport, redoFrom, sideToMove, sparringOutcome, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { botLevel, chooseBotMove, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
-import EvalBar from './EvalBar'
 import { NotationToggle } from './NotationToggle'
-import { SparringLevelPicker, SparringStartPicker } from './SparringSetup'
-import SparringReview, { SparringRewardNote, type ReviewFocus } from './SparringReview'
-import { useNotationStyle } from '@/lib/notation-preference'
+import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
+import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
+import { GameMoveList, GameNav } from './GameMoves'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -41,36 +41,54 @@ type Hint = { stage: 'thinking' } | { stage: 'piece' | 'move'; move: string }
 
 const newGameId = () => crypto.randomUUID()
 
+// The score of a finished game, from White's side, as in a PGN.
+function resultScore(outcome: SparringOutcome, player: SparringColor): string {
+  if (outcome.result === 'draw') return '½-½'
+  const whiteWon = (outcome.result === 'win') === (player === 'white')
+  return whiteWon ? '1-0' : '0-1'
+}
+
+// Typing in a field must not move through the game.
+function isTypingTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+}
+
 // Free play against the in-browser Stockfish, from the start or from the end of a lesson. It
 // keeps its own state instead of the GameStore: there is no line to follow. The bot's move comes
 // from the engine's best candidates and the chosen level's error profile (see sparring-bot);
 // a finished game is sent to the API, which pays XP for playing, never for winning.
+//
+// The screen follows Lichess and Chess.com: the board as big as the window allows, the bot's bar
+// above it and the student's below, and beside it a panel with the move list (any move can be
+// looked at again, also with the arrow keys), the actions and, after the game, the review.
 export default function SparringBoard({
   startFen,
   player,
-  initialLevel,
+  level: levelKey,
   back,
-  courses,
   lessonTitle,
+  guest,
+  userName,
 }: {
   startFen: string
   player: SparringColor
-  initialLevel: BotLevelKey
+  level: BotLevelKey
   // The page's way out: the lesson it came from, or the openings.
   back: PlayBackLink
-  // Where a new game can start (the ends of the lessons the student finished).
-  courses: SparringCourse[]
   lessonTitle: string | null
+  guest: boolean
+  userName: string | null
 }) {
   const [plies, setPlies] = useState<Ply[]>([{ fen: startFen, san: null, uci: null, lastMove: null }])
-  const [levelKey, setLevelKey] = useState<BotLevelKey>(initialLevel)
   const [resigned, setResigned] = useState(false)
   const [confirmResign, setConfirmResign] = useState(false)
   const [hint, setHint] = useState<Hint | null>(null)
   const [gameId, setGameId] = useState(newGameId)
   const [reward, setReward] = useState<SparringReward | 'failed' | null>(null)
-  const [reviewOpen, setReviewOpen] = useState(false)
-  const [focus, setFocus] = useState<ReviewFocus | null>(null)
+  const [reviewOn, setReviewOn] = useState(false)
+  // The ply looked at, or null for the live position.
+  const [viewed, setViewed] = useState<number | null>(null)
+  const [overlayClosed, setOverlayClosed] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const boardRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
@@ -78,27 +96,44 @@ export default function SparringBoard({
   const recordedRef = useRef<string | null>(null)
   // The last game sent, to send it again when its review finds the API never got it.
   const reportRef = useRef<SparringReport | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const { t, locale } = useI18n()
   const m = t.chess.sparring
+  const g = m.game
   const level = botLevel(levelKey)
 
-  const fen = plies[plies.length - 1].fen
+  const last = plies.length - 1
+  const viewedPly = viewed ?? last
+  const fen = plies[last].fen
   const boardOutcome = sparringOutcome(plies.map((p) => p.fen), player)
   const outcome: SparringOutcome | null = boardOutcome ?? (resigned ? { result: 'loss', reason: 'resigned' } : null)
   const phase: Phase = outcome ? 'over' : sideToMove(fen) === player ? 'player' : 'engine'
+  const getEngine = useCallback(() => engineRef.current, [])
+  const review = useSparringReview({ plies, player, getEngine, enabled: reviewOn })
+  // On a costly move of the review, the board shows the position before it, with both arrows.
+  const focus = useMomentArrows(review, viewedPly)
+  const shownIndex = focus ? focus.index : viewedPly
+  const shownFen = plies[shownIndex].fen
   // A second engine, at full strength, for the bar: the opponent's only lists candidates.
-  const evaluation = useEngineEvaluation(focus ? plies[focus.index].fen : fen, { enabled: true, depth: SPARRING_EVAL_DEPTH })
+  const evaluation = useEngineEvaluation(shownFen, { enabled: true, depth: SPARRING_EVAL_DEPTH })
+  const balance = material(shownFen)
+  const botColor: SparringColor = player === 'white' ? 'black' : 'white'
+  const marked = new Set(review?.stage === 'ready' ? review.byPly.keys() : [])
 
   const play = useCallback((uci: string) => {
     setPlies((prev) => {
-      const last = prev[prev.length - 1]
-      const result = ChessWrapper.playMove(last.fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
+      const lastPly = prev[prev.length - 1]
+      const result = ChessWrapper.playMove(lastPly.fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
       if (!result) return prev
       const move = result.moveDetails
       return [...prev, { fen: result.newFen, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from, move.to] }]
     })
     setHint(null)
+    setViewed(null)
   }, [])
+
+  // Looking at the last move is the live position.
+  const view = useCallback((ply: number) => setViewed(ply >= last ? null : ply), [last])
 
   useEffect(() => {
     const engine = new StockfishEngine()
@@ -123,15 +158,16 @@ export default function SparringBoard({
     }
   }, [startFen, player, play])
 
-  // The board shows the live game, or, during the review, the position of the moment looked at
-  // with the move played (red) and the better one (green).
+  // The board shows the live game or the move looked at; on a costly move of the review, the
+  // position before it with the move played (red) and the better one (green).
+  const live = viewed === null && !focus
   useEffect(() => {
-    const shown = focus ? plies[focus.index] : plies[plies.length - 1]
+    const shown = plies[shownIndex]
     const shapes: DrawShape[] = []
     if (focus) {
       shapes.push({ orig: focus.played.slice(0, 2) as Key, dest: focus.played.slice(2, 4) as Key, brush: 'red' })
       shapes.push({ orig: focus.best.slice(0, 2) as Key, dest: focus.best.slice(2, 4) as Key, brush: 'green' })
-    } else if (hint && hint.stage !== 'thinking') {
+    } else if (live && hint && hint.stage !== 'thinking') {
       const from = hint.move.slice(0, 2) as Key
       shapes.push(hint.stage === 'piece' ? { orig: from, brush: 'green' } : { orig: from, dest: hint.move.slice(2, 4) as Key, brush: 'green' })
     }
@@ -140,10 +176,10 @@ export default function SparringBoard({
       turnColor: sideToMove(shown.fen),
       lastMove: (shown.lastMove as [Key, Key] | null) ?? undefined,
       check: new Chess(shown.fen).inCheck(),
-      movable: { color: player, free: false, dests: !focus && phase === 'player' ? ChessWrapper.getLegalMovesMap(shown.fen) : new Map() },
+      movable: { color: player, free: false, dests: live && phase === 'player' ? ChessWrapper.getLegalMovesMap(shown.fen) : new Map() },
     })
     cgRef.current?.setAutoShapes(shapes)
-  }, [plies, phase, player, focus, hint])
+  }, [plies, shownIndex, phase, player, focus, hint, live])
 
   // The bot's move: the engine lists its candidates, the level picks one.
   useEffect(() => {
@@ -178,6 +214,29 @@ export default function SparringBoard({
     recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
   }, [endReason, gameId, plies, player, levelKey])
 
+  // The arrow keys move through the game anywhere on the page, as on Lichess; Escape closes the
+  // end-of-game card.
+  const showOverlay = outcome !== null && !overlayClosed && !reviewOn
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return
+      if (event.key === 'Escape' && showOverlay) {
+        setOverlayClosed(true)
+        return
+      }
+      const next = stepView(event.key, viewedPly, last)
+      if (next === null) return
+      event.preventDefault()
+      view(next)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [viewedPly, last, view, showOverlay])
+
+  useEffect(() => {
+    if (showOverlay) dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+  }, [showOverlay])
+
   const resendGame = useCallback(async (): Promise<SparringActionResult> => {
     const report = reportRef.current
     if (!report) return { status: 'error' }
@@ -186,10 +245,9 @@ export default function SparringBoard({
     return result
   }, [])
 
-  const getEngine = useCallback(() => engineRef.current, [])
-
   const askHint = async () => {
     if (phase !== 'player' || !engineRef.current) return
+    setViewed(null)
     if (hint && hint.stage === 'piece') {
       setHint({ stage: 'move', move: hint.move })
       const san = uciToSan(fen, hint.move)
@@ -210,6 +268,7 @@ export default function SparringBoard({
   // student's own move. Never past the starting position.
   const undo = () => {
     setHint(null)
+    setViewed(null)
     setPlies((prev) => {
       let next = prev.slice(0, Math.max(1, prev.length - 1))
       while (next.length > 1 && sideToMove(next[next.length - 1].fen) !== player) next = next.slice(0, -1)
@@ -223,8 +282,9 @@ export default function SparringBoard({
     setConfirmResign(false)
     setHint(null)
     setReward(null)
-    setReviewOpen(false)
-    setFocus(null)
+    setReviewOn(false)
+    setViewed(null)
+    setOverlayClosed(false)
     setGameId(newGameId())
   }
 
@@ -232,154 +292,225 @@ export default function SparringBoard({
   // "Redo from this move": a new game from the position before the mistake. It is reported from
   // there, with only the moves played since (see gameReport).
   const redo = (index: number) => startNewGame(redoFrom(plies, index))
+  const openReview = () => {
+    setReviewOn(true)
+    setOverlayClosed(true)
+  }
 
-  const hintLabel = hint?.stage === 'piece' ? m.hintMove : m.hint
+  const changeOpponentHref = back.target === 'lesson' ? `/play?from=${encodeURIComponent(back.href)}` : '/play'
+  const backLabel = back.target === 'lesson' ? m.backToLesson : m.backToOpenings
+  let outcomeTitle: string | null = null
+  if (outcome) {
+    if (outcome.reason === 'resigned') outcomeTitle = m.resigned
+    else if (outcome.result === 'win') outcomeTitle = m.win
+    else if (outcome.result === 'loss') outcomeTitle = format(m.loss, { name: level.name })
+    else outcomeTitle = m.draw
+  }
   const hintText = hint?.stage === 'thinking' ? m.hintThinking : hint?.stage === 'piece' ? m.hintPiece : null
   const hintSan = hint?.stage === 'move' ? uciToSan(fen, hint.move) : null
+  const showComment = review !== null || hintText !== null || hintSan !== null || (outcome !== null && !showOverlay)
+
+  const action = 'w-full justify-start gap-1.5 px-2.5 whitespace-nowrap'
 
   return (
-    <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,440px)] @4xl:gap-8 @4xl:items-start">
-      <div className="flex justify-center min-w-0">
-        <div className="w-full max-w-[calc(100dvh-13.5rem)] lg:max-w-[calc(100dvh-10rem)] flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <EvalBar evaluation={evaluation} orientation={player} />
-          <div className="w-full sm:flex-1 min-w-0 aspect-square rounded-[16px] overflow-hidden ring-1 ring-border-default shadow-xl bg-surface-card">
-            <div ref={boardRef} className="w-full h-full" />
-          </div>
-        </div>
-      </div>
-
-      <div className="min-w-0 @4xl:sticky @4xl:top-24 flex flex-col gap-4">
-        <p className="sr-only" aria-live="polite">
-          {announcement}
-        </p>
-        <Card className="p-5 flex flex-col gap-5">
-          <StatusLine phase={phase} outcome={outcome} player={player} name={level.name} lessonTitle={lessonTitle} />
-
-          {outcome && <SparringRewardNote reward={reward} kind="game" />}
-
-          {phase === 'over' && !reviewOpen && plies.length > 1 && (
-            <Button variant="primary" size="lg" onClick={() => setReviewOpen(true)}>
-              {m.review.open}
-            </Button>
-          )}
-
-          {reviewOpen && (
-            <SparringReview
-              plies={plies}
-              player={player}
-              getEngine={getEngine}
-              gameId={gameId}
-              resendGame={resendGame}
-              onFocus={setFocus}
-              onRedo={redo}
+    <PlayScreen
+      guest={guest}
+      board={
+        <BoardColumn
+          top={
+            <PlayerBar
+              name={level.name}
+              rating={level.rating}
+              bot
+              color={botColor}
+              material={balance[botColor]}
+              status={phase === 'engine' ? g.thinking : null}
             />
+          }
+          bottom={
+            <PlayerBar
+              name={userName || g.you}
+              bot={false}
+              color={player}
+              material={balance[player]}
+              status={phase === 'player' && viewed === null ? m.yourTurn : null}
+            />
+          }
+          evalBar={<GameEvalBar evaluation={evaluation} orientation={player} />}
+        >
+          <GameBoardFrame>
+            <div ref={boardRef} className="h-full w-full" />
+          </GameBoardFrame>
+          {showOverlay && outcome && (
+            <div className="absolute inset-0 z-10 grid place-items-center bg-black/35 p-4">
+              <div
+                ref={dialogRef}
+                role="dialog"
+                aria-labelledby="sparring-result"
+                className="relative w-full max-w-[20rem] rounded-[12px] bg-surface-card p-5 shadow-xl ring-1 ring-border-default"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOverlayClosed(true)}
+                  aria-label={g.close}
+                  title={g.close}
+                  className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-[6px] text-ink-500 hover:bg-surface-sunken hover:text-ink-900"
+                >
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
+                <p
+                  id="sparring-result"
+                  className={cn('pr-8 font-display text-[26px] font-semibold leading-tight', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}
+                >
+                  {outcomeTitle}
+                </p>
+                <p className="mt-1 text-[17px] text-ink-600">
+                  {resultScore(outcome, player)} · {m.outcome[outcome.reason]}
+                </p>
+                <div className="mt-2">
+                  <SparringRewardNote reward={reward} kind="game" />
+                </div>
+                <div className="mt-4 flex flex-col gap-2">
+                  {plies.length > 1 && (
+                    <Button data-autofocus variant="primary" size="md" onClick={openReview} className="w-full">
+                      {g.review}
+                    </Button>
+                  )}
+                  <Button data-autofocus={plies.length > 1 ? undefined : true} variant="secondary" size="md" onClick={restart} className="w-full">
+                    <RefreshCcw className="h-5 w-5" aria-hidden />
+                    {g.newGame}
+                  </Button>
+                  <Link href={changeOpponentHref} className={buttonClasses({ variant: 'ghost', size: 'md', className: 'w-full' })}>
+                    <Users className="h-5 w-5" aria-hidden />
+                    {g.changeOpponent}
+                  </Link>
+                </div>
+              </div>
+            </div>
           )}
+        </BoardColumn>
+      }
+      panel={
+        <section aria-label={t.openings.play.title} className="flex h-full flex-col rounded-[10px] bg-surface-card ring-1 ring-border-subtle overflow-hidden">
+          <p className="sr-only" aria-live="polite">
+            {announcement}
+          </p>
+          <header className="flex items-center gap-2 border-b border-border-subtle px-2 py-1.5">
+            <Link
+              href={back.href}
+              aria-label={backLabel}
+              title={backLabel}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] text-ink-600 hover:bg-surface-sunken hover:text-ink-900"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </Link>
+            <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink-700" title={lessonTitle ?? undefined}>
+              {lessonTitle ? format(m.start.fromLesson, { lesson: lessonTitle }) : m.moves}
+            </h1>
+            <NotationToggle className="shrink-0" />
+          </header>
 
-          {!outcome && phase === 'player' && (
-            <div className="flex flex-col gap-2">
-              <Button variant="secondary" size="lg" onClick={askHint} disabled={hint?.stage === 'thinking' || hint?.stage === 'move'}>
-                <Lightbulb className="w-5 h-5" aria-hidden />
-                {hintLabel}
-              </Button>
-              {(hintText || hintSan) && (
-                <p className="text-[17px] text-ink-700">
+          <div className="min-h-0 lg:flex-1">
+            <GameMoveList
+              sans={plies.slice(1).map((p) => p.san ?? '')}
+              startFen={plies[0].fen}
+              viewed={viewedPly}
+              marked={marked}
+              result={outcome ? resultScore(outcome, player) : null}
+              onView={view}
+            />
+          </div>
+
+          {showComment && (
+            <div className="lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5">
+              {review ? (
+                <ReviewComment review={review} viewed={viewedPly} onRedo={redo} />
+              ) : outcome ? (
+                <div role="status" className="flex flex-col gap-0.5">
+                  <p className={cn('font-display text-[20px] font-semibold', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{outcomeTitle}</p>
+                  <p className="text-[16px] text-ink-600">{m.outcome[outcome.reason]}</p>
+                  <SparringRewardNote reward={reward} kind="game" />
+                </div>
+              ) : (
+                <p className="text-[17px] text-ink-700" role="status">
                   {hintSan ? format(m.hintBest, { move: sanToLanguage(hintSan, locale) }) : hintText}
                 </p>
               )}
             </div>
           )}
 
-          {!reviewOpen && <SparringLevelPicker value={levelKey} onChange={setLevelKey} />}
-
-          <MoveList plies={plies} startFen={plies[0].fen} />
-
-          {!outcome && <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />}
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" size="lg" onClick={undo} disabled={plies.length === 1 || phase === 'over'}>
-              <Undo2 className="w-5 h-5" aria-hidden />
-              {m.undo}
-            </Button>
-            <Button variant="secondary" size="lg" onClick={restart} disabled={plies.length === 1 && !outcome}>
-              <RefreshCcw className="w-5 h-5" aria-hidden />
-              {m.restart}
-            </Button>
+          <div className="border-t border-border-subtle px-1.5 py-1">
+            <GameNav viewed={viewedPly} last={last} onView={view} />
           </div>
 
-          {!outcome && plies.length > 1 && (
-            confirmResign ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="danger" size="lg" onClick={() => setResigned(true)}>
+          <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">
+            {!outcome && confirmResign && (
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button variant="danger" size="md" onClick={() => setResigned(true)}>
                   {m.resignConfirm}
                 </Button>
-                <Button variant="ghost" size="lg" onClick={() => setConfirmResign(false)}>
+                <Button variant="secondary" size="md" onClick={() => setConfirmResign(false)}>
                   {m.resignCancel}
                 </Button>
               </div>
-            ) : (
-              <Button variant="ghost" size="lg" onClick={() => setConfirmResign(true)}>
-                <Flag className="w-5 h-5" aria-hidden />
-                {m.resign}
-              </Button>
-            )
+            )}
+            {!outcome && !confirmResign && (
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className={action}
+                  onClick={askHint}
+                  disabled={phase !== 'player' || hint?.stage === 'thinking' || hint?.stage === 'move'}
+                >
+                  <Lightbulb className="h-5 w-5 shrink-0" aria-hidden />
+                  {hint?.stage === 'piece' ? m.hintMove : m.hint}
+                </Button>
+                <Button variant="secondary" size="md" className={action} onClick={undo} disabled={plies.length === 1}>
+                  <Undo2 className="h-5 w-5 shrink-0" aria-hidden />
+                  {m.undo}
+                </Button>
+                <Button variant="secondary" size="md" className={action} onClick={() => setConfirmResign(true)} disabled={plies.length === 1}>
+                  <Flag className="h-5 w-5 shrink-0" aria-hidden />
+                  {m.resign}
+                </Button>
+                <Button variant="secondary" size="md" className={action} onClick={restart} disabled={plies.length === 1}>
+                  <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
+                  {g.newGame}
+                </Button>
+              </div>
+            )}
+            {outcome && (
+              <>
+                {reviewOn ? (
+                  <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
+                ) : (
+                  plies.length > 1 && (
+                    <Button variant="primary" size="md" onClick={openReview} className="w-full">
+                      {g.review}
+                    </Button>
+                  )
+                )}
+                <Button variant="secondary" size="md" className={action} onClick={restart}>
+                  <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
+                  {g.newGame}
+                </Button>
+                <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: action })}>
+                  <Users className="h-5 w-5 shrink-0" aria-hidden />
+                  {g.changeOpponent}
+                </Link>
+              </>
+            )}
+          </div>
+
+          {!outcome && (
+            <div className="border-t border-border-subtle p-2">
+              <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />
+            </div>
           )}
-        </Card>
-
-        <SparringStartPicker courses={courses} level={levelKey} player={player} />
-
-        <p className="text-[17px] text-ink-600">
-          {m.engine}{' '}
-          <Link href="/licencas" className="underline underline-offset-2 hover:text-ink-900">
-            {m.licenses}
-          </Link>
-        </p>
-
-        <Link href={back.href} className="inline-flex items-center gap-2 self-start text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
-          <ArrowLeft className="w-5 h-5" aria-hidden />
-          {back.target === 'lesson' ? m.backToLesson : m.backToOpenings}
-        </Link>
-      </div>
-    </div>
-  )
-}
-
-function StatusLine({
-  phase,
-  outcome,
-  player,
-  name,
-  lessonTitle,
-}: {
-  phase: Phase
-  outcome: SparringOutcome | null
-  player: SparringColor
-  name: string
-  lessonTitle: string | null
-}) {
-  const { t } = useI18n()
-  const m = t.chess.sparring
-  if (outcome) {
-    const title = outcome.reason === 'resigned' ? m.resigned : outcome.result === 'win' ? m.win : outcome.result === 'loss' ? format(m.loss, { name }) : m.draw
-    return (
-      <div role="status">
-        <p className={cn('font-display font-semibold text-[24px]', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{title}</p>
-        <p className="text-[17px] text-ink-600 mt-0.5">
-          {m.outcome[outcome.reason]} {m.tryAgain}
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <div>
-      <p className={cn('font-display font-semibold text-[24px] text-ink-900', phase === 'engine' && 'motion-safe:animate-pulse')}>
-        {phase === 'engine' ? format(m.thinking, { name }) : m.yourTurn}
-      </p>
-      <p className="text-[17px] text-ink-600">
-        {player === 'white' ? m.playingWhite : m.playingBlack}
-        {lessonTitle && <> {format(m.start.fromLesson, { lesson: lessonTitle })}</>}
-      </p>
-    </div>
+        </section>
+      }
+    />
   )
 }
 
@@ -407,11 +538,11 @@ function TypedMoveForm({ fen, enabled, onMove }: { fen: string; enabled: boolean
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-1.5">
-      <label htmlFor="sparring-typed-move" className="text-[17px] font-semibold text-ink-700">
+    <form onSubmit={submit} className="flex flex-col gap-1">
+      <label htmlFor="sparring-typed-move" className="sr-only">
         {k.field}
       </label>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <input
           id="sparring-typed-move"
           value={text}
@@ -421,53 +552,17 @@ function TypedMoveForm({ fen, enabled, onMove }: { fen: string; enabled: boolean
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'sparring-typed-move-error' : undefined}
-          className="min-w-0 flex-1 h-12 rounded-[6px] bg-surface-card px-3 text-[17px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
+          className="min-w-0 flex-1 h-11 sm:h-[42px] rounded-[6px] bg-surface-card px-3 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
         />
-        <Button type="submit" variant="secondary" size="lg">
+        <Button type="submit" variant="secondary" size="md">
           {k.play}
         </Button>
       </div>
       {error && (
-        <p id="sparring-typed-move-error" role="alert" className="text-[17px] text-danger-strong">
+        <p id="sparring-typed-move-error" role="alert" className="text-[16px] text-danger-strong">
           {error}
         </p>
       )}
     </form>
-  )
-}
-
-// Numbers follow the position's own move counter, so a game started at move 7 reads "7.Dxg4".
-// Spelled out, each move number gets its own line, since the words are long.
-function MoveList({ plies, startFen }: { plies: Ply[]; startFen: string }) {
-  const notation = useNotationStyle()
-  const { t, locale } = useI18n()
-  const rows = moveRows(
-    plies.slice(1).map((ply) => sanToLanguage(ply.san ?? '', locale)),
-    startFen,
-  )
-
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <p className="text-[17px] font-semibold text-ink-700">{t.chess.sparring.moves}</p>
-        <NotationToggle />
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-[17px] text-ink-500">{t.chess.sparring.noMoves}</p>
-      ) : notation === 'words' ? (
-        <ol className="text-[17px] leading-relaxed text-ink-700 max-h-40 overflow-y-auto">
-          {rows.map((row) => (
-            <li key={row.number}>
-              <span className="font-semibold text-ink-500">{row.number}.</span> {row.white ? sanToWords(row.white, locale) : '...'}
-              {row.black && `, ${sanToWords(row.black, locale)}`}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="moves text-[17px] leading-relaxed text-ink-900 break-words max-h-40 overflow-y-auto">
-          {rows.map((row) => (row.white ? `${row.number}.${row.white}${row.black ? ` ${row.black}` : ''}` : `${row.number}...${row.black}`)).join(' ')}
-        </p>
-      )}
-    </div>
   )
 }
