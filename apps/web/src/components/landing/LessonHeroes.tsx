@@ -134,7 +134,7 @@ function HeroC({ home, locale, books, covers, firstLesson, firstSteps }: LessonH
       <div className="min-w-0">
         <Title home={home} className="font-display font-medium text-[30px] sm:text-[34px] leading-[1.08] tracking-[-0.01em] text-ink-900 text-balance" />
         <MainButton home={home} firstLesson={firstLesson} className="mt-5" />
-        <Beginner home={home} firstSteps={firstSteps} className="mt-1 text-body" />
+        <Beginner home={home} firstSteps={firstSteps} className="mt-1 text-body text-center lg:text-left" />
         {row.length > 0 && (
           <div className="hero-shelf hidden lg:block relative mt-3">
             <div aria-hidden className="shelf-cabinet absolute inset-x-0 top-[64px] bottom-[18px] rounded-t-[3px]" />

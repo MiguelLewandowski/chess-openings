@@ -17,7 +17,10 @@ const noop = () => {}
 export function AppWindow({ label, children }: { label: string; children: ReactNode }) {
   const { t } = useI18n()
   return (
-    <div role="group" aria-label={label} className="flex overflow-hidden rounded-[12px] border border-border-strong bg-surface-app shadow-(--shadow-board)">
+    // overflow-clip, not hidden: a hidden overflow is a scroll container, and the lesson's action bar,
+    // sticky at the bottom of the screen on a phone, would stick inside the window instead.
+    // On a phone the window takes the whole width, so the board does too.
+    <div role="group" aria-label={label} className="flex overflow-clip -mx-4 sm:mx-0 border-y sm:border sm:rounded-[12px] border-border-strong bg-surface-app shadow-(--shadow-board)">
       <aside inert className="wood-side hidden lg:block w-18 shrink-0">
         <SidebarContent user={VISITOR} today={null} pathname="/lessons/demo" onNavigate={noop} desk={NO_DESK} collapsed />
       </aside>
@@ -32,7 +35,7 @@ export function AppWindow({ label, children }: { label: string; children: ReactN
             <Menu aria-hidden className="h-5 w-5" strokeWidth={1.6} />
           </span>
         </div>
-        <div className="p-3 sm:p-4">{children}</div>
+        <div className="p-2 sm:p-4">{children}</div>
       </div>
     </div>
   )
