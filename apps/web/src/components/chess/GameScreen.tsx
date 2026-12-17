@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 import { cn } from '@/lib/cn'
+import { BoardResizeHandle } from './BoardResizeHandle'
 import { formatEvaluation, whiteShare, type Evaluation } from '@/lib/eval-bar'
 import type { CapturedRole, MaterialSide } from '@/lib/game-panel'
 import type { SparringColor } from '@/lib/sparring'
@@ -15,6 +16,7 @@ import type { SparringColor } from '@/lib/sparring'
 // `--board` is the board's side. On a computer it is the window's height minus the two bars and
 // the margins (6rem), unless the width runs out first (the panel keeps at least 18rem); below
 // `lg` it is the full width, short enough to leave the bars and some panel in view on a tablet.
+// The handle at the board's corner makes it smaller (`--board-pref`, the size the student chose).
 // `guest`: the guest notice above the page takes about 2.5rem of the height. `boardOnPhone={false}`:
 // the opponent picker, where an empty board on a phone would only push the choices down.
 export function PlayScreen({
@@ -36,7 +38,7 @@ export function PlayScreen({
       <div
         className={cn(
           '[--board:min(100cqw,max(16rem,calc(100dvh-22rem)))]',
-          'lg:[--board:max(16rem,min(calc(100dvh-var(--play-offset)-6rem),calc(100cqw-22.5rem)))]',
+          'lg:[--board:max(16rem,min(max(280px,var(--board-pref,100000px)),calc(100dvh-var(--play-offset)-6rem),calc(100cqw-22.5rem)))]',
           'flex flex-col items-center gap-3 pt-2 pb-4',
           'lg:flex-row lg:items-start lg:justify-center lg:gap-4 lg:px-5 lg:py-1 lg:pb-1',
         )}
@@ -69,7 +71,10 @@ export function BoardColumn({
       {evalBar && <div className="lg:hidden px-3 sm:px-0">{evalBar}</div>}
       <div className="flex gap-1.5">
         {evalBar && <div className="hidden lg:flex">{evalBar}</div>}
-        <div className="relative w-full lg:w-(--board) aspect-square">{children}</div>
+        <div className="relative w-full lg:w-(--board) aspect-square">
+          {children}
+          <BoardResizeHandle className="hidden lg:flex" />
+        </div>
       </div>
       <div className="px-3 sm:px-0 lg:pl-4">{bottom}</div>
     </div>

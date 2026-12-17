@@ -8,6 +8,8 @@ import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { PATHNAME_HEADER } from '@/lib/request-path'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
+import { BOARD_SIZE_COOKIE, parseBoardSize } from '@/lib/board-size'
+import { BoardSizeScope } from '@/components/chess/BoardSizeScope'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { deskSummary, type DeskSummary } from '@/lib/shell-desk'
 
@@ -55,7 +57,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!session) redirect(loginPathFor((await headers()).get(PATHNAME_HEADER)))
 
   // The cookie lets the server draw the sidebar at the width the student left it, with no jump.
-  const sidebarCollapsed = parseSidebarCollapsed((await cookies()).get(SIDEBAR_COOKIE)?.value) ?? false
+  const cookieStore = await cookies()
+  const sidebarCollapsed = parseSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value) ?? false
+  // Same for the board size the student chose with the handle at the board's corner.
+  const boardSize = parseBoardSize(cookieStore.get(BOARD_SIZE_COOKIE)?.value)
   // One small row from the API; the shell works without it if the API stumbles.
   const today = await apiClient.progress.today(session.apiToken).catch((error: unknown) => {
     unstable_rethrow(error)
@@ -63,8 +68,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   })
 
   return (
-    // `contents`: the wrapper only carries the font variable; the shell keeps the body's layout.
-    <div className={`contents ${cormorantSc.variable}`}>
+    // `contents`: the wrapper only carries the font variable and the board size; the shell keeps
+    // the body's layout.
+    <BoardSizeScope initial={boardSize} className={cormorantSc.variable}>
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
       today={today}
@@ -73,6 +79,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
       {children}
     </AppShell>
-    </div>
+    </BoardSizeScope>
   )
 }
