@@ -1,0 +1,72 @@
+[
+  {
+    "check": "1280x720 automático: alça visível e página sem rolar",
+    "ok": true,
+    "detail": "{\"board\":532,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":null,\"cookie\":null,\"panel\":384}"
+  },
+  {
+    "check": "arrastar para menor encolhe o tabuleiro e o painel cresce",
+    "ok": true,
+    "detail": "{\"auto\":532,\"small\":{\"board\":280,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"280\",\"cookie\":\"280\",\"panel\":636}}"
+  },
+  {
+    "check": "o tamanho salvo é o que aparece (localStorage e cookie)",
+    "ok": true,
+    "detail": "{\"board\":280,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"280\",\"cookie\":\"280\",\"panel\":636}"
+  },
+  {
+    "check": "recarregar mantém o tamanho",
+    "ok": true,
+    "detail": "{\"small\":280,\"reloaded\":280}"
+  },
+  {
+    "check": "não passa do mínimo de 280px",
+    "ok": true,
+    "detail": "{\"board\":280,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"280\",\"cookie\":\"280\",\"panel\":636}"
+  },
+  {
+    "check": "arrastar para maior para no máximo, sem rolar a página (1280x720)",
+    "ok": true,
+    "detail": "{\"auto\":532,\"large\":{\"board\":532,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"532\",\"cookie\":\"532\",\"panel\":384}}"
+  },
+  {
+    "check": "setas na alça: 3 x 24px a menos, sem mexer nos lances",
+    "ok": true,
+    "detail": "{\"large\":532,\"keys\":460}"
+  },
+  {
+    "check": "duplo clique volta ao automático e apaga o valor salvo",
+    "ok": true,
+    "detail": "{\"board\":532,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":null,\"cookie\":null,\"panel\":384}"
+  },
+  {
+    "check": "/play usa o mesmo tamanho salvo",
+    "ok": true,
+    "detail": "{\"chosen\":338,\"play\":{\"board\":338,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"338\",\"cookie\":\"338\",\"panel\":null}}"
+  },
+  {
+    "check": "/play no automático é maior que o pequeno",
+    "ok": true,
+    "detail": "{\"play\":338,\"playAuto\":624}"
+  },
+  {
+    "check": "1920x1080 abre com o tamanho salvo",
+    "ok": true,
+    "detail": "{\"chosen\":338,\"kept\":338}"
+  },
+  {
+    "check": "1920x1080 no máximo: página sem rolar",
+    "ok": true,
+    "detail": "{\"board\":1000,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":1080,\"innerHeight\":1080,\"saved\":\"1000\",\"cookie\":\"1000\",\"panel\":540}"
+  },
+  {
+    "check": "valor salvo maior que a janela: limita ao máximo atual, sem rolar",
+    "ok": true,
+    "detail": "{\"board\":532,\"handleVisible\":true,\"scrolls\":false,\"scrollHeight\":720,\"innerHeight\":720,\"saved\":\"1000\",\"cookie\":\"1000\",\"panel\":384}"
+  },
+  {
+    "check": "390x844: sem alça e tabuleiro ignora o tamanho salvo",
+    "ok": true,
+    "detail": "{\"board\":358,\"handleVisible\":false,\"scrolls\":true,\"scrollHeight\":1237,\"innerHeight\":844,\"saved\":\"338\",\"cookie\":\"338\",\"panel\":358}"
+  }
+]
