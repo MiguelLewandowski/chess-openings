@@ -124,7 +124,8 @@ describe('SafetyController (e2e)', () => {
     await addPuzzle(P00BJM)
     const next = await http().get('/api/safety/next').set('Authorization', auth())
     expect(next.body.card).toMatchObject({ kind: 'win', playerColor: 'white', lastMove: null })
-    expect(JSON.stringify(next.body)).not.toContain('e7')
+    // The card id is a random cuid and may contain "e7" by chance; only the shown fields matter.
+    expect(JSON.stringify({ ...next.body.card, id: undefined })).not.toContain('e7')
 
     const card = next.body.card.id as string
     expect((await answer(card, ['e7'])).status).toBe(400) // too fast

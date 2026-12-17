@@ -43,8 +43,8 @@ export function BookCover({
       aria-hidden
       className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-2.5 pb-2.5 pl-[16px] sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
     >
-      {side && <span className="font-body text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.04em] text-(--cover-gold)">{side}</span>}
-      <span lang={language} className="mt-1 sm:mt-2 font-display font-medium leading-[1.05] text-[14px] sm:text-[21px] text-(--cover-ink) [overflow-wrap:anywhere]">
+      {side && <span className="font-body text-caption sm:text-caption font-semibold uppercase tracking-[0.04em] text-(--cover-gold)">{side}</span>}
+      <span lang={language} className="mt-1 sm:mt-2 font-display font-medium leading-[1.05] text-caption sm:text-sub text-(--cover-ink) [overflow-wrap:anywhere]">
         {name}
       </span>
       <div className="mt-2.5 sm:mt-4">
@@ -53,7 +53,7 @@ export function BookCover({
         ) : (
           <div className="aspect-square w-full border-2 border-(--cover-gold)/40" />
         )}
-        <div className="mt-1.5 sm:mt-2.5 flex items-center justify-between gap-1 font-body text-[9.5px] sm:text-[11px] font-medium text-(--cover-gold)">
+        <div className="mt-1.5 sm:mt-2.5 flex items-center justify-between gap-1 font-body text-caption sm:text-caption font-medium text-(--cover-gold)">
           <span className="[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5">
             <BrandSymbol label="" />
           </span>

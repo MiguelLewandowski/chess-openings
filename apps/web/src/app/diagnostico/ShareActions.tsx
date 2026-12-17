@@ -39,7 +39,7 @@ export function ShareActions({
       <button type="button" onClick={copyLink} className={buttonClasses({ variant: 'secondary', size: 'lg' })}>
         {copy === 'copied' ? text.linkCopied : text.copyLink}
       </button>
-      <p className="text-[13px] text-ink-500 sm:basis-full" aria-live="polite">
+      <p className="text-caption text-ink-500 sm:basis-full" aria-live="polite">
         {copy === 'failed' ? text.copyFailed : null}
       </p>
     </div>

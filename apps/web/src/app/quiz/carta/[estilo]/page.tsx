@@ -46,13 +46,13 @@ export default async function SharedStyleCard({ params, searchParams }: { params
       <DiagnosisHeader signedIn={session !== null} text={t.diagnosis.page} />
       <main className="max-w-[1040px] mx-auto px-5 sm:px-6 pt-8 sm:pt-12 pb-20 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_400px] gap-10 md:gap-16 items-start">
         <div>
-          <h1 className="font-display font-medium text-[40px] sm:text-[56px] leading-[1.04] tracking-[-0.015em] text-balance">{title}</h1>
-          <p className="mt-5 font-display text-[19px] sm:text-[21px] leading-[1.5] text-ink-700 max-w-[44ch]">{t.quiz.archetypes[style].text}</p>
-          <p className="mt-6 text-[15px] text-ink-600 max-w-[52ch]">{t.quiz.shared.lead}</p>
+          <h1 className="font-display font-medium text-display sm:text-hero leading-[1.04] tracking-[-0.015em] text-balance">{title}</h1>
+          <p className="mt-5 font-display text-body sm:text-sub leading-[1.5] text-ink-700 max-w-[44ch]">{t.quiz.archetypes[style].text}</p>
+          <p className="mt-6 text-caption text-ink-600 max-w-[52ch]">{t.quiz.shared.lead}</p>
           <Link href="/quiz" className={buttonClasses({ size: 'lg', className: 'mt-6' })}>
             {t.quiz.shared.makeYours}
           </Link>
-          <p className="mt-6 font-display italic text-[16px] text-ink-500 max-w-[52ch]">{t.quiz.result.fun}</p>
+          <p className="mt-6 font-display italic text-caption text-ink-500 max-w-[52ch]">{t.quiz.result.fun}</p>
         </div>
         <div className="flex justify-center md:justify-end">
           <StyleCard card={card} name={name} labels={{ label: t.quiz.card.label, playsLike: t.quiz.card.playsLike }} />

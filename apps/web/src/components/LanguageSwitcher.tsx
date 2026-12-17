@@ -26,7 +26,7 @@ export function LanguageSwitcher({
   return (
     <label
       className={cn(
-        'relative inline-flex items-center gap-1.5 rounded-[6px] text-[14px] font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)',
+        'relative inline-flex items-center gap-1.5 rounded-[6px] text-caption font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)',
         tone === 'wood'
           ? 'text-on-wood-muted hover:bg-white/10 hover:text-on-wood'
           : 'text-ink-600 hover:bg-surface-sunken hover:text-ink-900',

@@ -4,7 +4,7 @@ import { buttonClasses } from '@/components/ui';
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <div role="alert" className="mb-5 rounded-[6px] border border-danger/30 bg-danger-soft p-3.5 text-[16px] font-medium text-danger">
+    <div role="alert" className="mb-5 rounded-[6px] border border-danger/30 bg-danger-soft p-3.5 text-caption font-medium text-danger">
       {message}
     </div>
   );
@@ -12,7 +12,7 @@ export function FormError({ message }: { message: string }) {
 
 // A neutral note above a form (guest progress coming along, password changed).
 export function FormNote({ children }: { children: React.ReactNode }) {
-  return <p className="mb-5 rounded-[6px] bg-accent-soft p-3.5 text-[16px] font-medium text-accent">{children}</p>;
+  return <p className="mb-5 rounded-[6px] bg-accent-soft p-3.5 text-caption font-medium text-accent">{children}</p>;
 }
 
 export const submitClasses = buttonClasses({ size: 'lg', className: 'mt-2 w-full' });

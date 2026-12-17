@@ -19,6 +19,7 @@ import {
   effectiveDailyGoal,
   isAchievementKey,
   nextAchievement,
+  achievementsInProgress,
   reachedAchievements,
   xpEarnedToday,
   type AchievementKey,
@@ -46,6 +47,9 @@ const FROZEN_DAYS_KEPT = 14
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
 const OPENING_PREVIEW_PLIES = 4
+
+// The achievements screen shows this many milestones "on the way".
+const UPCOMING_ACHIEVEMENTS = 3
 
 interface ProfileOpening {
   name: string
@@ -437,6 +441,13 @@ export class ProgressService {
       .filter((date) => date > now)
       .sort((a, b) => a.getTime() - b.getTime())
 
+    // The latest progress per lesson, for "studied 5 days ago" on a course.
+    const lastByLesson = new Map<string, Date>()
+    for (const p of progress) {
+      const seen = lastByLesson.get(p.exercise.lessonId)
+      if (!seen || p.updatedAt > seen) lastByLesson.set(p.exercise.lessonId, p.updatedAt)
+    }
+
     const openingProgress = openings.map((opening) => {
       const firstMoves = openingFirstMoves(
         { isTutorial: opening.isTutorial, practice: opening.lessons[0]?.exercises[0] },
@@ -453,6 +464,7 @@ export class ProgressService {
         isTutorial: opening.isTutorial,
         completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
         totalLessons: opening.lessons.length,
+        lastStudiedAt: latestOf(opening.lessons.map((lesson) => lastByLesson.get(lesson.id)))?.toISOString() ?? null,
       }
     })
 
@@ -499,6 +511,7 @@ export class ProgressService {
       today,
       achievements,
       nextAchievement: nextAchievement(stats, unlockedKeys),
+      upcomingAchievements: achievementsInProgress(stats, unlockedKeys, UPCOMING_ACHIEVEMENTS),
       continueLesson: this.pickContinueLesson([...openings].sort(byCatalogOrder), progress, completedLessonIds),
       openings: openingProgress,
     }
@@ -591,4 +604,8 @@ function todaySummary(user: HabitRow, now: Date, pomodorosToday: number): TodayS
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+}
+
+function latestOf(dates: (Date | undefined)[]): Date | undefined {
+  return dates.reduce<Date | undefined>((latest, date) => (date && (!latest || date > latest) ? date : latest), undefined)
 }

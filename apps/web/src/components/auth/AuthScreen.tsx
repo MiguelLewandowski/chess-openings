@@ -35,12 +35,12 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
           className="wood-side relative hidden flex-col justify-between gap-10 overflow-hidden px-12 pt-14 min-[900px]:flex"
         >
           <div className="max-w-[26em]">
-            <p className="font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.01em] text-on-wood">
+            <p className="font-display text-display font-semibold leading-[1.05] tracking-[-0.01em] text-on-wood">
               {before}
               <em className="font-medium text-brass-light">{hero.play}</em>
               {after}
             </p>
-            <p className="mt-4 text-[19px] leading-relaxed text-on-wood-muted">{hero.lead}</p>
+            <p className="mt-4 text-body leading-relaxed text-on-wood-muted">{hero.lead}</p>
           </div>
           <div>
             <div className="flex items-end gap-1 px-1.5">
@@ -59,9 +59,9 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
         <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-12">
           <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-6 pb-7 shadow-(--shadow-stack) sm:px-7">
             <div className="mb-5 border-b border-ribbon pb-3">
-              <h1 className="font-display text-[32px] font-semibold leading-[1.05] text-ink-900">{title}</h1>
+              <h1 className="font-display text-title font-semibold leading-[1.05] text-ink-900">{title}</h1>
             </div>
-            <p className="mb-6 text-[17px] leading-snug text-ink-600">{lead}</p>
+            <p className="mb-6 text-body leading-snug text-ink-600">{lead}</p>
             {children}
           </main>
         </div>

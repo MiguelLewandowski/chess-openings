@@ -15,7 +15,7 @@ export default async function Loading() {
         role="status"
         aria-label={t.errors.loading.label}
       />
-      <p className="text-ink-600 text-[17px] italic">{t.errors.loading.text}</p>
+      <p className="text-ink-600 text-body italic">{t.errors.loading.text}</p>
     </div>
   )
 }

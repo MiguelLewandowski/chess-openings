@@ -37,7 +37,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
 
       <PageBody className="mx-auto w-full max-w-5xl space-y-8">
         <div className="space-y-3">
-          <p className="max-w-2xl text-[15px] text-ink-700 leading-relaxed">{text.intro}</p>
+          <p className="max-w-2xl text-caption text-ink-700 leading-relaxed">{text.intro}</p>
           <nav aria-label={text.period} className="inline-flex rounded-full border border-border-default bg-surface-card p-1">
             {METRICS_PERIODS.map((option) => (
               <Link
@@ -45,7 +45,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
                 href={`/admin/numeros?dias=${option}`}
                 aria-current={option === days ? 'page' : undefined}
                 className={cn(
-                  'rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition-colors',
+                  'rounded-full px-3.5 py-1.5 text-caption font-semibold transition-colors',
                   option === days ? 'bg-accent text-on-accent' : 'text-ink-700 hover:bg-surface-sunken',
                 )}
               >
@@ -53,21 +53,21 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
               </Link>
             ))}
           </nav>
-          <p className="text-[13px] text-ink-500">
+          <p className="text-caption text-ink-500">
             {tracking ? format(text.trackingSince, { date: dayLabel(locale, tracking) }) : text.notTrackingYet}
           </p>
         </div>
 
         <section aria-labelledby="funil" className={cn(CARD, 'p-5 sm:p-7 space-y-5')}>
           <div className="space-y-1">
-            <h2 id="funil" className="font-display text-[22px] sm:text-[24px] font-semibold text-ink-900">{text.funnelTitle}</h2>
-            <p className="text-[13px] text-ink-600 max-w-2xl">{text.funnelNote}</p>
+            <h2 id="funil" className="font-display text-sub sm:text-sub font-semibold text-ink-900">{text.funnelTitle}</h2>
+            <p className="text-caption text-ink-600 max-w-2xl">{text.funnelNote}</p>
           </div>
           <Funnel funnel={metrics.funnel} worst={biggestDrop(metrics.funnel)} text={text} locale={locale} />
         </section>
 
         <section aria-labelledby="dia-a-dia" className="space-y-3">
-          <h2 id="dia-a-dia" className="font-display text-[20px] font-semibold text-ink-900">{text.dailyTitle}</h2>
+          <h2 id="dia-a-dia" className="font-display text-sub font-semibold text-ink-900">{text.dailyTitle}</h2>
           <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5">
             <StatTile label={text.totalVisitors} field="visitors" daily={metrics.daily} total={metrics.totals.visitors} locale={locale} />
             <StatTile label={text.totalGuestAccounts} field="guestAccounts" daily={metrics.daily} total={metrics.totals.guestAccounts} locale={locale} />
@@ -76,7 +76,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
             <StatTile label={text.totalReviews} field="reviews" daily={metrics.daily} total={metrics.totals.reviews} locale={locale} />
           </div>
           <details className={cn(CARD, 'overflow-hidden')}>
-            <summary className="cursor-pointer px-4 py-3 text-[14px] font-semibold text-ink-800">
+            <summary className="cursor-pointer px-4 py-3 text-caption font-semibold text-ink-800">
               {format(text.dailyCaption, { label: text.dailyTitle, from: dayLabel(locale, metrics.from), to: dayLabel(locale, metrics.to) })}
             </summary>
             <DailyTable daily={metrics.daily} text={text} locale={locale} />
@@ -84,8 +84,8 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         </section>
 
         <section aria-labelledby="retencao" className="space-y-3">
-          <h2 id="retencao" className="font-display text-[20px] font-semibold text-ink-900">{text.retentionTitle}</h2>
-          <p className="text-[13px] text-ink-600 max-w-2xl">{text.retentionIntro}</p>
+          <h2 id="retencao" className="font-display text-sub font-semibold text-ink-900">{text.retentionTitle}</h2>
+          <p className="text-caption text-ink-600 max-w-2xl">{text.retentionIntro}</p>
           <div className={cn(CARD, 'p-2 sm:p-3')}>
             <RetentionTable retention={metrics.retention} text={text} locale={locale} />
           </div>
@@ -93,14 +93,14 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
 
         <div className="grid gap-8 @4xl:grid-cols-[3fr_2fr]">
           <section aria-labelledby="onde-param" className="space-y-3 min-w-0">
-            <h2 id="onde-param" className="font-display text-[20px] font-semibold text-ink-900">{text.dropOffTitle}</h2>
-            <p className="text-[13px] text-ink-600">{text.dropOffIntro}</p>
+            <h2 id="onde-param" className="font-display text-sub font-semibold text-ink-900">{text.dropOffTitle}</h2>
+            <p className="text-caption text-ink-600">{text.dropOffIntro}</p>
             <div className={cn(CARD, 'overflow-hidden')}>
               <DropOffTable rows={metrics.dropOff} text={text} locale={locale} />
             </div>
           </section>
           <section aria-labelledby="cursos" className="space-y-3 min-w-0">
-            <h2 id="cursos" className="font-display text-[20px] font-semibold text-ink-900">{text.coursesTitle}</h2>
+            <h2 id="cursos" className="font-display text-sub font-semibold text-ink-900">{text.coursesTitle}</h2>
             <div className={cn(CARD, 'overflow-hidden')}>
               <CoursesTable rows={metrics.courses} text={text} locale={locale} />
             </div>
@@ -108,8 +108,8 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         </div>
 
         <details className={cn(CARD, 'p-4 sm:p-5')}>
-          <summary className="cursor-pointer text-[14px] font-semibold text-ink-800">{text.definitionsTitle}</summary>
-          <ul className="mt-3 space-y-2 text-[14px] text-ink-700 leading-relaxed list-disc pl-5">
+          <summary className="cursor-pointer text-caption font-semibold text-ink-800">{text.definitionsTitle}</summary>
+          <ul className="mt-3 space-y-2 text-caption text-ink-700 leading-relaxed list-disc pl-5">
             {[text.defVisitors, text.defStarted, text.defCompleted, text.defRegistered, text.defReturned, text.defReviews, text.defExcluded].map((line) => (
               <li key={line}>{line}</li>
             ))}

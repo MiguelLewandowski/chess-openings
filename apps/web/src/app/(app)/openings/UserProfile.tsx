@@ -30,7 +30,7 @@ export default function UserProfile({ sessionArchetype }: { sessionArchetype?: s
         <div className="flex items-center gap-3">
             {/* The archetype saved by the quiz (/quiz); the invitation to take it is a line above the catalog. */}
             {name && (
-                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-accent-soft border border-accent/20 rounded-lg text-accent text-[13px] font-bold">
+                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-accent-soft border border-accent/20 rounded-lg text-accent text-caption font-bold">
                     <Sparkles className="w-4 h-4" />
                     {name}
                 </div>

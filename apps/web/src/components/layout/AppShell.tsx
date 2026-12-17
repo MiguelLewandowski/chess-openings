@@ -105,7 +105,7 @@ function RailTip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-[14px] font-semibold text-surface-card opacity-0 shadow-md transition-[opacity,display] transition-discrete duration-150 group-hover:block group-hover:opacity-100 group-focus-visible:block group-focus-visible:opacity-100 group-has-[:focus-visible]:block group-has-[:focus-visible]:opacity-100 starting:group-hover:opacity-0 starting:group-focus-visible:opacity-0 motion-reduce:transition-none"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-[6px] bg-surface-inverse px-2.5 py-1 text-caption font-semibold text-surface-card opacity-0 shadow-md transition-[opacity,display] transition-discrete duration-150 group-hover:block group-hover:opacity-100 group-focus-visible:block group-focus-visible:opacity-100 group-has-[:focus-visible]:block group-has-[:focus-visible]:opacity-100 starting:group-hover:opacity-0 starting:group-focus-visible:opacity-0 motion-reduce:transition-none"
     >
       {children}
     </span>
@@ -115,7 +115,7 @@ function RailTip({ children }: { children: ReactNode }) {
 function GuestNotice() {
   const { t } = useI18n()
   return (
-    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-[15px] text-ink-600">
+    <p className="px-4 sm:px-6 lg:px-8 2xl:px-10 py-2 border-b border-border-subtle bg-surface-sunken text-caption text-ink-600">
       {t.common.guest.notice}<span className="hidden sm:inline">{t.common.guest.noticeDetail}</span>.{' '}
       <Link href="/register" className="link-pen">
         {t.common.guest.createAccount}
@@ -133,7 +133,7 @@ function WoodGoalRing({ today, size = 34 }: { today: TodaySummary; size?: number
   const label = format(t.habit.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
   return (
     <GoalRing ratio={dailyGoal.ratio} size={size} stroke={3.5} label={label} trackClassName="stroke-white/15">
-      {dailyGoal.reached && <span className="text-[12px] font-bold text-brass-light">✓</span>}
+      {dailyGoal.reached && <span className="text-caption font-bold text-brass-light">✓</span>}
     </GoalRing>
   )
 }
@@ -150,9 +150,9 @@ function ChapterCount({ desk, variant }: { desk: DeskPromise; variant: 'toc' | '
         aria-hidden
         className={cn(
           'rounded-full bg-ribbon text-on-ribbon font-semibold tabular-nums text-center',
-          variant === 'toc' && 'min-w-6 h-[22px] px-1.5 text-[14px] leading-[22px]',
-          variant === 'rail' && 'absolute -top-1 -right-1 min-w-5 h-5 px-1 text-[12px] leading-5',
-          variant === 'tab' && 'absolute top-1.5 left-[calc(50%+10px)] min-w-[18px] h-[18px] px-1 text-[12px] leading-[18px]',
+          variant === 'toc' && 'min-w-6 h-[22px] px-1.5 text-caption leading-[22px]',
+          variant === 'rail' && 'absolute -top-1 -right-1 min-w-5 h-5 px-1 text-[13px] leading-5',
+          variant === 'tab' && 'absolute top-1.5 left-[calc(50%+10px)] min-w-[18px] h-[18px] px-1 text-[13px] leading-[18px]',
         )}
       >
         {formatNumber(locale, count)}
@@ -213,7 +213,7 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: 
           : 'text-on-wood hover:bg-white/[.07]',
       )}
     >
-      <span aria-hidden className={cn('smallcaps text-right text-[16px]', active ? 'text-brass-light' : 'text-on-wood-muted')}>
+      <span aria-hidden className={cn('smallcaps text-right text-[18px]', active ? 'text-brass-light' : 'text-on-wood-muted')}>
         {numeral}
       </span>
       <span>{label}</span>
@@ -265,7 +265,7 @@ function AdminMenu({ pathname, onNavigate, collapsed }: { pathname: string; onNa
         style={{ positionAnchor: anchor } as CSSProperties}
         className="admin-menu w-60 rounded-[6px] p-1.5 text-on-wood"
       >
-        <p className="smallcaps px-2.5 pt-1 pb-1.5 text-[15px] text-brass-light">{label}</p>
+        <p className="smallcaps px-2.5 pt-1 pb-1.5 text-[20px] text-brass-light">{label}</p>
         <ul className="grid gap-0.5">
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon
@@ -344,7 +344,7 @@ function DeskDrawer({
 
   return (
     <section aria-label={text.title} className="desk-drawer grid gap-2.5 rounded-[6px] px-3 pt-5 pb-2.5">
-      <p className="smallcaps text-center text-[15px] text-brass-light">{text.title}</p>
+      <p className="smallcaps text-center text-[20px] text-brass-light">{text.title}</p>
       {today && (
         <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
           <WoodGoalRing today={today} />
@@ -396,7 +396,7 @@ function DeskDrawer({
             <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
           </p>
           {today && today.streakFreezes > 0 && (
-            <p className="text-right text-[14px] text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
+            <p className="text-right text-caption text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
           )}
         </div>
       )}
@@ -413,7 +413,7 @@ function DeskDrawer({
           <span className="truncate text-[16px] font-semibold leading-tight text-on-wood">{displayName}</span>
           {summary && (
             <>
-              <span className="flex justify-between gap-2 text-[14px] leading-none text-on-wood-muted">
+              <span className="flex justify-between gap-2 text-caption leading-none text-on-wood-muted">
                 <span>{format(text.level, { level: formatNumber(locale, summary.level) })}</span>
                 <span className="tabular-nums text-brass-light">{format(text.xp, { xp: formatNumber(locale, summary.xp) })}</span>
               </span>
@@ -563,7 +563,7 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-[15px] text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
+            className="flex h-9 items-center gap-2 rounded-[6px] px-2 text-caption text-on-wood-muted hover:bg-white/10 hover:text-on-wood"
           >
             <LogOut aria-hidden className="h-4 w-4" strokeWidth={1.6} />
             {t.common.nav.logout}
@@ -591,10 +591,10 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
             aria-current={active ? 'page' : undefined}
             className="dict-tab relative grid min-h-[58px] content-center justify-items-center gap-0.5 rounded-b-[10px] px-0.5 pt-2 pb-1.5 no-underline"
           >
-            <span aria-hidden className="dict-numeral smallcaps text-[17px] leading-none">
+            <span aria-hidden className="dict-numeral smallcaps text-[18px] leading-none">
               {toRoman(index + 1).toLowerCase()}
             </span>
-            <span className={cn('text-[14px] leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
+            <span className={cn('text-caption leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
             {chapter.counter && (
               <Suspense fallback={null}>
                 <ChapterCount desk={desk} variant="tab" />

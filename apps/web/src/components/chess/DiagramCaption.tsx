@@ -55,11 +55,11 @@ export default function DiagramCaption({ className }: { className?: string }) {
 
   return (
     <figcaption className={cn('mt-1.5 @4xl:mt-3 text-center', className)}>
-      <span className="block font-display italic text-[14px] @4xl:text-[16px] text-ink-600">{title}</span>
+      <span className="block font-display italic text-caption text-ink-600">{title}</span>
       {/* During practice the line is kept (invisible) beside the page so the board never moves;
           on a phone, where every line counts, it goes away. */}
       <span
-        className={cn('mt-0.5 block min-h-5 text-[13px] text-ink-500 tabular-nums', !shown && 'invisible @max-4xl:hidden')}
+        className={cn('mt-0.5 block min-h-5 text-caption text-ink-500 tabular-nums', !shown && 'invisible @max-4xl:hidden')}
         aria-hidden={!shown || undefined}
         title={shown ? m.evaluation.title : undefined}
       >

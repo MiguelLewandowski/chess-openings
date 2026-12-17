@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ACHIEVEMENTS, isAchievementKey, nextAchievement, reachedAchievements, type AchievementStats } from '../Achievement'
+import { ACHIEVEMENTS, achievementsInProgress, isAchievementKey, nextAchievement, reachedAchievements, type AchievementStats } from '../Achievement'
 
 const none: AchievementStats = { lessonsCompleted: 0, streak: 0, perfectRuns: 0, goalsReached: 0, coursesFinished: 0, level: 1, pomodoros: 0, puzzlesSolved: 0, sparringGames: 0, gameReviews: 0 }
 
@@ -50,6 +50,35 @@ describe('nextAchievement', () => {
 
   it('should be null when everything is unlocked', () => {
     expect(nextAchievement(none, ACHIEVEMENTS.map((a) => a.key))).toBeNull()
+  })
+})
+
+describe('achievementsInProgress', () => {
+  it('should list the locked milestones closest to done first, up to the limit', () => {
+    const stats = { ...none, lessonsCompleted: 8, streak: 6, level: 3, pomodoros: 4 }
+    const unlocked = ['first-lesson', 'streak-3', 'pomodoro-1']
+    // streak-7: 6/7 · lessons-10: 8/10 · level-5: 2 of 4 levels climbed · pomodoro-10: 4/10.
+    expect(achievementsInProgress(stats, unlocked, 3)).toEqual([
+      { key: 'streak-7', current: 6, target: 7 },
+      { key: 'lessons-10', current: 8, target: 10 },
+      { key: 'level-5', current: 3, target: 5 },
+    ])
+  })
+
+  it('should start with the same milestone nextAchievement points to', () => {
+    const stats = { ...none, lessonsCompleted: 3, streak: 2, level: 2, pomodoros: 1 }
+    const unlocked = ['first-lesson', 'pomodoro-1']
+    expect(achievementsInProgress(stats, unlocked, 5)[0]).toEqual(nextAchievement(stats, unlocked))
+  })
+
+  it('should leave out what is unlocked or already reached', () => {
+    const keys = achievementsInProgress({ ...none, lessonsCompleted: 1, streak: 1 }, [], 20).map((a) => a.key)
+    expect(keys).not.toContain('first-lesson')
+    expect(keys).toHaveLength(ACHIEVEMENTS.length - 1)
+  })
+
+  it('should be empty when every milestone is unlocked', () => {
+    expect(achievementsInProgress(none, ACHIEVEMENTS.map((a) => a.key), 3)).toEqual([])
   })
 })
 
