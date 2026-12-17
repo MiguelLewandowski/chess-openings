@@ -99,6 +99,8 @@ export const chess = defineMessages(
       saveAgain: 'Tentar de novo',
       restart: 'Refazer',
       rewatch: 'Rever a linha',
+      readMore: 'Ver mais',
+      readLess: 'Ver menos',
     },
     cardKind: {
       CRITICAL: 'Posição crítica',
@@ -346,6 +348,8 @@ export const chess = defineMessages(
         saveAgain: 'Try saving again',
         restart: 'Try again',
         rewatch: 'Watch the line',
+        readMore: 'Read more',
+        readLess: 'Read less',
       },
       cardKind: {
         CRITICAL: 'Critical position',
@@ -592,6 +596,8 @@ export const chess = defineMessages(
         saveAgain: 'Intentar de nuevo',
         restart: 'Repetir',
         rewatch: 'Ver la línea',
+        readMore: 'Ver más',
+        readLess: 'Ver menos',
       },
       cardKind: {
         CRITICAL: 'Posición crítica',
