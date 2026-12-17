@@ -5,6 +5,9 @@ import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { Key } from 'chessground/types'
 import type { DrawShape } from 'chessground/draw'
+import { ChessWrapper } from '@/lib/chess'
+import { moveSoundKind } from '@/lib/move-sound'
+import { sounds } from '@/lib/sound'
 
 interface Arrow {
   from: string
@@ -45,10 +48,12 @@ export function QuizBoard({
   const boardRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
   const onMoveRef = useRef(onMove)
+  const fenRef = useRef(fen)
 
   useEffect(() => {
     onMoveRef.current = onMove
-  }, [onMove])
+    fenRef.current = fen
+  }, [onMove, fen])
 
   useEffect(() => {
     if (!boardRef.current) return
@@ -63,6 +68,16 @@ export function QuizBoard({
       cgRef.current = null
     }
   }, [])
+
+  // Choosing a move, on the board or in the list, is playing it: the quiz keeps its position (the
+  // answer is drawn as arrows), so the knock comes from the chosen move.
+  const chosenFrom = chosen?.from
+  const chosenTo = chosen?.to
+  useEffect(() => {
+    if (!chosenFrom || !chosenTo) return
+    const played = ChessWrapper.playMove(fenRef.current, { from: chosenFrom, to: chosenTo, promotion: 'q' })
+    if (played) sounds.move(moveSoundKind(played.moveDetails))
+  }, [chosenFrom, chosenTo])
 
   useEffect(() => {
     if (!cgRef.current) return

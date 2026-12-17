@@ -20,6 +20,10 @@ describe('comboFrequency', () => {
     expect(comboFrequency(50)).toBe(comboFrequency(8))
   })
 
+  it('stays low and warm, even at the top of a long combo', () => {
+    expect(comboFrequency(50)).toBeLessThan(700)
+  })
+
   it('treats no combo like the first note', () => {
     expect(comboFrequency(0)).toBe(comboFrequency(1))
   })
@@ -28,7 +32,17 @@ describe('comboFrequency', () => {
 describe('sounds', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('creates no audio context before the student has touched the page', () => {
+    const Ctor = vi.fn()
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: false } })
+    vi.stubGlobal('window', { localStorage: { getItem: () => null }, AudioContext: Ctor })
+    sounds.move('move')
+    sounds.correct(1)
+    expect(Ctor).not.toHaveBeenCalled()
+  })
+
   it('stays silent, without throwing, when the browser refuses an audio context', () => {
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true } })
     vi.stubGlobal('window', {
       localStorage: { getItem: () => null },
       AudioContext: function Refuse() {
@@ -36,5 +50,6 @@ describe('sounds', () => {
       },
     })
     expect(() => sounds.correct(1)).not.toThrow()
+    expect(() => sounds.move('capture', { opponent: true })).not.toThrow()
   })
 })
