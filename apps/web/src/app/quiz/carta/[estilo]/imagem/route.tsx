@@ -15,7 +15,7 @@ const C = {
   green: '#0f8460',
 }
 const BOARD = 616
-const LOGO_RATIO = 1186.56 / 256
+const LOGO_RATIO = 926 / 256
 
 type Params = Promise<{ estilo: string }>
 
@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Params }) {
   const board = dataUri(
     annotatedBoardSvg({ fen: card.fen, size: BOARD, label: card.caption, course: card.arrow, pieceHref: await ogPieces(), coords: false, orientation: card.orientation }),
   )
-  const logo = dataUri(await fromPublic('brand', 'casa-philidor-claro.svg'))
+  const logo = dataUri(await fromPublic('brand', 'casa-philidor-papel.svg'))
   const champion = card.champion
   const titleSize = card.title.length > 13 ? 104 : 120
 
