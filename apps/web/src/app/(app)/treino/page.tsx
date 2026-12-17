@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { PUZZLE_THEMES, type GameMistakeOverview, type PuzzleDaily, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
@@ -60,7 +61,6 @@ export default async function TrainingPage() {
             <Link href="/treino/jogar" className={buttonClasses({ size: 'lg', className: 'mt-5 w-full sm:w-auto' })}>
               {t.adaptive.action}
             </Link>
-            <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-ink-600">{t.intro}</p>
           </section>
 
           <aside className="min-w-0 flex flex-col gap-8 @4xl:border-l @4xl:border-dashed @4xl:border-ink-300 @4xl:pl-8">
@@ -80,7 +80,7 @@ export default async function TrainingPage() {
 
         <WeakThemes overview={overview} t={messages} />
         <Themes t={messages} />
-        <Openings overview={overview} locale={locale} t={messages} />
+        <Openings overview={overview} t={messages} />
 
         <p className="mt-12 border-t border-border-subtle pt-3 text-caption text-ink-500">
           <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer" className="hover:text-ink-700 underline-offset-4 hover:underline">
@@ -109,7 +109,8 @@ function DailyCard({ daily, locale, t }: { daily: PuzzleDaily; locale: Locale; t
           {daily.result === 'failed' ? d.failed : `✓ ${d.solved}`}
         </p>
       )}
-      <Link href="/treino/jogar?modo=diario" className={buttonClasses({ variant: done ? 'secondary' : 'primary', size: 'md', className: 'mt-3 w-full' })}>
+      {/* Secondary even when pending: the page has one main button, the adaptive training. */}
+      <Link href="/treino/jogar?modo=diario" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
         {done ? d.again : d.action}
       </Link>
     </section>
@@ -152,12 +153,12 @@ function WeakThemes({ overview, t }: { overview: PuzzleOverview; t: Messages }) 
   const d = t.puzzle.dashboard
   const { weak, strong } = overview.dashboard
   const rate = (r: { successRate: number; attempts: number }) => format(d.rate, { rate: Math.round(r.successRate * 100), count: r.attempts })
+  // Until there is something to show, the section stays out: a placeholder only pushes the
+  // rest of the page down.
+  if (weak.length === 0 && strong.length === 0) return null
   return (
     <section aria-labelledby="temas-fracos" className="mt-14">
       <h2 id="temas-fracos" className="font-display font-medium text-[28px] text-ink-900">{d.title}</h2>
-      {weak.length === 0 && strong.length === 0 ? (
-        <p className="mt-2 max-w-[60ch] text-[17px] leading-relaxed text-ink-600">{d.empty}</p>
-      ) : (
         <div className="mt-4 grid grid-cols-1 gap-8 @3xl:grid-cols-2">
           <ul className="flex flex-col gap-3">
             {weak.slice(0, 5).map((w) => (
@@ -183,7 +184,6 @@ function WeakThemes({ overview, t }: { overview: PuzzleOverview; t: Messages }) 
             </div>
           )}
         </div>
-      )}
     </section>
   )
 }
@@ -191,10 +191,13 @@ function WeakThemes({ overview, t }: { overview: PuzzleOverview; t: Messages }) 
 function Themes({ t }: { t: Messages }) {
   const th = t.puzzle.themes
   const explain: Record<string, string> = th.explain
+  // Picking one theme is the rare path (the adaptive training already mixes them): folded away.
   return (
-    <section aria-labelledby="temas" className="mt-14">
-      <h2 id="temas" className="font-display font-medium text-[28px] text-ink-900">{th.title}</h2>
-      <p className="mt-1 text-[17px] text-ink-600">{th.detail}</p>
+    <details className="group/temas mt-14">
+      <summary className="flex cursor-pointer list-none items-center gap-2">
+        <h2 id="temas" className="font-display font-medium text-[28px] text-ink-900">{th.title}</h2>
+        <ChevronDown aria-hidden className="h-6 w-6 text-ink-500 transition-transform group-open/temas:rotate-180" />
+      </summary>
       <ul className="mt-5 grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {PUZZLE_THEMES.map((theme) => (
           <li key={theme}>
@@ -208,11 +211,11 @@ function Themes({ t }: { t: Messages }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   )
 }
 
-function Openings({ overview, locale, t }: { overview: PuzzleOverview; locale: Locale; t: Messages }) {
+function Openings({ overview, t }: { overview: PuzzleOverview; t: Messages }) {
   const o = t.puzzle.openings
   return (
     <section aria-labelledby="aberturas" className="mt-14">
@@ -222,9 +225,7 @@ function Openings({ overview, locale, t }: { overview: PuzzleOverview; locale: L
         <>
           <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[17px] text-ink-700">
             {overview.openings.map((opening) => (
-              <li key={opening.name}>
-                {opening.name} <span className="text-ink-500">· {plural(locale, opening.puzzles, o.count)}</span>
-              </li>
+              <li key={opening.name}>{opening.name}</li>
             ))}
           </ul>
           <Link href="/treino/jogar?modo=aberturas" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-4' })}>

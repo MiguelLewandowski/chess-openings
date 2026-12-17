@@ -1,16 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { DAILY_GOAL_OPTIONS, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { setDailyGoalAction } from '@/app/actions/progress.actions'
 import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroCard } from '@/components/habit/Pomodoro'
-import { apiClient, type DueReview } from '@/lib/api-client'
+import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { formatNextReview, percent, streakStatus } from '@/lib/profile'
-import { buildTodayPlan, hardestReview, notebooksInProgress, reviewHref, type PlanItem } from '@/lib/today-plan'
+import { buildTodayPlan, notebooksInProgress, type PlanItem } from '@/lib/today-plan'
 import { lessonTitleParts } from '@/lib/lesson-title'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { courseName } from '@/lib/course-name'
@@ -18,7 +19,7 @@ import { clothFor } from '@/lib/bookshelf'
 import { cn } from '@/lib/cn'
 import { MoveText } from '@/components/chess/MoveText'
 import { buttonClasses } from '@/components/ui'
-import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Taped, Tally } from '@/components/notebook'
+import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Tally } from '@/components/notebook'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -93,17 +94,21 @@ export default async function TodayPage() {
             aria-label={t.margin.title}
             className="min-w-0 border-t border-dashed border-ink-300 pt-6 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-8"
           >
-            <MarginLabel as="p">{t.margin.title}</MarginLabel>
+            {/* The plan holds the reviews (the hardest one included) and the menu holds the timer:
+                the margin keeps the goal, the streak and the stamps. The timer's length choice is
+                a rare setting, folded away. */}
             <GoalNote profile={profile} locale={locale} h={messages.habit} />
-            <section aria-labelledby="pomodoro" className="mb-6">
-              <MarginLabel as="h2" id="pomodoro">{messages.habit.pomodoro.title}</MarginLabel>
+            <StreakNote profile={profile} now={now} locale={locale} t={t} h={messages.habit} />
+            <AchievementsNote profile={profile} locale={locale} h={messages.habit} />
+            <details className="group/foco mt-8">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5">
+                <span className="nb-label">{messages.habit.pomodoro.title}</span>
+                <ChevronDown aria-hidden className="h-4 w-4 text-ink-500 transition-transform group-open/foco:rotate-180" />
+              </summary>
               <div className="mt-2">
                 <PomodoroCard pomodorosToday={profile.today.pomodorosToday} />
               </div>
-            </section>
-            <StreakNote profile={profile} now={now} locale={locale} t={t} h={messages.habit} />
-            <AchievementsNote profile={profile} locale={locale} h={messages.habit} />
-            <SlippedNote review={hardestReview(due)} t={t} />
+            </details>
           </aside>
         </div>
       </NotebookSheet>
@@ -148,7 +153,6 @@ function DailyPuzzleRow({ done, t, doneLabel }: { done: boolean; t: Messages['pu
           {done ? t.done : t.title}
           {done && <span className="sr-only"> ({doneLabel})</span>}
         </p>
-        <p className={cn('text-caption text-ink-600 mt-0.5', done && 'text-ink-500')}>{t.detail}</p>
       </div>
       {!done && (
         <Link
@@ -245,9 +249,7 @@ function GoalNote({ profile, locale, h }: { profile: UserProfile; locale: Locale
           <p className={cn('text-caption font-semibold tabular-nums', dailyGoal.reached ? 'text-reward-strong' : 'text-ink-900')}>
             {format(dailyGoal.reached ? h.goal.over : h.goal.progress, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })}
           </p>
-          <p className="text-caption text-ink-600">
-            {dailyGoal.reached ? h.goal.reached : format(h.goal.left, { xp: formatNumber(locale, dailyGoal.goal - dailyGoal.xp) })}
-          </p>
+          {dailyGoal.reached && <p className="text-caption text-ink-600">{h.goal.reached}</p>}
         </div>
       </div>
       <details className="mt-2">
@@ -335,41 +337,10 @@ function StreakNote({ profile, now, locale, t, h }: { profile: UserProfile; now:
         />
       )}
       <p className="nb-ink text-[18px] leading-9">{text}</p>
-      <p className="mt-1 text-caption text-ink-600">
-        {profile.today.streakFreezes > 0 ? plural(locale, profile.today.streakFreezes, h.freezes.held) : h.freezes.none}
-      </p>
+      {profile.today.streakFreezes > 0 && (
+        <p className="mt-1 text-caption text-ink-600">{plural(locale, profile.today.streakFreezes, h.freezes.held)}</p>
+      )}
     </div>
-  )
-}
-
-function SlippedNote({ review, t }: { review: DueReview | null; t: T }) {
-  return (
-    <div className="mt-8">
-      <MarginLabel as="h2">{t.margin.slipped}</MarginLabel>
-      {review ? <SlippedCard review={review} t={t} /> : <p className="nb-ink text-[18px] leading-9 mt-1">{t.margin.slippedEmpty}</p>}
-    </div>
-  )
-}
-
-function SlippedCard({ review, t }: { review: DueReview; t: T }) {
-  const lesson = review.exercise.lesson
-  const language = lesson.opening.language
-  const { name } = lessonTitleParts(lesson.title, lesson.opening.name)
-  return (
-    <>
-      <Taped className="mt-5 mb-3 ml-3 mr-4 max-w-[260px] bg-surface-card px-4 py-3 shadow-sm">
-        <p lang={language} className="font-display font-medium text-[20px] leading-snug text-ink-900">
-          <MoveText text={name} language={language} />
-        </p>
-        <p lang={language} className="text-caption text-ink-600 mt-0.5">
-          {courseName(lesson.opening.name)}
-        </p>
-      </Taped>
-      <p className="nb-ink text-[18px] leading-9">{t.margin.slippedText}</p>
-      <Link href={reviewHref(review)} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
-        {t.margin.slippedAction}
-      </Link>
-    </>
   )
 }
 

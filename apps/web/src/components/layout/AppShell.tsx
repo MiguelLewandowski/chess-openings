@@ -321,7 +321,7 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   )
 }
 
-// "Na mesa hoje": the day's reviews, the streak and the level, from the data the app already
+// "Na mesa hoje": the day's goal, the streak and the level, from the data the app already
 // has. `extra` is the place kept for what comes next (the study timer); nothing is drawn for it
 // until it exists.
 function DeskDrawer({
@@ -356,48 +356,15 @@ function DeskDrawer({
           </span>
         </Link>
       )}
-      {/* On a short screen the reviews, the streak and the timer give way: the dashboard shows all
-          three, and the reviews also sit beside "Hoje". */}
-      {summary && (
-        <>
-          <div className="grid gap-1.5 short:hidden">
-            <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
-              <span>{text.reviews}</span>
-              <span className="tabular-nums">
-                {summary.reviewsTotal > 0 ? (
-                  format(text.reviewsDone, {
-                    done: formatNumber(locale, summary.reviewsDone),
-                    total: formatNumber(locale, summary.reviewsTotal),
-                  })
-                ) : (
-                  <span className="italic">{text.noReviews}</span>
-                )}
-              </span>
-            </p>
-            {summary.reviewsTotal > 0 && (
-              <span
-                className="brass-track"
-                role="progressbar"
-                aria-label={text.reviews}
-                aria-valuemin={0}
-                aria-valuemax={summary.reviewsTotal}
-                aria-valuenow={summary.reviewsDone}
-              >
-                <span style={{ width: `${Math.round((summary.reviewsDone / summary.reviewsTotal) * 100)}%` }} />
-              </span>
-            )}
-          </div>
-        </>
-      )}
+      {/* The day's reviews are counted beside "Hoje" (the red badge) and listed on the dashboard:
+          the drawer does not count them again. On a short screen the streak and the timer give
+          way; the dashboard shows both. */}
       {(today || summary) && (
         <div className="grid gap-0.5 short:hidden">
           <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
             <span>{text.streak}</span>
             <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
           </p>
-          {today && today.streakFreezes > 0 && (
-            <p className="text-right text-caption text-on-wood-muted">{plural(locale, today.streakFreezes, t.habit.freezes.held)}</p>
-          )}
         </div>
       )}
       <div className="short:hidden">{extra ?? <PomodoroChip tone="wood" />}</div>

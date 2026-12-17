@@ -31,9 +31,6 @@ export const common = defineMessages(
     // The drawer at the foot of the menu: today's reviews, the streak and the level.
     desk: {
       title: 'Na mesa hoje',
-      reviews: 'Revisões de hoje',
-      reviewsDone: '{done} de {total}',
-      noReviews: 'Nada para revisar',
       streak: 'Sequência',
       days: { one: '{count} dia', other: '{count} dias' },
       level: 'Nível {level}',
@@ -90,9 +87,6 @@ export const common = defineMessages(
       },
       desk: {
         title: 'On the desk today',
-        reviews: "Today's reviews",
-        reviewsDone: '{done} of {total}',
-        noReviews: 'Nothing to review',
         streak: 'Streak',
         days: { one: '{count} day', other: '{count} days' },
         level: 'Level {level}',
@@ -146,9 +140,6 @@ export const common = defineMessages(
       },
       desk: {
         title: 'En la mesa hoy',
-        reviews: 'Repasos de hoy',
-        reviewsDone: '{done} de {total}',
-        noReviews: 'Nada para repasar',
         streak: 'Racha',
         days: { one: '{count} día', other: '{count} días' },
         level: 'Nivel {level}',

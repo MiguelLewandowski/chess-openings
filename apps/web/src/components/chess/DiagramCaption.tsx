@@ -55,7 +55,8 @@ export default function DiagramCaption({ className }: { className?: string }) {
 
   return (
     <figcaption className={cn('mt-1.5 @4xl:mt-3 text-center', className)}>
-      <span className="block font-display italic text-caption text-ink-600">{title}</span>
+      {/* On a phone the move is already written large beside the comment: the caption keeps only the verdict. */}
+      <span className="hidden @4xl:block font-display italic text-caption text-ink-600">{title}</span>
       {/* During practice the line is kept (invisible) beside the page so the board never moves;
           on a phone, where every line counts, it goes away. */}
       <span

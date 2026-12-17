@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Flame } from 'lucide-react'
 import { isGuestEmail, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
@@ -17,7 +16,7 @@ import {
   type StreakStatus,
 } from '@/lib/profile'
 import { NotationToggle } from '@/components/chess/NotationToggle'
-import { Card, buttonClasses } from '@/components/ui'
+import { Card } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -60,8 +59,9 @@ export default async function ProfilePage() {
   return (
     <div className="flex-1">
       <PageHeader>
-        <PageTitle subtitle={agendaLine(profile, locale, t)}>{firstName}</PageTitle>
-        <StreakPill streak={profile.streak} locale={locale} t={t} />
+        {/* The reviews of the day live on the dashboard and the streak in the panel below: the
+            header keeps only the name. */}
+        <PageTitle>{firstName}</PageTitle>
       </PageHeader>
 
       {/* Who you are and how you study; the plan for today lives on the dashboard (/painel). */}
@@ -76,25 +76,6 @@ export default async function ProfilePage() {
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
         </aside>
       </PageBody>
-    </div>
-  )
-}
-
-function agendaLine(profile: UserProfile, locale: Locale, t: T): string {
-  const { due } = profile.reviews
-  if (due > 0) return plural(locale, due, t.agenda.due)
-  if (!profile.lastStudyDate) return t.agenda.nothingYet
-  return t.agenda.nothingToday
-}
-
-function StreakPill({ streak, locale, t }: { streak: number; locale: Locale; t: T }) {
-  return (
-    <div
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-reward-soft text-reward-strong font-bold text-caption shrink-0"
-      title={t.streak.title}
-    >
-      <Flame className="w-4 h-4" aria-hidden />
-      {plural(locale, streak, t.streak.days)}
     </div>
   )
 }
@@ -129,16 +110,7 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
       </section>
 
       <section aria-label={t.reviews.title}>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="font-display font-semibold text-sub text-ink-900">{t.reviews.title}</p>
-          {reviews.due > 0 ? (
-            <Link href="/painel" className={buttonClasses({ size: 'sm' })}>
-              {format(t.reviews.reviewNow, { count: formatNumber(locale, reviews.due) })}
-            </Link>
-          ) : (
-            <span className="text-caption font-semibold text-success">{t.reviews.upToDate}</span>
-          )}
-        </div>
+        <p className="font-display font-semibold text-sub text-ink-900">{t.reviews.title}</p>
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 text-caption">
           <dt className="text-ink-600">{t.reviews.today}</dt>
           <dd className="text-ink-900 font-semibold text-right">{formatNumber(locale, reviews.due)}</dd>
@@ -267,8 +239,6 @@ function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string
 }
 
 function AccountLine({ profile, displayName, locale, t }: { profile: UserProfile; displayName: string; locale: Locale; t: T }) {
-  const archetype = isStyleArchetype(profile.styleArchetype) ? t.archetypes[profile.styleArchetype] : null
-
   return (
     <div className="px-1 text-caption text-ink-600 leading-relaxed">
       <p className="font-semibold text-ink-900 text-caption">{displayName}</p>
@@ -280,7 +250,6 @@ function AccountLine({ profile, displayName, locale, t }: { profile: UserProfile
           since: formatMemberSince(profile.memberSince, locale),
         })}
       </p>
-      {archetype && <p>{format(t.account.style, { name: archetype })}</p>}
     </div>
   )
 }

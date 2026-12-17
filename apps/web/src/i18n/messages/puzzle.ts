@@ -6,7 +6,6 @@ export const puzzle = defineMessages(
   {
     meta: { title: 'Treino tático', play: 'Resolver puzzles', rush: 'Modo rápido' },
     heading: 'Treino tático',
-    intro: 'Abaixo de 1500, o que mais faz o rating subir é ver o golpe antes do adversário e parar de deixar peça solta. Aqui é volume: um puzzle atrás do outro, na sua medida.',
     rating: {
       label: 'Seu rating de puzzles',
       provisional: 'provisório: acerta depois de uns 10 puzzles',
@@ -33,7 +32,6 @@ export const puzzle = defineMessages(
     },
     themes: {
       title: 'Treinar um tema',
-      detail: 'Um padrão de cada vez, até ele saltar aos olhos.',
       names: {
         mateIn1: 'Mate em 1',
         hangingPiece: 'Peça pendurada',
@@ -66,7 +64,6 @@ export const puzzle = defineMessages(
     openings: {
       title: 'Puzzles das minhas aberturas',
       detail: 'Posições das aberturas que você estuda, tiradas de partidas reais.',
-      count: { one: '1 puzzle', other: '{count} puzzles' },
       empty: 'Quando você praticar uma lição de abertura, os puzzles dela aparecem aqui.',
       action: 'Treinar as minhas aberturas',
     },
@@ -74,7 +71,6 @@ export const puzzle = defineMessages(
       title: 'Temas para reforçar',
       strong: 'Seus pontos fortes',
       rate: '{rate}% de acerto em {count}',
-      empty: 'Resolva uns 20 puzzles e aqui aparecem os temas em que você mais tropeça.',
       train: 'Treinar {theme}',
     },
     credit: 'Puzzles: banco aberto da Lichess (CC0)',
@@ -134,7 +130,6 @@ export const puzzle = defineMessages(
     },
     today: {
       title: 'Resolver o puzzle do dia',
-      detail: 'Um golpe por dia, o mesmo para todo mundo',
       done: 'Puzzle do dia resolvido',
       action: 'Resolver',
     },
@@ -143,7 +138,6 @@ export const puzzle = defineMessages(
     en: {
       meta: { title: 'Tactics training', play: 'Solve puzzles', rush: 'Quick mode' },
       heading: 'Tactics training',
-      intro: 'Below 1500, what raises a rating most is seeing the shot before your opponent and no longer leaving pieces hanging. This is volume: one puzzle after another, at your level.',
       rating: {
         label: 'Your puzzle rating',
         provisional: 'provisional: settles after about 10 puzzles',
@@ -170,7 +164,6 @@ export const puzzle = defineMessages(
       },
       themes: {
         title: 'Train one theme',
-        detail: 'One pattern at a time, until it jumps out at you.',
         names: {
           mateIn1: 'Mate in 1',
           hangingPiece: 'Hanging piece',
@@ -203,7 +196,6 @@ export const puzzle = defineMessages(
       openings: {
         title: 'Puzzles from my openings',
         detail: 'Positions from the openings you study, taken from real games.',
-        count: { one: '1 puzzle', other: '{count} puzzles' },
         empty: 'Once you practice an opening lesson, its puzzles show up here.',
         action: 'Train my openings',
       },
@@ -211,7 +203,6 @@ export const puzzle = defineMessages(
         title: 'Themes to work on',
         strong: 'Your strengths',
         rate: '{rate}% right in {count}',
-        empty: 'Solve about 20 puzzles and the themes you stumble on most show up here.',
         train: 'Train {theme}',
       },
       credit: 'Puzzles: Lichess open database (CC0)',
@@ -271,7 +262,6 @@ export const puzzle = defineMessages(
       },
       today: {
         title: 'Solve the puzzle of the day',
-        detail: 'One shot a day, the same for everyone',
         done: 'Puzzle of the day solved',
         action: 'Solve',
       },
@@ -279,7 +269,6 @@ export const puzzle = defineMessages(
     es: {
       meta: { title: 'Entrenamiento táctico', play: 'Problema', rush: 'Modo rápido' },
       heading: 'Entrenamiento táctico',
-      intro: 'Por debajo de 1500, lo que más sube el rating es ver el golpe antes que el rival y dejar de colgar piezas. Esto es volumen: un problema tras otro, a tu medida.',
       rating: {
         label: 'Tu rating de problemas',
         provisional: 'provisional: se ajusta tras unos 10 problemas',
@@ -306,7 +295,6 @@ export const puzzle = defineMessages(
       },
       themes: {
         title: 'Entrenar un tema',
-        detail: 'Un patrón a la vez, hasta que salte a la vista.',
         names: {
           mateIn1: 'Mate en 1',
           hangingPiece: 'Pieza colgada',
@@ -339,7 +327,6 @@ export const puzzle = defineMessages(
       openings: {
         title: 'Problemas de mis aperturas',
         detail: 'Posiciones de las aperturas que estudias, sacadas de partidas reales.',
-        count: { one: '1 problema', other: '{count} problemas' },
         empty: 'Cuando practiques una lección de apertura, sus problemas aparecen aquí.',
         action: 'Entrenar mis aperturas',
       },
@@ -347,7 +334,6 @@ export const puzzle = defineMessages(
         title: 'Temas para reforzar',
         strong: 'Tus puntos fuertes',
         rate: '{rate}% de acierto en {count}',
-        empty: 'Resuelve unos 20 problemas y aquí aparecen los temas en que más tropiezas.',
         train: 'Entrenar {theme}',
       },
       credit: 'Problemas: base abierta de Lichess (CC0)',
@@ -407,7 +393,6 @@ export const puzzle = defineMessages(
       },
       today: {
         title: 'Resolver el problema del día',
-        detail: 'Un golpe al día, el mismo para todos',
         done: 'Problema del día resuelto',
         action: 'Resolver',
       },

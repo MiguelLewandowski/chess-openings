@@ -7,14 +7,7 @@ export const profile = defineMessages(
     meta: {
       title: 'Perfil',
     },
-    agenda: {
-      due: { one: '{count} revisão para hoje', other: '{count} revisões para hoje' },
-      nothingYet: 'Nenhuma lição feita ainda',
-      nothingToday: 'Nada para revisar hoje',
-    },
     streak: {
-      title: 'Dias seguidos de estudo',
-      days: { one: '{count} dia', other: '{count} dias' },
       inARow: { one: 'dia seguido', other: 'dias seguidos' },
       hintNone: 'Conclua um exercício e a sequência começa.',
       hintBroken: 'A sequência parou. Um exercício hoje recomeça a contagem.',
@@ -35,8 +28,6 @@ export const profile = defineMessages(
     },
     reviews: {
       title: 'Revisões',
-      reviewNow: 'Revisar {count}',
-      upToDate: 'Em dia',
       today: 'Para hoje',
       next: 'Próxima',
       noneScheduled: 'nenhuma marcada',
@@ -55,7 +46,6 @@ export const profile = defineMessages(
     },
     account: {
       summary: '{done} de {total} lições feitas. Estuda aqui desde {since}.',
-      style: 'Estilo: {name}',
     },
     levels: {
       beginner: 'Iniciante',
@@ -82,14 +72,7 @@ export const profile = defineMessages(
       meta: {
         title: 'Profile',
       },
-      agenda: {
-        due: { one: '{count} review for today', other: '{count} reviews for today' },
-        nothingYet: 'No lessons done yet',
-        nothingToday: 'Nothing to review today',
-      },
       streak: {
-        title: 'Days of study in a row',
-        days: { one: '{count} day', other: '{count} days' },
         inARow: { one: 'day in a row', other: 'days in a row' },
         hintNone: 'Finish an exercise and the streak begins.',
         hintBroken: 'The streak stopped. One exercise today starts the count again.',
@@ -110,8 +93,6 @@ export const profile = defineMessages(
       },
       reviews: {
         title: 'Reviews',
-        reviewNow: 'Review {count}',
-        upToDate: 'Up to date',
         today: 'For today',
         next: 'Next',
         noneScheduled: 'none scheduled',
@@ -130,7 +111,6 @@ export const profile = defineMessages(
       },
       account: {
         summary: '{done} of {total} lessons done. Studying here since {since}.',
-        style: 'Style: {name}',
       },
       levels: {
         beginner: 'Beginner',
@@ -156,14 +136,7 @@ export const profile = defineMessages(
       meta: {
         title: 'Perfil',
       },
-      agenda: {
-        due: { one: '{count} repaso para hoy', other: '{count} repasos para hoy' },
-        nothingYet: 'Todavía no hiciste ninguna lección',
-        nothingToday: 'Nada que repasar hoy',
-      },
       streak: {
-        title: 'Días seguidos de estudio',
-        days: { one: '{count} día', other: '{count} días' },
         inARow: { one: 'día seguido', other: 'días seguidos' },
         hintNone: 'Completa un ejercicio y la racha empieza.',
         hintBroken: 'La racha se cortó. Un ejercicio hoy reinicia la cuenta.',
@@ -184,8 +157,6 @@ export const profile = defineMessages(
       },
       reviews: {
         title: 'Repasos',
-        reviewNow: 'Repasar {count}',
-        upToDate: 'Al día',
         today: 'Para hoy',
         next: 'Próximo',
         noneScheduled: 'ninguno programado',
@@ -204,7 +175,6 @@ export const profile = defineMessages(
       },
       account: {
         summary: '{done} de {total} lecciones hechas. Estudias aquí desde {since}.',
-        style: 'Estilo: {name}',
       },
       levels: {
         beginner: 'Principiante',
