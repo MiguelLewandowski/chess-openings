@@ -207,7 +207,7 @@ function FeedbackPanel({ text, language, watching }: { text: string; language: L
           {t.chess.coach[style.label]}
         </p>
       )}
-      <p className={cn('text-caption leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-900')}>
+      <p className={cn('text-body leading-relaxed', feedback === 'wrong' ? 'text-danger-strong' : 'text-ink-900')}>
         <GlossaryText text={text} language={language} />
       </p>
     </div>
@@ -453,7 +453,7 @@ function PracticeResult({
 
       {/* The last move's explanation matters (on a card it is the answer); the generic line does not. */}
       {!(comment.kind === 'copy' && comment.key === 'lessonCompleted') && said.text && (
-        <p className="mt-5 text-ink-700 text-caption leading-relaxed">
+        <p className="mt-5 text-ink-700 text-body leading-relaxed">
           <GlossaryText text={said.text} language={said.language} />
         </p>
       )}

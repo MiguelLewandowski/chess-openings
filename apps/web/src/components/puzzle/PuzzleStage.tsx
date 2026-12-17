@@ -33,7 +33,7 @@ export function PuzzleStage({ children, aside }: { children: ReactNode; aside?: 
 export function PuzzleCredit() {
   const { t } = useI18n()
   return (
-    <p className="mt-8 border-t border-paper-edge pt-3 text-[14px] text-ink-500">
+    <p className="mt-8 border-t border-paper-edge pt-3 text-caption text-ink-500">
       <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer" className="hover:text-ink-700 underline-offset-4 hover:underline">
         {t.puzzle.credit}
       </a>

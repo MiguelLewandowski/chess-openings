@@ -144,7 +144,7 @@ export function PuzzleRush() {
         { label: r.strikes, value: `${score.strikes}/${RUSH_MAX_MISTAKES}`, urgent: score.strikes > 0 },
       ].map((c) => (
         <div key={c.label} className="rounded-[6px] bg-surface-sunken px-2 py-2">
-          <dt className="text-[14px] text-ink-600">{c.label}</dt>
+          <dt className="text-caption text-ink-600">{c.label}</dt>
           <dd className={cn('font-display font-semibold text-[28px] tabular-nums leading-tight', c.urgent ? 'text-margin-ink' : c.gain ? 'text-brass-ink' : 'text-ink-900')}>
             {c.value}
           </dd>
