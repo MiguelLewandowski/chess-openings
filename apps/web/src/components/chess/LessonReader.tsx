@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Eye, Lightbulb, RefreshCcw } from 'lucide-react'
 import { useGameStore, type GameStatus } from '@/store/GameStore'
@@ -109,18 +109,16 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     return (
       <div className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
         {top}
-        <div className="@4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto">
-          <ChapterClosing
-            comment={comment}
-            reviewable={reviewable}
-            review={review}
-            nextLessonUrl={nextLessonUrl}
-            nextLabel={nextLabel}
-            note={closingNote}
-            onRestart={restartExercise}
-            onRewatch={onRewatch}
-          />
-        </div>
+        <ChapterClosing
+          comment={comment}
+          reviewable={reviewable}
+          review={review}
+          nextLessonUrl={nextLessonUrl}
+          nextLabel={nextLabel}
+          note={closingNote}
+          onRestart={restartExercise}
+          onRewatch={onRewatch}
+        />
       </div>
     )
   }
@@ -230,7 +228,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const { t } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
-  const moveComment = useGameStore((s) => s.moveComment)
+  const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
@@ -241,7 +239,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
 
-  const lines = coachWords({ comment, moveComment: verdict ? moveComment : null })
+  const lines = coachWords({ comment, moveComments: verdict ? moveComments : [] })
 
   const ref = useRef<HTMLDivElement>(null)
   useKeepInView(ref, `${JSON.stringify(lines)}|${verdict ?? ''}`)
@@ -485,9 +483,9 @@ function ChapterClosing({
   const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
   const { t, locale } = useI18n()
   const m = t.chess.result
-  const moveComment = useGameStore((s) => s.moveComment)
+  const moveComments = useGameStore((s) => s.moveComments)
   // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
-  const lastWords = coachWords({ comment, moveComment }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
+  const lastWords = coachWords({ comment, moveComments }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
   // The day's session ends with this review: no next one, back to the dashboard.
   const sessionDone = review !== undefined && review.left === 0
   const nextReview = completion?.nextReview ? nextReviewText(m, locale, completion.nextReview) : null
@@ -507,96 +505,136 @@ function ChapterClosing({
     document.cookie = reviewedTodayCookie(document.cookie, review.userId, review.exerciseId, new Date())
   }, [review, saved])
 
+  // Beside the board the card is two parts, as the practice page: what the run earned and said
+  // (the only part that scrolls when it is long) and, at the foot, the next lesson, always in view.
+  // On a phone the page scrolls as a whole and the details go back under the button.
   return (
-    <section className="rise-in flex flex-col @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5" aria-labelledby="chapter-closing">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="outline-none! font-display font-semibold text-[32px] @4xl:text-[36px] leading-tight text-ink-900">
-          {resultTitle(m, completion, reviewable)}
-        </h2>
-        {completion ? (
-          <EarnedXp xp={completion.celebration?.xpBreakdown.total ?? completion.xpEarned} />
-        ) : (
-          completionStatus !== 'failed' && (
-            <span className="h-[36px] w-[110px] rounded-[6px] bg-paper-edge/60 animate-pulse" aria-live="polite" aria-busy>
-              <span className="sr-only">{m.computing}</span>
-            </span>
-          )
+    <section
+      className="rise-in flex flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:mt-6 @4xl:border-t @4xl:border-paper-edge @4xl:pt-5"
+      aria-labelledby="chapter-closing"
+    >
+      <div data-closing-body className="contents @4xl:block @4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="outline-none! font-display font-semibold text-[32px] @4xl:text-[36px] leading-tight text-ink-900">
+            {resultTitle(m, completion, reviewable)}
+          </h2>
+          {completion ? (
+            <EarnedXp xp={completion.celebration?.xpBreakdown.total ?? completion.xpEarned} />
+          ) : (
+            completionStatus !== 'failed' && (
+              <span className="h-[36px] w-[110px] rounded-[6px] bg-paper-edge/60 animate-pulse" aria-live="polite" aria-busy>
+                <span className="sr-only">{m.computing}</span>
+              </span>
+            )
+          )}
+        </div>
+        {/* A clean run says so in its title; only the cost of a bumpy one needs words. */}
+        {cost && <p className="mt-1 text-caption text-ink-600">{cost}</p>}
+
+        {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
+
+        {completion?.celebration && <CelebrationSummary celebration={completion.celebration} />}
+
+        {!completion && completionStatus === 'failed' && (
+          <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
+            <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
+            <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
+            <Button variant="secondary" className="mt-3" onClick={retryRecording}>
+              <RefreshCcw className="w-4 h-4" aria-hidden />
+              {m.saveAgain}
+            </Button>
+          </div>
+        )}
+
+        {lastWords.length > 0 && <ClosingWords lines={lastWords} />}
+
+        {note}
+
+        {completion && (
+          <details className="group order-last @4xl:order-none mt-4 border-t border-paper-edge pt-3 text-caption leading-relaxed text-ink-600">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
+              {t.habit.result.details}
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">
+              {completion?.celebration ? (
+                <CelebrationDetails celebration={completion.celebration} nextReview={nextReview} />
+              ) : (
+                nextReview && (
+                  <p>
+                    {m.nextReview}: <span className="font-semibold text-ink-900">{nextReview}</span>
+                  </p>
+                )
+              )}
+              <PlayFromHere className="self-start" />
+            </div>
+          </details>
         )}
       </div>
-      {/* A clean run says so in its title; only the cost of a bumpy one needs words. */}
-      {cost && <p className="mt-1 text-caption text-ink-600">{cost}</p>}
 
-      {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
-
-      {completion?.celebration && <CelebrationSummary celebration={completion.celebration} />}
-
-      {!completion && completionStatus === 'failed' && (
-        <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
-          <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
-          <p className="mt-1 text-caption leading-relaxed text-ink-600">{m.notSavedHint}</p>
-          <Button variant="secondary" className="mt-3" onClick={retryRecording}>
-            <RefreshCcw className="w-4 h-4" aria-hidden />
-            {m.saveAgain}
-          </Button>
-        </div>
-      )}
-
-      {lastWords.length > 0 && (
-        <div className="mt-4">
-          {lastWords.map((line, index) => (
-            <SaidLine key={index} line={line} className={cn('max-w-[60ch] font-display text-[18px] leading-[1.5] text-ink-800', index > 0 && 'mt-2')} />
-          ))}
-        </div>
-      )}
-
-      {note}
-
-      {/* Everything fits on one screen, so the button keeps its place instead of the sticky footer. */}
-      <div className="mt-5">
+      {/* The foot never scrolls: the next lesson stays in view however long the card above it is. */}
+      <div data-closing-actions className="mt-5 @4xl:shrink-0">
         <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
           {nextLabel}
           <ChevronRight className="w-5 h-5" aria-hidden />
         </Link>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
-        {!sessionDone && (
-          <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
-            {t.lesson.reader.backToToday}
-          </Link>
-        )}
-        <button type="button" onClick={onRestart} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
-          <RefreshCcw className="w-4 h-4 max-sm:hidden" aria-hidden />
-          {m.restart}
-        </button>
-        {onRewatch && (
-          <button type="button" onClick={onRewatch} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
-            <Eye className="w-4 h-4 max-sm:hidden" aria-hidden />
-            {m.rewatch}
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
+          {!sessionDone && (
+            <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
+              {t.lesson.reader.backToToday}
+            </Link>
+          )}
+          <button type="button" onClick={onRestart} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
+            <RefreshCcw className="w-4 h-4 max-sm:hidden" aria-hidden />
+            {m.restart}
           </button>
-        )}
+          {onRewatch && (
+            <button type="button" onClick={onRewatch} className="inline-flex items-center gap-1.5 py-1 text-ink-600 hover:text-ink-900">
+              <Eye className="w-4 h-4 max-sm:hidden" aria-hidden />
+              {m.rewatch}
+            </button>
+          )}
+        </div>
       </div>
-
-      {completion && (
-        <details className="group mt-4 border-t border-paper-edge pt-3 text-caption leading-relaxed text-ink-600">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
-            {t.habit.result.details}
-          </summary>
-          <div className="mt-3 flex flex-col gap-3">
-            {completion?.celebration ? (
-              <CelebrationDetails celebration={completion.celebration} nextReview={nextReview} />
-            ) : (
-              nextReview && (
-                <p>
-                  {m.nextReview}: <span className="font-semibold text-ink-900">{nextReview}</span>
-                </p>
-              )
-            )}
-            <PlayFromHere className="self-start" />
-          </div>
-        </details>
-      )}
     </section>
+  )
+}
+
+// The practice's closing words, four lines at most, so a long comment never pushes the next
+// lesson off the screen; "ver mais" opens the rest in place.
+function ClosingWords({ lines }: { lines: CoachLine[] }) {
+  const m = useI18n().t.chess.result
+  const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [clamped, setClamped] = useState(false)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element || open || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setClamped(element.scrollHeight > element.clientHeight + 1))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [open])
+
+  return (
+    <div className="mt-4">
+      <div ref={ref} id={id} data-closing-words className={cn(!open && 'line-clamp-4')}>
+        {lines.map((line, index) => (
+          <SaidLine key={index} line={line} className={cn('max-w-[60ch] font-display text-[18px] leading-[1.5] text-ink-800', index > 0 && 'mt-2')} />
+        ))}
+      </div>
+      {(clamped || open) && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+          className="mt-1 rounded-[6px] py-1 text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {open ? m.readLess : m.readMore}
+        </button>
+      )}
+    </div>
   )
 }
