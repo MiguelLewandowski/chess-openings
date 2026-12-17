@@ -3,6 +3,7 @@ import type { TrailProgress } from '@chess-openings/domain'
 import { percent } from '@/lib/profile'
 import { phaseNumber, stepHref, TRAIL_PATH } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
+import { KnowsMovesLink } from './KnowsMovesLink'
 import { PencilProgress } from '@/components/notebook'
 import { format, formatNumber } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -46,9 +47,9 @@ export function TrailTodayCard({ trail, locale, t }: { trail: TrailProgress; loc
   )
 }
 
-// The one question of a first visit: knows how to move the pieces or not. Either answer is a
-// link, so it needs no storage: the trail is for the "not yet", the library for the "I do".
-export function TrailQuestion({ t }: { t: T }) {
+// The one question of a first visit: knows how to move the pieces or not. The trail is for the
+// "not yet", the library for the "I do", which is remembered so the question is not asked again.
+export function TrailQuestion({ userId, t }: { userId: string; t: T }) {
   return (
     <section aria-labelledby="sabe-mexer" className="mt-6 rounded-[10px] border border-border-default bg-surface-card px-4 py-4 sm:px-5">
       <h2 id="sabe-mexer" className="font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">{t.ask.title}</h2>
@@ -57,10 +58,10 @@ export function TrailQuestion({ t }: { t: T }) {
           <span className="block font-semibold text-body text-ink-900">{t.ask.no}</span>
           <span className="block text-caption text-ink-600">{t.ask.noDetail}</span>
         </Link>
-        <Link href="/openings" className="rounded-[8px] border border-border-default px-4 py-3 no-underline hover:border-accent hover:bg-accent-soft/50">
+        <KnowsMovesLink userId={userId} className="rounded-[8px] border border-border-default px-4 py-3 no-underline hover:border-accent hover:bg-accent-soft/50">
           <span className="block font-semibold text-body text-ink-900">{t.ask.yes}</span>
           <span className="block text-caption text-ink-600">{t.ask.yesDetail}</span>
-        </Link>
+        </KnowsMovesLink>
       </div>
     </section>
   )

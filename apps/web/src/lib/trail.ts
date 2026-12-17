@@ -51,3 +51,22 @@ export function isFromTrail(search: { de?: string }): boolean {
 export function phaseNumber(trail: TrailProgress, key: string): number {
   return trail.phases.findIndex((p) => p.key === key)
 }
+
+// "I already know how the pieces move", answered on the dashboard: kept so the question and the
+// trail card stay away. The value is the student's id, so another account on the same browser is
+// still asked. The trail itself stays a click away in the library.
+export const KNOWS_MOVES_COOKIE = 'trail-knows-moves'
+const ONE_YEAR = 365 * 24 * 60 * 60
+
+export function knowsMovesCookie(userId: string): string {
+  return `${KNOWS_MOVES_COOKIE}=${encodeURIComponent(userId)}; path=/; max-age=${ONE_YEAR}; samesite=lax`
+}
+
+export function knowsTheMoves(raw: string | null | undefined, userId: string): boolean {
+  if (!raw) return false
+  try {
+    return decodeURIComponent(raw) === userId
+  } catch {
+    return false
+  }
+}

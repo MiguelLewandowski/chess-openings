@@ -21,6 +21,7 @@ import { MoveText } from '@/components/chess/MoveText'
 import { buttonClasses } from '@/components/ui'
 import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Tally } from '@/components/notebook'
 import { TrailQuestion, TrailTodayCard } from '@/components/trail/TrailCards'
+import { KNOWS_MOVES_COOKIE, knowsTheMoves } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -51,6 +52,8 @@ export default async function TodayPage() {
     apiClient.trail.progress(session.apiToken).catch(() => null),
   ])
   const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
+  // Answered "I already know how the pieces move": no question and no trail card.
+  const knowsMoves = knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId)
   // A Server Component renders once per request: reading the clock here is deterministic.
   const now = new Date()
 
@@ -86,9 +89,10 @@ export default async function TodayPage() {
               {daily && <DailyPuzzleRow done={daily.result !== null} t={messages.puzzle.today} doneLabel={t.doneLabel} />}
             </ul>
             {/* The beginner trail: on a first visit, the one question (knows how to move the
-                pieces?); once on the trail, where they are and the next step. */}
-            {firstVisit && !trail?.started ? (
-              <TrailQuestion t={messages.trail} />
+                pieces?); once on the trail, where they are and the next step. Nothing for someone
+                who answered they already know. */}
+            {knowsMoves ? null : firstVisit && !trail?.started ? (
+              <TrailQuestion userId={session.userId} t={messages.trail} />
             ) : (
               trail?.started && <TrailTodayCard trail={trail} locale={locale} t={messages.trail} />
             )}

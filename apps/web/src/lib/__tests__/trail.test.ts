@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
-import { TRAIL_PARAM, isTrailVisit, phaseNumber, stepHref, trailLessonPath, trailNextHref } from '@/lib/trail'
+import {
+  KNOWS_MOVES_COOKIE,
+  TRAIL_PARAM,
+  isTrailVisit,
+  knowsMovesCookie,
+  knowsTheMoves,
+  phaseNumber,
+  stepHref,
+  trailLessonPath,
+  trailNextHref,
+} from '@/lib/trail'
 
 describe('stepHref', () => {
   it('opens a lesson marked as a trail step, so its end leads back to the trail', () => {
@@ -48,5 +58,17 @@ describe('phaseNumber', () => {
     const trail = beginnerTrailProgress(emptyTrailFacts())
     expect(phaseNumber(trail, 'rules')).toBe(0)
     expect(phaseNumber(trail, 'close-door')).toBe(4)
+  })
+})
+
+describe('the "I already know how the pieces move" answer', () => {
+  it('is kept for a year in a cookie of this student', () => {
+    expect(knowsMovesCookie('u1')).toBe(`${KNOWS_MOVES_COOKIE}=u1; path=/; max-age=31536000; samesite=lax`)
+  })
+
+  it('is read back only for the student who answered, so another account on the browser is still asked', () => {
+    expect(knowsTheMoves('u1', 'u1')).toBe(true)
+    expect(knowsTheMoves('u1', 'u2')).toBe(false)
+    expect(knowsTheMoves(undefined, 'u1')).toBe(false)
   })
 })
