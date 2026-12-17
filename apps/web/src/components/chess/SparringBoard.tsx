@@ -8,7 +8,8 @@ import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
 import { Chess } from 'chess.js'
 import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Undo2, Users, X } from 'lucide-react'
-import type { SparringReward } from '@chess-openings/domain'
+import type { SparringReward, TrailProgress } from '@chess-openings/domain'
+import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { Button, buttonClasses } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
@@ -72,6 +73,7 @@ export default function SparringBoard({
   lessonTitle,
   guest,
   userName,
+  trail,
 }: {
   startFen: string
   player: SparringColor
@@ -81,6 +83,9 @@ export default function SparringBoard({
   lessonTitle: string | null
   guest: boolean
   userName: string | null
+  // Opened as a step of the beginner trail: the trail as the page opened, so the end of a game
+  // that counts leads straight to the next step.
+  trail?: TrailProgress | null
 }) {
   const [plies, setPlies] = useState<Ply[]>([{ fen: startFen, san: null, uci: null, lastMove: null }])
   const [resigned, setResigned] = useState(false)
@@ -104,6 +109,7 @@ export default function SparringBoard({
   const m = t.chess.sparring
   const g = m.game
   const level = botLevel(levelKey)
+  const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
 
   const last = plies.length - 1
   const viewedPly = viewed ?? last
@@ -224,6 +230,13 @@ export default function SparringBoard({
     reportRef.current = report
     recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
   }, [endReason, gameId, plies, player, levelKey])
+
+  // Only a whole game from the start counts for the trail (the API says which): then the trail
+  // is read again to name the next step; otherwise the end says why it did not count.
+  const trailGame = !onTrail || reward === null || reward === 'failed' ? null : reward.countsForTrail ? 'counted' : 'not-counted'
+  useEffect(() => {
+    if (trailGame === 'counted') void readTrail()
+  }, [trailGame, readTrail])
 
   // The arrow keys move through the game anywhere on the page, as on Lichess; Escape closes the
   // end-of-game card.
@@ -381,6 +394,37 @@ export default function SparringBoard({
                 <div className="mt-2">
                   <SparringRewardNote reward={reward} kind="game" />
                 </div>
+                {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
+                {trailGame === 'not-counted' && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
+                {trailGame === 'counted' ? (
+                  <div className="mt-4 flex flex-col gap-2">
+                    <TrailNextButton read={trailRead} size="md" className="w-full" />
+                    <div className="grid grid-cols-2 gap-2">
+                      {plies.length > 1 && (
+                        <Button variant="secondary" size="md" onClick={openReview}>
+                          {g.review}
+                        </Button>
+                      )}
+                      <Button variant="secondary" size="md" onClick={restart} className={plies.length > 1 ? undefined : 'col-span-2'}>
+                        {g.newGame}
+                      </Button>
+                    </div>
+                    <SeeTrailLink className="self-center py-1 text-[16px] font-semibold text-accent underline-offset-4 hover:underline" />
+                  </div>
+                ) : trailGame === 'not-counted' ? (
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Button data-autofocus variant="primary" size="md" onClick={restart} className="w-full">
+                      <RefreshCcw className="h-5 w-5" aria-hidden />
+                      {g.newGame}
+                    </Button>
+                    {plies.length > 1 && (
+                      <Button variant="secondary" size="md" onClick={openReview} className="w-full">
+                        {g.review}
+                      </Button>
+                    )}
+                    <SeeTrailLink className="self-center py-1 text-[16px] font-semibold text-accent underline-offset-4 hover:underline" />
+                  </div>
+                ) : (
                 <div className="mt-4 flex flex-col gap-2">
                   {plies.length > 1 && (
                     <Button data-autofocus variant="primary" size="md" onClick={openReview} className="w-full">
@@ -396,6 +440,7 @@ export default function SparringBoard({
                     {g.changeOpponent}
                   </Link>
                 </div>
+                )}
               </div>
             </div>
           )}
@@ -496,11 +541,13 @@ export default function SparringBoard({
             )}
             {outcome && (
               <>
+                {trailGame === 'counted' && <TrailNextButton read={trailRead} size="md" className="w-full" />}
+                {trailGame === 'not-counted' && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
                 {reviewOn ? (
                   <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
                 ) : (
                   plies.length > 1 && (
-                    <Button variant="primary" size="md" onClick={openReview} className="w-full">
+                    <Button variant={trailGame === 'counted' ? 'secondary' : 'primary'} size="md" onClick={openReview} className="w-full">
                       {g.review}
                     </Button>
                   )

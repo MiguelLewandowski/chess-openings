@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
+import type { TrailProgress } from '@chess-openings/domain'
+import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { ChevronLeft, ChevronRight, Eye, Lightbulb, RefreshCcw } from 'lucide-react'
 import { useGameStore, type GameStatus } from '@/store/GameStore'
 import { Button, buttonClasses } from '@/components/ui'
@@ -58,11 +60,12 @@ interface LessonReaderProps {
   review?: ReviewRun
   // Under the result on the end screen (the guest's invitation to keep the progress).
   closingNote?: ReactNode
+  trail?: TrailProgress | null
   onStartPractice?: () => void
   onRewatch?: () => void
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, onStartPractice, onRewatch }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -116,6 +119,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           nextLessonUrl={nextLessonUrl}
           nextLabel={nextLabel}
           note={closingNote}
+          trail={trail}
           onRestart={restartExercise}
           onRewatch={onRewatch}
         />
@@ -465,6 +469,7 @@ function ChapterClosing({
   nextLessonUrl,
   nextLabel,
   note,
+  trail,
   onRestart,
   onRewatch,
 }: {
@@ -474,9 +479,13 @@ function ChapterClosing({
   nextLessonUrl: string
   nextLabel: string
   note?: ReactNode
+  trail?: TrailProgress | null
   onRestart: () => void
   onRewatch?: () => void
 }) {
+  // A step of the beginner trail: once the run is saved the trail is read again, and the way on
+  // is its next step (the lesson after this one, a puzzle block, a game), not the trail page.
+  const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
   const completion = useGameStore((s) => s.completion)
   const completionStatus = useGameStore((s) => s.completionStatus)
   const mistakes = useGameStore((s) => s.mistakes)
@@ -497,6 +506,11 @@ function ChapterClosing({
   useEffect(() => {
     if (document.activeElement === document.body || document.activeElement === null) headingRef.current?.focus({ preventScroll: true })
   }, [])
+
+  const savedRun = completion !== null
+  useEffect(() => {
+    if (onTrail && savedRun) void readTrail()
+  }, [onTrail, savedRun, readTrail])
 
   // A saved review counts in today's tally (a cookie that dies at midnight, see review-session).
   const saved = completion !== null
@@ -530,6 +544,8 @@ function ChapterClosing({
         </div>
         {/* A clean run says so in its title; only the cost of a bumpy one needs words. */}
         {cost && <p className="mt-1 text-caption text-ink-600">{cost}</p>}
+
+        <PhaseClosedNote read={trailRead} />
 
         {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
 
@@ -574,12 +590,17 @@ function ChapterClosing({
 
       {/* The foot never scrolls: the next lesson stays in view however long the card above it is. */}
       <div data-closing-actions className="mt-5 @4xl:shrink-0">
-        <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-          {nextLabel}
-          <ChevronRight className="w-5 h-5" aria-hidden />
-        </Link>
+        {onTrail ? (
+          <TrailNextButton read={trailRead} className="w-full" />
+        ) : (
+          <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+            {nextLabel}
+            <ChevronRight className="w-5 h-5" aria-hidden />
+          </Link>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
-          {!sessionDone && (
+          {onTrail && <SeeTrailLink />}
+          {!sessionDone && !onTrail && (
             <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
               {t.lesson.reader.backToToday}
             </Link>

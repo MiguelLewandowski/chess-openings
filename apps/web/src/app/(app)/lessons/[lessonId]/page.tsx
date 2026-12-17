@@ -37,7 +37,7 @@ import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
-import { TRAIL_PATH, isTrailVisit } from "@/lib/trail"
+import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -112,6 +112,11 @@ export default async function LessonPage({
     // next overdue line (the most overdue first) until the session's quota is used up.
     const review = requested ? await reviewInQueue(requested.id, session.apiToken, session.userId) : null
     const fromTrail = isTrailVisit(resolvedSearch)
+    // The trail as the lesson opens: its end compares with it to name the next step and a phase
+    // this lesson closes. Without it (API hiccup) the end still leads to the trail.
+    const trail = fromTrail
+        ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)
+        : null
     const next = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
         : review
@@ -293,6 +298,7 @@ export default async function LessonPage({
                                 guided={isGuidedVisit(resolvedSearch)}
                                 closingNote={isGuestEmail(session.email) ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
+                                trail={trail}
                             />
                         </NotebookSheet>
                     </div>
