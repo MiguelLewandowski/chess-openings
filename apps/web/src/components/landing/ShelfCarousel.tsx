@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/cn'
 import { ShelfArrow as ArrowButton } from '@/components/shelf/ShelfArrow'
+import { listenForPageTurns } from '@/lib/page-turn-sound'
 import {
   approachSpeed,
   centeredOffset,
@@ -317,10 +318,17 @@ export function ShelfCarousel({
     }
     const openOn = (li: HTMLElement) => {
       if (openBook && openBook !== li) openBook.removeAttribute('data-open')
+      pageTurns.tapped(li)
       li.setAttribute('data-open', '')
       openBook = li
       wake()
     }
+
+    // A book opening turns a page, but never while the row moves by itself (the cruise, a glide
+    // or a drag sliding books under a still pointer).
+    const pageTurns = listenForPageTurns(vp, {
+      isAutomatic: () => glide !== null || dragging || (cruise !== null && !hovering),
+    })
 
     // ── Dragging and swiping, with a little inertia and a snap to the nearest book. ──
     let down: { x0: number; start: number; lastX: number; lastT: number; v: number; id: number } | null = null
@@ -512,6 +520,7 @@ export function ShelfCarousel({
 
     return () => {
       engine.current = null
+      pageTurns.stop()
       cancelAnimationFrame(raf)
       cancelAnimationFrame(resizeFrame)
       cruise?.cancel()
