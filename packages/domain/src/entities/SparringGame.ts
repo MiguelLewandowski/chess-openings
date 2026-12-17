@@ -78,15 +78,16 @@ export function isStartingPosition(fen: string): boolean {
 export type SparringOutcome = 'win' | 'loss' | 'draw'
 
 // How a finished game went for the student. A mate belongs to whoever made the last move (the
-// side to move at the start, then alternating); a resign is always the student's.
+// side to move at the start, then alternating); a resign is always the student's. Only the number
+// of moves matters, so a reader can count them in the database instead of loading them.
 export function sparringOutcome({
   startFen,
-  moves,
+  moveCount,
   ending,
   player,
 }: {
   startFen: string
-  moves: readonly string[]
+  moveCount: number
   ending: SparringEnding
   player: 'white' | 'black' | string
 }): SparringOutcome | null {
@@ -94,6 +95,6 @@ export function sparringOutcome({
   if (ending === 'resigned') return 'loss'
   if (ending !== 'checkmate') return 'draw'
   const firstToMove = startFen.split(' ')[1] === 'b' ? 'black' : 'white'
-  const lastMover = moves.length % 2 === 1 ? firstToMove : firstToMove === 'white' ? 'black' : 'white'
+  const lastMover = moveCount % 2 === 1 ? firstToMove : firstToMove === 'white' ? 'black' : 'white'
   return lastMover === player ? 'win' : 'loss'
 }
