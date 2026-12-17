@@ -229,6 +229,25 @@ O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
 quebrado de propósito.
 
+## Livros de finais (`lessons:livro`)
+
+Um livro é um JSON em [`livros/`](livros/) com a mesma forma dos tutoriais (lição =
+demonstração + prática, cada uma partindo de um FEN), para um agente escrever sem mexer em
+código. O juiz é a **tablebase** (Syzygy, até 7 peças, pela API pública da Lichess): nenhum lance
+da lição pode piorar o resultado de quem joga, e num passo `"engine": "best"` nenhum lance fora de
+`accept` pode manter o resultado tão bem (numa vitória: tão rápido ou mais). Lição com mais de 7
+peças vai para o Stockfish, com as regras dos tutoriais.
+
+```bash
+pnpm lessons:livro tools/lesson-author/livros/finais-essenciais.json      # confere e escreve content/livros/<nome>.pgn
+pnpm lessons:livro tools/lesson-author/livros/finais-essenciais.json --licao Lucena   # só confere uma lição
+pnpm lessons:livro --posicao "8/8/3k4/8/8/2K5/4P3/8 w - - 0 1"            # dossiê: cada lance com resultado e distância
+pnpm lessons:import content/livros/finais-essenciais.pgn --check
+```
+
+O PGN só é escrito sem nenhum problema. O texto dos comentários não é conferido por código:
+passe por um revisor. Plano e limites em `docs/estudio/specs/livros-de-finais.md`.
+
 ## Opções úteis
 
 ```bash
