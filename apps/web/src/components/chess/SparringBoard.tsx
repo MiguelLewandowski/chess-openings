@@ -308,8 +308,8 @@ export default function SparringBoard({
     setOverlayClosed(true)
   }
 
-  const changeOpponentHref = back.target === 'lesson' ? `/play?from=${encodeURIComponent(back.href)}` : '/play'
-  const backLabel = back.target === 'lesson' ? m.backToLesson : m.backToOpenings
+  const changeOpponentHref = back.target === 'openings' ? '/play' : `/play?from=${encodeURIComponent(back.href)}`
+  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   let outcomeTitle: string | null = null
   if (outcome) {
     if (outcome.reason === 'resigned') outcomeTitle = m.resigned

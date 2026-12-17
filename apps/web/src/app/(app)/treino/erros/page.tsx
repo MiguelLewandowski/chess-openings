@@ -10,6 +10,7 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { getI18n } from '@/i18n/server'
+import { TRAIL_PATH, isFromTrail } from '@/lib/trail'
 import { plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -21,7 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // "Learn from your mistakes": the student's most common mistakes counted by kind and the button
 // to train the ones due, then the search that turns their latest games into more cards.
-export default async function MistakesPage() {
+export default async function MistakesPage({ searchParams }: { searchParams: Promise<{ de?: string }> }) {
+  // `de=trilha`: opened as a step of the beginner trail, so the way back leads there.
+  const fromTrail = isFromTrail(await searchParams)
   const session = await getSession()
   if (!session) redirect(loginPathFor('/treino/erros'))
   const [{ t, locale }, overview] = await Promise.all([getI18n(), apiClient.mistakes.overview(session.apiToken)])
@@ -29,9 +32,9 @@ export default async function MistakesPage() {
   return (
     <div className="flex-1">
       <PageHeader>
-        <Link href="/treino" className="mb-1 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
           <ChevronLeft className="w-4 h-4" aria-hidden />
-          {t.puzzle.heading}
+          {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
         </Link>
         <PageTitle>{t.mistakes.heading}</PageTitle>
       </PageHeader>
