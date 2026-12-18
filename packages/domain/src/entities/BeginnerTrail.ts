@@ -1,7 +1,8 @@
 // "From zero to 1000": the beginner's trail, in the five phases of the study report (docs/estudio/
 // reports/Do zero aos 1000 de rating.md). Static and versioned here, pointing only at content the
 // app already has: the two tutorial courses (by slug and lesson order, the stable keys of an
-// imported course), the puzzle themes, the safety drill, the bots and the own-mistakes drill.
+// imported course), the coordinate drill, the puzzle themes, the safety drill, the bots and the
+// own-mistakes drill.
 // Every step is measured from data the app already stores; none is ticked by hand.
 // The progress is a read (CQRS-lite): the API gathers TrailFacts, this turns them into the view.
 
@@ -22,6 +23,8 @@ export type TrailCheck =
   | { kind: 'lessons'; lessons: readonly TrailLessonRef[] }
   // Distinct puzzles of the theme solved without a hint.
   | { kind: 'puzzles'; theme: PuzzleTheme; target: number }
+  // Coordinate rounds finished (the warmup or the full drill), whatever the score: never a gate.
+  | { kind: 'coordinates'; target: number }
   // Safety-drill answers marked right.
   | { kind: 'safety'; target: number }
   // Finished games against this bot or a stronger one, any result.
@@ -59,7 +62,11 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     key: 'rules',
     rating: null,
     steps: [
-      { key: 'pieces-lines', minutes: 12, check: { kind: 'lessons', lessons: pp(1, 2, 3, 4) } }, // pawn, rook, bishop, queen
+      // The first minute is a win: a pawn moved. Then the names of the squares the student just
+      // saw, so "the pawn on f4" makes sense before the other pieces.
+      { key: 'first-piece', minutes: 3, check: { kind: 'lessons', lessons: pp(1) } }, // pawn
+      { key: 'read-board', minutes: 2, check: { kind: 'coordinates', target: 1 } },
+      { key: 'pieces-lines', minutes: 9, check: { kind: 'lessons', lessons: pp(2, 3, 4) } }, // rook, bishop, queen
       { key: 'pieces-jumps', minutes: 6, check: { kind: 'lessons', lessons: pp(5, 6) } }, // knight, king
       { key: 'special-moves', minutes: 9, check: { kind: 'lessons', lessons: pp(7, 8, 9) } }, // castling, en passant, promotion
       { key: 'check-and-mate', minutes: 6, check: { kind: 'lessons', lessons: [...pp(10), ...fu(3)] } },
@@ -130,6 +137,8 @@ export interface TrailFacts {
   lessons: readonly { course: string; order: number; id: string; completed: boolean }[]
   solvedByTheme: Readonly<Record<string, number>>
   safetySolved: number
+  // Coordinate rounds finished, of any kind.
+  coordinateRounds: number
   // One entry per finished game against a bot.
   botGames: readonly { level: string | null; won: boolean }[]
   openingLessonsDone: number
@@ -137,7 +146,7 @@ export interface TrailFacts {
 }
 
 export function emptyTrailFacts(): TrailFacts {
-  return { lessons: [], solvedByTheme: {}, safetySolved: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
+  return { lessons: [], solvedByTheme: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.
@@ -180,6 +189,8 @@ function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'cur
     }
     case 'puzzles':
       return { current: facts.solvedByTheme[check.theme] ?? 0, target: check.target, to: { kind: 'puzzles', theme: check.theme } }
+    case 'coordinates':
+      return { current: facts.coordinateRounds, target: check.target, to: { kind: 'coordinates' } }
     case 'safety':
       return { current: facts.safetySolved, target: check.target, to: { kind: 'safety' } }
     case 'bot-game':

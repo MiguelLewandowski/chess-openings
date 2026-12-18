@@ -7,6 +7,7 @@ export type TrailStepTarget =
   // course is not in the library.
   | { kind: 'lesson'; lessonId: string | null }
   | { kind: 'puzzles'; theme: string }
+  | { kind: 'coordinates' }
   | { kind: 'safety' }
   | { kind: 'bot'; level: string }
   | { kind: 'library' }
