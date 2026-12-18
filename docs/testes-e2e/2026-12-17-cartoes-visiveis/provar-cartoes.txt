@@ -4,14 +4,14 @@
 │ 0       │ 'menu: capítulo Cartões com o número do dia'                 │ true │ 'iiCartões20, 20 cartões para hoje'                                                                              │
 │ 1       │ 'página: cartões para hoje'                                  │ true │ '20 cartões para hoje'                                                                                           │
 │ 2       │ 'página: lista por curso e tipo'                             │ true │ 'Linhas 15 · '                                                                                                   │
-│ 3       │ 'página: botão Revisar agora leva a uma revisão'             │ true │ '/lessons/c0mxsdxe5p0000l6f0f0a8e6?exercise=c0mxsdxe5p0000m7f0f0a8e6'                                            │
+│ 3       │ 'página: botão Revisar agora leva a uma revisão'             │ true │ '/lessons/c0mxsepts90000l659ee4ec7?exercise=c0mxsepts90000m759ee4ec7'                                            │
 │ 4       │ 'fim de lição: revisão relâmpago aparece'                    │ true │ 'Revisão relâmpago3 cartões venceram hojeAntes de seguir, jogue de memória o que está na hora de lembrar. Cerca' │
-│ 5       │ 'interlúdio: Jogar leva a 3 cartões e volta à próxima lição' │ true │ '/lessons/c0mxsdxe5p0000l6f0f0a8e6?exercise=c0mxsdxe5p0000m7f0f0a8e6&relampago=3&volta=%2Flessons%2Fc0mxsdxe5p0' │
+│ 5       │ 'interlúdio: Jogar leva a 3 cartões e volta à próxima lição' │ true │ '/lessons/c0mxsepts90000l659ee4ec7?exercise=c0mxsepts90000m759ee4ec7&relampago=3&volta=%2Flessons%2Fc0mxsepts90' │
 │ 6       │ 'interlúdio: ocupa o lugar do Próxima lição'                 │ true │ ''                                                                                                               │
 │ 7       │ 'interlúdio: cabe na tela sem rolar (1280x720)'              │ true │ '606'                                                                                                            │
 │ 8       │ 'Pular: some o interlúdio e volta o Próxima lição'           │ true │ ''                                                                                                               │
 │ 9       │ 'ritmo: não volta na lição seguinte'                         │ true │ ''                                                                                                               │
-│ 10      │ 'Jogar: cartão gravado e segue para o próximo (faltam 2)'    │ true │ 'Próximo cartão (faltam 2) → /lessons/c0mxsdxe5p0000l6f0f0a8e6?exercise=c0mxsdxe5p0000m3f0f0a8e6&relampago=2&vo' │
+│ 10      │ 'Jogar: cartão gravado e segue para o próximo (faltam 2)'    │ true │ 'Próximo cartão (faltam 2) → /lessons/c0mxsepts90000l659ee4ec7?exercise=c0mxsepts90000m359ee4ec7&relampago=2&vo' │
 │ 11      │ 'celular: aba Cartões com o número'                          │ true │ 'iiCartões20, 20 cartões para hoje'                                                                              │
 │ 12      │ 'celular: interlúdio aparece'                                │ true │ ''                                                                                                               │
 │ 13      │ 'aluno novo criado'                                          │ true │ '201'                                                                                                            │
