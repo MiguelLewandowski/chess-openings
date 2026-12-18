@@ -5,17 +5,26 @@ import { createPortal } from 'react-dom'
 import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
 import type { Language } from '@chess-openings/domain'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { findSquareMentions } from '@/lib/comment-squares'
 import { useCourseLanguage } from './CourseLanguage'
+import { SquareText, useShowOnBoard } from './SquareText'
 
 // A lesson comment with its chess concepts marked. Each marked term is a button: hovering or
 // focusing it with the keyboard shows a small card with the definition; on a phone a tap opens
 // it and a tap elsewhere (or Esc) closes it. Only the first time a concept appears in a comment
 // is marked, so the text stays readable. The glossary is the one of the text's language: by
 // default the course's on screen (its comments), or the interface's outside a course.
-export function GlossaryText({ text, language }: { text: string; language?: Language }) {
+// `onBoard`: the comment of the board beside it, whose cited squares ("e4", "Cf3", "a coluna h")
+// are marked in the text and shown on the board.
+export function GlossaryText({ text, language, onBoard = false }: { text: string; language?: Language; onBoard?: boolean }) {
   const courseLanguage = useCourseLanguage()
   const textLanguage = language ?? courseLanguage
   const segments = useMemo(() => glossarySegments(text, textLanguage), [text, textLanguage])
+  const mentions = useMemo(
+    () => (onBoard ? segments.flatMap((segment) => (segment.kind === 'term' ? [] : findSquareMentions(segment.text))) : []),
+    [onBoard, segments],
+  )
+  const source = useShowOnBoard(mentions)
   return (
     <>
       {segments.map((segment, index) =>
@@ -23,6 +32,8 @@ export function GlossaryText({ text, language }: { text: string; language?: Lang
           <GlossaryTerm key={index} termId={segment.termId} language={textLanguage}>
             {segment.text}
           </GlossaryTerm>
+        ) : onBoard ? (
+          <SquareText key={index} text={segment.text} source={source} />
         ) : (
           <span key={index}>{segment.text}</span>
         ),
