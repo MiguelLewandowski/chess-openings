@@ -1,7 +1,7 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import type { TrailOptions, TrailProgress, TrailStepTarget } from '@chess-openings/domain'
+import { trailNextFrom, type TrailOptions, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
 import { FIRST_LESSON_PARAM } from './first-visit'
 
 export const TRAIL_PATH = '/trilha'
@@ -39,6 +39,17 @@ export function trailFollowHref(next: TrailProgress['next']): string {
 // "Next step" before the end screen has read the trail again: this address reads it on the click
 // and goes straight to the step (see app/(app)/trilha/seguir).
 export const TRAIL_FOLLOW_PATH = '/trilha/seguir'
+// On the follow address: the step the screen worked on, so the way on starts from it.
+export const TRAIL_FROM_PARAM = 'passo'
+
+export function trailFollowPath(fromStep: string | null): string {
+  return fromStep ? `${TRAIL_FOLLOW_PATH}?${TRAIL_FROM_PARAM}=${encodeURIComponent(fromStep)}` : TRAIL_FOLLOW_PATH
+}
+
+// Where the follow address leads, from the trail read on the click and the step worked on.
+export function trailFollowTarget(trail: TrailProgress, fromStep: string | null): string {
+  return trailFollowHref(trailNextFrom(trail, fromStep))
+}
 
 // What the dashboard shows of the trail. The big card only for a beginner on it; the one
 // question on a first visit; for everyone else (answered "I already know", studies openings,

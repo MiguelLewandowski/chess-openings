@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { trailAdvance, type TrailAdvance, type TrailProgress } from '@chess-openings/domain'
 import { trailProgressAction } from '@/app/actions/trail.actions'
-import { TRAIL_FOLLOW_PATH, TRAIL_PATH, latestOnly, phaseNumber, trailFollowHref } from '@/lib/trail'
+import { TRAIL_PATH, latestOnly, phaseNumber, trailFollowHref, trailFollowPath } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useI18n } from '@/i18n/client'
@@ -37,10 +37,11 @@ export function useTrailAdvance(trail: TrailProgress | null | undefined) {
 }
 
 // The way on: straight to the next step, named. Until the trail is read again, the same button
-// reads it on the click (TRAIL_FOLLOW_PATH), so it is never a dead end nor a detour.
-export function TrailNextButton({ read, size = 'lg', className }: { read: TrailRead | null; size?: 'md' | 'lg'; className?: string }) {
+// reads it on the click (trailFollowPath), so it is never a dead end nor a detour; `from` is the
+// step this screen worked on, so that read leads on from it and not back to an earlier step.
+export function TrailNextButton({ read, from = null, size = 'lg', className }: { read: TrailRead | null; from?: string | null; size?: 'md' | 'lg'; className?: string }) {
   const { t } = useI18n()
-  const href = read ? trailFollowHref(read.advance.next) : TRAIL_FOLLOW_PATH
+  const href = read ? trailFollowHref(read.advance.next) : trailFollowPath(from)
   const label = read ? (read.advance.next ? format(t.trail.nextNamed, { step: stepTitle(t.trail, read.advance.next.step) }) : t.trail.seeTrail) : t.trail.next
   return (
     // A long step name wraps to a second line instead of being cut (the size's height is a floor).

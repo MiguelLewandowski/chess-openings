@@ -31,6 +31,7 @@ export default function LessonSession({
   pausedReplies = false,
   closingNote,
   trail,
+  trailStep = null,
   quickReview,
   tracker = <ProgressTracker />,
   backToToday = true,
@@ -56,6 +57,8 @@ export default function LessonSession({
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
   trail?: TrailProgress | null
+  // The trail step this lesson belongs to (see trailStepOfLesson), for a click before the re-read.
+  trailStep?: string | null
   // The cards due today a lesson's end may offer as a quick review (see quick-review).
   quickReview?: QuickReviewInvite
   // What records a finished practice run: the server's ProgressTracker; the landing's lesson,
@@ -134,6 +137,7 @@ export default function LessonSession({
         review={reviewWay?.review}
         closingNote={closingNote}
         trail={trail}
+        trailStep={trailStep}
         quickReview={quickReview}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
