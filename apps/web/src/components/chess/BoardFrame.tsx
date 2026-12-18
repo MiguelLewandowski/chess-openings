@@ -17,6 +17,7 @@ export default function BoardFrame({ children, className, inked = false }: { chi
       status: s.status,
       mode: s.mode,
       guided: s.guided,
+      pausedReplies: s.pausedReplies,
       hintLevel: s.hintLevel,
       currentNodeId: s.currentNodeId,
       moves: s.exerciseMoves,

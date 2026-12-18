@@ -15,8 +15,9 @@ import { format } from '@/i18n/format'
 
 // The lesson screen of the app, on the landing's first screen: the same walnut-framed board, the
 // same page of the notebook (LessonReader through LessonSession) with its buttons, combo, sounds
-// and closing. The visitor plays the demonstration on the board (guided, as a first lesson does)
-// and then the line from memory. Nothing is recorded: the end screen gets its result from the
+// and closing. The demonstration goes one half-move at a time, each with its comment: the visitor
+// plays White's move on the board (guided, the move drawn as an arrow) or taps "next", and Black's
+// reply waits for the next "next" (pausedReplies). Then the visitor plays the line from memory. Nothing is recorded: the end screen gets its result from the
 // domain's rules on this side (DemoCompletion) instead of the server's ProgressTracker.
 // `board` is the board's side from the two-column layout (a CSS length); the page beside it takes
 // the rest, at least 22rem, as on the lesson page. Below that layout (a phone) the board takes
@@ -70,10 +71,14 @@ export function HeroLesson({
             nextUrl={nextUrl}
             nextLabel={nextLabel}
             guided
+            // One half-move at a time: White's move with its comment, then Black's on "next".
+            pausedReplies
             tracker={<DemoCompletion />}
             closingNote={closingNote}
             // A visitor has no day's page to go back to (it would send them to the login).
             backToToday={false}
+            // On a phone, "Próximo lance" right under the comment: the title above names the lesson.
+            compactPhone
           />
         </NotebookSheet>
       </div>

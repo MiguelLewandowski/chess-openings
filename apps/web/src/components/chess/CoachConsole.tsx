@@ -185,6 +185,7 @@ function FeedbackPanel({ text, language, watching }: { text: string; language: L
       status: s.status,
       mode: s.mode,
       guided: s.guided,
+      pausedReplies: s.pausedReplies,
       hintLevel: s.hintLevel,
       currentNodeId: s.currentNodeId,
       moves: s.exerciseMoves,
