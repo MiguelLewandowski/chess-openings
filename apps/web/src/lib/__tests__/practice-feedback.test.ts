@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { coachWords, practiceFeedback } from '../practice-feedback'
+import { coachWords, comboOnScreen, practiceFeedback } from '../practice-feedback'
 import { coachLine } from '../coach-message'
 
 const moves = [
@@ -76,5 +76,25 @@ describe('coachWords', () => {
     const done = coachLine.copy('lessonCompleted')
     expect(coachWords({ comment: done, moveComments: [] })).toEqual([done])
     expect(coachWords({ comment: done, moveComments: [said] })).toEqual([said])
+  })
+})
+
+// The owner (17/12/2026): during the lesson the panel shows the move's comment, what to do now
+// and the controls; the combo only when it goes up, beside the "Certo!" that made it go up.
+describe('comboOnScreen', () => {
+  it('shows the combo beside a right move from the second in a row', () => {
+    expect(comboOnScreen('correct', 2)).toBe(2)
+    expect(comboOnScreen('correct', 5)).toBe(5)
+  })
+
+  it('stays quiet on the first right move, and when a hint reset the combo', () => {
+    expect(comboOnScreen('correct', 1)).toBeNull()
+    expect(comboOnScreen('correct', 0)).toBeNull()
+  })
+
+  it('never shows while the student thinks, after a mistake or on the end screen', () => {
+    for (const feedback of ['turn', 'opponent', 'wrong', 'done', null] as const) {
+      expect(comboOnScreen(feedback, 4)).toBeNull()
+    }
   })
 })

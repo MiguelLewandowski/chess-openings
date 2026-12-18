@@ -44,17 +44,20 @@ function demonstration(compactPhone?: boolean) {
 describe('the lesson page on a phone, compact (the landing)', () => {
   afterEach(() => useGameStore.setState(initial, true))
 
-  it('keeps the lesson page as it is by default: the name row, the line and "play from here"', () => {
+  it('keeps the lesson page as it is by default: the name row and "Ver mais" with the line', () => {
     const html = demonstration()
     expect(html.split(HEADING).length - 1).toBe(2)
-    expect(html).not.toContain('hidden @4xl:contents')
+    expect(html).toMatch(/<details data-lesson-more="true" class="group mt-5 border-t border-paper-edge pt-3">/)
     expect(html).toContain(`aria-label="${t.lesson.reader.line}"`)
   })
 
   it('stops at the comment on a phone, keeping the line and "play from here" beside the board', () => {
     const html = demonstration(true)
     expect(html.split(HEADING).length - 1).toBe(1)
-    expect(html).toMatch(new RegExp(`<div class="hidden @4xl:contents"><section aria-label="${t.lesson.reader.line}"`))
-    expect(html).toMatch(/<div class="hidden @4xl:contents"><a [^>]*href="\/play\?/)
+    // The line and "play from here" live in "Ver mais", which the compact phone page leaves out.
+    const fold = html.slice(html.indexOf('<details data-lesson-more'), html.indexOf('</details>'))
+    expect(fold).toMatch(/^<details data-lesson-more="true" class="[^"]*hidden @4xl:block"/)
+    expect(fold).toContain(`aria-label="${t.lesson.reader.line}"`)
+    expect(fold).toMatch(/<a [^>]*href="\/play\?/)
   })
 })

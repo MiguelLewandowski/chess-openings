@@ -37,7 +37,8 @@ function roomViolations({ page, reader, body, puzzle }: Sources): string[] {
   if (reserved > 2) broken.push('the lesson reserves more than 2rem of height around the board')
   if (number(sheet.match(/minmax\(([\d.]+)rem,1fr\)/)) > 22) broken.push('the lesson panel asks for more than 22rem')
   if (number(sheet.match(/@4xl:gap-(\d+)\b/)) > 5) broken.push('the lesson gap between board and panel is over 20px')
-  if (!/<DiagramCaption variant="panel"/.test(reader)) broken.push('the diagram caption still takes a row under the board')
+  // The engine's verdict lives in the page (folded under "Ver mais"), never in a row under the board.
+  if (!/<DiagramCaption\b/.test(reader) || /<DiagramCaption\b/.test(page)) broken.push('the diagram caption still takes a row under the board')
   if (!/compact \? '[^']*lg:px-4[^']*lg:py-4/.test(body)) broken.push('the board screens keep the wide page padding')
   if (!/--puzzle-board:min\([^\]]*100dvh[^\]]*100cqw/.test(puzzle)) broken.push('the puzzle board is not sized by min(height, width left)')
   if (number(puzzle.match(/minmax\(([\d.]+)rem,/)) > 22) broken.push('the puzzle panel asks for more than 22rem')

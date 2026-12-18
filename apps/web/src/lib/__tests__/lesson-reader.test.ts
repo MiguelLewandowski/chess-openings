@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseMove } from '@/store/GameStore'
-import { diagramCaption, evaluationWords, isTypingTarget, linePosition, lineMoves, mainLine } from '../lesson-reader'
+import { evaluationWords, isTypingTarget, linePosition, lineMoves, mainLine } from '../lesson-reader'
 
 const move = (id: string, san: string, fen: string, parentId: string | null, isOpponentResponse = false): ExerciseMove => ({
   id, san, fen, parentId, isOpponentResponse, coachInsights: null, visualMarkers: null,
@@ -33,23 +33,6 @@ describe('linePosition', () => {
 
   it('is at zero before the first move', () => {
     expect(linePosition(line, null)).toEqual({ current: 0, total: 3 })
-  })
-})
-
-describe('diagramCaption', () => {
-  const line = mainLine(LINE)
-
-  it('numbers the diagram by the move and names it in the course letters', () => {
-    expect(diagramCaption(line, 'm3', 'pt')).toEqual({ number: 3, move: '2.Cf3' })
-    expect(diagramCaption(line, 'm3', 'en')).toEqual({ number: 3, move: '2.Nf3' })
-  })
-
-  it('writes a Black move with the ellipsis', () => {
-    expect(diagramCaption(line, 'm2', 'pt')).toEqual({ number: 2, move: '1...e5' })
-  })
-
-  it('is null for the starting position', () => {
-    expect(diagramCaption(line, null, 'pt')).toBeNull()
   })
 })
 
