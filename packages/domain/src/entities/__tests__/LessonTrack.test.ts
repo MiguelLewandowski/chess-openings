@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lessonTrack } from '../LessonTrack'
+import { lessonTrack, nextLessonAfter } from '../LessonTrack'
 
 const lesson = (id: string, order: number, branch: string | null) => ({ id, title: `Lição ${id}`, order, branch })
 
@@ -62,5 +62,59 @@ describe('lessonTrack', () => {
 
   it('should return no branches for an opening without lessons', () => {
     expect(lessonTrack([], [])).toEqual({ branches: [], nextLessonId: null })
+  })
+})
+
+describe('nextLessonAfter (the end of a lesson leads to the one after it, never back)', () => {
+  const lessons = [
+    lesson('a1', 1, '2...Cf6'),
+    lesson('b1', 2, '2...Bc5'),
+    lesson('a2', 3, '2...Cf6'),
+    lesson('b2', 4, '2...Bc5'),
+  ]
+  const course = Array.from({ length: 10 }, (_, i) => lesson(`l${i + 1}`, i + 1, null))
+
+  it('leads from lesson 7 to lesson 8 even with lesson 3 still pending', () => {
+    // The course's "continue" would be lesson 3; the end of lesson 7 never goes back to it.
+    expect(lessonTrack(course, ['l1', 'l2', 'l7']).nextLessonId).toBe('l3')
+    expect(nextLessonAfter(course, 'l7')?.id).toBe('l8')
+  })
+
+  it('leads from lesson 5 to lesson 6 with only lessons 1 and 2 done', () => {
+    expect(nextLessonAfter(course, 'l5')?.id).toBe('l6')
+  })
+
+  it('has no next lesson after the last one of the course', () => {
+    expect(nextLessonAfter(course, 'l10')).toBeUndefined()
+  })
+
+  it('skips lessons of other branches and returns the next one of the same branch', () => {
+    expect(nextLessonAfter(lessons, 'a1')?.id).toBe('a2')
+    expect(nextLessonAfter(lessons, 'b1')?.id).toBe('b2')
+  })
+
+  it('goes on to the next lesson of the course once the branch is over, and to none after the last one', () => {
+    expect(nextLessonAfter(lessons, 'a2')?.id).toBe('b2')
+    expect(nextLessonAfter(lessons, 'b2')).toBeUndefined()
+  })
+
+  // The London System as imported: 15 lessons, branches interleaved by frequency.
+  it('walks the London System: 3 to 5 in its branch, 4 to 5 and 9 to 10 when the branch ends, 15 to the end', () => {
+    const branches = ['1...d5', '1...d5', '1...d5', '1...e6', '1...d5', '1...d5', '1...d5', '1...d5', '1...e5', '1...d5', '1...d5', '1...d5', '1...d5', '1...Cf6', '1...Cf6']
+    const london = branches.map((branch, i) => lesson(`ld${i + 1}`, i + 1, branch))
+    expect(nextLessonAfter(london, 'ld3')?.id).toBe('ld5')
+    expect(nextLessonAfter(london, 'ld4')?.id).toBe('ld5')
+    expect(nextLessonAfter(london, 'ld9')?.id).toBe('ld10')
+    expect(nextLessonAfter(london, 'ld13')?.id).toBe('ld14')
+    expect(nextLessonAfter(london, 'ld15')).toBeUndefined()
+  })
+
+  it('follows the lesson order, not the array order', () => {
+    const shuffled = [lessons[2], lessons[0], lessons[3], lessons[1]]
+    expect(nextLessonAfter(shuffled, 'a1')?.id).toBe('a2')
+  })
+
+  it('has none for a lesson that is not in the list', () => {
+    expect(nextLessonAfter(lessons, 'missing')).toBeUndefined()
   })
 })

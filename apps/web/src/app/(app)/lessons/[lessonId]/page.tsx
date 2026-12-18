@@ -17,9 +17,8 @@ import { LessonCards } from "@/components/chess/LessonCards"
 import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
-import { nextLessonInBranch } from "@/lib/lesson-track"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail } from "@chess-openings/domain"
+import { isGuestEmail, nextLessonAfter, trailStepOfLesson } from "@chess-openings/domain"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
 import { getI18n } from "@/i18n/server"
@@ -105,7 +104,7 @@ export default async function LessonPage({
     const isCard = Boolean(selectedExercise?.cardKind)
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const nextLesson = nextLessonInBranch(lesson.opening.lessons, lesson.id)
+    const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
@@ -295,6 +294,7 @@ export default async function LessonPage({
                                 closingNote={isGuestEmail(session.email) ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}
+                                trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
                                 quickReview={quickReview}
                             />
                         </NotebookSheet>

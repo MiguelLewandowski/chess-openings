@@ -10,6 +10,8 @@ import {
   emptyTrailFacts,
   trailAdvance,
   trailBotGame,
+  trailNextFrom,
+  trailStepOfLesson,
   type TrailFacts,
 } from '../BeginnerTrail'
 
@@ -279,9 +281,74 @@ describe('trailAdvance (what one action changed on the trail)', () => {
     expect(trailAdvance(after, after).closedPhase).toBeNull()
   })
 
+  // The student opened a step further on from the trail page while an earlier one was pending.
+  describe('after a step further on (an earlier one still pending)', () => {
+    const done = (...ids: string[]) => lessons((course, order) => ids.includes(`${course === FIRST_STEPS_SLUG ? 'pp' : 'fu'}${order}`))
+
+    it('stays on the step it worked on while that step is not done, at its next lesson', () => {
+      const before = beginnerTrailProgress(facts({ lessons: done('pp1', 'pp2') }))
+      const after = beginnerTrailProgress(facts({ lessons: done('pp1', 'pp2', 'pp7') }))
+      expect(trailAdvance(before, after).next).toEqual({ phase: 'rules', step: 'special-moves', to: { kind: 'lesson', lessonId: 'pp8' } })
+    })
+
+    it('goes on to the first pending step after it, never back to the earlier one', () => {
+      const before = beginnerTrailProgress(facts({ lessons: done('pp1', 'pp2', 'pp5', 'pp6') }))
+      const after = beginnerTrailProgress(facts({ lessons: done('pp1', 'pp2', 'pp5', 'pp6', 'pp7', 'pp8', 'pp9') }))
+      const advance = trailAdvance(before, after)
+      expect(advance.doneSteps).toEqual(['special-moves'])
+      expect(advance.next).toEqual({ phase: 'rules', step: 'check-and-mate', to: { kind: 'lesson', lessonId: 'pp10' } })
+    })
+
+    it('crosses into the next phase when the step was the last pending one of its phase', () => {
+      const rulesButLines = lessons((course, order) => (course === FIRST_STEPS_SLUG && order > 4) || (course === FUNDAMENTALS_SLUG && order === 3))
+      const before = beginnerTrailProgress(facts({ lessons: rulesButLines }))
+      const after = beginnerTrailProgress(facts({ lessons: rulesButLines, botGames: [{ level: 'l400', won: false }] }))
+      expect(trailAdvance(before, after).next).toMatchObject({ phase: 'no-blunders', step: 'piece-values' })
+    })
+
+    it('goes back to the first pending step only when none is left after it', () => {
+      const trail = [
+        { key: 'rules' as const, rating: null, steps: [1, 2, 3].map((order) => ({ key: `s${order}`, minutes: 1, check: { kind: 'lessons' as const, lessons: [{ course: FIRST_STEPS_SLUG, order }] } })) },
+      ]
+      const before = beginnerTrailProgress(facts({ lessons: done('pp2') }), trail)
+      const after = beginnerTrailProgress(facts({ lessons: done('pp2', 'pp3') }), trail)
+      expect(trailAdvance(before, after).next).toMatchObject({ step: 's1', to: { kind: 'lesson', lessonId: 'pp1' } })
+    })
+  })
+
+  it('keeps the trail\'s own next step when the action moved nothing (a lesson replayed)', () => {
+    const trail = beginnerTrailProgress(facts({ lessons: lessons((course, order) => course === FIRST_STEPS_SLUG && order >= 7 && order <= 9) }))
+    expect(trailAdvance(trail, trail).next?.step).toBe('pieces-lines')
+  })
+
   it('has no next step once the trail is complete', () => {
     const before = beginnerTrailProgress(facts())
     const done = { ...before, next: null }
     expect(trailAdvance(before, done).next).toBeNull()
+  })
+})
+
+describe('trailNextFrom (the way on from a step, read before the trail is read again)', () => {
+  const doneLessons = (ids: string[]) => lessons((course, order) => ids.includes(`${course === FIRST_STEPS_SLUG ? 'pp' : 'fu'}${order}`))
+
+  it('goes to the first pending step from that step on, never back while one is left ahead', () => {
+    const trail = beginnerTrailProgress(facts({ lessons: doneLessons(['pp1', 'pp2', 'pp7', 'pp8', 'pp9']) }))
+    expect(trailNextFrom(trail, 'special-moves')).toMatchObject({ step: 'check-and-mate' })
+    expect(trailNextFrom(trail, 'pieces-jumps')).toMatchObject({ step: 'pieces-jumps', to: { kind: 'lesson', lessonId: 'pp5' } })
+  })
+
+  it('keeps the trail\'s own next step for an unknown step or none', () => {
+    const trail = beginnerTrailProgress(facts({ lessons: doneLessons(['pp7']) }))
+    expect(trailNextFrom(trail, null)).toEqual(trail.next)
+    expect(trailNextFrom(trail, 'no-such-step')).toEqual(trail.next)
+  })
+})
+
+describe('trailStepOfLesson', () => {
+  it('names the step whose button leads to the lesson, null for a lesson outside the trail', () => {
+    const trail = beginnerTrailProgress(facts({ lessons: lessons((course, order) => course === FIRST_STEPS_SLUG && order <= 2) }))
+    expect(trailStepOfLesson(trail, 'pp3')).toBe('pieces-lines')
+    expect(trailStepOfLesson(trail, 'pp7')).toBe('special-moves')
+    expect(trailStepOfLesson(trail, 'other')).toBeNull()
   })
 })

@@ -243,7 +243,7 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
 
 // What one action (a lesson, a game, a puzzle) changed on the trail, from two reads around it:
 // the steps it finished, the phase it closed (null when none did, so a celebration shows once)
-// and the next step to take, the same "next" as the trail's own "Continue" button.
+// and the next step to take.
 export interface TrailAdvance {
   doneSteps: string[]
   closedPhase: string | null
@@ -256,6 +256,34 @@ export function trailAdvance(before: TrailProgress, after: TrailProgress): Trail
   return {
     doneSteps: after.phases.flatMap((p) => p.steps.filter((s) => s.done && !doneBefore.has(s.key)).map((s) => s.key)),
     closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key))?.key ?? null,
-    next: after.next,
+    next: nextAfterAction(before, after),
   }
+}
+
+// The step the action worked on is the one it moved (the first one, when it counts in several,
+// as a won game does). An action that moved nothing (a lesson replayed) keeps the trail's "next".
+function nextAfterAction(before: TrailProgress, after: TrailProgress): TrailProgress['next'] {
+  const progressBefore = new Map(before.phases.flatMap((p) => p.steps.map((s) => [s.key, s.current] as const)))
+  const worked = after.phases.flatMap((p) => p.steps).find((step) => step.current > (progressBefore.get(step.key) ?? 0))
+  return trailNextFrom(after, worked?.key ?? null)
+}
+
+// The way on from a step: that step while it is still pending, else the first pending step after
+// it; only when nothing is left after it, the first pending step before (the trail's own "next").
+// Someone who opened a step further on is never sent back to an earlier one while there is a
+// step ahead. An unknown step (or none) keeps the trail's "next".
+export function trailNextFrom(trail: TrailProgress, stepKey: string | null): TrailProgress['next'] {
+  const steps = trail.phases.flatMap((phase) => phase.steps.map((step) => ({ phase: phase.key, step })))
+  const from = steps.findIndex(({ step }) => step.key === stepKey)
+  if (from < 0) return trail.next
+  const ahead = steps.slice(from).find(({ step }) => !step.done)
+  return ahead ? { phase: ahead.phase, step: ahead.step.key, to: ahead.step.to } : trail.next
+}
+
+// The step a lesson opened from the trail belongs to: the one whose button leads to it.
+export function trailStepOfLesson(trail: TrailProgress, lessonId: string): string | null {
+  for (const phase of trail.phases) {
+    for (const step of phase.steps) if (step.to.kind === 'lesson' && step.to.lessonId === lessonId) return step.key
+  }
+  return null
 }
