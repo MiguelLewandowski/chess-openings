@@ -33,6 +33,7 @@ export default function LessonSession({
   trail,
   tracker = <ProgressTracker />,
   backToToday = true,
+  compactPhone = false,
 }: {
   // The page's heading and margin notes, drawn by the server around the reader.
   heading: ReactNode
@@ -59,6 +60,8 @@ export default function LessonSession({
   tracker?: ReactNode
   // The end screen's way back to the day's page (see LessonReader); off on the landing.
   backToToday?: boolean
+  // On a phone the page stops at the comment (see LessonReader); on the landing.
+  compactPhone?: boolean
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -131,6 +134,7 @@ export default function LessonSession({
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
         backToToday={backToToday}
+        compactPhone={compactPhone}
       />
     </>
   )

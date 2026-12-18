@@ -77,6 +77,8 @@ export function HeroLesson({
             closingNote={closingNote}
             // A visitor has no day's page to go back to (it would send them to the login).
             backToToday={false}
+            // On a phone, "Próximo lance" right under the comment: the title above names the lesson.
+            compactPhone
           />
         </NotebookSheet>
       </div>
