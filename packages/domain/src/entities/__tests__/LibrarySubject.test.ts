@@ -73,3 +73,31 @@ describe('deskBook', () => {
     expect(deskBook(after, { continueSlug: null, knowsMoves: false })?.slug).toBe(FUNDAMENTALS_SLUG)
   })
 })
+
+describe('deskBook, after the review', () => {
+  it('keeps on the desk a course opened and left mid-lesson, with no lesson completed', () => {
+    const started = [...catalog, book('abertura-do-bispo')]
+    expect(deskBook(started, { continueSlug: 'defesa-francesa', knowsMoves: true })?.slug).toBe('defesa-francesa')
+    expect(deskBook(started, { continueSlug: 'defesa-francesa', knowsMoves: false })?.slug).toBe('defesa-francesa')
+  })
+
+  it('does not keep a finished course on the desk because it was studied last', () => {
+    const done = catalog.map((b) => (b.slug === 'defesa-francesa' ? { ...b, done: 10 } : b))
+    expect(deskBook(done, { continueSlug: 'defesa-francesa', knowsMoves: true })?.slug).toBe('sistema-londres')
+  })
+
+  it("offers a book in the reader's language first", () => {
+    const shelf = [
+      book('abertura-do-bispo', { language: 'pt' }),
+      book('caro-kann-exchange', { side: 'black', language: 'en' }),
+      book(FIRST_STEPS_SLUG, { isTutorial: true, language: 'pt' }),
+    ]
+    expect(deskBook(shelf, { continueSlug: null, knowsMoves: true, locale: 'en' })?.slug).toBe('caro-kann-exchange')
+    expect(deskBook(shelf, { continueSlug: null, knowsMoves: true, locale: 'pt' })?.slug).toBe('abertura-do-bispo')
+  })
+
+  it('treats a lesson completed in an opening as knowing the moves, without the cookie', () => {
+    const shelf = catalog.map((b) => (b.slug === 'finais-de-torre-classicos' ? { ...b, done: 8, total: 8 } : b))
+    expect(deskBook(shelf, { continueSlug: null, knowsMoves: false })?.slug).toBe('sistema-londres')
+  })
+})

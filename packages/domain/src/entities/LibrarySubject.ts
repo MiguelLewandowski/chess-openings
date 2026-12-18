@@ -29,6 +29,8 @@ export function librarySubject(course: SubjectCourse): LibrarySubject {
 
 export interface LibraryCourse extends SubjectCourse {
   slug: string
+  // The language the course is written in ("pt", "en", "es").
+  language?: string
   done: number
   total: number
 }
@@ -68,15 +70,27 @@ export function bySubject<T extends LibraryCourse>(books: readonly T[]): { subje
   )
 }
 
-// The book on the desk: the one studied last (continueSlug), else the furthest along. With
-// nothing being read, a first book: how the pieces move for whoever does not know them yet, an
-// opening for whoever answered they do (the tutorials stay on the shelf for them).
-export function deskBook<T extends LibraryCourse>(books: readonly T[], { continueSlug, knowsMoves }: { continueSlug: string | null; knowsMoves: boolean }): T | null {
-  const reading = books.filter((b) => readingState(b) === 'reading')
-  const last = reading.find((b) => b.slug === continueSlug)
+// The book on the desk, in this order:
+//   1. the course studied last (continueSlug, given only when its next lesson was already
+//      opened), unless finished, even with no lesson completed yet;
+//   2. else the furthest along of the books being read;
+//   3. else a first book: how the pieces move for whoever does not know them yet, an opening for
+//      whoever answered they do or already completed a lesson of a course (the tutorials stay on
+//      the shelf for them).
+// Among the books not started, the reader's language comes first.
+export function deskBook<T extends LibraryCourse>(
+  books: readonly T[],
+  { continueSlug, knowsMoves, locale = null }: { continueSlug: string | null; knowsMoves: boolean; locale?: string | null },
+): T | null {
+  const last = books.find((b) => b.slug === continueSlug && readingState(b) !== 'finished')
   if (last) return last
+  const reading = books.filter((b) => readingState(b) === 'reading')
   if (reading.length > 0) return [...reading].sort((a, b) => b.done / b.total - a.done / a.total || bySlug(a, b))[0]
-  const unread = inStudyOrder(books).filter((b) => readingState(b) === 'new')
-  if (knowsMoves) return unread.find((b) => !b.isTutorial && librarySubject(b) !== 'endgames') ?? unread.find((b) => !b.isTutorial) ?? null
+  const foreign = (b: T) => Number(locale !== null && b.language !== undefined && b.language !== locale)
+  const unread = inStudyOrder(books)
+    .filter((b) => readingState(b) === 'new')
+    .sort((a, b) => foreign(a) - foreign(b))
+  const knows = knowsMoves || books.some((b) => !b.isTutorial && b.done > 0)
+  if (knows) return unread.find((b) => !b.isTutorial && librarySubject(b) !== 'endgames') ?? unread.find((b) => !b.isTutorial) ?? null
   return unread[0] ?? null
 }

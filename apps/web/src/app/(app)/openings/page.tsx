@@ -76,6 +76,7 @@ export default async function OpeningsCatalogPage() {
                 opening,
                 cover,
                 slug: opening.slug,
+                language: opening.language,
                 isTutorial: opening.isTutorial,
                 startFen: coverById.get(opening.id)?.initialFen ?? null,
                 side: opening.isTutorial ? null : (cover?.player ?? null),
@@ -87,7 +88,10 @@ export default async function OpeningsCatalogPage() {
     // The next lesson of the course studied last (not yet attempted, so hasProgress may be false).
     const continueLesson = progress?.continueLesson ?? null;
     const knowsMoves = !!session && knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId);
-    const desk = deskBook(books, { continueSlug: continueLesson?.openingSlug ?? null, knowsMoves });
+    // Only a lesson already opened keeps its course on the desk: for a new student the API offers
+    // the catalog's first lesson, which would hide the "I already know the moves" answer.
+    const continueSlug = continueLesson?.hasProgress ? (bookOfLesson(books, continueLesson)?.slug ?? null) : null;
+    const desk = deskBook(books, { continueSlug, knowsMoves, locale });
     // The reader's language first in each compartment; a course in another language carries its badge.
     const compartments = bySubject(books.filter((b) => b !== desk)).map((group) => ({
         ...group,
@@ -113,7 +117,7 @@ export default async function OpeningsCatalogPage() {
                 </PageBody>
             ) : (
                 <>
-                    {desk && <Desk book={desk} continueLesson={continueLesson} trail={trail} locale={locale} messages={messages} />}
+                    {desk && <Desk book={desk} continueLesson={continueLesson} locale={locale} messages={messages} />}
                     <PageBody>
                         <section aria-labelledby="na-estante">
                             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-4 gap-y-1">
@@ -145,8 +149,18 @@ export default async function OpeningsCatalogPage() {
 
 type T = Messages["openings"];
 
+// The book that holds the lesson: a family's entry carries its active path's lessons under the
+// family's slug, so the lesson's id finds it where the path's slug would not.
+function bookOfLesson(books: Book[], lesson: ContinueLesson): Book | undefined {
+    return books.find((b) => b.opening.lessons.some((l) => l.id === lesson.lessonId)) ?? books.find((b) => b.slug === lesson.openingSlug);
+}
+
+function holdsLesson(book: Book, lesson: ContinueLesson | null): lesson is ContinueLesson {
+    return !!lesson && (book.opening.lessons.some((l) => l.id === lesson.lessonId) || book.slug === lesson.openingSlug);
+}
+
 function deskHref(book: Book, continueLesson: ContinueLesson | null): string {
-    return continueLesson?.openingSlug === book.slug ? `/lessons/${continueLesson.lessonId}` : `/openings/${book.slug}`;
+    return holdsLesson(book, continueLesson) ? `/lessons/${continueLesson.lessonId}` : `/openings/${book.slug}`;
 }
 
 // The book on the desk, open at its title page, and beside it what to do: its name, how far
@@ -154,20 +168,18 @@ function deskHref(book: Book, continueLesson: ContinueLesson | null): string {
 function Desk({
     book,
     continueLesson,
-    trail,
     locale,
     messages,
 }: {
     book: Book;
     continueLesson: ContinueLesson | null;
-    trail: TrailProgress | null;
     locale: Locale;
     messages: Messages;
 }) {
     const t = messages.openings.library;
     const [name, subtitle] = courseName(book.opening.name).split(/:\s*/, 2);
     const reading = readingState(book) === "reading";
-    const lesson = continueLesson?.openingSlug === book.slug ? continueLesson.lessonTitle : null;
+    const lesson = holdsLesson(book, continueLesson) ? continueLesson.lessonTitle : null;
     return (
         <section aria-label={t.desk.label} className="desk">
             <div className="desk-inner grid items-end gap-x-10 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)]">
@@ -192,7 +204,7 @@ function Desk({
                         </div>
                     )}
                     {lesson && <p className="mt-2 text-body text-ink-700">{format(t.desk.next, { lesson })}</p>}
-                    {!reading && book.isTutorial && trail && (
+                    {!reading && book.isTutorial && (
                         <p className="mt-2 text-body">
                             <Link href={TRAIL_PATH} className="text-accent font-semibold no-underline hover:underline focus-visible:underline">
                                 {t.trail} <span aria-hidden>&rarr;</span>
