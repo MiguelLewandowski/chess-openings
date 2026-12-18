@@ -7,6 +7,8 @@ import { FIRST_LESSON_PARAM } from './first-visit'
 export const TRAIL_PATH = '/trilha'
 // On a lesson: its end screen offers "back to the trail" instead of the next lesson.
 export const TRAIL_PARAM = 'trilha'
+// The coordinate drill: on the trail, a short introduction and five squares; else the full drill.
+export const COORDINATES_PATH = '/treino/coordenadas'
 // On the training pages: the way back goes to the trail.
 export const FROM_TRAIL = 'de=trilha'
 
@@ -16,6 +18,8 @@ export function stepHref(to: TrailStepTarget): string {
       return to.lessonId ? `/lessons/${to.lessonId}?${TRAIL_PARAM}=1` : '/openings'
     case 'puzzles':
       return `/treino/jogar?modo=tema&tema=${encodeURIComponent(to.theme)}&${FROM_TRAIL}`
+    case 'coordinates':
+      return `${COORDINATES_PATH}?${FROM_TRAIL}`
     case 'safety':
       return `/treino/seguranca?${FROM_TRAIL}`
     case 'mistakes':

@@ -31,6 +31,7 @@ describe('stepHref', () => {
   it('opens the training of the theme, the safety drill, the own mistakes and the bot, each marked', () => {
     expect(stepHref({ kind: 'puzzles', theme: 'fork' })).toBe('/treino/jogar?modo=tema&tema=fork&de=trilha')
     expect(stepHref({ kind: 'safety' })).toBe('/treino/seguranca?de=trilha')
+    expect(stepHref({ kind: 'coordinates' })).toBe('/treino/coordenadas?de=trilha')
     expect(stepHref({ kind: 'mistakes' })).toBe('/treino/erros?de=trilha')
     expect(stepHref({ kind: 'bot', level: 'l400' })).toBe('/play?level=l400&from=%2Ftrilha')
     expect(stepHref({ kind: 'library' })).toBe('/openings')
