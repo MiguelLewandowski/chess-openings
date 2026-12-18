@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDefined, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
 import { COORDINATE_MODES, COORDINATE_ROUND_KINDS, COORDINATE_SIDES, COORD_ROUND_SIZE } from '@chess-openings/domain'
 
 export class CoordinateQuestionDto {
@@ -15,6 +15,9 @@ export class CoordinateQuestionDto {
 
 export class CoordinateAnswerDto {
   @ApiProperty({ type: CoordinateQuestionDto })
+  // ValidateNested lets a missing object through: without this an answer with no question
+  // reached the domain and failed there (500) instead of a 400.
+  @IsDefined()
   @ValidateNested()
   @Type(() => CoordinateQuestionDto)
   question: CoordinateQuestionDto

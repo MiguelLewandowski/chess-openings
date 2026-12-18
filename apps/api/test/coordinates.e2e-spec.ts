@@ -71,12 +71,43 @@ describe('CoordinatesController (e2e)', () => {
     expect(paid).toBe(COORD_DAILY_XP_CAP)
   })
 
+  it('says on a resend that the daily cap cut the round, as the first answer did', async () => {
+    for (let i = 0; i < 2; i++) await send({ roundId: randomUUID(), kind: 'full', mode: 'find', side: 'white', answers: full() }).expect(200)
+    const body = { roundId: randomUUID(), kind: 'full', mode: 'find', side: 'white', answers: full() }
+    const first = await send(body).expect(200)
+    expect(first.body).toMatchObject({ xpEarned: 1, dailyCapReached: true })
+    const again = await send(body).expect(200)
+    expect(again.body).toMatchObject({ xpEarned: 1, dailyCapReached: true })
+    const warm = { roundId: randomUUID(), kind: 'warmup', mode: 'find', side: 'white', answers: warmup() }
+    await send(warm).expect(200)
+    expect((await send(warm).expect(200)).body).toMatchObject({ xpEarned: 0, dailyCapReached: true })
+  })
+
+  it('keeps the rounds of a guest who signs in to an existing account', async () => {
+    const guest = await request(app.getHttpServer()).post('/api/auth/guest').expect(201)
+    await request(app.getHttpServer())
+      .post('/api/coordinates/rounds')
+      .set('Authorization', `Bearer ${guest.body.token}`)
+      .send({ roundId: randomUUID(), kind: 'warmup', mode: 'find', side: 'white', answers: warmup() })
+      .expect(200)
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .set('Authorization', `Bearer ${guest.body.token}`)
+      .send({ email: 'coords@example.com', password: 'securepass123' })
+      .expect(200)
+    expect(await ctx.prisma.coordinateRound.count({ where: { userId } })).toBe(1)
+    const trail: TrailProgress = (await request(app.getHttpServer()).get('/api/trail').set('Authorization', auth).expect(200)).body
+    expect(trail.phases[0].steps.find((s) => s.key === 'read-board')).toMatchObject({ done: true })
+  })
+
   it('refuses a round the app could not have played', async () => {
     await send({ roundId: randomUUID(), kind: 'warmup', mode: 'find', side: 'white', answers: warmup().slice(1) }).expect(400)
     const wrongOrder = full().reverse()
     await send({ roundId: randomUUID(), kind: 'full', mode: 'find', side: 'white', answers: wrongOrder }).expect(400)
     await send({ roundId: randomUUID(), kind: 'full', mode: 'find', side: 'white', answers: [{ question: { kind: 'square', target: 'z9' }, answer: 'a1', ms: 1 }] }).expect(400)
     await send({ roundId: 'not-a-uuid', kind: 'warmup', mode: 'find', side: 'white', answers: warmup() }).expect(400)
+    // An answer without its question is a bad request, not a server error.
+    await send({ roundId: randomUUID(), kind: 'warmup', mode: 'find', side: 'white', answers: [{ answer: 'a1', ms: 900 }] }).expect(400)
     expect(await ctx.prisma.coordinateRound.count({ where: { userId } })).toBe(0)
   })
 

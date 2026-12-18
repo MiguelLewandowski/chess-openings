@@ -113,7 +113,7 @@ describe('trailFollowHref', () => {
 describe('trailFollowPath / trailFollowTarget (the way on read on the click)', () => {
   const pp = 'primeiros-passos-como-as-pecas-se-movem'
   const trailWith = (done: number[]) =>
-    beginnerTrailProgress({ ...emptyTrailFacts(), lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
+    beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
 
   it('names the step in the address, and leaves it out when there is none', () => {
     expect(trailFollowPath('special-moves')).toBe('/trilha/seguir?passo=special-moves')

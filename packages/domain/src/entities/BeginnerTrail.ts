@@ -41,6 +41,9 @@ export interface TrailStep {
   // About how long the step takes, for the "5 min" beside it: a rough guide, not a deadline.
   minutes: number
   check: TrailCheck
+  // Added to a phase after the trail went live: someone who had already closed the phase sees it
+  // open again until they do this step, and closing it then is no new milestone.
+  addedLater?: boolean
 }
 
 export interface TrailPhase {
@@ -65,7 +68,7 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
       // The first minute is a win: a pawn moved. Then the names of the squares the student just
       // saw, so "the pawn on f4" makes sense before the other pieces.
       { key: 'first-piece', minutes: 3, check: { kind: 'lessons', lessons: pp(1) } }, // pawn
-      { key: 'read-board', minutes: 2, check: { kind: 'coordinates', target: 1 } },
+      { key: 'read-board', minutes: 2, check: { kind: 'coordinates', target: 1 }, addedLater: true },
       { key: 'pieces-lines', minutes: 9, check: { kind: 'lessons', lessons: pp(2, 3, 4) } }, // rook, bishop, queen
       { key: 'pieces-jumps', minutes: 6, check: { kind: 'lessons', lessons: pp(5, 6) } }, // knight, king
       { key: 'special-moves', minutes: 9, check: { kind: 'lessons', lessons: pp(7, 8, 9) } }, // castling, en passant, promotion
@@ -261,12 +264,19 @@ export interface TrailAdvance {
   next: TrailProgress['next']
 }
 
-export function trailAdvance(before: TrailProgress, after: TrailProgress): TrailAdvance {
+export function trailAdvance(before: TrailProgress, after: TrailProgress, trail: readonly TrailPhase[] = BEGINNER_TRAIL): TrailAdvance {
   const doneBefore = new Set(before.phases.flatMap((p) => p.steps.filter((s) => s.done).map((s) => s.key)))
   const closedBefore = new Set(before.phases.filter((p) => p.state === 'done').map((p) => p.key))
+  const addedLater = new Set(trail.flatMap((p) => p.steps.filter((s) => s.addedLater).map((s) => s.key)))
+  // A phase closed again only by a step added later was closed once already, before the step
+  // existed (every original step was done): the milestone is celebrated the first time only.
+  const reclosed = (phase: TrailProgress['phases'][number]) => {
+    const justDone = phase.steps.filter((s) => !doneBefore.has(s.key))
+    return justDone.length > 0 && justDone.every((s) => addedLater.has(s.key))
+  }
   return {
     doneSteps: after.phases.flatMap((p) => p.steps.filter((s) => s.done && !doneBefore.has(s.key)).map((s) => s.key)),
-    closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key))?.key ?? null,
+    closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key) && !reclosed(p))?.key ?? null,
     next: nextAfterAction(before, after),
   }
 }

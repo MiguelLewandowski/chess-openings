@@ -354,8 +354,29 @@ describe('trailAdvance (what one action changed on the trail)', () => {
   })
 
   it('keeps the trail\'s own next step when the action moved nothing (a lesson replayed)', () => {
-    const trail = beginnerTrailProgress(facts({ lessons: lessons((course, order) => course === FIRST_STEPS_SLUG && order >= 7 && order <= 9) }))
+    const trail = beginnerTrailProgress(facts({ lessons: lessons((course, order) => course === FIRST_STEPS_SLUG && (order === 1 || (order >= 7 && order <= 9))), coordinateRounds: 1 }))
     expect(trailAdvance(trail, trail).next?.step).toBe('pieces-lines')
+  })
+
+  // A student who closed the rules before "reading the squares" existed sees phase 0 open again;
+  // doing the new step closes it once more, and that is no new milestone.
+  it('does not celebrate again a phase reopened by a step added later', () => {
+    const allRules = lessons((course, order) => course === FIRST_STEPS_SLUG || (course === FUNDAMENTALS_SLUG && order === 3))
+    const firstGame = [{ level: 'l400', won: false }]
+    const before = beginnerTrailProgress(facts({ lessons: allRules, botGames: firstGame }))
+    expect(before.phases[0].state).not.toBe('done')
+    const after = beginnerTrailProgress(facts({ lessons: allRules, botGames: firstGame, coordinateRounds: 1 }))
+    expect(after.phases[0].state).toBe('done')
+    const advance = trailAdvance(before, after)
+    expect(advance.doneSteps).toEqual(['read-board'])
+    expect(advance.closedPhase).toBeNull()
+  })
+
+  it('still celebrates a phase whose last step done is an original one, the added step done before', () => {
+    const allRules = lessons((course, order) => course === FIRST_STEPS_SLUG || (course === FUNDAMENTALS_SLUG && order === 3))
+    const before = beginnerTrailProgress(facts({ lessons: allRules, coordinateRounds: 1 }))
+    const after = beginnerTrailProgress(facts({ lessons: allRules, coordinateRounds: 1, botGames: [{ level: 'l400', won: false }] }))
+    expect(trailAdvance(before, after).closedPhase).toBe('rules')
   })
 
   it('has no next step once the trail is complete', () => {

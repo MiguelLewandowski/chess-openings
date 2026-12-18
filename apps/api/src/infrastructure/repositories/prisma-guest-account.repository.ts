@@ -83,6 +83,9 @@ export class PrismaGuestAccountRepository implements IGuestAccountRepository {
         data: { userId: accountId },
       })
       await tx.courseRequest.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
+      // The coordinate rounds tick the trail's "reading the squares": the account keeps them.
+      // Their ids come from the browser (random UUIDs), so they never clash with the account's.
+      await tx.coordinateRound.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
       // The guest's lesson starts are the account's now (their dedupe key keeps the guest's id: harmless).
       await tx.productEvent.updateMany({ where: { userId: guestId, type: 'LESSON_START' }, data: { userId: accountId } })
       await tx.user.update({ where: { id: accountId }, data: plan.user })

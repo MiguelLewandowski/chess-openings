@@ -562,7 +562,8 @@ model SafetyAttempt {
 
 // Uma rodada do treino de coordenadas ("ler as casas"). warmup: a rodada curta da trilha (5
 // casas, nunca reprovada); full: o treino completo (10 perguntas). A nota é recalculada pelo
-// domínio a partir das respostas, que ficam guardadas para um reenvio responder o mesmo.
+// domínio a partir das respostas enviadas; só o resultado fica guardado (as respostas não), e um
+// reenvio com o mesmo roundId devolve esse resultado.
 model CoordinateRound {
   id        String   @id @default(cuid())
   userId    String

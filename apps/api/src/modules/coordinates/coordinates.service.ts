@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client'
 import {
   FinishCoordinateRound,
   InvalidCoordinateRoundError,
+  WARMUP_XP,
+  coordinateXp,
   type CoordinateOverview,
   type CoordinateRoundInput,
   type CoordinateRoundKind,
@@ -120,7 +122,8 @@ export class CoordinatesService {
       total: row.total,
       bestCombo: row.bestCombo,
       xpEarned: row.xpEarned,
-      dailyCapReached: false,
+      // The round paid less than it was worth only when the day's cap cut it.
+      dailyCapReached: row.xpEarned < (row.kind === 'warmup' ? WARMUP_XP : coordinateXp(row.correct, row.bestCombo)),
       dailyGoal: today.dailyGoal,
       streak: today.streak,
     }
