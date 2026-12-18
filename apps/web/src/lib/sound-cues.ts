@@ -35,9 +35,9 @@ export function createPageTurnGate(gapMs = PAGE_TURN_GAP_MS) {
   }
 }
 
-// A thumb riffling through a book, as it sounds up close: each leaf slipping off the thumb is a
-// dry click (the edge snapping free) and a short slide of paper on paper; under the whole run the
-// thumb drags along the edge; at the end the pile settles with a muffled tap. The thumb speeds up
+// A thumb riffling through a book: the leaves slipping off it one by one, the thumb dragging
+// along the edge, the pile settling at the end (how each sounds is in sound.ts; `click` is the
+// pitch of the leaf, `slide` and `slideLength` its slide). The thumb speeds up
 // (each gap shorter than the one before) and lets go more softly towards the end, and no two
 // leaves are alike. Times in seconds from the start, pitches in Hz (the middle of each filter).
 // Three books: thick book paper, a pocket edition (thin, quick, light) and a big hardcover

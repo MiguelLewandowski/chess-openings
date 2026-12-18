@@ -91,6 +91,19 @@ export function userHasTouched(): boolean {
   return activation?.hasBeenActive === true
 }
 
+// Every sound goes through here: the wood ceiling, then the master volume. Exported so a test
+// can render a sound through the same chain (riffle-loudness.test.ts).
+export function connectOutput(ctx: BaseAudioContext, destination: AudioNode): AudioNode {
+  const ceiling = ctx.createBiquadFilter()
+  ceiling.type = 'lowpass'
+  ceiling.frequency.value = WOOD_CEILING_HZ
+  ceiling.Q.value = 0.5
+  const master = ctx.createGain()
+  master.gain.value = MASTER
+  ceiling.connect(master).connect(destination)
+  return ceiling
+}
+
 let context: AudioContext | null = null
 let output: AudioNode | null = null
 
@@ -102,14 +115,7 @@ function audio(): AudioContext | null {
     // Some browsers refuse a new context (too many open, blocked by policy): no sound, no error.
     try {
       context = new Ctor({ latencyHint: 'interactive' })
-      const ceiling = context.createBiquadFilter()
-      ceiling.type = 'lowpass'
-      ceiling.frequency.value = WOOD_CEILING_HZ
-      ceiling.Q.value = 0.5
-      const master = context.createGain()
-      master.gain.value = MASTER
-      ceiling.connect(master).connect(context.destination)
-      output = ceiling
+      output = connectOutput(context, context.destination)
     } catch {
       context = null
       return null
@@ -138,7 +144,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 
 let noise: AudioBuffer | null = null
 
-function noiseBuffer(ctx: AudioContext): AudioBuffer {
+function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   if (noise && noise.sampleRate === ctx.sampleRate) return noise
   const length = Math.floor(ctx.sampleRate * 0.08)
   noise = ctx.createBuffer(1, length, ctx.sampleRate)
@@ -147,7 +153,7 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
   return noise
 }
 
-function envelope(ctx: AudioContext, at: number, peak: number, attack: number, decay: number): GainNode {
+function envelope(ctx: BaseAudioContext, at: number, peak: number, attack: number, decay: number): GainNode {
   const gain = ctx.createGain()
   gain.gain.setValueAtTime(0, at)
   // A linear attack of a millisecond or two: fast enough to be a knock, slow enough not to click.
@@ -173,7 +179,7 @@ const WOOD_MODES = [
   { f: 1017, amp: 0.4, decay: 0.035 },
 ]
 
-function knock(ctx: AudioContext, to: AudioNode, start: number, k: Knock = {}) {
+function knock(ctx: BaseAudioContext, to: AudioNode, start: number, k: Knock = {}) {
   const at = start + (k.at ?? 0)
   const pitch = k.pitch ?? 1
   const level = k.gain ?? 1
@@ -223,7 +229,7 @@ function knock(ctx: AudioContext, to: AudioNode, start: number, k: Knock = {}) {
 }
 
 // A soft mallet on a wooden bar: the fundamental, its fourth partial dying fast, no bright edge.
-function mallet(ctx: AudioContext, to: AudioNode, start: number, f: number, at: number, duration: number, volume: number) {
+function mallet(ctx: BaseAudioContext, to: AudioNode, start: number, f: number, at: number, duration: number, volume: number) {
   const t = start + at
   const partials = [
     { ratio: 1, amp: 1, decay: duration },
@@ -241,7 +247,7 @@ function mallet(ctx: AudioContext, to: AudioNode, start: number, f: number, at: 
 
 // A marimba bar: the fundamental, a bright fourth partial gone in a blink, and a soft sub-octave
 // from the resonator tube that gives it body.
-function marimba(ctx: AudioContext, to: AudioNode, start: number, f: number, at: number, duration: number, volume: number) {
+function marimba(ctx: BaseAudioContext, to: AudioNode, start: number, f: number, at: number, duration: number, volume: number) {
   const t = start + at
   const partials = [
     { ratio: 1, amp: 1, decay: duration },
@@ -262,7 +268,7 @@ function marimba(ctx: AudioContext, to: AudioNode, start: number, f: number, at:
 
 let paper: AudioBuffer | null = null
 
-function paperNoise(ctx: AudioContext): AudioBuffer {
+function paperNoise(ctx: BaseAudioContext): AudioBuffer {
   if (paper && paper.sampleRate === ctx.sampleRate) return paper
   const length = Math.floor(ctx.sampleRate * 0.8)
   paper = ctx.createBuffer(1, length, ctx.sampleRate)
@@ -271,85 +277,111 @@ function paperNoise(ctx: AudioContext): AudioBuffer {
   return paper
 }
 
-interface Burst {
-  filter: BiquadFilterType
-  f: number
-  q: number
-  peak: number
+// How soft the paper is. The first riffle that went live (a dry click, a low body and a tap per
+// leaf) sounded like a shot on a laptop's speakers; these are whispers of paper instead: no
+// transient (each leaf fades in over 10–14 ms), only the paper's band (lows under 150 Hz cut so
+// nothing thumps), no low body, a muffled "fff" for the settling pile, and a compressor at the
+// end of the run. All three peak at −18 dBFS or below (riffle-loudness.test.ts).
+export type Paper = 'sussurro' | 'macio' | 'papel'
+
+interface PaperSound {
+  // Each leaf: its peak, its fade-in, how long it slides, the middle of its band.
+  leaf: number
   attack: number
-  decay: number
+  slide: number
+  band: number
+  q: number
+  // The thumb along the edge, under the whole run.
+  drag: number
+  // The pile settling: a breath, not a knock.
+  settle: number
 }
 
-function paperBurst(ctx: AudioContext, to: AudioNode, at: number, b: Burst) {
+export const PAPERS: Record<Paper, PaperSound> = {
+  sussurro: { leaf: 0.15, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.03, settle: 0.1 },
+  macio: { leaf: 0.22, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.04, settle: 0.14 },
+  papel: { leaf: 0.3, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.05, settle: 0.19 },
+}
+
+// Takes back the limiter's make-up gain: 10^(-(12 - 12 / 20) * 0.6 / 20).
+const LIMITER_TRIM = 10 ** (-(12 - 12 / 20) * 0.6 / 20)
+
+// The one the app plays: the softest that still reads as paper on a laptop's speakers.
+export const APP_PAPER: Paper = 'macio'
+
+function softNoise(ctx: BaseAudioContext, to: AudioNode, at: number, f: number, q: number, peak: number, attack: number, decay: number) {
   const source = ctx.createBufferSource()
   source.buffer = paperNoise(ctx)
+  const low = ctx.createBiquadFilter()
+  low.type = 'highpass'
+  low.frequency.value = 150
   const band = ctx.createBiquadFilter()
-  band.type = b.filter
-  band.frequency.value = b.f
-  band.Q.value = b.q
-  source.connect(band).connect(envelope(ctx, at, b.peak, b.attack, b.decay)).connect(to)
+  band.type = 'bandpass'
+  band.frequency.value = f
+  band.Q.value = q
+  source.connect(low).connect(band).connect(envelope(ctx, at, peak, attack, decay)).connect(to)
   // A different stretch of the noise each time, so no two leaves are the same sample.
   source.start(at, Math.random() * 0.35)
-  source.stop(at + b.attack + b.decay + 0.03)
+  source.stop(at + attack + decay + 0.03)
 }
 
-// A thumb riffling through a book (the timing and the paper come from riffleVariation, in
-// sound-cues.ts). Each leaf: a dry click of its edge snapping free (a few milliseconds), a short
-// slide of paper on paper and a little low body; under the run, the thumb dragging along the
-// edge; at the end, the pile settling in a muffled double tap. Nothing above ~1.5 kHz.
-// The times are the book's (riffle-leaves.ts): from the moment it opens, each click when its leaf
-// lets go on screen, the settle when the pile lands, so what is heard matches what is seen.
-function riffleScore(r: Riffle): Score {
+// A thumb riffling through a book: soft leaves slipping off it, one after the other (the timing
+// comes from riffleVariation, in sound-cues.ts), over the faint drag of the thumb on the edge,
+// then the pile settling in a muffled breath. The times are the book's (riffle-leaves.ts): from
+// the moment it opens, each leaf when it lets go on screen, the settle when the pile lands, so
+// what is heard matches what is seen.
+export function pageTurnScore(r: Riffle, paper: Paper = APP_PAPER): Score {
+  const p = PAPERS[paper]
   return (ctx, to, opened) => {
     const t = opened + LEAVES_START_MS / 1000
     const end = opened + settleMs(r) / 1000
     const onsets = leafOnsetsMs(r)
+
+    // The run ends in a limiter: however the leaves pile up, no peak jumps out. A Web Audio
+    // compressor adds its own make-up gain (about +6.8 dB at these settings); the trim after it
+    // takes that back, so below the threshold the level is what the leaves set.
+    const squeeze = ctx.createDynamicsCompressor()
+    squeeze.threshold.value = -12
+    squeeze.knee.value = 0
+    squeeze.ratio.value = 20
+    squeeze.attack.value = 0.001
+    squeeze.release.value = 0.1
+    const trim = ctx.createGain()
+    trim.gain.value = LIMITER_TRIM
+    squeeze.connect(trim).connect(to)
+
     const drag = ctx.createBufferSource()
     drag.buffer = paperNoise(ctx)
+    const dragLow = ctx.createBiquadFilter()
+    dragLow.type = 'highpass'
+    dragLow.frequency.value = 150
     const dragBand = ctx.createBiquadFilter()
     dragBand.type = 'bandpass'
-    dragBand.frequency.value = r.drag.band
-    dragBand.Q.value = 0.6
+    dragBand.frequency.value = r.drag.band * 1.6
+    dragBand.Q.value = 0.5
     const dragGain = ctx.createGain()
-    const steps = 24
-    const curve = new Float32Array(steps)
-    for (let i = 0; i < steps; i++) {
-      const x = i / (steps - 1)
-      const shape = Math.min(1, x / 0.1) * (x > 0.8 ? (1 - x) / 0.2 : 1)
-      curve[i] = r.drag.level * shape * (0.75 + 0.25 * Math.random())
-    }
-    curve[0] = 0
-    curve[steps - 1] = 0
     dragGain.gain.setValueAtTime(0, t)
-    dragGain.gain.setValueCurveAtTime(curve, t, end - t)
-    drag.connect(dragBand).connect(dragGain).connect(to)
+    dragGain.gain.linearRampToValueAtTime(p.drag, t + 0.06)
+    dragGain.gain.setValueAtTime(p.drag, end - 0.08)
+    dragGain.gain.linearRampToValueAtTime(0, end)
+    drag.connect(dragLow).connect(dragBand).connect(dragGain).connect(squeeze)
     drag.start(t)
     drag.stop(end + 0.02)
 
     for (const [i, leaf] of r.leaves.entries()) {
       const at = opened + onsets[i] / 1000
-      paperBurst(ctx, to, at, { filter: 'bandpass', f: leaf.click, q: 2.2, peak: 0.28 * leaf.gain, attack: 0.001, decay: 0.006 })
-      paperBurst(ctx, to, at + 0.002, { filter: 'bandpass', f: leaf.slide, q: 0.9, peak: 0.13 * leaf.gain, attack: 0.004, decay: leaf.slideLength })
-      paperBurst(ctx, to, at, { filter: 'lowpass', f: 420, q: 0.7, peak: 0.07 * leaf.gain, attack: 0.002, decay: 0.02 })
+      softNoise(ctx, squeeze, at, leaf.click * p.band, p.q, p.leaf * leaf.gain, p.attack, leaf.slideLength * p.slide)
     }
 
-    const settle = { filter: 'lowpass' as const, f: r.settle.band, q: 0.8, attack: 0.004 }
-    paperBurst(ctx, to, end, { ...settle, peak: 0.32 * r.settle.gain, decay: r.settle.length * 0.7 })
-    paperBurst(ctx, to, end + 0.018, { ...settle, peak: 0.16 * r.settle.gain, decay: r.settle.length * 0.5 })
-    const thud = ctx.createOscillator()
-    thud.type = 'sine'
-    thud.frequency.setValueAtTime(r.settle.band / 3, end)
-    thud.frequency.exponentialRampToValueAtTime(70, end + 0.06)
-    thud.connect(envelope(ctx, end, 0.09 * r.settle.gain, 0.003, 0.06)).connect(to)
-    thud.start(end)
-    thud.stop(end + 0.1)
+    // "fff": the air pushed out as the pile settles.
+    softNoise(ctx, squeeze, end, 900 * (r.settle.band / 280), 0.5, p.settle, 0.02, r.settle.length * 1.4)
   }
 }
 
 // C major from C3 to E4: the mate's chord.
 const MATE_CHORD = [130.81, 164.81, 196, 261.63, 329.63]
 
-type Score = (ctx: AudioContext, to: AudioNode, now: number) => void
+export type Score = (ctx: BaseAudioContext, to: AudioNode, now: number) => void
 
 function play(name: string, score: Score) {
   const ctx = audio()
@@ -434,7 +466,7 @@ export const sounds = {
   // A book opening on the shelf: a thumb riffling through a big hardcover (version 3 of the
   // listening page, the owner's pick). Pass the riffle the book is turning on screen, so the
   // clicks land on its leaves. When it may play is sound-cues.ts.
-  pageTurn: (riffle: Riffle = riffleVariation(APP_RIFFLE)) => play('page-turn', riffleScore(riffle)),
+  pageTurn: (riffle: Riffle = riffleVariation(APP_RIFFLE)) => play('page-turn', pageTurnScore(riffle)),
   // The end of a game: a low, settled chord.
   gameEnd: () =>
     play('game-end', (ctx, to, now) => {
