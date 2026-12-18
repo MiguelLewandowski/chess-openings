@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+  "id": "2026-12-18-casas-do-comentario",
+  "titulo": "As casas citadas no comentário da lição aparecem no tabuleiro",
+  "pr": "",
+  "ambiente": "Local: banco próprio, API e web em build de produção (ou o develop depois do merge). Conta de demonstração aluno.",
+  "geradoEm": "18/12/2026",
+  "oQueMudou": "Quando o comentário do lance cita uma casa (\"e4\", \"o peão de f4\"), um lance (\"Cf3\", \"3...Bd6\", \"Bxf7+\") ou uma coluna (\"a coluna h\"), a palavra ganha um sublinhado tracejado azul e a casa ganha uma moldura tracejada no tabuleiro. Passar o mouse sobre a palavra, ou tocar nela no celular, reforça aquela casa (moldura cheia e fundo). Não mudaram: o destaque do último lance, as setas e os círculos do autor, a prática, o fecho nem o layout.",
+  "foraDoEscopo": [
+    "Fileiras (\"a 7ª fileira\") não são destacadas de propósito: a sétima das pretas é a fileira 2, e o texto sozinho não diz de qual lado se fala.",
+    "Revisão de partida (sparring): o comentário dela já desenha as setas do lance jogado e do melhor; ficou sem a marcação.",
+    "Notação por extenso: as casas continuam marcadas (\"cavalo para f3\" marca f3), mas não foi conferido no navegador."
+  ],
+  "fluxos": [
+    {
+      "nome": "Primeiros passos: a casa citada aparece no tabuleiro",
+      "tipo": "principal",
+      "quem": "Aluno, em Biblioteca > Primeiros passos > O peão",
+      "preCondicao": "Curso Primeiros passos importado; conta aluno de demonstração.",
+      "passos": [
+        "Abra a lição \"O peão\"",
+        "Clique em \"Próximo lance\" até o comentário dizer \"O peão de f4 o protege\""
+      ],
+      "esperado": "\"f4\" aparece com sublinhado tracejado no texto e a casa f4 tem uma moldura tracejada no tabuleiro, sem cobrir a peça nem o destaque do último lance.",
+      "verificadoPeloAgente": "Playwright 1280x720 e 390x844, claro e escuro: 1 casa marcada (f4); prints primeiros-passos-*.png."
+    },
+    {
+      "nome": "Sistema Londres: passar o mouse na casa do texto reforça a casa",
+      "tipo": "principal",
+      "quem": "Aluno, no computador, em Biblioteca > Sistema Londres > primeira lição",
+      "preCondicao": "Curso Sistema Londres importado.",
+      "passos": [
+        "Abra a primeira lição",
+        "Clique em \"Próximo lance\" uma vez (1.d4)",
+        "Passe o mouse sobre \"e5\" no comentário"
+      ],
+      "esperado": "e5, c5 e d4 ficam com moldura tracejada; com o mouse em \"e5\", a casa e5 ganha moldura cheia e fundo azul claro, e a palavra fica sublinhada em linha cheia. Tirando o mouse, volta ao tracejado.",
+      "verificadoPeloAgente": "Playwright 1280x720 claro e escuro: 3 casas marcadas e 1 reforçada no hover; print londres-1280-light-hover.png."
+    },
+    {
+      "nome": "Celular: tocar na casa do texto",
+      "tipo": "principal",
+      "quem": "Aluno, no celular (ou DevTools em 390 px)",
+      "preCondicao": "A mesma lição do Londres no lance 1.d4.",
+      "passos": [
+        "Toque em \"e5\" no comentário",
+        "Toque em \"e5\" de novo"
+      ],
+      "esperado": "O primeiro toque reforça e5 no tabuleiro; o segundo desfaz. A página não pula nem muda de tamanho.",
+      "verificadoPeloAgente": "Playwright 390x844 com toque, claro e escuro: e5 reforçada após o toque; print londres-390-dark-hover.png."
+    },
+    {
+      "nome": "Landing: a lição de demonstração também mostra as casas",
+      "tipo": "regressao",
+      "quem": "Visitante, sem login, na página inicial",
+      "preCondicao": "Nenhuma.",
+      "passos": [
+        "Abra a página inicial",
+        "Avance a demonstração até \"ele ocupa o centro e controla d5 e f5\""
+      ],
+      "esperado": "d5 e f5 ficam com moldura tracejada no tabuleiro da hero; no celular a página compacta continua sem o \"Ver mais\".",
+      "verificadoPeloAgente": "Playwright 1280 e 390: 2 casas marcadas (d5, f5); prints landing-*.png."
+    },
+    {
+      "nome": "Casa já circulada pelo autor não ganha segunda marca",
+      "tipo": "regressao",
+      "quem": "Aluno, em Sistema Londres > primeira lição",
+      "preCondicao": "A mesma lição.",
+      "passos": [
+        "Avance até o último lance (7.Cgf3), cujo comentário cita e5 várias vezes"
+      ],
+      "esperado": "e5 mostra só o círculo verde do autor, sem moldura tracejada por cima; as outras casas citadas aparecem tracejadas e a coluna h, levemente tingida.",
+      "verificadoPeloAgente": "Playwright 1280x720: print londres-muitas-casas-1280.png (e5 só com o círculo do autor)."
+    },
+    {
+      "nome": "Lição cabe na tela e a prática segue igual",
+      "tipo": "regressao",
+      "quem": "Aluno, no computador em 1280x720",
+      "preCondicao": "Qualquer lição.",
+      "passos": [
+        "Assista à linha até o fim",
+        "Clique em \"Agora é sua vez\" e jogue até o fecho"
+      ],
+      "esperado": "A página não rola em 1280x720; a prática dá \"Também serve!\" e dicas como antes; no fecho as casas citadas nas últimas palavras também ficam tracejadas e \"Próximo\" continua visível.",
+      "verificadoPeloAgente": "Parcial: Playwright mediu rolagem 0 px em 1280x720 durante a demonstração; a prática e o fecho não foram jogados no navegador."
+    },
+    {
+      "nome": "Palavra que só parece casa não é marcada",
+      "tipo": "negativo",
+      "quem": "Aluno, em qualquer lição com números no comentário",
+      "preCondicao": "Comentário como \"o cavalo 3, o bispo 3, a torre 5 e a dama 9\" (Primeiros passos > O peão, lance 2).",
+      "passos": [
+        "Leia o comentário que dá o valor das peças"
+      ],
+      "esperado": "Nenhum número fica sublinhado e nenhuma casa fica marcada no tabuleiro.",
+      "verificadoPeloAgente": ""
+    }
+  ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

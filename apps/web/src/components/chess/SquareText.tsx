@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
 import { splitBySquares, type SquareMention } from '@/lib/comment-squares'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 
@@ -48,6 +48,7 @@ function SquareRef({ source, squares, children }: { source: string; squares: str
   const active = useCommentSquares((s) => s.focused?.source === source && s.focused.squares.join(' ') === id)
   const focus = useCommentSquares((s) => s.focus)
   const blur = useCommentSquares((s) => s.blur)
+  const pointer = useRef('mouse')
   return (
     <span
       data-square={id}
@@ -59,7 +60,11 @@ function SquareRef({ source, squares, children }: { source: string; squares: str
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse') blur(source)
       }}
-      onClick={() => (active ? blur(source) : focus(source, squares))}
+      onPointerDown={(event) => {
+        pointer.current = event.pointerType
+      }}
+      // A mouse already showed it on hover: the click keeps it. A tap toggles it.
+      onClick={() => (active && pointer.current !== 'mouse' ? blur(source) : focus(source, squares))}
     >
       {children}
     </span>
