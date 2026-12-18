@@ -653,6 +653,11 @@ cg-board square.move-dest:hover { background: var(--move-to); }
   contain-intrinsic-size: auto 800px;
 }
 
+/* The landing's lesson (components/landing/LandingHero). On a phone the lesson page sticks its
+   actions to the bottom of the screen; here, under the title and the board, that bar would cover
+   the comment of each move. It stays at the end of the page instead, under the comment. */
+#hero-licao [data-lesson-actions] { position: static; }
+
 .bookshop .plank {
   background: var(--wood-surface);
   box-shadow: inset 0 1px 0 rgba(255,236,200,.12), inset 0 -4px 0 rgba(0,0,0,.2), 0 18px 30px -10px rgba(60,35,15,.5);
