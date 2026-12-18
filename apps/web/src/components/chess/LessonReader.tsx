@@ -238,7 +238,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const style = useNotationStyle()
   const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, pausedReplies: s.pausedReplies, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const guided = useGameStore((s) => s.guided)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
