@@ -28,6 +28,16 @@ export const home = defineMessages(
       beginner: 'Nunca jogou xadrez?',
       beginnerLink: 'Comece do zero: a trilha até os 1000',
     },
+    // The first screen: the real lesson, played by the visitor (components/landing/LandingHero).
+    heroLesson: {
+      course: 'Abertura do Bispo',
+      // The end screen's main button: the course itself, through the guest entry.
+      next: 'Continuar o curso',
+      // The beginner's way in on a phone, short enough for one line beside hero.beginner.
+      beginnerLink: 'Comece do zero',
+      // Under the closing's result: the visitor played without an account, so nothing was kept.
+      saveBody: 'Sem conta, este resultado não fica guardado. A conta é grátis, e a lição volta no dia da revisão.',
+    },
     // How it works, under the shelf: three numbered steps.
     shelf: {
       label: 'A estante: os cursos',
@@ -44,12 +54,7 @@ export const home = defineMessages(
       resume: 'Continuar',
     },
     demo: {
-      label: 'Uma lição de verdade: Abertura do Bispo',
-      title: 'Jogue a linha. Ela volta no dia em que você ia esquecer.',
-      lead: 'Isto aqui é uma lição de verdade. Clique em {next} e veja os lances comentados; depois os comentários somem e você joga a linha de memória.',
-      caption: 'Amostra do curso Abertura do Bispo, em cinco lances',
-      guestNote: 'Sem cadastro, o progresso fica guardado neste navegador.',
-      createAccount: 'Criar conta',
+      // The landing lesson's comments, move by move (components/chess/demo-line.ts).
       comments: {
         e4: 'Abrimos com o peão do rei: ele ocupa o centro e controla d5 e f5.',
         e5: 'As pretas respondem no mesmo espírito e disputam o centro.',
@@ -57,19 +62,6 @@ export const home = defineMessages(
         nf6: 'As pretas desenvolvem o cavalo e já atacam o peão de e4, que está sem defesa.',
         d3: 'Defendemos e4 com um peão e mantemos o bispo apontado para f7.',
       },
-      perfect: 'Sem errar nenhum lance',
-      passed: 'Linha concluída',
-      failed: 'Ainda não ficou',
-      noMistakes: 'Nenhum erro',
-      mistakes: { one: '{count} erro', other: '{count} erros' },
-      noHints: 'nenhuma dica',
-      hints: { one: '{count} dica', other: '{count} dicas' },
-      summary: '{mistakes}, {hints}: nota {quality} de 5, {xp} XP.',
-      // {days} is set apart in the page, like the moves.
-      wouldReturn: 'Com uma conta, jogando assim, esta linha voltaria daqui a {days}.',
-      wouldRepeat: 'Com uma conta, ela voltaria amanhã, e todos os dias, até a nota chegar a 3.',
-      tryAgain: 'Tentar de novo',
-      rewatch: 'Rever a linha',
     },
     diagnosis: {
       title: 'Em qual lance a sua abertura se perde?',
@@ -137,6 +129,12 @@ export const home = defineMessages(
         beginner: 'Never played chess?',
         beginnerLink: 'Start from zero: the path to 1000',
       },
+      heroLesson: {
+        course: 'Bishop’s Opening',
+        next: 'Continue the course',
+        beginnerLink: 'Start from zero',
+        saveBody: 'Without an account, this result is not kept. The account is free, and the lesson comes back on the day of the review.',
+      },
       shelf: {
         label: 'The shelf: the courses',
         white: 'With White',
@@ -152,12 +150,7 @@ export const home = defineMessages(
         resume: 'Resume',
       },
       demo: {
-        label: 'A real lesson: Bishop’s Opening',
-        title: 'Play the line. It comes back on the day you were about to forget it.',
-        lead: 'This is a real lesson. Click {next} to see the moves explained; then the comments go away and you play the line from memory.',
-        caption: 'A sample of the Bishop’s Opening course, in five moves',
-        guestNote: 'No sign-up: your progress stays in this browser.',
-        createAccount: 'Create account',
+        // The landing lesson's comments, move by move (components/chess/demo-line.ts).
         comments: {
           e4: 'We open with the king’s pawn: it takes the center and controls d5 and f5.',
           e5: 'Black answers in the same spirit and fights for the center.',
@@ -165,18 +158,6 @@ export const home = defineMessages(
           nf6: 'Black develops the knight and already attacks the e4 pawn, which is undefended.',
           d3: 'We defend e4 with a pawn and keep the bishop pointed at f7.',
         },
-        perfect: 'Not a single wrong move',
-        passed: 'Line complete',
-        failed: 'Not there yet',
-        noMistakes: 'No mistakes',
-        mistakes: { one: '{count} mistake', other: '{count} mistakes' },
-        noHints: 'no hints',
-        hints: { one: '{count} hint', other: '{count} hints' },
-        summary: '{mistakes}, {hints}: grade {quality} out of 5, {xp} XP.',
-        wouldReturn: 'With an account, playing like this, this line would come back in {days}.',
-        wouldRepeat: 'With an account, it would come back tomorrow, and every day, until the grade reaches 3.',
-        tryAgain: 'Try again',
-        rewatch: 'Watch the line again',
       },
       diagnosis: {
         title: 'On which move does your opening go wrong?',
@@ -240,6 +221,12 @@ export const home = defineMessages(
         beginner: '¿Nunca jugaste al ajedrez?',
         beginnerLink: 'Empieza de cero: el camino a los 1000',
       },
+      heroLesson: {
+        course: 'Apertura de Alfil',
+        next: 'Seguir con el curso',
+        beginnerLink: 'Empieza de cero',
+        saveBody: 'Sin cuenta, este resultado no se guarda. La cuenta es gratis, y la lección vuelve el día del repaso.',
+      },
       shelf: {
         label: 'La estantería: los cursos',
         white: 'Con blancas',
@@ -255,12 +242,7 @@ export const home = defineMessages(
         resume: 'Continuar',
       },
       demo: {
-        label: 'Una lección de verdad: Apertura de Alfil',
-        title: 'Juega la línea. Vuelve el día en que la ibas a olvidar.',
-        lead: 'Esto es una lección de verdad. Haz clic en {next} y mira las jugadas comentadas; después los comentarios desaparecen y juegas la línea de memoria.',
-        caption: 'Muestra del curso Apertura de Alfil, en cinco jugadas',
-        guestNote: 'Sin registro: tu progreso queda guardado en este navegador.',
-        createAccount: 'Crear cuenta',
+        // The landing lesson's comments, move by move (components/chess/demo-line.ts).
         comments: {
           e4: 'Abrimos con el peón de rey: ocupa el centro y controla d5 y f5.',
           e5: 'Las negras responden con la misma idea y disputan el centro.',
@@ -268,18 +250,6 @@ export const home = defineMessages(
           nf6: 'Las negras desarrollan el caballo y ya atacan el peón de e4, que está sin defensa.',
           d3: 'Defendemos e4 con un peón y mantenemos el alfil apuntando a f7.',
         },
-        perfect: 'Sin fallar ninguna jugada',
-        passed: 'Línea completada',
-        failed: 'Todavía no',
-        noMistakes: 'Ningún error',
-        mistakes: { one: '{count} error', other: '{count} errores' },
-        noHints: 'ninguna pista',
-        hints: { one: '{count} pista', other: '{count} pistas' },
-        summary: '{mistakes}, {hints}: nota {quality} de 5, {xp} XP.',
-        wouldReturn: 'Con una cuenta, jugando así, esta línea volvería dentro de {days}.',
-        wouldRepeat: 'Con una cuenta, volvería mañana, y todos los días, hasta que la nota llegue a 3.',
-        tryAgain: 'Intentar de nuevo',
-        rewatch: 'Volver a ver la línea',
       },
       diagnosis: {
         title: '¿En qué jugada se pierde tu apertura?',

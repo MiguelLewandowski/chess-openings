@@ -64,9 +64,11 @@ interface LessonReaderProps {
   trail?: TrailProgress | null
   onStartPractice?: () => void
   onRewatch?: () => void
+  // The end screen's way back to the day's page; off for the landing's visitor, who has none.
+  backToToday?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, onStartPractice, onRewatch }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, onStartPractice, onRewatch, backToToday = true }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -123,6 +125,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           trail={trail}
           onRestart={restartExercise}
           onRewatch={onRewatch}
+          backToToday={backToToday}
         />
       </div>
     )
@@ -473,6 +476,7 @@ function ChapterClosing({
   trail,
   onRestart,
   onRewatch,
+  backToToday,
 }: {
   comment: CoachLine
   reviewable: boolean
@@ -483,6 +487,7 @@ function ChapterClosing({
   trail?: TrailProgress | null
   onRestart: () => void
   onRewatch?: () => void
+  backToToday: boolean
 }) {
   // A step of the beginner trail: once the run is saved the trail is read again, and the way on
   // is its next step (the lesson after this one, a puzzle block, a game), not the trail page.
@@ -606,7 +611,7 @@ function ChapterClosing({
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
           {onTrail && completionStatus !== 'failed' && <SeeTrailLink />}
-          {!sessionDone && !onTrail && (
+          {!sessionDone && !onTrail && backToToday && (
             <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
               {t.lesson.reader.backToToday}
             </Link>

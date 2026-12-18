@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
-import { entryLessonPath, firstLessonPath, guidedPath, isGuidedVisit, tutorialPath } from '@/lib/first-visit'
+import { demoCourseNextLesson, entryLessonPath, firstLessonPath, guidedPath, isGuidedVisit, tutorialPath } from '@/lib/first-visit'
 
 const course = (lessons: { id: string; order: number }[]) => ({ lessons })
 
@@ -109,5 +109,25 @@ describe('tutorialPath', () => {
 
   it('has nowhere to go without a tutorial', () => {
     expect(tutorialPath([entry('defesa-francesa', 'pt')], 'pt')).toBeUndefined()
+  })
+})
+
+describe('demoCourseNextLesson', () => {
+  const bishop = (language: 'pt' | 'en' | 'es', access: Access = FREE) =>
+    entry('abertura-do-bispo', language, access, [{ slug: 'abertura-do-bispo-equilibrado', prefix: 'eq' }])
+
+  it('leads to the second lesson of the Bishop\'s Opening path, in Portuguese', () => {
+    const catalog = [entry('caro-kann-exchange-variation-balanced', 'en'), bishop('pt')]
+    expect(demoCourseNextLesson(catalog, 'pt')).toBe('/lessons/eq2')
+  })
+
+  it('has no lesson in a language without the Bishop\'s Opening (the landing then uses its main button)', () => {
+    const catalog = [entry('caro-kann-exchange-variation-balanced', 'en'), bishop('pt')]
+    expect(demoCourseNextLesson(catalog, 'en')).toBeUndefined()
+    expect(demoCourseNextLesson(catalog, 'es')).toBeUndefined()
+  })
+
+  it('has none when a visitor may not open that lesson', () => {
+    expect(demoCourseNextLesson([bishop('pt', LOCKED)], 'pt')).toBeUndefined()
   })
 })
