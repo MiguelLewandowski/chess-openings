@@ -1,4 +1,4 @@
-import { byTutorialSequence, type Language, type OpeningCover } from '@chess-openings/domain'
+import { byTutorialSequence, librarySubject, type Language, type OpeningCover } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import { courseCover, type CourseCover } from './course-cover'
 
@@ -75,4 +75,16 @@ export const TUTORIAL_COVER: CourseCover = { fen: START_FEN, moves: '', player: 
 
 export function bookCover(course: { isTutorial: boolean }, cover: CourseCover | null | undefined): CourseCover | null {
   return cover ?? (course.isTutorial ? TUTORIAL_COVER : null)
+}
+
+// The small print over a cover's title: "Tutorial", "De brancas", "De pretas" or "Finais". An
+// endgame book is played with White, but it is not an opening "with White".
+export function coverSide(
+  course: { isTutorial: boolean },
+  cover: CourseCover | null,
+  startFen: string | null,
+  t: { tutorial: string; white: string; black: string; endgames: string },
+): string | null {
+  const subject = librarySubject({ isTutorial: course.isTutorial, startFen, side: cover?.player ?? null })
+  return subject === 'start' ? t.tutorial : subject === 'other' ? null : t[subject]
 }
