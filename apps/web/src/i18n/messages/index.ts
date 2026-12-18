@@ -19,6 +19,7 @@ import { mistakes } from './mistakes'
 import { safety } from './safety'
 import { trail } from './trail'
 import { licenses } from './licenses'
+import { cards } from './cards'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -42,6 +43,7 @@ const AREAS = {
   safety,
   trail,
   licenses,
+  cards,
 }
 
 type Areas = typeof AREAS

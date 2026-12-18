@@ -24,12 +24,16 @@ export async function findActivePaths(prisma: PrismaService, userId: string): Pr
 }
 
 export function dueReviewsWhere(userId: string, paths: readonly PathKey[], now: Date): Prisma.UserProgressWhereInput {
+  // No repetitions filter: a lapsed card (SM-2 resets repetitions to 0 on
+  // a failure) must still resurface once its 1-day interval elapses. Rows
+  // only exist after a real attempt, so there are no untouched cards to leak.
+  return { ...reviewDeckWhere(userId, paths), nextReview: { lte: now } }
+}
+
+// Every card that comes back for review, due or not: the student's deck.
+export function reviewDeckWhere(userId: string, paths: readonly PathKey[]): Prisma.UserProgressWhereInput {
   return {
     userId,
-    nextReview: { lte: now },
-    // No repetitions filter: a lapsed card (SM-2 resets repetitions to 0 on
-    // a failure) must still resurface once its 1-day interval elapses. Rows
-    // only exist after a real attempt, so there are no untouched cards to leak.
     exercise: {
       type: 'PRACTICE',
       lesson: {
