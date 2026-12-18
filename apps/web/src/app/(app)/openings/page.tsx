@@ -19,6 +19,7 @@ import { LibraryShelf } from "@/components/shelf/LibraryShelf";
 import { ShelfBook } from "@/components/shelf/ShelfBook";
 import { DeleteOpeningButton } from "./DeleteOpeningButton";
 import UserProfile from "./UserProfile";
+import { LibraryV2 } from "./LibraryV2";
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await getI18n();
@@ -28,6 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
 interface Book extends LibraryBook {
     opening: OpeningSummary;
     cover: CourseCover | null;
+    endgame: boolean;
+}
+
+// A course whose first lesson starts from a set-up position (an endgame book), not the first move.
+function isSetUp(fen: string | null | undefined): boolean {
+    return !!fen && fen.split(" ")[0] !== START_FEN.split(" ")[0];
 }
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -45,16 +52,21 @@ async function coverOf(opening: OpeningSummary, covers: Map<string, OpeningCover
     return theory ? courseCover({ initialFen: theory.initialFen ?? START_FEN, moves: theory.moves }, first.branch ?? null) : null;
 }
 
-export default async function OpeningsCatalogPage() {
-    const [session, { t: messages, locale }] = await Promise.all([getSession(), getI18n()]);
+// ?v=1..5 shows one of the library prototypes for the owner to compare; without it, the library.
+const VARIANTS = new Set(["1", "2", "3", "4", "5"]);
+
+export default async function OpeningsCatalogPage({ searchParams }: { searchParams: Promise<{ v?: string; f?: string }> }) {
+    const [session, { t: messages, locale }, query] = await Promise.all([getSession(), getI18n(), searchParams]);
+    const variant = query.v && VARIANTS.has(query.v) ? Number(query.v) : null;
     const t = messages.openings;
     const token = session?.apiToken ?? null;
     // Three requests for the whole library: the catalog, the covers and the student's progress.
     // The day's reviews are not repeated here: they live on the dashboard and beside "Hoje".
-    const [openings, covers, progress] = await Promise.all([
+    const [openings, covers, progress, trail] = await Promise.all([
         apiClient.openings.findAll(token ?? undefined),
         apiClient.openings.covers().catch(() => [] as OpeningCover[]),
         token ? apiClient.progress.profile(token).catch(() => null) : null,
+        variant && token ? apiClient.trail.progress(token).catch(() => null) : null,
     ]);
 
     const coverById = new Map(covers.map((cover) => [cover.openingId, cover]));
@@ -71,9 +83,31 @@ export default async function OpeningsCatalogPage() {
                 side: opening.isTutorial ? null : (cover?.player ?? null),
                 done: doneById.get(opening.id) ?? 0,
                 total: opening.lessons.length,
+                endgame: !opening.isTutorial && isSetUp(coverById.get(opening.id)?.initialFen),
             };
         }),
     );
+    if (variant) {
+        return (
+            <div className="bookshop flex-1 overflow-x-clip bg-(--wall)">
+                <PageHeader>
+                    <PageTitle>{t.meta.title}</PageTitle>
+                    <UserProfile sessionArchetype={session?.styleArchetype || null} />
+                </PageHeader>
+                <PageBody>
+                    <LibraryV2
+                        variant={variant}
+                        books={books}
+                        continueLesson={progress?.continueLesson ?? null}
+                        trail={trail}
+                        locale={locale}
+                        messages={messages}
+                        filter={query.f ?? null}
+                    />
+                </PageBody>
+            </div>
+        );
+    }
     const shelves = arrangeLibrary(books, locale, continueSlug(progress));
     const isAdmin = session?.role === "ADMIN";
     // The blank book closes the last shelf of courses in the reader's language.
