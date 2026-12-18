@@ -178,7 +178,8 @@ function Desk({
 }) {
     const t = messages.openings.library;
     const [name, subtitle] = courseName(book.opening.name).split(/:\s*/, 2);
-    const reading = readingState(book) === "reading";
+    // Opened and left mid-lesson counts as being read, though no lesson is complete yet.
+    const reading = readingState(book) === "reading" || (holdsLesson(book, continueLesson) && continueLesson.hasProgress);
     const lesson = holdsLesson(book, continueLesson) ? continueLesson.lessonTitle : null;
     return (
         <section aria-label={t.desk.label} className="desk">
