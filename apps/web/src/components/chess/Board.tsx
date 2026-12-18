@@ -1,12 +1,15 @@
 'use client'
 
 import { useGameStore } from '@/store/GameStore'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { Chessground } from 'chessground'
 import { Api } from 'chessground/api'
 import { ChessWrapper } from '@/lib/chess'
-import { hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { commentHighlights } from '@/lib/comment-squares'
+import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
+import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 
 export default function Board() {
@@ -79,6 +82,19 @@ export default function Board() {
       },
     })
   }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel])
+
+  // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
+  // The author's circles ([%csl]) already mark theirs.
+  const sources = useCommentSquares((s) => s.sources)
+  const focused = useCommentSquares((s) => s.focused?.squares ?? null)
+  const circled = useMemo(
+    () => circledSquares(exerciseMoves.find((m) => m.id === currentNodeId)?.visualMarkers),
+    [exerciseMoves, currentNodeId],
+  )
+  useEffect(() => {
+    const custom = commentHighlights({ mentions: allMentions(sources), circled, focused }) as Map<Key, string>
+    cgRef.current?.set({ highlight: { custom } })
+  }, [sources, focused, circled])
 
   return (
     <div className="flex flex-col items-center w-full h-full bg-surface-card">

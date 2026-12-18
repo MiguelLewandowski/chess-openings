@@ -310,12 +310,13 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
 
 const WORDS_TEXT = 'mt-1 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[18px] @4xl:leading-[1.5] text-ink-900'
 
-// One thing the coach says, in the language and notation the student reads.
+// One thing the coach says, in the language and notation the student reads; the squares it
+// cites are shown on the board beside it.
 function SaidLine({ line, className }: { line: CoachLine; className: string }) {
   const said = useNarration(line)
   return (
     <p className={className}>
-      <GlossaryText text={said.text} language={said.language} />
+      <GlossaryText text={said.text} language={said.language} onBoard />
     </p>
   )
 }
