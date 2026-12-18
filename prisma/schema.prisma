@@ -63,6 +63,7 @@ model User {
   gameMistakeAttempts GameMistakeAttempt[]
   safetyCards       SafetyCard[]
   safetyAttempts    SafetyAttempt[]
+  coordinateRounds  CoordinateRound[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -556,6 +557,31 @@ model SafetyAttempt {
   createdAt DateTime   @default(now())
 
   @@unique([userId, attemptId])
+  @@index([userId, createdAt])
+}
+
+// Uma rodada do treino de coordenadas ("ler as casas"). warmup: a rodada curta da trilha (5
+// casas, nunca reprovada); full: o treino completo (10 perguntas). A nota é recalculada pelo
+// domínio a partir das respostas, que ficam guardadas para um reenvio responder o mesmo.
+model CoordinateRound {
+  id        String   @id @default(cuid())
+  userId    String
+  // Gerado pelo navegador: um reenvio da mesma rodada devolve o primeiro resultado.
+  roundId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // warmup | full
+  kind      String
+  // find | name
+  mode      String
+  // white | black
+  side      String
+  correct   Int
+  total     Int
+  bestCombo Int
+  xpEarned  Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, roundId])
   @@index([userId, createdAt])
 }
 
