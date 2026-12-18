@@ -38,6 +38,7 @@ import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
+import { parseQuickRun, quickReviewQueue, quickRunNext } from "@/lib/quick-review"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -68,7 +69,8 @@ export default async function LessonPage({
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
     // `primeira` marks the first lesson of a first visit, which starts guided (see first-visit).
     // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
-    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string }>
+    // `relampago` and `volta` carry a quick review between lessons (see quick-review).
+    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string; relampago?: string; volta?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -110,8 +112,17 @@ export default async function LessonPage({
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
-    const review = requested ? await reviewInQueue(requested.id, session.apiToken, session.userId) : null
     const fromTrail = isTrailVisit(resolvedSearch)
+    // The day's due cards: for a review, its place in the queue; for a lesson, the quick review
+    // its end may offer. A trail step offers none: the beginner follows the trail.
+    // Without the list (API hiccup) the page still works, as a plain card or lesson.
+    const due = requested || !fromTrail ? await apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : []
+    const reviewedToday = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
+    const review = requested && due.some(r => r.exercise.id === requested.id)
+        ? reviewQueueAfter(due, requested.id, [...reviewedToday, requested.id])
+        : null
+    const quickRun = requested ? parseQuickRun(resolvedSearch) : null
+    const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
     // The trail as the lesson opens: its end compares with it to name the next step and a phase
     // this lesson closes. Without it (API hiccup) the end still leads to the trail.
     const trail = fromTrail
@@ -119,6 +130,10 @@ export default async function LessonPage({
         : null
     const next = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
+        : quickNext
+        ? quickNext.left > 0
+            ? { url: quickNext.url, label: plural(screen.locale, quickNext.left, t.lesson.reader.quick.nextCard) }
+            : { url: quickNext.url, label: t.lesson.reader.quick.back }
         : review
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
@@ -160,6 +175,10 @@ export default async function LessonPage({
     // "Lição 3" counts the course's lessons in order, as the course index numbers them.
     const lessonNumber = [...lesson.opening.lessons].sort((a, b) => a.order - b.order).findIndex(l => l.id === lesson.id) + 1
     const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
+
+    // A lesson's end may slip in a quick review of the cards due today, before the next lesson.
+    const queue = !requested && !fromTrail ? quickReviewQueue(due, reviewedToday) : null
+    const quickReview = queue?.first ? { userId: session.userId, dueToday: queue.dueToday, first: queue.first, back: next.url } : undefined
 
     const isGuest = isGuestEmail(session.email)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
@@ -299,6 +318,7 @@ export default async function LessonPage({
                                 closingNote={isGuestEmail(session.email) ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}
+                                quickReview={quickReview}
                             />
                         </NotebookSheet>
                     </div>
@@ -306,14 +326,6 @@ export default async function LessonPage({
             </div>
         </CourseScreenFrame>
     )
-}
-
-async function reviewInQueue(exerciseId: string, token: string, userId: string) {
-    // Without the list (API hiccup) the page still works, as a plain card or lesson.
-    const due = await apiClient.progress.dueReviews(token).catch((): DueReview[] => [])
-    if (!due.some(r => r.exercise.id === exerciseId)) return null
-    const reviewed = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, userId)
-    return reviewQueueAfter(due, exerciseId, [...reviewed, exerciseId])
 }
 
 // `backLabel` names the header's way out in the interface language; the rest speaks the course's.

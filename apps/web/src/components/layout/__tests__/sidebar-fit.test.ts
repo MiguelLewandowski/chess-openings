@@ -149,3 +149,37 @@ describe('phone drawer', () => {
     for (const option of ['system', 'light', 'dark']) expect(html).toContain(`value="${option}"`)
   })
 })
+
+// The owner: "the student does not even see that the cards exist". They get a chapter of their
+// own, with the day's count beside the word that says what it counts, without a new line.
+describe('cards chapter', () => {
+  it.each([
+    ['expanded', { collapsed: false, onToggle: () => {} }],
+    ['collapsed', { collapsed: true, onToggle: () => {} }],
+    ['phone drawer', {}],
+  ])('is in the %s menu with the cards due today, and the menu keeps five chapters', async (_name, props) => {
+    const html = await render(props)
+    const chapters = [...html.matchAll(/<a[^>]*\btoc-link\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
+    const chapter = (href: string) => chapters.find((a) => a.includes(`href="${href}"`)) ?? ''
+    expect(chapters).toHaveLength(5)
+    const link = chapter('/cartoes')
+    expect(link).toContain(t.common.nav.cards)
+    expect(link).toContain(`>${deskSummary.pendingReviews}<`)
+    expect(link).toContain(`${deskSummary.pendingReviews} cartões para hoje`)
+    // Only one badge: "Hoje" no longer carries the count.
+    expect(chapter('/painel')).not.toBe('')
+    expect(chapter('/painel')).not.toContain('bg-ribbon')
+  })
+
+  it('shows no badge when nothing is due', async () => {
+    const html = await render({ collapsed: false, onToggle: () => {}, desk: Promise.resolve({ ...deskSummary, pendingReviews: 0 }) })
+    expect(elementWith(html, 'href="/cartoes"')).not.toContain('bg-ribbon')
+  })
+
+  it('keeps the profile one click away, from the name card or the avatar', async () => {
+    for (const props of [{ collapsed: false, onToggle: () => {} }, { collapsed: true, onToggle: () => {} }, {}]) {
+      const html = await render(props)
+      expect(html).toContain('href="/profile"')
+    }
+  })
+})

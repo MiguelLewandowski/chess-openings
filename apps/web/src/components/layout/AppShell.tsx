@@ -58,20 +58,24 @@ export interface ShellUser {
 
 type NavLabel = keyof Messages['common']['nav']
 
-// The chapters of the contents, numbered in this order. `counter` puts today's pending reviews
-// beside the chapter, in the ribbon's red.
+// The chapters of the contents, numbered in this order. `counter` puts the cards due today
+// beside the chapter, in the ribbon's red: on "Cartões", where the number says what it counts.
+// The profile is no chapter: the drawer's name card (the avatar on the rail) opens it, so the
+// cards took its line and the menu kept its height.
 interface Chapter {
   href: string
   label: NavLabel
   counter?: 'reviews'
 }
 
+export const CARDS_PATH = '/cartoes'
+
 const CHAPTERS: Chapter[] = [
-  { href: '/painel', label: 'today', counter: 'reviews' },
+  { href: '/painel', label: 'today' },
+  { href: CARDS_PATH, label: 'cards', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
   { href: '/treino', label: 'training' },
   { href: '/play', label: 'games' },
-  { href: '/profile', label: 'profile' },
 ]
 
 interface AdminItem {
@@ -384,7 +388,7 @@ function DeskDrawer({
           </span>
         </Link>
       )}
-      {/* The day's reviews are counted beside "Hoje" (the red badge) and listed on the dashboard:
+      {/* The day's cards are counted beside "Cartões" (the red badge) and listed on that page:
           the drawer does not count them again. On a short screen the streak and the timer give
           way; the dashboard shows both. */}
       {(today || summary) && (
@@ -643,7 +647,7 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
   const current =
     CHAPTERS.find((chapter) => isActive(pathname, chapter.href))?.label ??
     ADMIN_NAV.find((item) => isActive(pathname, item.href))?.label ??
-    (isActive(pathname, TRAIL_PATH) ? 'trail' : undefined)
+    (isActive(pathname, TRAIL_PATH) ? 'trail' : isActive(pathname, '/profile') ? 'profile' : undefined)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
