@@ -35,6 +35,11 @@ export function toBoardShapes(markers: MoveSummary['visualMarkers']): DrawShape[
   return shapes
 }
 
+// The squares the author circled ([%csl Rh7] → "h7"): a comment citing them adds no second mark.
+export function circledSquares(markers: MoveSummary['visualMarkers']): string[] {
+  return (markers?.circles ?? []).map((circle) => circle.slice(-2))
+}
+
 // Practice hint: level 1 marks the piece that moves, level 2 draws the whole move. Yellow keeps
 // it apart from the lesson's own (green/red/blue) annotations.
 export function hintShapes(fen: string, san: string | undefined, level: 0 | 1 | 2): DrawShape[] {

@@ -52,6 +52,10 @@
   --move-from:   rgba(31,90,67,.36);
   --move-to:     rgba(31,90,67,.46);
   --move-last:   rgba(214,160,40,.45);
+  /* Squares cited in a comment: the board's ink blue (the same walnut in both themes) and the
+     same hue for the mark under the words in the text. */
+  --square-cite: 35,57,91;
+  --square-ink: #2B4A7A;
 
   --focus: #23395B;
   --focus-ring: rgba(35,57,91,.35);
@@ -273,6 +277,7 @@
     --focus-ring: rgba(234,203,136,.45);
     --move-from:  rgba(114,184,150,.40);
     --move-to:    rgba(114,184,150,.50);
+    --square-ink: #9DB8E0;
 
     --grain-shadow: rgba(0,0,0,.12);
     --grain-light: rgba(255,210,150,.035);
@@ -481,6 +486,27 @@ cg-board square.oc.move-dest {
   background: radial-gradient(transparent 0%, transparent 78%, rgba(20,22,26,.3) 80%);
 }
 cg-board square.move-dest:hover { background: var(--move-to); }
+/* A square the comment cites: a dashed frame inside it, the same dash as under the word in the
+   text. Only an outline, so the last move's fill and the author's arrows and circles show through.
+   A cited file is a light wash; the square pointed at in the text, a solid frame and a fill. */
+cg-board square.comment-mark { outline: 2px dashed rgba(var(--square-cite),.78); outline-offset: -4px; }
+cg-board square.comment-line { background-color: rgba(var(--square-cite),.10); }
+cg-board square.comment-focus { outline: 3px solid rgba(var(--square-cite),.9); outline-offset: -3px; background-color: rgba(var(--square-cite),.22); }
+cg-board square.comment-line.comment-focus { outline: none; background-color: rgba(var(--square-cite),.24); }
+/* The same squares in the comment's words. */
+.square-ref {
+  border-radius: 3px;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--square-ink) 75%, transparent);
+  text-underline-offset: 3px;
+  transition: background-color 150ms, text-decoration-color 150ms;
+}
+.square-ref[data-active] { background-color: color-mix(in srgb, var(--square-ink) 16%, transparent); text-decoration-style: solid; text-decoration-color: var(--square-ink); }
+@media (hover: hover) {
+  .square-ref:hover { background-color: color-mix(in srgb, var(--square-ink) 16%, transparent); text-decoration-style: solid; text-decoration-color: var(--square-ink); }
+}
 .cg-wrap { touch-action: none; }
 /* MiniBoard: one chessground piece per grid square, filling it. */
 .mini-piece { position: absolute; inset: 0; }

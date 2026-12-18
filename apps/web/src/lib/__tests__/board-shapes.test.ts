@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
 
 describe('toBoardShapes', () => {
   it('returns no shapes when there are no markers', () => {
@@ -44,5 +44,12 @@ describe('hintShapes', () => {
 
   it('should draw nothing for a move that is not legal in the position', () => {
     expect(hintShapes(start, 'Nf6', 2)).toEqual([])
+  })
+})
+
+describe('circledSquares', () => {
+  it("lists the squares of the author's circles, with or without a color", () => {
+    expect(circledSquares({ circles: ['Rh7', 'e5'], arrows: ['Gd3h7'] })).toEqual(['h7', 'e5'])
+    expect(circledSquares(null)).toEqual([])
   })
 })
