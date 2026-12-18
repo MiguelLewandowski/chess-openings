@@ -70,15 +70,21 @@ describe('TrailController (e2e)', () => {
 
     const fresh = await trail()
     expect(fresh.started).toBe(false)
-    expect(fresh.next).toEqual({ phase: 'rules', step: 'pieces-lines', to: { kind: 'lesson', lessonId: firstSteps[0].id } })
+    expect(fresh.next).toEqual({ phase: 'rules', step: 'first-piece', to: { kind: 'lesson', lessonId: firstSteps[0].id } })
 
-    for (const lesson of firstSteps.slice(0, 4)) {
+    // The pawn moved: next comes reading the squares, before the other pieces.
+    await ctx.prisma.userProgress.create({ data: { userId, exerciseId: firstSteps[0].exercises[0].id } })
+    const pawn = await trail()
+    expect(pawn.started).toBe(true)
+    expect(pawn.next).toEqual({ phase: 'rules', step: 'read-board', to: { kind: 'coordinates' } })
+
+    for (const lesson of firstSteps.slice(1, 4)) {
       await ctx.prisma.userProgress.create({ data: { userId, exerciseId: lesson.exercises[0].id } })
     }
     const after = await trail()
-    expect(after.started).toBe(true)
-    expect(after.phases[0].steps[0]).toMatchObject({ key: 'pieces-lines', done: true, current: 4, target: 4 })
-    expect(after.next).toEqual({ phase: 'rules', step: 'pieces-jumps', to: { kind: 'lesson', lessonId: firstSteps[4].id } })
+    expect(after.phases[0].steps[2]).toMatchObject({ key: 'pieces-lines', done: true, current: 3, target: 3 })
+    // Lessons ahead do not tick the squares: the trail still points at them.
+    expect(after.next).toEqual({ phase: 'rules', step: 'read-board', to: { kind: 'coordinates' } })
   })
 
   it('counts a won game against a bot, solved puzzles of a theme and lessons of an opening course', async () => {

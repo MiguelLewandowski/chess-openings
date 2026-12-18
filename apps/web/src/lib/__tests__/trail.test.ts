@@ -33,6 +33,7 @@ describe('stepHref', () => {
   it('opens the training of the theme, the safety drill, the own mistakes and the bot, each marked', () => {
     expect(stepHref({ kind: 'puzzles', theme: 'fork' })).toBe('/treino/jogar?modo=tema&tema=fork&de=trilha')
     expect(stepHref({ kind: 'safety' })).toBe('/treino/seguranca?de=trilha')
+    expect(stepHref({ kind: 'coordinates' })).toBe('/treino/coordenadas?de=trilha')
     expect(stepHref({ kind: 'mistakes' })).toBe('/treino/erros?de=trilha')
     expect(stepHref({ kind: 'bot', level: 'l400' })).toBe('/play?level=l400&from=%2Ftrilha')
     expect(stepHref({ kind: 'library' })).toBe('/openings')
@@ -112,7 +113,7 @@ describe('trailFollowHref', () => {
 describe('trailFollowPath / trailFollowTarget (the way on read on the click)', () => {
   const pp = 'primeiros-passos-como-as-pecas-se-movem'
   const trailWith = (done: number[]) =>
-    beginnerTrailProgress({ ...emptyTrailFacts(), lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
+    beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
 
   it('names the step in the address, and leaves it out when there is none', () => {
     expect(trailFollowPath('special-moves')).toBe('/trilha/seguir?passo=special-moves')

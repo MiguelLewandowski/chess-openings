@@ -32,7 +32,9 @@ export const trail = defineMessages(
       'close-door': { name: 'Fechar a porta', goal: 'Você aprende com os próprios erros e converte a partida ganha.' },
     },
     steps: {
-      'pieces-lines': { title: 'Peão, torre, bispo e dama', why: 'As peças que andam em linha: é metade do jogo.', progress: '{current} de {target} lições' },
+      'first-piece': { title: 'O peão', why: 'Sua primeira peça: mexa um peão e veja como ele anda e captura.', progress: '{current} de {target} lição' },
+      'read-board': { title: 'Ler as casas', why: 'Cada casa tem um nome, como e4. Em um minuto você lê qualquer casa, sem decorar nada.', progress: '{current} de {target} rodada' },
+      'pieces-lines': { title: 'Torre, bispo e dama', why: 'As peças que andam em linha: é metade do jogo.', progress: '{current} de {target} lições' },
       'pieces-jumps': { title: 'Cavalo e rei', why: 'O cavalo salta e o rei é a peça que não pode ser capturada.', progress: '{current} de {target} lições' },
       'special-moves': { title: 'Roque, en passant e promoção', why: 'Os três lances especiais que pegam todo iniciante de surpresa.', progress: '{current} de {target} lições' },
       'check-and-mate': { title: 'Xeque e xeque-mate', why: 'É assim que a partida termina: saber sair do xeque e dar o mate.', progress: '{current} de {target} lições' },
@@ -121,7 +123,9 @@ export const trail = defineMessages(
         'close-door': { name: 'Close the door', goal: 'You learn from your own mistakes and convert won games.' },
       },
       steps: {
-        'pieces-lines': { title: 'Pawn, rook, bishop and queen', why: 'The pieces that move in lines: half the game.', progress: '{current} of {target} lessons' },
+        'first-piece': { title: 'The pawn', why: 'Your first piece: move a pawn and see how it walks and captures.', progress: '{current} of {target} lesson' },
+        'read-board': { title: 'Reading the squares', why: 'Every square has a name, like e4. In a minute you read any square, nothing to memorise.', progress: '{current} of {target} round' },
+        'pieces-lines': { title: 'Rook, bishop and queen', why: 'The pieces that move in lines: half the game.', progress: '{current} of {target} lessons' },
         'pieces-jumps': { title: 'Knight and king', why: 'The knight jumps and the king is the piece that can never be captured.', progress: '{current} of {target} lessons' },
         'special-moves': { title: 'Castling, en passant and promotion', why: 'The three special moves that surprise every beginner.', progress: '{current} of {target} lessons' },
         'check-and-mate': { title: 'Check and checkmate', why: 'This is how the game ends: getting out of check and giving mate.', progress: '{current} of {target} lessons' },
@@ -209,7 +213,9 @@ export const trail = defineMessages(
         'close-door': { name: 'Cerrar la puerta', goal: 'Aprendes de tus propios errores y conviertes la partida ganada.' },
       },
       steps: {
-        'pieces-lines': { title: 'Peón, torre, alfil y dama', why: 'Las piezas que se mueven en línea: la mitad del juego.', progress: '{current} de {target} lecciones' },
+        'first-piece': { title: 'El peón', why: 'Tu primera pieza: mueve un peón y mira cómo avanza y captura.', progress: '{current} de {target} lección' },
+        'read-board': { title: 'Leer las casillas', why: 'Cada casilla tiene un nombre, como e4. En un minuto lees cualquier casilla, sin memorizar nada.', progress: '{current} de {target} ronda' },
+        'pieces-lines': { title: 'Torre, alfil y dama', why: 'Las piezas que se mueven en línea: la mitad del juego.', progress: '{current} de {target} lecciones' },
         'pieces-jumps': { title: 'Caballo y rey', why: 'El caballo salta y el rey es la pieza que nunca se puede capturar.', progress: '{current} de {target} lecciones' },
         'special-moves': { title: 'Enroque, al paso y coronación', why: 'Las tres jugadas especiales que sorprenden a todo principiante.', progress: '{current} de {target} lecciones' },
         'check-and-mate': { title: 'Jaque y jaque mate', why: 'Así termina la partida: salir del jaque y dar mate.', progress: '{current} de {target} lecciones' },
