@@ -17,6 +17,7 @@ import { habit } from './habit'
 import { puzzle } from './puzzle'
 import { mistakes } from './mistakes'
 import { safety } from './safety'
+import { coordinates } from './coordinates'
 import { trail } from './trail'
 import { licenses } from './licenses'
 import { cards } from './cards'
@@ -41,6 +42,7 @@ const AREAS = {
   puzzle,
   mistakes,
   safety,
+  coordinates,
   trail,
   licenses,
   cards,

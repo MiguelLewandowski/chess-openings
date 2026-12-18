@@ -7,7 +7,7 @@
 [SetUp "1"]
 [FEN "7k/8/3p4/8/5P2/8/4P3/4K3 w - - 0 1"]
 
-1. e4 {Cada peça do xadrez tem um valor em pontos, para você saber quais são as mais preciosas. Este é o peão: vale 1. No primeiro lance, ele pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {Agora é a vez do rei preto: cada lado joga uma vez. As outras peças valem mais: o cavalo 3, o bispo 3, a torre 5 e a dama 9.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 o protege. [%cal Ge4e5]} Kf7 {O rei preto anda de novo. E quanto vale o rei? Ele não tem preço: perder o rei é perder a partida.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
+1. e4 {Cada peça do xadrez tem um valor em pontos, para você saber quais são as mais preciosas. Este é o peão: vale 1. No primeiro lance, ele pode avançar uma ou duas casas. Aqui ele avançou duas. [%cal Ge2e4]} Kg7 {Agora é a vez do rei preto: cada lado joga uma vez. As outras peças valem mais: o cavalo 3, o bispo 3, a torre 5 e a dama 9.} 2. e5 {Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 (coluna f, fileira 4) o protege. [%cal Ge4e5]} Kf7 {O rei preto anda de novo. E quanto vale o rei? Ele não tem preço: perder o rei é perder a partida.} 3. exd6 {O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado. [%cal Ge5d6]} *
 
 [Event "Primeiros passos: como as peças se movem: O peão | Prática: avance e capture"]
 [Site "?"]
@@ -18,7 +18,7 @@
 [SetUp "1"]
 [FEN "7k/8/4p3/8/2P5/8/3P4/4K3 w - - 0 1"]
 
-{Seu peão de d2 ainda não saiu do lugar. Avance-o duas casas de uma vez.} 1. d4 {Isso! No primeiro lance o peão pode andar duas casas.} 1... Kg8 {O rei preto andou. Agora avance o mesmo peão só uma casa: o peão de c4 o protege.} 2. d5 {Muito bem: uma casa de cada vez.} 2... Kh8 {O peão preto de e6 está na diagonal do seu peão. Capture-o!} 3. dxe6 {Perfeito: o peão anda para a frente, mas captura na diagonal.} *
+{Seu peão de d2 (coluna d, fileira 2) ainda não saiu do lugar. Avance-o duas casas de uma vez.} 1. d4 {Isso! No primeiro lance o peão pode andar duas casas.} 1... Kg8 {O rei preto andou. Agora avance o mesmo peão só uma casa: o peão de c4 o protege.} 2. d5 {Muito bem: uma casa de cada vez.} 2... Kh8 {O peão preto de e6 está na diagonal do seu peão. Capture-o!} 3. dxe6 {Perfeito: o peão anda para a frente, mas captura na diagonal.} *
 
 [Event "Primeiros passos: como as peças se movem: A torre"]
 [Site "?"]

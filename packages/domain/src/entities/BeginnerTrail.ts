@@ -1,7 +1,8 @@
 // "From zero to 1000": the beginner's trail, in the five phases of the study report (docs/estudio/
 // reports/Do zero aos 1000 de rating.md). Static and versioned here, pointing only at content the
 // app already has: the two tutorial courses (by slug and lesson order, the stable keys of an
-// imported course), the puzzle themes, the safety drill, the bots and the own-mistakes drill.
+// imported course), the coordinate drill, the puzzle themes, the safety drill, the bots and the
+// own-mistakes drill.
 // Every step is measured from data the app already stores; none is ticked by hand.
 // The progress is a read (CQRS-lite): the API gathers TrailFacts, this turns them into the view.
 
@@ -22,6 +23,8 @@ export type TrailCheck =
   | { kind: 'lessons'; lessons: readonly TrailLessonRef[] }
   // Distinct puzzles of the theme solved without a hint.
   | { kind: 'puzzles'; theme: PuzzleTheme; target: number }
+  // Coordinate rounds finished (the warmup or the full drill), whatever the score: never a gate.
+  | { kind: 'coordinates'; target: number }
   // Safety-drill answers marked right.
   | { kind: 'safety'; target: number }
   // Finished games against this bot or a stronger one, any result.
@@ -38,6 +41,9 @@ export interface TrailStep {
   // About how long the step takes, for the "5 min" beside it: a rough guide, not a deadline.
   minutes: number
   check: TrailCheck
+  // Added to a phase after the trail went live: someone who had already closed the phase sees it
+  // open again until they do this step, and closing it then is no new milestone.
+  addedLater?: boolean
 }
 
 export interface TrailPhase {
@@ -59,7 +65,11 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     key: 'rules',
     rating: null,
     steps: [
-      { key: 'pieces-lines', minutes: 12, check: { kind: 'lessons', lessons: pp(1, 2, 3, 4) } }, // pawn, rook, bishop, queen
+      // The first minute is a win: a pawn moved. Then the names of the squares the student just
+      // saw, so "the pawn on f4" makes sense before the other pieces.
+      { key: 'first-piece', minutes: 3, check: { kind: 'lessons', lessons: pp(1) } }, // pawn
+      { key: 'read-board', minutes: 2, check: { kind: 'coordinates', target: 1 }, addedLater: true },
+      { key: 'pieces-lines', minutes: 9, check: { kind: 'lessons', lessons: pp(2, 3, 4) } }, // rook, bishop, queen
       { key: 'pieces-jumps', minutes: 6, check: { kind: 'lessons', lessons: pp(5, 6) } }, // knight, king
       { key: 'special-moves', minutes: 9, check: { kind: 'lessons', lessons: pp(7, 8, 9) } }, // castling, en passant, promotion
       { key: 'check-and-mate', minutes: 6, check: { kind: 'lessons', lessons: [...pp(10), ...fu(3)] } },
@@ -130,6 +140,8 @@ export interface TrailFacts {
   lessons: readonly { course: string; order: number; id: string; completed: boolean }[]
   solvedByTheme: Readonly<Record<string, number>>
   safetySolved: number
+  // Coordinate rounds finished, of any kind.
+  coordinateRounds: number
   // One entry per finished game against a bot.
   botGames: readonly { level: string | null; won: boolean }[]
   openingLessonsDone: number
@@ -137,7 +149,7 @@ export interface TrailFacts {
 }
 
 export function emptyTrailFacts(): TrailFacts {
-  return { lessons: [], solvedByTheme: {}, safetySolved: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
+  return { lessons: [], solvedByTheme: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.
@@ -180,6 +192,8 @@ function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'cur
     }
     case 'puzzles':
       return { current: facts.solvedByTheme[check.theme] ?? 0, target: check.target, to: { kind: 'puzzles', theme: check.theme } }
+    case 'coordinates':
+      return { current: facts.coordinateRounds, target: check.target, to: { kind: 'coordinates' } }
     case 'safety':
       return { current: facts.safetySolved, target: check.target, to: { kind: 'safety' } }
     case 'bot-game':
@@ -250,12 +264,19 @@ export interface TrailAdvance {
   next: TrailProgress['next']
 }
 
-export function trailAdvance(before: TrailProgress, after: TrailProgress): TrailAdvance {
+export function trailAdvance(before: TrailProgress, after: TrailProgress, trail: readonly TrailPhase[] = BEGINNER_TRAIL): TrailAdvance {
   const doneBefore = new Set(before.phases.flatMap((p) => p.steps.filter((s) => s.done).map((s) => s.key)))
   const closedBefore = new Set(before.phases.filter((p) => p.state === 'done').map((p) => p.key))
+  const addedLater = new Set(trail.flatMap((p) => p.steps.filter((s) => s.addedLater).map((s) => s.key)))
+  // A phase closed again only by a step added later was closed once already, before the step
+  // existed (every original step was done): the milestone is celebrated the first time only.
+  const reclosed = (phase: TrailProgress['phases'][number]) => {
+    const justDone = phase.steps.filter((s) => !doneBefore.has(s.key))
+    return justDone.length > 0 && justDone.every((s) => addedLater.has(s.key))
+  }
   return {
     doneSteps: after.phases.flatMap((p) => p.steps.filter((s) => s.done && !doneBefore.has(s.key)).map((s) => s.key)),
-    closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key))?.key ?? null,
+    closedPhase: after.phases.find((p) => p.state === 'done' && !closedBefore.has(p.key) && !reclosed(p))?.key ?? null,
     next: nextAfterAction(before, after),
   }
 }

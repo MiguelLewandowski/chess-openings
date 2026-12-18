@@ -22,7 +22,7 @@ export class TrailService {
   }
 
   private async facts(userId: string): Promise<TrailFacts> {
-    const [trailLessons, doneLessonRows, solvedPuzzles, safetySolved, mistakesSolved, games] = await Promise.all([
+    const [trailLessons, doneLessonRows, solvedPuzzles, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
       this.prisma.lesson.findMany({
         where: { opening: { slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, opening: { select: { slug: true } } },
@@ -38,6 +38,7 @@ export class TrailService {
         select: { puzzle: { select: { themes: true } } },
       }),
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
+      this.prisma.coordinateRound.count({ where: { userId } }),
       this.prisma.gameMistakeAttempt.count({ where: { userId, result: 'solved' } }),
       // The moves only counted, never loaded: the trail needs how many, not which.
       this.prisma.$queryRaw<RecordedBotGame[]>`
@@ -59,6 +60,7 @@ export class TrailService {
       lessons: trailLessons.map((l) => ({ course: l.opening.slug, order: l.order, id: l.id, completed: done.has(l.id) })),
       solvedByTheme,
       safetySolved,
+      coordinateRounds,
       botGames,
       openingLessonsDone: openingLessons.size,
       mistakesSolved,

@@ -71,6 +71,13 @@ export default async function TrainingPage() {
             {daily && <DailyCard daily={daily} locale={locale} t={messages} />}
             <MistakesCard overview={mistakes} locale={locale} t={messages} />
             <SafetyEntry overview={safety} locale={locale} t={messages} />
+            <section aria-labelledby="coordenadas">
+              <MarginLabel id="coordenadas">{messages.coordinates.entry.title}</MarginLabel>
+              <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{messages.coordinates.entry.detail}</p>
+              <Link href="/treino/coordenadas" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
+                {messages.coordinates.entry.action}
+              </Link>
+            </section>
             <section aria-labelledby="rapido">
               <MarginLabel id="rapido">{t.rush.title}</MarginLabel>
               <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{t.rush.detail}</p>

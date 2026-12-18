@@ -1,5 +1,8 @@
 import type {
   TrailProgress,
+  CoordinateOverview,
+  CoordinateRoundInput,
+  CoordinateRoundOutcome,
   FoundGameMistake,
   GameMistakeAttemptOutcome,
   GameMistakeNext,
@@ -302,6 +305,12 @@ export const apiClient = {
         body: JSON.stringify({ squares, attemptId }),
         token,
       }),
+  },
+  coordinates: {
+    overview: (token: string) => apiFetch<CoordinateOverview>('/coordinates/overview', { token }),
+    // The answers of a finished round; the API grades them again. roundId makes a resend safe.
+    finish: (roundId: string, round: CoordinateRoundInput, token: string) =>
+      apiFetch<CoordinateRoundOutcome>('/coordinates/rounds', { method: 'POST', body: JSON.stringify({ roundId, ...round }), token }),
   },
   trail: {
     progress: (token: string, options: { skipRules?: boolean } = {}) =>
