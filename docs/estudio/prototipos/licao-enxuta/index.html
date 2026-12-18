@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Philidor: a lição mais enxuta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#fbfbfa; --surface:#ffffff; --surface-2:#f4f4f1; --line:#e4e3de; --line-strong:#cdccc6;
+  --ink:#16181d; --ink-2:#454951; --muted:#696d76; --accent:#0f8460; --accent-ink:#0b6a4d; --accent-soft:#e4f1eb;
+  --bar:#c4c6ca;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper:#121315; --surface:#18191c; --surface-2:#26282c; --line:#2a2c30; --line-strong:#3b3e44;
+    --ink:#ecedef; --ink-2:#b9bcc2; --muted:#8c9098; --accent:#1fa57a; --accent-ink:#62cfa8; --accent-soft:#15322a; --bar:#5b5f66; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:400 1.0625rem/1.6 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+main { max-width:1088px; margin:0 auto; padding:56px 24px 96px; }
+@media (max-width:640px) { main { padding:32px 16px 72px; } }
+h1 { font-weight:600; font-size:clamp(2.25rem,1.6rem + 2.6vw,3.25rem); line-height:1.08; letter-spacing:-0.025em; margin:0; }
+.lead { font-size:clamp(1.15rem,1.07rem + .35vw,1.35rem); line-height:1.5; color:var(--ink-2); max-width:58ch; margin:16px 0 0; }
+h2 { font-weight:600; font-size:clamp(1.6rem,1.35rem + 1vw,2rem); line-height:1.2; letter-spacing:-0.015em; margin:clamp(80px,9vw,128px) 0 8px; }
+.figure { font-weight:600; font-size:clamp(2.5rem,2rem + 1.6vw,3.25rem); line-height:1; letter-spacing:-0.03em; }
+.kpis { display:flex; gap:40px; flex-wrap:wrap; margin-top:40px; }
+.kpis p { margin:6px 0 0; color:var(--muted); font-size:.9375rem; max-width:28ch; }
+.kpis .figure.verde { color:var(--accent-ink); }
+.label { font-size:.8125rem; color:var(--muted); }
+table { width:100%; border-collapse:collapse; margin-top:24px; font-size:.9375rem; }
+th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+thead th { font-weight:500; color:var(--muted); font-size:.8125rem; }
+td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+tr.igual th, tr.igual td { color:var(--muted); }
+td.bars { width:34%; }
+.bar { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--bar); }
+.bar.depois { margin-top:3px; background:var(--accent); }
+tr.igual .bar.depois { background:var(--bar); }
+.legenda { display:flex; gap:20px; margin-top:12px; font-size:.8125rem; color:var(--muted); }
+.legenda i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+@media (max-width:640px) { td.bars, thead th.bars { display:none; } th, td { padding:8px 4px; } }
+details.tela { border-bottom:1px solid var(--line); }
+details.tela summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:1fr auto 20px; gap:12px; align-items:center; padding:16px 0; }
+details.tela summary::-webkit-details-marker { display:none; }
+.nome { font-weight:600; font-size:1.0625rem; }
+.kpi { font-size:.9375rem; font-variant-numeric:tabular-nums; color:var(--accent-ink); }
+.kpi.apagado { color:var(--muted); }
+.chev { width:16px; height:16px; color:var(--muted); transition:transform .2s; }
+details[open] .chev { transform:rotate(180deg); }
+.corpo { padding:0 0 32px; animation:fade .26s ease; }
+@keyframes fade { from { opacity:0; } to { opacity:1; } }
+dl { display:grid; grid-template-columns:12rem 1fr; gap:8px 24px; margin:0 0 24px; }
+dt { color:var(--muted); font-size:.9375rem; }
+dd { margin:0; color:var(--ink-2); }
+dd ul { margin:0; padding-left:18px; }
+@media (max-width:640px) { dl { grid-template-columns:1fr; gap:2px; } dd { margin-bottom:12px; } }
+figure.par { margin:24px 0 0; }
+figure.par figcaption { font-size:.8125rem; color:var(--muted); margin-bottom:8px; }
+.lado { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+.lado.um { grid-template-columns:minmax(0,1fr); max-width:520px; }
+.par-390 .lado { max-width:560px; }
+.lado img { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; display:block; }
+.tag { margin:0 0 6px; font-size:.8125rem; color:var(--muted); }
+.refs li { margin-bottom:8px; color:var(--ink-2); }
+code { font-size:.9em; background:var(--surface-2); padding:1px 5px; border-radius:4px; }
+
+.vered { font-size:.8125rem; font-weight:600; white-space:nowrap; }
+.vered.fica { color:var(--accent-ink); }
+.vered.some { color:#b4432f; }
+@media (prefers-color-scheme: dark) { .vered.some { color:#ef8b76; } }
+.vered.mais, .vered.quando { color:var(--ink-2); }
+td.el { font-weight:500; }
+td small { color:var(--muted); display:block; font-size:.8125rem; }
+@media (max-width:640px) { table th:nth-child(2), table td:nth-child(2) { display:none; } table { table-layout:fixed; } td, th { overflow-wrap:anywhere; } .vered { white-space:normal; } }
+</style>
+</head>
+<body>
+<main>
+<h1>A lição mais enxuta</h1>
+<p class="lead">Ao lado do tabuleiro ficaram três coisas: o comentário do lance, o que fazer agora e os botões. O resto aparece só quando acontece (o combo, ao acertar em sequência) ou fica a um clique, em "Ver mais". Madeira, cores e letras não mudaram.</p>
+
+<div class="kpis">
+  <div><div class="figure verde">9 de 17</div><p>elementos do painel saíram da vista na demonstração: 4 sumiram e 5 foram para "Ver mais"</p></div>
+  <div><div class="figure verde">351 px</div><p>a menos de rolagem no celular na demonstração (1295 → 944 px); 274 px a menos na prática (1269 → 995 px)</p></div>
+  <div><div class="figure">16 px</div><p>menor letra visível no painel, antes e depois; no computador a lição continua cabendo sem rolar</p></div>
+</div>
+
+<h2>Como os melhores fazem</h2>
+<ul class="refs">
+<li><b>Duolingo</b>: durante o exercício, só a pergunta, a barra de progresso e o botão Verificar; o "X seguidas" pisca quando a sequência sobe, e XP, tempo e precisão ficam para a tela final (<a href="https://blog.duolingo.com/streak-milestone-design-animation">blog do Duolingo</a>).</li>
+<li><b>Chessable (MoveTrainer)</b>: no modo aprender, o comentário do lance embaixo do tabuleiro e o botão de seguir; ao treinar, o comentário some e só resta "sua vez" e a dica. [SUPOSIÇÃO: de uso do produto; a busca não achou página oficial que descreva a tela.]</li>
+<li><b>Lichess (estudo interativo)</b>: o painel mostra o comentário do lance e "sua vez, encontre o melhor lance", com Dica e Próximo; a lista de lances e a avaliação do motor ficam desligadas no modo interativo. [SUPOSIÇÃO: de uso do produto.]</li>
+<li><b>O que levamos</b>: comentário + o que fazer + botões à vista; recompensa só no momento em que acontece; o resto recolhido.</li>
+</ul>
+
+<h2>Por momento, elemento por elemento</h2>
+<p class="label">Prints do build de produção local (Playwright headless, banco próprio, curso Sistema Londres, lição 1). A prática foi jogada igual antes e depois: certo, erro (a3), certo, certo. Abra cada momento.</p>
+<details class="tela" open><summary><span class="nome">Demonstração (lance 3)</span><span class="kpi">17 elementos → 9 à vista</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary><div class="corpo"><figure class="par par-1280"><figcaption>1280x720</figcaption><div class="lado"><div><p class="tag">antes</p><a href="prints/antes-demonstracao-logado-1280x720.webp"><img loading="lazy" src="prints/antes-demonstracao-logado-1280x720.webp" alt="Demonstração (lance 3) antes, 1280x720"></a></div><div><p class="tag">depois</p><a href="prints/depois-demonstracao-logado-1280x720.webp"><img loading="lazy" src="prints/depois-demonstracao-logado-1280x720.webp" alt="Demonstração (lance 3) depois, 1280x720"></a></div></div></figure><figure class="par par-390"><figcaption>390x844</figcaption><div class="lado"><div><p class="tag">antes · 1295 px</p><a href="prints/antes-demonstracao-logado-390x844.webp"><img loading="lazy" src="prints/antes-demonstracao-logado-390x844.webp" alt="Demonstração (lance 3) antes, 390x844"></a></div><div><p class="tag">depois · 944 px</p><a href="prints/depois-demonstracao-logado-390x844.webp"><img loading="lazy" src="prints/depois-demonstracao-logado-390x844.webp" alt="Demonstração (lance 3) depois, 390x844"></a></div></div></figure><table><thead><tr><th>Elemento</th><th>O aluno precisa agora?</th><th>Veredito</th><th>Por quê</th></tr></thead><tbody><tr><td class="el">Voltar ao curso ("‹ Sistema Londres")<small>saída da lição</small></td><td>sim, é a porta de saída</td><td><span class="vered fica">fica</span></td><td>Sem ela o aluno fica preso na tela.</td></tr><tr><td class="el">Ramo e número ("1...d5 · LIÇÃO 1")<small>rótulo acima do título</small></td><td>não</td><td><span class="vered some">some</span></td><td>O título já diz qual lição é; "Lição 1" não ajuda a jogar.</td></tr><tr><td class="el">Título da lição<small>nome da ideia</small></td><td>sim, uma vez</td><td><span class="vered fica">fica</span></td><td>Diz do que a lição trata.</td></tr><tr><td class="el">Lances em itálico sob o título<small>a linha inteira em letra pequena</small></td><td>não</td><td><span class="vered some">some</span></td><td>Repetia a linha que aparecia de novo mais abaixo e o que o tabuleiro mostra.</td></tr><tr><td class="el">"Veja a linha" / "Agora de memória"<small>rótulo da etapa</small></td><td>não</td><td><span class="vered some">some</span></td><td>Os botões já dizem a etapa: "Próximo lance" na demonstração, "Dica" na prática, e o comentário diz "Sua vez".</td></tr><tr><td class="el">"lance 3 de 13"<small>onde estou na linha</small></td><td>sim, é o único sinal de quanto falta</td><td><span class="vered fica">fica</span></td><td>Desceu para o lado do lance grande; com a linha recolhida, deixou de ser repetido. Não aparece mais "lance 0" na posição inicial.</td></tr><tr><td class="el">Botão de som<small>liga e desliga o som</small></td><td>às vezes</td><td><span class="vered fica">fica</span></td><td>Virou um ícone discreto no canto do título.</td></tr><tr><td class="el">Notação / Por extenso<small>preferência de leitura</small></td><td>raramente, escolhe-se uma vez</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>Ocupava uma linha inteira (no painel estreito quebrava sozinha).</td></tr><tr><td class="el">Lance grande ("2.Bf4")<small>título do comentário</small></td><td>sim, prende o texto ao lance</td><td><span class="vered fica">fica</span></td><td>É o que o comentário explica, como o lance em negrito de um livro.</td></tr><tr><td class="el">"Posição equilibrada (+0,1)"<small>avaliação do motor</small></td><td>não, para quem aprende a linha</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>Iniciante não lê +0,1; quem quer abre "Ver mais". No celular saiu de baixo do tabuleiro também. O motor só roda com a dobra aberta.</td></tr><tr><td class="el">Comentário do lance<small>a explicação</small></td><td>sim, é o principal</td><td><span class="vered fica">fica</span></td><td>Sem mudança: mesma fonte, mesmo tamanho.</td></tr><tr><td class="el">"A LINHA" com a linha inteira<small>lista de lances</small></td><td>não a cada lance</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>O tabuleiro e "lance 3 de 13" dão o lugar; a lista fica a um clique.</td></tr><tr><td class="el">"Jogar desta posição contra o Stockfish"<small>atalho para jogar livre</small></td><td>não durante a lição</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>Útil depois, não no meio da explicação.</td></tr><tr><td class="el">Cartões de treino<small>atalhos para os cartões da lição</small></td><td>não durante a lição</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>Continuam a um clique em "Ver mais".</td></tr><tr><td class="el">‹  e  Próximo lance<small>controles</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Sempre à vista no pé do painel.</td></tr><tr><td class="el">"Já conheço a linha: ir para a prática"<small>pular a demonstração</small></td><td>sim, para quem já sabe</td><td><span class="vered fica">fica</span></td><td>Logo abaixo dos botões.</td></tr><tr><td class="el">"← → mudam de lance"<small>dica de teclado</small></td><td>não</td><td><span class="vered some">some</span></td><td>O botão já avisa "(seta direita)" no título ao passar o mouse; a linha era enfeite.</td></tr></tbody></table></div></details>
+<details class="tela"><summary><span class="nome">Prática no meio</span><span class="kpi">contadores saem, combo vai para o "Certo!"</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary><div class="corpo"><figure class="par par-1280"><figcaption>1280x720</figcaption><div class="lado"><div><p class="tag">antes</p><a href="prints/antes-pratica-visitante-1280x720.webp"><img loading="lazy" src="prints/antes-pratica-visitante-1280x720.webp" alt="Prática no meio antes, 1280x720"></a></div><div><p class="tag">depois</p><a href="prints/depois-pratica-visitante-1280x720.webp"><img loading="lazy" src="prints/depois-pratica-visitante-1280x720.webp" alt="Prática no meio depois, 1280x720"></a></div></div></figure><figure class="par par-390"><figcaption>390x844</figcaption><div class="lado"><div><p class="tag">antes · 1269 px</p><a href="prints/antes-pratica-visitante-390x844.webp"><img loading="lazy" src="prints/antes-pratica-visitante-390x844.webp" alt="Prática no meio antes, 390x844"></a></div><div><p class="tag">depois · 995 px</p><a href="prints/depois-pratica-visitante-390x844.webp"><img loading="lazy" src="prints/depois-pratica-visitante-390x844.webp" alt="Prática no meio depois, 390x844"></a></div></div></figure><table><thead><tr><th>Elemento</th><th>O aluno precisa agora?</th><th>Veredito</th><th>Por quê</th></tr></thead><tbody><tr><td class="el">"1 erro" / "1 dica" no topo<small>contadores da tentativa</small></td><td>não no meio da prática</td><td><span class="vered some">some</span></td><td>O erro já aparece riscado no momento em que acontece, e o fim da lição mostra o custo ("1 erro.").</td></tr><tr><td class="el">Combo ×2<small>acertos em sequência</small></td><td>só quando sobe</td><td><span class="vered quando">só quando acontece</span></td><td>Antes ficava parado no topo enquanto o aluno pensava. Agora aparece ao lado do "Certo!" que o fez subir e some no lance seguinte, num erro ou numa dica (regra testada: comboOnScreen).</td></tr><tr><td class="el">"✓ Certo!" / "Não é esse lance"<small>veredito do lance</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>É o retorno imediato.</td></tr><tr><td class="el">"Adversário jogou 3...Bd6. Sua vez!"<small>o que fazer agora</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Sem mudança. "Também serve!" continua vindo por aqui.</td></tr><tr><td class="el">Jogar pelo teclado<small>campo para digitar o lance</small></td><td>para quem usa teclado ou leitor de tela</td><td><span class="vered fica">fica</span></td><td>Já era uma linha fechada por padrão (no print está aberto porque o teste joga por ele).</td></tr><tr><td class="el">"A LINHA 1.d4 d5 … Bd6 …"<small>lances já jogados</small></td><td>não</td><td><span class="vered mais">vai para "Ver mais"</span></td><td>Recolhida em "Ver mais", como na demonstração.</td></tr><tr><td class="el">Dica: qual peça?<small>controle</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Sempre à vista no pé.</td></tr><tr><td class="el">XP<small>pontos</small></td><td>só no fim</td><td><span class="vered quando">só quando acontece</span></td><td>Já era assim: XP só aparece no fim da lição.</td></tr></tbody></table></div></details>
+<details class="tela"><summary><span class="nome">Fim da lição</span><span class="kpi">quase igual</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary><div class="corpo"><figure class="par par-1280"><figcaption>1280x720</figcaption><div class="lado"><div><p class="tag">antes</p><a href="prints/antes-fim-visitante-1280x720.webp"><img loading="lazy" src="prints/antes-fim-visitante-1280x720.webp" alt="Fim da lição antes, 1280x720"></a></div><div><p class="tag">depois</p><a href="prints/depois-fim-visitante-1280x720.webp"><img loading="lazy" src="prints/depois-fim-visitante-1280x720.webp" alt="Fim da lição depois, 1280x720"></a></div></div></figure><figure class="par par-390"><figcaption>390x844</figcaption><div class="lado"><div><p class="tag">antes</p><a href="prints/antes-fim-visitante-390x844.webp"><img loading="lazy" src="prints/antes-fim-visitante-390x844.webp" alt="Fim da lição antes, 390x844"></a></div><div><p class="tag">depois</p><a href="prints/depois-fim-visitante-390x844.webp"><img loading="lazy" src="prints/depois-fim-visitante-390x844.webp" alt="Fim da lição depois, 390x844"></a></div></div></figure><table><thead><tr><th>Elemento</th><th>O aluno precisa agora?</th><th>Veredito</th><th>Por quê</th></tr></thead><tbody><tr><td class="el">Título da lição (sem os lances em itálico)<small>contexto</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Os lances em itálico saíram também daqui.</td></tr><tr><td class="el">"Muito bem!" e "+9 XP"<small>resultado</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Sem mudança.</td></tr><tr><td class="el">"1 erro."<small>custo da tentativa</small></td><td>sim, aqui é a hora</td><td><span class="vered fica">fica</span></td><td>É onde o contador que saiu do topo da prática faz sentido.</td></tr><tr><td class="el">Meta do dia, conquista nova<small>progresso</small></td><td>sim, mudou agora</td><td><span class="vered fica">fica</span></td><td>Sem mudança (já enxugado no fecho de 17/12).</td></tr><tr><td class="el">Convite do visitante<small>guardar o progresso</small></td><td>sim, para o visitante</td><td><span class="vered fica">fica</span></td><td>Sem mudança.</td></tr><tr><td class="el">Ver detalhes<small>XP por parte, nível, sequência</small></td><td>não</td><td><span class="vered fica">fica</span></td><td>Já estava recolhido.</td></tr><tr><td class="el">Próxima lição / Próximo: … / Ver a trilha, Voltar ao painel, Refazer, Rever a linha<small>caminhos</small></td><td>sim</td><td><span class="vered fica">fica</span></td><td>Sem mudança no código do fecho.</td></tr></tbody></table></div></details>
+
+<h2>"Ver mais" aberto e a lição da landing</h2>
+<p class="label">Com "Ver mais" aberto, a página continua com 720 px de altura em 1280x720 e os botões à vista (só o texto do painel rola). A lição da landing usa o mesmo painel e ganhou o mesmo corte (o "Lição 1" acima do título saiu).</p>
+<figure class="par"><figcaption>"Ver mais" aberto, 1280x720</figcaption><div class="lado um"><a href="prints/depois-ver-mais-logado-1280x720.webp"><img loading="lazy" src="prints/depois-ver-mais-logado-1280x720.webp" alt="Ver mais aberto"></a></div></figure>
+<figure class="par"><figcaption>Landing, visitante, 1280 e 390</figcaption><div class="lado"><a href="prints/depois-hero-visitante-1280x720.webp"><img loading="lazy" src="prints/depois-hero-visitante-1280x720.webp" alt="Hero da landing 1280"></a><a href="prints/depois-hero-visitante-390x844.webp"><img loading="lazy" src="prints/depois-hero-visitante-390x844.webp" alt="Hero da landing 390"></a></div></figure>
+
+<h2>Como foi medido</h2>
+<p class="label"><code>capturar-painel.cjs</code> (3 momentos x 2 tamanhos x visitante e logado, mede rolagem, botões à vista e a menor letra) e <code>capturar-extras.cjs</code>, nesta pasta; números em <code>prints/antes-medidas.json</code> e <code>prints/depois-medidas.json</code>. O <code>medir-licao.cjs</code> de 17/12 (1280, 1366, 1440 e 1920, todos os lances) passou no depois. Os prints saem em PNG e foram convertidos para WebP. O fim do aluno logado no "depois" é a 2ª/3ª vez dele na lição, por isso o XP difere.</p>
+</main>
+</body>
+</html>
