@@ -12,6 +12,8 @@ import {
   trailLessonPath,
   trailNextHref,
   trailFollowHref,
+  trailFollowPath,
+  trailFollowTarget,
   SKIP_RULES_COOKIE,
   skipRulesCookie,
   trailOptions,
@@ -103,6 +105,25 @@ describe('trailFollowHref', () => {
     const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
     expect(trailFollowHref(beginnerTrailProgress(facts).next)).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
     expect(trailFollowHref(null)).toBe('/trilha')
+  })
+})
+
+// "Next step" clicked while the lesson is still being saved: the address carries the step the
+// lesson belongs to, so the follow route leads on from it and not back to an earlier one.
+describe('trailFollowPath / trailFollowTarget (the way on read on the click)', () => {
+  const pp = 'primeiros-passos-como-as-pecas-se-movem'
+  const trailWith = (done: number[]) =>
+    beginnerTrailProgress({ ...emptyTrailFacts(), lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
+
+  it('names the step in the address, and leaves it out when there is none', () => {
+    expect(trailFollowPath('special-moves')).toBe('/trilha/seguir?passo=special-moves')
+    expect(trailFollowPath(null)).toBe('/trilha/seguir')
+  })
+
+  it('leads on from that step: lesson 7 done with lesson 3 pending goes to lesson 8, not 3', () => {
+    const after = trailWith([1, 2, 7])
+    expect(trailFollowTarget(after, 'special-moves')).toBe(`/lessons/p8?${TRAIL_PARAM}=1`)
+    expect(trailFollowTarget(after, null)).toBe(`/lessons/p3?${TRAIL_PARAM}=1`)
   })
 })
 
