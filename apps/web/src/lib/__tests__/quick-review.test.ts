@@ -3,7 +3,10 @@ import { QUICK_REVIEW_COOLDOWN_MINUTES } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import {
   decideQuickReview,
+  lessonQuickReview,
   parseQuickRun,
+  quickReviewDecisionFor,
+  quickReviewSnapshot,
   quickReviewQueue,
   quickReviewStart,
   quickRunNext,
@@ -47,6 +50,16 @@ describe('quickReviewQueue', () => {
     expect(queue.first?.exercise.id).toBe('b')
   })
 
+  it('never offers the exercise of the page itself, read as due before its run was saved', () => {
+    const queue = quickReviewQueue([review('ex-L1'), review('ex-2'), review('ex-3')], [], 'ex-L1')
+    expect(queue.first?.exercise.id).toBe('ex-2')
+    expect(queue.dueToday).toBe(2)
+  })
+
+  it("is empty when the page's own line was the only one due", () => {
+    expect(quickReviewQueue([review('ex-L1')], [], 'ex-L1')).toEqual({ dueToday: 0, first: null })
+  })
+
   it('is empty without cards due', () => {
     expect(quickReviewQueue([], [])).toEqual({ dueToday: 0, first: null })
   })
@@ -61,36 +74,56 @@ describe('quickReviewQueue', () => {
 describe('decideQuickReview', () => {
   it('shows after the first lesson when cards are due, and counts the same run only once', () => {
     const storage = memory()
-    const first = decideQuickReview(storage, 'u1', 'run-1', 5, now)
+    const first = decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 5, now)
     expect(first).toEqual({ show: true, size: 3 })
     // A second render of the same run (React may call it twice) answers the same.
-    expect(decideQuickReview(storage, 'u1', 'run-1', 5, now)).toEqual({ show: true, size: 3 })
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 5, now)).toEqual({ show: true, size: 3 })
     expect(readQuickReviewState(storage, 'u1').lessonsSinceOffer).toBe(0)
   })
 
   it('then waits two lessons and the cooldown before the next one', () => {
     const storage = memory()
-    decideQuickReview(storage, 'u1', 'run-1', 5, now)
-    expect(decideQuickReview(storage, 'u1', 'run-2', 5, later(2)).show).toBe(false)
-    expect(decideQuickReview(storage, 'u1', 'run-3', 5, later(4)).show).toBe(false)
-    expect(decideQuickReview(storage, 'u1', 'run-4', 5, later(QUICK_REVIEW_COOLDOWN_MINUTES + 1)).show).toBe(true)
+    decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 5, now)
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-2', lessonId: 'lesson-2' }, 5, later(2)).show).toBe(false)
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-3', lessonId: 'lesson-3' }, 5, later(4)).show).toBe(false)
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-4', lessonId: 'lesson-4' }, 5, later(QUICK_REVIEW_COOLDOWN_MINUTES + 1)).show).toBe(true)
+  })
+
+  it('does not count the same lesson played again as a second lesson in a row', () => {
+    const storage = memory()
+    decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-A' }, 5, now)
+    decideQuickReview(storage, 'u1', { runId: 'run-2', lessonId: 'lesson-B' }, 5, later(20))
+    // "Refazer" on lesson B: a new attempt, the same lesson.
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-3', lessonId: 'lesson-B' }, 5, later(21)).show).toBe(false)
+    expect(readQuickReviewState(storage, 'u1').lessonsSinceOffer).toBe(1)
+    expect(decideQuickReview(storage, 'u1', { runId: 'run-4', lessonId: 'lesson-C' }, 5, later(22)).show).toBe(true)
+  })
+
+  it('lets the page read the decision of its run from the stored value, and nothing for another run', () => {
+    const storage = memory()
+    expect(quickReviewDecisionFor(quickReviewSnapshot(storage, 'u1'), 'run-1')).toBeNull()
+    decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-A' }, 2, now)
+    const raw = quickReviewSnapshot(storage, 'u1')
+    expect(quickReviewDecisionFor(raw, 'run-1')).toEqual({ show: true, size: 2 })
+    expect(quickReviewDecisionFor(raw, 'run-2')).toBeNull()
+    expect(quickReviewDecisionFor(raw, null)).toBeNull()
   })
 
   it('never shows without a card due', () => {
-    expect(decideQuickReview(memory(), 'u1', 'run-1', 0, now)).toEqual({ show: false, size: 0 })
+    expect(decideQuickReview(memory(), 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 0, now)).toEqual({ show: false, size: 0 })
   })
 
   it('keeps one state per user on a shared browser', () => {
     const storage = memory()
-    decideQuickReview(storage, 'u1', 'run-1', 5, now)
-    expect(decideQuickReview(storage, 'u2', 'run-9', 5, later(1)).show).toBe(true)
+    decideQuickReview(storage, 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 5, now)
+    expect(decideQuickReview(storage, 'u2', { runId: 'run-9', lessonId: 'lesson-9' }, 5, later(1)).show).toBe(true)
   })
 
   it('survives a broken value or no storage at all', () => {
     const storage = memory()
     storage.setItem('quick-review:u1', '{not json')
     expect(readQuickReviewState(storage, 'u1')).toEqual({ lastOfferAt: null, lessonsSinceOffer: 0 })
-    expect(decideQuickReview(null, 'u1', 'run-1', 5, now)).toEqual({ show: false, size: 0 })
+    expect(decideQuickReview(null, 'u1', { runId: 'run-1', lessonId: 'lesson-1' }, 5, now)).toEqual({ show: false, size: 0 })
   })
 })
 
@@ -116,5 +149,31 @@ describe('the interlude run', () => {
     })
     expect(quickRunNext({ left: 1, back: '/lessons/next-one' }, review('c'))).toEqual({ url: '/lessons/next-one', left: 0 })
     expect(quickRunNext(run, null)).toEqual({ url: '/lessons/next-one', left: 0 })
+  })
+})
+
+describe('lessonQuickReview', () => {
+  const base = {
+    userId: 'u1',
+    isGuest: false,
+    requested: false,
+    fromTrail: false,
+    due: [review('ex-L1'), review('ex-2'), review('ex-3')],
+    reviewedToday: [],
+    playing: 'ex-L1',
+    back: '/lessons/next',
+  }
+
+  it('offers the other due cards at the end of a lesson, never the lesson just played', () => {
+    expect(lessonQuickReview(base)).toEqual({ userId: 'u1', dueToday: 2, first: review('ex-2'), back: '/lessons/next' })
+  })
+
+  it('offers nothing to a guest', () => {
+    expect(lessonQuickReview({ ...base, isGuest: true })).toBeUndefined()
+  })
+
+  it('offers nothing in a review, a card or a trail step', () => {
+    expect(lessonQuickReview({ ...base, requested: true })).toBeUndefined()
+    expect(lessonQuickReview({ ...base, fromTrail: true })).toBeUndefined()
   })
 })

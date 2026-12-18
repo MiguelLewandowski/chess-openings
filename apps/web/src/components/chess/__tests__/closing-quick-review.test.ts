@@ -5,7 +5,7 @@ import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
 import type { DueReview } from '@/lib/api-client'
 import { useGameStore } from '@/store/GameStore'
-import LessonReader, { type QuickReviewInvite } from '../LessonReader'
+import LessonReader, { QuickReviewInterlude, type QuickReviewInvite } from '../LessonReader'
 
 vi.mock('@/store/GameStore', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/store/GameStore')>()
@@ -62,6 +62,16 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
   )
 }
 
+function interlude(size: number) {
+  return renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
+      createElement(QuickReviewInterlude, { invite: { userId: 'u1', dueToday: 5, first, back: '/lessons/next', size }, onSkip: () => {} }),
+    ),
+  )
+}
+
 describe('the quick review at the end of a lesson', () => {
   beforeEach(() => vi.stubGlobal('window', { localStorage: memory(), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }))
   afterEach(() => {
@@ -69,25 +79,31 @@ describe('the quick review at the end of a lesson', () => {
     useGameStore.setState(initial, true)
   })
 
-  it('offers the due cards with "play" and "skip", in place of the next lesson', () => {
-    const html = closing({ userId: 'u1', dueToday: 5, first, back: '/lessons/next' })
+  it('offers the due cards with "play" and "skip"', () => {
+    const html = interlude(3)
     expect(html).toContain('data-quick-review')
     expect(html).toContain(t.lesson.reader.quick.label)
     expect(html).toContain('3 cartões venceram hoje')
     expect(html).toContain('href="/lessons/lesson-due?exercise=ex-due&amp;relampago=3&amp;volta=%2Flessons%2Fnext"')
     expect(html).toContain(t.lesson.reader.quick.skip)
-    expect(html).not.toContain('href="/lessons/next"')
+  })
+
+  it('says one card in the singular', () => {
+    expect(interlude(1)).toContain('1 cartão venceu hoje')
+  })
+
+  // Rendering only reads: the decision is written after the run is saved, in an effect.
+  it('renders the end screen without deciding or writing anything', () => {
+    const storage = memory()
+    vi.stubGlobal('window', { localStorage: storage, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
+    const html = closing({ userId: 'u1', dueToday: 5, first, back: '/lessons/next' })
+    expect(html).not.toContain('data-quick-review')
+    expect(html).toContain('href="/lessons/next"')
+    expect(storage.getItem('quick-review:u1')).toBeNull()
   })
 
   it('stays away when nothing is due: the next lesson as always', () => {
     const html = closing(undefined)
-    expect(html).not.toContain('data-quick-review')
-    expect(html).toContain('href="/lessons/next"')
-  })
-
-  it('does not come back on the very next lesson', () => {
-    closing({ userId: 'u1', dueToday: 5, first, back: '/lessons/next' }, 'run-1')
-    const html = closing({ userId: 'u1', dueToday: 5, first, back: '/lessons/next' }, 'run-2')
     expect(html).not.toContain('data-quick-review')
     expect(html).toContain('href="/lessons/next"')
   })

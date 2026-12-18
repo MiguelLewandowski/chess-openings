@@ -38,7 +38,7 @@ import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
-import { parseQuickRun, quickReviewQueue, quickRunNext } from "@/lib/quick-review"
+import { lessonQuickReview, parseQuickRun, quickRunNext } from "@/lib/quick-review"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -176,11 +176,20 @@ export default async function LessonPage({
     const lessonNumber = [...lesson.opening.lessons].sort((a, b) => a.order - b.order).findIndex(l => l.id === lesson.id) + 1
     const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
 
-    // A lesson's end may slip in a quick review of the cards due today, before the next lesson.
-    const queue = !requested && !fromTrail ? quickReviewQueue(due, reviewedToday) : null
-    const quickReview = queue?.first ? { userId: session.userId, dueToday: queue.dueToday, first: queue.first, back: next.url } : undefined
-
     const isGuest = isGuestEmail(session.email)
+    // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
+    // never the lesson just played (the list was read before its run is saved). A guest is not
+    // offered one: their end screen invites them to keep the progress.
+    const quickReview = lessonQuickReview({
+        userId: session.userId,
+        isGuest,
+        requested: Boolean(requested),
+        fromTrail,
+        due,
+        reviewedToday,
+        playing: selectedExercise.id,
+        back: next.url,
+    })
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
     const stamp = isCard && selectedExercise.cardKind

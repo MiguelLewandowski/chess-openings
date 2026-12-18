@@ -183,3 +183,13 @@ describe('cards chapter', () => {
     }
   })
 })
+
+describe('the name card', () => {
+  it.each([
+    ['expanded', { collapsed: false, onToggle: () => {} }],
+    ['phone drawer', {}],
+  ])('says where it leads in the %s menu', async (_name, props) => {
+    const html = await render(props)
+    expect(html).toContain(`aria-label="${t.common.nav.viewProfile}: Admin Demo"`)
+  })
+})

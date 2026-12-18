@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import type { GameMistakeOverview, ReviewCardKind, ReviewDeck, ReviewDeckCourse, SafetyOverview } from '@chess-openings/domain'
+import type { GameMistakeOverview, ReviewCardKind, ReviewDeckCourse, SafetyOverview } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { MarginLabel } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
@@ -13,6 +13,7 @@ import { formatNextReview } from '@/lib/profile'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewSession } from '@/lib/review-session'
 import { reviewHref, reviewMinutes } from '@/lib/today-plan'
 import { courseName } from '@/lib/course-name'
+import { deckHeadline, type DeckHeadline } from '@/lib/review-deck-view'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -52,7 +53,7 @@ export default async function CardsPage() {
       <PageBody className="mx-auto w-full max-w-[1180px]">
         <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
-            <TodayBlock deck={deck} due={due} size={today.size} later={today.later} locale={locale} t={t} />
+            <TodayBlock headline={deckHeadline(deck.total, today, deck.nextReview)} total={deck.total} due={due} locale={locale} t={t} />
             {deck.courses.length > 0 && <Courses courses={deck.courses} due={due} locale={locale} t={t} />}
           </div>
           <aside
@@ -89,8 +90,8 @@ export default async function CardsPage() {
 
 type T = Messages['cards']
 
-function TodayBlock({ deck, due, size, later, locale, t }: { deck: ReviewDeck; due: DueReview[]; size: number; later: number; locale: Locale; t: T }) {
-  if (deck.total === 0) {
+function TodayBlock({ headline, total, due, locale, t }: { headline: DeckHeadline; total: number; due: DueReview[]; locale: Locale; t: T }) {
+  if (headline.kind === 'empty') {
     return (
       <section aria-labelledby="cartoes-hoje" className="max-w-[60ch]">
         <h2 id="cartoes-hoje" className="font-display font-medium text-[32px] sm:text-[40px] leading-tight text-ink-900">{t.empty.title}</h2>
@@ -101,22 +102,26 @@ function TodayBlock({ deck, due, size, later, locale, t }: { deck: ReviewDeck; d
       </section>
     )
   }
+  const title =
+    headline.kind === 'today' ? plural(locale, headline.size, t.today) : headline.kind === 'session-done' ? t.sessionDone : t.nothingDue
+  const detail =
+    headline.kind === 'today'
+      ? [format(t.minutes, { minutes: formatNumber(locale, reviewMinutes(headline.size)) }), headline.later > 0 ? plural(locale, headline.later, t.later) : null]
+          .filter(Boolean)
+          .join(' · ')
+      : headline.kind === 'session-done'
+        ? plural(locale, headline.later, t.laterTomorrow)
+        : headline.nextReview
+          ? format(t.next, { when: formatNextReview(headline.nextReview, locale) })
+          : null
   return (
     <section aria-labelledby="cartoes-hoje">
       <h2 id="cartoes-hoje" className="font-display font-medium text-[32px] sm:text-[40px] leading-tight text-ink-900">
-        {size > 0 ? plural(locale, size, t.today) : t.nothingDue}
+        {title}
       </h2>
-      <p className="mt-2 text-[18px] text-ink-700">
-        {size > 0
-          ? [format(t.minutes, { minutes: formatNumber(locale, reviewMinutes(size)) }), later > 0 ? plural(locale, later, t.later) : null]
-              .filter(Boolean)
-              .join(' · ')
-          : deck.nextReview
-            ? format(t.next, { when: formatNextReview(deck.nextReview, locale) })
-            : null}
-      </p>
-      <p className="mt-1 text-[17px] text-ink-600">{plural(locale, deck.total, t.inDeck)}</p>
-      {size > 0 && due[0] && (
+      {detail && <p className="mt-2 text-[18px] text-ink-700">{detail}</p>}
+      <p className="mt-1 text-[17px] text-ink-600">{plural(locale, total, t.inDeck)}</p>
+      {headline.kind === 'today' && due[0] && (
         <Link href={reviewHref(due[0])} className={buttonClasses({ size: 'lg', className: 'mt-5 w-full sm:w-auto' })}>
           {t.reviewNow}
         </Link>

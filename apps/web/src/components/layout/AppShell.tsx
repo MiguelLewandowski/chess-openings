@@ -403,6 +403,7 @@ function DeskDrawer({
       <Link
         href="/profile"
         onClick={onNavigate}
+        aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
         className="group flex items-center gap-2.5 rounded-[4px] bg-white/[.05] p-2 no-underline ring-1 ring-inset ring-brass/30 transition-colors hover:bg-white/[.09]"
       >
         <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">

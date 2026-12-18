@@ -11,6 +11,8 @@ export const cards = defineMessages(
     minutes: 'cerca de {minutes} min',
     reviewNow: 'Revisar agora',
     nothingDue: 'Nada vence hoje',
+    sessionDone: 'Sessão de hoje feita',
+    laterTomorrow: { one: '{count} fica para amanhã', other: '{count} ficam para amanhã' },
     next: 'Próximo cartão: {when}',
     inDeck: { one: '{count} cartão no baralho', other: '{count} cartões no baralho' },
     empty: {
@@ -35,6 +37,8 @@ export const cards = defineMessages(
       minutes: 'about {minutes} min',
       reviewNow: 'Review now',
       nothingDue: 'Nothing due today',
+      sessionDone: "Today's session done",
+      laterTomorrow: { one: '{count} waits for tomorrow', other: '{count} wait for tomorrow' },
       next: 'Next card: {when}',
       inDeck: { one: '{count} card in the deck', other: '{count} cards in the deck' },
       empty: {
@@ -58,6 +62,8 @@ export const cards = defineMessages(
       minutes: 'unos {minutes} min',
       reviewNow: 'Repasar ahora',
       nothingDue: 'Nada vence hoy',
+      sessionDone: 'Sesión de hoy hecha',
+      laterTomorrow: { one: '{count} queda para mañana', other: '{count} quedan para mañana' },
       next: 'Próxima tarjeta: {when}',
       inDeck: { one: '{count} tarjeta en el mazo', other: '{count} tarjetas en el mazo' },
       empty: {

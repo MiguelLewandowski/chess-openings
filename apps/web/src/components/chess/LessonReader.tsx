@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import type { TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
@@ -18,7 +18,14 @@ import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { coachWords, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
-import { browserLocalStorage, decideQuickReview, quickReviewStart } from '@/lib/quick-review'
+import {
+  browserLocalStorage,
+  decideQuickReview,
+  quickReviewDecisionFor,
+  quickReviewSnapshot,
+  quickReviewStart,
+  subscribeQuickReview,
+} from '@/lib/quick-review'
 import { reviewMinutes } from '@/lib/today-plan'
 import type { DueReview } from '@/lib/api-client'
 import { runCost } from '@/lib/celebration'
@@ -558,13 +565,22 @@ function ChapterClosing({
     document.cookie = reviewedTodayCookie(document.cookie, review.userId, review.exerciseId, new Date())
   }, [review, saved])
 
-  // The quick review, decided once per saved run (a second render answers the same, see
-  // quick-review). Skipping it only brings the way on back; the cooldown already started.
+  // The quick review, decided once per saved run: the effect writes the decision (in this
+  // browser's storage) and the page reads it back as a snapshot, so rendering stays pure. Skipping
+  // it only brings the way on back; the cooldown already started.
   const attemptId = useGameStore((s) => s.attemptId)
-  const offer = useMemo(
-    () => (quickReview && saved && attemptId ? decideQuickReview(browserLocalStorage(), quickReview.userId, attemptId, quickReview.dueToday) : null),
-    [quickReview, saved, attemptId],
+  const lessonId = useGameStore((s) => s.exerciseId)
+  const quickUser = quickReview?.userId ?? null
+  const stored = useSyncExternalStore(
+    subscribeQuickReview,
+    () => (quickUser ? quickReviewSnapshot(browserLocalStorage(), quickUser) : null),
+    () => null,
   )
+  useEffect(() => {
+    if (!quickReview || !saved || !attemptId || !lessonId) return
+    decideQuickReview(browserLocalStorage(), quickReview.userId, { runId: attemptId, lessonId }, quickReview.dueToday)
+  }, [quickReview, saved, attemptId, lessonId])
+  const offer = quickReview ? quickReviewDecisionFor(stored, attemptId) : null
   const [skipped, setSkipped] = useState(false)
   const interlude = quickReview && offer?.show && !skipped ? { ...quickReview, size: offer.size } : null
 
@@ -679,7 +695,7 @@ function ChapterClosing({
 
 // "Quick review": the cards due today, offered between two lessons as Duolingo does in its path.
 // It takes the place of the next lesson's button until it is played or skipped, never more.
-function QuickReviewInterlude({ invite, onSkip }: { invite: QuickReviewInvite & { size: number }; onSkip: () => void }) {
+export function QuickReviewInterlude({ invite, onSkip }: { invite: QuickReviewInvite & { size: number }; onSkip: () => void }) {
   const { t, locale } = useI18n()
   const q = t.lesson.reader.quick
   const id = useId()
