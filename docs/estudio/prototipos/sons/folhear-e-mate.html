@@ -48,11 +48,36 @@
 <body>
 <main>
   <h1>Folhear o livro e xeque-mate</h1>
-  <p class="lead">Três folhears novos, mais realistas, para escolher (com o atual ao lado para comparar), e o xeque-mate C que você escolheu, já no app. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
+  <p class="lead">Três folhears macios para escolher, com o que está no ar ao lado para comparar, e o xeque-mate C que você escolheu, já no app. Tudo sintetizado aqui mesmo, igual ao app: nenhum arquivo de áudio.</p>
   <p class="label">Abra direto no navegador e use fone ou caixa de som: os graves somem no alto-falante do notebook.</p>
 
-  <h2>Folhear: três versões novas</h2>
-  <p>Mais perto de um livro de verdade: cada folha que solta do dedão faz um estalo seco e curto e logo um sopro de papel deslizando; por baixo, o dedão arrastando na borda; no fim, a pilha assentando num toque abafado, sem o "flap" alto. As folhas nunca saem iguais. Tudo grave e médio, entre 0,45 e 0,6 s.</p>
+  <h2>Folhear macio: três versões</h2>
+  <p>A capa dura que foi ao ar soou como tiro no alto-falante do notebook: um estalo seco por folha, corpo grave somado e nada segurando os picos. Estas são sussurros de papel: cada folha entra devagar (10 a 14 ms, sem clique), só a faixa do papel (graves abaixo de 150 Hz cortados), nada de corpo grave, a pilha assenta num "fff" abafado e um limitador fecha a cadeia. As três ficam em −18 dBFS de pico ou menos (medido no teste com OfflineAudioContext). Mesmo ritmo e mesmas folhas da animação.</p>
+  <div class="options">
+    <section class="option">
+      <h3>1. Sussurro</h3>
+      <p>O mais baixo e o mais agudo dos três: quase só o ar das folhas passando. Pico em torno de −24 dBFS.</p>
+      <button type="button" data-play="softSussurro">Tocar 1</button>
+    </section>
+    <section class="option pick">
+      <span class="tag">Recomendado, no app</span>
+      <h3>2. Macio</h3>
+      <p>Folhas macias escorregando do dedão, ainda claramente papel no alto-falante do notebook. Pico em torno de −21 dBFS.</p>
+      <button type="button" data-play="softMacio">Tocar 2</button>
+    </section>
+    <section class="option">
+      <h3>3. Papel</h3>
+      <p>O mais presente dos três, deslize um pouco mais curto e definido, ainda sem estalo. Pico em torno de −20 dBFS.</p>
+      <button type="button" data-play="softPapel">Tocar 3</button>
+    </section>
+  </div>
+  <div class="row">
+    <button type="button" data-play="riffleHardcover">Comparar: a que está no ar (soa como tiro)</button>
+    <button type="button" data-play="softSweep">Passar o mouse por três livros (versão 2, um a cada 0,6 s)</button>
+  </div>
+
+  <h2>Rodada anterior</h2>
+  <p>A rodada que foi ao ar (a 3). Mais perto de um livro de verdade no papel: cada folha que solta do dedão faz um estalo seco e curto e logo um sopro de papel deslizando; por baixo, o dedão arrastando na borda; no fim, a pilha assentando num toque abafado, sem o "flap" alto. As folhas nunca saem iguais. Tudo grave e médio, entre 0,45 e 0,6 s.</p>
   <div class="options">
     <section class="option">
       <h3>1. Papel de livro grosso</h3>
@@ -64,8 +89,8 @@
       <p>9 a 10 folhas finas e rápidas, estalo um pouco mais claro, quase sem corpo. Cerca de 0,47 s.</p>
       <button type="button" data-play="rifflePocket">Tocar 2</button>
     </section>
-    <section class="option pick">
-      <span class="tag">Sua escolha, já no app</span>
+    <section class="option">
+      <span class="tag">A que está no ar — soa como tiro</span>
       <h3>3. Capa dura grande</h3>
       <p>7 a 8 folhas pesadas, deslize mais longo e grave, a pilha assenta mais fundo. De 0,52 a 0,58 s.</p>
       <button type="button" data-play="riffleHardcover">Tocar 3</button>
@@ -277,6 +302,36 @@ function riffle(t, preset) {
   const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(r.settle.band / 3, end); thud.frequency.exponentialRampToValueAtTime(70, end + 0.06)
   thud.connect(envelope(end, 0.09 * r.settle.gain, 0.003, 0.06)).connect(out); thud.start(end); thud.stop(end + 0.1)
 }
+// The soft riffle. Mirrors PAPERS and pageTurnScore (apps/web/src/lib/sound.ts).
+const PAPERS = {
+  sussurro: { leaf: 0.15, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.03, settle: 0.1 },
+  macio: { leaf: 0.22, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.04, settle: 0.14 },
+  papel: { leaf: 0.3, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.05, settle: 0.19 },
+}
+const LIMITER_TRIM = 10 ** (-(12 - 12 / 20) * 0.6 / 20)
+function softNoise(to, at, f, q, peak, attack, decay) {
+  const src = ctx.createBufferSource(); src.buffer = longNoise
+  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 150
+  const band = ctx.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = f; band.Q.value = q
+  src.connect(low).connect(band).connect(envelope(at, peak, attack, decay)).connect(to)
+  src.start(at, Math.random() * 0.35); src.stop(at + attack + decay + 0.03)
+}
+function riffleSoft(t, paper) {
+  longNoise = longNoise || buffer(0.8)
+  const p = PAPERS[paper], r = riffleVariation('hardcover'), end = t + r.settle.at
+  const squeeze = ctx.createDynamicsCompressor()
+  squeeze.threshold.value = -12; squeeze.knee.value = 0; squeeze.ratio.value = 20; squeeze.attack.value = 0.001; squeeze.release.value = 0.1
+  const trim = ctx.createGain(); trim.gain.value = LIMITER_TRIM
+  squeeze.connect(trim).connect(out)
+  const drag = ctx.createBufferSource(); drag.buffer = longNoise
+  const dl = ctx.createBiquadFilter(); dl.type = 'highpass'; dl.frequency.value = 150
+  const db = ctx.createBiquadFilter(); db.type = 'bandpass'; db.frequency.value = r.drag.band * 1.6; db.Q.value = 0.5
+  const dg = ctx.createGain(); dg.gain.setValueAtTime(0, t); dg.gain.linearRampToValueAtTime(p.drag, t + 0.06)
+  dg.gain.setValueAtTime(p.drag, end - 0.08); dg.gain.linearRampToValueAtTime(0, end)
+  drag.connect(dl).connect(db).connect(dg).connect(squeeze); drag.start(t); drag.stop(end + 0.02)
+  for (const leaf of r.leaves) softNoise(squeeze, t + leaf.at, leaf.click * p.band, p.q, p.leaf * leaf.gain, p.attack, leaf.slideLength * p.slide)
+  softNoise(squeeze, end, 900 * (r.settle.band / 280), 0.5, p.settle, 0.02, r.settle.length * 1.4)
+}
 const C3 = 130.81, E3 = 164.81, G3 = 196, C4 = 261.63, E4 = 329.63, G2 = 98, B2 = 123.47, D3 = 146.83
 const sounds = {
   mateA(now) {
@@ -295,6 +350,10 @@ const sounds = {
   },
   gameEnd(now) { knock(now, { pitch: 0.9, weight: 1 }); mallet(now, 196, 0.08, 0.7, 0.12); mallet(now, 261.63, 0.12, 0.8, 0.11) },
   complete(now) { mallet(now, 261.63, 0, 0.35, 0.12); mallet(now, 329.63, 0.09, 0.35, 0.12); mallet(now, 392, 0.18, 0.6, 0.13) },
+  softSussurro(now) { riffleSoft(now, 'sussurro') },
+  softMacio(now) { riffleSoft(now, 'macio') },
+  softPapel(now) { riffleSoft(now, 'papel') },
+  softSweep(now) { riffleSoft(now, 'macio'); riffleSoft(now + 0.6, 'macio'); riffleSoft(now + 1.2, 'macio') },
   riffleThick(now) { riffle(now, 'thick') },
   rifflePocket(now) { riffle(now, 'pocket') },
   riffleHardcover(now) { riffle(now, 'hardcover') },
