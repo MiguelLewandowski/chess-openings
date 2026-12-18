@@ -23,3 +23,16 @@ export function lessonTrack(lessons: LessonSummary[], completedLessonIds: Iterab
   const next = branches.flatMap((b) => b.lessons).find((l) => l.state !== 'DONE')
   return { branches, nextLessonId: next?.id ?? null }
 }
+
+// The end of a lesson's "next lesson": the lesson after the one just finished inside its branch,
+// in the course order; once the branch is over, the lesson after it in the course order, whatever
+// its branch. Never an earlier one: lessons left pending before wait in the course and in the
+// reviews. None after the last lesson of the course (its end). Lessons without a branch (null)
+// form a single branch.
+export function nextLessonAfter(lessons: LessonSummary[], currentId: string): LessonSummary | undefined {
+  const current = lessons.find((lesson) => lesson.id === currentId)
+  if (!current) return undefined
+
+  const later = lessons.filter((lesson) => lesson.order > current.order).sort((a, b) => a.order - b.order)
+  return later.find((lesson) => lesson.branch === current.branch) ?? later[0]
+}

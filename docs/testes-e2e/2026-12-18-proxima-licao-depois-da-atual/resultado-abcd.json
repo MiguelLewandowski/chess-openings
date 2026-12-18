@@ -1,0 +1,52 @@
+[
+  {
+    "step": "(a) fora da trilha, licao 5 com a 3 pendente: botao \"Proxima licao\" aponta a licao 6",
+    "ok": true,
+    "detail": "Próxima lição -> /lessons/c0mxt78ypk00001h57533c04 (licao 3 = c0mxt78ypk00000e57533c04)"
+  },
+  {
+    "step": "(a) o clique abre a licao 6",
+    "ok": true,
+    "detail": "/lessons/c0mxt78ypk00001h57533c04"
+  },
+  {
+    "step": "(b) Londres: fim do ramo 1...e6 (licao 4) leva a licao 5, nao a pagina do curso",
+    "ok": true,
+    "detail": "Próxima lição -> /lessons/c0mxt7b48x00004w4d938a50"
+  },
+  {
+    "step": "(b) Londres: a ultima licao (15) leva a pagina do curso",
+    "ok": true,
+    "detail": "Próxima lição -> /openings/sistema-londres"
+  },
+  {
+    "step": "(c) a trilha oferece o passo dos lances especiais (licao 7) com o primeiro passo pendente",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "step": "(c) trilha: fim da licao 7 com a 3 pendente aponta a licao 8, no mesmo passo",
+    "ok": true,
+    "detail": "Próximo: Roque, en passant e promoção -> /lessons/c0mxt77ykl00002sf7ce5d53?trilha=1 (antes da releitura: /lessons/c0mxt77ykl00002sf7ce5d53?trilha=1)"
+  },
+  {
+    "step": "(c) trilha: clique antes da releitura (/trilha/seguir?passo=...) tambem leva a licao 8",
+    "ok": true,
+    "detail": "/lessons/c0mxt77ykl00002sf7ce5d53?trilha=1"
+  },
+  {
+    "step": "(c) trilha: fechar o passo dos lances especiais leva ao passo seguinte (licao 10), nao ao passo 1",
+    "ok": true,
+    "detail": "Próximo: Xeque e xeque-mate -> /lessons/c0mxt77ykl000035f7ce5d53?trilha=1"
+  },
+  {
+    "step": "(d) revisao relampago aparece e o \"volta\" e a licao 6",
+    "ok": true,
+    "detail": "/lessons/c0mxt7b48x0000004d938a50?exercise=c0mxt7b48x00000t4d938a50&relampago=2&volta=%2Flessons%2Fc0mxt7b48x00006p4d938a50"
+  },
+  {
+    "step": "(d) o fim da revisao relampago (\"Voltar de onde parei\") abre a licao 6",
+    "ok": true,
+    "detail": "/lessons/c0mxt7b48x00006p4d938a50"
+  }
+]

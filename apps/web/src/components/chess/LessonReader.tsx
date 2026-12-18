@@ -82,6 +82,7 @@ interface LessonReaderProps {
   // Under the result on the end screen (the guest's invitation to keep the progress).
   closingNote?: ReactNode
   trail?: TrailProgress | null
+  trailStep?: string | null
   quickReview?: QuickReviewInvite
   onStartPractice?: () => void
   onRewatch?: () => void
@@ -92,7 +93,7 @@ interface LessonReaderProps {
   compactPhone?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, trailStep = null, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -147,6 +148,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           nextLabel={nextLabel}
           note={closingNote}
           trail={trail}
+          trailStep={trailStep}
           quickReview={quickReview}
           onRestart={restartExercise}
           onRewatch={onRewatch}
@@ -473,6 +475,7 @@ function ChapterClosing({
   nextLabel,
   note,
   trail,
+  trailStep,
   quickReview,
   onRestart,
   onRewatch,
@@ -485,6 +488,7 @@ function ChapterClosing({
   nextLabel: string
   note?: ReactNode
   trail?: TrailProgress | null
+  trailStep: string | null
   quickReview?: QuickReviewInvite
   onRestart: () => void
   onRewatch?: () => void
@@ -619,7 +623,7 @@ function ChapterClosing({
         {interlude ? (
           <QuickReviewInterlude invite={interlude} onSkip={() => setSkipped(true)} />
         ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
-          <TrailNextButton read={trailRead} className="w-full" />
+          <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
         ) : onTrail ? (
           <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
             {t.trail.seeTrail}
