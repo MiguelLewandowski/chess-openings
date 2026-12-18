@@ -52,22 +52,22 @@
   <p class="label">Abra direto no navegador e use fone ou caixa de som: os graves somem no alto-falante do notebook.</p>
 
   <h2>Folhear macio: três versões</h2>
-  <p>A capa dura que foi ao ar soou como tiro no alto-falante do notebook: um estalo seco por folha, corpo grave somado e nada segurando os picos. Estas são sussurros de papel: cada folha entra devagar (10 a 14 ms, sem clique), só a faixa do papel (graves abaixo de 150 Hz cortados), nada de corpo grave, a pilha assenta num "fff" abafado e um limitador fecha a cadeia. As três ficam em −18 dBFS de pico ou menos (medido no teste com OfflineAudioContext). Mesmo ritmo e mesmas folhas da animação.</p>
+  <p>A capa dura que foi ao ar soou como tiro no alto-falante do notebook: um estalo seco por folha, corpo grave somado e nada segurando os picos. Estas são sussurros de papel: cada folha entra devagar (10 a 14 ms, sem clique), só a faixa do papel (graves abaixo de 150 Hz cortados), nada de corpo grave, a pilha assenta num "fff" abafado e um limitador fecha a cadeia. As três ficam bem abaixo de −18 dBFS de pico (medido com OfflineAudioContext) e, principalmente, sem o estalo: a subida mais brusca de cada uma é de 15 a 20 dB em 3 ms, contra 33 dB na que está no ar (mais seca até que o toc de uma peça de madeira, 29 dB). Mesmo ritmo e mesmas folhas da animação.</p>
   <div class="options">
     <section class="option">
       <h3>1. Sussurro</h3>
-      <p>O mais baixo e o mais agudo dos três: quase só o ar das folhas passando. Pico em torno de −24 dBFS.</p>
+      <p>O mais baixo e o mais agudo dos três: quase só o ar das folhas passando. Pico em torno de −31 dBFS.</p>
       <button type="button" data-play="softSussurro">Tocar 1</button>
     </section>
     <section class="option pick">
       <span class="tag">Recomendado, no app</span>
       <h3>2. Macio</h3>
-      <p>Folhas macias escorregando do dedão, ainda claramente papel no alto-falante do notebook. Pico em torno de −21 dBFS.</p>
+      <p>Folhas macias escorregando do dedão, ainda claramente papel no alto-falante do notebook. Pico em torno de −28 dBFS.</p>
       <button type="button" data-play="softMacio">Tocar 2</button>
     </section>
     <section class="option">
       <h3>3. Papel</h3>
-      <p>O mais presente dos três, deslize um pouco mais curto e definido, ainda sem estalo. Pico em torno de −20 dBFS.</p>
+      <p>O mais presente dos três, deslize um pouco mais curto e definido, ainda sem estalo. Pico em torno de −27 dBFS.</p>
       <button type="button" data-play="softPapel">Tocar 3</button>
     </section>
   </div>
@@ -304,9 +304,9 @@ function riffle(t, preset) {
 }
 // The soft riffle. Mirrors PAPERS and pageTurnScore (apps/web/src/lib/sound.ts).
 const PAPERS = {
-  sussurro: { leaf: 0.15, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.03, settle: 0.1 },
-  macio: { leaf: 0.22, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.04, settle: 0.14 },
-  papel: { leaf: 0.3, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.05, settle: 0.19 },
+  sussurro: { leaf: 0.068, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.014, settle: 0.045 },
+  macio: { leaf: 0.1, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.018, settle: 0.064 },
+  papel: { leaf: 0.136, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.022, settle: 0.084 },
 }
 const LIMITER_TRIM = 10 ** (-(12 - 12 / 20) * 0.6 / 20)
 function softNoise(to, at, f, q, peak, attack, decay) {

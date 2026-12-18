@@ -298,9 +298,9 @@ interface PaperSound {
 }
 
 export const PAPERS: Record<Paper, PaperSound> = {
-  sussurro: { leaf: 0.15, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.03, settle: 0.1 },
-  macio: { leaf: 0.22, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.04, settle: 0.14 },
-  papel: { leaf: 0.3, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.05, settle: 0.19 },
+  sussurro: { leaf: 0.068, attack: 0.014, slide: 1.9, band: 1.3, q: 0.5, drag: 0.014, settle: 0.045 },
+  macio: { leaf: 0.1, attack: 0.012, slide: 1.7, band: 1.15, q: 0.6, drag: 0.018, settle: 0.064 },
+  papel: { leaf: 0.136, attack: 0.01, slide: 1.5, band: 1.05, q: 0.7, drag: 0.022, settle: 0.084 },
 }
 
 // Takes back the limiter's make-up gain: 10^(-(12 - 12 / 20) * 0.6 / 20).
