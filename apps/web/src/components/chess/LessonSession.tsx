@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
-import LessonReader, { type ReviewRun } from './LessonReader'
+import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
 
@@ -31,6 +31,7 @@ export default function LessonSession({
   pausedReplies = false,
   closingNote,
   trail,
+  quickReview,
   tracker = <ProgressTracker />,
   backToToday = true,
   compactPhone = false,
@@ -55,6 +56,8 @@ export default function LessonSession({
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
   trail?: TrailProgress | null
+  // The cards due today a lesson's end may offer as a quick review (see quick-review).
+  quickReview?: QuickReviewInvite
   // What records a finished practice run: the server's ProgressTracker; the landing's lesson,
   // played without an account, passes its own (see HeroLesson).
   tracker?: ReactNode
@@ -131,6 +134,7 @@ export default function LessonSession({
         review={reviewWay?.review}
         closingNote={closingNote}
         trail={trail}
+        quickReview={quickReview}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
         backToToday={backToToday}

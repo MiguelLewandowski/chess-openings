@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import type { TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
@@ -18,6 +18,16 @@ import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { coachWords, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
+import {
+  browserLocalStorage,
+  decideQuickReview,
+  quickReviewDecisionFor,
+  quickReviewSnapshot,
+  quickReviewStart,
+  subscribeQuickReview,
+} from '@/lib/quick-review'
+import { reviewMinutes } from '@/lib/today-plan'
+import type { DueReview } from '@/lib/api-client'
 import { runCost } from '@/lib/celebration'
 import DiagramCaption from './DiagramCaption'
 import { PlayFromHere, nextReviewText, resultTitle, useNarration } from './CoachConsole'
@@ -50,6 +60,16 @@ export interface ReviewRun {
   left: number
 }
 
+// The cards due today that a lesson's end may offer before the next lesson. Whether the interlude
+// shows is the domain's rule (QuickReview), decided once the run is saved.
+export interface QuickReviewInvite {
+  userId: string
+  dueToday: number
+  first: DueReview
+  // Where the interlude returns: the lesson's own way on.
+  back: string
+}
+
 interface LessonReaderProps {
   // The page's heading (course, lesson), drawn by the server.
   heading: ReactNode
@@ -62,6 +82,7 @@ interface LessonReaderProps {
   // Under the result on the end screen (the guest's invitation to keep the progress).
   closingNote?: ReactNode
   trail?: TrailProgress | null
+  quickReview?: QuickReviewInvite
   onStartPractice?: () => void
   onRewatch?: () => void
   // The end screen's way back to the day's page; off for the landing's visitor, who has none.
@@ -71,7 +92,7 @@ interface LessonReaderProps {
   compactPhone?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -126,6 +147,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           nextLabel={nextLabel}
           note={closingNote}
           trail={trail}
+          quickReview={quickReview}
           onRestart={restartExercise}
           onRewatch={onRewatch}
           backToToday={backToToday}
@@ -490,6 +512,7 @@ function ChapterClosing({
   nextLabel,
   note,
   trail,
+  quickReview,
   onRestart,
   onRewatch,
   backToToday,
@@ -501,6 +524,7 @@ function ChapterClosing({
   nextLabel: string
   note?: ReactNode
   trail?: TrailProgress | null
+  quickReview?: QuickReviewInvite
   onRestart: () => void
   onRewatch?: () => void
   backToToday: boolean
@@ -540,6 +564,25 @@ function ChapterClosing({
     if (!review || !saved) return
     document.cookie = reviewedTodayCookie(document.cookie, review.userId, review.exerciseId, new Date())
   }, [review, saved])
+
+  // The quick review, decided once per saved run: the effect writes the decision (in this
+  // browser's storage) and the page reads it back as a snapshot, so rendering stays pure. Skipping
+  // it only brings the way on back; the cooldown already started.
+  const attemptId = useGameStore((s) => s.attemptId)
+  const lessonId = useGameStore((s) => s.exerciseId)
+  const quickUser = quickReview?.userId ?? null
+  const stored = useSyncExternalStore(
+    subscribeQuickReview,
+    () => (quickUser ? quickReviewSnapshot(browserLocalStorage(), quickUser) : null),
+    () => null,
+  )
+  useEffect(() => {
+    if (!quickReview || !saved || !attemptId || !lessonId) return
+    decideQuickReview(browserLocalStorage(), quickReview.userId, { runId: attemptId, lessonId }, quickReview.dueToday)
+  }, [quickReview, saved, attemptId, lessonId])
+  const offer = quickReview ? quickReviewDecisionFor(stored, attemptId) : null
+  const [skipped, setSkipped] = useState(false)
+  const interlude = quickReview && offer?.show && !skipped ? { ...quickReview, size: offer.size } : null
 
   // Beside the board the card is two parts, as the practice page: what the run earned and said
   // (the only part that scrolls when it is long) and, at the foot, the next lesson, always in view.
@@ -612,7 +655,9 @@ function ChapterClosing({
 
       {/* The foot never scrolls: the next lesson stays in view however long the card above it is. */}
       <div data-closing-actions className="mt-5 @4xl:shrink-0">
-        {onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
+        {interlude ? (
+          <QuickReviewInterlude invite={interlude} onSkip={() => setSkipped(true)} />
+        ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
           <TrailNextButton read={trailRead} className="w-full" />
         ) : onTrail ? (
           <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
@@ -643,6 +688,32 @@ function ChapterClosing({
             </button>
           )}
         </div>
+      </div>
+    </section>
+  )
+}
+
+// "Quick review": the cards due today, offered between two lessons as Duolingo does in its path.
+// It takes the place of the next lesson's button until it is played or skipped, never more.
+export function QuickReviewInterlude({ invite, onSkip }: { invite: QuickReviewInvite & { size: number }; onSkip: () => void }) {
+  const { t, locale } = useI18n()
+  const q = t.lesson.reader.quick
+  const id = useId()
+  return (
+    <section aria-labelledby={id} data-quick-review className="rise-in rounded-[6px] border border-brass/50 bg-paper-edge/30 px-4 pt-3 pb-4">
+      <p className="nb-label text-[16px]">{q.label}</p>
+      <h3 id={id} className="font-display font-semibold text-[22px] leading-snug text-ink-900">
+        {plural(locale, invite.size, q.title)}
+      </h3>
+      <p className="mt-0.5 text-caption text-ink-600">{format(q.detail, { minutes: reviewMinutes(invite.size) })}</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Link href={quickReviewStart(invite.first, invite.size, invite.back)} className={buttonClasses({ size: 'lg', className: 'flex-1' })}>
+          {q.play}
+          <ChevronRight className="w-5 h-5" aria-hidden />
+        </Link>
+        <Button variant="secondary" size="lg" onClick={onSkip}>
+          {q.skip}
+        </Button>
       </div>
     </section>
   )

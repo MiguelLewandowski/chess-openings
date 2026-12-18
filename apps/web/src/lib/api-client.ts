@@ -38,6 +38,7 @@ import type {
   PomodoroOutcome,
   SparringCourse,
   SparringReward,
+  ReviewDeck,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -351,6 +352,7 @@ export const apiClient = {
         token,
       }),
     dueReviews: (token: string) => apiFetch<DueReview[]>('/progress/reviews/due', { token }),
+    deck: (token: string) => apiFetch<ReviewDeck>('/progress/reviews/deck', { token }),
     completedLessons: (openingId: string, token: string) =>
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
     profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
