@@ -149,7 +149,7 @@ export const coordinates = defineMessages(
         start: 'Start a round',
         again: 'Play again',
         progress: '{count} of {total}',
-        combo: 'Combo {count}',
+        combo: 'Streak {count}',
         prompts: {
           find: { file: 'Tap any square of the {target}-file', rank: 'Tap any square of rank {target}', square: 'Tap {target}' },
           name: { file: 'Which letter is this column?', rank: 'Which number is this row?', square: 'What is this square called?' },
@@ -157,7 +157,7 @@ export const coordinates = defineMessages(
         right: 'Yes!',
         wrong: 'It was {target}.',
         result: '{correct} of {total}',
-        bestCombo: 'Best combo: {count}',
+        bestCombo: 'Best streak: {count}',
         recent: 'Your last rounds',
         explain: 'How to read the squares',
       },

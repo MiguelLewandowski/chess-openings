@@ -45,7 +45,7 @@ export function CoordinateBoard({
 
   return (
     <div className="grid grid-cols-[1.4rem_minmax(0,1fr)] grid-rows-[auto_1.6rem] gap-x-1">
-      <div aria-hidden className="grid grid-rows-8 py-1 sm:py-1.5 text-center text-[15px] tabular-nums">
+      <div aria-hidden className="grid grid-rows-8 py-1 sm:py-1.5 text-center text-[16px] tabular-nums">
         {labels.ranks.map((rank) => (
           <span key={rank} className={cn('flex items-center justify-center', labelTone(lit?.kind === 'rank' && lit.target === rank))}>
             {rank}
@@ -91,7 +91,7 @@ export function CoordinateBoard({
         </div>
       </div>
       <span aria-hidden />
-      <div aria-hidden className="grid grid-cols-8 px-1 sm:px-1.5 text-center text-[15px]">
+      <div aria-hidden className="grid grid-cols-8 px-1 sm:px-1.5 text-center text-[16px]">
         {labels.files.map((file) => (
           <span key={file} className={cn('flex items-center justify-center', labelTone(lit?.kind === 'file' && lit.target === file))}>
             {file}
