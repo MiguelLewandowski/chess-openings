@@ -132,7 +132,7 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
     <div className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,440px)] @4xl:gap-10 @4xl:items-start">
       <figure className="m-0 flex justify-center min-w-0">
         <div className="w-full max-w-[max(15rem,calc(100dvh-25rem))] @4xl:max-w-[calc(100dvh-12rem)]">
-          <CoordinateBoard orientation={side} onSquare={mode === 'find' ? answer : undefined} lit={lit} marks={marks} disabled={stage !== 'playing' || mode !== 'find'} />
+          <CoordinateBoard orientation={side} onSquare={mode === 'find' ? answer : undefined} lit={lit} litLabel={!(mode === 'name' && stage === 'playing' && !reveal)} marks={marks} disabled={stage !== 'playing' || mode !== 'find'} />
         </div>
       </figure>
       <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-5 sm:px-8 @4xl:pt-7 @4xl:pb-7">

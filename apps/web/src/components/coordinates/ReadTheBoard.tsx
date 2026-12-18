@@ -44,6 +44,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
   const shownAt = useRef(0)
   const roundId = useRef('')
   const busy = useRef(false)
+  const continueButton = useRef<HTMLButtonElement>(null)
   const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
 
   useEffect(() => {
@@ -123,6 +124,12 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
     return () => clearTimeout(timer)
   }, [feedback, misses])
 
+  // On a phone the button sits under the board: bring it into view once the tap proved the screen.
+  const solved = stage.kind === 'intro' && stage.solved
+  useEffect(() => {
+    if (solved) continueButton.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [solved])
+
   const nextIntro = () => {
     if (stage.kind !== 'intro') return
     setMisses(0)
@@ -140,7 +147,8 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,440px)] @4xl:gap-10 @4xl:items-start">
-      <figure className="m-0 flex justify-center min-w-0">
+      {/* Once the round is over the board has nothing more to say: on a phone the way on comes first. */}
+      <figure className={cn('m-0 flex justify-center min-w-0', stage.kind === 'done' && '@max-4xl:hidden')}>
         <div className="w-full max-w-[max(15rem,calc(100dvh-25rem))] @4xl:max-w-[calc(100dvh-12rem)]">
           <CoordinateBoard orientation={orientation} onSquare={onSquare} lit={lit} blink={hint} marks={marks} disabled={stage.kind !== 'intro' && stage.kind !== 'warmup'} />
         </div>
@@ -155,7 +163,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
             <p aria-live="polite" className={cn('mt-2 min-h-[3.2rem] text-[17px] leading-snug', stage.solved ? 'font-semibold text-accent' : 'text-margin-ink')}>
               {stage.solved ? c.intro.screens[intro.key].done : hint ? c.intro.hint : feedback === 'miss' ? c.intro.miss : ''}
             </p>
-            <button type="button" onClick={nextIntro} disabled={!stage.solved} className={buttonClasses({ size: 'lg', className: 'mt-2 w-full' })}>
+            <button ref={continueButton} type="button" onClick={nextIntro} disabled={!stage.solved} className={buttonClasses({ size: 'lg', className: 'mt-2 w-full' })}>
               {stage.index + 1 >= INTRO_SCREENS.length ? c.intro.start : c.intro.next}
             </button>
             {stage.index === 0 && (

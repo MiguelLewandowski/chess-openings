@@ -19,6 +19,7 @@ export function CoordinateBoard({
   blink = null,
   marks,
   disabled = false,
+  litLabel = true,
 }: {
   orientation: CoordinateSide
   onSquare?: (square: string) => void
@@ -26,6 +27,8 @@ export function CoordinateBoard({
   blink?: CoordinateQuestion | null
   marks?: ReadonlyMap<string, CoordinateMark>
   disabled?: boolean
+  // Also mark the letter or number of the lit line. Off while the student must name it.
+  litLabel?: boolean
 }) {
   const { t } = useI18n()
   const squares = useMemo(() => boardSquares(orientation), [orientation])
@@ -41,7 +44,7 @@ export function CoordinateBoard({
     buttons.current.get(next)?.focus()
   }
 
-  const labelTone = (active: boolean) => (active ? 'text-accent font-bold' : 'text-ink-700 font-semibold')
+  const labelTone = (active: boolean) => (active && litLabel ? 'text-accent font-bold' : 'text-ink-700 font-semibold')
 
   return (
     <div className="grid grid-cols-[1.4rem_minmax(0,1fr)] grid-rows-[auto_1.6rem] gap-x-1">
