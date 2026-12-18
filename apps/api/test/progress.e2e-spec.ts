@@ -391,6 +391,56 @@ describe('ProgressController (e2e)', () => {
     expect(due.body[0].exercise).toMatchObject({ id: card.id, cardKind: 'CRITICAL', title: 'Crítica: após 1...e5' })
   })
 
+  it('GET /api/progress/reviews/deck without token → 401', async () => {
+    const res = await request(app.getHttpServer()).get('/api/progress/reviews/deck')
+    expect(res.status).toBe(401)
+  })
+
+  it('GET /api/progress/reviews/deck lists the whole deck by course and kind, the due ones counted apart', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const empty = await request(http).get('/api/progress/reviews/deck').set('Authorization', auth)
+    expect(empty.status).toBe(200)
+    expect(empty.body).toEqual({ total: 0, due: 0, nextReview: null, courses: [] })
+
+    const practice = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId } })
+    const trap = await ctx.prisma.exercise.create({
+      data: { title: 'Armadilha: 4.Ng5', type: 'PRACTICE', cardKind: 'TRAP', lessonId: practice.lessonId },
+    })
+    // A tutorial is never reviewed, so it is not in the deck either.
+    const tutorial = await ctx.prisma.opening.create({
+      data: {
+        name: 'Primeiros passos',
+        slug: 'primeiros-passos',
+        styleTags: [],
+        isTutorial: true,
+        lessons: { create: { title: 'A torre', order: 1, exercises: { create: { title: 'Practice', type: 'PRACTICE' } } } },
+      },
+      include: { lessons: { include: { exercises: true } } },
+    })
+    for (const id of [exerciseId, trap.id, tutorial.lessons[0].exercises[0].id]) {
+      await request(http).post(`/api/progress/${id}`).set('Authorization', auth).send(PERFECT_RUN)
+    }
+    await ctx.prisma.userProgress.updateMany({ where: { exerciseId }, data: { nextReview: new Date(Date.now() - 60_000) } })
+
+    const deck = await request(http).get('/api/progress/reviews/deck').set('Authorization', auth)
+    expect(deck.status).toBe(200)
+    expect(deck.body).toMatchObject({ total: 2, due: 1 })
+    expect(typeof deck.body.nextReview).toBe('string')
+    expect(deck.body.courses).toHaveLength(1)
+    expect(deck.body.courses[0]).toMatchObject({
+      slug: 'italian-game',
+      name: 'Italian Game',
+      total: 2,
+      due: 1,
+      kinds: { LINE: { total: 1, due: 1 }, CRITICAL: { total: 0, due: 0 }, TRAP: { total: 1, due: 0 } },
+    })
+
+    // The deck and the queue of the day agree on what is due.
+    const due = await request(http).get('/api/progress/reviews/due').set('Authorization', auth)
+    expect(due.body).toHaveLength(deck.body.due)
+  })
+
   it('A tutorial pays XP and completes its lesson, but never comes back as a review', async () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`

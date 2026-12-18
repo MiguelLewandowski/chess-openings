@@ -3,11 +3,13 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
-import { dueReviewsWhere, findActivePaths } from '../../infrastructure/due-reviews.query'
+import { dueReviewsWhere, findActivePaths, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
 import {
   ACHIEVEMENTS,
+  buildReviewDeck,
+  type ReviewDeck,
   CompleteExercise,
   CompletePomodoro,
   InvalidDailyGoalError,
@@ -350,6 +352,22 @@ export class ProgressService {
       },
       orderBy: { nextReview: 'asc' },
     })
+  }
+
+  // The whole deck by course and kind (a read: Prisma straight into the read-model).
+  async findReviewDeck(userId: string, now: Date = new Date()): Promise<ReviewDeck> {
+    const paths = await this.findActivePaths(userId)
+    const rows = await this.prisma.userProgress.findMany({
+      where: reviewDeckWhere(userId, paths),
+      select: {
+        nextReview: true,
+        exercise: { select: { cardKind: true, lesson: { select: { opening: { select: { slug: true, name: true, language: true } } } } } },
+      },
+    })
+    return buildReviewDeck(
+      rows.map((row) => ({ nextReview: row.nextReview, cardKind: row.exercise.cardKind, opening: row.exercise.lesson.opening })),
+      now,
+    )
   }
 
   async findProfile(userId: string): Promise<UserProfile> {
