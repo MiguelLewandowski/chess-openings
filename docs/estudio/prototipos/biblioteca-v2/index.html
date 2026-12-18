@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca v2: cinco organizações para comparar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbfbfa; --surface: #ffffff; --surface-2: #f4f4f1; --line: #e4e3de; --line-strong: #cdccc6;
+    --ink: #16181d; --ink-2: #454951; --muted: #696d76; --accent: #0f8460; --accent-ink: #0b6a4d; --accent-soft: #e4f1eb;
+    --bad: #b93a3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #121315; --surface: #18191c; --surface-2: #1e2023; --line: #2a2c30; --line-strong: #3b3e44;
+      --ink: #ecedef; --ink-2: #b9bcc2; --muted: #8c9098; --accent: #1fa57a; --accent-ink: #62cfa8; --accent-soft: #15322a;
+      --bad: #e06a62;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 1160px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-size: clamp(2.1rem, 1.6rem + 2.2vw, 3rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 12px; }
+  h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 1.9rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; margin: 72px 0 12px; }
+  h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; margin: 0 0 6px; }
+  p { margin: 0 0 12px; color: var(--ink-2); }
+  .lead { font-size: clamp(1.15rem, 1.07rem + .35vw, 1.35rem); color: var(--ink-2); max-width: 760px; }
+  .rec { margin-top: 32px; padding: 22px 24px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--line); }
+  .rec h2 { margin: 0 0 8px; }
+  .figs { display: grid; grid-template-columns: minmax(0, 3.3fr) minmax(0, 1fr); gap: 16px; align-items: start; margin: 16px 0; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+  figcaption { font-size: 16px; color: var(--muted); margin-top: 6px; }
+  .rows > section { padding: 40px 0; border-top: 1px solid var(--line); }
+  .rows > section:first-child { border-top: 0; padding-top: 8px; }
+  .tag { display: inline-block; margin-left: 8px; font-size: 16px; font-weight: 500; color: var(--accent-ink); }
+  .pro, .con { margin: 0 0 6px; }
+  .pro b { color: var(--accent-ink); font-weight: 600; }
+  .con b { color: var(--bad); font-weight: 600; }
+  ul.lines { list-style: none; padding: 0; margin: 12px 0 0; }
+  ul.lines li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  ul.lines li b { color: var(--ink); font-weight: 600; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 500; color: var(--accent-ink); }
+  details .figs { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  code { font-size: 16px; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+  @media (max-width: 720px) {
+    main { padding: 32px 16px 64px; }
+    .figs, details .figs { grid-template-columns: minmax(0, 1fr); }
+    .figs figure.narrow { max-width: 300px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Biblioteca v2: cinco organizações</h1>
+  <p class="lead">Os livros 3D, o folhear (7 a 8 folhas no tempo do som) e os sons são exatamente os de hoje. Muda só a página em volta: onde cada livro mora, como se acha o próximo e como se vê o progresso. As cinco rodaram no app de verdade, com dados reais (em <code>/openings?v=1</code> a <code>?v=5</code>, já removido depois da escolha).</p>
+
+  <section class="rec" aria-labelledby="rec">
+    <h2 id="rec">Recomendo a v2, Mesa e estante</h2>
+    <p><b>Escolhida pelo Miguel</b> e virou a biblioteca padrão. O refinamento está em <a href="rodadas.html">rodadas.html</a>.</p>
+    <p>É a única em que a primeira tela tem uma coisa só: o livro que você está lendo, aberto na mesa, com a próxima lição e o botão Continuar. Embaixo, a estante em quatro compartimentos lado a lado (Para começar, Brancas, Pretas, Finais), e os livros de finais param de cair em "De brancas". É a direção da Mesa do estudante que você já aprovou, agora com os livros de verdade.</p>
+    <p>Ponto fraco: a mesa ocupa metade da primeira tela. Para quem ainda não começou nada, ela sugere Primeiros passos, o que não serve para quem já sabe jogar (precisa respeitar a pergunta "sabe mexer as peças?").</p>
+    <div class="figs">
+      <figure><img src="prints/v2-1280.png" alt="v2 em 1280 por 720, tema claro: livro Sistema Londres aberto na mesa e o texto Você está lendo com o botão Continuar"><figcaption>1280 × 720, claro</figcaption></figure>
+      <figure class="narrow"><img src="prints/v2-390.png" alt="v2 em 390 por 844, tema claro"><figcaption>390 × 844, claro</figcaption></figure>
+    </div>
+    <div class="figs">
+      <figure><img src="prints/v2-1280-escuro.png" alt="v2 em 1280 por 720, tema escuro"><figcaption>1280 × 720, escuro</figcaption></figure>
+      <figure class="narrow"><img src="prints/v2-390-escuro.png" alt="v2 em 390 por 844, tema escuro"><figcaption>390 × 844, escuro</figcaption></figure>
+    </div>
+  </section>
+
+  <h2 id="diagnostico">O que a biblioteca de hoje faz, o que atrapalha e o que falta</h2>
+  <div class="figs">
+    <figure><img src="prints/atual-1280.png" alt="Biblioteca atual em 1280 por 720: o cartão da trilha e a prateleira Continuar lendo"><figcaption>Hoje, 1280 × 720: a primeira tela mostra o cartão da trilha e dois livros</figcaption></figure>
+    <figure class="narrow"><img src="prints/atual-390.png" alt="Biblioteca atual em 390 por 844"><figcaption>Hoje, 390 × 844</figcaption></figure>
+  </div>
+  <ul class="lines">
+    <li><b>Faz:</b> cartão "Nunca jogou? Comece do zero" no topo e quatro prateleiras (Continuar lendo, De brancas, De pretas, Para começar), mais o livro em branco "Peça um livro". Livro em leitura ganha a fita de seda e "6 de 15" no rodapé da capa.</li>
+    <li><b>Atrapalha 1:</b> os três livros de finais caem em "De brancas", com "DE BRANCAS" impresso na capa. A regra usa o lado do tabuleiro da capa, e os finais são todos com as brancas.</li>
+    <li><b>Atrapalha 2:</b> "Para começar" (Primeiros passos e Fundamentos) é a última prateleira, a uns 1.500 px do topo. Quem mais precisa do livro é quem menos o acha.</li>
+    <li><b>Atrapalha 3:</b> o livro muda de lugar: quando você começa, ele sai da prateleira de assunto e vai para Continuar lendo; quando termina, volta. "Continuar lendo" não diz qual é a próxima lição nem tem botão, e o progresso está só na capa, em letra de uns 13 px.</li>
+    <li><b>Falta:</b> prateleira de Finais; ligar os tutoriais à trilha Do zero aos 1000 (hoje é um cartão solto); a ordem de estudo; busca e filtros (com 8 livros não fazem falta, com 20 farão); cursos "em breve" não existem, só o "Peça um livro".</li>
+  </ul>
+
+  <h2 id="pesquisa">Como fazem os melhores</h2>
+  <ul class="lines">
+    <li><b>Kindle e Apple Books:</b> abrem no livro que você está lendo, grande, com a porcentagem; a biblioteca embaixo tem coleções do leitor e filtros Lendo / Quero ler / Terminados.</li>
+    <li><b>Audible:</b> uma barra fina de progresso embaixo de cada capa e o filtro Não iniciados / Em andamento / Terminados; a loja fica em outra aba.</li>
+    <li><b>Chessable:</b> "My Courses" separado da loja; cada curso mostra quanto já foi aprendido e um botão Learn ou Review; a loja filtra por abertura, cor e nível.</li>
+    <li><b>Duolingo:</b> um caminho só, em ordem, com "você está aqui" e o próximo passo como o único botão grande.</li>
+    <li><b>Folio Society:</b> coleções curadas por tema, capa grande e quase nenhuma interface: a capa vende o livro.</li>
+  </ul>
+  <p style="margin-top:12px;font-size:16px;color:var(--muted)">Descrição de memória dos produtos, sem abrir os sites nesta rodada.</p>
+
+  <h2 id="propostas">As cinco propostas</h2>
+  <div class="rows">
+    <section aria-labelledby="p1">
+      <h3 id="p1">v1 · Estantes por assunto</h3>
+      <p class="pro"><b>Por que:</b> como as coleções do Kindle: cada livro tem um lugar fixo (Comece aqui, Aberturas de brancas, Aberturas de pretas, Finais), Comece aqui vem primeiro com o link da trilha, e uma faixa no topo diz o que continuar.</p>
+      <p class="con"><b>Ponto fraco:</b> é a mais longa (quatro prateleiras empilhadas); na primeira tela só cabem a faixa e Comece aqui.</p>
+      <div class="figs">
+        <figure><img src="prints/v1-1280.png" alt="v1 em 1280"><figcaption>1280 × 720</figcaption></figure>
+        <figure class="narrow"><img src="prints/v1-390.png" alt="v1 em 390"><figcaption>390 × 844</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="p2">
+      <h3 id="p2">v2 · Mesa e estante <span class="tag">recomendada</span></h3>
+      <p class="pro"><b>Por que:</b> o livro em andamento aberto na mesa, com a próxima lição e Continuar; a estante embaixo em compartimentos por assunto, que cabem lado a lado.</p>
+      <p class="con"><b>Ponto fraco:</b> a mesa ocupa metade da primeira tela; sem nada começado, ela sugere um livro e precisa acertar qual.</p>
+      <div class="figs">
+        <figure><img src="prints/v2-1280.png" alt="v2 em 1280"><figcaption>1280 × 720</figcaption></figure>
+        <figure class="narrow"><img src="prints/v2-390.png" alt="v2 em 390"><figcaption>390 × 844</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="p3">
+      <h3 id="p3">v3 · Meus livros e todos os livros</h3>
+      <p class="pro"><b>Por que:</b> o modelo de Kindle, Audible e Chessable: em cima os livros que são seus (em leitura e lidos, com barra de progresso); embaixo todos os outros, com filtro Para começar / De brancas / De pretas / Finais.</p>
+      <p class="con"><b>Ponto fraco:</b> não tem um "continuar" explícito (é o primeiro livro da prateleira) e os botões de filtro têm cara de loja, não de biblioteca.</p>
+      <div class="figs">
+        <figure><img src="prints/v3-1280.png" alt="v3 em 1280"><figcaption>1280 × 720</figcaption></figure>
+        <figure class="narrow"><img src="prints/v3-390.png" alt="v3 em 390"><figcaption>390 × 844</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="p4">
+      <h3 id="p4">v4 · Caminhos</h3>
+      <p class="pro"><b>Por que:</b> as estantes na ordem de estudo, como o Duolingo: 1. Aprender a jogar (com a trilha), 2. Escolher uma abertura, 3. Terminar bem as partidas; "Você está aqui" marca a etapa do livro em leitura.</p>
+      <p class="con"><b>Ponto fraco:</b> impõe uma ordem que não vale para todos (quem tem 1500 pontos não precisa da etapa 1) e cada etapa traz uma frase a mais para ler.</p>
+      <div class="figs">
+        <figure><img src="prints/v4-1280.png" alt="v4 em 1280"><figcaption>1280 × 720</figcaption></figure>
+        <figure class="narrow"><img src="prints/v4-390.png" alt="v4 em 390"><figcaption>390 × 844</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="p5">
+      <h3 id="p5">v5 · A estante inteira</h3>
+      <p class="pro"><b>Por que:</b> a minha ideia: um móvel de nogueira só, com uma plaquinha de latão em cada compartimento e todos os livros à vista ao mesmo tempo, sem rolar para o lado. É a vitrine da Folio Society dentro do app.</p>
+      <p class="con"><b>Ponto fraco:</b> os livros ficam menores (as letras da capa também); o móvel escuro pesa no tema claro; em 720 px de altura a segunda fileira fica cortada.</p>
+      <div class="figs">
+        <figure><img src="prints/v5-1280.png" alt="v5 em 1280"><figcaption>1280 × 720</figcaption></figure>
+        <figure class="narrow"><img src="prints/v5-390.png" alt="v5 em 390"><figcaption>390 × 844</figcaption></figure>
+      </div>
+    </section>
+  </div>
+
+  <h2 id="como">Como foi testado</h2>
+  <ul class="lines">
+    <li><b>Ambiente próprio:</b> build de produção, Postgres em contêiner na porta 6091, API na 3891 e web na 3890; derrubados no fim.</li>
+    <li><b>Livros importados:</b> Primeiros passos, Fundamentos, Sistema Londres, Abertura do Bispo, Defesa Francesa e os três de finais (8 livros, 103 lições).</li>
+    <li><b>Aluno:</b> Primeiros passos lido (10 de 10), Sistema Londres em 6 de 15 (o último estudado) e Finais que todo mundo deveria conhecer em 4 de 15.</li>
+    <li><b>Playwright headless:</b> nenhum erro de JavaScript nas 14 telas, nenhuma rolagem para o lado em 390 px e o livro abre e folheia sob o mouse nas prateleiras novas.</li>
+    <li><b>Ainda é protótipo:</b> textos só em português; "é livro de finais" vem da posição inicial da primeira lição (não começa do lance 1). Na versão escolhida, isso vira um campo do curso.</li>
+  </ul>
+</main>
+</body>
+</html>

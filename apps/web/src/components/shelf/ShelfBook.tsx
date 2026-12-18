@@ -40,6 +40,8 @@ export interface ShelfBookProps {
   ariaLabel: string
   // A silk bookmark sticking out of the top: the course is being read.
   ribbon?: boolean
+  // Shown open at its title page, without a pointer (the library prototype's desk).
+  open?: boolean
   // A visitor's link goes through a redirect to the login page; prefetching those redirects
   // made Next reuse one course's redirect for another.
   prefetch?: boolean
@@ -66,13 +68,14 @@ export function ShelfBook({
   pageAction,
   ariaLabel,
   ribbon = false,
+  open = false,
   prefetch,
   coverContent,
   className,
   children,
 }: ShelfBookProps) {
   return (
-    <li className="shelf-book">
+    <li className="shelf-book" data-open={open ? '' : undefined}>
       <span aria-hidden className="shelf-shadow" />
       <Link href={href} draggable={false} prefetch={prefetch} aria-label={ariaLabel} className={cn('book', `cloth-${cloth}`, className)}>
         <div className="book-3d">
