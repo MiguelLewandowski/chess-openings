@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{"id": "2026-12-17-licao-enxuta", "titulo": "Lição mais enxuta: ao lado do tabuleiro só o comentário, o que fazer e os botões", "pr": "", "ambiente": "Local (build de produção com banco próprio) ou o preview do PR; nunca produção", "geradoEm": "17/12/2026", "oQueMudou": "Durante a lição, o painel ao lado do tabuleiro mostra o lance, o comentário, o que fazer agora e os botões. Saíram o rótulo da etapa, os contadores de erro e dica, a dica de teclado, o ramo e o número da lição e os lances em itálico sob o título; a linha, a avaliação do motor, a notação, o jogar desta posição e os cartões ficam em 'Ver mais'; o combo aparece ao lado do 'Certo!'. O fim da lição, a trilha e o visual (madeira, cores, letras) não mudaram.", "foraDoEscopo": ["Cartões de revisão do dia (mesmo painel, sem mudança específica)", "Inglês e espanhol: só a palavra 'Ver mais' mudou"], "fluxos": [{"nome": "Demonstração enxuta", "tipo": "principal", "quem": "Aluno logado, computador 1280x720", "preCondicao": "Curso Sistema Londres importado; abrir a lição 1", "passos": ["Abra a lição", "Aperte 'Próximo lance' três vezes", "Clique em 'Ver mais'"], "esperado": "Antes do clique: título, '2.Bf4' com 'lance 3 de 13' ao lado, o comentário, 'Ver mais' e os botões, sem rolar a página. Depois do clique: avaliação, a linha, Notação/Por extenso, jogar contra o Stockfish e os cartões, com os botões ainda à vista.", "verificadoPeloAgente": "Playwright headless em 1280x720: página com 720 px de altura, botões à vista, 'Ver mais' aberto com os 5 itens."}, {"nome": "Combo ao lado do Certo", "tipo": "principal", "quem": "Visitante, computador", "preCondicao": "Entrar como visitante e abrir a mesma lição", "passos": ["Clique em 'Já conheço a linha: ir para a prática'", "Jogue d4", "Jogue a3 (erro)", "Jogue Bf4 e e3"], "esperado": "Depois do e3 aparece '✓ Certo!' com 'Combo ×2' ao lado; não há '1 erro' nem 'Agora de memória' no topo.", "verificadoPeloAgente": "Playwright headless, visitante, 1280x720 e 390x844: print mostra 'Certo! Combo ×2' e nenhum contador."}, {"nome": "Celular com botões presos embaixo", "tipo": "principal", "quem": "Aluno logado, celular 390x844", "preCondicao": "Mesma lição", "passos": ["Abra a lição", "Aperte 'Próximo lance' três vezes"], "esperado": "Sem a avaliação sob o tabuleiro; lance, comentário, 'Já conheço a linha' e 'Ver mais' aparecem; 'Próximo lance' fica preso embaixo da tela.", "verificadoPeloAgente": "Playwright headless 390x844: rolagem caiu de 1295 para 944 px, botões à vista."}, {"nome": "Fim da lição sem mudança", "tipo": "regressao", "quem": "Visitante", "preCondicao": "Terminar a prática da lição", "passos": ["Jogue a linha até o fim"], "esperado": "'Muito bem!' com o XP, '1 erro.', meta do dia, convite para guardar o progresso e 'Próxima lição' à vista.", "verificadoPeloAgente": "Playwright headless 1280x720: 'Próxima lição' à vista, página com 720 px."}, {"nome": "Lição da landing", "tipo": "regressao", "quem": "Visitante sem entrar, página inicial", "preCondicao": "Abrir a página inicial", "passos": ["Role até a lição de demonstração", "Siga a seta no tabuleiro"], "esperado": "Título 'Abertura do Bispo', sem 'Lição 1' e sem 'lance 0 de 5' na posição inicial; o 'Ver mais' existe e a demonstração anda.", "verificadoPeloAgente": "Playwright headless 1280 e 390: texto do painel conferido; não joguei a demonstração até o fim."}, {"nome": "Trilha leva ao próximo passo", "tipo": "regressao", "quem": "Aluno logado na trilha 'Do zero aos 1000'", "preCondicao": "Abrir uma lição pela trilha", "passos": ["Termine a lição"], "esperado": "O fim mostra 'Próximo: …' ou 'Ver a trilha', como antes.", "verificadoPeloAgente": ""}, {"nome": "Sem jogar do Stockfish na prática", "tipo": "negativo", "quem": "Aluno logado", "preCondicao": "Lição em prática", "passos": ["Na prática, clique em 'Ver mais'"], "esperado": "Aparecem a linha (só os lances já jogados, com '…') e a notação; não aparece 'Jogar desta posição contra o Stockfish' nem a avaliação.", "verificadoPeloAgente": ""}]}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

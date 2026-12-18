@@ -16,7 +16,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { moveLabel, type CoachLine } from '@/lib/coach-message'
 import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
-import { coachWords, practiceFeedback } from '@/lib/practice-feedback'
+import { coachWords, comboOnScreen, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
 import {
   browserLocalStorage,
@@ -116,18 +116,18 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
   const watching = mode === 'watch'
 
+  // The lesson's name heads the page from the two-column layout, with the sound switch at its
+  // right; on a phone the page opens on the move and its comment, and the name comes after them.
   const headingRow = (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">{heading}</div>
-      <NotationToggle className="shrink-0" />
+      <SoundToggle className="shrink-0" />
     </div>
   )
-  // On a phone the page opens on the move and its comment, right under the board; the lesson's
-  // name and the notation switch come after them. From the two-column layout the name heads the
-  // page with the whole width, and the switch sits on the stage's line, beside the move count.
-  const top = <div className="hidden @4xl:block @4xl:shrink-0">{heading}</div>
+  const top = <div className="hidden @4xl:block @4xl:shrink-0">{headingRow}</div>
   const bottom = <div className="mt-6 border-t border-paper-edge pt-4 @4xl:hidden">{headingRow}</div>
-  const moveOf = position.total > 0 ? format(t.lesson.reader.moveOf, { current: position.current, total: position.total }) : null
+  // "lance 3 de 13" from the first move: before it, "lance 0" says nothing.
+  const moveOf = position.current > 0 ? format(t.lesson.reader.moveOf, { current: position.current, total: position.total }) : null
 
   // A new move starts its comment from the top of the page's scrolling text.
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -138,7 +138,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
   if (mode === 'practice' && status === 'completed') {
     return (
       <div className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
-        {top}
+        <div className="hidden @4xl:block @4xl:shrink-0">{heading}</div>
         <ChapterClosing
           comment={comment}
           reviewable={reviewable}
@@ -156,7 +156,6 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
     )
   }
 
-  const stage = watching ? t.chess.coach.watchTitle : t.chess.coach.practiceTitle
   const current = line.find((m) => m.id === currentNodeId)
   const skip = watching && onStartPractice && status !== 'completed' && (
     <button
@@ -170,61 +169,49 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
   // Beside the board the page is three parts, as on Lichess and Chessable: the header, the text
   // (the only part that scrolls when a comment is long) and the actions, always in view at the
-  // foot. On a phone the two wrappers below are `contents`: the page flows under the board as
-  // before, with the actions stuck to the bottom of the screen.
+  // foot. During the lesson the text is the move, its comment and what to do now; the rest (the
+  // line, the engine's verdict, the notation, a game from here, the cards) waits folded under
+  // "Ver mais". On a phone the two wrappers below are `contents`: the page flows under the board,
+  // with the actions stuck to the bottom of the screen.
   return (
     <div className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
       {top}
 
-      <div className="@4xl:mt-3 @4xl:shrink-0 @4xl:border-t @4xl:border-paper-edge @4xl:pt-3 @4xl:flex @4xl:flex-wrap @4xl:items-center @4xl:justify-between @4xl:gap-x-3 @4xl:gap-y-1">
-        <p className="text-caption font-semibold text-ink-600">
-          {stage}
-          {moveOf && <span className="font-normal text-ink-500 tabular-nums"> · {moveOf}</span>}
-          {!watching && <RunCounters />}
-          {!watching && <ComboChip className="ml-2 align-middle" />}
-          <SoundToggle className="ml-1 -my-1 align-middle" />
-        </p>
-        <span className="hidden @4xl:block"><NotationToggle /></span>
-      </div>
-
       <div
         ref={scrollRef}
         data-lesson-text
-        className="contents @4xl:flex @4xl:flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:-mx-6 @4xl:px-6 @4xl:pb-3"
+        className="contents @4xl:flex @4xl:flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:-mx-6 @4xl:px-6 @4xl:pb-3 @4xl:mt-3 @4xl:border-t @4xl:border-paper-edge"
       >
-        <CurrentMove
-          move={current ?? null}
-          startLabel={initialFen === ChessWrapper.STARTING_FEN ? t.lesson.reader.start : t.lesson.reader.startCard}
-        />
-        {/* Beside the page the diagram's caption lives here, under the move, not under the board. */}
-        <DiagramCaption variant="panel" />
+        <div className="mt-0.5 @4xl:mt-3 flex items-baseline justify-between gap-3">
+          <CurrentMove
+            move={current ?? null}
+            startLabel={initialFen === ChessWrapper.STARTING_FEN ? t.lesson.reader.start : t.lesson.reader.startCard}
+          />
+          {moveOf && <span className="shrink-0 text-caption text-ink-500 tabular-nums">{moveOf}</span>}
+        </div>
 
         <Words comment={comment} watching={watching} />
 
         {skip && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
         {!watching && <KeyboardMove />}
 
-        {!compactPhone && bottom}
-
-        {compactPhone ? (
-          <div className="hidden @4xl:contents">
+        {/* The landing's phone page stops at the comment (compactPhone): no fold, no name row. */}
+        <details data-lesson-more className={cn('group mt-5 border-t border-paper-edge pt-3', compactPhone && 'hidden @4xl:block')}>
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-[6px] text-caption font-semibold text-ink-600 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
+            {t.lesson.reader.more}
+          </summary>
+          <div className="mt-2 flex flex-col gap-3">
+            <DiagramCaption />
             <LineText />
+            <NotationToggle className="self-start" />
+            {/* Not during practice: a free game from the current position would reveal the line. */}
+            {watching && <PlayFromHere className="self-start" />}
+            {margin}
           </div>
-        ) : (
-          <LineText />
-        )}
+        </details>
 
-        {/* Not during practice: a free game from the current position would reveal the line. */}
-        {watching &&
-          (compactPhone ? (
-            <div className="hidden @4xl:contents">
-              <PlayFromHere className="mt-5 self-start" />
-            </div>
-          ) : (
-            <PlayFromHere className="mt-5 self-start" />
-          ))}
-
-        {margin}
+        {!compactPhone && bottom}
 
         {/* Keeps the comment readable above the sticky footer on a phone. */}
         <span aria-hidden className="h-2 @4xl:hidden" />
@@ -243,12 +230,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         ) : (
           <PracticeActions status={status} onContinue={playNextMove} />
         )}
-        {watching && (
-          <div className="mt-2 hidden flex-wrap items-center justify-between gap-x-4 gap-y-1 @4xl:flex">
-            {skip || <span />}
-            <KeyHint />
-          </div>
-        )}
+        {skip && <div className="mt-2 hidden @4xl:flex">{skip}</div>}
       </div>
     </div>
   )
@@ -261,7 +243,7 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
   const style = useNotationStyle()
   const text = move ? formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage) : startLabel
   return (
-    <p className={cn('mt-0.5 @4xl:mt-3 font-display font-semibold leading-tight', move ? 'moves text-[26px] text-ink-900' : 'text-[22px] text-ink-700')}>
+    <p className={cn('min-w-0 font-display font-semibold leading-tight', move ? 'moves text-[26px] text-ink-900' : 'text-[22px] text-ink-700')}>
       {text}
     </p>
   )
@@ -281,6 +263,8 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const guided = useGameStore((s) => s.guided)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
   const verdict = watching && !guided ? null : feedback
+  const streak = useGameStore((s) => s.combo)
+  const combo = comboOnScreen(verdict, streak)
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
@@ -299,6 +283,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
             <span aria-hidden>✓ </span>
             {t.chess.coach.correct}
           </span>
+          {combo !== null && <ComboChip combo={combo} className="ml-2 align-middle not-italic" />}
         </p>
       )}
       {verdict === 'wrong' && (
@@ -364,11 +349,11 @@ function LineText() {
   if (moves.length === 0 && hidden === 0) return null
 
   return (
-    <section aria-label={t.lesson.reader.line} className="mt-6 @4xl:mt-5 border-t border-paper-edge pt-4 @4xl:pt-3">
+    <section aria-label={t.lesson.reader.line}>
       <h2 className="text-caption font-semibold uppercase tracking-[0.08em]">
         <span className="text-ink-500">{t.lesson.reader.line}</span>
       </h2>
-      <p className="moves mt-2 text-body leading-[1.9] @4xl:leading-[1.7]">
+      <p className="moves mt-1 text-body leading-[1.9] @4xl:leading-[1.7]">
         {moves.map((move) => (
           <span key={move.id}>
             <span
@@ -391,18 +376,6 @@ function LineText() {
         )}
       </p>
     </section>
-  )
-}
-
-// The keyboard shortcut, said once and quietly; only where there is a keyboard.
-function KeyHint() {
-  const { t } = useI18n()
-  return (
-    <p className="flex items-center gap-1.5 text-caption text-ink-500 [@media(pointer:coarse)]:hidden!">
-      <kbd className="nb-kbd">←</kbd>
-      <kbd className="nb-kbd">→</kbd>
-      <span>{t.lesson.reader.shortcuts}</span>
-    </p>
   )
 }
 
@@ -485,19 +458,6 @@ function PracticeActions({ status, onContinue }: { status: GameStatus; onContinu
       </Button>
     </div>
   )
-}
-
-// "2 erros · 1 dica", in the line's own words; nothing when the run is clean.
-function RunCounters() {
-  const mistakes = useGameStore((s) => s.mistakes)
-  const hints = useGameStore((s) => s.pieceHints + s.revealedMoves)
-  const { t, locale } = useI18n()
-  if (mistakes === 0 && hints === 0) return null
-  const parts = [
-    mistakes > 0 ? plural(locale, mistakes, t.chess.result.mistakes) : null,
-    hints > 0 ? plural(locale, hints, t.chess.result.hints) : null,
-  ].filter(Boolean)
-  return <span className="font-normal text-ink-500"> · {parts.join(' · ')}</span>
 }
 
 // The end of a practice run, on one screen without scrolling (as Duolingo, Lichess and Brilliant
