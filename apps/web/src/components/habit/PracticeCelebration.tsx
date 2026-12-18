@@ -7,17 +7,14 @@ import { useI18n } from '@/i18n/client'
 import { format, formatNumber, plural } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { sounds } from '@/lib/sound'
-import { useGameStore } from '@/store/GameStore'
 import { useCountUp } from '@/hooks/useCountUp'
 import { celebrationHighlights, closingProgress, levelShare, xpParts, xpRule, type XpPart } from '@/lib/celebration'
 import { GoalRing } from './GoalRing'
 
-// "Combo ×3" beside the run's counters, from the second right move in a row. It bumps on each
-// new move; with reduced motion the warmer colour from 4 on carries the change.
-export function ComboChip({ className }: { className?: string }) {
-  const combo = useGameStore((s) => s.combo)
+// "Combo ×3" beside the "Certo!" that made it grow (see comboOnScreen). It bumps on each new
+// move; with reduced motion the warmer colour from 4 on carries the change.
+export function ComboChip({ combo, className }: { combo: number; className?: string }) {
   const { t, locale } = useI18n()
-  if (combo < 2) return null
 
   return (
     <span

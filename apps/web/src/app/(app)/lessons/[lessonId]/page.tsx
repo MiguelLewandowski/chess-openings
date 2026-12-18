@@ -5,9 +5,7 @@ import BoardFrame from "@/components/chess/BoardFrame"
 import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
 import LessonSession from "@/components/chess/LessonSession"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
-import DiagramCaption from "@/components/chess/DiagramCaption"
 import { NotebookSheet } from "@/components/notebook"
-import { MoveText } from "@/components/chess/MoveText"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
@@ -157,10 +155,6 @@ export default async function LessonPage({
         intro: exercise.description,
     })
 
-    // "Lição 3" counts the course's lessons in order, as the course index numbers them.
-    const lessonNumber = [...lesson.opening.lessons].sort((a, b) => a.order - b.order).findIndex(l => l.id === lesson.id) + 1
-    const branch = lesson.opening.lessons.find(l => l.id === lesson.id)?.branch ?? null
-
     const isGuest = isGuestEmail(session.email)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
@@ -170,10 +164,10 @@ export default async function LessonPage({
 
     const heading = (
         <div>
-            {/* From the two-column layout the way back to the course shares the line with the
-                lesson's number, so the page spends no row on it. On a phone the page starts right
-                under the board with only the lesson's name; the way back sits above the board. */}
-            <p className="hidden @4xl:flex flex-wrap items-center gap-x-2 mb-1 text-caption font-semibold text-ink-500">
+            {/* From the two-column layout the way back to the course heads the lesson's name; on a
+                phone it sits above the board. The lesson's number, its branch and its moves are not
+                repeated here: the line is under "Ver mais" and the board shows the position. */}
+            <p className="hidden @4xl:flex mb-1 text-caption font-semibold">
                 <Link
                     href={backHref}
                     aria-label={backLabel}
@@ -182,16 +176,6 @@ export default async function LessonPage({
                     <ChevronLeft className="w-4 h-4" aria-hidden />
                     {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
                 </Link>
-                {(branch || lessonNumber > 0) && <span aria-hidden>·</span>}
-                <span className="uppercase tracking-[0.08em]">
-                    {branch && (
-                        <>
-                            <span className="moves normal-case tracking-normal italic"><MoveText text={branch} /></span>
-                            {lessonNumber > 0 && " · "}
-                        </>
-                    )}
-                    {lessonNumber > 0 && format(t.lesson.reader.lessonNumber, { number: lessonNumber })}
-                </span>
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h1 className="font-display font-semibold text-sub leading-tight">
@@ -204,32 +188,20 @@ export default async function LessonPage({
                     </Link>
                 )}
             </div>
-            {titleParts.moves && (
-                <p className="hidden @4xl:block moves mt-0.5 italic text-caption text-ink-600">
-                    <MoveText text={titleParts.moves} />
-                </p>
-            )}
-            {/* The guest's notice, inside the lesson's header instead of a full row above it. */}
-            {isGuest && (
-                <p lang={interfaceLocale} className="hidden @4xl:block mt-1 text-caption text-ink-600">
-                    {interfaceT.common.guest.notice}.{' '}
-                    <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
-                </p>
-            )}
         </div>
     )
 
     return (
         <CourseScreenFrame screen={screen}>
             <div className="flex-1">
-                {/* The board is the page's illustration, with its caption; beside it (below it on a
+                {/* The board is the page's illustration; beside it (below it on a
                     phone) the page itself, on plain paper. The board grows with the space but never
                     past the visible height, so the whole position always fits on screen.
                     On a phone the board shrinks on short screens so the move and the first lines
                     of its comment fit above the footer, and it sticks under the top bar while a
                     long comment scrolls beneath it (as Chessable does): reading never hides it.
-                    On the end screen the phone's board steps back to a thumbnail, without its
-                    caption, so the result and its buttons fit on one screen. */}
+                    On the end screen the phone's board steps back to a thumbnail,
+                    so the result and its buttons fit on one screen. */}
                 <PageBody compact className="w-full">
                     {/* Above the board only on a phone or a narrow window; from the two-column
                         layout the way back lives in the lesson's header. */}
@@ -258,7 +230,7 @@ export default async function LessonPage({
                         under 280px nor past what fits), and the page takes the space it frees. The sheet's
                         height is the screen minus the body's padding (2rem on a computer, 3rem below
                         lg), the phone bar below lg (3.5rem) and the course-language notice when there
-                        is one. Nothing else is reserved: the diagram's caption sits in the page, beside
+                        is one. Nothing else is reserved: nothing sits under
                         the board, and the page keeps at least 22rem, 20px away from it. */}
                     <div
                         data-lesson-sheet
@@ -275,10 +247,6 @@ export default async function LessonPage({
                                         <Board />
                                     </BoardFrame>
                                     <BoardResizeHandle className="hidden @4xl:flex" />
-                                </div>
-                                {/* Beside the page the caption moves into it (see LessonReader), so the board takes the row. */}
-                                <div className="max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:hidden @4xl:hidden">
-                                    <DiagramCaption />
                                 </div>
                             </div>
                         </figure>

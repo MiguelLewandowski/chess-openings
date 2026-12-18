@@ -43,3 +43,9 @@ export function coachWords({ comment, moveComments }: { comment: CoachLine; move
 function sameLine(a: CoachLine, b: CoachLine): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
+
+// The run's combo, shown only at the moment it grows: beside the verdict on a right move, from
+// the second in a row. While the student thinks, after a mistake or at the end it is not shown.
+export function comboOnScreen(feedback: PracticeFeedback | null, combo: number): number | null {
+  return feedback === 'correct' && combo >= 2 ? combo : null
+}

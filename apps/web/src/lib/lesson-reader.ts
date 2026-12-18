@@ -23,14 +23,6 @@ export function linePosition(line: ExerciseMove[], currentNodeId: string | null)
   return { current: line.findIndex((m) => m.id === currentNodeId) + 1, total: line.length }
 }
 
-// "Diagrama 7 · depois de 4.Bd3". Null on the starting position, which has no move to name.
-export function diagramCaption(line: ExerciseMove[], currentNodeId: string | null, language: Language): { number: number; move: string } | null {
-  const index = line.findIndex((m) => m.id === currentNodeId)
-  if (index < 0) return null
-  const current = line[index]
-  return { number: index + 1, move: moveLabel(current.san, current.fen, language) }
-}
-
 export type LineMoveState = 'played' | 'current' | 'upcoming'
 
 export interface LineMove {

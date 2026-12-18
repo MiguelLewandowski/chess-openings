@@ -11,7 +11,6 @@ import { cn } from '@/lib/cn'
 import { demoCompletion } from '@/lib/demo-completion'
 import { useGameStore } from '@/store/GameStore'
 import { useI18n } from '@/i18n/client'
-import { format } from '@/i18n/format'
 
 // The lesson screen of the app, on the landing's first screen: the same walnut-framed board, the
 // same page of the notebook (LessonReader through LessonSession) with its buttons, combo, sounds
@@ -45,7 +44,6 @@ export function HeroLesson({
 
   const heading = (
     <div>
-      <p className="hidden @4xl:block mb-1 text-caption font-semibold text-ink-500">{format(t.lesson.reader.lessonNumber, { number: 1 })}</p>
       <h2 className="font-display font-semibold text-sub leading-tight text-ink-900">{t.home.heroLesson.course}</h2>
     </div>
   )
