@@ -41,8 +41,7 @@
 </head>
 <body>
 <main id="app"></main>
-<script id="dados" type="application/json">
-{
+<script id="dados" type="application/json">{
   "id": "2026-12-18-proxima-licao-depois-da-atual",
   "titulo": "O fim da lição leva à lição seguinte, nunca a uma anterior",
   "pr": "",
@@ -65,7 +64,7 @@
         "Veja o botão principal do fim e clique nele"
       ],
       "esperado": "O botão diz \"Próxima lição\" e abre a lição 6, não a lição 3",
-      "verificadoPeloAgente": ""
+      "verificadoPeloAgente": "Playwright headless, build de produção local, 18/12: botão aponta a lição 6 e o clique a abre (print a-fim-licao-5)."
     },
     {
       "nome": "Sistema Londres: fim de ramo leva à lição seguinte do curso",
@@ -79,7 +78,7 @@
         "Repita com a lição 9 (Gambito Englund) e depois com a lição 15"
       ],
       "esperado": "4 leva à 5, 9 leva à 10 e a 15 (a última) leva à página do curso; nenhuma volta à lição 1",
-      "verificadoPeloAgente": ""
+      "verificadoPeloAgente": "Playwright, 18/12: lição 4 leva à 5 e a 15 leva à página do curso (print b-londres-licao-4). A 9 está coberta só pelo teste de domínio."
     },
     {
       "nome": "Trilha: passo adiante com um anterior pendente",
@@ -92,7 +91,7 @@
         "Veja o botão \"Próximo: ...\" e clique nele (teste também clicando rápido, ainda durante o salvamento)"
       ],
       "esperado": "O botão segue no mesmo passo, na lição seguinte (en passant), e não volta para a lição do bispo/dama do primeiro passo",
-      "verificadoPeloAgente": ""
+      "verificadoPeloAgente": "Playwright, 18/12: lição 7 leva à 8; /trilha/seguir?passo=special-moves também leva à 8; fechar o passo (lição 9) leva à 10 (prints c-*)."
     },
     {
       "nome": "Revisão relâmpago devolve à lição seguinte",
@@ -105,7 +104,7 @@
         "No último cartão, clique em \"Voltar de onde parei\""
       ],
       "esperado": "A volta da revisão relâmpago abre a lição 6",
-      "verificadoPeloAgente": ""
+      "verificadoPeloAgente": "Playwright, 18/12: o volta da revisão relâmpago é a lição 6 e o Voltar de onde parei a abre (print d-relampago)."
     },
     {
       "nome": "Trilha sem passo pendente adiante",
@@ -120,8 +119,7 @@
       "verificadoPeloAgente": ""
     }
   ]
-}
-</script>
+}</script>
 <script>
 (function () {
   const d = JSON.parse(document.getElementById("dados").textContent);
