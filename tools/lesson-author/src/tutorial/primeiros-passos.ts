@@ -14,7 +14,7 @@ export const PRIMEIROS_PASSOS: Tutorial = {
         moves: [
           { san: 'e4', comment: 'Cada peça do xadrez tem um valor em pontos, para você saber quais são as mais preciosas. Este é o peão: vale 1. No primeiro lance, ele pode avançar uma ou duas casas. Aqui ele avançou duas.', arrows: ['Ge2e4'] },
           { san: 'Kg7', comment: 'Agora é a vez do rei preto: cada lado joga uma vez. As outras peças valem mais: o cavalo 3, o bispo 3, a torre 5 e a dama 9.' },
-          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 o protege.', arrows: ['Ge4e5'] },
+          { san: 'e5', comment: 'Depois do primeiro lance, o peão anda só uma casa por vez, sempre para a frente. Ele nunca volta. Por andar tão pouco, vale só 1. O peão de f4 (coluna f, fileira 4) o protege.', arrows: ['Ge4e5'] },
           { san: 'Kf7', comment: 'O rei preto anda de novo. E quanto vale o rei? Ele não tem preço: perder o rei é perder a partida.' },
           { san: 'exd6', comment: 'O peão anda reto, mas captura na diagonal: uma casa à frente, para o lado.', arrows: ['Ge5d6'] },
         ],
@@ -22,7 +22,7 @@ export const PRIMEIROS_PASSOS: Tutorial = {
       practice: {
         title: 'avance e capture',
         fen: '7k/8/4p3/8/2P5/8/3P4/4K3 w - - 0 1',
-        intro: 'Seu peão de d2 ainda não saiu do lugar. Avance-o duas casas de uma vez.',
+        intro: 'Seu peão de d2 (coluna d, fileira 2) ainda não saiu do lugar. Avance-o duas casas de uma vez.',
         steps: [
           {
             accept: ['d4'],
