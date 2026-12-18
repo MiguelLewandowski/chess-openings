@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
-import LessonReader, { type ReviewRun } from './LessonReader'
+import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
 
@@ -28,10 +28,13 @@ export default function LessonSession({
   heading,
   margin,
   guided = false,
+  pausedReplies = false,
   closingNote,
   trail,
+  quickReview,
   tracker = <ProgressTracker />,
   backToToday = true,
+  compactPhone = false,
 }: {
   // The page's heading and margin notes, drawn by the server around the reader.
   heading: ReactNode
@@ -46,16 +49,22 @@ export default function LessonSession({
   review?: ReviewRun
   // The first lesson of a first visit: the demonstration is played on the board (see GameStore).
   guided?: boolean
+  // With `guided`: the other side's replies wait for "next" (see SetupOptions.pausedReplies).
+  pausedReplies?: boolean
   // Shown on the end screen under the result (the guest's invitation to keep the progress).
   closingNote?: ReactNode
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
   trail?: TrailProgress | null
+  // The cards due today a lesson's end may offer as a quick review (see quick-review).
+  quickReview?: QuickReviewInvite
   // What records a finished practice run: the server's ProgressTracker; the landing's lesson,
   // played without an account, passes its own (see HeroLesson).
   tracker?: ReactNode
   // The end screen's way back to the day's page (see LessonReader); off on the landing.
   backToToday?: boolean
+  // On a phone the page stops at the comment (see LessonReader); on the landing.
+  compactPhone?: boolean
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -83,12 +92,12 @@ export default function LessonSession({
     const key = `${mode}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode, guided })
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode, guided, pausedReplies })
     if (mode === 'practice' && pending && !restored.current) {
       restored.current = true
       restoreFinishedRun(pending)
     }
-  }, [mode, exercise, setupExercise, pending, restoreFinishedRun, guided])
+  }, [mode, exercise, setupExercise, pending, restoreFinishedRun, guided, pausedReplies])
 
   // Changing stage happens from buttons below the board. On a phone the board is then scrolled
   // out of view, and the student would play blind: bring the page back to the top, where the
@@ -125,9 +134,11 @@ export default function LessonSession({
         review={reviewWay?.review}
         closingNote={closingNote}
         trail={trail}
+        quickReview={quickReview}
         onStartPractice={watch ? () => goTo('practice') : undefined}
         onRewatch={watch ? () => goTo('watch') : undefined}
         backToToday={backToToday}
+        compactPhone={compactPhone}
       />
     </>
   )

@@ -35,6 +35,16 @@ export const lesson = defineMessages(
       nextReview: { one: 'Próxima revisão (falta 1)', other: 'Próxima revisão (faltam {count})' },
       reviewsDone: 'Revisões do dia feitas',
       reviewsDoneHint: 'O que ainda estiver vencido volta amanhã, sem pressa.',
+      // The interlude between lessons: a few due cards, played now or skipped (see quick-review).
+      quick: {
+        label: 'Revisão relâmpago',
+        title: { one: '1 cartão venceu hoje', other: '{count} cartões venceram hoje' },
+        detail: 'Antes de seguir, jogue de memória o que está na hora de lembrar. Cerca de {minutes} min.',
+        play: 'Jogar agora',
+        skip: 'Pular',
+        nextCard: { one: 'Próximo cartão (falta 1)', other: 'Próximo cartão (faltam {count})' },
+        back: 'Voltar de onde parei',
+      },
       evaluation: {
         title: 'Avaliação do Stockfish, em peões: o sinal + favorece as brancas, o − as pretas.',
         equal: 'Posição equilibrada',
@@ -78,6 +88,15 @@ export const lesson = defineMessages(
         nextReview: { one: 'Next review (1 left)', other: 'Next review ({count} left)' },
         reviewsDone: "Today's reviews done",
         reviewsDoneHint: 'Whatever is still due comes back tomorrow, no rush.',
+        quick: {
+          label: 'Quick review',
+          title: { one: '1 card is due today', other: '{count} cards are due today' },
+          detail: 'Before moving on, play from memory what is due to be remembered. About {minutes} min.',
+          play: 'Play now',
+          skip: 'Skip',
+          nextCard: { one: 'Next card (1 left)', other: 'Next card ({count} left)' },
+          back: 'Back where I was',
+        },
         evaluation: {
           title: 'Stockfish evaluation, in pawns: + favors White, − favors Black.',
           equal: 'Balanced position',
@@ -120,6 +139,15 @@ export const lesson = defineMessages(
         nextReview: { one: 'Siguiente repaso (falta 1)', other: 'Siguiente repaso (faltan {count})' },
         reviewsDone: 'Repasos del día hechos',
         reviewsDoneHint: 'Lo que siga vencido vuelve mañana, sin prisa.',
+        quick: {
+          label: 'Repaso relámpago',
+          title: { one: '1 tarjeta venció hoy', other: '{count} tarjetas vencieron hoy' },
+          detail: 'Antes de seguir, juega de memoria lo que toca recordar. Unos {minutes} min.',
+          play: 'Jugar ahora',
+          skip: 'Saltar',
+          nextCard: { one: 'Siguiente tarjeta (falta 1)', other: 'Siguiente tarjeta (faltan {count})' },
+          back: 'Volver a donde estaba',
+        },
         evaluation: {
           title: 'Evaluación de Stockfish, en peones: + favorece a las blancas, − a las negras.',
           equal: 'Posición equilibrada',

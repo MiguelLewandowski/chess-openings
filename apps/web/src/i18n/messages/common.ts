@@ -11,6 +11,7 @@ export const common = defineMessages(
     nav: {
       main: 'Navegação principal',
       today: 'Hoje',
+      cards: 'Cartões',
       training: 'Treino',
       profile: 'Perfil',
       openings: 'Biblioteca',
@@ -37,7 +38,7 @@ export const common = defineMessages(
       level: 'Nível {level}',
       xp: '{xp} XP',
       toNext: 'Faltam {xp} XP para o nível {level}',
-      pending: { one: '{count} revisão pendente', other: '{count} revisões pendentes' },
+      pending: { one: '{count} cartão para hoje', other: '{count} cartões para hoje' },
     },
     guest: {
       name: 'Visitante',
@@ -77,6 +78,7 @@ export const common = defineMessages(
       nav: {
         main: 'Main navigation',
         today: 'Today',
+        cards: 'Cards',
         training: 'Tactics',
         profile: 'Profile',
         openings: 'Library',
@@ -102,7 +104,7 @@ export const common = defineMessages(
         level: 'Level {level}',
         xp: '{xp} XP',
         toNext: '{xp} XP to level {level}',
-        pending: { one: '{count} review due', other: '{count} reviews due' },
+        pending: { one: '{count} card due today', other: '{count} cards due today' },
       },
       guest: {
         name: 'Guest',
@@ -138,6 +140,7 @@ export const common = defineMessages(
       nav: {
         main: 'Navegación principal',
         today: 'Hoy',
+        cards: 'Tarjetas',
         training: 'Táctica',
         profile: 'Perfil',
         openings: 'Biblioteca',
@@ -163,7 +166,7 @@ export const common = defineMessages(
         level: 'Nivel {level}',
         xp: '{xp} XP',
         toNext: 'Faltan {xp} XP para el nivel {level}',
-        pending: { one: '{count} repaso pendiente', other: '{count} repasos pendientes' },
+        pending: { one: '{count} tarjeta para hoy', other: '{count} tarjetas para hoy' },
       },
       guest: {
         name: 'Invitado',

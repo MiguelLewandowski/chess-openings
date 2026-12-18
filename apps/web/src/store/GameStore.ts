@@ -41,6 +41,9 @@ function nextStatus(moves: ExerciseMove[], nodeId: string | null, mode: SessionM
   return next.isOpponentResponse ? 'thinking' : 'idle'
 }
 
+// A guided demonstration plays the other side's replies by itself, unless they wait for "next".
+const answersAlone = (guided: boolean, pausedReplies: boolean) => guided && !pausedReplies
+
 // Narração de um lance jogado: o comentário do coach ou um texto genérico. Ao concluir,
 // o comentário do último lance ainda vence a mensagem de conclusão: num cartão de um lance
 // só, ele é a explicação da resposta e não pode se perder.
@@ -60,6 +63,9 @@ export interface SetupOptions {
   // Demonstration only: the student plays the line's moves on the board, the next one drawn as
   // an arrow (the first lesson of a first visit). The practice is always from memory.
   guided?: boolean
+  // With `guided`: the other side's replies do not play by themselves; each one waits for "next"
+  // (or →), with its own comment, so the line goes one half-move at a time (the landing's lesson).
+  pausedReplies?: boolean
 }
 
 interface GameState {
@@ -83,8 +89,9 @@ interface GameState {
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
-  // See SetupOptions.guided.
+  // See SetupOptions.guided and SetupOptions.pausedReplies.
   guided: boolean
+  pausedReplies: boolean
   // What the practice run cost; the domain turns these into the SM-2 quality and the XP.
   mistakes: number
   pieceHints: number
@@ -135,6 +142,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   autoPlayFirst: false,
   intro: null,
   guided: false,
+  pausedReplies: false,
   mistakes: 0,
   pieceHints: 0,
   revealedMoves: 0,
@@ -149,6 +157,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setupExercise: (initialFen, movesTree, options = {}) => {
     const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, mode = 'practice' } = options
     const guided = mode === 'watch' && options.guided === true
+    const pausedReplies = guided && options.pausedReplies === true
     const firstMove = firstChild(movesTree, null)
     // The side to move plays the first move: that is the student unless the first move is
     // flagged as the opponent's. Reading it from the FEN covers exercises that start
@@ -159,7 +168,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const initialComment = autoPlayFirst
       ? coachLine.copy('watchBlunder')
       : mode === 'watch'
-        ? coachLine.copy(guided ? 'guidedStart' : 'watchStart')
+        ? coachLine.copy(pausedReplies ? 'guidedStepStart' : guided ? 'guidedStart' : 'watchStart')
         : intro
           ? coachLine.text(intro)
           : coachLine.copy('yourTurn')
@@ -175,11 +184,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerColor,
       mode,
       // A line that opens with the opponent's move (a Black repertoire) starts with its reply.
-      status: autoPlayFirst ? 'waiting' : (mode === 'practice' || guided) && firstMove?.isOpponentResponse ? 'thinking' : 'idle',
+      status: autoPlayFirst ? 'waiting' : (mode === 'practice' || answersAlone(guided, pausedReplies)) && firstMove?.isOpponentResponse ? 'thinking' : 'idle',
       exerciseId: exerciseId ?? null,
       autoPlayFirst,
       intro,
       guided,
+      pausedReplies,
       mistakes: 0,
       pieceHints: 0,
       revealedMoves: 0,
@@ -202,6 +212,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       intro: s.intro,
       mode: s.mode,
       guided: s.guided,
+      pausedReplies: s.pausedReplies,
     })
   },
 
@@ -227,7 +238,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     // An alternative is a right move (no mistake, the combo grows), but the board goes on from
     // the book's move, the only one the lesson scripts the continuation for.
     const expected = judged.node
-    const status = nextStatus(s.exerciseMoves, expected.id, s.mode, s.guided)
+    const status = nextStatus(s.exerciseMoves, expected.id, s.mode, answersAlone(s.guided, s.pausedReplies))
     const done = coachLine.copy(s.mode === 'watch' ? 'watchDone' : 'lessonCompleted')
     // A move found with a hint is not the student's own: it neither grows nor restarts the combo.
     const combo = s.hintLevel === 0 ? s.combo + 1 : 0
@@ -288,7 +299,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Só a demonstração avança sozinha; na prática o aluno precisa jogar (ou pedir dica).
     if (s.mode !== 'watch') return
-    const status = nextStatus(s.exerciseMoves, next.id, s.mode, s.guided)
+    const status = nextStatus(s.exerciseMoves, next.id, s.mode, answersAlone(s.guided, s.pausedReplies))
     const fallback = coachLine.move(next.isOpponentResponse ? 'opponentMove' : 'lineMove', next.san, next.fen)
     set({
       fen: next.fen,
@@ -306,7 +317,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next) return
 
-    const status = nextStatus(s.exerciseMoves, next.id, s.mode, s.guided)
+    const status = nextStatus(s.exerciseMoves, next.id, s.mode, answersAlone(s.guided, s.pausedReplies))
     const done = coachLine.copy(s.mode === 'watch' ? 'watchDone' : 'lessonCompleted')
     set({
       fen: next.fen,
@@ -325,7 +336,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!current) return
 
     // A guided demonstration answers by itself: back on the opponent's turn, it plays again.
-    const statusAt = (nodeId: string | null): GameStatus => (s.guided ? nextStatus(s.exerciseMoves, nodeId, s.mode, true) : 'idle')
+    const statusAt = (nodeId: string | null): GameStatus =>
+      answersAlone(s.guided, s.pausedReplies) ? nextStatus(s.exerciseMoves, nodeId, s.mode, true) : 'idle'
 
     if (current.parentId === null) {
       set({ fen: s.initialFen, currentNodeId: null, comment: s.initialComment, moveComments: [], status: statusAt(null) })

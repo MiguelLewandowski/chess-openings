@@ -965,14 +965,15 @@ cg-board square.move-dest:hover { background: var(--move-to); }
 }
 
 /* Reduced motion: the row never cruises (ShelfCarousel) and the opening is shorter, about
-   400 ms, the board and the book together and no leaves. Still a movement, never a cut. */
+   400 ms, the board and the book together. The leaves still riffle: a short movement the reader
+   sets off with their own hand, in time with the sound (hiding them left a book that opened
+   without turning a page). Still a movement, never a cut. */
 @media (prefers-reduced-motion: reduce) {
   .bookshop .shelf-book { transition-delay: 400ms; }
   .bookshop .book-3d, .bookshop .front-board { transition: transform 400ms cubic-bezier(0.45, 0, 0.55, 1); }
   .bookshop .title-page { transition-delay: 400ms; }
   .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) { transition-delay: 0s; }
   .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .book-3d, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .front-board { transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .bookshop .leaf, .bookshop :is(.shelf-book[data-open], .shelf-book:has(.book:focus-visible), :is(.shelf-viewport:not(.dragging), .library-row) .shelf-book:hover) .leaf { visibility: hidden; transform: translateZ(calc(-0.3px * var(--k))); }
 }
 /* ─── The library: static shelves of the same books (/openings) ──────────
    Each shelf is a native horizontal scroller (LibraryShelf), never moving by itself. The bay

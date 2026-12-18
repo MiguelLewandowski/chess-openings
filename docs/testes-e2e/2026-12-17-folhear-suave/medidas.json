@@ -1,0 +1,27 @@
+{
+  "no ar (capa dura)": {
+    "picoDbfs": -22,
+    "rmsDbfs": -43.3,
+    "ataqueDb": 33.3
+  },
+  "sussurro": {
+    "picoDbfs": -32.2,
+    "rmsDbfs": -49.2,
+    "ataqueDb": 14.8
+  },
+  "macio": {
+    "picoDbfs": -30.2,
+    "rmsDbfs": -47.6,
+    "ataqueDb": 17.2
+  },
+  "papel": {
+    "picoDbfs": -25.3,
+    "rmsDbfs": -45.3,
+    "ataqueDb": 20.5
+  },
+  "lance de madeira (referência)": {
+    "picoDbfs": -6.6,
+    "rmsDbfs": -20.8,
+    "ataqueDb": 29
+  }
+}

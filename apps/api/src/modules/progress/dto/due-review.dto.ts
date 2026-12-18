@@ -26,3 +26,31 @@ export class DueReviewDto {
   easinessFactor: number
   @ApiProperty({ type: ReviewExerciseDto }) exercise: ReviewExerciseDto
 }
+
+class ReviewKindCountDto {
+  @ApiProperty() total: number
+  @ApiProperty() due: number
+}
+
+class ReviewKindsDto {
+  @ApiProperty({ type: ReviewKindCountDto, description: "A lesson's main line." }) LINE: ReviewKindCountDto
+  @ApiProperty({ type: ReviewKindCountDto }) CRITICAL: ReviewKindCountDto
+  @ApiProperty({ type: ReviewKindCountDto }) TRAP: ReviewKindCountDto
+}
+
+class ReviewDeckCourseDto {
+  @ApiProperty() slug: string
+  @ApiProperty() name: string
+  @ApiProperty({ enum: ['pt', 'en', 'es'] }) language: 'pt' | 'en' | 'es'
+  @ApiProperty() total: number
+  @ApiProperty() due: number
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) nextReview: string | null
+  @ApiProperty({ type: ReviewKindsDto }) kinds: ReviewKindsDto
+}
+
+export class ReviewDeckDto {
+  @ApiProperty() total: number
+  @ApiProperty() due: number
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'The next card not due yet.' }) nextReview: string | null
+  @ApiProperty({ type: [ReviewDeckCourseDto] }) courses: ReviewDeckCourseDto[]
+}
