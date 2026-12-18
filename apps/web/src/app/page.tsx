@@ -43,6 +43,7 @@ export default async function Home() {
   const home = t.home;
   const shelf = arrangeShelf(openings, locale);
   const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
+  const startFenById = new Map(covers.map((cover) => [cover.openingId, cover.initialFen]));
   const featured = shelf.featured;
   // The main button plays the first lesson of the entry book, guided, with no screen between;
   // the one who does not know the moves yet gets the tutorial's first lesson instead.
@@ -69,7 +70,7 @@ export default async function Home() {
 
         {shelf.books.length > 0 && (
           <div id="estante" className="scroll-mt-4 pt-10 sm:pt-14">
-            <Bookshelf shelf={shelf} covers={coverById} locale={locale} t={home.shelf} />
+            <Bookshelf shelf={shelf} covers={coverById} startFens={startFenById} locale={locale} t={home.shelf} />
           </div>
         )}
 

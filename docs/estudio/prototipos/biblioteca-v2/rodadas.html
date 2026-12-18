@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca v2: rodadas de refinamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbfbfa; --surface: #ffffff; --surface-2: #f4f4f1; --line: #e4e3de;
+    --ink: #16181d; --ink-2: #454951; --muted: #696d76; --accent: #0f8460; --accent-ink: #0b6a4d; --accent-soft: #e4f1eb; --bad: #b93a3a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #121315; --surface: #18191c; --surface-2: #1e2023; --line: #2a2c30;
+      --ink: #ecedef; --ink-2: #b9bcc2; --muted: #8c9098; --accent: #1fa57a; --accent-ink: #62cfa8; --accent-soft: #15322a; --bad: #e06a62;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 1160px; margin: 0 auto; padding: 48px 24px 96px; }
+  h1 { font-size: clamp(2.1rem, 1.6rem + 2.2vw, 3rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 12px; }
+  h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 1.9rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 12px; }
+  p { margin: 0 0 12px; color: var(--ink-2); }
+  .lead { font-size: clamp(1.15rem, 1.07rem + .35vw, 1.35rem); max-width: 760px; }
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  .top { margin-top: 24px; padding: 22px 24px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--line); }
+  ul.lines { list-style: none; padding: 0; margin: 12px 0 16px; }
+  ul.lines li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  ul.lines li b { color: var(--ink); font-weight: 600; }
+  .p1 { color: var(--bad); font-weight: 600; }
+  .p2 { color: var(--accent-ink); font-weight: 600; }
+  figure { margin: 16px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+  figcaption { font-size: 16px; color: var(--muted); margin-top: 6px; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 500; color: var(--accent-ink); }
+  a { color: var(--accent-ink); }
+  @media (max-width: 720px) { main { padding: 32px 16px 64px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Biblioteca: quatro rodadas de refinamento</h1>
+  <p class="lead">A Mesa e estante (v2) virou a biblioteca padrão. Cada rodada tirou prints em quatro tamanhos de tela, nos temas claro e escuro e com três alunos (lendo um livro, sem nada começado, com um livro terminado). Depois passou pela crítica: hierarquia, marca, composição, tipografia, cor, clique e densidade, mais a lista de regras de interface. A rodada 4 não achou mais nada de prioridade 1 ou 2.</p>
+
+  <div class="top">
+    <h2>Como ficou</h2>
+    <p>A primeira tela tem uma coisa só: o livro que você está lendo, aberto na mesa, com a barra de progresso, a próxima lição e o botão Continuar. O livro aberto e o botão levam à mesma lição. Embaixo, a estante em quatro compartimentos (Para começar, Brancas, Pretas, Finais), com um traço fino de progresso embaixo de cada livro começado. Os livros de finais têm "FINAIS" na capa, não "DE BRANCAS". Quem não começou nada recebe Primeiros passos e a trilha. Quem respondeu que já sabe mexer as peças recebe uma abertura.</p>
+    <figure><img src="rodadas/final-detalhe.jpg" alt="Biblioteca final: página inteira em 1280, um livro da estante abrindo sob o mouse e o celular"><figcaption>Rodada 4: página inteira em 1280, um livro da estante abrindo sob o mouse (o mesmo folhear de antes) e o celular</figcaption></figure>
+  </div>
+
+  <section aria-labelledby="r1">
+    <h2 id="r1">Rodada 1: a primeira versão padrão</h2>
+    <ul class="lines">
+      <li><span class="p1">P1</span> <b>Continuar ia para a página do curso, sem a próxima lição.</b> O "próximo" da API vinha descartado quando a lição ainda não tinha sido tentada. <b>Mudou:</b> a mesa usa a próxima lição sempre e o botão abre a lição direto.</li>
+      <li><span class="p1">P1</span> <b>Letrinha acima do título ("Você está lendo", "Comece por aqui").</b> É enfeite: o livro aberto já diz isso. <b>Mudou:</b> saiu. Para um livro novo, entra a linha do subtítulo com o número de lições.</li>
+      <li><span class="p2">P2</span> <b>A trilha aparecia duas vezes</b> para o iniciante (na mesa e no título da estante). <b>Mudou:</b> fica só na mesa quando o livro da mesa é um tutorial.</li>
+      <li><span class="p2">P2</span> <b>"Peça um livro" sozinho numa fileira</b> depois dos finais, no celular. <b>Mudou:</b> foi para o fim das aberturas (depois de Pretas), que é de onde ele fala.</li>
+      <li><span class="p2">P2</span> <b>Em 1280×720, os livros da estante ficavam cortados.</b> <b>Mudou:</b> o livro da mesa diminuiu (de 0,82 para 0,74) e a estante subiu 27 px. No celular, o livro saiu do canto direito.</li>
+      <li><span class="p2">P2</span> <b>Títulos sem quebra balanceada e links sem foco visível.</b> <b>Mudou:</b> o título da mesa tem quebra balanceada e os links da trilha ficam sublinhados no foco do teclado.</li>
+    </ul>
+    <figure><img src="rodadas/rodada-0.jpg" alt="Prints da rodada 1, antes das correções"><figcaption>Antes da rodada 1</figcaption></figure>
+  </section>
+
+  <section aria-labelledby="r2">
+    <h2 id="r2">Rodada 2</h2>
+    <ul class="lines">
+      <li><span class="p2">P2</span> <b>O topo do livro aberto encostava no cabeçalho fixo</b> e as folhas do lado esquerdo ficavam cortadas. <b>Mudou:</b> a mesa ganhou 44 px de respiro em cima, no computador.</li>
+      <li><span class="p2">P2</span> <b>No celular, a estante desperdiçava altura</b>: 40 px entre fileiras, 24 px em cima e o vão da linha de progresso. <b>Mudou:</b> 28 px entre fileiras, 16 px em cima e 40 px para a linha de progresso.</li>
+    </ul>
+    <figure><img src="rodadas/rodada-1.jpg" alt="Prints depois da rodada 1"><figcaption>Depois da rodada 1, antes da rodada 2: lendo, terminou, sabe mexer (celular) e escuro</figcaption></figure>
+  </section>
+
+  <section aria-labelledby="r3">
+    <h2 id="r3">Rodada 3</h2>
+    <ul class="lines">
+      <li><span class="p2">P2</span> <b>No celular, cada compartimento ocupava uma fileira</b>, até com um livro só (Brancas sozinho, metade da tela vazia). <b>Mudou:</b> recuo e espaço entre compartimentos menores no celular, e Para começar e Brancas passam a dividir a fileira.</li>
+    </ul>
+    <figure><img src="rodadas/rodada-2.jpg" alt="Prints depois da rodada 2"><figcaption>Depois da rodada 2, antes da rodada 3</figcaption></figure>
+  </section>
+
+  <section aria-labelledby="r4">
+    <h2 id="r4">Rodada 4: o clique</h2>
+    <ul class="lines">
+      <li><span class="p2">P2</span> <b>O livro aberto da mesa diz "Continuar" na folha de rosto, mas levava à página do curso;</b> o botão ao lado levava à lição. Achado no teste de clique no navegador, não no print. <b>Mudou:</b> os dois levam à próxima lição.</li>
+      <li><b>Depois disso a crítica não achou mais P1 nem P2.</b> Ficaram como P3: a folha de rosto do livro aberto repete o nome e o Continuar; em 1920 sobra espaço à direita da mesa; o número de lições na capa dos livros pequenos fica miúdo (é a capa, igual à de antes).</li>
+    </ul>
+    <figure><img src="rodadas/rodada-3.jpg" alt="Prints depois da rodada 3"><figcaption>Depois da rodada 3: celular inteiro, 1920 escuro e terminou no escuro</figcaption></figure>
+  </section>
+
+  <section aria-labelledby="final">
+    <h2 id="final">Todos os estados, depois da rodada 4</h2>
+    <p>Lendo (Sistema Londres 6 de 15, Primeiros passos lido, Finais 4 de 15), sem nada começado, sem nada mas sabe mexer as peças, e com Primeiros passos terminado. Telas de 1280×720, 1366×768, 1920×1080 e 390×844. Nenhum erro de JavaScript, nenhuma rolagem para o lado e nenhum texto da página abaixo de 16 px (a letra das capas é do próprio livro, como antes).</p>
+    <figure><img src="rodadas/final-claro.jpg" alt="Matriz final no tema claro"><figcaption>Tema claro</figcaption></figure>
+    <details>
+      <summary>Tema escuro</summary>
+      <figure><img src="rodadas/final-escuro.jpg" alt="Matriz final no tema escuro"></figure>
+    </details>
+  </section>
+</main>
+</body>
+</html>

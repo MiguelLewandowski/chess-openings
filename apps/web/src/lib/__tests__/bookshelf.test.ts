@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
-import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, shelfCover } from '../bookshelf'
+import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, coverSide, shelfCover } from '../bookshelf'
 
 const course = (slug: string, language: 'pt' | 'en' | 'es' = 'pt', isTutorial = false) => ({ slug, language, isTutorial })
 
@@ -157,5 +157,21 @@ describe('shelfCover', () => {
   it('should have no cover without a line', () => {
     expect(shelfCover(undefined)).toBeNull()
     expect(shelfCover({ ...bishop, moves: [] })).toBeNull()
+  })
+})
+
+describe('coverSide', () => {
+  const t = { tutorial: 'Tutorial', white: 'De brancas', black: 'De pretas', endgames: 'Finais' }
+  const white = { fen: '8/8/8/8/8/8/8/8 w - - 0 1', moves: '', player: 'white' as const }
+
+  it('does not print "De brancas" on an endgame book, played with White from a set-up position', () => {
+    expect(coverSide({ isTutorial: false }, white, '8/8/8/8/2k5/8/6R1/K6R w - - 0 1', t)).toBe('Finais')
+  })
+
+  it('keeps the side of an opening and the tutorial label', () => {
+    expect(coverSide({ isTutorial: false }, white, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', t)).toBe('De brancas')
+    expect(coverSide({ isTutorial: false }, { ...white, player: 'black' }, null, t)).toBe('De pretas')
+    expect(coverSide({ isTutorial: true }, white, null, t)).toBe('Tutorial')
+    expect(coverSide({ isTutorial: false }, null, null, t)).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import type { OpeningSummary } from '@chess-openings/domain'
 import { ShelfBook } from '@/components/shelf/ShelfBook'
 import { ShelfCarousel } from './ShelfCarousel'
-import { bookCover, clothFor, type Shelf } from '@/lib/bookshelf'
+import { bookCover, clothFor, coverSide, type Shelf } from '@/lib/bookshelf'
 import { COURSE_LANGUAGE_BADGE, type CourseCover } from '@/lib/course-cover'
 import { courseName } from '@/lib/course-name'
 import { format, plural } from '@/i18n/format'
@@ -17,11 +17,14 @@ type ShelfText = Messages['home']['shelf']
 export function Bookshelf({
   shelf,
   covers,
+  startFens,
   locale,
   t,
 }: {
   shelf: Shelf<OpeningSummary>
   covers: Map<string, CourseCover | null>
+  // Where each course's first lesson starts: a set-up position marks an endgame book.
+  startFens: Map<string, string | null>
   locale: Locale
   t: ShelfText
 }) {
@@ -32,7 +35,7 @@ export function Bookshelf({
       <div aria-hidden className="shelf-cabinet absolute inset-x-0 top-[92px] sm:top-[100px] bottom-[22px] sm:bottom-[26px]" />
       <ShelfCarousel label={t.label} carousel={t.carousel} previous={t.previous} next={t.next} pause={t.pause} resume={t.resume}>
         {shelf.books.map((course) => (
-          <Book key={course.id} course={course} cover={bookCover(course, covers.get(course.id))} locale={locale} t={t} />
+          <Book key={course.id} course={course} cover={bookCover(course, covers.get(course.id))} startFen={startFens.get(course.id) ?? null} locale={locale} t={t} />
         ))}
       </ShelfCarousel>
       <div aria-hidden className="plank relative z-[3] h-[22px] sm:h-[26px]" />
@@ -40,10 +43,10 @@ export function Bookshelf({
   )
 }
 
-function Book({ course, cover, locale, t }: { course: OpeningSummary; cover: CourseCover | null; locale: Locale; t: ShelfText }) {
+function Book({ course, cover, startFen, locale, t }: { course: OpeningSummary; cover: CourseCover | null; startFen: string | null; locale: Locale; t: ShelfText }) {
   const [name, subtitle] = courseName(course.name).split(/:\s*/, 2)
   const lessons = plural(locale, course.lessons.length, t.lessons)
-  const side = course.isTutorial ? t.tutorial : cover ? (cover.player === 'white' ? t.white : t.black) : null
+  const side = coverSide(course, cover, startFen, t)
   const badge = course.language !== locale ? COURSE_LANGUAGE_BADGE[course.language] : null
 
   return (
