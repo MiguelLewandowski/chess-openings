@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "ok": true,
+      "nome": "Página inicial 1280, mouse, animações reduzidas: 7–8 folhas viram",
+      "detalhe": "reduced=true, folhas=8, 150ms:0 300ms:3 450ms:6 600ms:8 900ms:8"
+    },
+    {
+      "ok": true,
+      "nome": "Página inicial 1280, mouse, animações reduzidas: som de folhear",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Página inicial 390, toque, animações reduzidas: 7–8 folhas viram",
+      "detalhe": "reduced=true, folhas=7, 150ms:1 300ms:2 450ms:5 600ms:7 900ms:7"
+    },
+    {
+      "ok": true,
+      "nome": "Página inicial 390, toque, animações reduzidas: som de folhear",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 1280, mouse, animações reduzidas: 7–8 folhas viram",
+      "detalhe": "reduced=true, folhas=8, 150ms:0 300ms:3 450ms:6 600ms:8 900ms:8"
+    },
+    {
+      "ok": true,
+      "nome": "Biblioteca 1280, mouse, animações reduzidas: som de folhear",
+      "detalhe": "sons=[\"page-turn\"]"
+    },
+    {
+      "ok": true,
+      "nome": "Carrossel andando sozinho não folheia nem toca",
+      "detalhe": "andou=true, folhas viradas=0, sons=[]"
+    },
+    {
+      "ok": true,
+      "nome": "Página de audição: os três macios ficam em −18 dBFS de pico ou menos",
+      "detalhe": "{\"no ar (capa dura)\":-22,\"sussurro\":-32.2,\"macio\":-30.2,\"papel\":-25.3,\"lance de madeira (referência)\":-6.6}"
+    },
+    {
+      "ok": true,
+      "nome": "Página de audição: os três macios soam mais baixo que o que está no ar (RMS)",
+      "detalhe": "{\"no ar (capa dura)\":-43.3,\"sussurro\":-49.2,\"macio\":-47.6,\"papel\":-45.3,\"lance de madeira (referência)\":-20.8}"
+    },
+    {
+      "ok": true,
+      "nome": "Página de audição: os macios não têm estalo (ataque bem menor que o do que está no ar)",
+      "detalhe": "{\"no ar (capa dura)\":33.3,\"sussurro\":14.8,\"macio\":17.2,\"papel\":20.5,\"lance de madeira (referência)\":29}"
+    },
+    {
+      "ok": true,
+      "nome": "Sem erro no console nem exceção na página",
+      "detalhe": "0 erros"
+    }
+  ],
+  "errors": []
+}

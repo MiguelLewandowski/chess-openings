@@ -7,7 +7,7 @@ import type { NotationStyle } from './notation-preference'
 type NarrationMessages = Messages['chess']['narration']
 
 // The generic lines of the coach, said when a move has no comment of its own.
-export type NarrationKey = 'yourTurn' | 'illegalMove' | 'lessonCompleted' | 'watchBlunder' | 'watchStart' | 'guidedStart' | 'watchDone' | 'hintPiece'
+export type NarrationKey = 'yourTurn' | 'illegalMove' | 'lessonCompleted' | 'watchBlunder' | 'watchStart' | 'guidedStart' | 'guidedStepStart' | 'watchDone' | 'hintPiece'
 // The ones that name a move.
 export type MoveNarrationKey = 'hintMove' | 'goodMove' | 'alsoGood' | 'lineMove' | 'opponentMove' | 'opponentPlayed' | 'previousMove' | 'notTheory'
 

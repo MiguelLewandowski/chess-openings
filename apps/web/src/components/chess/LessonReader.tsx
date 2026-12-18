@@ -80,9 +80,12 @@ interface LessonReaderProps {
   onRewatch?: () => void
   // The end screen's way back to the day's page; off for the landing's visitor, who has none.
   backToToday?: boolean
+  // On a phone, the page stops at the comment: no lesson name and notation row (the landing has
+  // its own title), no line and no "play from here", so the actions come right after the comment.
+  compactPhone?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, quickReview, onStartPractice, onRewatch, backToToday = true }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, review, closingNote, trail, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -194,12 +197,25 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         {skip && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
         {!watching && <KeyboardMove />}
 
-        {bottom}
+        {!compactPhone && bottom}
 
-        <LineText />
+        {compactPhone ? (
+          <div className="hidden @4xl:contents">
+            <LineText />
+          </div>
+        ) : (
+          <LineText />
+        )}
 
         {/* Not during practice: a free game from the current position would reveal the line. */}
-        {watching && <PlayFromHere className="mt-5 self-start" />}
+        {watching &&
+          (compactPhone ? (
+            <div className="hidden @4xl:contents">
+              <PlayFromHere className="mt-5 self-start" />
+            </div>
+          ) : (
+            <PlayFromHere className="mt-5 self-start" />
+          ))}
 
         {margin}
 
@@ -253,7 +269,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const style = useNotationStyle()
   const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, pausedReplies: s.pausedReplies, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const guided = useGameStore((s) => s.guided)
   const currentNodeId = useGameStore((s) => s.currentNodeId)

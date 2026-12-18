@@ -1,0 +1,13 @@
+PASSOU  1280x720: depois de 1.e4 no tabuleiro, o lance da vez é e4 e as pretas não responderam sozinhas (1.e4)
+PASSOU  1280x720: comentário de e4 (Abrimos com o peão do rei: ele ocupa o centro e controla d5 e f5.)
+PASSOU  1280x720: "Próximo lance" traz 1...e5 com o comentário dela
+PASSOU  1280x720: 2.Bc4 com o comentário
+PASSOU  1280x720: ← volta meio lance, para 1...e5
+PASSOU  1280x720: 2...Cf6 com o comentário
+PASSOU  1280x720: 3.d3 com o comentário
+PASSOU  1280x720: na prática as pretas respondem sozinhas, como na lição real (e5)
+PASSOU  390x844: depois de 1.e4 no tabuleiro, o lance da vez é e4 e as pretas não responderam sozinhas (1.e4)
+PASSOU  390x844: comentário de e4 (Abrimos com o peão do rei: ele ocupa o centro e controla d5 e f5.)
+PASSOU  390x844: "Próximo lance" traz 1...e5 com o comentário dela
+  390x844: botão termina em 886px da página; depois do toque: {"scrollY":34,"boardShown":344,"board":344,"commentInView":true}
+PASSOU  390x844: depois do toque o comentário está à vista e pelo menos 3/4 do tabuleiro também
