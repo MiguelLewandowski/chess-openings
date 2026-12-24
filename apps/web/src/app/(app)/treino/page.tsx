@@ -2,15 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
-import { PUZZLE_RATING_SHOWN_FROM, PUZZLE_THEMES, puzzleRatingShown, type GameMistakeOverview, type PuzzleDaily, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
-import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
+import { PUZZLE_THEMES, isGuestEmail, puzzleRatingShown, type GameMistakeOverview, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
 import { MiniBoard } from '@/components/chess/MiniBoard'
-import { MarginLabel } from '@/components/notebook'
+import { NotebookSheet } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
 import { apiClient } from '@/lib/api-client'
+import { cn } from '@/lib/cn'
+import { courseName } from '@/lib/course-name'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
-import { cn } from '@/lib/cn'
+import { DEFAULT_BOT_LEVEL, botLevel } from '@/lib/sparring-bot'
+import { openingGameHref } from '@/lib/sparring'
+import { themesByNeed, trainingPuzzle } from '@/lib/training-page'
 import { getI18n } from '@/i18n/server'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -21,237 +24,137 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.puzzle.meta.title }
 }
 
-// The training page: one main action (start the adaptive training), the puzzle of the day beside
-// it, then the quick mode, the weak themes, the theme list and the student's openings. Two small
-// API calls; the puzzles themselves load only on the board's page.
+// The training page: the puzzle waiting for the student, on the board, and one button to solve it.
+// Under it, a game of the opening they study; every other drill is folded away.
 export default async function TrainingPage() {
   const session = await getSession()
   if (!session) redirect(loginPathFor('/treino'))
-  const { t: messages, locale } = await getI18n()
-  const t = messages.puzzle
+  const { t, locale } = await getI18n()
+  const p = t.puzzle.page
+  const token = session.apiToken
 
-  const [overview, daily, mistakes, safety] = await Promise.all([
-    apiClient.puzzles.overview(session.apiToken),
-    apiClient.puzzles.daily(session.apiToken).catch((): PuzzleDaily | null => null),
-    apiClient.mistakes.overview(session.apiToken).catch((): GameMistakeOverview | null => null),
-    apiClient.safety.overview(session.apiToken).catch((): SafetyOverview | null => null),
+  const [overview, puzzle, mistakes, safety, opening, level] = await Promise.all([
+    apiClient.puzzles.overview(token),
+    trainingPuzzle(
+      () => apiClient.puzzles.daily(token),
+      () => apiClient.puzzles.next('adaptive', undefined, token),
+    ),
+    apiClient.mistakes.overview(token).catch(() => null),
+    apiClient.safety.overview(token).catch(() => null),
+    openingToPlay(token),
+    apiClient.sparring.opponent(token).then((o) => botLevel(o.level).key).catch(() => DEFAULT_BOT_LEVEL),
   ])
+  const opponent = t.chess.sparring.opponents[level]
 
   return (
-    <div className="flex-1">
-      <PageHeader>
-        <PageTitle>{t.heading}</PageTitle>
-      </PageHeader>
-      <PageBody className="mx-auto w-full max-w-[1180px]">
-        {/* The margin (puzzle of the day, mistakes, safety, quick mode) is much taller than the opening
-            section, so it spans both rows: the sections after the opening go in the second row of
-            the main column, beside the margin. Below the grid they left a blank column on the left
-            the margin's height. On a phone the order stays: opening, margin, the rest. */}
-        <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_320px] @4xl:grid-rows-[auto_1fr]">
-          <section aria-labelledby="treino" className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
-            {puzzleRatingShown(overview.player.ratedAttempts) ? (
-              <>
-                <p className="text-[17px] font-semibold text-ink-600">{t.rating.label}</p>
-                <p className="font-display font-semibold text-[48px] leading-none text-ink-900 tabular-nums">{formatNumber(locale, overview.player.rating)}</p>
-                <p className="mt-2 text-[17px] text-ink-600">{plural(locale, overview.solved, t.rating.solved)}</p>
-              </>
-            ) : (
-              <p className="text-[17px] text-ink-700">{format(t.rating.until, { count: overview.player.ratedAttempts, total: PUZZLE_RATING_SHOWN_FROM })}</p>
-            )}
-
-            <h2 id="treino" className="mt-8 font-display font-medium text-[32px] sm:text-[40px] leading-tight text-ink-900">
-              {t.adaptive.title}
-            </h2>
-            <p className="mt-2 max-w-[60ch] text-[18px] leading-relaxed text-ink-700">{t.adaptive.detail}</p>
-            <Link href="/treino/jogar" className={buttonClasses({ size: 'lg', className: 'mt-5 w-full sm:w-auto' })}>
-              {t.adaptive.action}
+    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+      <NotebookSheet className="mx-auto max-w-[1180px] max-sm:pt-4 max-sm:pb-3 lg:min-h-[calc(100dvh-4rem)]">
+        <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            {puzzle && <p className="nb-ink text-[20px] sm:text-[22px] leading-9">{puzzle.daily ? p.daily : p.chosen}</p>}
+            <h1 className="font-display font-medium text-[30px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">
+              {puzzle ? p.find[puzzle.card.playerColor] : p.none}
+            </h1>
+            <p className="mt-1.5 max-w-[46ch] text-[18px] sm:text-[21px] leading-snug text-ink-700">{p.why}</p>
+          </div>
+          {puzzle && (
+            <Link
+              href={puzzle.href}
+              aria-label={p.solve}
+              className={cn(
+                'mt-3 block rounded-[8px] max-sm:mx-auto sm:w-[clamp(280px,100dvh-300px,520px)] lg:w-[min(100dvh-17rem,40cqw,620px)] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-2',
+                // What is left of a phone once the rest of the page has its place; a guest has a line more on top.
+                isGuestEmail(session.email) ? 'w-[clamp(160px,100dvh-565px,100%)]' : 'w-[clamp(170px,100dvh-520px,100%)]',
+              )}
+            >
+              {/* The position the student answers: after the opponent's move. */}
+              <MiniBoard fen={puzzle.card.moves[0]?.fen ?? puzzle.card.fen} orientation={puzzle.card.playerColor} label={p.find[puzzle.card.playerColor]} className="w-full" />
             </Link>
-          </section>
-
-          <aside className="min-w-0 flex flex-col gap-8 @4xl:col-start-2 @4xl:row-start-1 @4xl:row-span-2 @4xl:border-l @4xl:border-dashed @4xl:border-ink-300 @4xl:pl-8">
-            {daily && <DailyCard daily={daily} locale={locale} t={messages} />}
-            <MistakesCard overview={mistakes} locale={locale} t={messages} />
-            <SafetyEntry overview={safety} locale={locale} t={messages} />
-            <section aria-labelledby="coordenadas">
-              <MarginLabel id="coordenadas">{messages.coordinates.entry.title}</MarginLabel>
-              <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{messages.coordinates.entry.detail}</p>
-              <Link href="/treino/coordenadas" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
-                {messages.coordinates.entry.action}
+          )}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            {puzzle && (
+              <Link href={puzzle.href} className={buttonClasses({ size: 'lg', className: 'mt-3 w-full sm:mt-6 sm:w-auto sm:min-w-[260px]' })}>
+                {p.solve}
               </Link>
-            </section>
-            <section aria-labelledby="rapido">
-              <MarginLabel id="rapido">{t.rush.title}</MarginLabel>
-              <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{t.rush.detail}</p>
-              {overview.rushBest > 0 && <p className="mt-1 text-[17px] font-semibold text-brass-ink">{format(t.rush.best, { best: overview.rushBest })}</p>}
-              <Link href="/treino/rapido" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
-                {t.rush.action}
+            )}
+            <p className="nb-clear mt-3 w-fit text-body leading-7 sm:mt-7">
+              <Link href={opening ? openingGameHref(opening.slug) : '/play'} className="link-pen">
+                {format(opening ? p.playOpening : p.playGame, { opponent })}
               </Link>
-            </section>
-          </aside>
-
-          <div data-training-more className="@container min-w-0 flex flex-col gap-14 @4xl:col-start-1 @4xl:row-start-2">
-            <WeakThemes overview={overview} t={messages} />
-            <Themes t={messages} />
-            <Openings overview={overview} t={messages} />
+              {opening && <span className="block text-ink-700" lang={opening.language}>{courseName(opening.name)}</span>}
+            </p>
+            {puzzleRatingShown(overview.player.ratedAttempts) && (
+              <p className="nb-clear mt-5 w-fit text-body text-ink-600 max-sm:hidden">{format(p.rating, { rating: formatNumber(locale, overview.player.rating) })}</p>
+            )}
           </div>
         </div>
-
-        <p className="mt-12 border-t border-border-subtle pt-3 text-caption text-ink-500">
-          <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer" className="hover:text-ink-700 underline-offset-4 hover:underline">
-            {t.credit}
-          </a>
-        </p>
-      </PageBody>
+        <OtherDrills overview={overview} mistakes={mistakes} safety={safety} dailyDone={puzzle?.daily === false} t={t} locale={locale} />
+      </NotebookSheet>
     </div>
   )
 }
 
-function DailyCard({ daily, locale, t }: { daily: PuzzleDaily; locale: Locale; t: Messages }) {
-  const d = t.puzzle.daily
-  const done = daily.result !== null
-  // The position the student sees: after the opponent's move.
-  const shown = daily.puzzle.moves[0]?.fen ?? daily.puzzle.fen
-  return (
-    <section aria-labelledby="puzzle-do-dia">
-      <MarginLabel id="puzzle-do-dia">{d.title}</MarginLabel>
-      <Link href="/treino/jogar?modo=diario" className="group mt-3 block rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-        <MiniBoard fen={shown} orientation={daily.puzzle.playerColor} label={d.title} className="w-full max-w-[280px] transition-transform group-hover:-translate-y-0.5" />
-      </Link>
-      <p className="mt-2 text-[17px] text-ink-700">{format(d.detail, { rating: formatNumber(locale, daily.puzzle.rating) })}</p>
-      {done && (
-        <p className={cn('mt-1 text-[17px] font-semibold', daily.result === 'failed' ? 'text-ink-600' : 'text-accent')}>
-          {daily.result === 'failed' ? d.failed : `✓ ${d.solved}`}
-        </p>
-      )}
-      {/* Secondary even when pending: the page has one main button, the adaptive training. */}
-      <Link href="/treino/jogar?modo=diario" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
-        {done ? d.again : d.action}
-      </Link>
-    </section>
-  )
+// The notebook on the desk when it is an opening (a book of endings has no opening to play), or
+// the next one that is. The API answers only for branches the student has studied.
+async function openingToPlay(token: string) {
+  const notebooks = await apiClient.progress.notebooks(token).catch(() => [])
+  const starts = await Promise.all(notebooks.slice(0, 3).map((n) => apiClient.openings.gameStart(n.slug, undefined, token).catch(() => null)))
+  return notebooks.find((_, i) => starts[i]) ?? null
 }
 
-// The way into "learn from your mistakes": the student's own games as exercises.
-function MistakesCard({ overview, locale, t }: { overview: GameMistakeOverview | null; locale: Locale; t: Messages }) {
-  const e = t.mistakes.entry
-  const due = overview?.due ?? 0
+function OtherDrills({ overview, mistakes, safety, dailyDone, t, locale }: {
+  overview: PuzzleOverview
+  mistakes: GameMistakeOverview | null
+  safety: SafetyOverview | null
+  dailyDone: boolean
+  t: Messages
+  locale: Locale
+}) {
+  const { page: p, themes } = t.puzzle
+  const explain: Record<string, string> = themes.explain
+  const names: Record<string, string> = themes.names
+  const mistakesDue = mistakes?.due ?? 0
+  const safetyDue = safety?.due ?? 0
+  const { ordered, weak } = themesByNeed(PUZZLE_THEMES, overview.dashboard.weak.map((w) => w.theme))
   return (
-    <section aria-labelledby="meus-erros">
-      <MarginLabel id="meus-erros">{e.title}</MarginLabel>
-      <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{e.detail}</p>
-      {due > 0 && <p className="mt-1 text-[17px] font-semibold text-ink-900">{plural(locale, due, e.due)}</p>}
-      <Link href="/treino/erros" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
-        {e.action}
-      </Link>
-    </section>
-  )
-}
-
-// The safety drill: "tap the pieces in danger", the habit that decides games below 1000.
-function SafetyEntry({ overview, locale, t }: { overview: SafetyOverview | null; locale: Locale; t: Messages }) {
-  const e = t.safety.entry
-  const due = overview?.due ?? 0
-  return (
-    <section aria-labelledby="seguranca">
-      <MarginLabel id="seguranca">{e.title}</MarginLabel>
-      <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{e.detail}</p>
-      {due > 0 && <p className="mt-1 text-[17px] font-semibold text-ink-900">{plural(locale, due, e.due)}</p>}
-      <Link href="/treino/seguranca" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-3 w-full' })}>
-        {e.action}
-      </Link>
-    </section>
-  )
-}
-
-function WeakThemes({ overview, t }: { overview: PuzzleOverview; t: Messages }) {
-  const d = t.puzzle.dashboard
-  const { weak, strong } = overview.dashboard
-  const rate = (r: { successRate: number; attempts: number }) => format(d.rate, { rate: Math.round(r.successRate * 100), count: r.attempts })
-  // Until there is something to show, the section stays out: a placeholder only pushes the
-  // rest of the page down.
-  if (weak.length === 0 && strong.length === 0) return null
-  return (
-    <section aria-labelledby="temas-fracos">
-      <h2 id="temas-fracos" className="font-display font-medium text-[28px] text-ink-900">{d.title}</h2>
-        <div className="mt-4 grid grid-cols-1 gap-8 @3xl:grid-cols-2">
-          <ul className="flex flex-col gap-3">
-            {weak.slice(0, 5).map((w) => (
-              <li key={w.theme}>
-                <Link href={`/treino/jogar?modo=tema&tema=${w.theme}`} className="flex items-baseline justify-between gap-4 rounded-[6px] border border-border-subtle bg-surface-card px-4 py-3 hover:border-border-strong">
-                  <span className="text-[18px] font-semibold text-ink-900">{themeLabel(t, w.theme)}</span>
-                  <span className="text-[16px] text-margin-ink tabular-nums">{rate(w)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {strong.length > 0 && (
-            <div>
-              <p className="text-[17px] font-semibold text-ink-600">{d.strong}</p>
-              <ul className="mt-2 flex flex-col gap-1">
-                {strong.slice(0, 5).map((s) => (
-                  <li key={s.theme} className="flex items-baseline justify-between gap-4 text-[17px]">
-                    <span className="text-ink-900">{themeLabel(t, s.theme)}</span>
-                    <span className="text-accent tabular-nums">{rate(s)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-    </section>
-  )
-}
-
-function Themes({ t }: { t: Messages }) {
-  const th = t.puzzle.themes
-  const explain: Record<string, string> = th.explain
-  // Picking one theme is the rare path (the adaptive training already mixes them): folded away.
-  return (
-    <details className="group/temas">
-      <summary className="flex cursor-pointer list-none items-center gap-2">
-        <h2 id="temas" className="font-display font-medium text-[28px] text-ink-900">{th.title}</h2>
-        <ChevronDown aria-hidden className="h-6 w-6 text-ink-500 transition-transform group-open/temas:rotate-180" />
+    <details className="group/outros mt-2 sm:mt-6">
+      <summary className="nb-clear flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-body font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
+        {p.others}
+        <ChevronDown aria-hidden className="h-5 w-5 transition-transform group-open/outros:rotate-180" />
+        {mistakesDue + safetyDue > 0 && <span className="nb-ink ml-1 text-[18px] font-normal">{plural(locale, mistakesDue + safetyDue, p.due)}</span>}
       </summary>
-      <ul className="mt-5 grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-        {PUZZLE_THEMES.map((theme) => (
-          <li key={theme}>
-            <Link
-              href={`/treino/jogar?modo=tema&tema=${theme}`}
-              className="block h-full rounded-[6px] border border-border-subtle bg-surface-card px-4 py-3 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span className="block text-[18px] font-semibold text-ink-900">{themeLabel(t, theme)}</span>
-              <span className="mt-1 block text-[17px] leading-snug text-ink-600">{explain[theme]}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="nb-clear mt-3">
+        <ul className="grid grid-cols-1 gap-x-12 sm:grid-cols-2">
+          <Drill href="/treino/erros" name={t.mistakes.entry.title} detail={t.mistakes.entry.detail} note={mistakesDue > 0 ? plural(locale, mistakesDue, p.due) : null} />
+          <Drill href="/treino/seguranca" name={p.safety} detail={p.safetyDetail} note={safetyDue > 0 ? plural(locale, safetyDue, p.due) : null} />
+          <Drill href="/treino/rapido" name={p.rush} detail={p.rushDetail} note={overview.rushBest > 0 ? format(p.rushBest, { best: overview.rushBest }) : null} />
+          <Drill href="/treino/coordenadas" name={t.coordinates.entry.title} detail={t.coordinates.entry.detail} />
+          {overview.openings.length > 0 && <Drill href="/treino/jogar?modo=aberturas" name={p.openings} detail={p.openingsDetail} />}
+          {dailyDone && <Drill href="/treino/jogar?modo=diario" name={p.daily} detail={p.dailyDetail} />}
+        </ul>
+        <h2 className="mt-8 font-display text-[24px] font-medium text-ink-900">{themes.title}</h2>
+        {weak.length > 0 && <p className="mt-1 text-body text-ink-700">{format(p.weak, { themes: weak.map((theme) => names[theme] ?? theme).join(', ') })}</p>}
+        <ul className="mt-2 grid grid-cols-2 gap-x-6 sm:grid-cols-2 sm:gap-x-12">
+          {ordered.map((theme) => (
+            <li key={theme}>
+              <Link href={`/treino/jogar?modo=tema&tema=${theme}`} className="group/tema block py-2">
+                <span className="link-pen">{names[theme] ?? theme}</span>
+                <span className="block text-body leading-snug text-ink-600 max-sm:hidden">{explain[theme]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </details>
   )
 }
 
-function Openings({ overview, t }: { overview: PuzzleOverview; t: Messages }) {
-  const o = t.puzzle.openings
+function Drill({ href, name, detail, note }: { href: string; name: string; detail: string; note?: string | null }) {
   return (
-    <section aria-labelledby="aberturas">
-      <h2 id="aberturas" className="font-display font-medium text-[28px] text-ink-900">{o.title}</h2>
-      <p className="mt-1 text-[17px] text-ink-600">{overview.openings.length > 0 ? o.detail : o.empty}</p>
-      {overview.openings.length > 0 && (
-        <>
-          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[17px] text-ink-700">
-            {overview.openings.map((opening) => (
-              <li key={opening.name}>{opening.name}</li>
-            ))}
-          </ul>
-          <Link href="/treino/jogar?modo=aberturas" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'mt-4' })}>
-            {o.action}
-          </Link>
-        </>
-      )}
-    </section>
+    <li className="py-2.5">
+      <Link href={href} className="link-pen text-[19px]">{name}</Link>
+      {note && <span className="nb-ink ml-3 text-[18px]">{note}</span>}
+      <p className="text-body leading-snug text-ink-700">{detail}</p>
+    </li>
   )
-}
-
-function themeLabel(t: Messages, theme: string): string {
-  const names: Record<string, string> = t.puzzle.themes.names
-  return names[theme] ?? theme
 }
