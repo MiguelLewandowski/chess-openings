@@ -145,13 +145,13 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
                 </p>
               </div>
             ) : (
-              <p className="font-display text-[26px] leading-snug text-ink-900 @4xl:text-[30px]">{d.lead}</p>
+              <p className="font-display text-[20px] leading-snug text-ink-900 @4xl:text-[30px]">{d.lead}</p>
             )}
-            <div className="mt-4 flex flex-col">
+            <div className="mt-2 flex flex-col @4xl:mt-4">
               <TickedChoice label={d.mode} value={mode} onChoose={setMode} options={(['find', 'name'] as const).map((m) => ({ value: m, label: d.modes[m] }))} />
               <TickedChoice label={d.side} value={side} onChoose={setSide} options={(['white', 'black'] as const).map((s) => ({ value: s, label: d.sides[s] }))} />
             </div>
-            <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'mt-5 w-full' })}>
+            <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'mt-3 w-full @4xl:mt-5' })}>
               {stage === 'done' ? d.again : d.start}
             </button>
             {recent.length > 0 && (
