@@ -376,7 +376,8 @@ export class ProgressService {
     await tx.userProgress.upsert({
       where: { userId_exerciseId: { userId, exerciseId } },
       create: { userId, exerciseId, ...sm2Result, rank: pawn?.to },
-      update: { ...sm2Result, rank: pawn?.to },
+      // Practised again: the game that brought the line back has had its answer.
+      update: { ...sm2Result, rank: pawn?.to, leftBookAt: null },
     })
     await tx.user.update({
       where: { id: userId },
@@ -501,6 +502,7 @@ export class ProgressService {
       select: {
         nextReview: true,
         easinessFactor: true,
+        leftBookAt: true,
         exercise: {
           select: {
             id: true,
@@ -521,7 +523,12 @@ export class ProgressService {
       // Everything of one day is due from the same instant: the one practised longest ago first.
       orderBy: [{ nextReview: 'asc' }, { updatedAt: 'asc' }],
     })
-    return rows.map(({ exercise: { moves, ...exercise }, ...row }) => ({ ...row, exercise: { ...exercise, studentMoves: studentMoveCount(moves) } }))
+    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, ...row }) => ({
+      ...row,
+      // Why the line is here before its day: the student left it in a game.
+      leftBook: leftBookAt !== null,
+      exercise: { ...exercise, studentMoves: studentMoveCount(moves) },
+    }))
   }
 
   // The whole deck by course and kind (a read: Prisma straight into the read-model).

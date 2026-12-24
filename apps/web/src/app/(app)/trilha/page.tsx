@@ -94,7 +94,7 @@ function StepRow({ step, next, locale, t }: { step: TrailStepView; next: boolean
             <>
               <span className="block text-body leading-9 text-ink-700">{missing ? t.missingCourse : text.why}</span>
               <span className="nb-ink block text-[18px] leading-9">
-                {format(text.progress, { current: formatNumber(locale, step.current), target: formatNumber(locale, step.target) })}
+                {format(step.counts === 'reviews' ? t.reviewedGames : text.progress, { current: formatNumber(locale, step.current), target: formatNumber(locale, step.target) })}
                 {', '}
                 {format(t.minutes, { minutes: formatNumber(locale, step.minutes) })}
               </span>

@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common'
 import {
+  AnswerKnowsMoves,
   BEGINNER_TRAIL,
+  MIN_STUDENT_MOVES_FOR_XP,
   TRAIL_BLOCK_SINCE,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
+  toKnowsMoves,
   trailBotGame,
+  type KnowsMoves,
   type RecordedBotGame,
   type TrailFacts,
   type TrailOptions,
@@ -13,18 +17,27 @@ import {
 } from '@chess-openings/domain'
 import { PUBLISHED } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
+import { PrismaTrailAnswerRepository } from '../../infrastructure/repositories/prisma-trail-answer.repository'
 
 // A read (CQRS-lite): gathers what the student already did and lets the domain lay the trail.
 @Injectable()
 export class TrailService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly answers: PrismaTrailAnswerRepository,
+  ) {}
 
   async progress(userId: string, options: TrailOptions = {}): Promise<TrailProgress> {
-    return beginnerTrailProgress(await this.facts(userId), BEGINNER_TRAIL, options)
+    const [facts, user] = await Promise.all([this.facts(userId), this.prisma.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } })])
+    return beginnerTrailProgress(facts, BEGINNER_TRAIL, { ...options, knowsMoves: toKnowsMoves(user?.knowsMoves) })
+  }
+
+  async answerKnowsMoves(userId: string, answer: KnowsMoves): Promise<void> {
+    await new AnswerKnowsMoves(this.answers).execute(userId, answer)
   }
 
   private async facts(userId: string): Promise<TrailFacts> {
-    const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
+    const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, gamesReviewed, games] = await Promise.all([
       this.prisma.lesson.findMany({
         where: { retiredAt: null, opening: { ...PUBLISHED, slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, opening: { select: { slug: true } } },
@@ -42,6 +55,7 @@ export class TrailService {
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
       this.prisma.coordinateRound.count({ where: { userId } }),
       this.prisma.gameMistakeAttempt.count({ where: { userId, result: 'solved' } }),
+      this.prisma.sparringGame.count({ where: { userId, reviewedAt: { not: null }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
       // The moves only counted, never loaded: the trail needs how many, not which.
       this.prisma.$queryRaw<RecordedBotGame[]>`
         SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves", "hints", "undos", "evalShown"
@@ -78,6 +92,7 @@ export class TrailService {
       botGames,
       openingLessonsDone: openingLessons.size,
       mistakesSolved,
+      gamesReviewed,
     }
   }
 }

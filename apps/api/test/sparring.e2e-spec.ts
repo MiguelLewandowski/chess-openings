@@ -143,6 +143,37 @@ describe('SparringController (e2e)', () => {
     expect(results[2].reason).toBe('daily-limit')
   })
 
+  it('brings back tomorrow the studied line the student left, and says why until it is practised again', async () => {
+    const board = new Chess()
+    const line = ['e4', 'e5', 'Bc4', 'Nf6', 'd3'].map((san, i) => ({ id: `m${i + 1}`, san: board.move(san).san, fen: board.fen(), isOpponentResponse: i % 2 === 1 }))
+    const opening = await ctx.prisma.opening.create({ data: { name: 'Bishop', slug: 'bishop', lessons: { create: { title: 'One', order: 1, exercises: { create: { title: 'P', type: 'PRACTICE' } } } } }, include: { lessons: { include: { exercises: true } } } })
+    const exerciseId = opening.lessons[0].exercises[0].id
+    for (const [i, move] of line.entries())
+      await ctx.prisma.move.create({ data: { ...move, exerciseId, parentId: i ? `m${i}` : null, ...(i === 4 && { alternatives: { also: [{ san: 'Nf3', share: 0.2 }], miss: [] } }) } })
+    const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
+    const later = new Date(Date.now() + 30 * 86_400_000)
+    await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId, interval: 30, repetitions: 4, nextReview: later } })
+    const play = (moves: string[]) => send({ gameId: randomUUID(), startFen: START, moves, player: 'white', resigned: true })
+
+    // As good as the book's move: told, and nothing else.
+    const also = await play(['e2e4', 'e7e5', 'f1c4', 'g8f6', 'g1f3'])
+    expect(also.body.book).toMatchObject({ kind: 'also', number: 3, played: 'Nf3', book: 'd3', returns: null })
+    expect((await ctx.prisma.userProgress.findFirstOrThrow()).nextReview).toEqual(later)
+
+    const left = await play(['e2e4', 'e7e5', 'f1c4', 'g8f6', 'b1c3'])
+    expect(left.body.book).toMatchObject({ kind: 'left', ply: 4, number: 3, played: 'Nc3', book: 'd3', lessonOrder: 1 })
+    const row = await ctx.prisma.userProgress.findFirstOrThrow()
+    expect(row.nextReview.toISOString()).toBe(left.body.book.returns)
+    expect(row.nextReview.getTime()).toBeLessThan(Date.now() + 2 * 86_400_000)
+    expect(row).toMatchObject({ interval: 30, repetitions: 4, leftBookAt: expect.any(Date) })
+
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+    const due = () => request(app.getHttpServer()).get('/api/progress/reviews/due').set('Authorization', auth)
+    expect((await due()).body[0].leftBook).toBe(true)
+    await request(app.getHttpServer()).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
+    expect(await ctx.prisma.userProgress.findFirstOrThrow()).toMatchObject({ leftBookAt: null })
+  })
+
   it('refuses illegal moves and a game that has not ended', async () => {
     const illegal = await send({ gameId: randomUUID(), startFen: START, moves: ['e2e5'], player: 'white', resigned: true })
     const unfinished = await send({ gameId: randomUUID(), startFen: START, moves: quietGame(4), player: 'white', resigned: false })

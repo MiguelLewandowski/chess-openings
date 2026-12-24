@@ -47,7 +47,7 @@ describe('trailNextHref', () => {
   it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
     const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
     expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
-    expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true, studiesOpenings: false })).toBe('/trilha')
+    expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true, studiesOpenings: false, knowsMoves: null })).toBe('/trilha')
   })
 })
 
@@ -126,6 +126,14 @@ describe('followsTrail (one next step for the whole account)', () => {
     const opening = beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, openingLessonsDone: 1 })
     expect(followsTrail(opening, answers)).toBe(false)
     expect(followsTrail(opening, { ...answers, skippedRules: true })).toBe(false)
+  })
+
+  it('takes the answer kept in the account, given on another device', () => {
+    const past = (knowsMoves: 'library' | 'trail') => beginnerTrailProgress(emptyTrailFacts(), undefined, { knowsMoves })
+    expect(followsTrail(past('library'), answers)).toBe(false)
+    expect(followsTrail(past('trail'), answers)).toBe(true)
+    expect(dashboardTrailEntry({ ...answers, firstVisit: true, trail: past('library') })).toBe('none')
+    expect(dashboardTrailEntry({ ...answers, firstVisit: true, trail: past('trail') })).toBe('card')
   })
 
   it('leaves the trail with "I already know" on the first visit, and keeps it when answered on the trail', () => {

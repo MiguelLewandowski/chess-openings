@@ -1,4 +1,5 @@
 import type { AchievementKey } from '../entities/Achievement'
+import type { BookDeparture } from '../entities/GameBook'
 import type { TodaySummary } from './profile.read-model'
 
 // Where a game against the engine can start: the end of a lesson the student already finished,
@@ -28,4 +29,19 @@ export interface SparringReward {
   // A recorded game the beginner trail counts (a full game from the starting position, see
   // trailBotGame): its end leads to the next step instead of saying it did not count.
   countsForTrail: boolean
+  // Where the student left the book of the openings they study; null when they did not.
+  book: GameBookNote | null
+}
+
+// See BookDeparture. Moves in SAN.
+export interface GameBookNote {
+  kind: BookDeparture['kind']
+  // Index in the game's moves, to play again from there.
+  ply: number
+  number: number
+  played: string
+  book: string
+  lessonOrder: number
+  // The day the line comes back because of this game (ISO); null when the schedule did not change.
+  returns: string | null
 }

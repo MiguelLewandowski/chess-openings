@@ -243,7 +243,7 @@ export const puzzle = defineMessages(
         chosen: 'Elegido para tu nivel',
         find: { white: '¿Qué juegan las blancas?', black: '¿Qué juegan las negras?' },
         none: 'No hay puzzles por ahora.',
-        why: 'En la partida nadie avisa de que hay una buena jugada. Aquí aprendes a verla.',
+        why: 'En la partida nadie te avisa. Aquí aprendes a ver la buena jugada.',
         solve: 'Resolver',
         rating: 'Tu rating de puzzles: {rating}',
         playOpening: 'Jugar tu apertura contra {opponent}',
