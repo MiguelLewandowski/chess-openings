@@ -103,6 +103,20 @@ describe('computeProductMetrics', () => {
     expect(sources.map((row) => row.source)).toEqual(['youtube', 'search'])
   })
 
+  it('compares the visits only with the accounts created since visits are counted', () => {
+    const input = { ...fixture(), trackingSince: { visits: '2026-12-03', lessonStarts: null, signups: null }, visitsByDay: [{ day: '2026-12-03', visitors: 8 }] }
+    const [, started] = computeProductMetrics(input).funnel
+    expect(started.count).toBe(3) // A, B, C
+    expect(started.rateFromPrevious).toBeCloseTo(0.25) // B and C, of 8
+  })
+
+  it('has no conversion rate when more accounts than visits were counted: it is no share of them', () => {
+    const input = { ...fixture(), visitsByDay: [{ day: '2026-12-03', visitors: 2 }] }
+    const [, started, completed] = computeProductMetrics(input).funnel
+    expect(started).toMatchObject({ count: 3, rateFromPrevious: null })
+    expect(completed.rateFromPrevious).toBeCloseTo(2 / 3)
+  })
+
   it('has no conversion rate when the previous step is zero', () => {
     const input = { ...fixture(), visitsByDay: [] }
     expect(computeProductMetrics(input).funnel[1].rateFromPrevious).toBeNull()
