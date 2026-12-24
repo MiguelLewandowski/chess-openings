@@ -144,11 +144,13 @@ describe('CompleteExercise', () => {
   // The audit case: the same lesson twice on the same day with one slip each time. The first
   // run says "tomorrow"; the second must not turn that into "in 6 days".
   it('should keep the review date when the lesson is redone before it is due', async () => {
+    // In the morning the review is due at midnight; from 16h on, eight hours after the last practice.
+    const now = new Date('2026-12-24T12:00:00Z')
     const fresh = makeRepos()
-    const first = await new CompleteExercise(fresh.progressRepo, fresh.userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: oneSlip })
+    const first = await new CompleteExercise(fresh.progressRepo, fresh.userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: oneSlip }, now)
     const { progressRepo, userRepo } = makeRepos({ existing: first.sm2Result })
 
-    const second = await new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: oneSlip })
+    const second = await new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: oneSlip }, now)
 
     expect(first.sm2Result.interval).toBe(1)
     expect(second.sm2Result).toEqual(first.sm2Result)
