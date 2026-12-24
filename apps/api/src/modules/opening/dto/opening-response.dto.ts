@@ -97,6 +97,11 @@ export class OpeningResponseDto {
   @ApiProperty({ type: CourseAccessDto }) access: CourseAccessDto
 }
 
+export class OpeningStartDto {
+  @ApiProperty({ enum: ['white', 'black'], description: 'The side the student plays.' }) color: 'white' | 'black'
+  @ApiProperty({ type: [String], example: ['d4', 'd5', 'Bf4'], description: 'The moves from the initial position, in SAN.' }) line: string[]
+}
+
 export class LessonNoteDto {
   @ApiProperty() lessonId: string
   @ApiProperty({ description: 'What to do once the line is over, as the lesson closes its theory.' }) plan: string

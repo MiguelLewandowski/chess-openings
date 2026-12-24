@@ -2,17 +2,17 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { parseLanguage, readAlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
+import { parseLanguage, readAlternativeTags, readShareTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
 
-interface PgnCommentDiag {
+// `also`, `miss`, `slip`, `why` and `share` are not standard commands: they are the course's own (see
+// writeAlternativeTags and writeShareTag in the domain).
+interface PgnCommentDiag extends AlternativeTags {
   comment?: string
   colorArrows?: string[]
   colorFields?: string[]
   cal?: string | string[]
   csl?: string | string[]
-  // Not standard commands: the course's own (see writeAlternativeTags in the domain).
-  also?: string
-  miss?: string
+  share?: string
 }
 
 interface PgnMove {
@@ -92,6 +92,7 @@ export class PgnParserService implements IPgnParser {
       originalComment: cleanComment,
       visualMarkers,
       alternatives: alternatives && normalizeAlternatives(startFen, alternatives),
+      share: readShareTag(moveObj.commentDiag?.share),
       isMainLine: mainLineFlag,
       children: [],
       pieceMoved: playResult.moveDetails.piece,

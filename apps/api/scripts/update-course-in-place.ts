@@ -305,6 +305,7 @@ function printTextPlan(plan: TextPlan): void {
     if (change.before.alternatives !== change.after.alternatives) {
       console.log(`    outros lances: ${change.before.alternatives} → ${change.after.alternatives}`)
     }
+    if (change.before.share !== change.after.share) console.log(`    frequência: ${change.before.share ?? '(sem medida)'} → ${change.after.share ?? '(sem medida)'}`)
   }
 }
 

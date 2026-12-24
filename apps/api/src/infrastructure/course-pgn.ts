@@ -1,4 +1,4 @@
-import { STARTING_FEN, parseMoveAlternatives, writeAlternativeTags, type Language, type VisualMarkers } from '@chess-openings/domain'
+import { STARTING_FEN, parseMoveAlternatives, writeAlternativeTags, writeShareTag, type Language, type VisualMarkers } from '@chess-openings/domain'
 import { canonical, withoutRetired, type StoredExercise, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
@@ -81,6 +81,7 @@ function commentOf(move: StoredMove): string {
     markers?.arrows.length ? `[%cal ${markers.arrows.join(',')}]` : '',
     markers?.circles.length ? `[%csl ${markers.circles.join(',')}]` : '',
     alternatives ? writeAlternativeTags(alternatives) : '',
+    move.share === null ? '' : writeShareTag(move.share),
   ]
     .filter(Boolean)
     .join(' ')
@@ -102,7 +103,7 @@ function isDefaultPractice(theory: StoredExercise, practice: StoredExercise): bo
     const out: string[] = []
     let move = children.get(null)?.[0]
     while (move) {
-      out.push(`${move.fen} ${canonical(move.visualMarkers)} ${canonical(move.alternatives)}`)
+      out.push(`${move.fen} ${canonical(move.visualMarkers)} ${canonical(move.alternatives)} ${move.share}`)
       move = children.get(move.id)?.[0]
     }
     return out

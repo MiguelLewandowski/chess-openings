@@ -607,7 +607,7 @@ function ChapterClosing({
           </div>
         ) : hasPawn ? (
           <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[170px] @4xl:flex-1">
-            <PawnWalk completion={completion} side={run.playerColor} className="h-[241px] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
+            <PawnWalk completion={completion} side={run.playerColor} className="h-[clamp(190px,calc(100dvh-625px),241px)] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
           </div>
         ) : (
           // A card has no pawn: only the day it comes back.
@@ -615,24 +615,27 @@ function ChapterClosing({
         )}
       </div>
 
-      {/* The foot never scrolls: the way on stays in view however long the card above it is. */}
-      <div data-closing-actions className="mt-4 @4xl:shrink-0">
-        {sessionDone && <p className="mb-2 text-caption text-ink-700">{t.lesson.reader.reviewsDone}</p>}
-        {interlude ? (
-          <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
-        ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
-          <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
-        ) : onTrail ? (
-          <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-            {t.trail.seeTrail}
-            <ChevronRight className="w-5 h-5" aria-hidden />
-          </Link>
-        ) : (
-          <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-            {nextLabel}
-            <ChevronRight className="w-5 h-5" aria-hidden />
-          </Link>
-        )}
+      {/* The foot never scrolls: the way on stays in view however long the card above it is. On a
+          phone only the button does, held at the bottom of the screen until the page reaches it. */}
+      <div data-closing-actions className="contents @4xl:mt-4 @4xl:block @4xl:shrink-0">
+        {sessionDone && <p className="mt-4 text-caption text-ink-700 @4xl:mb-2 @4xl:mt-0">{t.lesson.reader.reviewsDone}</p>}
+        <div className={cn('mt-2 py-2 @4xl:mt-0 @4xl:py-0', !interlude && 'sticky bottom-0 z-[6] bg-paper @4xl:static')}>
+          {interlude ? (
+            <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
+          ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
+            <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
+          ) : onTrail ? (
+            <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+              {t.trail.seeTrail}
+              <ChevronRight className="w-5 h-5" aria-hidden />
+            </Link>
+          ) : (
+            <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+              {nextLabel}
+              <ChevronRight className="w-5 h-5" aria-hidden />
+            </Link>
+          )}
+        </div>
         {/* A review session goes on to its next card, and the trail to its next step: no fork there. */}
         {playHref && !onTrail && !review && completionStatus !== 'failed' && (
           // A plain link: the address is a redirect made on the server, not a page of the app.
