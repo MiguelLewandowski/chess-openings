@@ -16,6 +16,7 @@ import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { getI18n } from "@/i18n/server";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
@@ -49,6 +50,7 @@ export default async function Home() {
   const firstSteps = tutorialPath(shelf.books, locale);
 
   return (
+    <ClientMessages areas={["auth", "chess", "habit", "home", "legal", "lesson", "pawn", "play", "trail"]}>
     <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
       {/* The first paint waits until the parser reaches the diagnosis, past the hero and the
           shelf: painting a half-arrived lesson or book and then completing it would shift the
@@ -94,6 +96,7 @@ export default async function Home() {
         </div>
       </footer>
     </div>
+    </ClientMessages>
   );
 }
 

@@ -1,3 +1,5 @@
+'use client'
+
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import type { Language } from '@chess-openings/domain'
@@ -13,8 +15,9 @@ const LEAF_KS = Array.from({ length: LEAF_SLOTS }, (_, i) => LEAF_SLOTS - i)
 // A cloth-bound book facing out with its cover, as on the landing's shelf and in the library, and
 // under the plank its name, at reading size. It is a link to its course. Under the pointer or the keyboard focus (or the tap that
 // goes in, the [data-open] its row sets) the book squares up, its cover swings open and its leaves riffle to
-// the title page. Server markup only; the motion is CSS (globals.css, "Shelf books"), scoped by
-// a .bookshop ancestor.
+// the title page. The motion is CSS (globals.css, "Shelf books"), scoped by a .bookshop ancestor.
+// A Client Component for its weight, not for behavior: the server draws it in the HTML, and the
+// page's data carries these few props instead of the book's thirty elements a second time.
 export interface ShelfBookProps {
   href: string
   // The course's name, without what follows the colon.

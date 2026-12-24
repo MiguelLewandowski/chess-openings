@@ -542,9 +542,15 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   .square-ref:hover { background-color: color-mix(in srgb, var(--square-ink) 16%, transparent); text-decoration-style: solid; text-decoration-color: var(--square-ink); }
 }
 .cg-wrap { touch-action: none; }
-/* MiniBoard: one chessground piece per grid square, filling it. */
-.mini-piece { position: absolute; inset: 0; }
-.mini-piece piece { width: 100%; height: 100%; }
+/* MiniBoard: the same ground as the interactive board, and one chessground piece per occupied
+   square. The board never moves, so its pieces give up the layer of their own (will-change) that
+   chessground asks for: the landing alone would ask the phone for some 800 of them. They are not
+   absolute either: an absolute piece would run from its square to the far corner of the grid. */
+.mini-pieces {
+  height: 100%; display: grid; grid: repeat(8, 12.5%) / repeat(8, 12.5%); touch-action: auto;
+  background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
+}
+.mini-pieces piece { position: static; width: 100%; height: 100%; will-change: auto; }
 
 /* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
    the walnut frame evenly around it instead of a light strip on two sides. */
