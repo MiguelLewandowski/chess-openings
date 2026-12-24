@@ -18,7 +18,7 @@ export const profile = defineMessages(
       studied: 'estudou',
       future: 'ainda não chegou',
       notStudied: 'não estudou',
-      frozen: 'salvo por um protetor de ofensiva',
+      frozen: 'folga',
     },
     level: {
       section: 'Nível',
@@ -83,7 +83,7 @@ export const profile = defineMessages(
           studied: 'studied',
         future: 'not here yet',
         notStudied: 'did not study',
-        frozen: 'saved by a streak freeze',
+        frozen: 'day off',
       },
       level: {
         section: 'Level',
@@ -147,7 +147,7 @@ export const profile = defineMessages(
           studied: 'estudiaste',
         future: 'todavía no llega',
         notStudied: 'no estudiaste',
-        frozen: 'salvado por un protector de racha',
+        frozen: 'descanso',
       },
       level: {
         section: 'Nivel',

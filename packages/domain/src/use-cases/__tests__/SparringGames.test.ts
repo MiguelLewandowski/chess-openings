@@ -23,7 +23,7 @@ function make({ stored = null, paid = [], replayed = { studentMoves: 20, ending:
     paidReviewTimes: vi.fn().mockResolvedValue(paid),
   }
   const userRepo: IUserRepository = {
-    findStreak: vi.fn().mockResolvedValue({ streak: 1, lastStudyDate: now, streakFreezes: 0, xp: 98, dailyXp: 4, dailyXpDate: now, dailyGoal: 10 }),
+    findStreak: vi.fn().mockResolvedValue({ streak: 1, lastStudyDate: now, bestStreak: 0, frozenDays: [], xp: 98, dailyXp: 4, dailyXpDate: now, dailyGoal: 10 }),
     updateProgress: vi.fn(),
     saveDailyGoal: vi.fn(),
   }
@@ -124,6 +124,21 @@ describe('ReviewSparringGame', () => {
 
     expect(result.verdict).toEqual({ counted: true, xp: SPARRING_REVIEW_XP })
     expect(result.dailyXp).toBe(4 + SPARRING_REVIEW_XP)
+  })
+
+  it('should count the review as study of the day, even past the daily XP limit', async () => {
+    const yesterday = new Date(now.getTime() - 86_400_000)
+    const user = { streak: 4, lastStudyDate: yesterday, bestStreak: 4, frozenDays: [], xp: 98, dailyXp: 0, dailyXpDate: null, dailyGoal: 10 }
+    const review = async (stub: Parameters<typeof make>[0]) => {
+      const { gameRepo, userRepo } = make(stub)
+      vi.mocked(userRepo.findStreak).mockResolvedValue(user)
+      return new ReviewSparringGame(gameRepo, userRepo).execute({ userId: 'u', gameId: 'g1' }, now)
+    }
+
+    expect((await review({ stored })).streak).toMatchObject({ streak: 5, best: 5 })
+    expect((await review({ stored, paid: Array(SPARRING_DAILY_LIMIT).fill(now) })).streak).toMatchObject({ streak: 5 })
+    // A quick resign is not a game to study.
+    expect((await review({ stored: { ...stored, studentMoves: 2 } })).streak).toBeNull()
   })
 
   it('should not pay a game reviewed before', async () => {

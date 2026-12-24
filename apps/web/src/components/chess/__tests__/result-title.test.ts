@@ -4,7 +4,7 @@ import { messagesFor } from '@/i18n/messages'
 import { nextReviewText, resultTitle } from '../CoachConsole'
 
 const m = messagesFor('pt').chess.result
-const failed = (nextReview: string | null): ExerciseCompletion => ({ quality: 1, xpEarned: 6, intervalDays: nextReview ? 1 : null, nextReview })
+const failed = (nextReview: string | null): ExerciseCompletion => ({ quality: 1, xpEarned: 6, intervalDays: nextReview ? 1 : null, nextReview, pawn: null })
 
 describe('resultTitle', () => {
   it('promises to reinforce only what will come back', () => {

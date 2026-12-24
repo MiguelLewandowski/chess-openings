@@ -78,7 +78,7 @@ describe('setupExercise', () => {
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
     store().handlePlayerMove('d2', 'd4')
     store().requestHint()
-    store().setCompletion({ quality: 3, xpEarned: 6, intervalDays: 1, nextReview: '2026-10-01T00:00:00.000Z' })
+    store().setCompletion({ quality: 3, xpEarned: 6, intervalDays: 1, nextReview: '2026-10-01T00:00:00.000Z', pawn: null })
 
     store().restartExercise()
     expect(store()).toMatchObject({ mistakes: 0, pieceHints: 0, revealedMoves: 0, hintLevel: 0, completion: null })
@@ -340,7 +340,7 @@ describe('plain demonstration', () => {
 })
 
 describe('recording the result', () => {
-  const completion = { quality: 5, xpEarned: 20, intervalDays: 6, nextReview: '2026-12-15T00:00:00.000Z' }
+  const completion = { quality: 5, xpEarned: 20, intervalDays: 6, nextReview: '2026-12-15T00:00:00.000Z', pawn: null }
 
   beforeEach(() => store().setupExercise(START, LINE, { exerciseId: 'ex' }))
 
@@ -535,6 +535,37 @@ describe('practice with an alternative in the middle', () => {
     store().handlePlayerMove('d2', 'd4')
     store().commitOpponentMove()
     expect(store().moveComments).toEqual([coachLine.move('alsoGood', 'e4', LINE[0].fen)])
+  })
+})
+
+// The opening courses list the moves as good as the book's on the book's own move.
+describe('practice where another move is as good', () => {
+  const TREE: ExerciseMove[] = [{ ...LINE[0], alternatives: { also: [{ san: 'd4', share: 0.3 }], miss: [] } }, ...LINE.slice(1)]
+
+  beforeEach(() => store().setupExercise(START, TREE, { exerciseId: 'ex' }))
+
+  it('does not count a mistake and keeps asking for the book move', () => {
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
+    expect(store().fen).toBe(START)
+    expect(store().currentNodeId).toBeNull()
+    expect(store().status).toBe('idle')
+    expect(store().mistakes).toBe(0)
+    expect(store().missed).toEqual([])
+    expect(store().comment).toMatchObject({ kind: 'move', key: 'alsoServes', san: 'd4' })
+
+    expect(store().handlePlayerMove('e2', 'e4')).toBe(true)
+    expect(store().combo).toBe(1)
+  })
+
+  it('does not break the combo, and a move that is not on the list is still a mistake', () => {
+    store().setupExercise(START, [LINE[0], LINE[1], { ...LINE[2], alternatives: { also: [{ san: 'Nc3', share: 0.1 }], miss: [] } }], { exerciseId: 'ex' })
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    store().handlePlayerMove('b1', 'c3')
+    expect(store().combo).toBe(1)
+    store().handlePlayerMove('a2', 'a3')
+    expect(store().mistakes).toBe(1)
+    expect(store().combo).toBe(0)
   })
 })
 

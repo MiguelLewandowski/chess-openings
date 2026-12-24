@@ -1,68 +1,105 @@
 import { describe, it, expect } from 'vitest'
-import { MAX_STREAK_FREEZES, STREAK_FREEZE_EVERY_DAYS, advanceStreak } from '../Streak'
+import { REST_DAYS_PER_WEEK, advanceStreak, currentStreak, restDaysLeft, type StreakState } from '../Streak'
 
-const now = new Date(2026, 11, 15, 20, 0)
-const day = (offset: number) => new Date(2026, 11, 15 + offset, 9, 0)
+// December 2026: the 14th is a Monday.
+const at = (day: number) => new Date(Date.UTC(2026, 11, day, 15))
+const iso = (day: number) => new Date(Date.UTC(2026, 11, day)).toISOString().slice(0, 10)
+const state = (overrides: Partial<StreakState> = {}): StreakState => ({ lastStudyDate: null, streak: 0, best: 0, restDays: [], ...overrides })
+
+// Studies on the given days (days since 1 December) and gives the state after each.
+function study(days: number[], from: StreakState = state()): StreakState & { broke: number } {
+  let current = from
+  let broke = 0
+  for (const day of days) {
+    const next = advanceStreak(current, at(day))
+    if (current.lastStudyDate && next.streak === 1) broke += 1
+    current = { lastStudyDate: at(day), streak: next.streak, best: next.best, restDays: next.restDays }
+  }
+  return { ...current, broke }
+}
 
 describe('advanceStreak', () => {
   it('should start at 1 on the first study day', () => {
-    expect(advanceStreak({ lastStudyDate: null, streak: 0, freezes: 0 }, now)).toEqual({
-      streak: 1,
-      freezes: 0,
-      usedFreezes: 0,
-      frozenDays: [],
-      earnedFreeze: false,
-    })
+    expect(advanceStreak(state(), at(15))).toEqual({ streak: 1, best: 1, restDays: [], newRestDays: [] })
   })
 
   it('should not count a second session on the same day', () => {
-    expect(advanceStreak({ lastStudyDate: day(0), streak: 4, freezes: 1 }, now).streak).toBe(4)
+    expect(advanceStreak(state({ lastStudyDate: at(15), streak: 4, best: 9 }), at(15))).toMatchObject({ streak: 4, best: 9 })
   })
 
   it('should grow by one after studying yesterday', () => {
-    expect(advanceStreak({ lastStudyDate: day(-1), streak: 4, freezes: 0 }, now).streak).toBe(5)
+    expect(advanceStreak(state({ lastStudyDate: at(14), streak: 4 }), at(15)).streak).toBe(5)
   })
 
-  it('should spend a freeze to cover one missed day instead of breaking the streak', () => {
-    expect(advanceStreak({ lastStudyDate: day(-2), streak: 4, freezes: 1 }, now)).toEqual({
-      streak: 5,
-      freezes: 0,
-      usedFreezes: 1,
-      frozenDays: ['2026-12-14'],
-      earnedFreeze: false,
-    })
+  it('should keep the run over two days off in the same week, without counting them', () => {
+    expect(advanceStreak(state({ lastStudyDate: at(14), streak: 4 }), at(17))).toEqual({ streak: 5, best: 5, restDays: [iso(15), iso(16)], newRestDays: [iso(15), iso(16)] })
   })
 
-  it('should cover two missed days with two freezes', () => {
-    const next = advanceStreak({ lastStudyDate: day(-3), streak: 4, freezes: 2 }, now)
-    expect(next).toMatchObject({ streak: 5, freezes: 0, usedFreezes: 2 })
+  it('should start over on the third day off of the same week', () => {
+    expect(study([14, 16, 18, 20]).broke).toBe(1)
+    expect(advanceStreak(state({ lastStudyDate: at(14), streak: 9, best: 9 }), at(18))).toEqual({ streak: 1, best: 9, restDays: [], newRestDays: [] })
   })
 
-  it('should restart at 1 and keep the freezes when the gap is longer than they cover', () => {
-    expect(advanceStreak({ lastStudyDate: day(-4), streak: 9, freezes: 2 }, now)).toEqual({
-      streak: 1,
-      freezes: 2,
-      usedFreezes: 0,
-      frozenDays: [],
-      earnedFreeze: false,
-    })
+  it('should not weigh the days off of a broken run on the new one', () => {
+    // Off Tuesday to Thursday (broken), back on Friday, off on Saturday, back on Sunday.
+    expect(study([14, 18, 20])).toMatchObject({ streak: 2, broke: 1 })
   })
 
-  it('should earn a freeze each time the streak reaches a full week', () => {
-    const next = advanceStreak({ lastStudyDate: day(-1), streak: STREAK_FREEZE_EVERY_DAYS - 1, freezes: 0 }, now)
-    expect(next).toMatchObject({ streak: STREAK_FREEZE_EVERY_DAYS, freezes: 1, earnedFreeze: true })
+  it('should give two new days off every Monday', () => {
+    expect(study([14, 17, 18, 19, 20, 21, 24])).toMatchObject({ broke: 0, streak: 7 })
   })
 
-  it('should not hold more than the maximum number of freezes', () => {
-    const next = advanceStreak(
-      { lastStudyDate: day(-1), streak: STREAK_FREEZE_EVERY_DAYS * 2 - 1, freezes: MAX_STREAK_FREEZES },
-      now,
-    )
-    expect(next).toMatchObject({ freezes: MAX_STREAK_FREEZES, earnedFreeze: false })
+  // The rule by the letter: Saturday and Sunday close one week, Monday and Tuesday open the other.
+  it('should accept four days in a row away, from Saturday to Tuesday', () => {
+    expect(study([14, 15, 16, 17, 18, 23])).toMatchObject({ broke: 0, streak: 6 })
+    expect(study([14, 15, 16, 17, 18, 24])).toMatchObject({ broke: 1, streak: 1 })
   })
 
-  it('should not earn a freeze again on the same day', () => {
-    const next = advanceStreak({ lastStudyDate: day(0), streak: STREAK_FREEZE_EVERY_DAYS, freezes: 1 }, now)
-    expect(next).toMatchObject({ freezes: 1, earnedFreeze: false })
+  it('should never break in 90 days for who rests one fixed day a week or the whole weekend', () => {
+    const days = Array.from({ length: 90 }, (_, i) => i + 14)
+    const weekday = (day: number) => at(day).getUTCDay()
+    expect(study(days.filter((d) => weekday(d) !== 3)).broke).toBe(0)
+    expect(study(days.filter((d) => weekday(d) !== 0 && weekday(d) !== 6)).broke).toBe(0)
+  })
+
+  it('should keep the best run when a new one starts', () => {
+    expect(study([14, 15, 16, 28])).toMatchObject({ streak: 1, best: 3 })
+  })
+
+  // Written under the old rule, a week could hold more days off than today's allows.
+  it('should not judge a past week again', () => {
+    const old = state({ lastStudyDate: at(21), streak: 20, restDays: [iso(8), iso(9), iso(10)] })
+    expect(advanceStreak(old, at(22)).streak).toBe(21)
+    expect(advanceStreak(old, at(23)).streak).toBe(21)
+  })
+})
+
+describe('currentStreak', () => {
+  const stored = (lastStudyDate: Date | null, frozenDays: string[] = []) => ({ lastStudyDate, streak: 4, bestStreak: 9, frozenDays })
+
+  it('should be 0 when the user never studied', () => {
+    expect(currentStreak(stored(null), at(15))).toBe(0)
+  })
+
+  it('should keep the stored run while the user still has today to study', () => {
+    expect(currentStreak(stored(at(17)), at(17))).toBe(4)
+    expect(currentStreak(stored(at(16)), at(17))).toBe(4)
+  })
+
+  it('should show the run while the days missed fit the days off of the week', () => {
+    expect(currentStreak(stored(at(14)), at(17))).toBe(4)
+    expect(currentStreak(stored(at(14)), at(18))).toBe(0)
+    expect(currentStreak(stored(at(16), [iso(15), iso(14)]), at(18))).toBe(0)
+  })
+})
+
+describe('restDaysLeft', () => {
+  const stored = (lastStudyDate: Date | null, frozenDays: string[] = []) => ({ lastStudyDate, streak: 4, bestStreak: 4, frozenDays })
+
+  it('should count down inside the week and come back on Monday', () => {
+    expect(restDaysLeft(stored(null), at(15))).toBe(REST_DAYS_PER_WEEK)
+    expect(restDaysLeft(stored(at(16), [iso(15)]), at(17))).toBe(1)
+    expect(restDaysLeft(stored(at(16), [iso(15)]), at(19))).toBe(0)
+    expect(restDaysLeft(stored(at(20), [iso(15), iso(16)]), at(21))).toBe(2)
   })
 })

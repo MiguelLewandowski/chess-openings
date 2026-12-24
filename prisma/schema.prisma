@@ -26,14 +26,16 @@ model User {
   xp                Int            @default(0)
   streak            Int            @default(0)
   lastStudyDate     DateTime?
-  // Protetores de ofensiva: ganhos a cada 7 dias seguidos (máx. 2), gastos sozinhos num dia perdido.
+  // A maior sequência de dias de estudo que a conta já teve.
+  bestStreak        Int            @default(0)
+  // Sem uso desde as duas folgas por semana (Streak, no domínio); a coluna fica pelo que guardou.
   streakFreezes     Int            @default(0)
   // Meta diária escolhida (10/20/30/50 XP); nula enquanto o aluno não escolheu.
   dailyGoal         Int?
   // XP do dia e o dia a que pertence: um dia novo começa do zero sem rotina noturna.
   dailyXp           Int            @default(0)
   dailyXpDate       DateTime?
-  // Dias (AAAA-MM-DD, Brasília) salvos por um protetor: não foram estudados, só não quebraram a sequência.
+  // Folgas (AAAA-MM-DD, Brasília) dentro da sequência atual: não foram estudadas, só não a quebraram.
   frozenDays        String[]       @default([])
   createdAt         DateTime       @default(now())
   // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
@@ -254,7 +256,9 @@ model Move {
   
   // Dados Pedagógicos (Estruturados como JSON para flexibilidade)
   coachInsights      Json?    // Armazena { comment: "...", theme: "..." }
-  alternatives       Json?    // Armazena { "Bb5": "Explicação...", "d3": "..." }
+  // Só nos lances do aluno (MoveAlternatives, no domínio): os que valem o mesmo e os erros comuns.
+  // { also: [{ san, share }], miss: [{ san, share, loss, line: ["fxe5", "Qh5+"] }] }
+  alternatives       Json?
   
   absoluteCp         Int?     // Avaliação da engine (opcional para análise interna)
   complexity         String?  // Baixa, Média, Alta
@@ -287,6 +291,9 @@ model UserProgress {
   repetitions    Int      @default(0)     // Acertos consecutivos
   // A partir de quando vence: o começo do dia de Brasília (ver reviewDueFrom no domínio).
   nextReview     DateTime @default(now())
+  // A casa do peão da lição (4 a 7, e 8 é dama; em casa é a linha que não existe). Só vale para a
+  // linha principal de uma lição que volta: ver LessonPawn no domínio.
+  rank           Int      @default(4)
   updatedAt      DateTime @updatedAt
 
   @@unique([userId, exerciseId])
@@ -308,6 +315,8 @@ model PracticeSubmission {
   xpEarned     Int
   intervalDays Int?
   nextReview   DateTime?
+  // A casa do peão depois desta prática: o histórico. Nulo no que não tem peão e no que veio antes.
+  rank         Int?
   createdAt    DateTime  @default(now())
 
   // O que escapou na prática (PracticeDetail, no domínio). Só registro: não entra na nota nem no
@@ -328,6 +337,8 @@ model UserAchievement {
   userId     String
   key        String
   unlockedAt DateTime @default(now())
+  // Onde a marca aconteceu: { fen, lessonId, level }, o que houver.
+  context    Json?
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, key])
@@ -624,6 +635,7 @@ enum ProductEventType {
   VISIT        // uma visita por visitante e dia; o visitante é um hash do dia, sem conta
   LESSON_START // uma abertura de lição por conta, lição e dia
   SIGNUP       // o cadastro de uma conta (uma vez)
+  SESSION_DONE // a conta terminou o que tinha para o dia (uma vez por dia)
 }
 
 // O mínimo para o painel de números: o que o resto do banco não registra (visita, início de

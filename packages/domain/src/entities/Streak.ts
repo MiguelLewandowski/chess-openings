@@ -1,49 +1,93 @@
+import { brasiliaDay } from './StudyReminder'
 import { studyDaysBetween, studyDaysMissed } from './StudyDay'
 
-// Days are counted on the Brasília calendar (see StudyDay).
-// Streak protection, as Brilliant does it: earned by studying, never bought. Each full week of
-// streak earns one, at most MAX_STREAK_FREEZES are held, and they are spent on their own when a
-// day is missed. A protected day pays nothing; it only keeps the count alive.
-export const STREAK_FREEZE_EVERY_DAYS = 7
-export const MAX_STREAK_FREEZES = 2
-// Days saved by a freeze kept on the student: enough for the week the profile draws.
-export const FROZEN_DAYS_KEPT = 14
+// Study days in a run, on the Brasília calendar (see StudyDay). Two days off in a week, Monday to
+// Sunday, do not break it: nothing to earn, hold or spend, and they come back every Monday. A day
+// off is not counted as studied, it only keeps the run alive.
+//
+// By the letter of the rule a run survives four days in a row away, from Saturday to Tuesday: two
+// off in each week. It is accepted: whoever is back on Wednesday did not quit.
+export const REST_DAYS_PER_WEEK = 2
+// Days off kept on the student: enough for the week the rule looks at and the one the profile draws.
+export const REST_DAYS_KEPT = 14
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface StreakState {
   lastStudyDate: Date | null
   streak: number
-  freezes: number
+  // The longest run ever.
+  best: number
+  // Days off inside the current run (YYYY-MM-DD, Brasília).
+  restDays: string[]
 }
 
 export interface StreakAdvance {
   streak: number
-  freezes: number
-  // Freezes spent to cover the days missed since the last study day, and those days
-  // (YYYY-MM-DD, Brasília): saved by a freeze, not studied.
-  usedFreezes: number
-  frozenDays: string[]
-  earnedFreeze: boolean
+  best: number
+  // To store in place of the ones the student had.
+  restDays: string[]
+  // Days off taken since the last study day.
+  newRestDays: string[]
 }
 
-// The streak after studying `now`. A gap the freezes cannot fully cover restarts the streak and
-// keeps them for the next time: spending them for nothing would only add a loss to the reset.
-export function advanceStreak({ lastStudyDate, streak, freezes }: StreakState, now: Date = new Date()): StreakAdvance {
-  if (!lastStudyDate) return { streak: 1, freezes, usedFreezes: 0, frozenDays: [], earnedFreeze: false }
+// The habit columns of a user as the ports read them.
+export interface StoredStreak {
+  lastStudyDate: Date | null
+  streak: number
+  bestStreak: number
+  frozenDays: string[]
+}
 
-  const gap = studyDaysBetween(lastStudyDate, now)
-  if (gap <= 0) return { streak, freezes, usedFreezes: 0, frozenDays: [], earnedFreeze: false }
+export function streakStateOf(user: StoredStreak | null): StreakState {
+  return { lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, best: user?.bestStreak ?? 0, restDays: user?.frozenDays ?? [] }
+}
 
-  const missed = gap - 1
-  if (missed > freezes) return { streak: 1, freezes, usedFreezes: 0, frozenDays: [], earnedFreeze: false }
+// Monday of the week the day is in.
+function weekOf(day: string): number {
+  const n = Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
+  // Day 0 (1970-01-01) was a Thursday.
+  return n - ((n + 3) % 7)
+}
 
-  const next = streak + 1
-  const left = freezes - missed
-  const earnedFreeze = next % STREAK_FREEZE_EVERY_DAYS === 0 && left < MAX_STREAK_FREEZES
-  return {
-    streak: next,
-    freezes: left + (earnedFreeze ? 1 : 0),
-    usedFreezes: missed,
-    frozenDays: missed > 0 ? studyDaysMissed(lastStudyDate, now) : [],
-    earnedFreeze,
-  }
+// Whether the days missed fit the days off of their weeks, next to the ones already taken. Only
+// those weeks are looked at: a past week is settled.
+export function restDaysCover(taken: readonly string[], missed: readonly string[]): boolean {
+  const all = [...new Set([...taken, ...missed])]
+  return missed.every((day) => all.filter((other) => weekOf(other) === weekOf(day)).length <= REST_DAYS_PER_WEEK)
+}
+
+export const keepRestDays = (days: readonly string[]): string[] => [...new Set(days)].sort().slice(-REST_DAYS_KEPT)
+
+// The run after studying `now`. Days off that do not fit the week start it over, with a clean
+// slate: the days off of the run that ended do not weigh on the new one.
+export function advanceStreak({ lastStudyDate, streak, best, restDays }: StreakState, now: Date = new Date()): StreakAdvance {
+  const run = (length: number, days: string[], newRestDays: string[]): StreakAdvance => ({
+    streak: length,
+    best: Math.max(best, length),
+    restDays: days,
+    newRestDays,
+  })
+  if (!lastStudyDate) return run(1, [], [])
+  if (studyDaysBetween(lastStudyDate, now) <= 0) return run(streak, restDays, [])
+
+  const missed = studyDaysMissed(lastStudyDate, now)
+  if (!restDaysCover(restDays, missed)) return run(1, [], [])
+  return run(streak + 1, keepRestDays([...restDays, ...missed]), missed)
+}
+
+// The stored run is only recalculated when the student studies, so after days away the database
+// still holds the old count. This is the value to show: the run is alive while the days missed so
+// far (today is not one yet) fit the days off of their week.
+export function currentStreak(user: StoredStreak, now: Date = new Date()): number {
+  if (!user.lastStudyDate) return 0
+  return restDaysCover(user.frozenDays, studyDaysMissed(user.lastStudyDate, now)) ? user.streak : 0
+}
+
+// How many of this week's days off are still to use.
+export function restDaysLeft(user: StoredStreak, now: Date = new Date()): number {
+  const missed = user.lastStudyDate ? studyDaysMissed(user.lastStudyDate, now) : []
+  const week = weekOf(brasiliaDay(now))
+  const used = new Set([...user.frozenDays, ...missed].filter((day) => weekOf(day) === week)).size
+  return Math.max(0, REST_DAYS_PER_WEEK - used)
 }

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
-import { parseLanguage, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
+import { normalizeAlternatives } from '../move-alternatives'
+import { parseLanguage, readAlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
 
 interface PgnCommentDiag {
   comment?: string
@@ -9,6 +10,9 @@ interface PgnCommentDiag {
   colorFields?: string[]
   cal?: string | string[]
   csl?: string | string[]
+  // Not standard commands: the course's own (see writeAlternativeTags in the domain).
+  also?: string
+  miss?: string
 }
 
 interface PgnMove {
@@ -76,6 +80,7 @@ export class PgnParserService implements IPgnParser {
     const markerSource = `${moveObj.commentDiag?.comment ?? ''} ${moveObj.commentAfter ?? ''}`
     const cleanComment = rawComment.replace(/\[%(cal|csl)\s+[^\]]+\]/g, '').trim()
     const visualMarkers = this.extractMarkers(moveObj, markerSource)
+    const alternatives = readAlternativeTags(moveObj.commentDiag ?? {})
 
     const node: ParsedNode = {
       id: Math.random().toString(36).substring(7),
@@ -84,6 +89,7 @@ export class PgnParserService implements IPgnParser {
       player: playResult.moveDetails.color === 'w' ? 'WHITE' : 'BLACK',
       originalComment: cleanComment,
       visualMarkers,
+      alternatives: alternatives && normalizeAlternatives(startFen, alternatives),
       isMainLine: mainLineFlag,
       children: [],
       pieceMoved: playResult.moveDetails.piece,

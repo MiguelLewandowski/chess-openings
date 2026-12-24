@@ -26,7 +26,7 @@ function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof Less
   useGameStore.setState({
     mode: 'practice',
     status: 'completed',
-    completion: { quality: 5, xpEarned: 30, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z' },
+    completion: { quality: 5, xpEarned: 30, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
     completionStatus: 'saved',
   })
   return renderToStaticMarkup(

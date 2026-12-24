@@ -144,7 +144,7 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
                 className={cn(
                   'w-7 h-7 rounded-full',
                   day.studied && 'bg-reward',
-                  // Saved by a freeze: held, not studied. A dashed ring in the accent, not the reward.
+                  // A day off: held, not studied. A dashed ring in the accent, not the reward.
                   day.frozen && 'border-2 border-dashed border-accent bg-accent-subtle',
                   !day.studied && !day.frozen && day.isToday && 'border-2 border-reward',
                   !day.studied && !day.frozen && !day.isToday && 'bg-surface-sunken',

@@ -1,9 +1,12 @@
+import { writeAlternativeTags, type MoveAlternatives } from '@chess-openings/domain'
 import { STARTING_FEN, type Color, type LineNode } from '../chess/types'
 
 export interface NoteOutput {
   text: string
   arrows: string[] // Lichess format, e.g. "Gd2d4"
   highlights: string[] // e.g. "Rd5"
+  // Student's moves only: the others that are as good and the popular mistakes.
+  alternatives?: MoveAlternatives | null
 }
 
 export interface ChapterOutput {
@@ -54,7 +57,7 @@ function writeSequence(siblings: LineNode[], forceNumber: boolean, notes: Map<st
   const [main, ...variations] = siblings
   const tokens = [moveText(main, forceNumber)]
   const note = notes.get(main.id)
-  const hasNote = Boolean(note && (note.text || note.arrows.length || note.highlights.length))
+  const hasNote = Boolean(note && (note.text || note.arrows.length || note.highlights.length || note.alternatives))
   if (hasNote) tokens.push(noteComment(note!))
   const isLast = main.children.length === 0
   if (isLast && trailingComment) tokens.push(comment(trailingComment))
@@ -80,6 +83,7 @@ function noteComment(note: NoteOutput): string {
   const parts = [clean(note.text)]
   if (note.arrows.length > 0) parts.push(`[%cal ${note.arrows.join(',')}]`)
   if (note.highlights.length > 0) parts.push(`[%csl ${note.highlights.join(',')}]`)
+  if (note.alternatives) parts.push(writeAlternativeTags(note.alternatives))
   return `{${parts.filter(Boolean).join(' ')}}`
 }
 

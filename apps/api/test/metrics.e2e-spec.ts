@@ -172,6 +172,25 @@ describe('Owner numbers (e2e)', () => {
       expect(res.body.dropOff).toEqual([expect.objectContaining({ lessonId, started: 1, completed: 1, stopped: 0 })])
     })
 
+    it('counts who came back only for puzzles or a game, without taking it for a lesson', async () => {
+      const { token } = await account('dono@gmail.com', 'ADMIN')
+      const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+      const { id: solver } = await account('aluna@gmail.com')
+      const { id: gone } = await account('aluno@gmail.com')
+      await ctx.prisma.user.updateMany({ where: { id: { in: [solver, gone] } }, data: { createdAt: daysAgo(15) } })
+      const puzzle = await ctx.prisma.puzzle.create({ data: { lichessId: 'p1', fen: '8/8/8/8/8/8/8/K6k w - - 0 1', moves: 'a1a2 h1h2', rating: 800, band: 16, themes: [] } })
+      await ctx.prisma.puzzleAttempt.create({
+        data: { userId: solver, attemptId: 'a1', puzzleId: puzzle.id, result: 'solved', rated: true, ratingBefore: 800, ratingAfter: 810, xpEarned: 3, source: 'adaptive', createdAt: daysAgo(7) },
+      })
+
+      const res = await read(token, '?days=30')
+
+      const weeks: { returned: number; eligible: number }[] = res.body.retention.flatMap((cohort: { weeks: ({ returned: number } | null)[] }) => cohort.weeks.slice(0, 1))
+      expect(weeks.find((week) => week !== null)).toEqual({ returned: 1, eligible: 2 })
+      expect(res.body.funnel.find((step: { key: string }) => step.key === 'startedLesson').count).toBe(0)
+      expect(res.body.dropOff).toEqual([])
+    })
+
     it('accepts only 7, 30 or 90 days', async () => {
       const { token } = await account('dono@gmail.com', 'ADMIN')
       expect((await read(token, '?days=15')).status).toBe(400)

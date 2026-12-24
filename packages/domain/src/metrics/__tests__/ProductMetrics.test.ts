@@ -119,6 +119,31 @@ describe('computeProductMetrics', () => {
     ])
   })
 
+  it('counts who only solved a puzzle as back, and not as someone who started a lesson', () => {
+    // D did nothing on a lesson; H is new on 12-01 and solves puzzles then and a week later.
+    const input = fixture()
+    input.accounts.push({ id: 'H', email: 'h@gmail.com', role: 'STUDENT', createdAt: d('2026-12-01'), registeredAt: null })
+    input.otherActivity = [
+      { userId: 'H', at: d('2026-12-01') },
+      { userId: 'H', at: d('2026-12-08') },
+      { userId: 'E', at: d('2026-12-14') },
+    ]
+    const plain = computeProductMetrics(fixture())
+    const metrics = computeProductMetrics(input)
+
+    const week = metrics.retention.find((cohort) => cohort.weekStart === '2026-11-30')
+    expect(week).toMatchObject({ size: 4, weeks: [{ returned: 2, eligible: 2 }, null, null, null] })
+    expect(metrics.funnel.find((step) => step.key === 'startedLesson')).toEqual(plain.funnel.find((step) => step.key === 'startedLesson'))
+    expect(metrics.courses).toEqual(plain.courses)
+  })
+
+  it('does not take someone who moved on to puzzles for gone', () => {
+    const input = fixture()
+    input.otherActivity = [{ userId: 'B', at: d('2026-12-14') }]
+    const { dropOff } = computeProductMetrics(input)
+    expect(dropOff.find((row) => row.lessonId === 'l1')).toMatchObject({ started: 4, leftAfter: 1 })
+  })
+
   it('builds weekly cohorts and leaves empty the weeks that have not ended for anyone yet', () => {
     const { retention } = computeProductMetrics(fixture())
     expect(retention.map((cohort) => cohort.weekStart)).toEqual(['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])

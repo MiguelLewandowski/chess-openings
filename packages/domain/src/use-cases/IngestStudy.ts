@@ -305,6 +305,7 @@ function buildMoveNodes(
       complexity: evaluations[node.fen]?.complexity ?? null,
       coachInsights: withComments ? (insights[node.id] ?? null) : null,
       visualMarkers: node.visualMarkers,
+      alternatives: node.player === studentColor ? (node.alternatives ?? null) : null,
       children: buildMoveNodes(node.children, studentColor, evaluations, insights, mainLineOnly, withComments),
     }))
 }

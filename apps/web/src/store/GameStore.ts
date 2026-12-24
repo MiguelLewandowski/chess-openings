@@ -268,6 +268,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false
     }
 
+    if (judged.kind === 'also') {
+      // As good as the book's move, so it costs nothing (the combo neither grows nor breaks),
+      // but the student stays here until they find the one the course teaches.
+      set({ status: 'idle', comment: coachLine.move('alsoServes', san, result.newFen), moveComments: [] })
+      return false
+    }
+
     // An alternative is a right move (no mistake, the combo grows), but the board goes on from
     // the book's move, the only one the lesson scripts the continuation for.
     const expected = judged.node

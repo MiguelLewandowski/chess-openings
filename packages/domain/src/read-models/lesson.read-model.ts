@@ -1,8 +1,10 @@
 import type { PracticeXpBreakdown } from '../entities/PracticeScore'
 import type { LevelProgress } from '../entities/Level'
 import type { DailyGoalProgress } from '../entities/DailyGoal'
+import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
+import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { LessonSummary } from './opening.read-model'
 
 export interface MoveSummary {
@@ -16,6 +18,8 @@ export interface MoveSummary {
   // Engine evaluation of the position after the move, in centipawns from White's point of
   // view. Null when the import had none (older openings, or a mate the cloud reported).
   absoluteCp?: number | null
+  // On the student's moves: the others that are as good and the popular mistakes.
+  alternatives?: MoveAlternatives | null
 }
 
 export interface ExerciseSummary {
@@ -60,6 +64,7 @@ export interface CompletionCelebration {
   levelAfter: LevelProgress
   dailyGoal: DailyGoalProgress
   streak: number
+  // Days off still to use this week, and the ones taken since the last study day (see Streak).
   streakFreezes: number
   earnedFreeze: boolean
   usedFreezes: number
@@ -74,6 +79,9 @@ export interface ExerciseCompletion {
   xpEarned: number
   intervalDays: number | null
   nextReview: string | null
+  // Where this run took the lesson's pawn (see LessonPawn). Null for what has none: a card, a
+  // tutorial, or a run recorded before pawns existed.
+  pawn: { from: PawnRank; to: PawnRank; daysAway: number | null } | null
   // Only on the first answer: a resend of a run already recorded returns the stored result
   // without it (the moment has passed, and recomputing it would read a later state).
   celebration?: CompletionCelebration
