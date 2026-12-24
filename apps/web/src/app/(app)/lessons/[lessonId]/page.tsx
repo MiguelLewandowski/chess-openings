@@ -239,6 +239,11 @@ export default async function LessonPage({
                     <span className="text-ink-900">{titleParts.name}</span>
                 </h1>
                 {stamp && <span className="nb-stamp">{stamp}</span>}
+                {lesson.videoUrl && !isCard && (
+                    <a href={lesson.videoUrl} target="_blank" rel="noopener" className="link-pen text-caption">
+                        {t.access.author.video}
+                    </a>
+                )}
                 {isCard && (
                     <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
                         {t.lesson.backToLesson}
@@ -359,7 +364,7 @@ function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { cours
                 </div>
             </PageHeader>
             <PageBody className="mx-auto w-full max-w-2xl">
-                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} />
+                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
                 <Link
                     href={`/openings/${course.slug}`}
                     className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4"
