@@ -5,7 +5,7 @@ import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
 import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
-import { NotebookDto } from './dto/notebook.dto'
+import { NotebookDto, StudyDayReportDto } from './dto/notebook.dto'
 import { ProfileQueryDto } from './dto/profile-query.dto'
 import { MissedMoveEntryDto, MissedMovesQueryDto } from './dto/missed-move.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -117,6 +117,14 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   notebooks(@Request() req: AuthenticatedRequest) {
     return this.progressService.findNotebooks(req.user.userId)
+  }
+
+  @Get('day')
+  @ApiOperation({ summary: 'What today moved', description: 'The pawns that walked today and how many lines and cards come back tomorrow.' })
+  @ApiResponse({ status: 200, description: 'The day of study.', type: StudyDayReportDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  day(@Request() req: AuthenticatedRequest) {
+    return this.progressService.findStudyDay(req.user.userId)
   }
 
   @Get('profile')

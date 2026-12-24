@@ -1,5 +1,5 @@
 import type { Language } from '../entities/Language'
-import type { PawnCount, PawnState } from '../entities/LessonPawn'
+import type { PawnCount, PawnRank, PawnState } from '../entities/LessonPawn'
 
 // One file of the notebook's board: the pawn of a lesson (see LessonPawn).
 export interface LessonPawn extends PawnState {
@@ -22,4 +22,25 @@ export interface Notebook {
   side: 'white' | 'black'
   pawns: LessonPawn[]
   count: PawnCount
+}
+
+// A pawn that moved today: from where it stood when the day began to where it is now.
+export interface PawnWalkedToday {
+  lessonId: string
+  title: string
+  order: number
+  // The course, as on its notebook.
+  slug: string
+  name: string
+  language: Language
+  side: 'white' | 'black'
+  from: PawnRank
+  to: PawnRank
+}
+
+// The day of study, for "done for today": what it moved and what the next one brings back.
+export interface StudyDayReport {
+  walks: PawnWalkedToday[]
+  // Lines and cards that come back tomorrow, on top of what is still due now.
+  backTomorrow: number
 }

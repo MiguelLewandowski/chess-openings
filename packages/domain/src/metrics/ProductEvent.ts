@@ -1,14 +1,15 @@
 import { isGuestEmail } from '../entities/GuestAccount'
 
 // What the app records about how it is used. Only what the owner's numbers need: a visit is an
-// anonymous daily hash, never linked to an account; a lesson start and a sign-up keep the account.
-export type ProductEventType = 'visit' | 'lesson_start' | 'signup'
+// anonymous daily hash, never linked to an account; the others keep the account.
+export type ProductEventType = 'visit' | 'lesson_start' | 'signup' | 'session_done'
 
 export interface ProductEvent {
   type: ProductEventType
   // Calendar day in Brasília (see metricsDay).
   day: string
-  // Dedupe key: one visit per visitor a day, one start per account and lesson a day, one sign-up.
+  // Dedupe key: one visit per visitor a day, one start per account and lesson a day, one
+  // sign-up, one finished session per account a day.
   key: string
   visitor: string | null
   // Only on a visit: hash of the day's salt and the address alone, to cap browsers per address.
