@@ -5,18 +5,24 @@ import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
-import type { LessonStep } from '@/lib/lesson-steps'
+import { knownInPractice, type LessonStep } from '@/lib/lesson-steps'
 import { KnownStart, LessonOpening, type LessonOpeningCopy } from './LessonOpening'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { PlayAlong } from './PlayAlong'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { usePracticeSounds } from '@/hooks/usePracticeSounds'
-import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
+import type { QuickReviewInvite, ReviewRun } from './LessonReader'
 import type { LessonEndProps } from './LessonEnd'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
 
 const subscribeNothing = () => () => {}
+
+// The page of memory and the lesson's end are needed only after the line is played, so they stay out
+// of the first load: fetched as the lesson opens, they are here long before the student gets there.
+// Only types may be imported from their files, here and in what the lesson opens with.
+const loadReader = () => import('./LessonReader').then((file) => file.default)
+type Reader = Awaited<ReturnType<typeof loadReader>>
 
 export interface SessionExercise {
   id: string
@@ -42,6 +48,7 @@ export default function LessonSession({
   place,
   margin,
   invites,
+  offer,
   playHref,
   trail,
   trailStep = null,
@@ -73,6 +80,7 @@ export default function LessonSession({
   review?: ReviewRun
   // What the lesson's end may invite to (see LessonEnd).
   invites?: LessonEndProps['invites']
+  offer?: ReactNode
   playHref?: string | null
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
@@ -114,7 +122,7 @@ export default function LessonSession({
   const restored = useRef(false)
 
   const exercise = step !== 'recall' && watch ? watch : practice
-  const known = step === 'recall' && watch ? sharedStart(watch, practice, knownMoves) : knownMoves
+  const known = step === 'recall' ? knownInPractice(watch, practice, knownMoves) : knownMoves
 
   useEffect(() => {
     // Only (re)initialize when the exercise or the stage changes. Recording a completion runs
@@ -137,12 +145,32 @@ export default function LessonSession({
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && (s.step === 'recall') === (step === 'recall'))
   const part = useGameStore((s) => s.step)
-  const onRecall = () => setChosen('recall')
+  // Drawn from here, never through a lazy component, whose first drawing always blinks.
+  const [Reader, setReader] = useState<Reader | null>(null)
+  // To the route's error page, which offers to try again.
+  const fail = (error: unknown) => setChosen(() => { throw error })
+  useEffect(() => {
+    // Fetched early for a student who is still playing the line: a failure is only told when the
+    // page is needed (see onRecall). A review needs it now.
+    loadReader().then((reader) => setReader(() => reader), firstStep === 'recall' ? fail : () => {})
+  }, [firstStep])
+  // On a network slower than the student, the page stays as it is until the next one can be drawn.
+  const onRecall = () => {
+    if (Reader) return setChosen('recall')
+    loadReader().then((reader) => {
+      setReader(() => reader)
+      setChosen('recall')
+    }, fail)
+  }
   const line = useMemo(() => (watch ? mainLine(watch.moves) : []), [watch])
+  // The board changes part in the effect above: until then the page is still the one before.
+  const leaving = chosen === 'recall' && !ready ? part : null
   // The opening needs nothing from the store: the server already draws it.
-  if (opening && step === 'open' && (!ready || part === 'open')) return <LessonOpening place={place} opening={opening} line={line} onRecall={onRecall} />
-  if (!ready && loading) return loading
-  if (!ready) {
+  if (opening && (leaving === 'open' || (step === 'open' && (!ready || part === 'open')))) return <LessonOpening place={place} opening={opening} line={line} onRecall={onRecall} />
+  if (part === 'known' && ready) return <KnownStart place={place} />
+  if (leaving === 'play' || (step !== 'recall' && ready)) return <PlayAlong place={place} margin={margin} demo={demo} onRecall={onRecall} />
+  if (!ready || !Reader) {
+    if (loading) return loading
     return (
       <LessonSheet place={place} page={null} foot={null}>
         <div aria-busy className="mt-2 h-32 animate-pulse rounded-[6px] bg-paper-edge/50" />
@@ -150,13 +178,10 @@ export default function LessonSession({
     )
   }
 
-  if (part === 'known') return <KnownStart place={place} />
-  if (step !== 'recall') return <PlayAlong place={place} margin={margin} demo={demo} onRecall={onRecall} />
-
   return (
     <>
       {tracker}
-      <LessonReader
+      <Reader
         place={place}
         margin={margin}
         nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
@@ -166,6 +191,7 @@ export default function LessonSession({
         ideas={ideas}
         review={reviewWay?.review}
         invites={invites}
+        offer={offer}
         playHref={playHref}
         trail={trail}
         trailStep={trailStep}
@@ -175,13 +201,4 @@ export default function LessonSession({
       />
     </>
   )
-}
-
-// How much of the known start the practice shares: an ending is practised from another position, and
-// a review may leave the line before the known start is over.
-function sharedStart(watch: SessionExercise, practice: SessionExercise, knownMoves: number): number {
-  if (watch.initialFen !== practice.initialFen) return 0
-  const line = mainLine(watch.moves)
-  const apart = mainLine(practice.moves).findIndex((move, index) => move.san !== line[index]?.san)
-  return apart < 0 ? knownMoves : Math.min(knownMoves, apart)
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useIdle } from '@/hooks/useIdle'
 import { useNarration } from '@/hooks/useNarration'
 import { useI18n } from '@/i18n/client'
@@ -9,6 +9,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { coachComment, coachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
+import { knownInPractice, startOf } from '@/lib/lesson-steps'
 import { memoryRows, type PageCell, type PageRow } from '@/lib/memory-page'
 import { useNotationStyle } from '@/lib/notation-preference'
 import { WANT_HINT_MS } from '@/lib/timing'
@@ -17,6 +18,7 @@ import { useGameStore } from '@/store/GameStore'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import type { ReviewRun } from './LessonReader'
+import type { SessionExercise } from './LessonSession'
 import { useMoveLabel } from './PlayAlong'
 import { TypedMove } from './TypedMove'
 
@@ -113,31 +115,67 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
         )
       }
     >
-      <div className="ls-memory">
-        {task.text && (
-          <p key={task.text} className="ls-voice ls-task ls-enter">
-            <GlossaryText text={task.text} language={task.language} />
-          </p>
-        )}
-        <div className="ls-sides" aria-hidden>
-          <span />
-          <span>{r.white}</span>
-          <span>{r.black}</span>
-        </div>
+      <Written task={task} said={said}>
         <MemoryPage rows={rows} label={r.sheet} missedHere={missedHere} freshId={status === 'thinking' || status === 'completed' ? currentNodeId : null} near={(index) => (index < top ? 'old' : index === top && !task.text && open >= shown ? 'fourth' : undefined)} />
-        <div className="ls-answer">
-          {said.map((text, index) => (
-            <p key={text} className={cn(index === 0 ? 'ls-voice' : 'ls-aside', 'ls-enter')}>
-              {text}
-            </p>
-          ))}
-        </div>
-      </div>
+      </Written>
       {/* The arrow and the marked square are only on the board: here they are words. */}
       <p className="sr-only" role="status">
         {[status === 'idle' && at >= 0 && answers.length === 0 && `${label(line[at])}.`, answers.length === 0 && task.text, ...said, turn && t.play.recall.yourTurn].filter(Boolean).join(' ')}
       </p>
     </LessonSheet>
+  )
+}
+
+// The memory page as the server draws it, before the script opens the exercise: the same first
+// sentence, the same blank and the hint's button in its place, so nothing moves when it arrives.
+export function MemoryStart({ place, watch, practice, knownMoves, instructed, review }: { place: LessonPlace; watch: SessionExercise | null; practice: SessionExercise; knownMoves: number; instructed: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
+  const { t, locale } = useI18n()
+  const r = t.play.recall
+  const line = mainLine(practice.moves)
+  const at = startOf(line, knownInPractice(watch, practice, knownMoves))
+  const asked = line.findLast((move) => move.id === at && move.isOpponentResponse)
+  const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : practice.intro)) || ''))
+  return (
+    <LessonSheet
+      place={place}
+      page={null}
+      foot={
+        <button type="button" className="ls-button" disabled>
+          {t.play.ask.hint}
+        </button>
+      }
+    >
+      <Written task={task} said={task.text ? [] : [review ? plural(locale, review.daysAway, r.review) : r.intro]}>
+        <MemoryPage rows={memoryRows({ line, startNodeId: at, currentNodeId: at }, {})} label={r.sheet} />
+      </Written>
+    </LessonSheet>
+  )
+}
+
+// The page between the instruction, when the lesson gives one, and what is answered below.
+function Written({ task, said, children }: { task: ReturnType<typeof useNarration>; said: string[]; children: ReactNode }) {
+  const { white, black } = useI18n().t.play.recall
+  return (
+    <div className="ls-memory">
+      {task.text && (
+        <p key={task.text} className="ls-voice ls-task ls-enter">
+          <GlossaryText text={task.text} language={task.language} />
+        </p>
+      )}
+      <div className="ls-sides" aria-hidden>
+        <span />
+        <span>{white}</span>
+        <span>{black}</span>
+      </div>
+      {children}
+      <div className="ls-answer">
+        {said.map((text, index) => (
+          <p key={text} className={cn(index === 0 ? 'ls-voice' : 'ls-aside', 'ls-enter')}>
+            {text}
+          </p>
+        ))}
+      </div>
+    </div>
   )
 }
 

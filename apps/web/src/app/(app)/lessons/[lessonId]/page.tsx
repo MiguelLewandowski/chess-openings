@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { cache } from "react"
 import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
+import { FirstPosition } from "@/components/chess/FirstPosition"
+import { MemoryStart } from "@/components/chess/MemorySheet"
 import { openingGameHref } from "@/lib/sparring"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import { apiClient } from "@/lib/api-client"
@@ -132,12 +134,14 @@ export default async function LessonPage({
     const isCard = Boolean(selectedExercise?.cardKind)
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const { next: nextLesson } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
+    const { next: nextLesson, shut } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
     // The end of the lesson's line leads to its critical position, while it was never played: the
     // moment the line prepares. The card's end then goes on to the next lesson.
-    const critical = !requested && !fromTrail ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
+    // Not after the last free lesson of a course the student does not have, whose end offers the rest.
+    const sells = shut > 0 && !requested && !fromTrail
+    const critical = !requested && !fromTrail && !sells ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
     const leadsOn = isCard && resolvedSearch.seguir === '1'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
@@ -148,6 +152,9 @@ export default async function LessonPage({
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
+    const offer = sells
+        ? apiClient.openings.findBySlug(lesson.opening.slug, session.apiToken).then(opening => opening && courseInvite(opening, 'fim', screen.locale, t), () => null)
+        : null
     const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
@@ -235,15 +242,30 @@ export default async function LessonPage({
         ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
         : { href: backHref, label: backLabel }
 
+    const line = {
+        watch: watchExercise ? toSession(watchExercise) : null,
+        practice: toSession(selectedExercise),
+        knownMoves: lesson.knownMoves,
+    }
+    const fromMemory = Boolean(requested)
+    const opensByEnd = line.watch !== null && !fromMemory
+    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
+    const place = { title: titleParts.name, back, stamp }
+    const invite = await offer
+
     return (
         <CourseScreenFrame screen={screen}>
             <main className="flex-1">
                 <LessonStartBeacon lessonId={lesson.id} />
-                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise || Boolean(requested)}>
+                <LessonFrame
+                    notice={Boolean(screen.notice)}
+                    recallOnly={!opensByEnd}
+                    first={<FirstPosition {...line} at={opensByEnd ? 'end' : 'start'} label={opensByEnd ? t.play.open.kicker : t.lesson.reader.start} />}
+                >
                     {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                     <LessonSession
                         key={selectedExercise.id}
-                        place={{ title: titleParts.name, back, stamp }}
+                        place={place}
                         margin={
                             <>
                                 {lesson.videoUrl && !isCard && (
@@ -256,10 +278,8 @@ export default async function LessonPage({
                             </>
                         }
                         opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
-                        knownMoves={lesson.knownMoves}
-                        fromMemory={Boolean(requested)}
-                        watch={watchExercise ? toSession(watchExercise) : null}
-                        practice={toSession(selectedExercise)}
+                        {...line}
+                        fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}
                         reviewable={!lesson.opening.isTutorial}
@@ -270,10 +290,13 @@ export default async function LessonPage({
                             account: isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />,
                             email: (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
                         }}
-                        review={review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined}
+                        offer={invite && <CourseInvite invite={invite} />}
+                        review={run}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
                         quickReview={quickReview}
+                        // A page that opens from memory is already drawn by the server.
+                        loading={line.watch && fromMemory && <MemoryStart place={place} {...line} instructed={lesson.opening.isTutorial} review={run} />}
                     />
                 </LessonFrame>
             </main>

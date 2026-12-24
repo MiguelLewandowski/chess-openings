@@ -5,7 +5,7 @@ import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
 import { ChessWrapper } from '@/lib/chess'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
-import { MemorySheet } from '../MemorySheet'
+import { MemorySheet, MemoryStart } from '../MemorySheet'
 
 // A server render reads the store's initial state; this hook reads its current one.
 vi.mock('@/store/GameStore', async (importOriginal) => {
@@ -51,6 +51,19 @@ describe('the page from memory', () => {
     reply()
     expect(page()).not.toContain('Agora sem seta')
     expect(page()).not.toContain('Segredo')
+  })
+
+  // What the server sends must already be the page the script draws: anything else would jump.
+  it('starts from the server as the very page the script then draws', () => {
+    const body = (html: string) => html.match(/<div class="ls-memory">.*<div class="ls-answer">.*?<\/div>/)?.[0]
+    const review = { daysAway: 6, paths: { seen: 1, total: 1 } }
+    const practice = { id: 'p', initialFen: ChessWrapper.STARTING_FEN, moves: line(), intro: 'Avance o peão.' }
+    const start = (instructed: boolean) =>
+      renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, createElement(MemoryStart, { place: { title: 'Abertura' }, watch: practice, practice, knownMoves: 2, instructed, review: instructed ? undefined : review })))
+    store().setupExercise(practice.initialFen, practice.moves, { step: 'recall', coached: true, intro: practice.intro, knownMoves: 2 })
+    expect(body(start(false))).toContain('Faz 6 dias')
+    expect(body(start(false))).toBe(body(page(review)))
+    expect(body(start(true))).toBe(body(page(undefined, true)))
   })
 
   it('keeps the instruction above the page in a lesson on the rules, and still hides what follows the move', () => {

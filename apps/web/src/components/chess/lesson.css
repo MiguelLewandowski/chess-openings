@@ -111,7 +111,7 @@
 .ls-written[data-state=ink] { color: var(--color-pen); font-weight: 560; }
 .ls-written:is([data-state=pencil], [data-state=failed]) b { padding-right: 3px; color: transparent; background: repeating-linear-gradient(112deg, var(--pencil) 0 1.6px, var(--pencil-soft) 1.6px 2.3px) text; }
 .ls-page[data-words] { font-size: 17px; }
-.ls-page s { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--color-margin-ink); font-size: .78em; font-style: italic; text-decoration-thickness: 1.6px; }
+.ls-page s { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--color-margin-ink); font-size: max(16px, .78em); font-style: italic; text-decoration-thickness: 1.6px; }
 .ls-blank { position: relative; flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; min-width: 30px; max-width: 132px; overflow: hidden; }
 .ls-blank::before { content: ""; position: absolute; inset: 14% 0 11%; border-radius: 3px 9px 5px 10px / 9px 4px 10px 5px; background: var(--color-highlight); transform: rotate(-.7deg); }
 .ls-blank i { position: relative; padding-left: 10px; font-size: 16px; color: var(--color-ink-700); }
@@ -228,7 +228,7 @@
   .ls-kicker + .ls-title { margin-bottom: 14px; }
   .ls-move { margin-bottom: 12px; font-size: 34px; }
   .ls-tile { width: 42px; height: 42px; }
-  .ls-page { --h: clamp(28px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
+  .ls-page { --h: clamp(21px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
   .ls-sides, .ls-page :is([data-near=old], [data-near=fourth], [data-near=ahead]) { display: grid; }
   .ls-answer { margin-top: 12px; }
   .ls-memory .ls-voice { font-size: 23px; line-height: 1.36; }

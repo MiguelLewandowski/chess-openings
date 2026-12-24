@@ -7,7 +7,7 @@ import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from 
 import { TRAIL_PATH, trailEndAction } from '@/lib/trail'
 import { useShallow } from 'zustand/react/shallow'
 import { ChevronRight, RefreshCcw } from 'lucide-react'
-import { useGameStore, type ExerciseMove, type GameStatus } from '@/store/GameStore'
+import { useGameStore, type GameStatus } from '@/store/GameStore'
 import { Button } from '@/components/ui'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -71,6 +71,7 @@ interface LessonReaderProps {
   ideas?: LessonIdeas
   review?: ReviewRun
   invites?: LessonEndProps['invites']
+  offer?: ReactNode
   // Starts a game of the course's opening; absent for a course that has no opening to play.
   playHref?: string | null
   trail?: TrailProgress | null
@@ -81,7 +82,7 @@ interface LessonReaderProps {
   backToToday?: boolean
 }
 
-export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, invites, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
+export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, invites, offer, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
   const { comment, status, coached, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
   const { t } = useI18n()
 
@@ -97,6 +98,7 @@ export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, 
         nextUrl={nextLessonUrl}
         nextLabel={nextLabel}
         invites={invites}
+        offer={offer}
         playHref={playHref}
         trail={trail}
         trailStep={trailStep}

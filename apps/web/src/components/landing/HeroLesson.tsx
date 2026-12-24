@@ -5,9 +5,9 @@ import { studentMoveCount } from '@chess-openings/domain'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
 import { recordVisitorEvent } from '@/app/actions/metrics.actions'
 import { demoLine, withoutComments } from '@/components/chess/demo-line'
+import { FirstPosition } from '@/components/chess/FirstPosition'
 import { LessonFrame } from '@/components/chess/LessonFrame'
 import { LessonSheet, type LessonPlace } from '@/components/chess/LessonSheet'
-import { MiniBoard } from '@/components/chess/MiniBoard'
 import { ChessWrapper } from '@/lib/chess'
 import { demoCompletion } from '@/lib/demo-completion'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -41,17 +41,13 @@ export function HeroLesson({
   )
 
   const lessonRef = useRef<HTMLDivElement>(null)
-  const live = useGameStore((s) => s.exerciseId === watch.id || s.exerciseId === practice.id)
-
   const place = { title: t.home.heroLesson.course }
 
   return (
     <div ref={lessonRef} id="hero-licao" className={className}>
-      {/* The starting position as plain HTML: on a slow phone it is there seconds before the
-          script that makes the board playable, which then takes its place. */}
       <LessonFrame
         embedded
-        first={!live && <MiniBoard fen={ChessWrapper.STARTING_FEN} label={t.lesson.reader.start} className="absolute inset-0 rounded-none border-0 shadow-none" />}
+        first={<FirstPosition watch={watch} practice={practice} at="start" label={t.lesson.reader.start} />}
       >
         <LessonSession
           place={place}

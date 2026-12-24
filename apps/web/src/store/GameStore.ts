@@ -1,7 +1,7 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
-import { arriveAt, findNode, firstChild, previousStop, startOf, type LessonStep } from '@/lib/lesson-steps'
+import { arriveAt, findNode, firstChild, previousStop, startOf, studentSide, type LessonStep } from '@/lib/lesson-steps'
 import { newAttemptId, type CompletionFailure } from '@/lib/pending-completion'
 import {
   judgePracticeMove,
@@ -174,12 +174,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setupExercise: (initialFen, movesTree, options = {}) => {
     const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false } = options
     const firstMove = firstChild(movesTree, null)
-    // The side to move plays the first move: that is the student unless the first move is
-    // flagged as the opponent's. Reading it from the FEN covers exercises that start
-    // mid-game with Black to move (cards of a Black repertoire).
-    const sideToMove = initialFen.split(' ')[1] === 'b' ? 'black' : 'white'
-    const otherSide = sideToMove === 'white' ? 'black' : 'white'
-    const playerColor = forcedPlayerColor ?? (firstMove?.isOpponentResponse ? otherSide : sideToMove)
+    const playerColor = forcedPlayerColor ?? studentSide(initialFen, movesTree)
     const initialComment = autoPlayFirst
       ? coachLine.copy('watchBlunder')
       : intro

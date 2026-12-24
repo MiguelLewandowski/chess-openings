@@ -51,6 +51,9 @@ export interface LessonEndProps {
   // What the page may invite to, already in the interface's language (see closingInvite).
   invites?: { email?: ReactNode; account?: ReactNode }
   quickReview?: QuickReviewInvite
+  // The rest of a paid course, after its last free lesson: it brings its own button and takes the
+  // place of the way on, which would be a closed door, and of any other invitation.
+  offer?: ReactNode
   // Starts a game of the course's opening; absent for a course that has no opening to play.
   playHref?: string | null
   trail?: TrailProgress | null
@@ -64,7 +67,7 @@ export interface LessonEndProps {
 // What stays when the lesson ends: the page the student wrote, the pawn that walked with it, one way
 // on and one invitation. Everything else waits in the details.
 export function LessonEnd(props: LessonEndProps) {
-  const { place, nextUrl, nextLabel, reviewable, hasPawn, ideas, review, invites, playHref, trail, trailStep } = props
+  const { place, nextUrl, nextLabel, reviewable, hasPawn, ideas, review, invites, offer, playHref, trail, trailStep } = props
   const { t, locale } = useI18n()
   const c = t.play.close
   const run = useGameStore()
@@ -114,7 +117,7 @@ export function LessonEnd(props: LessonEndProps) {
   const quick = useQuickReview(props.quickReview, saved)
   // A review goes on to the next one and the trail to its next step: no fork there but to keep the progress.
   const lessonOnly = !review && !onTrail
-  const invite = failed
+  const invite = failed || offer
     ? null
     : closingInvite({ email: Boolean(invites?.email), quick: quick !== null, account: Boolean(invites?.account), play: lessonOnly && Boolean(playHref) })
 
@@ -131,6 +134,8 @@ export function LessonEnd(props: LessonEndProps) {
             <button type="button" className="ls-button" data-go data-onward onClick={retryRecording}>
               {c.retry}
             </button>
+          ) : offer ? (
+            offer
           ) : onTrail && trailEndAction(completion ? 'saved' : 'saving') === 'next' ? (
             <TrailNextButton read={trailRead} from={trailStep} className="ls-button h-auto! min-h-12 whitespace-normal!" />
           ) : (

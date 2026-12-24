@@ -47,7 +47,7 @@ function memory(): Storage {
   }
 }
 
-function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1') {
+function closing(quickReview: QuickReviewInvite | undefined, { attemptId = 'run-1', ...more }: { attemptId?: string } & Partial<ComponentProps<typeof LessonReader>> = {}) {
   useGameStore.setState({
     step: 'recall',
     status: 'completed',
@@ -59,7 +59,7 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, hasPawn: true, playHref: '/jogar', quickReview }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, hasPawn: true, playHref: '/jogar', quickReview, ...more }),
     ),
   )
 }
@@ -89,6 +89,13 @@ describe('the quick review at the end of a lesson', () => {
     expect(html.split('data-invite=')).toHaveLength(2)
     expect(html).toContain('data-invite="play"')
     expect(html).toContain('href="/jogar"')
+  })
+
+  it('gives way, with every other invitation, to the rest of a paid course', () => {
+    const html = closing(undefined, { offer: createElement('a', { href: '/curso' }, 'Ver o curso') })
+    expect(html).toContain('Ver o curso')
+    expect(html).not.toContain('href="/lessons/next"')
+    expect(html).not.toContain('data-invite=')
   })
 
   it('stays away when nothing is due: the next lesson as always', () => {
