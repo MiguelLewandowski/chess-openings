@@ -13,6 +13,9 @@ export interface CatalogCourse {
   studentColor: PieceColor
   // Every line the course teaches, in SAN from the initial position.
   lines: string[][]
+  // Those of the lessons open to everyone (all of them in a free course). The diagnosis is
+  // public, so it only quotes moves from these.
+  openLines: string[][]
 }
 
 // How sure the numbers are: the gap between score and expected score measured in standard

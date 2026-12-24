@@ -236,7 +236,7 @@ function recommendCourse(games: PlayedGame[], catalog: CatalogCourse[]): CourseR
     family: course.family,
     style: course.style,
     coveredGames: covered.length,
-    deviation: mostCommonDeviation(covered, course.lines, color),
+    deviation: mostCommonDeviation(covered, course, color),
   }
 }
 
@@ -264,8 +264,10 @@ const moverOf = (ply: number): PieceColor => (ply % 2 === 0 ? 'white' : 'black')
 
 // The first move of each game outside the course's lines, counted only when it is the player's
 // own move (an opponent leaving the book is not the player's mistake), most frequent first.
-function mostCommonDeviation(games: PlayedGame[], lines: string[][], color: PieceColor): CourseDeviation | null {
-  const tree = buildTree(lines)
+// A place only a locked lesson covers is left out: naming the course's move there would give it
+// away to anyone who asks for a diagnosis.
+function mostCommonDeviation(games: PlayedGame[], course: CatalogCourse, color: PieceColor): CourseDeviation | null {
+  const tree = buildTree(course.lines)
   const found = new Map<string, CourseDeviation>()
 
   for (const game of games) {
@@ -281,9 +283,11 @@ function mostCommonDeviation(games: PlayedGame[], lines: string[][], color: Piec
     if (!leftTheCourse || moverOf(ply) !== color) continue
 
     const line = game.moves.slice(0, ply)
+    const courseMoves = [...node.children.keys()].filter((move) => course.openLines.some((open) => startsWith(open, [...line, move])))
+    if (courseMoves.length === 0) continue
     const played = game.moves[ply]
     const key = [...line, played].join(' ')
-    const entry = found.get(key) ?? { line, played, courseMoves: [...node.children.keys()], games: 0 }
+    const entry = found.get(key) ?? { line, played, courseMoves, games: 0 }
     entry.games++
     found.set(key, entry)
   }
