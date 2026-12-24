@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js'
+import { ChessWrapper } from './chess'
 
 export type SparringColor = 'white' | 'black'
 
@@ -77,9 +78,13 @@ export interface PlayBackLink {
   target: 'lesson' | 'trail' | 'openings'
 }
 
+export function lessonOfPath(path: string | undefined): string | null {
+  return /^\/lessons\/([\w-]+)$/.exec(path ?? '')?.[1] ?? null
+}
+
 export function playBackLink(from: string | undefined): PlayBackLink {
   if (from === '/trilha') return { href: from, target: 'trail' }
-  return from && /^\/lessons\/[\w-]+$/.test(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
+  return from && lessonOfPath(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
 }
 
 // The address of a new game: from a position (the end of a lesson, or the start), with a side
@@ -90,6 +95,7 @@ export function playHref({
   color,
   level,
   lesson,
+  lessonId,
   from,
   nonce = Math.random().toString(36).slice(2, 10),
 }: {
@@ -97,6 +103,8 @@ export function playHref({
   color: SparringColor
   level: string
   lesson?: string
+  // The lesson whose position the game starts from.
+  lessonId?: string
   // Where "back" leads (see playBackLink), kept from the picker into the game.
   from?: string
   nonce?: string
@@ -106,6 +114,7 @@ export function playHref({
   query.set('color', color)
   query.set('level', level)
   if (lesson) query.set('lesson', lesson)
+  if (lessonId) query.set('licao', lessonId)
   if (from) query.set('from', from)
   query.set('n', nonce)
   return `/play?${query.toString()}`
@@ -119,19 +128,54 @@ export interface Ply {
   lastMove: [string, string] | null
 }
 
-export interface SparringReport {
+// The position after a move (UCI) from `fen`, as the game keeps it; null when it is not legal.
+export function plyAfter(fen: string, uci: string): Ply | null {
+  const result = ChessWrapper.playMove(fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
+  if (!result) return null
+  const move = result.moveDetails
+  return { fen: result.newFen, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from, move.to] }
+}
+
+// The help taken during the game: the trail only counts a win without it (see isUnaidedGame).
+export interface GameHelpCount {
+  hints: number
+  undos: number
+  evalShown: boolean
+}
+
+export const NO_HELP: GameHelpCount = { hints: 0, undos: 0, evalShown: false }
+
+export interface SparringReport extends GameHelpCount {
   gameId: string
   startFen: string
   moves: string[]
   player: SparringColor
   resigned: boolean
   level: string
+  // The lesson the game was opened from, when there was one.
+  lessonId?: string
 }
 
 // What goes to the API: the game's own first position and its moves (UCI), so a game that
 // started from a redo is reported from that position, with only the moves played since.
-export function gameReport({ gameId, plies, player, resigned, level }: { gameId: string; plies: Ply[]; player: SparringColor; resigned: boolean; level: string }): SparringReport {
-  return { gameId, startFen: plies[0].fen, moves: plies.flatMap((p) => (p.uci ? [p.uci] : [])), player, resigned, level }
+export function gameReport({
+  gameId,
+  plies,
+  player,
+  resigned,
+  level,
+  help,
+  lessonId,
+}: {
+  gameId: string
+  plies: Ply[]
+  player: SparringColor
+  resigned: boolean
+  level: string
+  help: GameHelpCount
+  lessonId: string | null
+}): SparringReport {
+  return { gameId, startFen: plies[0].fen, moves: plies.flatMap((p) => (p.uci ? [p.uci] : [])), player, resigned, level, ...help, ...(lessonId ? { lessonId } : {}) }
 }
 
 // "Redo from this move": a new game whose first position is the one before the mistake. The last
