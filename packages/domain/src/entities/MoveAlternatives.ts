@@ -72,14 +72,21 @@ export const popularMistakes = ({ miss, slip = [] }: MoveAlternatives): PopularM
 
 export const ONE_ANSWER_MAX_ALSO = 0.25
 export const ONE_ANSWER_MAX_KNOWN = 0.8
+// A move that loses less than this is still an answer a student may defend.
+export const ONE_ANSWER_SOFT_LOSS = 0.5
 
-// Whether the position is worth a question: few players choose another move that is as good (the
+// How many players choose another move that is as good, or nearly.
+export function otherGoodMoves({ also, slip = [] }: MoveAlternatives): number {
+  const nearly = slip.filter((m) => m.loss < ONE_ANSWER_SOFT_LOSS)
+  return round([...also, ...nearly].reduce((sum, m) => sum + m.share, 0), 3)
+}
+
+// Whether the position is worth a question: few players choose another good move (the
 // student would be guessing which one the course wants) and not everybody finds the course's
 // already. `share` is how often the course's move is played. Nobody measured: no question.
 export function hasOneAnswer(share: number | null | undefined, alternatives: MoveAlternatives | null | undefined): boolean {
   if (typeof share !== 'number' || !alternatives) return false
-  const alsoGood = round(alternatives.also.reduce((sum, m) => sum + m.share, 0), 3)
-  return alsoGood <= ONE_ANSWER_MAX_ALSO && share < ONE_ANSWER_MAX_KNOWN
+  return otherGoodMoves(alternatives) <= ONE_ANSWER_MAX_ALSO && share < ONE_ANSWER_MAX_KNOWN
 }
 
 // The engine's line goes on with quiet moves after the damage is done: stop at the last capture

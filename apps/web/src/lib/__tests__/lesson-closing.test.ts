@@ -35,6 +35,8 @@ describe('closingVerdict', () => {
     expect(closingVerdict(null, clean, line, true)).toBe('fromMemory')
     expect(closingVerdict(null, { ...clean, pieceHints: 1 }, line, true)).toBe('remembered')
     expect(closingVerdict(null, { ...clean, mistakes: 2, revealedMoves: 2 }, line, true)).toBe('almost')
+    // The grade alone would pass, but the pawn stands still.
+    expect(closingVerdict(null, { ...clean, revealedMoves: 1 }, line, true)).toBe('almost')
   })
 
   it('does not speak of memory in a tutorial', () => {
