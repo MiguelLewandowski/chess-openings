@@ -39,7 +39,7 @@ const OPENING_SELECT = {
   style: true,
   accessMode: true,
   freeLessonCount: true,
-  lessons: { select: { id: true, title: true, order: true, branch: true }, orderBy: { order: 'asc' } },
+  lessons: { select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
 } as const
 
 interface OpeningRow {

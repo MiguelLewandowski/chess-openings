@@ -56,7 +56,7 @@ export class PrismaContentRepository implements IContentRepository {
         const moves: Prisma.MoveCreateManyInput[] = []
         for (const lessonData of data.lessons) {
           const lessonId = nextId()
-          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, openingId: opening.id })
+          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, quickStart: lessonData.quickStart, openingId: opening.id })
           for (const ex of lessonData.exercises) {
             const exerciseId = nextId()
             exercises.push({

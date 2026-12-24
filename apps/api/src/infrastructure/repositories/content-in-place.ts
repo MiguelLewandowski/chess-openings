@@ -38,6 +38,7 @@ export interface StoredLesson {
   title: string
   order: number
   branch: string | null
+  quickStart: boolean
   // Ordered by id: the order the import created them in (theory, practice, cards).
   exercises: StoredExercise[]
 }
@@ -522,6 +523,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
           title: true,
           order: true,
           branch: true,
+          quickStart: true,
           exercises: {
             orderBy: { id: 'asc' },
             select: {

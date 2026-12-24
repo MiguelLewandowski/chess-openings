@@ -11,7 +11,7 @@ export function writeCoursePgn(opening: StoredOpening): string {
     const orientation = studentSide(theory.moves)
     const header = { study: opening.name, language: opening.language, orientation }
     return lesson.exercises.flatMap((exercise) => {
-      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title }, exercise)]
+      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, quickStart: lesson.quickStart }, exercise)]
       if (exercise.cardKind) return [writeGame({ ...header, chapter: `${lesson.title} | ${exercise.title}` }, exercise)]
       // A practice that only replays the line is made by the import, not written.
       if (isDefaultPractice(theory, exercise)) return []
@@ -27,7 +27,7 @@ function studentSide(moves: StoredMove[]): 'white' | 'black' {
   return own?.fen.split(' ')[1] === 'w' ? 'black' : 'white'
 }
 
-function writeGame(tags: { study: string; language: Language; orientation: string; chapter: string }, exercise: StoredExercise): string {
+function writeGame(tags: { study: string; language: Language; orientation: string; chapter: string; quickStart?: boolean }, exercise: StoredExercise): string {
   const fen = exercise.initialFen ?? STARTING_FEN
   const [, side, , , , number] = fen.split(' ')
   const lines = [
@@ -36,6 +36,7 @@ function writeGame(tags: { study: string; language: Language; orientation: strin
     `[ChapterName "${tag(tags.chapter)}"]`,
     `[Orientation "${tags.orientation}"]`,
     `[Language "${tags.language}"]`,
+    ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),
     '[Result "*"]',
   ]

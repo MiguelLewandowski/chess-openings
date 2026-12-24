@@ -13,10 +13,12 @@ export interface LessonSummary {
   // The opponent move that opens the lesson's branch of the trail ("2...Cf6"); null when the
   // opening's lessons form a single branch (and in openings imported before branches).
   branch: string | null
+  // Part of the course's quick start: open from the start, whatever its branch.
+  quickStart?: boolean
 }
 
-// DONE: completed · OPEN: can be studied (first of its branch, or the lesson before it in the
-// branch is done) · LOCKED: the lesson before it in the branch is not done yet.
+// DONE: completed · OPEN: can be studied (quick start, first of its branch, or the lesson before
+// it in the branch is done) · LOCKED: the lesson before it in the branch is not done yet.
 export type LessonState = 'DONE' | 'OPEN' | 'LOCKED'
 
 export interface TrackLesson extends LessonSummary {

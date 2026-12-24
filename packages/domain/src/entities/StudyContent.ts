@@ -35,6 +35,8 @@ export interface IngestLessonData {
   // The opponent move that opens the lesson's branch of the trail (see branchOf); null when
   // the lessons form a single branch.
   branch: string | null
+  // One of the first lessons of the course, open to every student from the start.
+  quickStart: boolean
   initialFen: string
   exercises: IngestExerciseData[]
 }
