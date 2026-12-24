@@ -59,14 +59,14 @@ interface Diagram {
 }
 
 async function boardImage(diagram: Diagram, size: number): Promise<string> {
-  const pieceHref = await ogPieces()
+  const pieceArt = await ogPieces()
   const svg = annotatedBoardSvg({
     fen: diagram.fen,
     size,
     label: diagram.line,
     played: diagram.played,
     course: diagram.course,
-    pieceHref,
+    pieceArt,
     coords: false,
   })
   return dataUri(svg)

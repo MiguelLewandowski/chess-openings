@@ -4,6 +4,10 @@
 // Pure rule: the web keeps the state (per browser) and only shows what this decides.
 
 export const QUICK_REVIEW_MAX_CARDS = 3
+// Student moves in one interlude, all its cards together: it is a breather between two lessons,
+// and what comes back for review is mostly whole lines, some of 13 moves or more. Ten is one
+// typical opening line, or a trap and a line, or three traps: about a minute at the board.
+export const QUICK_REVIEW_MAX_MOVES = 10
 export const QUICK_REVIEW_COOLDOWN_MINUTES = 10
 // Lessons finished in a row between two interludes. The first one comes after the first lesson.
 export const QUICK_REVIEW_LESSONS_BETWEEN = 2
@@ -18,7 +22,7 @@ export interface QuickReviewState {
 export const NO_QUICK_REVIEW_YET: QuickReviewState = { lastOfferAt: null, lessonsSinceOffer: 0 }
 
 export interface QuickReviewInput {
-  // Cards the student can still review today (the day's session, see the web's review session).
+  // Cards of today that fit an interlude (see quickReviewCards).
   dueToday: number
   state: QuickReviewState
   now: Date
@@ -28,6 +32,20 @@ export interface QuickReviewOffer {
   show: boolean
   // Cards in the interlude, 1 to QUICK_REVIEW_MAX_CARDS; 0 when it is not shown.
   size: number
+}
+
+// The cards an interlude can play, shortest first (ties keep the order they came in, the most
+// overdue first), while they fit in QUICK_REVIEW_MAX_MOVES. Empty when even the shortest is too
+// long: that line waits for the ordinary review.
+export function quickReviewCards<T>(due: readonly T[], movesOf: (card: T) => number): T[] {
+  const cards: T[] = []
+  let moves = 0
+  for (const card of [...due].sort((a, b) => movesOf(a) - movesOf(b))) {
+    moves += movesOf(card)
+    if (cards.length >= QUICK_REVIEW_MAX_CARDS || moves > QUICK_REVIEW_MAX_MOVES) break
+    cards.push(card)
+  }
+  return cards
 }
 
 const HIDDEN: QuickReviewOffer = { show: false, size: 0 }

@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, studyDaysBetween } from '@chess-openings/domain'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
@@ -105,7 +105,9 @@ describe('ProgressController (e2e)', () => {
 
     expect(first.body).toMatchObject({ quality: 4, xpEarned: 8, intervalDays: 1 })
     // The slip of the second run is a corrected mistake in a review (10 XP), halved for being early.
-    expect(second.body).toMatchObject({ quality: 4, xpEarned: 5, intervalDays: 1, nextReview: first.body.nextReview })
+    expect(second.body).toMatchObject({ quality: 4, xpEarned: 5, intervalDays: 1 })
+    // The same Brasília day; only the 8 hours since the last practice are counted again.
+    expect(studyDaysBetween(new Date(first.body.nextReview), new Date(second.body.nextReview))).toBe(0)
     expect(progress).toMatchObject({ repetitions: 1, interval: 1 })
     expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: progress!.userId } })).xp).toBe(13)
   })
@@ -371,12 +373,60 @@ describe('ProgressController (e2e)', () => {
     expect(res.body).toEqual([practice.lessonId])
   })
 
-  it('A card does not complete its lesson but comes back in the due reviews', async () => {
+  // A line of `count` student moves, each answered by the opponent.
+  async function addLine(id: string, count: number) {
+    let parentId: string | null = null
+    for (let i = 0; i < count; i++) {
+      const own: { id: string } = await ctx.prisma.move.create({ data: { san: `own${i}`, fen: `own${i}`, exerciseId: id, parentId } })
+      const reply: { id: string } = await ctx.prisma.move.create({ data: { san: `reply${i}`, fen: `reply${i}`, exerciseId: id, parentId: own.id, isOpponentResponse: true } })
+      parentId = reply.id
+    }
+  }
+
+  it('A one-move card whose move was shown is graded as forgotten, at the XP it always paid; a line is not', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const { lessonId } = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId } })
+    const trap = await ctx.prisma.exercise.create({ data: { title: 'Armadilha: 4.Ng5', type: 'PRACTICE', cardKind: 'TRAP', lessonId } })
+    await addLine(trap.id, 1)
+    await addLine(exerciseId, 3)
+    const shown = { mistakes: 0, pieceHints: 0, revealedMoves: 1 }
+
+    const card = await request(http).post(`/api/progress/${trap.id}`).set('Authorization', auth).send(shown)
+    const line = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(shown)
+
+    expect(card.body).toMatchObject({ quality: 1, xpEarned: 6, intervalDays: 1 })
+    expect(line.body).toMatchObject({ quality: 3, xpEarned: 6, intervalDays: 1 })
+    expect(await ctx.prisma.userProgress.findFirst({ where: { exerciseId: trap.id } })).toMatchObject({ repetitions: 0 })
+    expect(await ctx.prisma.userProgress.findFirst({ where: { exerciseId } })).toMatchObject({ repetitions: 1 })
+  })
+
+  it('A Critical card is recorded but has no review date of its own: queue, deck and profile leave it out', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const { lessonId } = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId } })
+    const critical = await ctx.prisma.exercise.create({ data: { title: 'Crítica: após 1...e5', type: 'PRACTICE', cardKind: 'CRITICAL', lessonId } })
+
+    const res = await request(http).post(`/api/progress/${critical.id}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(res.body).toMatchObject({ quality: 5, xpEarned: 15, intervalDays: null, nextReview: null })
+    await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+
+    const [due, deck, profile] = await Promise.all(
+      ['/api/progress/reviews/due', '/api/progress/reviews/deck', '/api/progress/profile'].map((path) => request(http).get(path).set('Authorization', auth)),
+    )
+    expect(due.body.map((r: { exercise: { id: string } }) => r.exercise.id)).toEqual([exerciseId])
+    expect(deck.body).toMatchObject({ total: 1, due: 1 })
+    expect(profile.body.reviews).toMatchObject({ scheduled: 1, due: 1 })
+    expect(await ctx.prisma.userProgress.count()).toBe(2)
+  })
+
+  it('A Trap card does not complete its lesson but comes back in the due reviews', async () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`
     const practice = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId }, include: { lesson: true } })
     const card = await ctx.prisma.exercise.create({
-      data: { title: 'Crítica: após 1...e5', type: 'PRACTICE', cardKind: 'CRITICAL', lessonId: practice.lessonId },
+      data: { title: 'Armadilha: 4.Ng5', type: 'PRACTICE', cardKind: 'TRAP', lessonId: practice.lessonId },
     })
 
     await request(http).post(`/api/progress/${card.id}`).set('Authorization', auth).send(PERFECT_RUN)
@@ -388,7 +438,7 @@ describe('ProgressController (e2e)', () => {
     await ctx.prisma.userProgress.updateMany({ where: { exerciseId: card.id }, data: { nextReview: new Date(Date.now() - 60_000) } })
     const due = await request(http).get('/api/progress/reviews/due').set('Authorization', auth)
     expect(due.body).toHaveLength(1)
-    expect(due.body[0].exercise).toMatchObject({ id: card.id, cardKind: 'CRITICAL', title: 'Crítica: após 1...e5' })
+    expect(due.body[0].exercise).toMatchObject({ id: card.id, cardKind: 'TRAP', title: 'Armadilha: 4.Ng5', studentMoves: 0 })
   })
 
   it('GET /api/progress/reviews/deck without token → 401', async () => {
@@ -433,7 +483,7 @@ describe('ProgressController (e2e)', () => {
       name: 'Italian Game',
       total: 2,
       due: 1,
-      kinds: { LINE: { total: 1, due: 1 }, CRITICAL: { total: 0, due: 0 }, TRAP: { total: 1, due: 0 } },
+      kinds: { LINE: { total: 1, due: 1 }, TRAP: { total: 1, due: 0 } },
     })
 
     // The deck and the queue of the day agree on what is due.

@@ -1,6 +1,6 @@
 # Build from the monorepo root:
 #   docker build -f apps/api/Dockerfile -t chess-openings-api .
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 # Prisma's query engine links against OpenSSL, which the Alpine image does not ship. It must
 # be present before `pnpm install`, whose postinstall runs `prisma generate` and picks the
 # engine build that matches the libssl it finds.

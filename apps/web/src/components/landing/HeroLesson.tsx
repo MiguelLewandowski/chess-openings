@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
+import { studentMoveCount } from '@chess-openings/domain'
 import Board from '@/components/chess/Board'
 import BoardFrame from '@/components/chess/BoardFrame'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
@@ -93,8 +94,8 @@ function DemoCompletion() {
 
   useEffect(() => {
     if (mode !== 'practice' || status !== 'completed' || completion) return
-    const { mistakes, pieceHints, revealedMoves, bestCombo, setCompletion } = useGameStore.getState()
-    setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }))
+    const { mistakes, pieceHints, revealedMoves, bestCombo, exerciseMoves, setCompletion } = useGameStore.getState()
+    setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }, studentMoveCount(exerciseMoves)))
   }, [mode, status, completion])
 
   return null

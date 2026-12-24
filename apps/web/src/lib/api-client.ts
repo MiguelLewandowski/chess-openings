@@ -73,6 +73,8 @@ export interface DueReview {
     id: string
     title: string
     cardKind: 'CRITICAL' | 'TRAP' | null
+    // Moves the student plays from memory.
+    studentMoves: number
     lesson: {
       id: string
       title: string

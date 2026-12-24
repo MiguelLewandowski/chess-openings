@@ -1,4 +1,4 @@
-import { brasiliaDay, calendarDaysBetween } from '@chess-openings/domain'
+import { brasiliaDay, studyDayStart, studyDaysBetween } from '@chess-openings/domain'
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 import { formatDate } from '@/i18n/format'
 
@@ -13,7 +13,7 @@ export type StreakStatus = 'none' | 'broken' | 'at-risk' | 'active'
 export function streakStatus(streak: number, lastStudyDate: string | null, now: Date = new Date()): StreakStatus {
   if (!lastStudyDate) return 'none'
   if (streak === 0) return 'broken'
-  return calendarDaysBetween(new Date(lastStudyDate), now) === 0 ? 'active' : 'at-risk'
+  return studyDaysBetween(new Date(lastStudyDate), now) === 0 ? 'active' : 'at-risk'
 }
 
 export interface WeekDay {
@@ -26,7 +26,7 @@ export interface WeekDay {
   isFuture: boolean
 }
 
-// The current week, Monday first, with the day names of the interface language. No daily
+// The current week (Brasília calendar), Monday first, with the day names of the interface language. No daily
 // history is stored, but the last run of study days is exact: `runLength` consecutive days
 // ending on `lastStudyDate`, where the days a streak freeze saved (`frozenDays`, Brasília dates)
 // sit inside the run without counting as studied.
@@ -37,7 +37,9 @@ export function weekActivity(
   now: Date = new Date(),
   frozenDays: readonly string[] = [],
 ): WeekDay[] {
-  const mondayOffset = (now.getDay() + 6) % 7
+  // Midday of the Brasília day: the same date in UTC, whatever the server's time zone.
+  const midday = (daysAhead: number) => new Date(studyDayStart(now, daysAhead).getTime() + 12 * 3_600_000)
+  const mondayOffset = (midday(0).getUTCDay() + 6) % 7
   const last = lastStudyDate ? new Date(lastStudyDate) : null
 
   // Walk back from the last study day: a frozen day is passed over, every other one is studied.
@@ -56,14 +58,13 @@ export function weekActivity(
   }
 
   return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(now)
-    day.setDate(now.getDate() - mondayOffset + index)
-    const daysBeforeLast = last ? calendarDaysBetween(day, last) : -1
+    const day = midday(index - mondayOffset)
+    const daysBeforeLast = last ? studyDaysBetween(day, last) : -1
     const key = brasiliaDay(day)
 
     return {
-      label: formatDate(locale, day, { weekday: 'narrow' }),
-      name: formatDate(locale, day, { weekday: 'long' }),
+      label: formatDate(locale, day, { weekday: 'narrow', timeZone: 'UTC' }),
+      name: formatDate(locale, day, { weekday: 'long', timeZone: 'UTC' }),
       studied: daysBeforeLast >= 0 && studiedDays.has(key),
       frozen: daysBeforeLast >= 0 && savedDays.has(key),
       isToday: index === mondayOffset,
@@ -103,7 +104,7 @@ export function lessonShortTitle(lessonTitle: string, openingName: string): stri
 // "hoje", "amanhã", "em 4 dias" (and "today"/"hoy"...): Intl says it the way each language does.
 // The locale defaults to Portuguese for callers not yet passing the interface language.
 export function formatNextReview(date: string, locale: Locale = 'pt', now: Date = new Date()): string {
-  const days = Math.max(0, calendarDaysBetween(now, new Date(date)))
+  const days = Math.max(0, studyDaysBetween(now, new Date(date)))
   return new Intl.RelativeTimeFormat(LOCALE_TAG[locale], { numeric: 'auto' }).format(days, 'day')
 }
 

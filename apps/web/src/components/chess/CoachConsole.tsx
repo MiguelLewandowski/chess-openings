@@ -14,7 +14,7 @@ import {
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
-import { calendarDaysBetween, type ExerciseCompletion, type Language } from '@chess-openings/domain'
+import { studyDaysBetween, type ExerciseCompletion, type Language } from '@chess-openings/domain'
 import { Button, buttonClasses, Card } from '@/components/ui'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { useI18n } from '@/i18n/client'
@@ -377,12 +377,13 @@ export function resultTitle(m: ResultMessages, completion: ExerciseCompletion | 
   if (completion.quality === 5) return m.perfect
   if (completion.quality === 4) return m.great
   if (completion.quality === 3) return done
-  return reviewable ? m.reinforce : m.almost
+  // A Critical card stays in the lesson, without a date: nothing will bring it back to reinforce.
+  return completion.nextReview ? m.reinforce : m.almost
 }
 
-// "amanhã", "in 3 days", "hoy": counted in calendar days, like the review schedule.
+// "amanhã", "in 3 days", "hoy": counted in Brasília days, like the review schedule.
 export function nextReviewText(m: ResultMessages, locale: Locale, date: string, now: Date = new Date()): string {
-  const days = calendarDaysBetween(now, new Date(date))
+  const days = studyDaysBetween(now, new Date(date))
   if (days <= 0) return m.today
   if (days === 1) return m.tomorrow
   return plural(locale, days, m.inDays)
@@ -433,7 +434,7 @@ function PracticeResult({
                 {format(m.xp, { xp: formatNumber(locale, completion.xpEarned) })}
               </dd>
             </div>
-            {/* A tutorial has no next review. */}
+            {/* A tutorial and a Critical card have no next review. */}
             {completion.nextReview && (
               <div>
                 <dt className="text-caption text-ink-500">{m.nextReview}</dt>

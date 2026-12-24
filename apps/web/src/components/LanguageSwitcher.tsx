@@ -45,6 +45,9 @@ export function LanguageSwitcher({
         value={locale}
         onChange={(event) => {
           const next = event.target.value
+          // A full load on purpose: the root layout reads the language on the server, and a client
+          // navigation would keep the layout already rendered in the old one.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           if (isLocale(next)) window.location.assign(`${switchLocalePath(pathname, next)}${window.location.search}`)
         }}
         className="absolute inset-0 cursor-pointer opacity-0"

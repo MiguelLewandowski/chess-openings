@@ -7,6 +7,7 @@ import {
   comboBonusXp,
   earlyPracticeXp,
   practiceQuality,
+  reviewQuality,
   practiceXp,
   practiceKind,
   practiceXpBreakdown,
@@ -15,6 +16,29 @@ import { DEFAULT_DAILY_GOAL } from '../DailyGoal'
 import { schedulePractice, type SM2Result } from '../UserProgress'
 
 const attempt = (mistakes = 0, pieceHints = 0, revealedMoves = 0) => ({ mistakes, pieceHints, revealedMoves })
+
+describe('reviewQuality', () => {
+  it('fails a one-move or two-move exercise on a wrong move or a shown move', () => {
+    for (const moves of [1, 2]) {
+      expect(reviewQuality(attempt(0, 0, 1), moves)).toBe(1)
+      expect(reviewQuality(attempt(1), moves)).toBe(1)
+      expect(reviewQuality(attempt(4, 2, 3), moves)).toBe(0)
+    }
+  })
+
+  it('passes a short exercise with the lowest grade when only the piece was hinted', () => {
+    expect(reviewQuality(attempt(0, 1), 1)).toBe(3)
+    expect(reviewQuality(attempt(0, 2), 2)).toBe(3)
+    expect(reviewQuality(attempt(), 1)).toBe(5)
+  })
+
+  it('leaves a line of three moves or more, or of unknown length, on the penalty points', () => {
+    for (const run of [attempt(), attempt(1), attempt(0, 0, 1), attempt(3)]) {
+      expect(reviewQuality(run, 3)).toBe(practiceQuality(run))
+      expect(reviewQuality(run)).toBe(practiceQuality(run))
+    }
+  })
+})
 
 describe('practiceQuality', () => {
   it('should be 5 for a run with no mistakes and no hints', () => {

@@ -10,3 +10,18 @@ onlyBuiltDependencies:
   - '@prisma/client'
   - '@prisma/engines'
   - prisma
+# Transitive packages with a published fix that whoever brings them in pins to an older version.
+# Drop a line when the parent catches up: `pnpm why <package>` shows who still needs it.
+overrides:
+  # @nestjs/platform-express 10
+  'body-parser@1': ^1.20.9
+  'express@4': ^4.22.3
+  'multer@2': ^2.5.0
+  # @nestjs/common 10
+  'file-type@20': ^21.3.2
+  # @nestjs/swagger 7
+  'js-yaml@4.1.0': ^4.3.2
+  'lodash@4.17.21': ^4.18.0
+  # @prisma/config 6
+  'deepmerge-ts@7': ^8.0.0
+  'effect@3': ^3.22.1

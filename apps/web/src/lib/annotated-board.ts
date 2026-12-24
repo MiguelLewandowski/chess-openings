@@ -16,20 +16,25 @@ export const BOARD_COLORS = {
   course: '#0f8460',
 }
 
-export interface AnnotatedBoard {
+type PieceSource = (color: 'w' | 'b', role: string) => string
+
+interface BoardOptions {
   fen: string
   size: number
   label: string
   // Without them (no course to compare with) the diagram is just the position.
   played?: { from: string; to: string }
   course?: { from: string; to: string }
-  pieceHref: (color: 'w' | 'b', role: string) => string
   coordFont?: string
   // The share image has no font for text inside an SVG: it leaves the coordinates out.
   coords?: boolean
   // The side at the bottom; White by default.
   orientation?: 'white' | 'black'
 }
+
+// A page links each piece, a file the browser caches. The share image carries the drawing itself
+// (the inside of the 45x45 file): its renderer ignores images nested in an SVG.
+export type AnnotatedBoard = BoardOptions & ({ pieceHref: PieceSource } | { pieceArt: PieceSource })
 
 const round = (n: number) => Math.round(n * 10) / 10
 
@@ -99,7 +104,12 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
     rank.forEach((piece, f) => {
       if (!piece) return
       const [col, row] = cell(f, 8 - r, flip)
-      out += `<image href="${board.pieceHref(piece.color, ROLE[piece.type])}" x="${round(col * s + pad)}" y="${round(row * s + pad)}" width="${round(s - 2 * pad)}" height="${round(s - 2 * pad)}"/>`
+      const role = ROLE[piece.type]
+      const box = `x="${round(col * s + pad)}" y="${round(row * s + pad)}" width="${round(s - 2 * pad)}" height="${round(s - 2 * pad)}"`
+      out +=
+        'pieceArt' in board
+          ? `<svg ${box} viewBox="0 0 45 45">${board.pieceArt(piece.color, role)}</svg>`
+          : `<image href="${board.pieceHref(piece.color, role)}" ${box}/>`
     }),
   )
 
