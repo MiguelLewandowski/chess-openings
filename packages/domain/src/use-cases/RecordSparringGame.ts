@@ -1,4 +1,5 @@
 import { isStartingPosition, judgeSparringGame, type SparringEnding, type SparringVerdict } from '../entities/SparringGame'
+import type { GamePly } from '../entities/GameBook'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import { studyDaysBetween } from '../entities/StudyDay'
@@ -33,7 +34,7 @@ export interface SparringPayout {
 
 export type RecordSparringGameResult =
   | { status: 'duplicate'; game: StoredSparringGame }
-  | ({ status: 'new'; ending: SparringEnding; studentMoves: number } & SparringPayout)
+  | ({ status: 'new'; ending: SparringEnding; studentMoves: number; plies: GamePly[] } & SparringPayout)
 
 // "Today" is the Brasília day (see StudyDay); 36 hours back always covers it.
 const LOOKBACK_MS = 36 * 3_600_000
@@ -89,6 +90,6 @@ export class RecordSparringGame {
     const paidToday = await paidOnStudyDay((u, s) => this.gameRepo.paidGameTimes(u, s), userId, now)
     const verdict = judgeSparringGame({ ending, studentMoves: replayed.studentMoves, knownStart, paidToday })
     const payout = await sparringPayout(this.userRepo, userId, verdict, now)
-    return { status: 'new', ending, studentMoves: replayed.studentMoves, ...payout }
+    return { status: 'new', ending, studentMoves: replayed.studentMoves, plies: replayed.plies, ...payout }
   }
 }

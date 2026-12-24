@@ -7,6 +7,7 @@ import { diagnosis } from './diagnosis'
 import { errors } from './errors'
 import { openings } from './openings'
 import { profile } from './profile'
+import { settings } from './settings'
 import { admin } from './admin'
 import { lesson } from './lesson'
 import { chess } from './chess'
@@ -38,6 +39,7 @@ const AREAS = {
   errors,
   openings,
   profile,
+  settings,
   admin,
   lesson,
   chess,

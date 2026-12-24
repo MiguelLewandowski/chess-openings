@@ -23,6 +23,9 @@ export interface TrailStepView {
   // Progress towards the step, capped at the target (lessons done, puzzles solved, games won...).
   current: number
   target: number
+  // What the two numbers count when it is not the step's usual measure: games of the app reviewed,
+  // for whoever has no games elsewhere to bring.
+  counts?: 'reviews'
   to: TrailStepTarget
 }
 
@@ -42,6 +45,11 @@ export interface TrailPhaseView {
 // A lesson's pawn jumps from home to the 4th rank; the student's also stops on the 3rd.
 export type TrailPawnRank = PawnRank | 3
 
+// Where the student said they already know how the pieces move: on the first visit, on the way to
+// the library, or on the trail itself, which they then follow past the rules.
+export const KNOWS_MOVES = ['library', 'trail'] as const
+export type KnowsMoves = (typeof KNOWS_MOVES)[number]
+
 export interface TrailProgress {
   phases: TrailPhaseView[]
   // The first step not done, walking the phases in order; null when the trail is complete.
@@ -54,4 +62,6 @@ export interface TrailProgress {
   started: boolean
   // A lesson of an opening done: this student's day is in their notebooks, not on the trail.
   studiesOpenings: boolean
+  // The answer kept in the account; null when never given.
+  knowsMoves: KnowsMoves | null
 }

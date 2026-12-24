@@ -68,6 +68,12 @@ describe('hasOneAnswer', () => {
     expect(hasOneAnswer(0.5, also(0.1, 0.15))).toBe(true)
     expect(hasOneAnswer(0.5, also(0.1, 0.151))).toBe(false)
   })
+
+  it('should count among them the moves that lose less than half a pawn', () => {
+    const withSlip = (loss: number) => ({ also: [{ san: 'c3', share: 0.1 }], miss: [], slip: [{ san: 'Bd3', share: 0.2, loss, line: ['e5'] }] })
+    expect(hasOneAnswer(0.5, withSlip(0.49))).toBe(false)
+    expect(hasOneAnswer(0.5, withSlip(0.5))).toBe(true)
+  })
 })
 
 describe('alternative tags', () => {

@@ -29,7 +29,7 @@ export function LegalPage({
   const links = {
     contact: <a className={LINK} href={contactMail()}>{CONTACT_EMAIL}</a>,
     privacy: <Link className={LINK} href="/privacidade">{t.legal.links.privacy}</Link>,
-    profile: <Link className={LINK} href="/profile">{t.profile.meta.title.toLowerCase()}</Link>,
+    settings: <Link className={LINK} href="/ajustes">{t.settings.title.toLowerCase()}</Link>,
     licenses: <Link className={LINK} href="/licencas">{t.licenses.title}</Link>,
   }
   return (

@@ -19,6 +19,7 @@ export const ACCOUNT_DATA = {
   styleArchetype: true,
   studyReminders: true,
   remindersAskedAt: true,
+  knowsMoves: true,
   xp: true,
   streak: true,
   bestStreak: true,
@@ -27,7 +28,7 @@ export const ACCOUNT_DATA = {
   dailyGoal: true,
   dailyXp: true,
   dailyXpDate: true,
-  progress: { select: { exercise, rank: true, ...schedule, updatedAt: true }, orderBy: { updatedAt: 'asc' } },
+  progress: { select: { exercise, rank: true, ...schedule, leftBookAt: true, updatedAt: true }, orderBy: { updatedAt: 'asc' } },
   practiceSubmissions: {
     select: { exercise, quality: true, xpEarned: true, seconds: true, missedMoves: true, helpedMoves: true, path: true, createdAt: true },
     orderBy: oldestFirst,
