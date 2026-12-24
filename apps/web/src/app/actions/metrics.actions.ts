@@ -1,20 +1,21 @@
 'use server'
 
 import { headers } from 'next/headers'
+import type { VisitSource, VisitorEventType } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 
-// Both feed only the owner's numbers (/admin/numeros): they never fail the page and never
+// These feed only the owner's numbers (/admin/numeros): they never fail the page and never
 // count the owner. The API keeps neither the IP nor the browser, only the day's hash.
 
-export async function recordVisit(): Promise<void> {
+export async function recordVisitorEvent(type: VisitorEventType, source?: VisitSource): Promise<void> {
   const session = await getSession()
   if (session?.role === 'ADMIN') return
   try {
     const userAgent = (await headers()).get('user-agent')?.slice(0, 512) ?? undefined
-    await apiClient.events.record({ type: 'visit', userAgent })
+    await apiClient.events.record({ type, userAgent, source })
   } catch (error) {
-    console.error('Visit not counted:', error)
+    console.error(`Event ${type} not counted:`, error)
   }
 }
 

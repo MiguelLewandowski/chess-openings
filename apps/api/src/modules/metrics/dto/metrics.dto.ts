@@ -1,10 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator'
-import { METRICS_PERIODS, type MetricsPeriod } from '@chess-openings/domain'
+import { METRICS_PERIODS, VISIT_SOURCES, VISITOR_EVENTS, type MetricsPeriod, type VisitSource } from '@chess-openings/domain'
 
 // What the web may report. The sign-up is recorded by the API itself, never sent by a client.
-export const REPORTABLE_EVENTS = ['visit', 'lesson_start'] as const
+export const REPORTABLE_EVENTS = [...VISITOR_EVENTS, 'lesson_start'] as const
 export type ReportableEvent = (typeof REPORTABLE_EVENTS)[number]
 
 export class RecordEventDto {
@@ -18,11 +18,16 @@ export class RecordEventDto {
   @MaxLength(40)
   lessonId?: string
 
-  @ApiPropertyOptional({ description: "For visit: the visitor's browser, only to compute the day's hash. Not stored." })
+  @ApiPropertyOptional({ description: "For a visitor event: the visitor's browser, only to compute the day's hash. Not stored." })
   @IsOptional()
   @IsString()
   @MaxLength(512)
   userAgent?: string
+
+  @ApiPropertyOptional({ enum: VISIT_SOURCES, description: 'For visit: where it came from, one word of the list.' })
+  @IsOptional()
+  @IsIn(VISIT_SOURCES)
+  source?: VisitSource
 }
 
 export class MetricsQueryDto {

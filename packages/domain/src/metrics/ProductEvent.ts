@@ -2,17 +2,27 @@ import { isGuestEmail } from '../entities/GuestAccount'
 
 // What the app records about how it is used. Only what the owner's numbers need: a visit is an
 // anonymous daily hash, never linked to an account; a lesson start and a sign-up keep the account.
-export type ProductEventType = 'visit' | 'lesson_start' | 'signup'
+// demo_done (the landing's lesson played to its end) and diagnosis_ready (a diagnosis on the
+// screen) are the visitor's too: the same hash, no account and no player's name.
+export const VISITOR_EVENTS = ['visit', 'demo_done', 'diagnosis_ready'] as const
+export type VisitorEventType = (typeof VISITOR_EVENTS)[number]
+export type ProductEventType = VisitorEventType | 'lesson_start' | 'signup'
+
+// Where a visit came from: one word of this list, never the address of the page before.
+export const VISIT_SOURCES = ['direct', 'search', 'youtube', 'whatsapp', 'instagram', 'social', 'chess', 'email', 'other'] as const
+export type VisitSource = (typeof VISIT_SOURCES)[number]
 
 export interface ProductEvent {
   type: ProductEventType
   // Calendar day in Brasília (see metricsDay).
   day: string
-  // Dedupe key: one visit per visitor a day, one start per account and lesson a day, one sign-up.
+  // Dedupe key: one of each visitor event per visitor a day, one start per account and lesson a day, one sign-up.
   key: string
   visitor: string | null
-  // Only on a visit: hash of the day's salt and the address alone, to cap browsers per address.
+  // Only on a visitor event: hash of the day's salt and the address alone, to cap browsers per address.
   address: string | null
+  // Only on a visit.
+  source: VisitSource | null
   userId: string | null
   lessonId: string | null
 }

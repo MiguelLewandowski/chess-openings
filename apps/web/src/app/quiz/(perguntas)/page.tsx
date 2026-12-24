@@ -32,6 +32,8 @@ async function books(locale: Locale, t: Messages): Promise<QuizBooks> {
   return Object.fromEntries(entries) as QuizBooks
 }
 
+// In a group of its own so that its loading.tsx does not wrap the shared card (carta/), where it
+// would turn a 404 into a 200.
 // Open to visitors: the result is kept in this browser, and on the profile with an account.
 export default async function QuizPage() {
   const [session, { t, locale }] = await Promise.all([getSession(), getI18n()])

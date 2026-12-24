@@ -653,6 +653,8 @@ enum ProductEventType {
   VISIT        // uma visita por visitante e dia; o visitante é um hash do dia, sem conta
   LESSON_START // uma abertura de lição por conta, lição e dia
   SIGNUP       // o cadastro de uma conta (uma vez)
+  DEMO_DONE    // a lição da página inicial jogada até o fim, por visitante e dia, sem conta
+  DIAGNOSIS_READY // um diagnóstico na tela, por visitante e dia, sem conta nem nome do jogador
   SESSION_DONE // a conta terminou o que tinha para o dia (uma vez por dia)
 }
 
@@ -663,7 +665,8 @@ model ProductEvent {
   type      ProductEventType
   day       String           // YYYY-MM-DD no horário de Brasília
   key       String           @unique // dedupe: ver metrics/ProductEvent.ts no domínio
-  visitor   String?          // só na visita: hash com o sal do dia
+  visitor   String?          // só nos eventos de visitante: hash com o sal do dia
+  source    String?          // só na visita: de onde veio, uma palavra de VISIT_SOURCES no domínio
   address   String?          // só na visita: hash do sal do dia com o endereço, para o limite por endereço
   userId    String?
   lessonId  String?          // sem chave estrangeira: um curso reimportado não apaga o histórico
