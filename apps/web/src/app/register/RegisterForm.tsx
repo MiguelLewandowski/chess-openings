@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { registerAction } from '@/app/actions/auth.actions';
 import GuestButton from '@/components/GuestButton';
@@ -74,7 +73,7 @@ export function RegisterForm({
 
       <ArrivalEntry {...arrival} next={next} />
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         {next && <input type="hidden" name="next" value={next} />}
         <AuthField
           label={t.auth.fields.name}
@@ -120,13 +119,6 @@ export function RegisterForm({
 
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} legal={false} />}
-
-      <p className="text-center mt-6 text-ink-600 text-caption">
-        {t.auth.register.hasAccount}{' '}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="link-pen">
-          {t.auth.register.login}
-        </Link>
-      </p>
     </>
   );
 }

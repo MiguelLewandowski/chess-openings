@@ -6,21 +6,47 @@ import { clothFor } from '@/lib/bookshelf';
 import { COURSE_LANGUAGE_BADGE } from '@/lib/course-cover';
 import type { ArrivalBook, LoadedArrival } from '@/lib/load-arrival';
 
-// The course the visitor was opening, with the cover it has in the library, over the form.
-export function ArrivalBookCard({
-  kind,
-  book,
-  locale,
-  t,
-}: {
+interface ArrivalBookProps {
   kind: LoadedArrival['kind'];
   book: ArrivalBook;
   locale: Locale;
   t: Messages;
-}) {
+}
+
+const coverBoard = ({ cover }: ArrivalBook) => (cover ? { fen: cover.fen, orientation: cover.player, label: '' } : null);
+
+// The course the visitor was opening, standing on the shelf of the panel beside the form. The
+// cover says the name, the side and the lessons; the words around it say only what it does not.
+export function ArrivalBookPanel({ kind, book, locale, t }: ArrivalBookProps) {
+  const { name, subtitle, side, lessons, details } = bookLines(book, locale, t.home.shelf);
+  return (
+    <div className="flex flex-1 flex-col justify-end gap-8">
+      <div className="text-on-wood">
+        <p className="text-body text-on-wood-muted">{t.auth.arrival[kind]}</p>
+        <p lang={book.language} className={subtitle ? 'font-display text-title font-medium leading-[1.1]' : 'sr-only'}>
+          <span className="sr-only">{`${name}. ${details}. `}</span>
+          {subtitle}
+        </p>
+      </div>
+      <BookCover
+        large
+        name={name}
+        language={book.language}
+        cloth={clothFor(book)}
+        side={side}
+        badge={book.language === locale ? null : COURSE_LANGUAGE_BADGE[book.language]}
+        board={coverBoard(book)}
+        lessons={lessons}
+      />
+    </div>
+  );
+}
+
+// The same course on a screen without the panel: a small cover over the form.
+export function ArrivalBookCard({ kind, book, locale, t }: ArrivalBookProps) {
   const { name, subtitle, lessons, details } = bookLines(book, locale, t.home.shelf);
   return (
-    <section className="mb-5 flex items-center gap-4">
+    <section className="mb-5 flex items-center gap-4 min-[900px]:hidden">
       <BookCover
         small
         name={name}
@@ -29,7 +55,7 @@ export function ArrivalBookCard({
         // Said beside the cover, which stays short enough for the form to show.
         side={null}
         badge={null}
-        board={book.cover ? { fen: book.cover.fen, orientation: book.cover.player, label: '' } : null}
+        board={coverBoard(book)}
         lessons={lessons}
         className="shrink-0"
       />

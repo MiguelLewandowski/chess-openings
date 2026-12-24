@@ -31,7 +31,7 @@ export function ArrivalEntry({ next, startNow, codeStatus }: ArrivalEntryProps) 
       <LegalNote className="mb-3" />
       <GuestEntryButton label={text.start} variant="primary" size="lg" next={next} buttonClassName="w-full" />
       <p className="mt-2 text-center text-caption text-ink-500">{t.auth.guest.note}</p>
-      <div className="my-4 flex items-center gap-3 text-caption text-ink-400" aria-hidden>
+      <div className="my-2 flex items-center gap-3 text-caption text-ink-400" aria-hidden>
         <span className="h-px flex-1 bg-border-default" />
         {t.auth.guest.or}
         <span className="h-px flex-1 bg-border-default" />
