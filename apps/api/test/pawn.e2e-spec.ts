@@ -180,12 +180,14 @@ describe("The lesson's pawn (e2e)", () => {
     await prisma.userOpeningChoice.create({ data: { userId, family: 'bishop', style: 'TACTICAL' } })
 
     const notebooks: Notebook[] = (await get('/api/progress/notebooks').expect(200)).body
-    const queue: { exercise: { cardKind: string | null } }[] = (await get('/api/progress/reviews/due')).body
+    const queue: { daysAway: number; exercise: { cardKind: string | null } }[] = (await get('/api/progress/reviews/due')).body
     const offPath: Notebook = (await get('/api/openings/bishop-calm')).body.notebook
 
     // One book per family, the path the student follows, and no course never opened.
     expect(notebooks.map((n) => [n.slug, n.name])).toEqual([['bishop-sharp', 'Bishop']])
     expect(notebooks[0].pawns.filter((p) => p.due)).toHaveLength(queue.filter((row) => row.exercise.cardKind === null).length)
+    // An interval of one day, late by another: a late review earns nothing.
+    expect(queue.map((row) => row.daysAway)).toEqual(queue.map(() => 1))
     // The pawn of the other path keeps its square and asks for nothing.
     expect(brief(offPath.pawns)[0]).toEqual({ rank: 5, due: false, litSquare: null, canWalk: false })
   })

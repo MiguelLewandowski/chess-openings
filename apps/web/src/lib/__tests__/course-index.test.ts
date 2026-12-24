@@ -131,6 +131,7 @@ describe('courseIndex', () => {
 const due = (lessonId: string, exerciseId = `e-${lessonId}`): DueReview => ({
   nextReview: '2026-12-10T00:00:00.000Z',
   easinessFactor: 2.5,
+  daysAway: 6,
   exercise: {
     id: exerciseId,
     title: 'Practice',

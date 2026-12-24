@@ -25,6 +25,7 @@ export class DueReviewDto {
   @ApiProperty({ type: String, format: 'date-time' }) nextReview: string
   @ApiProperty({ example: 2.36, description: 'SM-2 easiness factor: below the initial 2.5 once an answer was imperfect.' })
   easinessFactor: number
+  @ApiProperty({ example: 6, description: 'Days it was away: its interval, or the days since the last practice when a game brought it back.' }) daysAway: number
   @ApiProperty({ type: ReviewExerciseDto }) exercise: ReviewExerciseDto
 }
 

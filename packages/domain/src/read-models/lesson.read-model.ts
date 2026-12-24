@@ -50,8 +50,8 @@ export interface LessonDetail {
   // How many moves from the start of the line the student already practised in another lesson of
   // the course (see knownStretch).
   knownMoves: number
-  // How many ways of the lesson the student has practised, and the one for the next practice. Null
-  // for a tutorial and for a lesson whose practice is not its line.
+  // How many ways of the lesson the student has seen, the one for the next practice and the next
+  // deviation to show. Null for a tutorial and for a lesson whose practice is not its line.
   paths: PracticePaths | null
   opening: {
     id: string

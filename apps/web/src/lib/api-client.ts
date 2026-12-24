@@ -106,6 +106,8 @@ export interface DueReview {
   nextReview: string
   // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
   easinessFactor: number
+  // Days the line was away (see daysAway in the domain): the same number the end of the lesson tells.
+  daysAway: number
   // The student left this line in a game, and it came back for that. Absent in an older API.
   leftBook?: boolean
   exercise: {
