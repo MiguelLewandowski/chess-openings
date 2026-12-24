@@ -51,7 +51,7 @@ export function PuzzleRush() {
   const endsAt = useRef(0)
   // The score the answers fold into, read synchronously by the store's callback.
   const scoreRef = useRef<RushState>(INITIAL_RUSH)
-  const againButton = useRef<HTMLButtonElement>(null)
+  const mainButton = useRef<HTMLButtonElement>(null)
 
   const setupExercise = useGameStore((s) => s.setupExercise)
   const status = useGameStore((s) => s.status)
@@ -119,7 +119,7 @@ export function PuzzleRush() {
     finishRushAction(run.id, score.score)
       .then(setOutcome)
       .catch(() => setOutcome(null))
-    againButton.current?.focus({ preventScroll: true })
+    mainButton.current?.focus({ preventScroll: true })
   }, [phase, run, score.score])
 
   const start = async () => {
@@ -164,7 +164,8 @@ export function PuzzleRush() {
 
   return (
     <PuzzleStage>
-      {counters}
+      {/* At the end the sentence below says it all: the room goes to the buttons. */}
+      {phase !== 'over' && counters}
       {(phase === 'ready' || phase === 'loading') && (
         <div className="mt-6">
           <p className="font-display text-[22px] leading-snug text-ink-900">{r.ready}</p>
@@ -185,21 +186,29 @@ export function PuzzleRush() {
       )}
 
       {phase === 'over' && (
-        <div className="mt-6" aria-live="polite">
-          <p className="text-[17px] text-ink-600">{ending === 'strikes' ? r.struckOut : r.timeUp}</p>
+        <div aria-live="polite">
+          <p className="text-[17px] text-ink-600">
+            {ending === 'strikes' ? r.struckOut : r.timeUp}
+            {outcome && <> · {format(r.best, { best: outcome.best })}</>}
+          </p>
           <p className="mt-1 font-display font-semibold text-[30px] leading-tight text-ink-900">{plural(locale, score.score, r.result)}</p>
           {outcome?.newBest && <p className="habit-pop mt-2 font-semibold text-[19px] text-brass-ink">{r.newBest}</p>}
-          {outcome && <p className="mt-1 text-[17px] text-ink-600">{format(r.best, { best: outcome.best })}</p>}
-          <div className="mt-6 flex flex-col gap-3">
-            <button ref={againButton} type="button" onClick={() => void start()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-              {r.again}
-            </button>
+          <div className="mt-5 flex flex-col gap-3">
             {missed.length > 0 && (
-              <button type="button" onClick={() => setPhase('review')} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
+              <button ref={mainButton} type="button" onClick={() => setPhase('review')} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
                 {plural(locale, missed.length, r.review)}
               </button>
             )}
-            <Link href="/treino" className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
+            <button
+              ref={missed.length > 0 ? undefined : mainButton}
+              type="button"
+              onClick={() => void start()}
+              className={buttonClasses({ variant: missed.length > 0 ? 'secondary' : 'primary', size: 'lg', className: 'w-full' })}
+            >
+              {r.again}
+            </button>
+            {/* On a phone the way back is already at the top of the page. */}
+            <Link href="/treino" className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full max-sm:hidden' })}>
               {t.puzzle.trainer.backToTraining}
             </Link>
           </div>
