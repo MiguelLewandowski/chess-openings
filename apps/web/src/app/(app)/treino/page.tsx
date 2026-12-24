@@ -4,10 +4,9 @@ import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { PUZZLE_THEMES, isGuestEmail, puzzleRatingShown, type GameMistakeOverview, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
 import { MiniBoard } from '@/components/chess/MiniBoard'
-import { NotebookSheet, RULED_SHEET, SheetTitle } from '@/components/notebook'
+import { BoardSheet, BoardSheetDetail, BoardSheetTitle } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
 import { apiClient } from '@/lib/api-client'
-import { cn } from '@/lib/cn'
 import { courseName } from '@/lib/course-name'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -47,53 +46,43 @@ export default async function TrainingPage() {
   const opponent = t.chess.sparring.opponents[level]
 
   return (
-    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className={cn('mx-auto max-w-[1180px] max-sm:pb-1 lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
-        <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr]">
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-            {puzzle && <p className="nb-ink text-[20px] leading-9">{puzzle.daily ? p.daily : p.chosen}</p>}
-            {/* Beside the board the sentence breaks in two lines, and hides the rule between them. */}
-            <SheetTitle className="nb-clear max-sm:text-[30px] lg:min-h-[109px] lg:max-w-[7em] lg:pt-0">
-              {puzzle ? p.find[puzzle.card.playerColor] : p.none}
-            </SheetTitle>
-            <p className="max-w-[46ch] text-[18px] leading-9 text-ink-700 sm:text-[20px]">{p.why}</p>
-          </div>
-          {puzzle && (
-            <Link
-              href={puzzle.href}
-              aria-label={p.solve}
-              className={cn(
-                'mt-3 block rounded-[8px] max-sm:mx-auto sm:[--room:clamp(280px,100dvh-300px,520px)] lg:[--room:min(100dvh-17rem,40cqw,620px)] lg:col-start-2 lg:row-start-1 lg:row-span-2',
-                // With its margin, whole lines of the sheet: the words under it stay on the rules.
-                'w-(--room) supports-[width:round(down,1px,1px)]:w-[calc(round(down,var(--room),36px)-12px)]',
-                // What is left of a phone once the rest of the page has its place; a guest has a line more on top.
-                isGuestEmail(session.email) ? '[--room:clamp(160px,100dvh-565px,100%)]' : '[--room:clamp(170px,100dvh-520px,100%)] [@media(max-height:780px)]:max-sm:[--room:clamp(160px,100dvh-540px,100%)]',
-              )}
-            >
-              {/* The position the student answers: after the opponent's move. */}
-              <MiniBoard fen={puzzle.card.moves[0]?.fen ?? puzzle.card.fen} orientation={puzzle.card.playerColor} label={p.find[puzzle.card.playerColor]} className="w-full" />
-            </Link>
-          )}
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-            {puzzle && (
-              <Link href={puzzle.href} className={buttonClasses({ size: 'lg', className: 'my-3 flex w-full sm:my-[30px] sm:w-fit sm:min-w-[260px]' })}>
-                {p.solve}
-              </Link>
-            )}
-            <p className="w-fit text-body leading-9">
-              <Link href={opening ? openingGameHref(opening.slug) : '/play'} className="link-pen">
-                {format(opening ? p.playOpening : p.playGame, { opponent })}
-              </Link>
-              {opening && <span className="block text-ink-700" lang={opening.language}>{courseName(opening.name)}</span>}
-            </p>
-            {puzzleRatingShown(overview.player.ratedAttempts) && (
-              <p className="mt-9 w-fit text-body leading-9 text-ink-600 max-sm:hidden">{format(p.rating, { rating: formatNumber(locale, overview.player.rating) })}</p>
-            )}
-          </div>
-        </div>
-        <OtherDrills overview={overview} mistakes={mistakes} safety={safety} dailyDone={puzzle?.daily === false} t={t} locale={locale} />
-      </NotebookSheet>
-    </div>
+    <BoardSheet
+      head={
+        <>
+          {puzzle && <p className="nb-ink text-[20px] leading-9">{puzzle.daily ? p.daily : p.chosen}</p>}
+          <BoardSheetTitle>{puzzle ? p.find[puzzle.card.playerColor] : p.none}</BoardSheetTitle>
+          <BoardSheetDetail>{p.why}</BoardSheetDetail>
+        </>
+      }
+      // A guest has a line more on top.
+      phoneRoom={
+        isGuestEmail(session.email) ? '[--room:clamp(160px,100dvh-565px,100%)]' : '[--room:clamp(170px,100dvh-520px,100%)] [@media(max-height:780px)]:max-sm:[--room:clamp(160px,100dvh-540px,100%)]'
+      }
+      board={
+        puzzle && (
+          <Link href={puzzle.href} aria-label={p.solve} className="block rounded-[8px]">
+            {/* The position the student answers: after the opponent's move. */}
+            <MiniBoard fen={puzzle.card.moves[0]?.fen ?? puzzle.card.fen} orientation={puzzle.card.playerColor} label={p.find[puzzle.card.playerColor]} className="w-full" />
+          </Link>
+        )
+      }
+      foot={<OtherDrills overview={overview} mistakes={mistakes} safety={safety} dailyDone={puzzle?.daily === false} t={t} locale={locale} />}
+    >
+      {puzzle && (
+        <Link href={puzzle.href} className={buttonClasses({ size: 'lg', className: 'my-3 flex w-full sm:my-[30px] sm:w-fit sm:min-w-[260px]' })}>
+          {p.solve}
+        </Link>
+      )}
+      <p className="w-fit text-body leading-9">
+        <Link href={opening ? openingGameHref(opening.slug) : '/play'} className="link-pen">
+          {format(opening ? p.playOpening : p.playGame, { opponent })}
+        </Link>
+        {opening && <span className="block text-ink-700" lang={opening.language}>{courseName(opening.name)}</span>}
+      </p>
+      {puzzleRatingShown(overview.player.ratedAttempts) && (
+        <p className="mt-9 w-fit text-body leading-9 text-ink-600 max-sm:hidden">{format(p.rating, { rating: formatNumber(locale, overview.player.rating) })}</p>
+      )}
+    </BoardSheet>
   )
 }
 
