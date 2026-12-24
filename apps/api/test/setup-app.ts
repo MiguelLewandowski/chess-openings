@@ -5,7 +5,7 @@ import { ThrottlerGuard } from '@nestjs/throttler'
 import { AppModule } from '../src/app.module'
 import { CatalogCache } from '../src/infrastructure/catalog.cache'
 import { PrismaService } from '../src/infrastructure/prisma.service'
-import { configureApp } from '../src/common/configure-app'
+import { APP_OPTIONS, configureApp } from '../src/common/configure-app'
 
 export interface TestContext {
   app: INestApplication
@@ -29,7 +29,7 @@ export async function createTestApp(
   const builder = Test.createTestingModule({ imports: [AppModule] }).overrideProvider(CatalogCache).useValue(new CatalogCache(0))
   const moduleRef = await configure(builder).compile()
 
-  const app = moduleRef.createNestApplication<NestExpressApplication>()
+  const app = moduleRef.createNestApplication<NestExpressApplication>(APP_OPTIONS)
   // Same setup as production (main.ts), so the suites assert what the web receives.
   configureApp(app)
   await app.init()
@@ -47,6 +47,6 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
   }
 
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "UserProgress", "Move", "Exercise", "Lesson", "Opening", "User", "CourseRequest", "ProductEvent", "VisitorSalt", "Puzzle", "CourseOffer" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "UserProgress", "Move", "Exercise", "Lesson", "Opening", "User", "CourseRequest", "ProductEvent", "VisitorSalt", "Puzzle", "CourseOffer", "CourseProduct", "CourseSale" RESTART IDENTITY CASCADE',
   )
 }

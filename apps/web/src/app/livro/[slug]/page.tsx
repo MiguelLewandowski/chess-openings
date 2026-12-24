@@ -6,13 +6,17 @@ import { BookOpening } from '@/components/book/BookOpening'
 import { BookSale, SALE_ID } from '@/components/book/BookSale'
 import { CourseAuthor } from '@/components/course/CourseAuthor'
 import { PublicHeader, publicHeaderLink } from '@/components/layout/PublicHeader'
+import { CourseColophon } from '@/components/legal/CourseColophon'
+import { LegalLinks } from '@/components/legal/LegalLinks'
 import { plural } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { apiClient } from '@/lib/api-client'
 import { bookPreview } from '@/lib/arrival-text'
 import { bookOffer } from '@/lib/book-offer'
+import { isOpeningBook } from '@/lib/bookshelf'
 import { unlockSample } from '@/lib/course-access'
+import { courseName } from '@/lib/course-name'
 import { loadBook } from '@/lib/load-arrival'
 import { lineToLanguage } from '@/lib/notation-words'
 import { ownDescription } from '@/lib/opening-blurb'
@@ -80,6 +84,15 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
             {t.book.shelf}
           </Link>
         </p>
+        <footer className="space-y-3 border-t border-border-subtle pt-5">
+          <CourseColophon
+            course={courseName(book.name)}
+            byHouse={!offer?.author}
+            opening={isOpeningBook({ isTutorial: book.isTutorial, startFen: book.startFen, side: book.cover?.player ?? null })}
+            t={t.legal}
+          />
+          <LegalLinks t={t} />
+        </footer>
       </main>
     </div>
   )
