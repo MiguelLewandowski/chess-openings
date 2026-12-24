@@ -439,6 +439,9 @@ model PracticeSubmission {
   missedMoves  Json?
   helpedMoves  Json?
   seconds      Int?
+  // Os lances da lição por onde a prática passou, dos dois lados, em SAN: "e4 e5 Bc4 Nf6". Lances e
+  // não ids, porque a árvore é refeita quando o texto muda. Nulo = a linha principal (deploy antigo).
+  path         String?
 
   @@unique([userId, attemptId])
   @@index([exerciseId])
