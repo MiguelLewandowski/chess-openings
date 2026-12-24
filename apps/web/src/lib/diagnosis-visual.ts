@@ -1,12 +1,10 @@
-import type { GamePlatform, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
-import { format, formatNumber, plural } from '@/i18n/format'
+import type { ChanceVerdict, GamePlatform, OpeningStat, PieceColor } from '@chess-openings/domain'
+import { format, formatNumber } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
-import { bandCrossesZero, openingTitle, openingWith, percent } from './diagnosis'
+import { openingTitle } from './diagnosis'
 
 type DiagnosisText = Messages['diagnosis']
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** Points the way the language writes them: one decimal only when it says something ("4,3", "7"). */
 export function formatPoints(points: number, locale: Locale, { signed = false }: { signed?: boolean } = {}): string {
@@ -28,68 +26,6 @@ export function pointsText(points: number, t: DiagnosisText, locale: Locale, { s
 // The 95% margin of the score, as points over all the games of the opening.
 export const marginPoints = (stat: Pick<OpeningStat, 'marginOfError' | 'games'>) => stat.marginOfError * stat.games
 
-/** What the drawn 95% band says: wholly below zero, wholly above, or still compatible with chance. */
-export function marginVerdict(stat: Pick<OpeningStat, 'pointsDiff' | 'marginOfError' | 'games'>): 'below' | 'above' | 'chance' {
-  if (bandCrossesZero(stat)) return 'chance'
-  return stat.pointsDiff < 0 ? 'below' : 'above'
-}
-
-function verdictSentence(stat: OpeningStat, t: DiagnosisText, locale: Locale): string {
-  const verdict = marginVerdict(stat)
-  if (verdict === 'chance') return format(t.visual.verdictChance, { games: plural(locale, stat.games, t.sentences.games) })
-  return verdict === 'below' ? t.visual.verdictBelow : t.visual.verdictAbove
-}
-
-export interface Highlight {
-  kind: 'weakness' | 'strength' | 'none'
-  sentence: string
-  detail: string | null
-  confidence: string | null
-  stat: OpeningStat | null
-}
-
-function statDetail(stat: OpeningStat, t: DiagnosisText, locale: Locale): string {
-  return format(t.visual.detail, {
-    games: plural(locale, stat.games, t.sentences.games),
-    score: percent(locale, stat.score),
-    expected: percent(locale, stat.expectedScore),
-    margin: pointsText(marginPoints(stat), t, locale),
-  })
-}
-
-/** The one finding the page and the card lead with: the costliest weakness, else the best strength. */
-export function chooseHighlight(diagnosis: OpeningDiagnosis, t: DiagnosisText, locale: Locale): Highlight {
-  const [weakness] = diagnosis.weaknesses
-  if (weakness) {
-    return {
-      kind: 'weakness',
-      sentence: format(marginVerdict(weakness) === 'chance' ? t.visual.headlineWeakMaybe : t.visual.headlineWeak, {
-        points: pointsText(weakness.pointsDiff, t, locale),
-        opening: openingWith(weakness.family, weakness.color, t.sentences, locale),
-      }),
-      detail: statDetail(weakness, t, locale),
-      confidence: verdictSentence(weakness, t, locale),
-      stat: weakness,
-    }
-  }
-
-  const [strength] = diagnosis.strengths
-  if (strength) {
-    return {
-      kind: 'strength',
-      sentence: format(marginVerdict(strength) === 'chance' ? t.visual.headlineStrongMaybe : t.visual.headlineStrong, {
-        opening: capitalize(openingWith(strength.family, strength.color, t.sentences, locale)),
-        points: pointsText(strength.pointsDiff, t, locale),
-      }),
-      detail: statDetail(strength, t, locale),
-      confidence: verdictSentence(strength, t, locale),
-      stat: strength,
-    }
-  }
-
-  return { kind: 'none', sentence: t.visual.headlineNone, detail: null, confidence: null, stat: null }
-}
-
 export interface ChartRow {
   key: string
   label: string
@@ -98,8 +34,8 @@ export interface ChartRow {
   diff: number
   low: number
   high: number
-  // 'chance' when the 95% band crosses zero: drawn neutral, never as a finding.
-  tone: 'below' | 'above' | 'chance'
+  // The verdict of the domain: 'chance' is drawn neutral, never as a finding.
+  tone: ChanceVerdict
 }
 
 export interface ChartGroup {
@@ -125,7 +61,7 @@ export function chartGroups(openings: OpeningStat[], t: DiagnosisText, locale: L
             diff: o.pointsDiff,
             low: o.pointsDiff - margin,
             high: o.pointsDiff + margin,
-            tone: marginVerdict(o),
+            tone: o.verdict,
           }
         })
         .sort((a, b) => a.diff - b.diff),
@@ -134,26 +70,6 @@ export function chartGroups(openings: OpeningStat[], t: DiagnosisText, locale: L
 
   const widest = Math.max(1, ...groups.flatMap((g) => g.rows.flatMap((r) => [Math.abs(r.low), Math.abs(r.high)])))
   return { groups, scaleMax: Math.ceil(widest / 2) * 2 }
-}
-
-/**
- * The rows the share card has room for: the largest gaps, worst first. The opening of the
- * headline (`pin`) always makes it in.
- */
-export function cardRows(
-  openings: OpeningStat[],
-  limit: number,
-  t: DiagnosisText,
-  locale: Locale,
-  pin?: Pick<OpeningStat, 'family' | 'color'>,
-): ChartRow[] {
-  const { groups } = chartGroups(openings, t, locale)
-  const pinned = pin ? `${pin.family}-${pin.color}` : null
-  return groups
-    .flatMap((group) => group.rows)
-    .sort((a, b) => Number(b.key === pinned) - Number(a.key === pinned) || Math.abs(b.diff) - Math.abs(a.diff))
-    .slice(0, limit)
-    .sort((a, b) => a.diff - b.diff)
 }
 
 /** The permanent, shareable address of a diagnosis (without the language prefix). */

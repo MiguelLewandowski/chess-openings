@@ -2,7 +2,7 @@ import { boardFromFen, type PieceType } from './fen'
 
 // The diagram of the diagnosis, as a chess book prints it: White at the bottom (or Black, for a
 // position seen from Black's side, like the style card of a Black move), the square the
-// player's piece leaves tinted, a dashed red arrow for the player's move and a green one for
+// player's piece leaves tinted, a dashed dark arrow for the player's move and a green one for
 // the course's. A plain SVG string, so the page and the share image (next/og) draw the same.
 
 const ROLE: Record<PieceType, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
@@ -12,7 +12,8 @@ export const BOARD_COLORS = {
   dark: '#b98b5b',
   coordOnLight: '#9c7046',
   coordOnDark: '#f3e6cc',
-  loss: '#a8402e',
+  // Dark ink, not red: leaving the book is where the player goes another way, not a mistake.
+  played: '#33251a',
   course: '#0f8460',
 }
 
@@ -90,7 +91,7 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
   }
   if (board.played) {
     const [hx, hy] = center(board.played.from, s, flip)
-    out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.loss}" opacity="0.22"/>`
+    out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.played}" opacity="0.22"/>`
   }
 
   for (let i = 0; board.coords !== false && i < 8; i++) {
@@ -114,7 +115,7 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
   )
 
   if (board.played) {
-    out += handArrow(board.played.from, board.played.to, s, flip, { color: c.loss, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
+    out += handArrow(board.played.from, board.played.to, s, flip, { color: c.played, width: size / 70, bow: -0.18, dashed: true, cls: 'arrow-played' })
   }
   if (board.course) {
     out += handArrow(board.course.from, board.course.to, s, flip, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })

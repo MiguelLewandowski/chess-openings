@@ -7,6 +7,7 @@ import { arrangeShelf, shelfCover } from "@/lib/bookshelf";
 import { courseName } from "@/lib/course-name";
 import { demoCourseNextLesson, entryLessonPath, tutorialPath } from "@/lib/first-visit";
 import { MiniBoard } from "@/components/chess/MiniBoard";
+import { DiagnosisExample } from "@/components/landing/DiagnosisExample";
 import { Bookshelf } from "@/components/landing/Bookshelf";
 import { ReturnSlipSection } from "@/components/landing/ReturnSlip";
 import { LandingHero } from "@/components/landing/LandingHero";
@@ -112,9 +113,8 @@ function Header({ t }: { t: HomeText }) {
   );
 }
 
-// Version 3's block: the question, the form that runs the real diagnosis, and a real card.
-async function DiagnosisSection({ t }: { t: HomeText }) {
-  const { locale } = await getI18n();
+// The question, the form that runs the real diagnosis, and what it answers for an invented player.
+function DiagnosisSection({ t }: { t: HomeText }) {
   const text = t.diagnosis;
   return (
     <section id="diagnostico" aria-labelledby="diagnostico-titulo" className="below-fold scroll-mt-4 border-t border-(--wall-rule)">
@@ -126,30 +126,7 @@ async function DiagnosisSection({ t }: { t: HomeText }) {
           <p className="mt-5 font-display text-[19px] sm:text-[21px] leading-relaxed text-ink-700 max-w-[30rem]">{text.lead}</p>
           <DiagnosisForm platform="lichess" username="" />
         </div>
-        <figure className="relative">
-          <span className="absolute -top-3.5 left-5 z-[1] rounded-[4px] border border-border-default bg-surface-card px-3 py-1 text-caption font-medium text-ink-700">
-            {text.example}
-          </span>
-          <Link href="/diagnostico/lichess/EricRosen" className="block rounded-[3px] bg-[#fbfbfa] p-2 sm:p-3 shadow-(--shadow-stack) no-underline">
-            {/* A plain <img>: the card is already the right size and the format of the web. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/landing/diagnostico-ericrosen-${locale}.webp`}
-              alt={text.cardAlt}
-              width={1200}
-              height={630}
-              loading="lazy"
-              decoding="async"
-              className="block w-full h-auto rounded-[8px]"
-            />
-          </Link>
-          <figcaption className="mt-3 text-[16px] text-ink-600 leading-relaxed">
-            {text.cardCaption}{" "}
-            <Link href="/diagnostico/lichess/EricRosen" className="link-pen">
-              {text.seeFull}
-            </Link>
-          </figcaption>
-        </figure>
+        <DiagnosisExample example={text.example} note={text.exampleNote} />
       </div>
     </section>
   );
