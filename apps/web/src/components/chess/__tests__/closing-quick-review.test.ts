@@ -27,6 +27,7 @@ const first: DueReview = {
     id: 'ex-due',
     title: 'Linha',
     cardKind: null,
+    studentMoves: 6,
     lesson: { id: 'lesson-due', title: 'Lição', order: 1, opening: { name: 'Caro-Kann', slug: 'caro-kann', language: 'pt' } },
   },
 }

@@ -122,6 +122,7 @@ const due = (lessonId: string, exerciseId = `e-${lessonId}`): DueReview => ({
     id: exerciseId,
     title: 'Practice',
     cardKind: null,
+    studentMoves: 6,
     lesson: { id: lessonId, title: 'x', order: 1, opening: { name: 'Abertura do Bispo', slug: 'abertura-do-bispo', language: 'pt' } },
   },
 })

@@ -71,6 +71,22 @@ describe('Study reminders (e2e)', () => {
     expect(mail.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
   })
 
+  it('counts what the queue counts: a Critical card alone sends nothing, and never adds to the total', async () => {
+    const { userId } = await studentWithDueReview()
+    const { lessonId } = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId } })
+    const critical = await ctx.prisma.exercise.create({ data: { title: 'Crítica: após 1...e5', type: 'PRACTICE', cardKind: 'CRITICAL', lessonId } })
+    await ctx.prisma.userProgress.create({ data: { userId, exerciseId: critical.id, nextReview: new Date(Date.now() - 60_000) } })
+
+    await reminders.sendDue()
+    expect(mailer.outbox.map((mail) => mail.subject)).toEqual(['1 revisão esperando por você'])
+
+    await ctx.prisma.studyReminderSent.deleteMany()
+    await ctx.prisma.userProgress.deleteMany({ where: { exerciseId } })
+    mailer.outbox.length = 0
+    await reminders.sendDue()
+    expect(mailer.outbox).toHaveLength(0)
+  })
+
   it('never mails a guest account', async () => {
     const guest = await request(http()).post('/api/auth/guest')
     await ctx.prisma.user.update({ where: { id: guest.body.user.id }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })

@@ -1,4 +1,4 @@
-import { studyDaysBetween } from './StudyDay'
+import { studyDayStart, studyDaysBetween } from './StudyDay'
 
 export interface SM2State {
   easinessFactor: number
@@ -35,26 +35,33 @@ export function applySM2(current: SM2State, quality: number, now: Date = new Dat
     easinessFactor + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)
   )
 
-  const nextReview = new Date(now)
-  nextReview.setDate(nextReview.getDate() + interval)
-
-  return { easinessFactor, interval, repetitions, nextReview }
+  return { easinessFactor, interval, repetitions, nextReview: reviewDueFrom(now, interval) }
 }
 
-// Whole calendar days between the two dates, ignoring the time of day.
-export function calendarDaysBetween(from: Date, to: Date): number {
-  const start = new Date(from)
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(to)
-  end.setHours(0, 0, 0, 0)
-  return Math.round((end.getTime() - start.getTime()) / 86_400_000)
+// THE ONE REVIEW RULE. `nextReview` is the instant from which the item is due, so every reader
+// (queue, deck, dashboard, profile, reminder e-mail, mistake and safety cards) only asks whether
+// it has passed.
+//
+// An item is due from the first minute of its Brasília day: what comes back today is there at
+// any hour. Midnight alone would turn 23h50 and 0h10 into a one-day interval, so the student's
+// last practice must also be at least this old for a repetition to count as a review.
+export const REVIEW_MIN_GAP_MS = 8 * 60 * 60 * 1000
+
+const later = (a: Date, b: Date): Date => (a.getTime() >= b.getTime() ? a : b)
+const afterGap = (practicedAt: Date): Date => new Date(practicedAt.getTime() + REVIEW_MIN_GAP_MS)
+
+export function reviewDueFrom(practicedAt: Date, intervalDays: number): Date {
+  return later(studyDayStart(practicedAt, intervalDays), afterGap(practicedAt))
 }
 
-// A practice is early when the day of its review has not come yet: redoing a lesson on the
-// day it was learned, or rehearsing a line that is due next week. A review due later today
-// already counts as due, so the student who opens the app in the morning is not penalised.
+export function isReviewDue(nextReview: Date, now: Date): boolean {
+  return nextReview.getTime() <= now.getTime()
+}
+
+// A practice before the review is due: redoing a lesson on the day it was learned, or
+// rehearsing a line that comes back next week.
 export function isEarlyPractice(current: SM2Result | null, now: Date = new Date()): boolean {
-  return current !== null && calendarDaysBetween(now, current.nextReview) > 0
+  return current !== null && !isReviewDue(current.nextReview, now)
 }
 
 export interface ScheduledPractice {
@@ -64,24 +71,16 @@ export interface ScheduledPractice {
 
 // SM-2 assumes each answer comes after the interval it set; spacing is what makes a success
 // worth a longer interval. So, as in Anki and SuperMemo, a practice before the review is due
-// is extra training, not a review: a success leaves the schedule untouched (otherwise
-// repeating a lesson twice in a day would jump from "tomorrow" to "in 6 days"), while a
-// failure is still evidence of forgetting and brings the line back tomorrow. An early
-// practice can only shorten the interval, never stretch it.
+// is extra training, not a review: a success leaves the interval untouched (otherwise
+// repeating a lesson twice in a day would jump from "tomorrow" to "in 6 days") and only keeps
+// the review REVIEW_MIN_GAP_MS away from this practice, while a failure is still evidence of
+// forgetting and brings the line back tomorrow. An early practice never stretches the interval.
 export function schedulePractice(current: SM2Result | null, quality: number, now: Date = new Date()): ScheduledPractice {
   const early = isEarlyPractice(current, now)
-  if (current && early && quality >= 3) return { sm2Result: current, early }
+  if (current && early && quality >= 3) {
+    return { sm2Result: { ...current, nextReview: later(current.nextReview, afterGap(now)) }, early }
+  }
   return { sm2Result: applySM2(current ?? INITIAL_SM2_STATE, quality, now), early }
-}
-
-export function calcStreak(lastStudyDate: Date | null, currentStreak: number): number {
-  if (!lastStudyDate) return 1
-
-  const diffDays = calendarDaysBetween(lastStudyDate, new Date())
-
-  if (diffDays === 0) return currentStreak
-  if (diffDays === 1) return currentStreak + 1
-  return 1
 }
 
 // The stored streak is only recalculated when an exercise is completed, so after a missed

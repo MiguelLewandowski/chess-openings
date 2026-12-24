@@ -1,5 +1,6 @@
 import {
   NO_QUICK_REVIEW_YET,
+  quickReviewCards,
   quickReviewLessonFinished,
   quickReviewOffer,
   quickReviewOffered,
@@ -20,8 +21,13 @@ export const QUICK_PARAM = 'relampago'
 export const BACK_PARAM = 'volta'
 const MAX_RUN = 3
 
-// What the interlude can offer now: the cards of today's session not reviewed yet. `playing` is
-// the exercise of the page itself: the list was read before its run was saved, so a lesson whose
+const movesOf = (review: DueReview) => review.exercise.studentMoves
+
+// The order an interlude plays the due cards: the shortest first (see quickReviewCards).
+export const shortestFirst = (due: DueReview[]): DueReview[] => [...due].sort((a, b) => movesOf(a) - movesOf(b))
+
+// What the interlude can offer now: the short cards of today's session not reviewed yet.
+// `playing` is the exercise of the page itself: the list was read before its run was saved, so a lesson whose
 // own line was due would otherwise offer itself right after it was played.
 export function quickReviewQueue(
   due: DueReview[],
@@ -30,8 +36,8 @@ export function quickReviewQueue(
 ): { dueToday: number; first: DueReview | null } {
   const done = new Set(reviewedToday)
   const open = due.filter((review) => !done.has(review.exercise.id) && review.exercise.id !== playing)
-  const { size } = reviewSession(open.length, reviewedToday.length)
-  return { dueToday: size, first: size > 0 ? open[0] : null }
+  const cards = quickReviewCards(open, movesOf).slice(0, reviewSession(open.length, reviewedToday.length).size)
+  return { dueToday: cards.length, first: cards[0] ?? null }
 }
 
 interface StoredState extends QuickReviewState {

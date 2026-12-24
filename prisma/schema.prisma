@@ -285,6 +285,7 @@ model UserProgress {
   easinessFactor Float    @default(2.5)
   interval       Int      @default(0)     // Dias para a próxima revisão
   repetitions    Int      @default(0)     // Acertos consecutivos
+  // A partir de quando vence: o começo do dia de Brasília (ver reviewDueFrom no domínio).
   nextReview     DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

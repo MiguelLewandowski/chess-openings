@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { messagesFor } from '@/i18n/messages'
 import { formatMemberSince, formatNextReview, lessonShortTitle, levelTitle, percent, streakStatus, styleTagLabel, weekActivity } from '../profile'
 
-const now = new Date(2026, 8, 26, 9, 0)
-const iso = (day: number, hour = 12) => new Date(2026, 8, day, hour).toISOString()
+// The Brasília clock, whatever the machine's time zone.
+const at = (day: number, hour: number) => new Date(Date.UTC(2026, 8, day, hour + 3))
+const now = at(26, 9)
+const iso = (day: number, hour = 12) => at(day, hour).toISOString()
 
 describe('percent', () => {
   it('should return 0 when there is nothing to complete', () => {
@@ -77,6 +79,17 @@ describe('weekActivity', () => {
     const week = weekActivity(iso(26, 8), 3, 'pt', now, ['2026-09-25'])
     expect(week.map((d) => d.studied)).toEqual([false, false, true, true, false, true, false])
     expect(week.map((d) => d.frozen)).toEqual([false, false, false, false, true, false, false])
+  })
+
+  it('should follow the Brasília calendar at night, when UTC is already on the next day', () => {
+    // Wednesday 22h30 in Brasília, Thursday 01h30 UTC (the server's clock).
+    const wednesdayNight = new Date('2026-12-24T01:30:00Z')
+    const week = weekActivity(wednesdayNight.toISOString(), 1, 'pt', wednesdayNight)
+    expect(week.findIndex((d) => d.isToday)).toBe(2)
+    expect(week[2]).toMatchObject({ name: 'quarta-feira', studied: true })
+    expect(week[3]).toMatchObject({ isFuture: true, studied: false })
+    expect(streakStatus(1, wednesdayNight.toISOString(), wednesdayNight)).toBe('active')
+    expect(formatNextReview('2026-12-24T03:00:00Z', 'pt', wednesdayNight)).toBe('amanhã')
   })
 
   it('should keep a broken run visible on the days it happened', () => {

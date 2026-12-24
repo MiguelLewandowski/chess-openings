@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.cards.meta.title }
 }
 
-const KINDS: ReviewCardKind[] = ['LINE', 'CRITICAL', 'TRAP']
+const KINDS: ReviewCardKind[] = ['LINE', 'TRAP']
 
 // The deck: how many cards are due today (the same session the badge and the plan count), the
 // way in, and every card by course and kind. The student's other decks (their own mistakes, the

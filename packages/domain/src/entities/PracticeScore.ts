@@ -37,14 +37,28 @@ export const PRACTICE_PENALTY = { mistake: 1, pieceHint: 1, revealedMove: 2 } as
 
 export const PERFECT_RUN_BONUS_XP = 5
 
-// SM-2 quality (0–5) of a practice run: 5 minus the penalty points. Below 3 SM-2 treats
-// the line as forgotten and brings it back the next day.
+// How well a run went (0–5): 5 minus the penalty points. It is what the XP follows.
 export function practiceQuality({ mistakes, pieceHints, revealedMoves }: PracticeAttempt): number {
   const penalty =
     mistakes * PRACTICE_PENALTY.mistake +
     pieceHints * PRACTICE_PENALTY.pieceHint +
     revealedMoves * PRACTICE_PENALTY.revealedMove
   return Math.max(0, 5 - penalty)
+}
+
+// Up to this many student moves, one move is most of what the exercise asks.
+export const SHORT_EXERCISE_MAX_MOVES = 2
+
+// SM-2 quality (0–5) of a run: below 3 SM-2 treats the exercise as forgotten and brings it back
+// tomorrow. In a short exercise a wrong move or the move shown is a miss, and the piece hint
+// passes with the lowest grade, as on a card of the student's own mistake (GAME_MISTAKE_QUALITY);
+// by the penalty points alone, a one-move card answered by the app would pass. Without the
+// number of moves only the penalty points count.
+export function reviewQuality(attempt: PracticeAttempt, studentMoves?: number): number {
+  const quality = practiceQuality(attempt)
+  if (!studentMoves || studentMoves > SHORT_EXERCISE_MAX_MOVES) return quality
+  if (attempt.mistakes > 0 || attempt.revealedMoves > 0) return Math.min(quality, 1)
+  return attempt.pieceHints > 0 ? 3 : quality
 }
 
 // XP of a new line: it follows the quality, so a run with slips still pays something and a

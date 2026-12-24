@@ -1,6 +1,6 @@
 import { schedulePractice } from '../entities/UserProgress'
 import type { SM2Result } from '../entities/UserProgress'
-import { practiceKind, practiceQuality, practiceXpBreakdown, type PracticeAttempt, type PracticeXpBreakdown } from '../entities/PracticeScore'
+import { practiceKind, reviewQuality, practiceXpBreakdown, type PracticeAttempt, type PracticeXpBreakdown } from '../entities/PracticeScore'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { advanceStreak, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
@@ -11,9 +11,13 @@ export interface CompleteExerciseInput {
   userId: string
   exerciseId: string
   attempt: PracticeAttempt
+  // Moves the student plays in this exercise, for the grade of a short one (see reviewQuality).
+  // Left out for a tutorial: its grade schedules nothing.
+  studentMoves?: number
 }
 
 export interface CompleteExerciseResult {
+  // The grade that schedules the next review; the XP follows its own (see practiceXpBreakdown).
   quality: number
   xpEarned: number
   xpBreakdown: PracticeXpBreakdown
@@ -39,13 +43,13 @@ export class CompleteExercise {
 
   // Returns computed values only — the caller is responsible for persisting them
   // atomically (e.g., inside a database transaction).
-  async execute({ userId, exerciseId, attempt }: CompleteExerciseInput, now: Date = new Date()): Promise<CompleteExerciseResult> {
+  async execute({ userId, exerciseId, attempt, studentMoves }: CompleteExerciseInput, now: Date = new Date()): Promise<CompleteExerciseResult> {
     const [existing, user] = await Promise.all([
       this.progressRepo.findByUserAndExercise(userId, exerciseId),
       this.userRepo.findStreak(userId),
     ])
 
-    const quality = practiceQuality(attempt)
+    const quality = reviewQuality(attempt, studentMoves)
     const { sm2Result, early } = schedulePractice(existing, quality, now)
     // The kind comes from the state before this run: how hard the line was when it was asked.
     const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(existing), early })

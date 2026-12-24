@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { applySM2, calcStreak, currentStreak, isEarlyPractice, schedulePractice, type SM2Result } from '../UserProgress'
+import { studyDayStart } from '../StudyDay'
+import { applySM2, currentStreak, schedulePractice, type SM2Result } from '../UserProgress'
 
 describe('applySM2', () => {
   it('should reset interval and repetitions when quality < 3', () => {
@@ -37,28 +38,6 @@ describe('applySM2', () => {
   })
 })
 
-describe('calcStreak', () => {
-  it('should return 1 when there is no previous study date', () => {
-    expect(calcStreak(null, 5)).toBe(1)
-  })
-
-  it('should keep current streak when already studied today', () => {
-    expect(calcStreak(new Date(), 5)).toBe(5)
-  })
-
-  it('should increment streak when last study was yesterday', () => {
-    const yesterday = new Date()
-    yesterday.setDate(yesterday.getDate() - 1)
-    expect(calcStreak(yesterday, 5)).toBe(6)
-  })
-
-  it('should reset streak to 1 when gap is greater than 1 day', () => {
-    const twoDaysAgo = new Date()
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
-    expect(calcStreak(twoDaysAgo, 5)).toBe(1)
-  })
-})
-
 describe('currentStreak', () => {
   const now = new Date(2026, 8, 26, 9, 0)
 
@@ -85,8 +64,9 @@ describe('currentStreak', () => {
 })
 
 describe('schedulePractice', () => {
-  const now = new Date(2026, 11, 14, 15, 0)
-  const daysFromNow = (days: number) => new Date(2026, 11, 14 + days, 10, 0)
+  // 15h in Brasília; reviews are due from the first minute of their day.
+  const now = new Date('2026-12-14T15:00:00-03:00')
+  const daysFromNow = (days: number) => studyDayStart(now, days)
   // First run of the day with one slip: SM-2 brought the line back tomorrow.
   const learnedToday: SM2Result = { easinessFactor: 2.36, interval: 1, repetitions: 1, nextReview: daysFromNow(1) }
 
@@ -95,7 +75,7 @@ describe('schedulePractice', () => {
 
     expect(early).toBe(false)
     expect(sm2Result).toMatchObject({ repetitions: 1, interval: 1 })
-    expect(sm2Result.nextReview).toEqual(new Date(2026, 11, 15, 15, 0))
+    expect(sm2Result.nextReview).toEqual(new Date('2026-12-15T00:00:00-03:00'))
   })
 
   it('should not stretch the interval when the same lesson is redone on the same day', () => {
@@ -122,8 +102,8 @@ describe('schedulePractice', () => {
     expect(sm2Result.easinessFactor).toBeLessThan(scheduled.easinessFactor)
   })
 
-  it('should advance the interval when the review is due, even before its hour', () => {
-    const dueToday: SM2Result = { easinessFactor: 2.5, interval: 1, repetitions: 1, nextReview: new Date(2026, 11, 14, 20, 0) }
+  it('should advance the interval on the day the review is due', () => {
+    const dueToday: SM2Result = { easinessFactor: 2.5, interval: 1, repetitions: 1, nextReview: daysFromNow(0) }
 
     const { sm2Result, early } = schedulePractice(dueToday, 5, now)
 
@@ -135,18 +115,5 @@ describe('schedulePractice', () => {
     const overdue: SM2Result = { easinessFactor: 2.5, interval: 6, repetitions: 2, nextReview: daysFromNow(-3) }
 
     expect(schedulePractice(overdue, 5, now).sm2Result).toMatchObject({ repetitions: 3, interval: 15 })
-  })
-})
-
-describe('isEarlyPractice', () => {
-  const now = new Date(2026, 11, 14, 15, 0)
-
-  it('should count only a review whose day has not come yet', () => {
-    const at = (nextReview: Date): SM2Result => ({ easinessFactor: 2.5, interval: 1, repetitions: 1, nextReview })
-
-    expect(isEarlyPractice(null, now)).toBe(false)
-    expect(isEarlyPractice(at(new Date(2026, 11, 15, 0, 5)), now)).toBe(true)
-    expect(isEarlyPractice(at(new Date(2026, 11, 14, 23, 0)), now)).toBe(false)
-    expect(isEarlyPractice(at(new Date(2026, 11, 10)), now)).toBe(false)
   })
 })
