@@ -50,6 +50,7 @@ import type {
   UserProfile,
   ShellSummary,
   Notebook,
+  StudentRecord,
   StudyDayReport,
   PomodoroOutcome,
   SparringCourse,
@@ -475,6 +476,8 @@ export const apiClient = {
     // The boards of the courses already started, and what today moved.
     notebooks: (token: string) => apiFetch<Notebook[]>('/progress/notebooks', { token }),
     day: (token: string) => apiFetch<StudyDayReport>('/progress/day', { token }),
+    // The strength and the marks of the profile.
+    record: (token: string) => apiFetch<StudentRecord>('/progress/record', { token }),
     today: (token: string) => apiFetch<ShellSummary>('/progress/today', { token }),
     finishPomodoro: (startedAt: string, endedAt: string, token: string) =>
       apiFetch<PomodoroOutcome>('/progress/pomodoro', { method: 'POST', body: JSON.stringify({ startedAt, endedAt }), token }),

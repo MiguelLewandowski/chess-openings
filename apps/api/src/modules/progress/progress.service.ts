@@ -9,6 +9,7 @@ import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-a
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
 import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
+import { findStudentRecord } from '../../infrastructure/student-record.query'
 import { findStudyDay } from '../../infrastructure/study-day.query'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import {
@@ -64,6 +65,7 @@ import {
   PAWN_HOME,
   toPawnRank,
   type Notebook,
+  type StudentRecord,
   type StudyDayReport,
   type UserProfile,
 } from '@chess-openings/domain'
@@ -602,6 +604,10 @@ export class ProgressService {
 
   async findStudyDay(userId: string): Promise<StudyDayReport> {
     return findStudyDay(this.prisma, userId, await findReviewScope(this.prisma, userId))
+  }
+
+  async findStudentRecord(userId: string): Promise<StudentRecord> {
+    return findStudentRecord(this.prisma, userId, await findReviewScope(this.prisma, userId))
   }
 
   // The board of one course, for its page; null for a tutorial.
