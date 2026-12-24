@@ -8,12 +8,13 @@ import { Api } from 'chessground/api'
 import { ChessWrapper } from '@/lib/chess'
 import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
 import { commentHighlights } from '@/lib/comment-squares'
+import { lastMoveSquares } from '@/lib/last-move'
 import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
 import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 
 export default function Board() {
-  const { fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel } = useGameStore()
+  const { fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
   const boardRef = useRef<HTMLDivElement>(null)
 
   const cgRef = useRef<Api | null>(null)
@@ -34,10 +35,12 @@ export default function Board() {
         move: (orig, dest) => {
           const ok = useGameStore.getState().handlePlayerMove(orig, dest)
           if (ok) return
-          const { fen: storeFen, playerColor: storeColor } = useGameStore.getState()
+          const { fen: storeFen, playerColor: storeColor, exerciseMoves: moves, currentNodeId: nodeId, initialFen: startFen } = useGameStore.getState()
           cgRef.current?.set({
             fen: storeFen,
             turnColor: storeColor,
+            // The refused move goes back and so do its lit squares: the last move is the line's.
+            lastMove: lastMoveSquares(moves, nodeId, startFen),
             movable: { color: storeColor, free: false, dests: ChessWrapper.getLegalMovesMap(storeFen) },
           })
         },
@@ -69,6 +72,7 @@ export default function Board() {
       // White lesson to a card, or across repertoires) reuses this board.
       orientation: playerColor,
       turnColor: color,
+      lastMove: lastMoveSquares(exerciseMoves, currentNodeId, initialFen),
       premovable: { enabled: false },
       movable: {
         color: playerColor,
@@ -81,7 +85,7 @@ export default function Board() {
         autoShapes: [...toBoardShapes(currentMove?.visualMarkers), ...hintShapes(fen, nextMove?.san, arrowLevel)],
       },
     })
-  }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, hintLevel])
+  }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel])
 
   // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
   // The author's circles ([%csl]) already mark theirs.
