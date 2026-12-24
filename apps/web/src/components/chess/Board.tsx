@@ -9,6 +9,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
 import { commentHighlights } from '@/lib/comment-squares'
 import { lastMoveSquares } from '@/lib/last-move'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
 import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
@@ -29,6 +30,7 @@ export default function Board() {
       fen: currentFen,
       turnColor: color,
       orientation: color,
+      animation: { enabled: !prefersReducedMotion() },
       premovable: { enabled: false },
       movable: { color, free: false, dests: ChessWrapper.getLegalMovesMap(currentFen) },
       events: {

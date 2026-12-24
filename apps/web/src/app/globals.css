@@ -544,6 +544,10 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   100% { opacity: 0; }
 }
 .board-flash { animation: board-flash 900ms var(--ease-out) both; }
+@keyframes board-flash-still {
+  0%, 99% { opacity: 1; }
+  100%    { opacity: 0; }
+}
 
 /* The result card arrives instead of popping in. */
 @keyframes rise-in {
@@ -562,7 +566,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 @media (prefers-reduced-motion: reduce) {
   .rise-in { animation: none; }
   .glossary-tip:not([hidden]) { animation: none; }
-  .board-flash { animation-duration: 1ms; animation-delay: 0s; opacity: 0; }
+  /* The ring is the board's answer, not a movement: it stands still for a moment and goes. */
+  .board-flash { animation: board-flash-still 420ms both; }
   .animate-pulse, .animate-spin { animation-duration: 2s; }
 }
 
