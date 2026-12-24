@@ -31,6 +31,12 @@ export const access = defineMessages(
       lessons: { one: '{count} lição para jogar no tabuleiro', other: '{count} lições para jogar no tabuleiro' },
       reviews: 'As linhas voltam para você treinar antes de esquecer',
     },
+    invite: {
+      rest: { one: 'A outra lição abre com o curso completo.', other: 'As outras {count} lições abrem com o curso completo.' },
+      how: 'Você paga no site de {author} e recebe o código por e-mail.',
+      howElsewhere: 'Você paga no site de quem vende o curso e recebe o código por e-mail.',
+      see: 'Ver o curso completo',
+    },
     author: {
       about: 'Sobre {author}',
       video: 'Ver o vídeo do autor',
@@ -118,6 +124,12 @@ export const access = defineMessages(
         lessons: { one: '{count} lesson to play on the board', other: '{count} lessons to play on the board' },
         reviews: 'The lines come back for you to practise before you forget them',
       },
+      invite: {
+        rest: { one: 'The other lesson opens with the full course.', other: 'The other {count} lessons open with the full course.' },
+        how: 'You pay on the site of {author} and get the code by e-mail.',
+        howElsewhere: 'You pay on the site that sells the course and get the code by e-mail.',
+        see: 'See the full course',
+      },
       author: {
         about: 'About {author}',
         video: "Watch the author's video",
@@ -203,6 +215,12 @@ export const access = defineMessages(
         after: 'La compra se hace en el sitio del autor. Después de pagar, recibes un código para abrir el curso aquí.',
         lessons: { one: '{count} lección para jugar en el tablero', other: '{count} lecciones para jugar en el tablero' },
         reviews: 'Las líneas vuelven para que las practiques antes de olvidarlas',
+      },
+      invite: {
+        rest: { one: 'La otra lección se abre con el curso completo.', other: 'Las otras {count} lecciones se abren con el curso completo.' },
+        how: 'Pagas en el sitio de {author} y recibes el código por correo.',
+        howElsewhere: 'Pagas en el sitio de quien vende el curso y recibes el código por correo.',
+        see: 'Ver el curso completo',
       },
       author: {
         about: 'Sobre {author}',

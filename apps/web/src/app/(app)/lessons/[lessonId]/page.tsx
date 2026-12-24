@@ -20,7 +20,9 @@ import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, tr
 import { lessonIdeas } from "@/lib/lesson-closing"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
-import type { LockedCourse } from "@/lib/course-access"
+import { afterFreeLesson, type LockedCourse } from "@/lib/course-access"
+import { courseInvite, type CourseInviteView } from "@/lib/course-invite"
+import { CourseInvite } from "@/components/course/CourseInvite"
 import { getI18n } from "@/i18n/server"
 import type { Messages } from "@/i18n/messages"
 import { format } from "@/i18n/format"
@@ -89,9 +91,12 @@ export default async function LessonPage({
     if (outcome.status === 'locked') {
         // An API without the course language (older deploy) leaves the screen in the interface one.
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
+        // Sold on a site: the book, its price and one button. Otherwise there is only the code.
+        const opening = outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
+        const invite = opening && courseInvite(opening, 'licao', screen.locale, screen.t)
         return (
             <CourseScreenFrame screen={screen}>
-                <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
+                <LockedLesson course={outcome.course} invite={invite} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
             </CourseScreenFrame>
         )
     }
@@ -127,7 +132,7 @@ export default async function LessonPage({
     const isCard = Boolean(selectedExercise?.cardKind)
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
+    const { next: nextLesson } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
     // The end of the lesson's line leads to its critical position, while it was never played: the
@@ -279,7 +284,7 @@ export default async function LessonPage({
 }
 
 // `backLabel` names the header's way out in the interface language; the rest speaks the course's.
-function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
+function LockedLesson({ course, invite, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; invite: CourseInviteView | null; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
     return (
         <div className="flex-1">
             <PageHeader sticky={false}>
@@ -295,7 +300,14 @@ function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { cours
                 </div>
             </PageHeader>
             <PageBody className="mx-auto w-full max-w-2xl">
-                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
+                {invite ? (
+                    <>
+                        <h2 className="font-display text-title font-medium leading-tight text-ink-900 text-pretty">{lockedLesson.title}</h2>
+                        <CourseInvite invite={invite} className="mt-5 max-w-md" />
+                    </>
+                ) : (
+                    <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
+                )}
                 <Link
                     href={`/openings/${course.slug}`}
                     className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4"

@@ -56,10 +56,12 @@ export class LessonService {
     })
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
-    await this.assertCanOpen(lesson.id, lesson.opening, reader)
+    const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
     const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, played: progress.length > 0 }))
     const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId)])
-    return { ...lesson, exercises, knownMoves, paths } as unknown as LessonDetail
+    const { status, accessMode: mode, freeLessonCount } = lesson.opening
+    const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
+    return { ...lesson, opening, exercises, knownMoves, paths } as unknown as LessonDetail
   }
 
   private async knownMoves(
@@ -99,6 +101,7 @@ export class LessonService {
     return practicePathsOf(theory.moves, { practiced, runs: seen.map((sans) => sans.split(' ')) }, Math.random)
   }
 
+  // Whether the reader holds the course; throws when they cannot open the lesson.
   private async assertCanOpen(
     lessonId: string,
     opening: {
@@ -112,23 +115,24 @@ export class LessonService {
       lessons: { id: string; order: number }[]
     },
     reader: LessonReader,
-  ): Promise<void> {
-    if (opening.accessMode === 'FREE' && opening.status === 'PUBLISHED') return
+  ): Promise<boolean> {
+    if (opening.accessMode === 'FREE' && opening.status === 'PUBLISHED') return false
 
     const course = courseKeyOf(opening)
     const access = await this.prisma.courseAccess.findUnique({
       where: { userId_course: { userId: reader.userId, course } },
       select: { id: true },
     })
+    const hasAccess = holdsCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
     const allowed = canOpenLesson({
       status: opening.status,
       accessMode: opening.accessMode,
       freeLessonCount: opening.freeLessonCount,
       lessons: opening.lessons,
       lessonId,
-      hasAccess: holdsCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening),
+      hasAccess,
     })
-    if (allowed) return
+    if (allowed) return hasAccess
 
     // Saying it is locked would tell that the draft exists.
     if (opening.status === 'DRAFT') throw new NotFoundException(`Lesson '${lessonId}' not found.`)
