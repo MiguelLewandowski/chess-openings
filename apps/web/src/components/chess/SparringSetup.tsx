@@ -137,12 +137,13 @@ export function SparringLobby({
                     </label>
                   )
                 })}
+                {/* Seven opponents leave the eighth place free: the note costs no height there. */}
+                <p className="flex items-center px-1 text-[16px] leading-tight text-ink-600">{m.ladder}</p>
               </div>
               <p className="mt-2 text-[16px] text-ink-700" aria-live="polite">
                 <span className="sr-only">{format(m.levelRating, { rating: level.rating })}. </span>
                 {m.levels[level.key]}
               </p>
-              <p className="mt-1 text-[16px] text-ink-600">{m.ladder}</p>
             </fieldset>
 
             {!lessonStart && (

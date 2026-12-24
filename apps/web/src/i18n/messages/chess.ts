@@ -110,7 +110,7 @@ export const chess = defineMessages(
     },
     sparring: {
       strength: 'Adversário',
-      ladder: 'Degraus de uma escada: número aproximado.',
+      ladder: 'Uma escada de força, com números aproximados.',
       levelRating: 'cerca de {rating}',
       levels: {
         l400: 'Acabou de aprender as regras. Deixa peças sem defesa com frequência.',
@@ -337,7 +337,7 @@ export const chess = defineMessages(
       },
       sparring: {
         strength: 'Opponent',
-        ladder: 'Steps of a ladder: the number is approximate.',
+        ladder: 'A ladder of strength, with approximate numbers.',
         levelRating: 'about {rating}',
         levels: {
           l400: 'Has just learned the rules. Often leaves pieces undefended.',
@@ -563,7 +563,7 @@ export const chess = defineMessages(
       },
       sparring: {
         strength: 'Rival',
-        ladder: 'Peldaños de una escalera: número aproximado.',
+        ladder: 'Una escalera de fuerza, con números aproximados.',
         levelRating: 'cerca de {rating}',
         levels: {
           l400: 'Acaba de aprender las reglas. Deja piezas sin defensa a menudo.',
