@@ -25,6 +25,12 @@ export const licenses = defineMessages(
       fonts: 'Fontes EB Garamond, Cormorant SC, Public Sans e JetBrains Mono: SIL Open Font License 1.1.',
       notices: 'Avisos de copyright e licenças de todos eles (texto, em inglês)',
     },
+    site: {
+      title: 'O código deste site',
+      what: 'A parte que roda no seu navegador é software livre, sob a GNU General Public License, versão 3 ou posterior (GPL-3.0-or-later), sem nenhuma garantia.',
+      out: 'Os textos dos cursos e do site, o nome, o logo e os desenhos não fazem parte dessa licença.',
+      source: 'Código-fonte desta versão',
+    },
     drawings: {
       title: 'Peças e dados de xadrez',
       pieces: 'Peças do tabuleiro: desenho "cburnett", de Colin M. L. Burnett. Licença: GNU General Public License, versão 2 ou posterior (GPL-2.0-or-later).',
@@ -58,6 +64,12 @@ export const licenses = defineMessages(
         fonts: 'EB Garamond, Cormorant SC, Public Sans and JetBrains Mono fonts: SIL Open Font License 1.1.',
         notices: 'Copyright notices and licences of all of them (text)',
       },
+      site: {
+        title: 'The code of this site',
+        what: 'The part that runs in your browser is free software, under the GNU General Public License, version 3 or later (GPL-3.0-or-later), with no warranty.',
+        out: 'The texts of the courses and of the site, the name, the logo and the drawings are not part of that licence.',
+        source: 'Source code of this version',
+      },
       drawings: {
         title: 'Pieces and chess data',
         pieces: 'Board pieces: the "cburnett" set, drawn by Colin M. L. Burnett. Licence: GNU General Public License, version 2 or later (GPL-2.0-or-later).',
@@ -89,6 +101,12 @@ export const licenses = defineMessages(
         items: 'chess.js (BSD-2-Clause); React, Next.js, Zustand y jose (MIT); iconos Lucide (ISC).',
         fonts: 'Fuentes EB Garamond, Cormorant SC, Public Sans y JetBrains Mono: SIL Open Font License 1.1.',
         notices: 'Avisos de copyright y licencias de todos ellos (texto, en inglés)',
+      },
+      site: {
+        title: 'El código de este sitio',
+        what: 'La parte que funciona en tu navegador es software libre, bajo la GNU General Public License, versión 3 o posterior (GPL-3.0-or-later), sin ninguna garantía.',
+        out: 'Los textos de los cursos y del sitio, el nombre, el logo y los dibujos no forman parte de esa licencia.',
+        source: 'Código fuente de esta versión',
       },
       drawings: {
         title: 'Piezas y datos de ajedrez',
