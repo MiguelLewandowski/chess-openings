@@ -21,6 +21,8 @@ export interface PrintedFile {
   goesOff?: boolean
   // Where the pawn was before the last run: it walks from there as the board appears.
   from?: PawnRank
+  // A pawn of another colour than the board's (the day's pawns come from several courses).
+  side?: EngravedSide
 }
 
 // The squares a pawn stops on between two ranks: from home the first step is the pawn's own
@@ -42,7 +44,7 @@ export function landingTimes(from: PawnRank, to: PawnRank): number[] {
   return stopsBetween(from, to).slice(1).map((_, i) => WALK_START_MS + (i + 1) * STEP_MS + i * PAUSE_MS)
 }
 
-export function PrintedBoard({ files, side, square, path = false, goal = false, className }: {
+export function PrintedBoard({ files, side, square, path = false, goal = false, className, style }: {
   files: PrintedFile[]
   side: EngravedSide
   // The square's size in CSS pixels at full width; the drawing shrinks with its box.
@@ -52,13 +54,14 @@ export function PrintedBoard({ files, side, square, path = false, goal = false, 
   // The pencilled queen on the last square of a pawn on its way.
   goal?: boolean
   className?: string
+  style?: CSSProperties
 }) {
   const hatch = useId()
   const width = files.length * square
   const height = BOARD_RANKS * square
   const y = (rank: number) => (PAWN_QUEEN - rank) * square
   return (
-    <svg viewBox={`${-FRAME} ${-FRAME} ${width + 2 * FRAME} ${height + 2 * FRAME}`} className={className} aria-hidden>
+    <svg viewBox={`${-FRAME} ${-FRAME} ${width + 2 * FRAME} ${height + 2 * FRAME}`} className={className} style={style} aria-hidden>
       <defs>
         <pattern id={hatch} width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V4.2" stroke="var(--engrave-hatch)" strokeWidth="1.5" />
@@ -83,7 +86,7 @@ export function PrintedBoard({ files, side, square, path = false, goal = false, 
             </Placed>
           )}
           {path && <Path from={file.from ?? file.rank} to={file.rank} square={square} />}
-          <Pawn file={file} side={side} square={square} />
+          <Pawn file={file} side={file.side ?? side} square={square} />
         </g>
       ))}
     </svg>

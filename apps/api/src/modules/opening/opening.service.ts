@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Prisma } from '@prisma/client'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PUBLISHED, visibleTo } from '../../infrastructure/course-visibility.query'
+import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
@@ -161,10 +162,11 @@ export class OpeningService {
   // with the trail of the opening it describes, and the student's progress on it.
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
-    const [completed, notebook, cover] = await Promise.all([
+    const [completed, notebook, cover, offer] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
       this.findCover(summary),
+      findCourseOffer(this.prisma, courseKeyOf(summary)),
     ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
     const open = summary.lessons.filter((lesson) =>
@@ -177,7 +179,7 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer }
   }
 
   // The plan closing the theory of each completed lesson (only those: the plan of a lesson the

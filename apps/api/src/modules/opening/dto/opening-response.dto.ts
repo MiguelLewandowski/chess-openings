@@ -118,6 +118,19 @@ export class OpeningCoverDto {
   moves: CoverMoveDto[]
 }
 
+export class CourseAuthorDto {
+  @ApiProperty() name: string
+  @ApiProperty({ type: String, nullable: true, description: 'A small picture as a data: address.' }) photo: string | null
+  @ApiProperty({ type: String, nullable: true }) bio: string | null
+  @ApiProperty({ type: [String] }) links: string[]
+}
+
+export class CourseOfferDto {
+  @ApiProperty({ type: CourseAuthorDto, nullable: true }) author: CourseAuthorDto | null
+  @ApiProperty({ type: String, nullable: true, description: 'Where the course is sold, outside the app.' }) buyUrl: string | null
+  @ApiProperty({ type: String, nullable: true, example: 'R$ 10' }) priceText: string | null
+}
+
 export class OpeningDetailDto extends OpeningResponseDto {
   @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
   track: LessonTrackDto
@@ -130,4 +143,7 @@ export class OpeningDetailDto extends OpeningResponseDto {
 
   @ApiProperty({ type: OpeningCoverDto, nullable: true, description: 'The line its cover shows; null for a tutorial or a paid course without a free sample.' })
   cover: OpeningCoverDto | null
+
+  @ApiProperty({ type: CourseOfferDto, nullable: true, description: 'Who wrote the course and where it is sold; null for a house course.' })
+  offer: CourseOfferDto | null
 }

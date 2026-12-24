@@ -51,9 +51,18 @@ export class PrismaContentRepository implements IContentRepository {
         // Re-importing an opening (e.g. after reviewing it on Lichess) replaces its lessons
         // instead of appending a second copy. Cascades remove their exercises, moves and the
         // students' progress on them.
+        const videos = await tx.lesson.findMany({
+          where: { openingId: opening.id, videoUrl: { not: null }, retiredAt: null },
+          select: { sourceKey: true, title: true, videoUrl: true },
+        })
         await tx.lesson.deleteMany({ where: { openingId: opening.id } })
 
         await insertContent(tx, opening.id, { lessons: data.lessons }, orderedIds())
+        // The videos are not in the PGN: each follows its lesson, by key or, without one, by title.
+        for (const { sourceKey, title, videoUrl } of videos) {
+          const { count } = await tx.lesson.updateMany({ where: { openingId: opening.id, sourceKey }, data: { videoUrl } })
+          if (count === 0) await tx.lesson.updateMany({ where: { openingId: opening.id, title }, data: { videoUrl } })
+        }
 
         return { id: opening.id, name: opening.name }
       },

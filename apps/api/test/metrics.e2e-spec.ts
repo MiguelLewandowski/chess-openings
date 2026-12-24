@@ -79,6 +79,7 @@ describe('Owner numbers (e2e)', () => {
 
     it('records a lesson start only with a session', async () => {
       expect((await send({ type: 'lesson_start', lessonId: 'l1' })).status).toBe(400)
+      expect((await send({ type: 'session_done' })).status).toBe(400)
 
       const { token, id } = await account('aluno@gmail.com')
       const auth = { Authorization: `Bearer ${token}` }

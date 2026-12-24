@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { LANGUAGES, type Language, type LessonPawn, type Notebook, type PawnCount, type PawnRank } from '@chess-openings/domain'
+import { LANGUAGES, type Language, type LessonPawn, type Notebook, type PawnCount, type PawnRank, type PawnWalkedToday, type StudyDayReport } from '@chess-openings/domain'
 
 const RANKS: PawnRank[] = [2, 4, 5, 6, 7, 8]
 
@@ -29,4 +29,21 @@ export class NotebookDto implements Notebook {
   @ApiProperty({ enum: ['white', 'black'], description: 'The side the student plays.' }) side: 'white' | 'black'
   @ApiProperty({ type: [LessonPawnDto], description: 'One per lesson, in order.' }) pawns: LessonPawnDto[]
   @ApiProperty({ type: PawnCountDto }) count: PawnCountDto
+}
+
+class PawnWalkedTodayDto implements PawnWalkedToday {
+  @ApiProperty() lessonId: string
+  @ApiProperty() title: string
+  @ApiProperty() order: number
+  @ApiProperty() slug: string
+  @ApiProperty() name: string
+  @ApiProperty({ enum: LANGUAGES }) language: Language
+  @ApiProperty({ enum: ['white', 'black'] }) side: 'white' | 'black'
+  @ApiProperty({ enum: RANKS, description: 'Where the pawn stood when the day began.' }) from: PawnRank
+  @ApiProperty({ enum: RANKS }) to: PawnRank
+}
+
+export class StudyDayReportDto implements StudyDayReport {
+  @ApiProperty({ type: [PawnWalkedTodayDto], description: 'The pawns that moved today, in the order they were played.' }) walks: PawnWalkedTodayDto[]
+  @ApiProperty({ description: 'Lines and cards that come back tomorrow, besides what is still due.' }) backTomorrow: number
 }
