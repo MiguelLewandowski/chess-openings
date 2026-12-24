@@ -46,6 +46,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Blocks only on what is critical and ships to production; the lower levels stay visible in
+      # the log. An unreachable registry does not fail the job.
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level critical --ignore-registry-errors
+
       - name: Apply migrations
         run: pnpm exec prisma migrate deploy
 
