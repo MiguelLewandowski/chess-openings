@@ -60,7 +60,7 @@ export function todayWords(t: T, locale: Locale, page: TodayPage, next: { dueNow
       return {
         title: pawns > 0 ? counted(pawns, t.pawns.title) : counted(cards, t.cards.title),
         detail: parts.join(' ') || null,
-        note: format(t.minutes, { minutes: formatNumber(locale, reviewMinutes(pawns + cards)) }),
+        note: plural(locale, reviewMinutes(pawns + cards), t.minutes),
         action: { label: t.start, href: reviewHref(first) },
       }
     }

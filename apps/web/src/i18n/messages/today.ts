@@ -22,7 +22,7 @@ export const today = defineMessages(
     },
     ifTime: 'Se der tempo, a lição {order}.',
     later: 'O resto fica para os próximos dias.',
-    minutes: 'uns {minutes} min',
+    minutes: { one: 'um minuto', other: 'uns {count} min' },
     start: 'Começar',
     comeback: {
       title: 'O caderno ficou aberto na lição {order}.',
@@ -91,7 +91,7 @@ export const today = defineMessages(
       },
       ifTime: 'If there is time, lesson {order}.',
       later: 'The rest waits for the next days.',
-      minutes: 'about {minutes} min',
+      minutes: { one: 'about a minute', other: 'about {count} min' },
       start: 'Start',
       comeback: {
         title: 'Your notebook is still open at lesson {order}.',
@@ -159,7 +159,7 @@ export const today = defineMessages(
       },
       ifTime: 'Si hay tiempo, la lección {order}.',
       later: 'El resto queda para los próximos días.',
-      minutes: 'unos {minutes} min',
+      minutes: { one: 'un minuto', other: 'unos {count} min' },
       start: 'Empezar',
       comeback: {
         title: 'El cuaderno quedó abierto en la lección {order}.',
