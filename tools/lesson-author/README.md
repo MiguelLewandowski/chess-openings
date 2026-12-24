@@ -23,7 +23,7 @@ o tabuleiro. Aqui a IA é só a **redatora**. A verdade vem de fontes que não a
 | **Você** | O repertório e as ideias | O estudo da Lichess |
 | **chess.js** | Fatos do tabuleiro: casas que cada peça controla, peças penduradas, estrutura | Calculado |
 | **Engine** | Avaliação, melhores linhas, refutações | Stockfish local e/ou avaliação em nuvem da Lichess |
-| **Explorer da Lichess** | O que mestres e amadores de 1600–2000 jogam, com aproveitamento | API com token |
+| **Explorer da Lichess** | O que mestres e jogadores do nível do curso jogam (a `faixa:` do repertório, padrão 1000-1600), com aproveitamento | API com token |
 
 Tudo isso vira um **dossiê** por capítulo. O Claude escreve o capítulo inteiro de uma vez
 (coerência de plano entre os lances), com saída estruturada. Cada afirmação sobre o tabuleiro
@@ -141,10 +141,10 @@ pnpm lessons:generate --source tools/lesson-author/repertorios/<arquivo>.txt --a
 Estados no `estado.json`: `pendente` → `json-invalido` / `com-problemas` → `aguardando-revisao`
 → `revisao-com-erros` / `pronto`.
 
-Para conferir o PGN com o importador de verdade (mesmo parser e mesmo agrupamento de cartões),
-sem banco:
+Depois, confira o xadrez e o formato (o importador recusa curso sem conferência; ver abaixo):
 
 ```bash
+pnpm lessons:audit out/lesson-author/<slug>-agente/<slug>.pgn
 pnpm lessons:import out/lesson-author/<slug>-agente/<slug>.pgn --check
 ```
 
@@ -298,11 +298,48 @@ pnpm lessons:generate --help
 - **Cache**: respostas de engine e explorer ficam em `.cache/lesson-author/` (na raiz). Rodar
   de novo depois de mexer no prompt não repete essas consultas.
 
+## Conferindo um curso pronto
+
+Duas medidas, para qualquer PGN de curso, escrito por pessoa ou por agente:
+
+```bash
+pnpm lessons:coverage <curso.pgn>   # até onde o curso acompanha o aluno em partidas de verdade
+pnpm lessons:audit <curso.pgn>      # o xadrez está certo?
+```
+
+**`lessons:coverage`** parte de todas as partidas da abertura e segue o que o adversário joga em
+cada faixa de rating: em quantas o aluno ainda tem resposta nos lances 3, 5, 8, 10 e 12, quanto
+cada lição acrescenta e quais são os maiores buracos. "Treinado" é o que o app cobra (linha
+principal e cartões); "escrito" inclui as variantes. Sai com erro se faltar resposta para algo que
+aparece em 1% ou mais das partidas. Buraco deixado de propósito vai em `<curso>.dispensas.txt`,
+com o motivo: `1.d4 g6: o mesmo esquema serve`.
+
+**`lessons:audit`** usa Stockfish, explorer e tabela de finais, e grava
+`<curso>.conferencia.json` ao lado do PGN, com o hash do texto conferido.
+
+| Bloqueia | Só avisa |
+|---|---|
+| Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
+| A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
+| Cartão repetido, raro (menos de 0,5% das partidas) ou que quase todos acertam | |
+| Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
+| "Decisiva" abaixo de 3,00; "equilibrada" acima de 1,00; "melhor" com desvantagem | "Equilibrada" acima de 0,60; "melhor" abaixo de 0,25 |
+| Linha citada no texto que não é legal | |
+| Final com até 7 peças em que o lance muda o resultado | |
+| Resposta do adversário em 1% ou mais das partidas sem lance do curso | Linha que acaba antes de uma resposta comum com um só lance bom |
+
+`lessons:import` (e o `--check`) recusa o curso sem conferência, com bloqueio, ou com o PGN mudado
+depois dela. Tutorial (`--tutorial`) é dispensado. Um lance ruim mostrado de propósito leva `?` no
+PGN (`4. g4?`).
+
+Importar de novo um curso que já tem aluno também é recusado: trocar as lições apagaria o progresso.
+Use `lessons:update-in-place`; o erro mostra o comando.
+
 ## Cartões
 
 | Tipo | Como é escolhido | O que o aluno faz |
 |---|---|---|
-| **Posição crítica** | Lances do repertório que menos de 50% dos jogadores de 1600–2000 acertam | Acha o lance (e a continuação curta) a partir daquela posição |
+| **Posição crítica** | Lances do repertório que menos de 50% dos jogadores da faixa do curso acertam | Acha o lance (e a continuação curta) a partir daquela posição |
 | **Armadilha** | Resposta do adversário jogada por ≥ 5% dos amadores (≥ 100 partidas) que a engine pune em ≥ 1,5 peão | Pune o erro seguindo a linha da engine |
 
 No PGN, um cartão é um capítulo chamado `<título da lição> | Crítica: ...` ou

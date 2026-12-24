@@ -36,12 +36,14 @@ Aponte, por nó, qualquer afirmação que o dossiê não sustente: lances ou pla
 Use "error" para o que está errado e "warning" para o que é fraco ou impreciso. Não aponte estilo. Se estiver tudo certo, devolva a lista vazia.`
 
 const EVAL_WORDS: [number, string][] = [
-  [250, 'vantagem decisiva do aluno'],
+  [300, 'vantagem decisiva do aluno'],
+  [150, 'grande vantagem do aluno'],
   [90, 'vantagem clara do aluno'],
   [40, 'vantagem leve do aluno'],
   [-40, 'equilíbrio'],
   [-90, 'vantagem leve do adversário'],
-  [-250, 'vantagem clara do adversário'],
+  [-150, 'vantagem clara do adversário'],
+  [-300, 'grande vantagem do adversário'],
 ]
 
 // "-2" alone is easy to misread; spell it out from the student's side.
@@ -102,7 +104,8 @@ export function renderNode(d: NodeDossier) {
       : null,
     explorerAntesDoLance: {
       mestres: explorerSummary(d.explorerBefore.masters),
-      amadores1600a2000: explorerSummary(d.explorerBefore.amateurs),
+      amadores: explorerSummary(d.explorerBefore.amateurs),
+      faixaDosAmadores: d.players,
       abertura: d.explorerBefore.masters?.opening ?? d.explorerBefore.amateurs?.opening ?? null,
     },
     alternativas: d.alternatives.map((a) => ({

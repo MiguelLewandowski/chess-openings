@@ -5,6 +5,7 @@ import type { DraftChapter } from './chapters'
 export interface RenderInput {
   name: string
   student: Color
+  ratings: string // the explorer range the draft was built for, e.g. "1000-1600"
   chapters: DraftChapter[]
   settings: string[] // how it was generated, as comment lines
 }
@@ -12,10 +13,11 @@ export interface RenderInput {
 // Writes the draft in the repertoire .txt format that `lessons:generate` reads
 // (see pgn/lines.ts). Everything that is not a move goes in // comments, which the reader
 // ignores, so the file can be edited and fed straight to the generator.
-export function renderRepertoire({ name, student, chapters, settings }: RenderInput): string {
+export function renderRepertoire({ name, student, ratings, chapters, settings }: RenderInput): string {
   const out: string[] = [
     `# ${name}`,
     `cor: ${student === 'w' ? 'brancas' : 'pretas'}`,
+    `faixa: ${ratings}`,
     '',
     '// Rascunho gerado por lessons:draft — lances do adversário pelo que se joga na faixa de',
     '// rating abaixo; nossos lances pela engine (preferindo os dos mestres) ou pelo repertório base.',
