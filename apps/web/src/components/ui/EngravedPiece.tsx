@@ -96,10 +96,11 @@ export function PieceDrawing({ kind, side, size }: { kind: EngravedKind; side: E
   )
 }
 
-// The queen a pawn still has to become: the same shape in dashes, pencilled on the last square.
+// The queen a pawn still has to become, pencilled on the last square: only its outline, in thin
+// strokes, so the pawn on its way stays the darkest thing on the file.
 export function GhostDrawing({ kind }: { kind: EngravedKind }) {
   return (
-    <g fill="none" stroke="var(--color-ink-300)" strokeWidth={1.3} strokeDasharray="2.2 2.4" strokeLinejoin="round">
+    <g fill="var(--engrave-sheet)" stroke="var(--color-ink-300)" strokeWidth={1.7} strokeLinejoin="round">
       <Shape kind={kind} />
     </g>
   )

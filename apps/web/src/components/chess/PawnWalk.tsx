@@ -19,17 +19,12 @@ export function PawnWalk({ completion, side, className }: { completion: Exercise
   const from = pawn?.from
   const to = pawn?.to
 
-  // One knock as each step lands; a queen lands as a stamp. Without movement, one sound at once.
+  // One sound a walk, as the pawn sets down: wood, or a stamp when it becomes a queen.
   useEffect(() => {
     if (from === undefined || to === undefined || to <= from) return
-    const landed = (last: boolean) => (last && isQueen(to) ? sounds.queen() : sounds.pawnStep())
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      landed(true)
-      return
-    }
-    const times = landingTimes(from, to)
-    const timers = times.map((at, i) => window.setTimeout(() => landed(i === times.length - 1), at))
-    return () => timers.forEach((id) => window.clearTimeout(id))
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const id = window.setTimeout(isQueen(to) ? sounds.queen : sounds.pawnStep, still ? 0 : landingTimes(from, to).at(-1))
+    return () => window.clearTimeout(id)
   }, [from, to])
 
   if (!completion) return <div className={className ?? 'h-[241px]'} aria-busy />
