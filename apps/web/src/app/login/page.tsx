@@ -25,12 +25,12 @@ export async function generateMetadata({ searchParams }: LoginPageProps): Promis
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const next = safeNextPath(params.next, '');
-  const [{ t }, session, arrival] = await Promise.all([getI18n(), getSession(), loadArrival(next)]);
+  const [{ t, locale }, session, arrival] = await Promise.all([getI18n(), getSession(), loadArrival(next)]);
   const isGuest = Boolean(guestTokenOf(session));
   const book = arrival?.book;
   return (
     <AuthScreen title={t.auth.login.title} lead={book ? undefined : t.auth.login.lead}>
-      {book && <ArrivalBookCard kind={arrival.kind} book={book} />}
+      {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}
       <LoginForm
         next={next}
         isGuest={isGuest}

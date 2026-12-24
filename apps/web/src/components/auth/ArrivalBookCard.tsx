@@ -1,14 +1,24 @@
 import { BookCover } from '@/components/notebook';
-import { getI18n } from '@/i18n/server';
+import type { Locale } from '@/i18n/locales';
+import type { Messages } from '@/i18n/messages';
 import { bookLines } from '@/lib/arrival-text';
 import { clothFor } from '@/lib/bookshelf';
 import { COURSE_LANGUAGE_BADGE } from '@/lib/course-cover';
 import type { ArrivalBook, LoadedArrival } from '@/lib/load-arrival';
 
 // The course the visitor was opening, with the cover it has in the library, over the form.
-export async function ArrivalBookCard({ kind, book }: { kind: LoadedArrival['kind']; book: ArrivalBook }) {
-  const { t, locale } = await getI18n();
-  const { name, subtitle, side, lessons, details } = bookLines(book, locale, t.home.shelf);
+export function ArrivalBookCard({
+  kind,
+  book,
+  locale,
+  t,
+}: {
+  kind: LoadedArrival['kind'];
+  book: ArrivalBook;
+  locale: Locale;
+  t: Messages;
+}) {
+  const { name, subtitle, lessons, details } = bookLines(book, locale, t.home.shelf);
   return (
     <section className="mb-5 flex items-center gap-4">
       <BookCover
@@ -16,7 +26,8 @@ export async function ArrivalBookCard({ kind, book }: { kind: LoadedArrival['kin
         name={name}
         language={book.language}
         cloth={clothFor(book.slug, book.isTutorial)}
-        side={side}
+        // Said beside the cover, which stays short enough for the form to show.
+        side={null}
         badge={null}
         board={book.cover ? { fen: book.cover.fen, orientation: book.cover.player, label: '' } : null}
         lessons={lessons}

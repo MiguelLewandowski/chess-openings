@@ -9,12 +9,12 @@ import { RegisterForm } from './RegisterForm';
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNextPath((await searchParams).next, '');
-  const [{ t }, session, arrival] = await Promise.all([getI18n(), getSession(), loadArrival(next)]);
+  const [{ t, locale }, session, arrival] = await Promise.all([getI18n(), getSession(), loadArrival(next)]);
   const isGuest = Boolean(guestTokenOf(session));
   const book = arrival?.book;
   return (
     <AuthScreen title={t.auth.register.title} lead={book ? undefined : t.auth.register.lead}>
-      {book && <ArrivalBookCard kind={arrival.kind} book={book} />}
+      {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}
       <RegisterForm
         next={next}
         isGuest={isGuest}
