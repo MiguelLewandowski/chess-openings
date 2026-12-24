@@ -41,7 +41,8 @@ export const reviewHref = (review: DueReview) => `/lessons/${review.exercise.les
 export const AWAY_DAYS = 7
 export const COMEBACK_REVIEWS = 6
 
-const awayLong = (lastStudyDate: string | null, now: Date): boolean => lastStudyDate !== null && studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS
+// Absent, not only null: an API one deploy behind does not send the date.
+const awayLong = (lastStudyDate: string | null | undefined, now: Date): boolean => lastStudyDate ? studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS : false
 
 // The cards of today: what the menu counts and what the dashboard's button starts.
 export function reviewsToday(dueCount: number, reviewedToday: number, lastStudyDate: string | null, now: Date = new Date()): number {
