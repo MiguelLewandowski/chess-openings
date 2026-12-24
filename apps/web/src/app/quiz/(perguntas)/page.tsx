@@ -10,8 +10,8 @@ import { getI18n } from '@/i18n/server'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { cleanCardName } from '@/lib/style-card'
-import { DiagnosisHeader } from '../diagnostico/DiagnosisHeader'
-import { StyleQuiz, type QuizBooks } from './StyleQuiz'
+import { DiagnosisHeader } from '../../diagnostico/DiagnosisHeader'
+import { StyleQuiz, type QuizBooks } from '../StyleQuiz'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getI18n()
