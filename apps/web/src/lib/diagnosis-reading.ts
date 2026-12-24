@@ -1,27 +1,69 @@
 import { Chess } from 'chess.js'
-import type { OpeningWeakness, PieceColor } from '@chess-openings/domain'
-import { format } from '@/i18n/format'
+import type { DiagnosisLead, NextStep, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
+import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
-import { fenAfterMoves, numberedLine, openingLabel, openingOwner, percent } from './diagnosis'
-import { sanToLanguage } from './notation-words'
-import { marginVerdict } from './diagnosis-visual'
+import { cardBoard } from './card-board'
+import { colorLabel, courseHref, fenAfterMoves, numberedLine, numberedMove, openingLabel, openingOwner, openingWith, percent } from './diagnosis'
+import { pointsText } from './diagnosis-visual'
+
+// What the diagnosis says, for the page and for the share card alike: the headline, what the
+// ratings predicted, the diagram and the next step. Every sentence is a count or a comparison
+// the domain already judged; none of them says why a game was lost.
 
 type DiagnosisText = Messages['diagnosis']
 
-// "Defesa Francesa" → "Francesa", "French Defence" → "French": the name players say. Only when
-// what remains is still a name ("Abertura do Bispo" keeps its first word).
+// "Defesa Francesa" → "a Francesa", "French Defence" → "the French": the name players say. Only
+// when what remains is still a name ("Abertura do Bispo" keeps its first word).
 const LEADING_WORD = /^(Defesa|Abertura|Defensa|Apertura) (?=\p{Lu})/u
 const TRAILING_WORD = / (Defence|Defense)$| (Opening|Game)$/
 
-export function shortOpening(family: string, locale: Locale): { name: string; article: string } | null {
+export function shortOpening(family: string, locale: Locale): string {
   const { name, article } = openingLabel(family, locale)
-  if (!article) return null
-  if (locale === 'en') {
-    const short = name.replace(TRAILING_WORD, (match, defence) => (defence || !/'s$/.test(name.slice(0, -match.length)) ? '' : match))
-    return { name: short, article }
+  if (!article) return name
+  const short =
+    locale === 'en'
+      ? name.replace(TRAILING_WORD, (match, defence) => (defence || !/'s$/.test(name.slice(0, -match.length)) ? '' : match))
+      : name.replace(LEADING_WORD, '')
+  return `${article} ${short}`
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** A proven gap in points or, without one, the plain fact of the most played opening. */
+export function headline({ kind, opening }: DiagnosisLead, t: DiagnosisText, locale: Locale): string {
+  const v = t.visual
+  const points = pointsText(opening.pointsDiff, t, locale)
+  if (kind === 'weakness') return format(v.headlineWeak, { points, opening: openingWith(opening.family, opening.color, t.sentences, locale) })
+  if (kind === 'strength') {
+    return format(v.headlineStrong, { points, opening: capitalize(openingWith(opening.family, opening.color, t.sentences, locale)) })
   }
-  return { name: name.replace(LEADING_WORD, ''), article }
+  const owner = openingOwner(opening.family)
+  const template = owner === null ? v.headlineFactColor : owner === opening.color ? v.headlineFactOwn : v.headlineFactAgainst
+  return format(template, {
+    opening: shortOpening(opening.family, locale),
+    color: colorLabel(opening.color, t.sentences),
+    games: plural(locale, opening.games, t.sentences.games),
+    score: percent(locale, opening.score),
+  })
+}
+
+/** What the ratings predicted; with the player's own score too when the headline did not say it. */
+export function expectation({ kind, opening }: DiagnosisLead, t: DiagnosisText, locale: Locale): string {
+  return format(kind === 'fact' ? t.visual.ledeExpected : t.visual.ledeBoth, {
+    games: plural(locale, opening.games, t.sentences.games),
+    score: percent(locale, opening.score),
+    expected: percent(locale, opening.expectedScore),
+  })
+}
+
+/** Whether the gap says something, in one sentence. */
+export function verdictSentence(stat: OpeningStat, minGames: number, t: DiagnosisText, locale: Locale): string {
+  if (stat.verdict === 'below') return t.visual.verdictBelow
+  if (stat.verdict === 'above') return t.visual.verdictAbove
+  return stat.games < minGames
+    ? format(t.visual.verdictFew, { games: plural(locale, stat.games, t.sentences.games) })
+    : t.visual.verdictChance
 }
 
 export interface BoardMove {
@@ -30,84 +72,98 @@ export interface BoardMove {
   label: string
 }
 
-export interface Lesson {
-  // null when the name does not allow the sentence ("Sua ..."): the page keeps its own headline.
-  title: string | null
+export interface Diagram {
   fen: string
   orientation: PieceColor
-  sideToMove: PieceColor
-  played: BoardMove
-  course: BoardMove
+  // "" for the starting position.
   line: string
-  lede: string
-  notePlayed: string
-  noteCourse: string
+  caption: string | null
+  // Where the player leaves the book, when it is a habit: their move, the book's, the counts.
+  leaves: { played: BoardMove; course: BoardMove; lede: string; notePlayed: string; noteCourse: string } | null
 }
 
-const FEMININE = new Set(['a', 'la'])
-
-function squares(fen: string, san: string): { from: string; to: string } | null {
+function boardMove(fen: string, ply: number, san: string, locale: Locale): BoardMove | null {
   try {
-    const move = new Chess(fen).move(san)
-    return { from: move.from, to: move.to }
+    const { from, to } = new Chess(fen).move(san)
+    return { from, to, label: numberedMove(ply, san, locale) }
   } catch {
     return null
   }
 }
 
-export function moveLabel(ply: number, san: string, locale: Locale, mark: string): string {
-  const number = Math.floor(ply / 2) + 1
-  return `${number}${ply % 2 === 0 ? '.' : '...'}${sanToLanguage(san, locale)}${mark}`
-}
-
 /**
- * The position where the player most often leaves the course, as a chess book would show it:
- * the board before their move, their move and the course's, and a title that says on which
- * move the opening is lost. Only from measured data: no comment on why a move is worse.
+ * The board next to the headline: the position where the player usually leaves the book or,
+ * without such a habit, the one their games in the opening reach most.
  */
-export function lessonOf(weakness: OpeningWeakness, t: DiagnosisText, locale: Locale): Lesson | null {
-  const deviation = weakness.course?.deviation
-  if (!deviation || deviation.courseMoves.length === 0) return null
-
-  const ply = deviation.line.length
-  const fen = fenAfterMoves(deviation.line)
-  const played = squares(fen, deviation.played)
-  const courseSan = deviation.courseMoves[0]
-  const course = squares(fen, courseSan)
-  if (!played || !course) return null
-
+export function diagramOf({ opening }: DiagnosisLead, t: DiagnosisText, locale: Locale): Diagram {
   const v = t.visual
-  const moveNumber = Math.floor(ply / 2) + 1
-  const ordinals = [v.ordinal1, v.ordinal2, v.ordinal3, v.ordinal4, v.ordinal5, v.ordinal6, v.ordinal7, v.ordinal8, v.ordinal9, v.ordinal10]
-  const move = ordinals[moveNumber - 1] ?? format(v.ordinalOther, { n: moveNumber })
-
-  const short = shortOpening(weakness.family, locale)
-  const owner = openingOwner(weakness.family)
-  // "Se perde" only when the whole 95% band is below the rating's prediction; otherwise the
-  // title would convict and the line under it ("could still be chance") take it back.
-  const firm = marginVerdict(weakness) === 'below'
-  let title: string | null = null
-  if (short) {
-    if (owner !== null && owner !== weakness.color) {
-      title = format(firm ? v.lossAgainst : v.lossAgainstMaybe, { opening: `${short.article} ${short.name}`, move })
-    } else {
-      const feminine = FEMININE.has(short.article)
-      const template = firm ? (feminine ? v.lossOwnF : v.lossOwnM) : feminine ? v.lossOwnMaybeF : v.lossOwnMaybeM
-      title = format(template, { opening: short.name, move })
+  const deviation = opening.course?.deviation
+  if (deviation) {
+    const ply = deviation.line.length
+    const fen = fenAfterMoves(deviation.line)
+    const played = boardMove(fen, ply, deviation.played, locale)
+    const course = boardMove(fen, ply, deviation.courseMoves[0], locale)
+    if (played && course) {
+      const counts = { count: formatNumber(locale, deviation.games), games: formatNumber(locale, opening.games) }
+      const line = numberedLine(deviation.line, locale)
+      return {
+        fen,
+        orientation: opening.color,
+        line,
+        caption: format(v.figcaptionLeaves, { line }),
+        leaves: {
+          played,
+          course,
+          lede: format(v.ledeLeaves, { ...counts, move: Math.floor(ply / 2) + 1 }),
+          notePlayed: format(v.notePlayed, counts),
+          noteCourse: v.noteCourse,
+        },
+      }
     }
   }
 
-  const counts = { count: deviation.games, games: weakness.games }
+  const board = cardBoard(opening, { markOwnMove: false })
+  const line = numberedLine(board.line, locale)
+  const caption = board.source === 'typical' ? v.figcaptionTypical : board.source === 'defining' ? v.figcaptionDefining : null
+  return { fen: board.fen, orientation: opening.color, line, caption: caption && format(caption, { line }), leaves: null }
+}
+
+export const nextStepHref = ({ course, lesson }: NextStep) => (lesson ? `/lessons/${lesson.id}` : courseHref(course))
+
+/** Why this book comes next, in the words of the reason the domain found. */
+export function nextStepReason(step: NextStep, t: DiagnosisText, locale: Locale): string {
+  const texts = t.next.reason
+  const { reason } = step
+  switch (reason.kind) {
+    case 'deviation':
+      return texts.deviation
+    case 'catalog':
+      return texts.catalog
+    case 'kinship':
+      return texts[reason.kinship]
+    case 'same-opening':
+      return format(texts.sameOpening, { count: formatNumber(locale, reason.games), games: formatNumber(locale, reason.of) })
+    case 'also-played': {
+      const owner = openingOwner(reason.family)
+      return format(owner === null || owner === reason.color ? texts.alsoPlayed : texts.alsoFaced, {
+        opening: shortOpening(reason.family, locale),
+        games: plural(locale, reason.games, t.sentences.games),
+      })
+    }
+    case 'first-move':
+      return format(reason.color === 'white' ? texts.firstMoveWhite : texts.firstMoveBlack, {
+        move: numberedMove(0, reason.move, locale),
+        count: formatNumber(locale, reason.games),
+        games: formatNumber(locale, reason.of),
+      })
+  }
+}
+
+/** The proven findings the headline did not already tell. */
+export function otherFindings({ lead, weaknesses, strengths }: OpeningDiagnosis) {
+  const told = ({ family, color }: OpeningStat) => family === lead?.opening.family && color === lead.opening.color
   return {
-    title,
-    fen,
-    orientation: weakness.color,
-    sideToMove: ply % 2 === 0 ? 'white' : 'black',
-    played: { ...played, label: moveLabel(ply, deviation.played, locale, '?!') },
-    course: { ...course, label: moveLabel(ply, courseSan, locale, '!') },
-    line: numberedLine(deviation.line, locale),
-    lede: format(v.lede, { ...counts, score: percent(locale, weakness.score), expected: percent(locale, weakness.expectedScore) }),
-    notePlayed: format(v.notePlayed, counts),
-    noteCourse: v.noteCourse,
+    weaknesses: weaknesses.filter((stat) => !(lead?.kind === 'weakness' && told(stat))),
+    strengths: strengths.filter((stat) => !(lead?.kind === 'strength' && told(stat))),
   }
 }

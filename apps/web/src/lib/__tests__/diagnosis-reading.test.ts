@@ -1,113 +1,159 @@
 import { describe, it, expect } from 'vitest'
-import type { OpeningWeakness } from '@chess-openings/domain'
+import type { DiagnosedOpening, DiagnosisLead, NextStep, NextStepReason, OpeningDiagnosis } from '@chess-openings/domain'
 import { MESSAGE_AREAS } from '@/i18n/messages'
-import { lessonOf, shortOpening } from '../diagnosis-lesson'
+import { diagramOf, expectation, headline, nextStepHref, nextStepReason, otherFindings, shortOpening, verdictSentence } from '../diagnosis-reading'
 
 const pt = MESSAGE_AREAS.diagnosis.pt
 const en = MESSAGE_AREAS.diagnosis.en
 const es = MESSAGE_AREAS.diagnosis.es
 
-// EricRosen on Lichess (13/12/2026): 13 Frenches with Black, 5 of them leave the course with 3...Bd7.
-const ERIC_FRENCH: OpeningWeakness = {
+const FRENCH_COURSE = {
+  slug: 'defesa-francesa-equilibrado',
+  name: 'Defesa Francesa — Equilibrado',
+  family: 'defesa-francesa',
+  style: 'BALANCED' as const,
+  language: 'pt' as const,
+}
+
+// 53 Frenches with Black, 45%, and 3...Bd7 in 14 of them.
+const french = (over: Partial<DiagnosedOpening> = {}): DiagnosedOpening => ({
   family: 'French Defense',
   color: 'black',
-  games: 13,
-  wins: 5,
-  draws: 3,
-  losses: 5,
-  score: 0.5,
-  expectedScore: 0.68,
-  pointsDiff: -2.3,
-  marginOfError: 2.9 / 13,
-  zScore: -1.2,
-  confidence: 'moderate',
-  averageOpponentRating: 2300,
+  games: 53,
+  wins: 22,
+  draws: 4,
+  losses: 27,
+  score: 0.453,
+  expectedScore: 0.49,
+  pointsDiff: -2,
+  marginOfError: 0.13,
+  verdict: 'chance',
+  averageOpponentRating: 1500,
   evaluation: null,
   typicalLine: ['e4', 'e6', 'd4', 'd5'],
   ecos: ['C00'],
   relatedCourse: null,
   course: {
-    slug: 'defesa-francesa-equilibrado',
-    name: 'Defesa Francesa — Equilibrado',
-    family: 'defesa-francesa',
-    style: 'BALANCED',
-    coveredGames: 13,
-    deviation: { line: ['e4', 'e6', 'd4', 'd5', 'e5'], played: 'Bd7', courseMoves: ['c5'], games: 5 },
+    ...FRENCH_COURSE,
+    coveredGames: 53,
+    deviation: { line: ['e4', 'e6', 'd4', 'd5', 'e5'], played: 'Bd7', courseMoves: ['c5'], games: 14, lesson: { id: 'l2', title: 'Avanço' } },
   },
-}
-
-const withDeviation = (line: string[], played: string, courseMoves: string[], over: Partial<OpeningWeakness> = {}): OpeningWeakness => ({
-  ...ERIC_FRENCH,
   ...over,
-  course: { ...ERIC_FRENCH.course!, deviation: { line, played, courseMoves, games: 5 } },
 })
+
+const lead = (kind: DiagnosisLead['kind'], over: Partial<DiagnosedOpening> = {}): DiagnosisLead => ({ kind, opening: french(over) })
 
 describe('shortOpening', () => {
   it('drops the "Defence"/"Opening" word when what remains is a name', () => {
-    expect(shortOpening('French Defense', 'pt')).toEqual({ name: 'Francesa', article: 'a' })
-    expect(shortOpening('French Defense', 'en')).toEqual({ name: 'French', article: 'the' })
-    expect(shortOpening('French Defense', 'es')).toEqual({ name: 'Francesa', article: 'la' })
-    expect(shortOpening("Bishop's Opening", 'pt')).toEqual({ name: 'Abertura do Bispo', article: 'a' })
-    expect(shortOpening("Queen's Gambit Declined", 'pt')).toEqual({ name: 'Gambito da Dama Recusado', article: 'o' })
-    expect(shortOpening('Amar Opening', 'pt')).toBeNull()
+    expect(shortOpening('French Defense', 'pt')).toBe('a Francesa')
+    expect(shortOpening('French Defense', 'en')).toBe('the French')
+    expect(shortOpening('French Defense', 'es')).toBe('la Francesa')
+    expect(shortOpening("Bishop's Opening", 'pt')).toBe('a Abertura do Bispo')
+    expect(shortOpening("Queen's Gambit Declined", 'pt')).toBe('o Gambito da Dama Recusado')
+    expect(shortOpening('Amar Opening', 'pt')).toBe('Amar Opening')
   })
 })
 
-describe('lessonOf', () => {
-  // Golden (audit of 14/12): the page said "Sua Francesa se perde no terceiro lance" and, under
-  // it, "ainda pode ser azar". With a band that crosses zero the title only raises the suspicion.
-  it('golden: EricRosen\'s French (band crosses zero) only may be costing points on the third move', () => {
-    expect(lessonOf(ERIC_FRENCH, pt, 'pt')?.title).toBe('Sua Francesa pode estar te custando pontos no terceiro lance.')
-    expect(lessonOf(ERIC_FRENCH, en, 'en')?.title).toBe('Your French may be costing you points on move 3.')
-    expect(lessonOf(ERIC_FRENCH, es, 'es')?.title).toBe('Tu Francesa puede estar costándote puntos en la tercera jugada.')
+describe('headline', () => {
+  it('golden: without a proven weakness, the fact and nothing else', () => {
+    expect(headline(lead('fact'), pt, 'pt')).toBe('Você jogou a Francesa em 53 partidas e fez 45% dos pontos.')
+    expect(headline(lead('fact'), en, 'en')).toBe('You played the French in 53 games and scored 45% of the points.')
+    expect(headline(lead('fact'), es, 'es')).toBe('Jugaste la Francesa en 53 partidas y sumaste 45% de los puntos.')
   })
 
-  it('states the loss only when the whole band is below what the rating predicted', () => {
-    // −7 points ± 6 in 38 games: the band runs from −13 to −1.
-    const clear = { ...ERIC_FRENCH, games: 38, pointsDiff: -7, marginOfError: 0.159 }
-    expect(lessonOf(clear, pt, 'pt')?.title).toBe('Sua Francesa se perde no terceiro lance.')
-    expect(lessonOf(clear, en, 'en')?.title).toBe('Your French goes wrong on move 3.')
-    expect(lessonOf(clear, es, 'es')?.title).toBe('Tu Francesa se pierde en la tercera jugada.')
+  it('says who chose the opening', () => {
+    expect(headline(lead('fact', { color: 'white' }), pt, 'pt')).toBe('Você enfrentou a Francesa em 53 partidas e fez 45% dos pontos.')
+    expect(headline(lead('fact', { family: 'Mystery Line', games: 1, score: 1 }), pt, 'pt')).toBe(
+      'Você jogou Mystery Line de pretas em 1 partida e fez 100% dos pontos.',
+    )
   })
 
-  it('draws the position before the player\'s move, with both moves as squares', () => {
-    const lesson = lessonOf(ERIC_FRENCH, pt, 'pt')!
+  it('gives the size of a proven gap, for and against', () => {
+    expect(headline(lead('weakness', { pointsDiff: -11, verdict: 'below' }), pt, 'pt')).toBe('Você deixou 11 pontos na mesa com a Defesa Francesa.')
+    expect(headline(lead('weakness', { pointsDiff: -1, color: 'white' }), en, 'en')).toBe('You left 1 point on the table against the French Defence.')
+    expect(headline(lead('strength', { pointsDiff: 11.04, verdict: 'above' }), pt, 'pt')).toBe(
+      'Com a Defesa Francesa, você fez 11 pontos a mais do que o rating previa.',
+    )
+  })
+})
 
-    expect(lesson.fen.split(' ')[0]).toBe('rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR')
-    expect(lesson.orientation).toBe('black')
-    expect(lesson.played).toEqual({ from: 'c8', to: 'd7', label: '3...Bd7?!' })
-    expect(lesson.course).toEqual({ from: 'c7', to: 'c5', label: '3...c5!' })
-    expect(lesson.line).toBe('1.e4 e6 2.d4 d5 3.e5')
+describe('expectation and verdict', () => {
+  it('compares with what the ratings predicted, without repeating the score of the headline', () => {
+    expect(expectation(lead('fact'), pt, 'pt')).toBe('Pelo rating dos adversários, o previsto era 49%.')
+    expect(expectation(lead('weakness'), pt, 'pt')).toBe('Você fez 45% dos pontos em 53 partidas. Pelo rating dos adversários, o previsto era 49%.')
   })
 
-  it('writes the notes and the lede from the counts, nothing more', () => {
-    const lesson = lessonOf(ERIC_FRENCH, pt, 'pt')!
+  it('never calls a gap that fits in chance weak or strong', () => {
+    expect(verdictSentence(french(), 8, pt, 'pt')).toBe('Essa diferença cabe no acaso: não é ponto fraco nem forte.')
+    expect(verdictSentence(french({ games: 5 }), 8, pt, 'pt')).toBe('Com 5 partidas, ainda é cedo para dizer se essa diferença é acaso.')
+    expect(verdictSentence(french({ verdict: 'below' }), 8, pt, 'pt')).toMatch(/^Dificilmente é azar/)
+    expect(verdictSentence(french({ verdict: 'above' }), 8, pt, 'pt')).toMatch(/^Dificilmente é sorte/)
+  })
+})
 
-    expect(lesson.notePlayed).toBe('o seu lance em 5 das 13 partidas.')
-    expect(lesson.noteCourse).toBe('o que o curso joga.')
-    expect(lesson.lede).toBe('Em 5 das 13 partidas você jogou {played}. O curso joga {course}. Você fez 50% dos pontos; o rating previa 68%.')
+describe('diagramOf', () => {
+  it('draws the position before the player\'s move, from their side, with both moves and no chess mark', () => {
+    const { leaves, ...diagram } = diagramOf(lead('fact'), pt, 'pt')
+
+    expect(diagram.fen.split(' ')[0]).toBe('rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR')
+    expect(diagram.orientation).toBe('black')
+    expect(diagram.line).toBe('1.e4 e6 2.d4 d5 3.e5')
+    // No "?!" and no "!": the numbers do not say the move is bad (VA-04).
+    expect(leaves?.played).toEqual({ from: 'c8', to: 'd7', label: '3...Bd7' })
+    expect(leaves?.course).toEqual({ from: 'c7', to: 'c5', label: '3...c5' })
+    expect(leaves?.lede).toBe('Em 14 das 53 partidas você saiu do livro no lance 3: jogou {played}, e o livro joga {course}.')
+    expect(leaves?.notePlayed).toBe('o seu lance em 14 das 53 partidas. Fora do livro não quer dizer errado.')
   })
 
-  it('says "against" when the lost opening is the opponent\'s', () => {
-    const kia = withDeviation(['Nf3', 'd5', 'g3'], 'Nc6', ['Nf6'], { family: "King's Indian Attack", color: 'black' })
+  it('without a habit of leaving the book, shows where the games usually go', () => {
+    const diagram = diagramOf(lead('fact', { course: null }), pt, 'pt')
 
-    expect(lessonOf(kia, pt, 'pt')?.title).toBe('Contra o Ataque Índio do Rei, você pode estar perdendo pontos no segundo lance.')
-    expect(lessonOf(kia, en, 'en')?.title).toBe("Against the King's Indian Attack, you may be losing points on move 2.")
-    expect(lessonOf(kia, es, 'es')?.title).toBe('Contra el Ataque Indio de Rey, puede que estés perdiendo puntos en la segunda jugada.')
-    const clear = { ...kia, games: 38, pointsDiff: -7, marginOfError: 0.159 }
-    expect(lessonOf(clear, pt, 'pt')?.title).toBe('Contra o Ataque Índio do Rei, você se perde no segundo lance.')
+    expect(diagram).toMatchObject({ line: '1.e4 e6 2.d4 d5', caption: 'A posição mais comum das suas partidas: 1.e4 e6 2.d4 d5.', leaves: null })
+    expect(diagramOf(lead('fact', { course: null, typicalLine: [] }), pt, 'pt').caption).toBe('Os lances que definem a abertura: 1.e4 e6.')
+  })
+})
+
+describe('next step', () => {
+  const step = (reason: NextStepReason, lesson: NextStep['lesson'] = { id: 'l2', title: 'Avanço' }): NextStep => ({ course: FRENCH_COURSE, lesson, reason })
+
+  it('opens the lesson, or the book when no lesson is open', () => {
+    expect(nextStepHref(step({ kind: 'deviation' }))).toBe('/lessons/l2')
+    expect(nextStepHref(step({ kind: 'deviation' }, null))).toBe('/openings/defesa-francesa')
   })
 
-  it('uses the masculine possessive and a numeral past the tenth move', () => {
-    const line = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O', 'Nf3', 'h6', 'Bh4', 'b6', 'cxd5', 'Nxd5', 'Bxe7', 'Qxe7', 'Nxd5', 'exd5', 'Rc1', 'Be6', 'Qa4']
-    const qgd = withDeviation(line, 'c5', ['a6'], { family: "Queen's Gambit Declined", color: 'black' })
+  it('gives the true reason, with its counts', () => {
+    const say = (reason: NextStepReason) => nextStepReason(step(reason), pt, 'pt')
 
-    expect(lessonOf(qgd, pt, 'pt')?.title).toBe('Seu Gambito da Dama Recusado pode estar te custando pontos no 12º lance.')
-    expect(lessonOf({ ...qgd, games: 38, pointsDiff: -7, marginOfError: 0.159 }, pt, 'pt')?.title).toBe('Seu Gambito da Dama Recusado se perde no 12º lance.')
+    expect(say({ kind: 'deviation' })).toBe('A lição que passa pela posição do diagrama.')
+    expect(say({ kind: 'same-opening', games: 40, of: 53 })).toBe('O livro começa como 40 das suas 53 partidas nesta abertura.')
+    expect(say({ kind: 'also-played', family: 'London System', color: 'white', games: 6 })).toBe(
+      'O mais próximo é de outra abertura que você joga: o Sistema Londres, em 6 partidas.',
+    )
+    expect(say({ kind: 'also-played', family: 'Caro-Kann Defense', color: 'white', games: 9 })).toBe(
+      'O mais próximo é de outra abertura que você enfrenta: a Caro-Kann, em 9 partidas.',
+    )
+    expect(say({ kind: 'first-move', move: 'e4', color: 'black', games: 48, of: 90 })).toBe(
+      'O mais próximo responde a 1.e4, o lance que você enfrentou em 48 das suas 90 partidas de pretas.',
+    )
+    expect(say({ kind: 'first-move', move: 'Nf3', color: 'white', games: 7, of: 90 })).toBe(
+      'O mais próximo começa com 1.Cf3, como 7 das suas 90 partidas de brancas.',
+    )
+    expect(say({ kind: 'kinship', kinship: 'caro-slav' })).toMatch(/Eslava contra 1\.e4/)
+    expect(say({ kind: 'catalog' })).toMatch(/^Nenhum dos livros/)
   })
+})
 
-  it('has nothing to show without a deviation from a course', () => {
-    expect(lessonOf({ ...ERIC_FRENCH, course: null }, pt, 'pt')).toBeNull()
-    expect(lessonOf({ ...ERIC_FRENCH, course: { ...ERIC_FRENCH.course!, deviation: null } }, pt, 'pt')).toBeNull()
+describe('otherFindings', () => {
+  it('leaves out the opening the headline already told', () => {
+    const weak = french({ verdict: 'below' })
+    const second = french({ family: 'Italian Game', color: 'white', verdict: 'below' })
+    const strong = french({ family: 'London System', color: 'white', verdict: 'above' })
+    const diagnosis = (over: Partial<OpeningDiagnosis>) => ({ lead: null, weaknesses: [], strengths: [], ...over }) as unknown as OpeningDiagnosis
+
+    expect(otherFindings(diagnosis({ lead: { kind: 'weakness', opening: weak }, weaknesses: [weak, second], strengths: [strong] }))).toEqual({
+      weaknesses: [second],
+      strengths: [strong],
+    })
+    expect(otherFindings(diagnosis({ lead: { kind: 'strength', opening: strong }, strengths: [strong] }))).toEqual({ weaknesses: [], strengths: [] })
   })
 })

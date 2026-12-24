@@ -19,7 +19,7 @@ describe('annotatedBoardSvg', () => {
     expect(svg).toContain('href="/pieces/cburnett/bbishop.svg" x="132.6" y="2.6"')
   })
 
-  it('marks the player\'s move with a dashed red arrow and the course\'s with a solid green one', () => {
+  it('marks the player\'s move with a dashed dark arrow and the course\'s with a solid green one', () => {
     const arrows = svg.match(/<g class="arrow-(played|course)"[\s\S]*?<\/g>/g) ?? []
     expect(arrows).toHaveLength(2)
     expect(arrows[0]).toContain('stroke-dasharray')
