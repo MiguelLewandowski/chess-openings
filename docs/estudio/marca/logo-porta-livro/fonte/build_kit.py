@@ -144,7 +144,7 @@ ts = f'''// Gerado por docs/estudio/marca/logo-porta-livro/fonte/build_kit.py: n
 
 export const SYMBOL_PATH = '{SYMBOL}'
 export const SYMBOL_SMALL_PATH = '{SMALL}'
-export const WORDMARK_PATH = '{WD}'
+export const WORDMARK_PATH = '{G.compact(WD)}'
 export const LOCKUP_WIDTH = {LOCK_W}
 '''
 with open(os.path.join(ROOT, 'apps', 'web', 'src', 'components', 'ui', 'brand-paths.ts'), 'w', encoding='utf-8', newline='\n') as fh:
