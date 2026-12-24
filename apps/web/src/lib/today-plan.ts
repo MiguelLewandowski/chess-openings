@@ -1,10 +1,10 @@
-import { INITIAL_SM2_STATE, type ContinueLesson, type Language, type OpeningProgress } from '@chess-openings/domain'
+import { studyDaysBetween, type ContinueLesson, type Language, type Notebook } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import { streakStatus } from './profile'
 import { reviewSession } from './review-session'
 
-// The dashboard's "plan for today": a short list of things to do, the first pending one being
-// the main action, and what is already done struck at the bottom (like a to-do list on paper).
+// The dashboard says one thing and offers one button. This decides which, from what the API
+// already answered; the page only words it.
 
 // One review replays a short line from memory: about 45 seconds. Rounded up, so the promise
 // ("about 6 min") is never shorter than the real thing.
@@ -36,32 +36,31 @@ export function reviewsByCourse(due: DueReview[]): CourseCount[] {
 
 export const reviewHref = (review: DueReview) => `/lessons/${review.exercise.lesson.id}?exercise=${review.exercise.id}`
 
-export type PlanItem =
-  // `count` lines in today's session out of `total` due; `later` wait for the next days.
-  | { kind: 'review'; count: number; total: number; later: number; minutes: number; courses: CourseCount[]; href: string; done: false }
-  | { kind: 'lesson'; lesson: ContinueLesson; href: string; done: false }
-  | { kind: 'quiz'; href: string; done: false }
-  | { kind: 'diagnosis'; href: string; done: false }
-  | { kind: 'library'; href: string; done: false }
-  // `later`: still due, left for the next days once today's session is done.
-  | { kind: 'reviews-done'; later: number; done: true }
-  | { kind: 'studied-today'; done: true }
+// Away this long, the day opens on where the notebook was left, with a short session and no
+// count of what piled up: a number of overdue lines is a reason to close the page again.
+export const AWAY_DAYS = 7
+export const COMEBACK_REVIEWS = 6
 
-// first-visit: never studied · reviews: something is due · lesson: reviews done, a lesson next ·
-// free: nothing pending to suggest (the library is the way on).
-export type PlanStage = 'first-visit' | 'reviews' | 'lesson' | 'free'
+export type TodayPage =
+  // Nothing was ever studied.
+  | { kind: 'first'; lesson: ContinueLesson | null }
+  | { kind: 'comeback'; lesson: ContinueLesson | null; reviews: number; first: DueReview | null }
+  // Reviews to do. `walkers` are the lines whose pawn can walk, by course; `cards` the rest of the
+  // session; `later` what stays for the next days.
+  | { kind: 'reviews'; pawns: number; walkers: CourseCount[]; cards: number; later: number; first: DueReview; lesson: ContinueLesson | null }
+  | { kind: 'lesson'; lesson: ContinueLesson }
+  | { kind: 'done'; lesson: ContinueLesson | null }
+  // Nothing due and no lesson left to read.
+  | { kind: 'free' }
 
-export interface TodayPlan {
-  stage: PlanStage
-  items: PlanItem[]
-}
-
-export interface PlanInput {
+export interface TodayInput {
   streak: number
+  bestStreak: number
   lastStudyDate: string | null
   scheduledReviews: number
-  styleArchetype: string | null
   continueLesson: ContinueLesson | null
+  // The student's boards: which pawns can walk today.
+  notebooks: Pick<Notebook, 'pawns'>[]
   // Oldest first, as the API sends them.
   due: DueReview[]
   // Reviews already finished today (see review-session); the session counts down from them.
@@ -69,65 +68,33 @@ export interface PlanInput {
   now?: Date
 }
 
-export function isFirstVisit(input: Pick<PlanInput, 'lastStudyDate' | 'scheduledReviews'>): boolean {
-  return input.lastStudyDate === null && input.scheduledReviews === 0
-}
+export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews, continueLesson: lesson, notebooks, due, reviewedToday = 0, now = new Date() }: TodayInput): TodayPage {
+  if (lastStudyDate === null && scheduledReviews === 0) return { kind: 'first', lesson }
 
-export function buildTodayPlan(input: PlanInput): TodayPlan {
-  const { due, continueLesson } = input
-  const lessonItem: PlanItem | null = continueLesson
-    ? { kind: 'lesson', lesson: continueLesson, href: `/lessons/${continueLesson.lessonId}`, done: false }
-    : null
-
-  if (isFirstVisit(input)) {
-    const items: PlanItem[] = []
-    items.push(lessonItem ?? { kind: 'library', href: '/openings', done: false })
-    if (!input.styleArchetype) items.push({ kind: 'quiz', href: '/quiz', done: false })
-    items.push({ kind: 'diagnosis', href: '/diagnostico', done: false })
-    return { stage: 'first-visit', items }
+  const session = reviewSession(due.length, reviewedToday)
+  if (lastStudyDate !== null && studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS && (lesson || due.length > 0)) {
+    return { kind: 'comeback', lesson, reviews: Math.min(COMEBACK_REVIEWS, due.length), first: due[0] ?? null }
   }
 
-  const pending: PlanItem[] = []
-  const done: PlanItem[] = []
-
-  const session = reviewSession(due.length, input.reviewedToday ?? 0)
   if (session.size > 0) {
     // The session takes the most overdue lines: the API sends them oldest first.
     const today = due.slice(0, session.size)
-    pending.push({
-      kind: 'review',
-      count: session.size,
-      total: session.total,
-      later: session.later,
-      minutes: reviewMinutes(session.size),
-      courses: reviewsByCourse(today),
-      href: reviewHref(today[0]),
-      done: false,
-    })
-  } else if (due.length > 0 || input.scheduledReviews > 0) {
-    done.push({ kind: 'reviews-done', later: session.later, done: true })
+    const canWalk = new Set(notebooks.flatMap((n) => n.pawns.filter((p) => p.canWalk).map((p) => p.lessonId)))
+    const walkers = today.filter(({ exercise }) => exercise.cardKind === null && canWalk.has(exercise.lesson.id))
+    return { kind: 'reviews', pawns: walkers.length, walkers: reviewsByCourse(walkers), cards: today.length - walkers.length, later: session.later, first: today[0], lesson }
   }
 
-  if (lessonItem) pending.push(lessonItem)
-  if (pending.length === 0) pending.push({ kind: 'library', href: '/openings', done: false })
-
-  if (streakStatus(input.streak, input.lastStudyDate, input.now) === 'active') {
-    done.push({ kind: 'studied-today', done: true })
-  }
-
-  const stage: PlanStage = session.size > 0 ? 'reviews' : lessonItem ? 'lesson' : 'free'
-  return { stage, items: [...pending, ...done] }
+  // The day is done once its reviews are, or once it had a lesson. Not on the very first day of
+  // study: one lesson in, the next one is still the best thing to offer.
+  const studiedToday = streakStatus(streak, lastStudyDate, now) === 'active'
+  if (studiedToday && (reviewedToday > 0 || bestStreak > 1)) return { kind: 'done', lesson }
+  return lesson ? { kind: 'lesson', lesson } : { kind: 'free' }
 }
 
-// "The one that slipped most": among today's reviews, the lowest SM-2 easiness. The factor only
-// drops below its starting value after an imperfect answer, so a review never missed is left out.
-export function hardestReview(due: DueReview[]): DueReview | null {
-  const missed = due.filter((review) => review.easinessFactor < INITIAL_SM2_STATE.easinessFactor)
-  if (missed.length === 0) return null
-  return missed.reduce((worst, review) => {
-    if (review.easinessFactor !== worst.easinessFactor) return review.easinessFactor < worst.easinessFactor ? review : worst
-    return new Date(review.nextReview) < new Date(worst.nextReview) ? review : worst
-  })
+// Study days off right before today, while the run still holds: they are said, never charged.
+export function daysOffBefore(streak: number, lastStudyDate: string | null, now: Date = new Date()): number {
+  if (!lastStudyDate || streak === 0) return 0
+  return Math.max(0, studyDaysBetween(new Date(lastStudyDate), now) - 1)
 }
 
 // Tally marks: bundles of five, drawn up to `max` days; the rest is said in words.
@@ -136,16 +103,4 @@ export function tallyGroups(count: number, max = 30): { groups: number[]; hidden
   const groups: number[] = []
   for (let left = drawn; left > 0; left -= 5) groups.push(Math.min(5, left))
   return { groups, hidden: Math.max(0, count - drawn) }
-}
-
-// "My notebooks": the courses already started, plus the one of the next lesson. The next one
-// first, then the most advanced; the finished ones at the end, they are only reread.
-export function notebooksInProgress(openings: OpeningProgress[], nextSlug: string | null): OpeningProgress[] {
-  const finished = (o: OpeningProgress) => o.totalLessons > 0 && o.completedLessons >= o.totalLessons
-  const share = (o: OpeningProgress) => (o.totalLessons === 0 ? 0 : o.completedLessons / o.totalLessons)
-  const rank = (o: OpeningProgress) => (o.slug === nextSlug ? 0 : finished(o) ? 2 : 1)
-
-  return openings
-    .filter((o) => o.completedLessons > 0 || o.slug === nextSlug)
-    .sort((a, b) => rank(a) - rank(b) || share(b) - share(a) || a.name.localeCompare(b.name))
 }
