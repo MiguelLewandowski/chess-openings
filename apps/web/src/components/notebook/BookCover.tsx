@@ -3,6 +3,12 @@ import { BrandSymbol } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { Cloth } from '@/lib/bookshelf'
 
+const SIZE = {
+  small: 'w-[116px] pt-3 pr-3 pb-3 pl-[16px]',
+  shelf: 'w-[116px] pt-3 pr-3 pb-3 pl-[16px] sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6',
+  large: 'w-[clamp(220px,calc(100dvh-420px),400px)] pt-7 pr-6 pb-5 pl-9',
+}
+
 // The literal class per cloth, so Tailwind finds every one of them in the source.
 const CLOTH_BG: Record<Cloth, string> = {
   green: 'bg-cloth-green',
@@ -26,6 +32,7 @@ export function BookCover({
   board,
   lessons,
   small = false,
+  large = false,
   className,
 }: {
   name: string
@@ -37,23 +44,26 @@ export function BookCover({
   badge: string | null
   board: { fen: string; orientation: 'white' | 'black'; label: string } | null
   lessons: string
-  // The phone's size on every screen (the sign-in page).
+  // The phone's size on every screen.
   small?: boolean
+  // The book standing alone on the sign-in page, as tall as the window lets it.
+  large?: boolean
   className?: string
 }) {
+  const size = large ? 'large' : small ? 'small' : 'shelf'
   const foot = badge ?? lessons
   // "15 lecciones" and the mark do not share a narrow foot: the words win, until not even they fit.
   const long = foot.length > 10
   return (
     <div
       aria-hidden
-      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-3 pb-3 pl-[16px]', !small && 'sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
+      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], SIZE[size], className)}
     >
       {side && <span className="font-body text-caption sm:text-caption font-semibold uppercase tracking-[0.04em] text-(--cover-gold)">{side}</span>}
-      <span lang={language} className={cn('mt-1 font-display font-medium leading-[1.05] text-caption text-(--cover-ink) [overflow-wrap:anywhere]', !small && 'sm:mt-2 sm:text-sub')}>
+      <span lang={language} className={cn('mt-1 font-display font-medium leading-[1.05] text-(--cover-ink) [overflow-wrap:anywhere]', size === 'large' ? 'text-title' : 'text-caption', size === 'shelf' && 'sm:mt-2 sm:text-sub')}>
         {name}
       </span>
-      <div className={cn('mt-2.5', !small && 'sm:mt-4')}>
+      <div className={cn('mt-2.5', size !== 'small' && 'sm:mt-4')}>
         {board ? (
           <MiniBoard fen={board.fen} orientation={board.orientation} label={board.label} className="w-full rounded-none border-black/35 border-2 shadow-none" />
         ) : (

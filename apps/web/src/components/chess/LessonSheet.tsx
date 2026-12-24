@@ -19,6 +19,7 @@ export interface LessonPlace {
 // and `data-go`, the green one, Enter and the space bar.
 export function LessonSheet({
   place,
+  from,
   foot,
   children,
   hushed = false,
@@ -26,6 +27,8 @@ export function LessonSheet({
   onType,
 }: {
   place: LessonPlace
+  // Before the lesson begins its name is the page's subject, and the header says where one came from.
+  from?: string
   foot: ReactNode
   children: ReactNode
   // While a piece moves the page is silent.
@@ -76,14 +79,19 @@ export function LessonSheet({
   return (
     <>
       <header className="ls-head">
-        {place.back ? (
+        {place.back && from ? (
+          <Link href={place.back.href} aria-label={place.back.label} className="ls-from">
+            <ChevronLeft aria-hidden />
+            <span className="ls-name">{from}</span>
+          </Link>
+        ) : place.back ? (
           <Link href={place.back.href} aria-label={place.back.label}>
             <ChevronLeft aria-hidden />
           </Link>
         ) : (
           <span className="w-3" />
         )}
-        <Name className="ls-name">{place.title}</Name>
+        {!from && <Name className="ls-name">{place.title}</Name>}
         {place.stamp && <span className="nb-stamp ml-2 shrink-0">{place.stamp}</span>}
         <SoundToggle />
       </header>

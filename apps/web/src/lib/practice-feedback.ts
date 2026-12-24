@@ -1,5 +1,6 @@
-import type { GameStatus, HintLevel, SessionMode } from '@/store/GameStore'
+import type { GameStatus, HintLevel } from '@/store/GameStore'
 import type { CoachLine } from './coach-message'
+import type { LessonStep } from './lesson-steps'
 
 // What the practice screen tells the student about their last move. The store only knows the
 // session's state; whether the move just played was the student's (and so was right, since
@@ -8,14 +9,14 @@ export type PracticeFeedback = 'opponent' | 'turn' | 'correct' | 'wrong' | 'done
 
 interface FeedbackInput {
   status: GameStatus
-  mode: SessionMode
+  step: LessonStep
   hintLevel: HintLevel
   currentNodeId: string | null
   moves: { id: string; parentId: string | null; isOpponentResponse: boolean }[]
 }
 
-export function practiceFeedback({ status, mode, hintLevel, currentNodeId, moves }: FeedbackInput): PracticeFeedback | null {
-  if (mode !== 'practice') return null
+export function practiceFeedback({ status, step, hintLevel, currentNodeId, moves }: FeedbackInput): PracticeFeedback | null {
+  if (step !== 'recall') return null
   if (status === 'completed') return 'done'
   if (status === 'error') return 'wrong'
 

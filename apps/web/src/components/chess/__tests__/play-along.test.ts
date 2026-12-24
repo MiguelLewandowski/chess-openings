@@ -40,7 +40,7 @@ const LONDON = exerciseOf(['d4', 'd5', 'Bf4'], 'w')
 const FRENCH = exerciseOf(['e4', 'e6', 'd4', 'd5'], 'b')
 const LADDER = exerciseOf(['Rg3', 'Kd4', 'Rh4+'], 'w', '8/8/8/8/2k5/8/6R1/K6R w - - 0 1')
 
-const open = (exercise: SessionExercise, mode: 'watch' | 'practice' = 'watch') => store().setupExercise(exercise.initialFen, exercise.moves, { mode })
+const open = (exercise: SessionExercise, step: 'play' | 'recall' = 'play') => store().setupExercise(exercise.initialFen, exercise.moves, { step })
 
 const render = (screen: ReactElement) =>
   renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, screen))
@@ -130,7 +130,7 @@ describe('a move off the arrow', () => {
   })
 
   it('is still judged from memory', () => {
-    open(LONDON, 'practice')
+    open(LONDON, 'recall')
     store().handlePlayerMove('a2', 'a3')
     expect(memory()).toContain(t.chess.coach.wrong)
   })

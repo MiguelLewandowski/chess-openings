@@ -23,7 +23,7 @@ const t = messagesFor('pt')
 const initial = useGameStore.getState()
 
 function memory() {
-  useGameStore.getState().setupExercise(ChessWrapper.STARTING_FEN, demoLine(t.home.demo.comments), { mode: 'practice' })
+  useGameStore.getState().setupExercise(ChessWrapper.STARTING_FEN, demoLine(t.home.demo.comments), { step: 'recall' })
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
