@@ -824,9 +824,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   margin-top: calc(var(--plank) + 8px);
   zoom: calc(1 / var(--z, 1));
   font: 400 16px/1.2 var(--font-body);
-  text-wrap: balance;
   overflow-wrap: break-word;
 }
+.bookshop .book-caption > :first-child { text-wrap: balance; }
 @media (min-width: 640px) { .bookshop .shelf-viewport .book-caption { font-size: 18px; } }
 .bookshop .book:focus-visible .book-caption > :first-child { text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .bookshop .book:hover .book-caption > :first-child { text-decoration: underline; text-underline-offset: 3px; } }

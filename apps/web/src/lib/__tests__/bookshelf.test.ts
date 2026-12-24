@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
-import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, coverSide, shelfCover } from '../bookshelf'
+import { CLOTHS, TUTORIAL_COVER, arrangeShelf, bookCover, clothFor, coverSide, shelfCover, bookNote } from '../bookshelf'
 
 const course = (slug: string, language: 'pt' | 'en' | 'es' = 'pt', isTutorial = false) => ({ slug, language, isTutorial })
 
@@ -185,5 +185,12 @@ describe('coverSide', () => {
     expect(coverSide({ isTutorial: false }, { ...white, player: 'black' }, null, t)).toBe('De pretas')
     expect(coverSide({ isTutorial: true }, white, null, t)).toBe('Tutorial')
     expect(coverSide({ isTutorial: false }, null, null, t)).toBeNull()
+  })
+})
+
+describe('bookNote', () => {
+  it('joins what is known in lower case, and keeps the name of the color', () => {
+    expect(bookNote([false, 'De brancas', '15 lições'])).toBe('de\u00a0brancas, 15\u00a0lições')
+    expect(bookNote(['in Portuguese', 'With White', null])).toBe('in\u00a0Portuguese, with\u00a0White')
   })
 })

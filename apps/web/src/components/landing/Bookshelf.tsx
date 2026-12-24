@@ -1,7 +1,7 @@
 import type { OpeningSummary } from '@chess-openings/domain'
 import { ShelfBook } from '@/components/shelf/ShelfBook'
 import { ShelfCarousel } from './ShelfCarousel'
-import { bookCover, clothFor, coverSide, type Shelf } from '@/lib/bookshelf'
+import { bookCover, bookNote, clothFor, coverSide, type Shelf } from '@/lib/bookshelf'
 import type { CourseCover } from '@/lib/course-cover'
 import { courseName } from '@/lib/course-name'
 import { format, plural } from '@/i18n/format'
@@ -49,7 +49,7 @@ function Book({ course, cover, startFen, locale, t }: { course: OpeningSummary; 
   const name = courseName(course.name).split(':')[0]
   const lessons = plural(locale, course.lessons.length, t.lessons)
   const side = coverSide(course, cover, startFen, t)
-  const note = [course.language !== locale && t.inLanguage[course.language], side?.toLowerCase(), lessons].filter(Boolean).join(', ')
+  const note = bookNote([course.language !== locale && t.inLanguage[course.language], side, lessons])
 
   return (
     <ShelfBook

@@ -15,7 +15,7 @@ import {
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
 import { courseCover, type CourseCover } from "@/lib/course-cover";
-import { bookCover, clothFor, coverSide, shelfCover } from "@/lib/bookshelf";
+import { bookCover, bookNote, clothFor, coverSide, shelfCover } from "@/lib/bookshelf";
 import { courseReviews } from "@/lib/course-index";
 import { deskReason } from "@/lib/desk-reason";
 import { courseName } from "@/lib/course-name";
@@ -266,7 +266,7 @@ function LibraryBook({
     const shelfText = messages.home.shelf;
     const name = courseName(opening.name).split(":")[0];
     const state = readingState(book);
-    const side = coverSide(opening, cover, book.startFen, shelfText)?.toLowerCase();
+    const side = coverSide(opening, cover, book.startFen, shelfText);
     const lessons = plural(locale, total, shelfText.lessons);
     const numbers = { done: formatNumber(locale, done), total: formatNumber(locale, total) };
     const language = opening.language !== locale && shelfText.inLanguage[opening.language];
@@ -281,10 +281,10 @@ function LibraryBook({
             cloth={clothFor(opening)}
             cover={cover}
             boardLabel={cover?.moves ? format(shelfText.position, { name, moves: cover.moves }) : name}
-            note={[language, progress].filter(Boolean).join(", ")}
+            note={state === "finished" ? progress : bookNote([language, progress])}
             pageAction={open ? undefined : state === "new" ? shelfText.start : state === "reading" ? t.catalog.continue : t.library.review}
             // "Abertura do Bispo, de brancas, 5 de 15 lições feitas".
-            ariaLabel={[name, language, side, state === "new" ? lessons : format(t.catalog.lessonsDone, numbers)].filter(Boolean).join(", ")}
+            ariaLabel={`${name}, ${bookNote([language, side, state === "new" ? lessons : format(t.catalog.lessonsDone, numbers)])}`}
             ribbon={state === "reading"}
             open={open}
         >
