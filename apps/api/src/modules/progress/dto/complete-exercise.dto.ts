@@ -1,10 +1,45 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsIn, IsInt, IsOptional, IsUUID, Min, Max } from 'class-validator'
-import { DAILY_GOAL_OPTIONS, type CompletionCelebration } from '@chess-openings/domain'
+import { Type } from 'class-transformer'
+import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
+import {
+  DAILY_GOAL_OPTIONS,
+  PRACTICE_DETAIL_MAX_MOVES,
+  PRACTICE_DETAIL_MAX_SECONDS,
+  type CompletionCelebration,
+  type MoveHelp,
+  type PracticeAttempt,
+  type PracticeDetail,
+} from '@chess-openings/domain'
+
+const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/
+
+export class MissedMoveDto {
+  @ApiProperty({ description: "Which of the student's moves of the line, from 1.", minimum: 1, example: 3 })
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  move: number
+
+  @ApiProperty({ description: 'What the student played instead, in SAN.', example: 'Nc3' })
+  @Matches(SAN)
+  played: string
+}
+
+export class HelpedMoveDto {
+  @ApiProperty({ description: "Which of the student's moves of the line, from 1.", minimum: 1, example: 5 })
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  move: number
+
+  @ApiProperty({ enum: ['piece', 'answer'], description: 'piece: the piece to move was marked; answer: the whole move was shown.' })
+  @IsIn(['piece', 'answer'])
+  help: MoveHelp
+}
 
 // The client reports what happened in the run; the domain turns it into the SM-2 quality and
 // the XP, so the scoring rule lives in one place. The upper bound only rejects nonsense.
-export class CompleteExerciseDto {
+export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   @ApiProperty({ description: 'Legal moves that were not the line.', minimum: 0, example: 1 })
   @IsInt()
   @Min(0)
@@ -30,6 +65,30 @@ export class CompleteExerciseDto {
   @Min(0)
   @Max(500)
   bestCombo?: number
+
+  // The three below are kept with the run and never change its grade or XP.
+  @ApiPropertyOptional({ type: [MissedMoveDto], description: 'The moves missed, in the order they happened.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRACTICE_DETAIL_MAX_MOVES)
+  @ValidateNested({ each: true })
+  @Type(() => MissedMoveDto)
+  missed?: MissedMoveDto[]
+
+  @ApiPropertyOptional({ type: [HelpedMoveDto], description: 'The moves played with a hint.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRACTICE_DETAIL_MAX_MOVES)
+  @ValidateNested({ each: true })
+  @Type(() => HelpedMoveDto)
+  helped?: HelpedMoveDto[]
+
+  @ApiPropertyOptional({ description: 'Seconds from the start of the practice to its last move.', minimum: 0, maximum: PRACTICE_DETAIL_MAX_SECONDS, example: 48 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(PRACTICE_DETAIL_MAX_SECONDS)
+  seconds?: number
 
   @ApiPropertyOptional({
     description: 'Id the client gives the finished run. A resend with the same id returns the first answer and records nothing.',

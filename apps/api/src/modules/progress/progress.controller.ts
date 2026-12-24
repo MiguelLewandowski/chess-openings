@@ -6,6 +6,7 @@ import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodor
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
 import { UserProfileDto } from './dto/user-profile.dto'
 import { ProfileQueryDto } from './dto/profile-query.dto'
+import { MissedMoveEntryDto, MissedMovesQueryDto } from './dto/missed-move.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 
 interface AuthenticatedRequest extends Request {
@@ -68,8 +69,19 @@ export class ProgressController {
     @Body() dto: CompleteExerciseDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const { attemptId, ...attempt } = dto
-    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId)
+    const { attemptId, missed, helped, seconds, ...attempt } = dto
+    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds })
+  }
+
+  @Get('missed-moves')
+  @ApiOperation({
+    summary: 'The moves the student missed lately',
+    description: 'From the latest practices, newest first, at most 50: the position, the move of the line and what was played instead.',
+  })
+  @ApiResponse({ status: 200, description: 'Missed moves.', type: [MissedMoveEntryDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  missedMoves(@Request() req: AuthenticatedRequest, @Query() query: MissedMovesQueryDto) {
+    return this.progressService.findMissedMoves(req.user.userId, query.lessonId)
   }
 
   @Get('reviews/due')
