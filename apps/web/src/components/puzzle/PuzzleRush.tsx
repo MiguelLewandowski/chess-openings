@@ -16,8 +16,9 @@ import { sounds } from '@/lib/sound'
 import { INITIAL_RUSH, rushAnswer, watchRushAnswer, type RushState } from '@/lib/rush-run'
 import { cn } from '@/lib/cn'
 import { PuzzleCredit, PuzzleStage } from './PuzzleStage'
+import { RushReview } from './RushReview'
 
-type Phase = 'ready' | 'loading' | 'playing' | 'over'
+type Phase = 'ready' | 'loading' | 'playing' | 'over' | 'review'
 // A short pause on each answer, so the student sees it before the next puzzle comes in.
 const BETWEEN_MS = 350
 
@@ -46,6 +47,7 @@ export function PuzzleRush() {
   const [flash, setFlash] = useState<'right' | 'wrong' | null>(null)
   const [ending, setEnding] = useState<'time' | 'strikes' | null>(null)
   const [outcome, setOutcome] = useState<PuzzleRushOutcome | null>(null)
+  const [missed, setMissed] = useState<PuzzleCard[]>([])
   const endsAt = useRef(0)
   // The score the answers fold into, read synchronously by the store's callback.
   const scoreRef = useRef<RushState>(INITIAL_RUSH)
@@ -76,6 +78,7 @@ export function PuzzleRush() {
       scoreRef.current = next
       setScore(next)
       setFlash(right ? 'right' : 'wrong')
+      if (!right) setMissed((cards) => [...cards, card])
       timer = setTimeout(() => {
         setFlash(null)
         if (next.over === 'strikes') finish('strikes')
@@ -134,10 +137,13 @@ export function PuzzleRush() {
     setScore(INITIAL_RUSH)
     setShown(0)
     setLeft(RUSH_DURATION_MS)
+    setMissed([])
     setEnding(null)
     setOutcome(null)
     setPhase('playing')
   }
+
+  if (phase === 'review') return <RushReview cards={missed} onEnd={() => setPhase('over')} />
 
   const counters = (
     <dl className="grid grid-cols-3 gap-2 text-center">
@@ -188,6 +194,11 @@ export function PuzzleRush() {
             <button ref={againButton} type="button" onClick={() => void start()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
               {r.again}
             </button>
+            {missed.length > 0 && (
+              <button type="button" onClick={() => setPhase('review')} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
+                {plural(locale, missed.length, r.review)}
+              </button>
+            )}
             <Link href="/treino" className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
               {t.puzzle.trainer.backToTraining}
             </Link>

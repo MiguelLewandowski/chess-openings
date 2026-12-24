@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
-import { PUZZLE_THEMES, type GameMistakeOverview, type PuzzleDaily, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, PUZZLE_THEMES, puzzleRatingShown, type GameMistakeOverview, type PuzzleDaily, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MarginLabel } from '@/components/notebook'
@@ -20,8 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
   return { title: t.puzzle.meta.title }
 }
-
-const PROVISIONAL_ATTEMPTS = 10
 
 // The training page: one main action (start the adaptive training), the puzzle of the day beside
 // it, then the quick mode, the weak themes, the theme list and the student's openings. Two small
@@ -51,12 +49,15 @@ export default async function TrainingPage() {
             the margin's height. On a phone the order stays: opening, margin, the rest. */}
         <div className="grid grid-cols-1 gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_320px] @4xl:grid-rows-[auto_1fr]">
           <section aria-labelledby="treino" className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
-            <p className="text-[17px] font-semibold text-ink-600">{t.rating.label}</p>
-            <p className="font-display font-semibold text-[48px] leading-none text-ink-900 tabular-nums">{formatNumber(locale, overview.player.rating)}</p>
-            <p className="mt-2 text-[17px] text-ink-600">
-              {plural(locale, overview.solved, t.rating.solved)}
-              {overview.player.ratedAttempts < PROVISIONAL_ATTEMPTS && <> · {t.rating.provisional}</>}
-            </p>
+            {puzzleRatingShown(overview.player.ratedAttempts) ? (
+              <>
+                <p className="text-[17px] font-semibold text-ink-600">{t.rating.label}</p>
+                <p className="font-display font-semibold text-[48px] leading-none text-ink-900 tabular-nums">{formatNumber(locale, overview.player.rating)}</p>
+                <p className="mt-2 text-[17px] text-ink-600">{plural(locale, overview.solved, t.rating.solved)}</p>
+              </>
+            ) : (
+              <p className="text-[17px] text-ink-700">{format(t.rating.until, { count: overview.player.ratedAttempts, total: PUZZLE_RATING_SHOWN_FROM })}</p>
+            )}
 
             <h2 id="treino" className="mt-8 font-display font-medium text-[32px] sm:text-[40px] leading-tight text-ink-900">
               {t.adaptive.title}

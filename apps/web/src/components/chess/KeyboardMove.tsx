@@ -42,6 +42,8 @@ export function KeyboardMove() {
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Tab has just opened the panel: Enter then means "go on", not "close what I opened".
+  const openedByTab = useRef(false)
   const id = useId()
   const open = useKeyboardMoveOpen()
 
@@ -98,10 +100,19 @@ export function KeyboardMove() {
         type="button"
         aria-expanded={open}
         aria-controls={`${id}-panel`}
-        onClick={() => setKeyboardMoveOpen(!open)}
+        onClick={() => {
+          if (open && openedByTab.current) inputRef.current?.focus()
+          else setKeyboardMoveOpen(!open)
+          openedByTab.current = false
+        }}
+        onBlur={() => {
+          openedByTab.current = false
+        }}
         // Reached with Tab (not a click, which toggles on its own): open, the student is on the keyboard.
         onFocus={(event) => {
-          if (!open && event.currentTarget.matches(':focus-visible')) setKeyboardMoveOpen(true)
+          if (open || !event.currentTarget.matches(':focus-visible')) return
+          openedByTab.current = true
+          setKeyboardMoveOpen(true)
         }}
         className="inline-flex min-h-8 items-center gap-1.5 rounded-[6px] text-caption font-semibold text-ink-500 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
