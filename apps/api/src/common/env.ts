@@ -72,6 +72,11 @@ export function getSmtpConfig(): SmtpConfig {
 
 export const getMailFrom = (): string => requireEnv('MAIL_FROM', MAIL_SENDER)
 
+// The secret each sales platform proves its notices with. Without one, its address does not exist
+// (404), so neither is required to start: only whoever sells on that platform sets it.
+export const getHotmartWebhookToken = (): string | null => process.env.HOTMART_WEBHOOK_TOKEN?.trim() || null
+export const getKiwifyWebhookToken = (): string | null => process.env.KIWIFY_WEBHOOK_TOKEN?.trim() || null
+
 // Not a secret: test accounts of the owner to leave out of the numbers (/admin/numeros), as a
 // comma-separated list of e-mails. Admins, demo accounts and test domains are already left out.
 export function getMetricsExcludedEmails(): string[] {
