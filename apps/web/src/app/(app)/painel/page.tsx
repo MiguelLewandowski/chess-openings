@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn'
 import { courseName } from '@/lib/course-name'
 import { MoveText } from '@/components/chess/MoveText'
 import { PawnBoard, buttonClasses } from '@/components/ui'
-import { NotebookSheet, Tally } from '@/components/notebook'
+import { NotebookSheet, RULED_SHEET, SheetAction, SheetTitle, Tally } from '@/components/notebook'
 import { TrailQuestion, TrailToday } from '@/components/trail/TrailCards'
 import { dashboardTrailEntry, deskOptions, trailAnswers, trailOptions } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
@@ -75,8 +75,8 @@ export default async function TodayPage() {
   return (
     // Clipped sideways: on a phone the date stamp lands larger than its place and would widen the page.
     <div className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className="mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]">
-        <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
+      <NotebookSheet className={cn('mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
+        <p className="nb-ink text-[20px] leading-9 first-letter:uppercase">
           {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
         </p>
         {trailEntry === 'question' ? (
@@ -89,13 +89,13 @@ export default async function TodayPage() {
         ) : (
           <>
             <Headline words={words} />
-            <div className="board-room mt-7 flex flex-wrap items-start gap-x-8 gap-y-7">
+            <div className="board-room flex flex-wrap items-start gap-x-8 gap-y-7">
               {page.kind === 'done' && day.walks.length > 0 ? (
                 <DoneForToday walks={day.walks} userId={session.userId} seen={sawDayDone(cookieStore.get(DAY_DONE_COOKIE)?.value, session.userId, now)} />
               ) : (
                 notebook && (
                   <DeskBoard notebook={notebook} due={due} current={profile.continueLesson} t={t} locale={locale}>
-                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-6" />
+                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-9" />
                   </DeskBoard>
                 )
               )}
@@ -127,19 +127,19 @@ function Headline({ words }: { words: TodayWords }) {
   const { title, detail, detailLanguage, note, action } = words
   return (
     <>
-      <h1 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">{title}</h1>
+      <SheetTitle>{title}</SheetTitle>
       {detail && (
-        <p className="mt-1.5 max-w-[780px] text-pretty text-[19px] sm:text-[21px] leading-snug text-ink-700">
+        <p className="max-w-[780px] text-pretty text-[19px] sm:text-[20px] leading-9 text-ink-700">
           {detailLanguage ? <MoveText text={detail} language={detailLanguage} /> : detail}
         </p>
       )}
       {action && (
-        <p className="mt-5 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+        <SheetAction>
           <Link href={action.href} className={buttonClasses({ size: 'lg', variant: action.quiet ? 'secondary' : 'primary', className: cn('w-full sm:w-auto sm:min-w-[260px]', action.quiet && 'not-hover:bg-paper!') })}>
             {action.label}
           </Link>
-          {note && <span className="text-center text-body text-ink-600">{note}</span>}
-        </p>
+          {note && <span className="text-center text-body leading-9 text-ink-600">{note}</span>}
+        </SheetAction>
       )}
     </>
   )
@@ -163,14 +163,14 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         current={next?.lessonOrder}
         // A line that came back opens as a review; a lesson still locked leads to the index.
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
-        className="min-w-0"
+        className="nb-clear min-w-0"
       />
       <div className="nb-clear min-w-[150px] max-w-[260px] flex-1 basis-[150px]">
-        <h2 lang={notebook.language} className="font-display text-[21px] font-semibold leading-snug text-ink-900">
+        <h2 lang={notebook.language} className="font-display text-[20px] font-semibold leading-9 text-ink-900">
           <Link href={course} className="hover:text-accent">{courseName(notebook.name)}</Link>
         </h2>
         {(counts.length > 0 ? counts : [plural(locale, notebook.pawns.length, t.today.board.lessons)]).map((line) => (
-          <p key={line} className="text-body leading-7 text-ink-700">{line}</p>
+          <p key={line} className="text-body leading-9 text-ink-700">{line}</p>
         ))}
         {children}
       </div>
@@ -183,14 +183,14 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
 function StudyDays({ profile, now, locale, t, className }: { profile: UserProfile; now: Date; locale: Locale; t: Messages['today']['days']; className?: string }) {
   const { streak, bestStreak, lastStudyDate } = profile
   if (bestStreak === 0) return null
-  if (streak === 0) return <p className={className}><span className="nb-ink text-[18px]">{plural(locale, bestStreak, t.best)}</span></p>
+  if (streak === 0) return <p className={className}><span className="nb-ink text-[18px] leading-9">{plural(locale, bestStreak, t.best)}</span></p>
   const off = daysOffBefore(streak, lastStudyDate, now)
   const label = plural(locale, streak, t.count)
   return (
     <div className={cn('nb-clear w-fit', className)}>
       <Tally count={streak} label={label} more={(hidden) => `+${formatNumber(locale, hidden)}`} />
-      <p aria-hidden className="nb-ink mt-1 text-[18px] leading-7">{label}</p>
-      {off > 0 && <p className="text-caption text-ink-600">{plural(locale, off, t.off)}</p>}
+      <p aria-hidden className="nb-ink text-[18px] leading-9">{label}</p>
+      {off > 0 && <p className="text-caption leading-9 text-ink-600">{plural(locale, off, t.off)}</p>}
     </div>
   )
 }

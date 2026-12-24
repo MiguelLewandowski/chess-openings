@@ -16,6 +16,8 @@ import { FRAME, PrintedBoard } from './PrintedBoard'
 // `label` is the whole picture for a screen reader; the notes are read after it.
 
 const SQUARE = 33
+// The frame and the squares as grid rows, for whatever is written beside them.
+export const FILE_ROWS = `${FRAME}fr repeat(7, ${SQUARE}fr) ${FRAME}fr`
 
 export interface PawnNote {
   rank: PawnRank
@@ -54,7 +56,7 @@ export function PawnFile({
       </div>
       {children ?? (
         // The rows of the board, so each note sits beside its square at any height.
-        <ul className="grid min-w-0 flex-1" style={{ gridTemplateRows: `${FRAME}fr repeat(7, ${SQUARE}fr) ${FRAME}fr` }}>
+        <ul className="grid min-w-0 flex-1" style={{ gridTemplateRows: FILE_ROWS }}>
           {notes.map((note) => (
             <li key={note.rank} style={{ gridRow: 10 - note.rank }} className={cn('flex items-center leading-tight', note.strong ? 'font-display text-[20px] font-semibold text-ink-900' : 'text-caption text-ink-600')}>
               {note.text}

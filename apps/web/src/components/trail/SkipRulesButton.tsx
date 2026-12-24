@@ -14,7 +14,7 @@ export function SkipRulesButton({ userId, label }: { userId: string; label: stri
         document.cookie = skipRulesCookie(userId)
         router.refresh()
       }}
-      className="nb-clear link-pen w-fit py-1 text-left text-body"
+      className="link-pen w-fit text-left text-body leading-9 whitespace-nowrap"
     >
       {label}
     </button>
