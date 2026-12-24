@@ -29,7 +29,6 @@ import {
   type LessonSummary,
   type OpeningChoice,
   type OpeningCover,
-  type CoverMoveSummary,
   type OpeningDetail,
   type OpeningPathSummary,
   type OpeningStyle,
