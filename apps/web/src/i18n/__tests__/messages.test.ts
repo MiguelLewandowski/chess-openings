@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { LEGAL_PAGES } from '../legal-pages'
 import { MESSAGE_AREAS, messagesFor } from '../messages'
 
 type Leaf = { path: string; text: string }
@@ -31,6 +32,8 @@ const SAME_EVERYWHERE = new Set([
   'Navegação principal',
   'Email',
   'E-mail',
+  'E-mails',
+  'Cookies',
   'XP',
   'SM-2',
   'Combo',
@@ -54,7 +57,7 @@ const SAME_EVERYWHERE = new Set([
 ])
 
 describe('messages', () => {
-  for (const [area, byLocale] of Object.entries(MESSAGE_AREAS)) {
+  for (const [area, byLocale] of Object.entries({ ...MESSAGE_AREAS, 'legal-pages': LEGAL_PAGES })) {
     const pt = leaves(byLocale.pt)
 
     for (const locale of ['en', 'es'] as const) {
