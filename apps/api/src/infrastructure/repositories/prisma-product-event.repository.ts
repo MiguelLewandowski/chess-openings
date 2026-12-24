@@ -9,6 +9,7 @@ const TYPE: Record<ProductEventType, PrismaProductEventType> = {
   diagnosis_ready: 'DIAGNOSIS_READY',
   lesson_start: 'LESSON_START',
   signup: 'SIGNUP',
+  session_done: 'SESSION_DONE',
 }
 
 @Injectable()

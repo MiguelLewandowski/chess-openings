@@ -25,7 +25,6 @@ import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
 import { getI18n } from "@/i18n/server"
 import type { Messages } from "@/i18n/messages"
-import type { Locale } from "@/i18n/locales"
 import { format } from "@/i18n/format"
 import { loginPathFor } from "@/lib/safe-next-path"
 import { courseName } from "@/lib/course-name"
@@ -37,7 +36,7 @@ import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
-import { TRAIL_PATH, deskOptions, isTrailVisit, trailOptions } from "@/lib/trail"
+import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
 import { lessonQuickReview, parseQuickRun, quickRunNext, shortestFirst } from "@/lib/quick-review"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
@@ -51,22 +50,10 @@ async function afterTutorial(slug: string, token: string, t: Messages): Promise<
     return end.kind === 'tutorial' ? { url: end.url, label: format(t.lesson.nextCourse, { name: end.name }) } : { url: end.url, label: t.lesson.chooseOpening }
 }
 
-// Where the end of the run leads. `course` names the course of a next lesson that may be from
-// another one.
+// Where the end of the run leads.
 interface WayOn {
     url: string
     label: string
-    course?: string
-}
-
-// The day's last review leads on to the next lesson, the one the dashboard would offer; without
-// one (every book read, or the API down), back to the dashboard.
-async function afterReviews(session: { apiToken: string; userId: string }, locale: Locale, t: Messages): Promise<WayOn> {
-    const options = deskOptions(await cookies(), session.userId, locale)
-    const lesson = await apiClient.progress.profile(session.apiToken, options).then((p) => p.continueLesson).catch(() => null)
-    return lesson
-        ? { url: `/lessons/${lesson.lessonId}`, label: t.lesson.nextLesson, course: courseName(lesson.openingName) }
-        : { url: '/painel', label: t.lesson.reader.backToToday }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
@@ -160,7 +147,7 @@ export default async function LessonPage({
         : review
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
-            : await afterReviews(session, interfaceLocale, t)
+            : { url: '/painel', label: t.lesson.reader.closeDay }
         : critical
         ? { url: `/lessons/${lesson.id}?exercise=${critical.id}&seguir=1`, label: t.lesson.critical }
         : isCard && !leadsOn
@@ -334,7 +321,7 @@ export default async function LessonPage({
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
                                 closingNote={isGuest ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
-                                review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, nextCourse: next.course } : undefined}
+                                review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}
                                 trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
                                 quickReview={quickReview}

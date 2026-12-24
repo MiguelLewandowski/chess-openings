@@ -27,11 +27,11 @@ export class EventsController {
   @UseGuards(OptionalJwtAuthGuard)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({
-    summary: 'Record a visit, a finished demonstration, a diagnosis or a lesson start, for the owner numbers',
-    description: 'All but the lesson start are counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start needs a session.',
+    summary: 'Record a visit, a finished demonstration, a diagnosis, a lesson start or a finished day, for the owner numbers',
+    description: 'The first three are counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start and a finished day need a session.',
   })
   @ApiResponse({ status: 204 })
-  @ApiResponse({ status: 400, description: 'Unknown type, or a lesson start without session or lesson.' })
+  @ApiResponse({ status: 400, description: 'Unknown type, or an event that needs a session or a lesson without it.' })
   @ApiResponse({ status: 429, description: 'Too many requests from this visitor.' })
   async record(@Body() dto: RecordEventDto, @Request() req: MaybeAuthenticatedRequest): Promise<void> {
     await this.metrics.record({

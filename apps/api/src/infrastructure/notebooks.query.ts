@@ -4,7 +4,13 @@ import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import type { PrismaService } from './prisma.service'
 
 // The line of a lesson: what has a pawn.
-const LINE = { type: 'PRACTICE', cardKind: null, retiredAt: null } as const
+export const LINE = { type: 'PRACTICE', cardKind: null, retiredAt: null } as const
+
+// Who opens a line says which side the student plays (sideOf).
+export const SIDE = {
+  initialFen: true,
+  moves: { where: { parentId: null }, select: { isOpponentResponse: true }, orderBy: { id: 'asc' }, take: 1 },
+} as const
 
 // The courses with a line this student has played.
 export const playedBy = (userId: string): Prisma.OpeningWhereInput => ({
@@ -35,9 +41,7 @@ export async function findNotebooks(
             where: LINE,
             select: {
               id: true,
-              initialFen: true,
-              // Who opens the line says which side the student plays.
-              moves: { where: { parentId: null }, select: { isOpponentResponse: true }, orderBy: { id: 'asc' }, take: 1 },
+              ...SIDE,
             },
             orderBy: { id: 'asc' },
             take: 1,
@@ -75,7 +79,7 @@ export async function findNotebooks(
   })
 }
 
-function sideOf(line: { initialFen: string | null; moves: { isOpponentResponse: boolean }[] } | undefined): 'white' | 'black' {
+export function sideOf(line: { initialFen: string | null; moves: { isOpponentResponse: boolean }[] } | undefined): 'white' | 'black' {
   const blackOpens = line?.initialFen?.split(' ')[1] === 'b'
   const opponentOpens = line?.moves[0]?.isOpponentResponse ?? false
   return blackOpens === opponentOpens ? 'white' : 'black'

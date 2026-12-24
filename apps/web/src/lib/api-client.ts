@@ -45,7 +45,8 @@ import type {
   MetricsPeriod,
   UserProfile,
   ShellSummary,
-  TodaySummary,
+  Notebook,
+  StudyDayReport,
   PomodoroOutcome,
   SparringCourse,
   SparringReward,
@@ -382,7 +383,7 @@ export const apiClient = {
   },
   events: {
     // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
-    record: (input: { type: VisitorEventType | 'lesson_start'; lessonId?: string; userAgent?: string; source?: VisitSource }, token?: string) =>
+    record: (input: { type: VisitorEventType | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string; source?: VisitSource }, token?: string) =>
       // Server actions of one page run one after another: a slow API must not hold the rest.
       apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
   },
@@ -442,9 +443,10 @@ export const apiClient = {
       const query = new URLSearchParams({ ...(skipRules && { skip: 'rules' }), ...(locale && { locale }) }).toString()
       return apiFetch<UserProfile>(`/progress/profile${query && `?${query}`}`, { token })
     },
+    // The boards of the courses already started, and what today moved.
+    notebooks: (token: string) => apiFetch<Notebook[]>('/progress/notebooks', { token }),
+    day: (token: string) => apiFetch<StudyDayReport>('/progress/day', { token }),
     today: (token: string) => apiFetch<ShellSummary>('/progress/today', { token }),
-    setDailyGoal: (goal: number, token: string) =>
-      apiFetch<TodaySummary>('/progress/daily-goal', { method: 'PATCH', body: JSON.stringify({ goal }), token }),
     finishPomodoro: (startedAt: string, endedAt: string, token: string) =>
       apiFetch<PomodoroOutcome>('/progress/pomodoro', { method: 'POST', body: JSON.stringify({ startedAt, endedAt }), token }),
   },

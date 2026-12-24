@@ -1,45 +1,25 @@
 import { createElement, type ComponentProps } from 'react'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { describe, expect, it } from 'vitest'
-import type { TodaySummary } from '@chess-openings/domain'
 import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
-import type { DeskSummary } from '@/lib/shell-desk'
 import { SidebarContent, type ShellUser } from '../AppShell'
 
 const t = messagesFor('pt')
 
 const admin: ShellUser = { name: 'Admin Demo', email: 'admin@chess.dev', isAdmin: true, isGuest: false }
 
-const today: TodaySummary = {
-  dailyGoal: { xp: 40, goal: 100, ratio: 0.4, reached: false },
-  goalChosen: true,
-  streak: 6,
-  streakFreezes: 1,
-  pomodorosToday: 0,
-}
-
-const deskSummary: DeskSummary = {
-  pendingReviews: 3,
-  reviewsDone: 2,
-  reviewsTotal: 5,
-  streak: 6,
-  xp: 1234,
-  level: 4,
-  levelPercent: 40,
-  xpToNext: 160,
-}
+const CARDS_TODAY = 3
 
 const ADMIN_HREFS = ['/admin/import', '/admin/cursos', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
 
-// Waits for the desk (it suspends on the promise) so the drawer is in the markup.
+// Waits for the cards (the count suspends on the promise) so the badge is in the markup.
 async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Promise<string> {
   const node = createElement(SidebarContent, {
     user: admin,
-    today,
     pathname: '/painel',
     onNavigate: () => {},
-    desk: Promise.resolve(deskSummary),
+    cards: Promise.resolve(CARDS_TODAY),
     ...props,
   })
   const { prelude } = await prerenderToNodeStream(
@@ -107,7 +87,7 @@ describe.each([
     expect(html.split(`aria-label="${t.common.theme.label}"`)).toHaveLength(2)
   })
 
-  it('hides on short screens only what the dashboard also shows', async () => {
+  it('hides only the focus timer on a short screen', async () => {
     const html = await render({ collapsed, onToggle: () => {} })
     const shortHidden = [...html.matchAll(/<[^>]*class="[^"]*\bshort:hidden\b[^"]*"[^>]*>/g)].map((m) => m[0])
     expect(shortHidden.length).toBeGreaterThan(0)
@@ -164,15 +144,15 @@ describe('cards chapter', () => {
     expect(chapters).toHaveLength(5)
     const link = chapter('/cartoes')
     expect(link).toContain(t.common.nav.cards)
-    expect(link).toContain(`>${deskSummary.pendingReviews}<`)
-    expect(link).toContain(`${deskSummary.pendingReviews} cartões para hoje`)
+    expect(link).toContain(`>${CARDS_TODAY}<`)
+    expect(link).toContain(`${CARDS_TODAY} cartões para hoje`)
     // Only one badge: "Hoje" no longer carries the count.
     expect(chapter('/painel')).not.toBe('')
     expect(chapter('/painel')).not.toContain('bg-ribbon')
   })
 
   it('shows no badge when nothing is due', async () => {
-    const html = await render({ collapsed: false, onToggle: () => {}, desk: Promise.resolve({ ...deskSummary, pendingReviews: 0 }) })
+    const html = await render({ collapsed: false, onToggle: () => {}, cards: Promise.resolve(0) })
     expect(elementWith(html, 'href="/cartoes"')).not.toContain('bg-ribbon')
   })
 
@@ -191,5 +171,19 @@ describe('the name card', () => {
   ])('says where it leads in the %s menu', async (_name, props) => {
     const html = await render(props)
     expect(html).toContain(`aria-label="${t.common.nav.viewProfile}: Admin Demo"`)
+  })
+})
+
+// The menu has one number, the cards: goal, experience, level and streak are not kept there.
+describe('one number', () => {
+  it.each([
+    ['expanded', { collapsed: false, onToggle: () => {} }],
+    ['collapsed', { collapsed: true, onToggle: () => {} }],
+    ['phone drawer', {}],
+  ])('is all the %s menu counts', async (_name, props) => {
+    const html = await render(props)
+    expect(html.match(/bg-ribbon/g)).toHaveLength(1)
+    expect(html).not.toContain('progressbar')
+    expect(html).not.toMatch(/\bXP\b|Nível|Meta|Sequência/)
   })
 })

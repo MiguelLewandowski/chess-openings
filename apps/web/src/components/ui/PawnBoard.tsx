@@ -45,7 +45,7 @@ export function PawnBoard({
   const frame = `${(100 * FRAME) / width}%`
 
   return (
-    <div className={cn('relative w-full', className)} style={{ maxWidth: width }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
+    <div className={cn('relative w-full', className)} style={{ maxWidth: `calc(${width}px * var(--board-scale, 1))` }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
       <PrintedBoard files={files} side={side} square={square} className="block h-auto w-full" />
       {numbers && !href && (
         <div aria-hidden className="grid" style={{ gridTemplateColumns: `repeat(${pawns.length}, 1fr)`, paddingInline: frame }}>
@@ -82,7 +82,7 @@ export function PawnBoard({
 
 function FileNumber({ order, current }: { order: number; current: boolean }) {
   return (
-    <span className={cn('block pt-1 text-center text-caption leading-tight tabular-nums', current ? 'font-bold text-ink-900' : 'text-ink-600')}>
+    <span className={cn('block pt-1 text-center text-caption leading-tight tabular-nums max-[380px]:tracking-[-0.06em]', current ? 'font-bold text-ink-900' : 'text-ink-600')}>
       {order}
     </span>
   )

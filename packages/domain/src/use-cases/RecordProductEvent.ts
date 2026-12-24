@@ -64,6 +64,10 @@ export class RecordProductEvent {
           lessonId: input.lessonId,
         }
       }
+      case 'session_done': {
+        if (!input.userId) throw new InvalidProductEventError('dia feito sem conta')
+        return { type: 'session_done', day, key: `session_done:${day}:${input.userId}`, visitor: null, address: null, source: null, userId: input.userId, lessonId: null }
+      }
       case 'signup': {
         if (!input.userId) throw new InvalidProductEventError('cadastro sem conta')
         return { type: 'signup', day, key: `signup:${input.userId}`, visitor: null, address: null, source: null, userId: input.userId, lessonId: null }

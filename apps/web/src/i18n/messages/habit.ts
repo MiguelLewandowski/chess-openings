@@ -1,26 +1,12 @@
 import { defineMessages } from '../define'
 
-// Study habit and rewards: combo, the result screen's celebration, the daily goal, the streak
-// freezes and the milestones. Shared by the lesson, the dashboard and the top of the app.
+// Study habit: the sounds, the focus timer and the marks reached.
 export const habit = defineMessages(
   {
     sound: {
       on: 'Som ligado',
       off: 'Som desligado',
       toggle: 'Sons do tabuleiro',
-    },
-    goal: {
-      title: 'Meta do dia',
-      progress: '{xp} de {goal} XP',
-      over: '{xp} XP (meta: {goal})',
-      reached: 'Meta batida. O que vier agora é bônus.',
-      change: 'Mudar a meta',
-      choose: 'Escolha quanto estudar por dia',
-      hint: 'Uma linha perfeita vale 15 XP.',
-      options: { 10: 'Leve', 20: 'Regular', 30: 'Firme', 50: 'Intensa' },
-      option: '{label}, {xp} XP por dia',
-      saved: 'Meta salva',
-      ring: 'Meta do dia: {xp} de {goal} XP',
     },
     pomodoro: {
       title: 'Foco (pomodoro)',
@@ -41,14 +27,8 @@ export const habit = defineMessages(
       again: 'Mais um foco',
       dismiss: 'Fechar',
     },
-    freezes: {
-      held: { one: 'Ainda cabe 1 folga nesta semana', other: 'Ainda cabem {count} folgas nesta semana' },
-    },
     achievements: {
-      title: 'Conquistas',
-      empty: 'A primeira chega quando você terminar uma lição.',
-      next: 'Próxima: {name}',
-      nextProgress: '{current} de {target}',
+      title: 'Marcas',
       items: {
         'first-lesson': { name: 'Primeira lição', detail: 'Terminou a primeira lição.' },
         'streak-3': { name: 'Três dias', detail: 'Estudou 3 dias seguidos.' },
@@ -78,19 +58,6 @@ export const habit = defineMessages(
         off: 'Sound off',
         toggle: 'Board sounds',
       },
-      goal: {
-        title: 'Daily goal',
-        progress: '{xp} of {goal} XP',
-        over: '{xp} XP (goal: {goal})',
-        reached: 'Goal reached. Anything more is a bonus.',
-        change: 'Change the goal',
-        choose: 'Choose how much to study each day',
-        hint: 'A perfect line is worth 15 XP.',
-        options: { 10: 'Light', 20: 'Steady', 30: 'Serious', 50: 'Intense' },
-        option: '{label}, {xp} XP a day',
-        saved: 'Goal saved',
-        ring: 'Daily goal: {xp} of {goal} XP',
-      },
       pomodoro: {
         title: 'Focus (pomodoro)',
         intro: 'Focus blocks with a short break.',
@@ -110,14 +77,8 @@ export const habit = defineMessages(
         again: 'Another focus',
         dismiss: 'Close',
       },
-      freezes: {
-        held: { one: '1 day off left this week', other: '{count} days off left this week' },
-      },
       achievements: {
-        title: 'Milestones',
-        empty: 'The first one comes when you finish a lesson.',
-        next: 'Next: {name}',
-        nextProgress: '{current} of {target}',
+        title: 'Marks',
         items: {
           'first-lesson': { name: 'First lesson', detail: 'Finished your first lesson.' },
           'streak-3': { name: 'Three days', detail: 'Studied 3 days in a row.' },
@@ -146,19 +107,6 @@ export const habit = defineMessages(
         off: 'Sonido desactivado',
         toggle: 'Sonidos del tablero',
       },
-      goal: {
-        title: 'Meta del día',
-        progress: '{xp} de {goal} XP',
-        over: '{xp} XP (meta: {goal})',
-        reached: 'Meta cumplida. Lo que venga ahora es extra.',
-        change: 'Cambiar la meta',
-        choose: 'Elige cuánto estudiar por día',
-        hint: 'Una línea perfecta vale 15 XP.',
-        options: { 10: 'Ligera', 20: 'Regular', 30: 'Firme', 50: 'Intensa' },
-        option: '{label}, {xp} XP por día',
-        saved: 'Meta guardada',
-        ring: 'Meta del día: {xp} de {goal} XP',
-      },
       pomodoro: {
         title: 'Foco (pomodoro)',
         intro: 'Bloques de foco con una pausa corta.',
@@ -178,14 +126,8 @@ export const habit = defineMessages(
         again: 'Otro foco',
         dismiss: 'Cerrar',
       },
-      freezes: {
-        held: { one: 'Te queda 1 descanso esta semana', other: 'Te quedan {count} descansos esta semana' },
-      },
       achievements: {
-        title: 'Logros',
-        empty: 'El primero llega cuando termines una lección.',
-        next: 'Siguiente: {name}',
-        nextProgress: '{current} de {target}',
+        title: 'Marcas',
         items: {
           'first-lesson': { name: 'Primera lección', detail: 'Terminaste tu primera lección.' },
           'streak-3': { name: 'Tres días', detail: 'Estudiaste 3 días seguidos.' },

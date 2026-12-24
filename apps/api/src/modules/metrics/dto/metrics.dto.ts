@@ -4,7 +4,7 @@ import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator'
 import { METRICS_PERIODS, VISIT_SOURCES, VISITOR_EVENTS, type MetricsPeriod, type VisitSource } from '@chess-openings/domain'
 
 // What the web may report. The sign-up is recorded by the API itself, never sent by a client.
-export const REPORTABLE_EVENTS = [...VISITOR_EVENTS, 'lesson_start'] as const
+export const REPORTABLE_EVENTS = [...VISITOR_EVENTS, 'lesson_start', 'session_done'] as const
 export type ReportableEvent = (typeof REPORTABLE_EVENTS)[number]
 
 export class RecordEventDto {

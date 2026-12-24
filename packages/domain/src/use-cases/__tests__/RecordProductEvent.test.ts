@@ -112,16 +112,19 @@ describe('RecordProductEvent', () => {
     ])
   })
 
-  it('counts the sign-up of an account once', async () => {
+  it('counts the sign-up of an account once, and its finished day once a day', async () => {
     const { events, hasher, stored } = fakes()
     const record = new RecordProductEvent(events, hasher)
     expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: true })
     expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: false })
-    expect(stored).toHaveLength(1)
+    expect(await record.execute({ type: 'session_done', userId: 'u1' })).toEqual({ recorded: true })
+    expect(await record.execute({ type: 'session_done', userId: 'u1' })).toEqual({ recorded: false })
+    expect(stored).toHaveLength(2)
   })
 
   it.each([
     ['a visit without address', { type: 'visit' as const, userAgent: CHROME }],
+    ['a finished day without account', { type: 'session_done' as const }],
     ['a lesson start without account', { type: 'lesson_start' as const, lessonId: 'l1' }],
     ['a lesson start without lesson', { type: 'lesson_start' as const, userId: 'u1' }],
     ['a sign-up without account', { type: 'signup' as const }],
