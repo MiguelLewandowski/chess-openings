@@ -1,0 +1,209 @@
+import { COURSE_AUDIT_VERSION, positionKey, type CourseAudit } from '@chess-openings/domain'
+import { moveLabel, sideToMove, type Language } from './chess/notation'
+import { bookOf, contradictions, openingMoves, studentMoves, type Course, type StudentMove } from './course'
+import { coverageOf, holeLine, openHoles, percent } from './coverage'
+import { alternativesOf, cardProblem, clampedCp, lossOf, measurePosition, pendingAnswer, type Explorer, type PositionMeasure } from './measure'
+import { allNodes, mainline } from './pgn/read'
+import { illegalQuotes } from './quoted'
+import { DECISIVE_CP } from './verify'
+import type { Engine } from './sources/engine'
+import { MAX_TABLEBASE_PIECES, pieceCount, type Tablebase } from './sources/tablebase'
+
+// Checks the chess of a finished course against the engine, real games and the endgame
+// tablebase, whoever wrote it. What blocks is wrong for the student; what only warns is for a
+// person to look at.
+
+export interface AuditDeps {
+  engine: Engine
+  // Confirms a suspicious loss before it blocks anything.
+  deepEngine: Engine
+  explorer: Explorer
+  tablebase: Tablebase
+  language: Language
+  // Holes left open on purpose (see readWaivers), by position.
+  waived: ReadonlySet<string>
+  onProgress?: (done: number, total: number) => void
+}
+
+const BLOCKING_LOSS_CP = 50
+const SUSPICIOUS_LOSS_CP = 25
+// Another good move blocks a card when people play it and it is not a close call.
+const POPULAR_SHARE = 0.05
+const CLEARLY_AS_GOOD_CP = 20
+const BALANCED = { block: 100, warn: 60 }
+const BETTER = { block: 0, warn: 25 }
+
+type Findings = Pick<CourseAudit, 'blocks' | 'warnings' | 'moves' | 'worstLoss'>
+
+export async function auditCourse(course: Course, deps: AuditDeps): Promise<Findings> {
+  const found: Findings = { blocks: [], warnings: [], moves: 0, worstLoss: 0 }
+  const measures = await checkMoves(course, deps, found)
+  checkContradictions(course, found)
+  await checkCards(course, deps, measures, found)
+  await checkTexts(course, deps, found)
+  await checkEndings(course, deps, found)
+  return found
+}
+
+export const auditHeader = (sha256: string, engine: string, players: string): Pick<CourseAudit, 'version' | 'sha256' | 'auditedAt' | 'engine' | 'players'> => ({
+  version: COURSE_AUDIT_VERSION,
+  sha256,
+  auditedAt: new Date().toISOString().slice(0, 10),
+  engine,
+  players,
+})
+
+const labelOf = ({ where, node }: Pick<StudentMove, 'where' | 'node'>) => `${where}, ${moveLabel(node.moveNumber, node.color, node.san)}`
+const pawns = (cp: number) => (cp / 100).toFixed(2).replace('.', ',')
+
+const measureKey = (fen: string, san: string) => `${positionKey(fen)}|${san}`
+
+async function checkMoves(course: Course, deps: AuditDeps, found: Findings): Promise<Map<string, PositionMeasure>> {
+  const measures = new Map<string, PositionMeasure>()
+  const unique = new Map(studentMoves(course).map((m) => [measureKey(m.node.fenBefore, m.node.san), m]))
+  let done = 0
+  for (const [key, move] of unique) {
+    deps.onProgress?.(++done, unique.size)
+    const { fenBefore, san, markedMistake } = move.node
+    if (markedMistake) continue
+    if (pieceCount(fenBefore) <= MAX_TABLEBASE_PIECES) {
+      const problem = await tablebaseProblem(fenBefore, san, deps.tablebase)
+      if (problem) found.blocks.push(`${labelOf(move)}: ${problem}`)
+      found.moves++
+      continue
+    }
+    const measure = await measurePosition(fenBefore, course.student, deps.engine, deps.explorer, [san])
+    const loss = measure && lossOf(measure, san)
+    if (!measure || loss === null) {
+      found.warnings.push(`${labelOf(move)}: sem avaliação do motor`)
+      continue
+    }
+    measures.set(key, measure)
+    found.moves++
+    let confirmed = loss
+    if (loss > SUSPICIOUS_LOSS_CP) {
+      const deep = await measurePosition(fenBefore, course.student, deps.deepEngine, NO_GAMES, [san])
+      confirmed = (deep && lossOf(deep, san)) ?? loss
+    }
+    found.worstLoss = Math.max(found.worstLoss, confirmed / 100)
+    if (confirmed <= SUSPICIOUS_LOSS_CP) continue
+    const message = `${labelOf(move)}: perde ${pawns(confirmed)} para ${moveLabel(move.node.moveNumber, move.node.color, measure.moves[0].san)}`
+    if (confirmed > BLOCKING_LOSS_CP) found.blocks.push(message)
+    else found.warnings.push(message)
+  }
+  return measures
+}
+
+const NO_GAMES: Explorer = { query: async () => null }
+
+const OUTCOME = { win: 'ganha', draw: 'empatada', loss: 'perdida' } as const
+
+async function tablebaseProblem(fen: string, san: string, tablebase: Tablebase): Promise<string | null> {
+  const truth = await tablebase.probe(fen)
+  const played = truth?.moves.find((m) => m.san === san)
+  if (!truth?.outcome || !played?.outcome || played.outcome === truth.outcome) return null
+  return `a posição está ${OUTCOME[truth.outcome]} e fica ${OUTCOME[played.outcome]}`
+}
+
+function checkContradictions(course: Course, found: Findings): void {
+  for (const { asked, taught } of contradictions(course)) {
+    const message = `${labelOf(asked)}: na mesma posição, ${labelOf(taught)}`
+    if (taught.graded) found.blocks.push(message)
+    else found.warnings.push(`${message} (só na demonstração)`)
+  }
+}
+
+async function checkCards(course: Course, deps: AuditDeps, measures: Map<string, PositionMeasure>, found: Findings): Promise<void> {
+  const seen = new Map<string, string>()
+  const reach = await checkCoverage(course, deps, found)
+  for (const lesson of course.lessons) {
+    for (const card of lesson.cards) {
+      const name = `lição ${lesson.number}, cartão "${card.title}"`
+      const key = positionKey(card.chapter.initialFen)
+      const first = seen.get(key)
+      if (first) {
+        found.blocks.push(`${name}: repete a posição de ${first}`)
+        continue
+      }
+      seen.set(key, name)
+
+      const answer = card.chapter.roots[0]
+      const measure = answer && measures.get(measureKey(answer.fenBefore, answer.san))
+      if (!answer || !measure) continue
+      // The student who plays another good move must hear that it is good.
+      const declared = new Set(answer.alternatives?.also.map((a) => a.san))
+      const missing = (alternativesOf(measure, answer.san)?.also ?? []).filter((a) => !declared.has(a.san))
+      const matters = missing.filter((a) => a.share >= POPULAR_SHARE && lossOf(measure, a.san)! <= lossOf(measure, answer.san)! + CLEARLY_AS_GOOD_CP)
+      if (matters.length > 0) found.blocks.push(`${name}: ${matters.map((a) => a.san).join(', ')} também serve e contaria como erro`)
+      const minor = missing.filter((a) => !matters.includes(a))
+      if (minor.length > 0) found.warnings.push(`${name}: ${minor.map((a) => a.san).join(', ')} também serve(m), mas quase ninguém joga ou é por pouco`)
+      if (!reach) continue
+      const problem = cardProblem(measure, answer.san, reach.get(key) ?? 0)
+      if (problem) found.blocks.push(`${name}: não merece cartão, ${problem}`)
+    }
+  }
+}
+
+// Also reports the holes. Null for a course that is not an opening.
+async function checkCoverage(course: Course, deps: AuditDeps, found: Findings): Promise<ReadonlyMap<string, number> | null> {
+  const opening = openingMoves(course)
+  if (!opening) return null
+  const coverage = await coverageOf(bookOf(course, 'written'), opening[opening.length - 1].fenAfter, course.student, (fen) => deps.explorer.query(fen, 'amateurs'))
+  for (const hole of openHoles(coverage.holes, deps.waived)) {
+    found.blocks.push(`sem resposta para ${holeLine(opening, hole)}: ${percent(hole.reach)} das partidas`)
+  }
+  return coverage.reach
+}
+
+// What a comment promises about the position it is on. Only the clear statements: a rule that
+// guesses at the meaning of a sentence raises more false alarms than errors.
+const DECISIVE = /vantagem (?:já )?(?:é |passa a ser )?decisiva|partida (?:está )?(?:praticamente )?decidida|decisive advantage|advantage is decisive|(?:is|position is|are) winning|ventaja decisiva/i
+const BALANCED_TEXT = /posição (?:é |está |fica |segue )?(?:igual|equilibrada)|jogo (?:é |está |fica |segue )?equilibrado|position is (?:equal|balanced|level)|posición (?:es |está |queda )?(?:igual|equilibrada)/i
+const BETTER_TEXT = /(?:estamos|ficamos|seguimos) (?:um pouco |ligeiramente |claramente |nitidamente )?melhor|(?:melhor|vantagem|superior) para nós|vantagem a nosso favor|we (?:are|stay) (?:slightly |clearly )?better|better for us/i
+
+async function checkTexts(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
+  for (const lesson of course.lessons) {
+    const chapters = [
+      { where: `lição ${lesson.number}`, chapter: lesson.chapter },
+      ...lesson.cards.map((card) => ({ where: `lição ${lesson.number}, cartão "${card.title}"`, chapter: card.chapter })),
+    ]
+    for (const { where, chapter } of chapters) {
+      for (const node of allNodes(chapter.roots)) {
+        const text = node.authorComment.replace(/\s+/g, ' ')
+        const label = `${where}, ${moveLabel(node.moveNumber, node.color, node.san)}`
+        for (const san of illegalQuotes(text, node.fenBefore, node.fenAfter, deps.language)) {
+          found.blocks.push(`${label}: o texto cita ${san}, que não é legal ali`)
+        }
+        const [decisive, balanced, better] = [DECISIVE, BALANCED_TEXT, BETTER_TEXT].map((pattern) => pattern.test(text))
+        if (!decisive && !balanced && !better) continue
+        if (pieceCount(node.fenAfter) <= MAX_TABLEBASE_PIECES) continue
+        const cp = clampedCp((await deps.engine.analyse(node.fenAfter, 1))?.lines[0], course.student)
+        if (cp === null) continue
+        const claim = (words: string) => `${label}: o texto diz "${words}", e o motor dá ${pawns(cp)}`
+        if (decisive && Math.abs(cp) < DECISIVE_CP) found.blocks.push(claim('decisiva'))
+        else if (balanced && Math.abs(cp) > BALANCED.block) found.blocks.push(claim('equilibrada'))
+        else if (balanced && Math.abs(cp) > BALANCED.warn) found.warnings.push(claim('equilibrada'))
+        else if (better && cp < BETTER.block) found.blocks.push(claim('melhor'))
+        else if (better && cp < BETTER.warn) found.warnings.push(claim('melhor'))
+      }
+    }
+  }
+}
+
+async function checkEndings(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
+  if (!openingMoves(course)) return
+  for (const lesson of course.lessons) {
+    const line = mainline(lesson.chapter)
+    const last = line[line.length - 1]
+    if (!last) continue
+    const where = `lição ${lesson.number}`
+    if (last.color !== course.student || sideToMove(last.fenAfter) === course.student) {
+      found.warnings.push(`${where}: a linha principal acaba no lance do adversário`)
+      continue
+    }
+    const pending = await pendingAnswer(last.fenAfter, course.student, deps.engine, deps.explorer)
+    if (pending) {
+      found.warnings.push(`${where}: a linha acaba antes de ${pending.reply} (${percent(pending.share)} jogam), que só ${pending.answer} responde bem`)
+    }
+  }
+}

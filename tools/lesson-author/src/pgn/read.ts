@@ -10,6 +10,7 @@ interface PgnMove {
   commentAfter?: string
   commentDiag?: { comment?: string; colorArrows?: string[]; colorFields?: string[]; also?: string; miss?: string }
   variations?: PgnMove[][]
+  nag?: string[] | null
 }
 
 interface PgnGame {
@@ -110,6 +111,7 @@ function buildSequence(
     authorArrows: markerList(markerText, 'cal', first.commentDiag?.colorArrows),
     authorHighlights: markerList(markerText, 'csl', first.commentDiag?.colorFields),
     alternatives: readAlternativeTags(first.commentDiag ?? {}),
+    markedMistake: first.nag?.some((nag) => nag === '$2' || nag === '$4') ?? false,
     children: buildSequence(rest, chess.fen(), ply + 1, mainline, chapterIndex, ids),
   }
 

@@ -60,3 +60,14 @@ export function siteMetadata({
     },
   }
 }
+
+/** A public page with a preview of its own (WhatsApp, X): title, text and a 1200x630 picture in the language of the link. */
+export function previewMetadata({ title, description, image, locale }: { title: string; description: string; image: string; locale: Locale }): Metadata {
+  const url = localizedPath(image, locale)
+  return {
+    title,
+    description,
+    openGraph: { siteName: BRAND_NAME, title, description, locale: OG_LOCALE[locale], type: 'website', images: [{ url, width: 1200, height: 630, alt: title }] },
+    twitter: { card: 'summary_large_image', title, description, images: [url] },
+  }
+}

@@ -7,16 +7,24 @@
 //   pnpm lessons:import out/lesson-author/bispo.pgn --check   (only checks the format, no database)
 //   pnpm lessons:import out/lesson-author/bispo-tatico.pgn --familia "Abertura do Bispo" --estilo tatico
 //
-// Re-importing an opening replaces all of its lessons (and the students' progress on them), so
-// every chapter of an opening must go in the same call. A path of a family is an opening of its
+// Only a course whose chess was checked goes in: `pnpm lessons:audit <arquivo.pgn>` leaves the
+// result next to the PGN. Tutorials are exempt.
+//
+// Re-importing an opening replaces all of its lessons, so every chapter of an opening must go in
+// the same call. It would erase the students' progress on them: with any, the import refuses. A path of a family is an opening of its
 // own: re-importing it replaces only that path.
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   ContentNotReviewedError,
   IngestStudy,
   OPENING_STYLE_LABELS,
+  ProgressAtRiskError,
+  auditedText,
+  courseAuditPath,
+  courseAuditProblem,
   parseLanguage,
   parseOpeningStyle,
   type IContentRepository,
@@ -32,7 +40,7 @@ import { PrismaContentRepository } from '../src/infrastructure/repositories/pris
 
 const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "Nome da abertura"]
                           [--familia "Nome da abertura" --estilo posicional|equilibrado|tatico]
-                          [--idioma pt|en|es] [--check]
+                          [--idioma pt|en|es] [--apagar-progresso <n>] [--check]
 
   --tutorial   conteúdo de tutorial: aparece no catálogo, mas fica fora das revisões
   --nome       nome da abertura (padrão: o StudyName do PGN)
@@ -41,10 +49,14 @@ const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "N
   --estilo     o caminho: posicional, equilibrado ou tatico
   --idioma     idioma em que o curso foi escrito (padrão: o cabeçalho [Language] do PGN, senão pt);
                o conteúdo não é traduzido, só a galeria mostra primeiro os cursos do idioma do aluno
+  --apagar-progresso
+               reimportar troca as lições e apaga o progresso dos alunos nelas; com progresso
+               gravado, a importação só segue se <n> for o número exato de registros
   --check      só confere o formato com o importador de verdade, sem banco e sem rede: lista
                lições, exercícios e cartões e aponta cartão solto, lição ou cartão vazio,
-               cartão sem pergunta e marcas [REVISAR
+               cartão sem pergunta, marcas [REVISAR e conferência de xadrez que falta ou venceu
 
+Fora os tutoriais, só entra curso conferido: rode antes \`pnpm lessons:audit <arquivo.pgn>\`.
 Todos os capítulos de uma abertura vão na mesma chamada: reimportar substitui as lições.`
 
 async function main(): Promise<void> {
@@ -56,6 +68,7 @@ async function main(): Promise<void> {
       familia: { type: 'string' },
       estilo: { type: 'string' },
       idioma: { type: 'string' },
+      'apagar-progresso': { type: 'string' },
       check: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
@@ -87,7 +100,8 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
-  const pgn = positionals.map((file) => readFileSync(resolve(file), 'utf8').trim()).join('\n\n')
+  const pgn = auditedText(positionals.map((file) => readFileSync(resolve(file), 'utf8')))
+  const auditProblem = values.tutorial ? null : checkAudit(positionals, pgn)
   const options: IngestOptions = {
     useAuthorComments: true,
     tutorial: values.tutorial,
@@ -95,8 +109,17 @@ async function main(): Promise<void> {
     family: values.familia,
     style,
     language,
+    eraseProgress: values['apagar-progresso'] === undefined ? undefined : Number(values['apagar-progresso']),
   }
-  if (values.check) process.exit(await checkFormat(pgn, options))
+  if (values.check) {
+    const format = await checkFormat(pgn, options)
+    if (auditProblem) console.error(`\nCONFERÊNCIA: ${auditProblem}`)
+    process.exit(format || (auditProblem ? 1 : 0))
+  }
+  if (auditProblem) {
+    console.error(`Nada foi importado: ${auditProblem}`)
+    process.exit(1)
+  }
 
   // Say where the data is going before writing anything: the same command imports locally
   // and into production, depending only on DATABASE_URL.
@@ -121,9 +144,34 @@ async function main(): Promise<void> {
       console.error(`\n${error.message}\n${error.pending.map((p) => `  - ${p}`).join('\n')}`)
       process.exit(1)
     }
+    if (error instanceof ProgressAtRiskError) {
+      console.error(`
+${error.message} Nada foi gravado.
+
+  Para corrigir o curso sem mexer no progresso (mostra o plano; grava com --apply):
+    pnpm lessons:update-in-place ${positionals[0]} --slug ${error.openingSlug}
+  Para apagar mesmo assim, depois de um backup, repita o comando com:
+    --apagar-progresso ${error.records}`)
+      process.exit(1)
+    }
     throw error
   } finally {
     await prisma.$disconnect()
+  }
+}
+
+function checkAudit(files: string[], pgn: string): string | null {
+  const path = courseAuditPath(resolve(files[0]))
+  const sha256 = createHash('sha256').update(pgn).digest('hex')
+  const problem = courseAuditProblem(existsSync(path) ? readAudit(path) : null, sha256)
+  return problem && `${problem}.\n  Rode: pnpm lessons:audit ${files.join(' ')}`
+}
+
+function readAudit(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return undefined
   }
 }
 
@@ -134,6 +182,7 @@ const countMoves = (nodes: IngestMoveNode[]): number => nodes.reduce((n, node) =
 async function checkFormat(pgn: string, options: IngestOptions): Promise<number> {
   const captured: IngestStudyData[] = []
   const repo: IContentRepository = {
+    countProgress: async () => 0,
     upsertStudy: async (data) => {
       captured.push(data)
       return { id: 'check', name: data.openingName }
@@ -172,7 +221,7 @@ async function checkFormat(pgn: string, options: IngestOptions): Promise<number>
     console.error(`\nFORMATO: ${problems.length} problema(s)\n${problems.map((p) => `  - ${p}`).join('\n')}`)
     return 1
   }
-  console.log('\nFormato OK: o app importa este PGN como está.')
+  console.log('\nFormato OK.')
   return 0
 }
 

@@ -3,7 +3,8 @@ import { Cron } from '@nestjs/schedule'
 import { REMINDER_TIME_ZONE } from '@chess-openings/domain'
 import { RemindersService } from './reminders.service'
 
-// 19:00 in Brasília, every day. Runs only when STUDY_REMINDERS_ENABLED=true (see AppModule):
+// 19:00 in Brasília, every day, and again at 20:00 for whoever the first run missed: an e-mail that
+// failed, or a deploy at the very hour. Runs only when STUDY_REMINDERS_ENABLED=true (see AppModule):
 // without ScheduleModule the @Cron decorator is inert metadata. Several instances may fire at
 // once: the (user, day) unique row claimed before each e-mail keeps it to one per student.
 @Injectable()
@@ -12,7 +13,7 @@ export class RemindersScheduler {
 
   constructor(private readonly reminders: RemindersService) {}
 
-  @Cron('0 19 * * *', { name: 'study-reminders', timeZone: REMINDER_TIME_ZONE })
+  @Cron('0 19,20 * * *', { name: 'study-reminders', timeZone: REMINDER_TIME_ZONE })
   async run(): Promise<void> {
     try {
       await this.reminders.sendDue()

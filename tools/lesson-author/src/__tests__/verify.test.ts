@@ -64,6 +64,9 @@ describe('checkClaim', () => {
     const withEval = { ...bg2, evalStudentCp: 25 }
     expect(checkClaim(claim({ kind: 'evaluation', verdict: 'balanced' }), withEval)).toBeNull()
     expect(checkClaim(claim({ kind: 'evaluation', verdict: 'decisive_for_student' }), withEval)).toMatch(/não bate/)
+    // Two and a half pawns is a big advantage, not a decided game.
+    expect(checkClaim(claim({ kind: 'evaluation', verdict: 'decisive_for_student' }), { ...bg2, evalStudentCp: 250 })).toMatch(/não bate/)
+    expect(checkClaim(claim({ kind: 'evaluation', verdict: 'decisive_for_student' }), { ...bg2, evalStudentCp: 300 })).toBeNull()
     expect(checkClaim(claim({ kind: 'evaluation', verdict: 'balanced' }), bg2)).toMatch(/sem dado de engine/)
   })
 })

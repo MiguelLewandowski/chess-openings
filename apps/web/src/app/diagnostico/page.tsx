@@ -3,14 +3,16 @@ import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/session'
 import { parseDiagnosisParams } from '@/lib/diagnosis'
 import DiagnosisForm from './DiagnosisForm'
+import { DiagnosisExample } from '@/components/landing/DiagnosisExample'
 import { DiagnosisHeader } from './DiagnosisHeader'
 import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { diagnosisPath } from '@/lib/diagnosis-visual'
+import { previewMetadata } from '@/lib/site-metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n()
-  return { title: t.diagnosis.meta.title, description: t.diagnosis.meta.description }
+  const { t, locale } = await getI18n()
+  return previewMetadata({ title: t.diagnosis.page.title, description: t.diagnosis.meta.description, image: '/diagnostico/imagem', locale })
 }
 
 // Public on purpose: a visitor runs the diagnosis without an account.
@@ -30,14 +32,12 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
 
   return (
     <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
-      <DiagnosisHeader signedIn={session !== null} text={text} />
+      <DiagnosisHeader signedIn={session !== null} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-20">
-        <section className="max-w-2xl">
-          <h1 className="font-display font-semibold text-title sm:text-display leading-[1.06]">
-            {text.title}
-          </h1>
-          <p className="mt-5 text-caption sm:text-body text-ink-500 leading-relaxed">{text.lead}</p>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16 grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-x-14 gap-y-12 items-center">
+        <section>
+          <h1 className="font-display font-medium text-title sm:text-display leading-[1.04] tracking-[-0.01em] text-balance">{text.title}</h1>
+          <p className="mt-4 text-body text-ink-700 leading-relaxed max-w-[34rem]">{text.lead}</p>
           <DiagnosisForm platform="lichess" username={typed} />
           {typed && (
             <p className="mt-3 text-caption text-danger-strong" role="alert">
@@ -45,7 +45,7 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
             </p>
           )}
         </section>
-
+        <DiagnosisExample example={t.home.diagnosis.example} note={t.home.diagnosis.exampleNote} />
       </main>
     </div>
   )

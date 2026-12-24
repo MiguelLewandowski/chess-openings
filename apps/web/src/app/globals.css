@@ -651,29 +651,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   .drawer-panel { animation: fade-in 120ms ease both; }
 }
 
-/* ─── Diagnosis, direction A ("editorial lab") ─────────────────────────
-   The near-white of the brand kit instead of the app's cream: cream paper with a serif is
-   what AI-made pages look like today, and the walnut board already brings the warmth. Light
-   theme only; in the dark theme the page keeps the app's dark tokens. */
-.diag-a {
-  @variant light {
-    --color-surface-app: #fbfbfa;
-    --color-surface-card: #ffffff;
-    --color-surface-raised: #f4f4f1;
-    --color-surface-sunken: #f1f0ec;
-    --color-ink-900: #16181d;
-    --color-ink-800: #26282e;
-    --color-ink-700: #3a3d44;
-    --color-ink-600: #4a4d55;
-    --color-ink-500: #62666f;
-    --color-ink-400: #6f727a;
-    --color-border-subtle: #e4e3de;
-    --color-border-default: #e4e3de;
-    --color-border-strong: #cdccc6;
-    --diag-band: #e9e7e0;
-  }
-}
-.diag-a { --diag-loss: var(--color-chart-below); --diag-gain: var(--color-chart-above); --diag-band: var(--color-surface-sunken); }
+/* ─── The diagnosis and its example on the landing ───────────────────────
+   The house's paper and ink. Red and green only where the numbers prove a gap. */
+.diag-a { --diag-loss: var(--color-chart-below); --diag-gain: var(--color-chart-above); --diag-band: var(--color-border-subtle); }
 .diag-a .diag-title { font-weight: 500; letter-spacing: -0.015em; line-height: 1.02; text-wrap: balance; }
 .diag-a .diag-who { font-family: var(--font-display); font-style: italic; color: var(--color-ink-600); }
 .diag-a .diag-who b { font-style: normal; font-weight: 600; color: var(--color-ink-900); }

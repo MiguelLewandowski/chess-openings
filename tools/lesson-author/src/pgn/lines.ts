@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { LANGUAGES, moveNumberOf, sanFromPt, type Language } from '../chess/notation'
+import { ratingBuckets } from '../sources/explorer'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/types'
 
 // A repertoire typed as plain lines, the way a player knows it by heart:
@@ -7,6 +8,7 @@ import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/
 //   # Abertura do Bispo              <- study (opening) name
 //   cor: brancas                     <- side the student plays
 //   nivel: 1                         <- optional: complexity level 1-5 (author/teaching.ts)
+//   faixa: 1000-1600               <- optional: rating of the players the statistics come from
 //   idioma: pt                       <- optional: language of the comments (pt, en, es)
 //   temas: defesa-francesa           <- optional: typical ideas, tools/lesson-author/temas/<slug>.md
 //
@@ -24,6 +26,7 @@ export interface Repertoire {
   studyName: string | undefined
   chapters: Chapter[]
   level?: number
+  ratings?: string
   language: Language
   themes?: string
 }
@@ -32,6 +35,7 @@ export function readRepertoireText(text: string): Repertoire {
   let studyName: string | undefined
   let color: Color = 'w'
   let level: number | undefined
+  let ratings: string | undefined
   let language: Language = 'pt'
   let themes: string | undefined
   const chapters: { title: string; lines: { number: number; text: string }[] }[] = []
@@ -48,6 +52,8 @@ export function readRepertoireText(text: string): Repertoire {
       color = parseColor(line.split(':')[1], number)
     } else if (/^(nivel|nível|level)\s*:/i.test(line)) {
       level = parseLevel(line.split(':')[1], number)
+    } else if (/^(faixa|ratings)\s*:/i.test(line)) {
+      ratings = parseRatings(line.split(':')[1], number)
     } else if (/^(idioma|language)\s*:/i.test(line)) {
       language = parseLanguage(line.split(':')[1], number)
     } else if (/^(temas|themes)\s*:/i.test(line)) {
@@ -63,6 +69,7 @@ export function readRepertoireText(text: string): Repertoire {
     studyName,
     chapters: chapters.map((c, index) => buildChapter(c.title, c.lines, color, index, studyName)),
     level,
+    ratings,
     language,
     themes,
   }
@@ -72,6 +79,15 @@ function parseLevel(value: string, lineNumber: number): number {
   const n = Number(value.trim())
   if (Number.isInteger(n) && n >= 1 && n <= 5) return n
   throw new RepertoireSyntaxError(`linha ${lineNumber}: nível "${value.trim()}" inválido (use de 1 a 5)`)
+}
+
+function parseRatings(value: string, lineNumber: number): string {
+  try {
+    ratingBuckets(value)
+    return value.trim()
+  } catch (error) {
+    throw new RepertoireSyntaxError(`linha ${lineNumber}: ${(error as Error).message}`)
+  }
 }
 
 function parseLanguage(value: string, lineNumber: number): Language {
@@ -158,6 +174,15 @@ function playToken(chess: Chess, token: string) {
     }
   }
   return null
+}
+
+// The moves of one line typed by hand, from the initial position.
+export function playLine(text: string): { sans: string[]; fen: string } {
+  const chess = new Chess(STARTING_FEN)
+  for (const { move } of tokenize(text)) {
+    if (!playToken(chess, move)) throw new Error(`"${move}" não é um lance legal em "${text.trim()}"`)
+  }
+  return { sans: chess.history(), fen: chess.fen() }
 }
 
 // Splits "1.e4 e5 2.Bc4 {ideia} Cf6" into moves, attaching each {comment} to the move before

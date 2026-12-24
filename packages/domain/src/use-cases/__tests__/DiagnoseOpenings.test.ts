@@ -60,7 +60,7 @@ function diagnose(
 const freeCourse = ({ lines, ...course }: Omit<CatalogCourse, 'lessons' | 'language'> & { lines: string[][]; language?: Language }): CatalogCourse => ({
   language: 'pt',
   ...course,
-  lessons: lines.map((line, i) => ({ id: `${course.slug}-l${i + 1}`, title: `Lição ${i + 1}`, lines: [line], open: true })),
+  lessons: lines.map((line, i) => ({ id: `${course.slug}-l${i + 1}`, number: i + 1, title: `Lição ${i + 1}`, lines: [line], open: true })),
 })
 
 const sicilianCourse = freeCourse({
@@ -206,7 +206,7 @@ describe('DiagnoseOpenings', () => {
       played: 'Nc6',
       courseMoves: ['Nf6'],
       games: 12,
-      lesson: { id: 'defesa-siciliana-equilibrado-l1', title: 'Lição 1' },
+      lesson: { id: 'defesa-siciliana-equilibrado-l1', number: 1, title: 'Lição 1' },
     })
   })
 
@@ -599,7 +599,7 @@ describe('DiagnoseOpenings — what it opens with and the next step', () => {
     expect(lead?.kind).toBe('fact')
     expect(nextStep).toEqual({
       course: { slug: frenchCourse.slug, name: frenchCourse.name, family: 'defesa-francesa', style: 'BALANCED', language: 'pt' },
-      lesson: { id: 'defesa-francesa-equilibrado-l2', title: 'Lição 2' },
+      lesson: { id: 'defesa-francesa-equilibrado-l2', number: 2, title: 'Lição 2' },
       reason: { kind: 'deviation' },
     })
   })
