@@ -47,7 +47,10 @@ export function PawnBoard({
   const files = pawns.map((pawn) => ({ key: pawn.lessonId, rank: pawn.rank, lit: pawn.litSquare }))
   const summary = format(t.boardLabel, { course: name, queens: count.queens, onTheWay: count.onTheWay, canWalk: count.canWalk })
   const frame = `${(100 * FRAME) / width}%`
-  const maxWidth = `calc(${width}px * var(--board-scale, 1))`
+  const fullWidth = `calc(${width}px * var(--board-scale, 1))`
+  // On a phone the board of a short course would stand taller than it tells: its squares stop at
+  // the size of the ones of a twelve-lesson course.
+  const maxWidth = onRules ? `min(${fullWidth}, ${(pawns.length * 100) / 12}cqw)` : fullWidth
   const ratio = (BOARD_RANKS * square + 2 * FRAME) / width
   const minHeight = onRules ? `round(up, min(100cqw, ${maxWidth}) * ${ratio.toFixed(4)} + ${numbers ? NUMBERS_HEIGHT : 0}px, 36px)` : undefined
 

@@ -7,7 +7,7 @@ import { DoneForToday } from '@/components/habit/DoneForToday'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
-import { daysOffBefore, reviewHref, todayPage } from '@/lib/today-plan'
+import { daysOffBefore, deskBook, reviewHref, todayPage } from '@/lib/today-plan'
 import { todayWords, type TodayWords } from '@/lib/today-words'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { DAY_DONE_COOKIE, sawDayDone } from '@/lib/day-done'
@@ -69,7 +69,7 @@ export default async function TodayPage() {
     firstVisit: page.kind === 'first' && !choseBook,
     trail,
   })
-  const notebook = await deskNotebook(page.kind === 'first', notebooks, profile.continueLesson, session.apiToken)
+  const notebook = deskBook(notebooks, page, profile.continueLesson?.openingSlug) ?? (page.kind === 'first' ? await suggestedNotebook(profile.continueLesson, session.apiToken) : null)
   // On the trail and with no opening studied: the phase takes the place of the board.
   const onlyTrail = trailEntry === 'card' && trail && notebooks.length === 0 && due.length === 0
 
@@ -116,11 +116,9 @@ export default async function TodayPage() {
   )
 }
 
-// The board of the book on the desk (the same choice as the library's): the notebook of the next
-// lesson, or the first one open. On a first visit it is the suggested book, every pawn at home.
-async function deskNotebook(firstVisit: boolean, notebooks: Notebook[], lesson: ContinueLesson | null, token: string): Promise<Notebook | null> {
-  const onDesk = notebooks.find((n) => n.slug === lesson?.openingSlug) ?? notebooks[0]
-  if (onDesk || !firstVisit || !lesson) return onDesk ?? null
+// On a first visit no book is open yet: the board is the suggested one's, every pawn at home.
+async function suggestedNotebook(lesson: ContinueLesson | null, token: string): Promise<Notebook | null> {
+  if (!lesson) return null
   return apiClient.openings.findBySlug(lesson.openingSlug, token).then((opening) => opening?.notebook ?? null, () => null)
 }
 
