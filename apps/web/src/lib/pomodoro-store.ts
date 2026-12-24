@@ -9,9 +9,9 @@ const SETTINGS_KEY = 'chess-openings:pomodoro-settings'
 const CHANGE_EVENT = 'chess-openings:pomodoro-change'
 
 export const POMODORO_PRESETS: PomodoroSettings[] = [
+  { focusMinutes: 15, breakMinutes: 3 },
   { focusMinutes: 25, breakMinutes: 5 },
   { focusMinutes: 50, breakMinutes: 10 },
-  { focusMinutes: 15, breakMinutes: 3 },
 ]
 
 function read(key: string): string | null {

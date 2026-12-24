@@ -14,6 +14,7 @@ export const common = defineMessages(
       cards: 'Cartões',
       training: 'Treino',
       profile: 'Perfil',
+      settings: 'Ajustes',
       openings: 'Biblioteca',
       games: 'Partidas',
       admin: 'Administração',
@@ -54,8 +55,7 @@ export const common = defineMessages(
       label: 'Tema',
       choose: 'Escolher o tema',
       group: 'Idioma e tema',
-      hint: 'Sistema acompanha o modo claro ou escuro do seu aparelho.',
-      options: { system: 'Sistema', light: 'Claro', dark: 'Escuro' },
+      options: { system: 'Igual ao aparelho', light: 'Claro', dark: 'Escuro' },
     },
     // A course screen in another language than the interface says so on top, in the interface one.
     courseLanguage: {
@@ -76,6 +76,7 @@ export const common = defineMessages(
         cards: 'Cards',
         training: 'Tactics',
         profile: 'Profile',
+        settings: 'Settings',
         openings: 'Library',
         games: 'Games',
         admin: 'Admin',
@@ -113,8 +114,7 @@ export const common = defineMessages(
         label: 'Theme',
         choose: 'Choose the theme',
         group: 'Language and theme',
-        hint: 'System follows the light or dark mode of your device.',
-        options: { system: 'System', light: 'Light', dark: 'Dark' },
+        options: { system: 'Same as the device', light: 'Light', dark: 'Dark' },
       },
       courseLanguage: {
         notice: { pt: 'This book is in Portuguese', en: 'This book is in English', es: 'This book is in Spanish' },
@@ -133,6 +133,7 @@ export const common = defineMessages(
         cards: 'Tarjetas',
         training: 'Táctica',
         profile: 'Perfil',
+        settings: 'Ajustes',
         openings: 'Biblioteca',
         games: 'Partidas',
         admin: 'Administración',
@@ -170,8 +171,7 @@ export const common = defineMessages(
         label: 'Tema',
         choose: 'Elegir el tema',
         group: 'Idioma y tema',
-        hint: 'Sistema sigue el modo claro u oscuro de tu dispositivo.',
-        options: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
+        options: { system: 'Igual que el dispositivo', light: 'Claro', dark: 'Oscuro' },
       },
       courseLanguage: {
         notice: { pt: 'Este libro está en portugués', en: 'Este libro está en inglés', es: 'Este libro está en español' },

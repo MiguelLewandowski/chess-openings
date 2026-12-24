@@ -565,7 +565,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
   const current =
     CHAPTERS.find((chapter) => isActive(pathname, chapter.href))?.label ??
     ADMIN_NAV.find((item) => isActive(pathname, item.href))?.label ??
-    (isActive(pathname, TRAIL_PATH) ? 'trail' : isActive(pathname, '/profile') ? 'profile' : undefined)
+    (isActive(pathname, TRAIL_PATH) ? 'trail' : isActive(pathname, '/profile') ? 'profile' : isActive(pathname, '/ajustes') ? 'settings' : undefined)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

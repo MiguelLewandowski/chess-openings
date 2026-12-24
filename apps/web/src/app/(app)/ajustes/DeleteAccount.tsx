@@ -12,7 +12,7 @@ import { useI18n } from '@/i18n/client'
 // account has one.
 export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
   const { t: messages } = useI18n()
-  const t = messages.profile.data
+  const t = messages.settings.data
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
@@ -43,14 +43,14 @@ export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="cursor-pointer text-caption font-semibold text-danger underline underline-offset-4 hover:no-underline">
+      <button type="button" onClick={() => setOpen(true)} className="cursor-pointer text-body leading-9 font-semibold text-danger underline underline-offset-4 hover:no-underline">
         {t.remove}
       </button>
     )
   }
   return (
-    <form action={remove} className="w-full space-y-4">
-      <p className="text-caption leading-snug text-ink-900">{t.warning}</p>
+    <form action={remove} className="nb-clear my-[18px] basis-full space-y-4 *:max-w-[420px]">
+      <p className="text-body leading-snug text-ink-900">{t.warning}</p>
       <FormError message={error} />
       {hasPassword && <AuthField label={t.password} name="password" type="password" autoComplete="current-password" required autoFocus />}
       <div className="flex flex-wrap gap-3">
