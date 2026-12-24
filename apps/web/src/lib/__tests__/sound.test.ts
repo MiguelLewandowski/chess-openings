@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { comboFrequency, parseSoundSetting, sounds } from '@/lib/sound'
+import { parseSoundSetting, sounds } from '@/lib/sound'
+import { comboFrequency } from '@/lib/sound-scores'
 
 describe('parseSoundSetting', () => {
   it('is on unless the student turned it off', () => {
@@ -97,6 +98,33 @@ describe('unlocking the audio on the first gesture', () => {
     expect(created).toHaveLength(1)
     // One listener for the whole page, removed once it has done its job.
     expect(listeners.get(gesture)).toHaveLength(0)
+  })
+
+  it('plays the first sound once its score arrives, and drops one that would come too late', async () => {
+    const { win, fire } = fakeWindow()
+    const played: string[] = []
+    vi.stubGlobal('navigator', { userActivation: { hasBeenActive: false } })
+    vi.stubGlobal('window', { ...win, dispatchEvent: (event: CustomEvent) => played.push(event.detail) })
+    const silent = () => () => {}
+    let arrive = () => {}
+    vi.doMock('@/lib/sound-scores', async () => {
+      await new Promise<void>((resolve) => (arrive = resolve))
+      return { scores: { move: silent, correct: silent } }
+    })
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+    const { sounds } = await import('@/lib/sound')
+    fire('pointerdown')
+    sounds.move('move')
+    now.mockReturnValue(1000)
+    sounds.correct(1)
+    await vi.waitFor(() => expect(arrive).not.toBeUndefined())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    arrive()
+    await vi.waitFor(() => expect(played).toEqual(['correct']))
+    sounds.move('capture', { opponent: true })
+    expect(played).toEqual(['correct', 'move:capture:opponent'])
+    now.mockRestore()
+    vi.doUnmock('@/lib/sound-scores')
   })
 
   it('does not open it on a mere hover (the browser would refuse)', async () => {
