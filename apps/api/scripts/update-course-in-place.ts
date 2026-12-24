@@ -270,6 +270,6 @@ function printTextPlan(plan: TextPlan): void {
 }
 
 main().catch((error: unknown) => {
-  console.error(error)
+  console.error(error instanceof Error ? error.message : error)
   process.exit(1)
 })

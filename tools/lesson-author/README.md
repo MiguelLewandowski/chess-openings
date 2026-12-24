@@ -215,21 +215,30 @@ A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preenc
 estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
 nenhuma marca não apaga as que o banco já tem.
 
-## Corrigir um curso publicado
+## Corrigir ou ampliar um curso publicado
 
-Reimportar apaga o progresso de quem estuda. Para corrigir um curso que já está no banco:
+Para mudar um curso que já tem alunos, atualize-o no lugar:
 
 ```bash
 pnpm lessons:export <slug> docs/conteudo/<slug>/<slug>.pgn          # só lê: o curso como está no banco
-# edite o PGN
+# edite o PGN: corrija, renomeie, reordene, acrescente ou tire lições e cartões
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug>            # mostra o que muda
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug> --apply    # grava, com backup antes
 ```
 
-Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório. Um cartão apagado do PGN sai do
-curso, e outro cartão herda os treinos dele. Se houver um cartão com a mesma posição, a revisão vai
-junto, com a data mais próxima. Uma armadilha sem outra igual no curso não pode sair: a revisão de
-quem a estuda sumiria.
+Ninguém perde progresso:
+
+- **A lição é reconhecida** pela chave (`[LessonKey]`, que o `lessons:export` escreve), pelo título ou,
+  se ela foi renomeada, pelos lances. Para mudar título e lances de uma vez, parta do PGN exportado.
+- **O cartão é a posição que ele pergunta**: pode mudar de título, de tipo e de lição.
+- **O que sai do curso não é apagado**: some das telas e das revisões, e volta com o progresso se
+  voltar ao PGN. Se outro cartão do mesmo tipo pergunta a mesma posição, a revisão continua nele, com a
+  data mais próxima. Tirar lições pede a confirmação `--aposentar <n>`.
+
+Cada `--apply` é uma publicação, guardada com o PGN. `--slug <slug> --versoes` lista todas, e
+`--slug <slug> --versao <n> --apply` volta a uma delas.
+
+Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório.
 
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 
