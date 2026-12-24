@@ -14,6 +14,11 @@ export class NextPuzzleQueryDto {
   @IsOptional()
   @IsString()
   theme?: string
+
+  @ApiPropertyOptional({ description: 'The puzzle just left: never the one returned.' })
+  @IsOptional()
+  @IsString()
+  after?: string
 }
 
 // The client reports what happened on the board; the domain turns it into the result, the

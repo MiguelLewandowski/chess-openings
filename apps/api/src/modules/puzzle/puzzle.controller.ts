@@ -24,11 +24,11 @@ export class PuzzleController {
   }
 
   @Get('next')
-  @ApiOperation({ summary: 'Next puzzle', description: 'A puzzle not played yet, near the rating the student solves ~82% of the time; widens the band when it is empty.' })
+  @ApiOperation({ summary: 'Next puzzle', description: 'A puzzle not played yet, near the rating the student solves ~82% of the time; widens the band when it is empty. One served from the same source and not answered yet comes back first.' })
   @ApiResponse({ status: 200, description: 'The puzzle (null when none is left) and the student rating.' })
   @ApiResponse({ status: 400, description: 'Unknown theme.' })
   next(@Query() query: NextPuzzleQueryDto, @Request() req: AuthenticatedRequest) {
-    return this.puzzleService.next(req.user.userId, { source: query.source ?? 'adaptive', theme: query.theme })
+    return this.puzzleService.next(req.user.userId, { source: query.source ?? 'adaptive', theme: query.theme, after: query.after })
   }
 
   @Get('daily')

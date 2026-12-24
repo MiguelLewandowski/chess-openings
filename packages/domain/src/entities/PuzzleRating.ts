@@ -25,6 +25,14 @@ export const PUZZLE_HINT_XP = 1
 export const PUZZLE_COMBO_STEP = 5
 export const PUZZLE_COMBO_MAX_XP = 2
 
+// Until this many rated answers the number still jumps by up to 64 a puzzle: it says nothing yet,
+// so the screens show how many are left instead.
+export const PUZZLE_RATING_SHOWN_FROM = 10
+
+export function puzzleRatingShown(ratedAttempts: number): boolean {
+  return ratedAttempts >= PUZZLE_RATING_SHOWN_FROM
+}
+
 export interface PuzzlePlayer {
   rating: number
   // Attempts that moved the rating (first tries only), what K shrinks with.
@@ -54,7 +62,7 @@ export function expectedPuzzleScore(playerRating: number, puzzleRating: number):
 }
 
 export function puzzleK(ratedAttempts: number): number {
-  if (ratedAttempts < 10) return 64
+  if (!puzzleRatingShown(ratedAttempts)) return 64
   if (ratedAttempts < 40) return 40
   return 24
 }
