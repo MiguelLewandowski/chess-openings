@@ -108,6 +108,21 @@ describe('CompleteExercise', () => {
     expect(result.sm2Result).toMatchObject({ repetitions: 0, interval: 1 })
   })
 
+  it('should bring a one-move card back tomorrow when its move was shown, at the same XP', async () => {
+    const attempt = { mistakes: 0, pieceHints: 0, revealedMoves: 1 }
+    const run = (studentMoves: number) => {
+      const { progressRepo, userRepo } = makeRepos()
+      return new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt, studentMoves })
+    }
+    const [card, line] = [await run(1), await run(6)]
+
+    expect(card.quality).toBe(1)
+    expect(card.sm2Result).toMatchObject({ repetitions: 0, interval: 1 })
+    expect(line.quality).toBe(3)
+    expect(line.sm2Result.repetitions).toBe(1)
+    expect(card.xpEarned).toBe(line.xpEarned)
+  })
+
   it('should pay the perfect-run XP for a clean attempt', async () => {
     const { progressRepo, userRepo } = makeRepos()
     const useCase = new CompleteExercise(progressRepo, userRepo)

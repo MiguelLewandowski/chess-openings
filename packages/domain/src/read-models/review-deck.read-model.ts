@@ -1,9 +1,9 @@
 import type { Language } from '../entities/Language'
 
 // The student's deck of spaced-repetition cards: every line and lesson card already practised
-// that comes back for review, grouped by course. A LINE is a lesson's main line; CRITICAL and
-// TRAP are the short cards attached to a lesson.
-export type ReviewCardKind = 'LINE' | 'CRITICAL' | 'TRAP'
+// that comes back for review (see comesBackForReview), grouped by course. A LINE is a lesson's
+// main line; a TRAP is a short card attached to a lesson.
+export type ReviewCardKind = 'LINE' | 'TRAP'
 
 export interface ReviewKindCount {
   total: number

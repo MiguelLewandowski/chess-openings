@@ -18,6 +18,7 @@ function review(id: string): DueReview {
       id,
       title: `Exercise ${id}`,
       cardKind: null,
+      studentMoves: 6,
       lesson: { id: `lesson-${id}`, title: `Lesson ${id}`, order: 1, opening: { name: 'Caro-Kann', slug: 'caro-kann', language: 'pt' } },
     },
   }

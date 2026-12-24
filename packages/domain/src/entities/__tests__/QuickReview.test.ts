@@ -3,6 +3,7 @@ import {
   NO_QUICK_REVIEW_YET,
   QUICK_REVIEW_COOLDOWN_MINUTES,
   QUICK_REVIEW_MAX_CARDS,
+  quickReviewCards,
   quickReviewOffer,
   quickReviewOffered,
   quickReviewLessonFinished,
@@ -11,6 +12,29 @@ import {
 
 const now = new Date('2026-12-17T15:00:00Z')
 const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
+
+describe('quickReviewCards', () => {
+  const size = (moves: number) => moves
+
+  it('takes the shortest cards first, three at most', () => {
+    expect(quickReviewCards([7, 2, 6, 2, 2, 2], size)).toEqual([2, 2, 2])
+  })
+
+  it('stops before the interlude gets long: a trap and a line, or a single line', () => {
+    expect(quickReviewCards([13, 7, 2], size)).toEqual([2, 7])
+    expect(quickReviewCards([7, 6, 8], size)).toEqual([6])
+  })
+
+  it('offers nothing when only long lines are due', () => {
+    expect(quickReviewCards([13, 11], size)).toEqual([])
+    expect(quickReviewCards([], size)).toEqual([])
+  })
+
+  it('keeps the most overdue first among cards of the same length', () => {
+    const cards = [{ id: 'old', moves: 2 }, { id: 'new', moves: 2 }]
+    expect(quickReviewCards(cards, (c) => c.moves).map((c) => c.id)).toEqual(['old', 'new'])
+  })
+})
 
 describe('quickReviewOffer', () => {
   it('never shows without a card due today', () => {
