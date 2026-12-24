@@ -12,9 +12,12 @@ export class PrismaUserProgressRepository implements IUserProgressRepository {
   async findByUserAndExercise(userId: string, exerciseId: string): Promise<StoredProgress | null> {
     const row = await this.prisma.userProgress.findUnique({
       where: { userId_exerciseId: { userId, exerciseId } },
-      select: { easinessFactor: true, interval: true, repetitions: true, nextReview: true, rank: true },
+      select: { easinessFactor: true, interval: true, repetitions: true, nextReview: true, rank: true, updatedAt: true, leftBookAt: true },
     })
-    return row && { ...row, rank: toPawnRank(row.rank) }
+    if (!row) return null
+    const { updatedAt, rank, ...state } = row
+    // Only a practice moves `updatedAt`: a game, a merge or a new edition of the course does not.
+    return { ...state, rank: toPawnRank(rank), practicedAt: updatedAt }
   }
 
   async upsert(userId: string, exerciseId: string, data: SM2Result): Promise<void> {

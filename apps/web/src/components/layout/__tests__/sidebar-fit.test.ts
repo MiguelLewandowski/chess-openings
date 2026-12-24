@@ -130,30 +130,26 @@ describe('phone drawer', () => {
   })
 })
 
-// The owner: "the student does not even see that the cards exist". They get a chapter of their
-// own, with the day's count beside the word that says what it counts, without a new line.
-describe('cards chapter', () => {
+// The cards have no chapter: "Hoje" starts the day's session, so it carries the day's count.
+describe('the day in the menu', () => {
   it.each([
     ['expanded', { collapsed: false, onToggle: () => {} }],
     ['collapsed', { collapsed: true, onToggle: () => {} }],
     ['phone drawer', {}],
-  ])('is in the %s menu with the cards due today, and the menu keeps five chapters', async (_name, props) => {
+  ])('is counted beside "Hoje" in the %s menu, which keeps four chapters', async (_name, props) => {
     const html = await render(props)
     const chapters = [...html.matchAll(/<a[^>]*\btoc-link\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
-    const chapter = (href: string) => chapters.find((a) => a.includes(`href="${href}"`)) ?? ''
-    expect(chapters).toHaveLength(5)
-    const link = chapter('/cartoes')
-    expect(link).toContain(t.common.nav.cards)
-    expect(link).toContain(`>${CARDS_TODAY}<`)
-    expect(link).toContain(`${CARDS_TODAY} cartões para hoje`)
-    // Only one badge: "Hoje" no longer carries the count.
-    expect(chapter('/painel')).not.toBe('')
-    expect(chapter('/painel')).not.toContain('bg-ribbon')
+    expect(chapters.map((a) => /href="([^"]*)"/.exec(a)?.[1])).toEqual(['/painel', '/openings', '/treino', '/play'])
+    const [today, ...others] = chapters
+    expect(today).toContain(t.common.nav.today)
+    expect(today).toContain(`>${CARDS_TODAY}<`)
+    expect(today).toContain(`${CARDS_TODAY} cartões para hoje`)
+    for (const other of others) expect(other).not.toContain('bg-ribbon')
   })
 
   it('shows no badge when nothing is due', async () => {
     const html = await render({ collapsed: false, onToggle: () => {}, cards: Promise.resolve(0) })
-    expect(elementWith(html, 'href="/cartoes"')).not.toContain('bg-ribbon')
+    expect(html).not.toContain('bg-ribbon')
   })
 
   it('keeps the profile one click away, from the name card or the avatar', async () => {

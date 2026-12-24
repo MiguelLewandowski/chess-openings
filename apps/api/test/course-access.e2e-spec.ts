@@ -298,7 +298,6 @@ describe('Course access (e2e)', () => {
     // Everything the student sees that comes from the practices: they always agree.
     const seen = async () => ({
       queue: (await get('reviews/due')).length,
-      deck: (await get('reviews/deck')).total,
       profile: (await get('profile')).reviews,
       menu: (await get('today')).due,
       missed: new Set((await get('missed-moves')).map((m: { lessonId: string }) => m.lessonId)).size,
@@ -307,12 +306,12 @@ describe('Course access (e2e)', () => {
     for (const { id } of exercises) expect((await practice(id)).status).toBe(201)
     await ctx.prisma.practiceSubmission.updateMany({ data: { missedMoves: [{ move: 1, fen: 'start', expected: 'e4', played: 'd4' }] } })
     await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
-    const all = { queue: 4, deck: 4, profile: { due: 4, scheduled: 4 }, menu: 4, missed: 4 }
+    const all = { queue: 4, profile: { due: 4, scheduled: 4 }, menu: 4, missed: 4 }
     expect(await seen()).toMatchObject(all)
 
     // The course becomes paid: the free sample (two lessons) is all that still comes back.
     await ctx.prisma.opening.updateMany({ data: { accessMode: 'PAID' } })
-    expect(await seen()).toMatchObject({ queue: 2, deck: 2, profile: { due: 2, scheduled: 2 }, menu: 2, missed: 2 })
+    expect(await seen()).toMatchObject({ queue: 2, profile: { due: 2, scheduled: 2 }, menu: 2, missed: 2 })
     expect((await practice(exercises[0].id)).status).toBe(201)
     const refused = await practice(exercises[3].id)
     expect(refused.status).toBe(403)

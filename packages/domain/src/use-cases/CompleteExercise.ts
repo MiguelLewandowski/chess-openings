@@ -1,9 +1,9 @@
-import { schedulePractice } from '../entities/UserProgress'
+import { countsAsReview, daysAway, schedulePractice } from '../entities/UserProgress'
 import type { SM2Result } from '../entities/UserProgress'
 import { practiceKind, reviewQuality, practiceXpBreakdown, type PracticeAttempt, type PracticeXpBreakdown } from '../entities/PracticeScore'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
-import { PAWN_HOME, daysAway, walkPawn, type PawnRank } from '../entities/LessonPawn'
+import { PAWN_HOME, walkPawn, type PawnRank } from '../entities/LessonPawn'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import type { IUserProgressRepository } from '../repositories/IUserProgressRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
@@ -61,21 +61,19 @@ export class CompleteExercise {
       this.userRepo.findStreak(userId),
     ])
 
-    const existing: SM2Result | null = progress && {
-      easinessFactor: progress.easinessFactor,
-      interval: progress.interval,
-      repetitions: progress.repetitions,
-      nextReview: progress.nextReview,
-    }
     const quality = reviewQuality(attempt, studentMoves)
-    const { sm2Result, early } = schedulePractice(existing, quality, now)
+    const { sm2Result, early } = schedulePractice(progress, quality, now)
     // The kind comes from the state before this run: how hard the line was when it was asked.
-    const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(existing), early })
+    const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(progress), early })
     const xpEarned = xpBreakdown.total
 
     const rank = progress?.rank ?? PAWN_HOME
     const pawn: PawnWalk | null = hasPawn
-      ? { from: rank, to: walkPawn(rank, { quality, revealedMoves: attempt.revealedMoves, before: existing }, now), daysAway: daysAway(existing, now) }
+      ? {
+          from: rank,
+          to: walkPawn(rank, { quality, revealedMoves: attempt.revealedMoves, before: progress }, now),
+          daysAway: progress && countsAsReview(progress, now) ? daysAway(progress, now) : null,
+        }
       : null
 
     const streak = advanceStreak(streakStateOf(user), now)

@@ -88,6 +88,33 @@ describe("The lesson's pawn (e2e)", () => {
     expect(await prisma.userProgress.findFirst({ where: { exerciseId: line } })).toMatchObject({ rank: 8 })
   })
 
+  it('holds the pawn on the seventh when the line comes back the day after it was played', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const line = italian.line(1)
+    await play(line)
+    // What a game that left the book does: the date changes, the interval and the last practice stay.
+    const practised = (days: number) =>
+      prisma.userProgress.updateMany({ where: { userId, exerciseId: line }, data: { rank: 7, interval: 30, repetitions: 4, nextReview: new Date(Date.now() - 60_000), leftBookAt: new Date(), updatedAt: new Date(Date.now() - days * DAY_MS) } })
+    const lit = async () => ((await get('/api/openings/italian-game')).body.notebook as Notebook).pawns[0].litSquare
+
+    await practised(1)
+    expect(await lit()).toBe(7)
+    expect((await play(line)).pawn).toEqual({ from: 7, to: 7, daysAway: 1 })
+
+    await practised(14)
+    expect(await lit()).toBe(8)
+    expect((await play(line)).pawn).toEqual({ from: 7, to: 8, daysAway: 14 })
+  })
+
+  it('costs nothing to train the line five days before its day', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const line = italian.line(1)
+    await play(line)
+    await prisma.userProgress.updateMany({ where: { userId, exerciseId: line }, data: { rank: 7, interval: 16, repetitions: 3, easinessFactor: 2.5, nextReview: new Date(Date.now() - 60_000), updatedAt: new Date(Date.now() - 5 * DAY_MS) } })
+
+    expect(await play(line)).toMatchObject({ pawn: { from: 7, to: 8, daysAway: 16 }, intervalDays: 40 })
+  })
+
   it('answers a resend with the same walk', async () => {
     const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
     const attemptId = randomUUID()
@@ -153,12 +180,14 @@ describe("The lesson's pawn (e2e)", () => {
     await prisma.userOpeningChoice.create({ data: { userId, family: 'bishop', style: 'TACTICAL' } })
 
     const notebooks: Notebook[] = (await get('/api/progress/notebooks').expect(200)).body
-    const queue: { exercise: { cardKind: string | null } }[] = (await get('/api/progress/reviews/due')).body
+    const queue: { daysAway: number; exercise: { cardKind: string | null } }[] = (await get('/api/progress/reviews/due')).body
     const offPath: Notebook = (await get('/api/openings/bishop-calm')).body.notebook
 
     // One book per family, the path the student follows, and no course never opened.
     expect(notebooks.map((n) => [n.slug, n.name])).toEqual([['bishop-sharp', 'Bishop']])
     expect(notebooks[0].pawns.filter((p) => p.due)).toHaveLength(queue.filter((row) => row.exercise.cardKind === null).length)
+    // An interval of one day, late by another: a late review earns nothing.
+    expect(queue.map((row) => row.daysAway)).toEqual(queue.map(() => 1))
     // The pawn of the other path keeps its square and asks for nothing.
     expect(brief(offPath.pawns)[0]).toEqual({ rank: 5, due: false, litSquare: null, canWalk: false })
   })

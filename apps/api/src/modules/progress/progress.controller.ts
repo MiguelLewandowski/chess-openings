@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
-import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
+import { DueReviewDto } from './dto/due-review.dto'
 import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
 import { NotebookDto, StudyDayReportDto } from './dto/notebook.dto'
 import { StudentRecordDto } from './dto/student-record.dto'
@@ -60,7 +60,7 @@ export class ProgressController {
   @ApiOperation({
     summary: 'Record exercise completion',
     description:
-      'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned. With an attemptId, a resend of the same run returns the first answer and records nothing.',
+      'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned. With an attemptId, a resend of the same run returns the first answer and changes nothing, except that the deviations in shown are added to the ones the run already has.',
   })
   @ApiParam({ name: 'exerciseId', description: 'Exercise CUID identifier' })
   @ApiResponse({ status: 201, description: 'Progress recorded.', type: ExerciseCompletionDto })
@@ -72,8 +72,8 @@ export class ProgressController {
     @Body() dto: CompleteExerciseDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const { attemptId, missed, helped, seconds, path, ...attempt } = dto
-    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds, path })
+    const { attemptId, missed, helped, seconds, path, shown, ...attempt } = dto
+    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds, path, shown })
   }
 
   @Get('missed-moves')
@@ -96,17 +96,6 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   dueReviews(@Request() req: AuthenticatedRequest) {
     return this.progressService.findDueReviews(req.user.userId)
-  }
-
-  @Get('reviews/deck')
-  @ApiOperation({
-    summary: "The student's whole review deck",
-    description: 'Every PRACTICE exercise that comes back for review (lines and lesson cards), due or not, grouped by course and kind.',
-  })
-  @ApiResponse({ status: 200, description: 'Review deck.', type: ReviewDeckDto })
-  @ApiResponse({ status: 401, description: 'Unauthorized.' })
-  reviewDeck(@Request() req: AuthenticatedRequest) {
-    return this.progressService.findReviewDeck(req.user.userId)
   }
 
   @Get('notebooks')

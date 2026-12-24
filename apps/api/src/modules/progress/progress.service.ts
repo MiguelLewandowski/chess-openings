@@ -4,7 +4,7 @@ import { visibleTo } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
-import { dueReviewsWhere, findReviewScope, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
+import { dueReviewsWhere, findReviewScope } from '../../infrastructure/due-reviews.query'
 import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
@@ -14,11 +14,9 @@ import { findStudyDay } from '../../infrastructure/study-day.query'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
-  buildReviewDeck,
   comesBackForReview,
   isReviewDue,
   studentMoveCount,
-  type ReviewDeck,
   CompleteExercise,
   CompletePomodoro,
   InvalidDailyGoalError,
@@ -59,6 +57,8 @@ import {
   type PracticeAttempt,
   type PracticeDetail,
   locatePracticeDetail,
+  addShownPaths,
+  daysAway,
   walkPath,
   PAWN_HOME,
   toPawnRank,
@@ -103,6 +103,12 @@ interface ProfileOpening {
 interface PracticeLine {
   initialFen: string | null
   moves: (LineNode & { isOpponentResponse: boolean })[]
+}
+
+interface PracticeOfLesson {
+  lessonId: string
+  type: string
+  cardKind: string | null
 }
 
 // Null when nothing of the reported path is in the lesson: it says nothing about the run.
@@ -217,7 +223,8 @@ export class ProgressService {
   }
 
   // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
-  // a run already recorded returns its first answer without touching SM-2, XP or streak.
+  // a run already recorded returns its first answer without touching SM-2, XP or streak. All a
+  // resend can do is add deviations to `shown`: the student accepts them after the run is recorded.
   // `detail` (which moves slipped) is kept with the run, so it needs the attemptId too.
   async complete(
     userId: string,
@@ -226,20 +233,35 @@ export class ProgressService {
     attemptId?: string,
     detail: PracticeDetail = {},
   ): Promise<ExerciseCompletion> {
-    if (attemptId) {
-      const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
-      if (recorded) return recorded
+    const findRecorded = async () => {
+      const recorded = attemptId ? await this.findSubmission(this.prisma, userId, attemptId, exerciseId) : null
+      if (attemptId && recorded && detail.shown?.length) {
+        await this.prisma.$transaction((tx) => this.addShown(tx, userId, attemptId, detail.shown), { timeout: 15_000 })
+      }
+      return recorded
     }
+    const recorded = await findRecorded()
+    if (recorded) return recorded
 
     try {
       return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, detail, attemptId), { timeout: 15_000 })
     } catch (error) {
-      if (attemptId && isUniqueViolation(error)) {
-        const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
-        if (recorded) return recorded
-      }
+      const recordedMeanwhile = isUniqueViolation(error) ? await findRecorded() : null
+      if (recordedMeanwhile) return recordedMeanwhile
       throw error
     }
+  }
+
+  // Under the same lock as a run: two accepted deviations sent at once both stay.
+  private async addShown(tx: Prisma.TransactionClient, userId: string, attemptId: string, shown: string[][] = []): Promise<void> {
+    if (shown.length === 0) return
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+    const run = await tx.practiceSubmission.findUniqueOrThrow({
+      where: { userId_attemptId: { userId, attemptId } },
+      select: { id: true, shown: true, exercise: { select: { lessonId: true, type: true, cardKind: true } } },
+    })
+    const paths = addShownPaths(await this.deviationsTree(tx, run.exercise), run.shown, shown)
+    if (paths.length > 0) await tx.practiceSubmission.update({ where: { id: run.id }, data: { shown: paths } })
   }
 
   // One run, read and written under a lock on the student's row: two runs finishing at once (two
@@ -257,7 +279,10 @@ export class ProgressService {
     const now = new Date()
     if (attemptId) {
       const recorded = await this.findSubmission(tx, userId, attemptId, exerciseId)
-      if (recorded) return recorded
+      if (recorded) {
+        await this.addShown(tx, userId, attemptId, detail.shown)
+        return recorded
+      }
     }
 
     const exercise = await tx.exercise.findUnique({
@@ -357,6 +382,7 @@ export class ProgressService {
     // before touching progress or XP, and the whole transaction rolls back.
     if (attemptId) {
       const line = await this.practicedLine(tx, exercise, detail.path)
+      const shown = detail.shown?.length ? addShownPaths(await this.deviationsTree(tx, exercise), null, detail.shown) : []
       const located = locatePracticeDetail({ initialFen: line.initialFen ?? STARTING_FEN, moves: line.moves }, detail)
       await tx.practiceSubmission.create({
         data: {
@@ -372,6 +398,7 @@ export class ProgressService {
           helpedMoves: asJson(located.helped),
           seconds: detail.seconds,
           path: detail.path ? storedPath(walkPath(line.moves, detail.path)) : null,
+          shown: shown.length > 0 ? shown : undefined,
         },
       })
     }
@@ -399,15 +426,25 @@ export class ProgressService {
   // The main practice has only the main line: a run that took a deviation walked the lesson's theory.
   private async practicedLine(
     tx: Prisma.TransactionClient,
-    exercise: PracticeLine & { lessonId: string; type: string; cardKind: string | null },
+    exercise: PracticeLine & PracticeOfLesson,
     path?: string[],
   ): Promise<PracticeLine> {
-    if (!path || exercise.type !== 'PRACTICE' || exercise.cardKind !== null || walkPath(exercise.moves, path).length === path.length) return exercise
-    const theory = await tx.exercise.findFirst({
-      where: { lessonId: exercise.lessonId, type: 'THEORY', retiredAt: null },
+    if (!path || walkPath(exercise.moves, path).length === path.length) return exercise
+    const theory = await this.findTheory(tx, exercise)
+    return theory && walkPath(theory.moves, path).length > walkPath(exercise.moves, path).length ? theory : exercise
+  }
+
+  // Where the deviations of a main practice are; nothing for a card.
+  private async deviationsTree(tx: Prisma.TransactionClient, exercise: PracticeOfLesson): Promise<LineNode[]> {
+    return (await this.findTheory(tx, exercise))?.moves ?? []
+  }
+
+  private async findTheory(tx: Prisma.TransactionClient, { lessonId, type, cardKind }: PracticeOfLesson): Promise<PracticeLine | null> {
+    if (type !== 'PRACTICE' || cardKind !== null) return null
+    return tx.exercise.findFirst({
+      where: { lessonId, type: 'THEORY', retiredAt: null },
       select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
     })
-    return theory && walkPath(theory.moves, path).length > walkPath(exercise.moves, path).length ? theory : exercise
   }
 
   private async findSubmission(db: Prisma.TransactionClient, userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
@@ -497,13 +534,15 @@ export class ProgressService {
     return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
   }
 
-  async findDueReviews(userId: string) {
+  async findDueReviews(userId: string, now: Date = new Date()) {
     const scope = await findReviewScope(this.prisma, userId)
     const rows = await this.prisma.userProgress.findMany({
-      where: dueReviewsWhere(userId, scope, new Date()),
+      where: dueReviewsWhere(userId, scope, now),
       select: {
         nextReview: true,
         easinessFactor: true,
+        interval: true,
+        updatedAt: true,
         leftBookAt: true,
         exercise: {
           select: {
@@ -525,28 +564,13 @@ export class ProgressService {
       // Everything of one day is due from the same instant: the one practised longest ago first.
       orderBy: [{ nextReview: 'asc' }, { updatedAt: 'asc' }],
     })
-    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, ...row }) => ({
+    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, interval, updatedAt, ...row }) => ({
       ...row,
       // Why the line is here before its day: the student left it in a game.
       leftBook: leftBookAt !== null,
+      daysAway: daysAway({ interval, practicedAt: updatedAt, leftBookAt }, now),
       exercise: { ...exercise, studentMoves: studentMoveCount(moves) },
     }))
-  }
-
-  // The whole deck by course and kind (a read: Prisma straight into the read-model).
-  async findReviewDeck(userId: string, now: Date = new Date()): Promise<ReviewDeck> {
-    const scope = await findReviewScope(this.prisma, userId)
-    const rows = await this.prisma.userProgress.findMany({
-      where: reviewDeckWhere(userId, scope),
-      select: {
-        nextReview: true,
-        exercise: { select: { cardKind: true, lesson: { select: { opening: { select: { slug: true, name: true, language: true } } } } } },
-      },
-    })
-    return buildReviewDeck(
-      rows.map((row) => ({ nextReview: row.nextReview, cardKind: row.exercise.cardKind, opening: row.exercise.lesson.opening })),
-      now,
-    )
   }
 
   // The courses the student has played a line of, as boards of pawns: one per family, like on the shelf.
@@ -648,7 +672,7 @@ export class ProgressService {
     )
 
     // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family and in a
-    // course still open to the student, are brought back for review (see reviewDeckWhere), so the
+    // course still open to the student, are brought back for review (see dueReviewsWhere), so the
     // review stats count those alone.
     const now = new Date()
     const isActivePath = ({ family, style }: { family: string | null; style: string | null }) =>

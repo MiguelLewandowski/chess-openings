@@ -18,12 +18,16 @@ export interface PracticeDetail {
   // The moves of the lesson the run went through, both sides, in SAN and in order. Without it (an
   // older page) the run was the main line.
   path?: string[]
+  // The deviations the student was shown with arrows, each one written like `path`. They may come
+  // after the run was recorded, with the same attempt id: they only add up.
+  shown?: string[][]
 }
 
 // The browser stops listing past this, so a run of random clicks is still accepted.
 export const PRACTICE_DETAIL_MAX_MOVES = 50
 export const PRACTICE_DETAIL_MAX_SECONDS = 3600
 export const PRACTICE_PATH_MAX_MOVES = 100
+export const PRACTICE_SHOWN_MAX_PATHS = 20
 
 // A move of the line as it was when it was practised: a later edition of the lesson does not
 // change what the student faced.
