@@ -58,10 +58,10 @@ export class PrismaGameBookRepository implements IGameBookRepository {
   }
 
   // Plain SQL: a game is not a practice of the line, so `updatedAt` stays.
-  async bringBack(userId: string, { exerciseId, nextReview }: { exerciseId: string; nextReview: Date }, moves: { played: string; book: string }, now: Date): Promise<void> {
+  async bringBack(userId: string, { exerciseId, nextReview }: { exerciseId: string; nextReview: Date }, now: Date): Promise<void> {
     await this.prisma.$executeRaw`
       UPDATE "UserProgress"
-      SET "nextReview" = ${nextReview}, "leftBookPlayed" = ${moves.played}, "leftBookMove" = ${moves.book}, "leftBookAt" = ${now}
+      SET "nextReview" = ${nextReview}, "leftBookAt" = ${now}
       WHERE "userId" = ${userId} AND "exerciseId" = ${exerciseId}`
   }
 }

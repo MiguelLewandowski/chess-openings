@@ -107,7 +107,7 @@ export interface DueReview {
   // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
   easinessFactor: number
   // The student left this line in a game, and it came back for that. Absent in an older API.
-  leftBook?: { played: string; book: string } | null
+  leftBook?: boolean
   exercise: {
     id: string
     title: string

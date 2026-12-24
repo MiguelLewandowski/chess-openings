@@ -377,7 +377,7 @@ export class ProgressService {
       where: { userId_exerciseId: { userId, exerciseId } },
       create: { userId, exerciseId, ...sm2Result, rank: pawn?.to },
       // Practised again: the game that brought the line back has had its answer.
-      update: { ...sm2Result, rank: pawn?.to, leftBookPlayed: null, leftBookMove: null, leftBookAt: null },
+      update: { ...sm2Result, rank: pawn?.to, leftBookAt: null },
     })
     await tx.user.update({
       where: { id: userId },
@@ -502,8 +502,7 @@ export class ProgressService {
       select: {
         nextReview: true,
         easinessFactor: true,
-        leftBookPlayed: true,
-        leftBookMove: true,
+        leftBookAt: true,
         exercise: {
           select: {
             id: true,
@@ -524,10 +523,10 @@ export class ProgressService {
       // Everything of one day is due from the same instant: the one practised longest ago first.
       orderBy: [{ nextReview: 'asc' }, { updatedAt: 'asc' }],
     })
-    return rows.map(({ exercise: { moves, ...exercise }, leftBookPlayed: played, leftBookMove: book, ...row }) => ({
+    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, ...row }) => ({
       ...row,
       // Why the line is here before its day: the student left it in a game.
-      leftBook: played && book ? { played, book } : null,
+      leftBook: leftBookAt !== null,
       exercise: { ...exercise, studentMoves: studentMoveCount(moves) },
     }))
   }

@@ -130,7 +130,7 @@ export class SparringService {
       const result = await new CompareGameWithBook(this.book).execute({ userId, player, plies }, now)
       if (!result) return null
       const { kind, ply, number, played, book, lesson, comesBack } = result
-      if (comesBack) await this.book.bringBack(userId, comesBack, { played, book }, now)
+      if (comesBack) await this.book.bringBack(userId, comesBack, now)
       return { kind, ply, number, played, book, lessonOrder: lesson.order, returns: comesBack?.nextReview.toISOString() ?? null }
     } catch (error) {
       this.logger.error('Could not compare the game with the book', error instanceof Error ? error.stack : String(error))

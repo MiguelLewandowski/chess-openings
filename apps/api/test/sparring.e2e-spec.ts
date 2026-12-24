@@ -165,13 +165,13 @@ describe('SparringController (e2e)', () => {
     const row = await ctx.prisma.userProgress.findFirstOrThrow()
     expect(row.nextReview.toISOString()).toBe(left.body.book.returns)
     expect(row.nextReview.getTime()).toBeLessThan(Date.now() + 2 * 86_400_000)
-    expect(row).toMatchObject({ interval: 30, repetitions: 4, leftBookPlayed: 'Nc3', leftBookMove: 'd3' })
+    expect(row).toMatchObject({ interval: 30, repetitions: 4, leftBookAt: expect.any(Date) })
 
     await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
     const due = () => request(app.getHttpServer()).get('/api/progress/reviews/due').set('Authorization', auth)
-    expect((await due()).body[0].leftBook).toEqual({ played: 'Nc3', book: 'd3' })
+    expect((await due()).body[0].leftBook).toBe(true)
     await request(app.getHttpServer()).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
-    expect(await ctx.prisma.userProgress.findFirstOrThrow()).toMatchObject({ leftBookPlayed: null, leftBookMove: null, leftBookAt: null })
+    expect(await ctx.prisma.userProgress.findFirstOrThrow()).toMatchObject({ leftBookAt: null })
   })
 
   it('refuses illegal moves and a game that has not ended', async () => {

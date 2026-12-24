@@ -591,7 +591,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
           </div>
 
           {showComment && (
-            <div className="lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5">
+            // The result was read on its card: on a phone, repeating it would push the buttons off the screen.
+            <div className={cn('lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5', outcome && !review && 'max-sm:hidden')}>
               {review ? (
                 <ReviewComment review={review} viewed={viewedPly} onRedo={redo} />
               ) : outcome ? (
@@ -665,23 +666,21 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   </Link>
                 )}
                 {trailGame === 'not-counted' && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
-                {reviewOn ? (
-                  <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
-                ) : (
-                  plies.length > 1 && (
-                    <Button variant={trailGame === null ? 'primary' : 'secondary'} size="md" onClick={openReview} className="w-full">
+                {reviewOn && <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />}
+                {/* One row on a phone, so the whole board stays in view. */}
+                <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:grid-flow-row">
+                  {!reviewOn && plies.length > 1 && (
+                    <Button variant={trailGame === null ? 'primary' : 'secondary'} size="md" onClick={openReview} className="w-full max-sm:px-1">
                       {g.review}
                     </Button>
-                  )
-                )}
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
-                  <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:px-1')} onClick={restart}>
+                  )}
+                  <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:justify-center max-sm:px-1')} onClick={restart}>
                     <RefreshCcw className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
-                    {g.newGame}
+                    <ActionLabel full={g.newGame} short={g.short.newGame} />
                   </Button>
-                  <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: cn(action, 'max-sm:px-1') })}>
+                  <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: cn(action, 'max-sm:justify-center max-sm:px-1') })}>
                     <Users className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
-                    {g.changeOpponent}
+                    <ActionLabel full={g.changeOpponent} short={g.short.changeOpponent} />
                   </Link>
                 </div>
               </>
