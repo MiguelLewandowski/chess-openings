@@ -36,6 +36,7 @@ import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/l
 import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
+import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
 import { lessonQuickReview, parseQuickRun, quickRunNext, shortestFirst } from "@/lib/quick-review"
@@ -312,7 +313,12 @@ export default async function LessonPage({
                             <LessonSession
                                 key={selectedExercise.id}
                                 heading={heading}
-                                margin={<LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />}
+                                margin={
+                                    <>
+                                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
+                                        <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="self-start" />
+                                    </>
+                                }
                                 watch={watchExercise ? toSession(watchExercise) : null}
                                 practice={toSession(selectedExercise)}
                                 nextUrl={next.url}

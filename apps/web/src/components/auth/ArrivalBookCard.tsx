@@ -25,7 +25,7 @@ export function ArrivalBookCard({
         small
         name={name}
         language={book.language}
-        cloth={clothFor(book.slug, book.isTutorial)}
+        cloth={clothFor(book)}
         // Said beside the cover, which stays short enough for the form to show.
         side={null}
         badge={null}

@@ -7,9 +7,10 @@ import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
 import { BuyCourse } from '@/components/course/BuyCourse'
 import { CourseAuthor } from '@/components/course/CourseAuthor'
+import { CourseColophon } from '@/components/legal/CourseColophon'
 import { UnlockCourse } from '@/components/UnlockCourse'
 import { EmptyState, buttonClasses } from '@/components/ui'
-import { clothFor } from '@/lib/bookshelf'
+import { clothFor, isOpeningBook } from '@/lib/bookshelf'
 import { cn } from '@/lib/cn'
 import { COURSE_LANGUAGE_BADGE, type CourseCover } from '@/lib/course-cover'
 import { courseAction, courseIndex, notebookNotes, type CourseAction, type IndexGroup, type IndexRow, type NotebookNote } from '@/lib/course-index'
@@ -22,9 +23,6 @@ import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { PathBar } from './PathChoice'
-
-// The tutorial's cover: the pieces where they start.
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 type T = Messages['openings']['course']
 type TrackT = Messages['openings']['track']
@@ -88,15 +86,15 @@ export function CourseNotebook({
           <BookCover
             name={name}
             language={opening.language}
-            cloth={clothFor(opening.slug, opening.isTutorial)}
+            cloth={clothFor(opening)}
             side={opening.isTutorial || !cover ? null : t.side[cover.player]}
             badge={opening.language === interfaceLocale ? null : COURSE_LANGUAGE_BADGE[opening.language]}
             board={
-              cover
-                ? { fen: cover.fen, orientation: cover.player, label: format(t.coverBoard, { moves: cover.moves }) }
-                : opening.isTutorial
-                  ? { fen: START_FEN, orientation: 'white', label: t.tutorial }
-                  : null
+              cover && {
+                fen: cover.fen,
+                orientation: cover.player,
+                label: opening.isTutorial ? t.tutorial : format(t.coverBoard, { moves: cover.moves }),
+              }
             }
             lessons={plural(locale, total, track.lessons)}
             className="row-span-2 sm:row-span-1"
@@ -182,6 +180,13 @@ export function CourseNotebook({
             </div>
           </NotebookSheet>
         )}
+        <CourseColophon
+          course={name}
+          byHouse={!opening.offer?.author}
+          opening={isOpeningBook({ isTutorial: opening.isTutorial, startFen: opening.cover?.initialFen ?? null, side: cover?.player ?? null })}
+          t={messages.legal}
+          className="mt-6 px-2 sm:px-0"
+        />
       </div>
     </div>
   )

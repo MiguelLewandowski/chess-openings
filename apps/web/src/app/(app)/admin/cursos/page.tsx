@@ -56,6 +56,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               <Link href={`/admin/codigos?curso=${encodeURIComponent(selected.course)}`} className={linkClass}>
                 {text.manageAccess}
               </Link>
+              <Link href={`/admin/cursos/relatorio?curso=${encodeURIComponent(selected.course)}`} className={linkClass}>
+                {t.courses.report.link}
+              </Link>
             </p>
           </section>
         )}

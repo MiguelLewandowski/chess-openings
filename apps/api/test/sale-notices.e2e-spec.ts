@@ -101,7 +101,39 @@ describe('Sale notices (e2e)', () => {
     await hotmart(hotmartBody('PURCHASE_APPROVED', 'APPROVED')).expect(404)
     await hotmart(hotmartBody('PURCHASE_APPROVED', 'APPROVED'), '').expect(404)
     await kiwify(kiwifyBody('order_approved', 'paid'), createHmac('sha1', '').update('').digest('hex')).expect(404)
-    expect((await sales()).platforms).toEqual([{ platform: 'HOTMART', ready: false }, { platform: 'KIWIFY', ready: false }])
+    expect((await sales()).platforms).toMatchObject([{ platform: 'HOTMART', ready: false }, { platform: 'KIWIFY', ready: false }])
+  })
+
+  describe('the address to paste in the platform', () => {
+    const NAMES = ['NODE_ENV', 'PUBLIC_API_URL', 'RAILWAY_PUBLIC_DOMAIN'] as const
+    const before = NAMES.map((name) => [name, process.env[name]] as const)
+    const inProduction = async (env: Partial<Record<(typeof NAMES)[number], string>>) => {
+      for (const name of NAMES) delete process.env[name]
+      Object.assign(process.env, { NODE_ENV: 'production', ...env })
+      return (await sales()).platforms.map(({ noticeUrl }: { noticeUrl: string | null }) => noticeUrl)
+    }
+
+    afterEach(() => {
+      for (const [name, value] of before) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+    })
+
+    it.each([
+      ['the public domain Railway names', { RAILWAY_PUBLIC_DOMAIN: 'api.example.com' }],
+      ['the address set by hand, before it', { PUBLIC_API_URL: 'https://api.example.com/api/', RAILWAY_PUBLIC_DOMAIN: 'outra.example.com' }],
+    ])('is on %s', async (_, env) => {
+      expect(await inProduction(env)).toEqual(['https://api.example.com/api/sale-notices/hotmart', 'https://api.example.com/api/sale-notices/kiwify'])
+    })
+
+    it.each([
+      ['nothing says it', {}],
+      ['it is of the private network', { PUBLIC_API_URL: 'http://api.railway.internal:3001/api' }],
+      ['it is not an address', { PUBLIC_API_URL: 'api' }],
+    ])('is missing, and never wrong, when %s', async (_, env) => {
+      expect(await inProduction(env)).toEqual([null, null])
+    })
   })
 
   it('refuses a notice the platform did not send', async () => {

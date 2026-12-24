@@ -42,7 +42,8 @@ export const CLOTHS = ['slate', 'green', 'walnut', 'navy', 'wine', 'plum', 'ochr
 export type Cloth = (typeof CLOTHS)[number]
 
 // The tutorial is bound in ochre; a course gets one of the other cloths from its slug, so its
-// color never changes from one visit to the next (nor when a new course arrives).
+// color never changes from one visit to the next (nor when a new course arrives). A path of a
+// family is the family's book, whichever address it was opened by.
 const COURSE_CLOTHS = CLOTHS.filter((cloth) => cloth !== 'ochre')
 
 function hash(text: string): number {
@@ -55,26 +56,30 @@ function hash(text: string): number {
   return h
 }
 
-export function clothFor(slug: string, isTutorial = false): Cloth {
+export function clothFor({ slug, family, isTutorial }: { slug: string; family: string | null; isTutorial: boolean }): Cloth {
   if (isTutorial) return 'ochre'
-  return COURSE_CLOTHS[hash(slug) % COURSE_CLOTHS.length]
+  return COURSE_CLOTHS[hash(family ?? slug) % COURSE_CLOTHS.length]
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
-// The board on a cover: the gallery's rule (the position right before the first lesson's
-// branch), applied to the line the API gives visitors.
-export function shelfCover(cover: OpeningCover | undefined): CourseCover | null {
+// The board on a cover, from the line the API gives visitors.
+export function shelfCover(cover: OpeningCover | null | undefined, language: Language): CourseCover | null {
   if (!cover || cover.moves.length === 0) return null
-  return courseCover({ initialFen: cover.initialFen ?? START_FEN, moves: cover.moves }, cover.branch)
+  return courseCover({ initialFen: cover.initialFen ?? START_FEN, moves: cover.moves }, language, cover.chosen ? 'end' : { branch: cover.branch })
 }
 
-// The tutorial has no opening line (the API gives covers of courses only): its cover shows the
-// board as the game starts.
+// A tutorial whose sheet chose no line shows the board as the game starts.
 export const TUTORIAL_COVER: CourseCover = { fen: START_FEN, moves: '', player: 'white' }
 
 export function bookCover(course: { isTutorial: boolean }, cover: CourseCover | null | undefined): CourseCover | null {
   return cover ?? (course.isTutorial ? TUTORIAL_COVER : null)
+}
+
+// An opening for one side, not the tutorial nor an endgame book: the kind whose lessons quote how
+// often a move is played.
+export function isOpeningBook(book: Parameters<typeof librarySubject>[0]): boolean {
+  return ['white', 'black'].includes(librarySubject(book))
 }
 
 // The small print over a cover's title: "Tutorial", "De brancas", "De pretas" or "Finais". An

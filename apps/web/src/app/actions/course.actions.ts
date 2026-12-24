@@ -47,6 +47,18 @@ export async function saveLessonVideos(videos: readonly { id: string; videoUrl: 
   })
 }
 
+// The course as a file its author can keep; null when it could not be read.
+export async function exportCourse(slug: string): Promise<string | null> {
+  const session = await getSession()
+  if (session?.role !== 'ADMIN') return null
+  try {
+    return (await apiClient.admin.coursePgn(slug, session.apiToken)).pgn
+  } catch (error) {
+    console.error('Failed to export a course:', error)
+    return null
+  }
+}
+
 // The button of the secret link: whoever has no session enters as a guest, so the teacher plays
 // the course without an account.
 export async function openPreviewAction(key: string): Promise<{ error: string }> {

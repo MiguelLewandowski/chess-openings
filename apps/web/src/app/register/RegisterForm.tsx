@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { registerAction } from '@/app/actions/auth.actions';
 import GuestButton from '@/components/GuestButton';
 import { ArrivalEntry, type ArrivalEntryProps } from '@/components/auth/ArrivalEntry';
+import { LegalNote } from '@/components/legal/LegalNote';
 import { AuthField } from '@/components/auth/AuthField';
 import { FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
@@ -110,13 +111,15 @@ export function RegisterForm({
           placeholder="••••••••"
         />
 
+        {!arrival.startNow && <LegalNote />}
+
         <button type="submit" disabled={isLoading} className={arrival.startNow ? quietSubmitClasses : submitClasses}>
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-label={t.errors.loading.label} /> : t.auth.register.submit}
         </button>
       </form>
 
       {/* A guest entering as another guest would leave the first one's progress behind. */}
-      {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} />}
+      {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} legal={false} />}
 
       <p className="text-center mt-6 text-ink-600 text-caption">
         {t.auth.register.hasAccount}{' '}
