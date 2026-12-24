@@ -14,3 +14,11 @@ export class ReminderPreferenceDto {
   @IsBoolean()
   enabled: boolean
 }
+
+export class ReminderStateDto {
+  @ApiProperty({ description: 'Whether the study reminder e-mail is on', example: false })
+  enabled: boolean
+
+  @ApiProperty({ description: 'Whether to ask the student: an account that never chose, where the reminder does go out', example: true })
+  ask: boolean
+}
