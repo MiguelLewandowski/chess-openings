@@ -1,7 +1,7 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import { trailNextFrom, type TrailOptions, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
+import { trailNextFrom, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
 
 export const TRAIL_PATH = '/trilha'
 // On the trail: another phase than the current one, opened by its name.

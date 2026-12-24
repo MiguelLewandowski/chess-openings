@@ -7,12 +7,13 @@ const now = new Date('2026-12-15T15:00:00Z')
 
 // Positions are only compared, so the test writes them as the moves that reach them. "~" marks a
 // position reached by another order of moves.
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'
 function game(...sans: string[]): GamePly[] {
-  let at = 'start'
+  let at = START
   return sans.map((entry, i) => {
     const [san, landsOn] = entry.split('~')
     const before = at
-    at = landsOn ?? `${at} ${san}`
+    at = landsOn ?? `${at}/${san}`
     return { before, after: at, san, byStudent: i % 2 === 0, number: Math.floor(i / 2) + 1 }
   })
 }
@@ -45,10 +46,14 @@ describe('bookDeparture', () => {
     expect(bookDeparture(game('d4', 'd5', 'c4'), [lesson(bishop)])).toBeNull()
   })
 
+  it('should count the first move of a game that starts inside the opening', () => {
+    expect(bookDeparture(game('e4', 'e5', 'Bc4', 'Nf6', 'Nc3').slice(4), [lesson(bishop)])).toMatchObject({ kind: 'left', ply: 0, played: 'Nc3' })
+  })
+
   it('should follow any course that knows the position, and a line reached by another order', () => {
     const vienna = lesson(['e4', 'e5', 'Nc3', 'Nf6', 'f4'])
     expect(bookDeparture(game('e4', 'e5', 'Nc3', 'Nf6', 'f4'), [lesson(bishop), vienna])).toBeNull()
-    expect(bookDeparture(game('e4', 'e5', 'd3', 'Nf6', 'Bc4~start e4 e5 Bc4 Nf6 d3'), [lesson(bishop), lesson(['e4', 'e5', 'd3'])])).toBeNull()
+    expect(bookDeparture(game('e4', 'e5', 'd3', 'Nf6', `Bc4~${START}/e4/e5/Bc4/Nf6/d3`), [lesson(bishop), lesson(['e4', 'e5', 'd3'])])).toBeNull()
   })
 
   it('should charge nothing for a lesson not done yet, and be silent about one that is closed', () => {

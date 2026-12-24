@@ -1,5 +1,5 @@
 import type { AlsoGoodMove } from './MoveAlternatives'
-import { positionKey } from './SparringGame'
+import { isStartingPosition, positionKey } from './SparringGame'
 
 // A finished game against the courses the student studies: the move at which the student, not the
 // opponent, left the book. Positions are compared, not move orders, so a line reached by another
@@ -49,8 +49,9 @@ export interface BookDeparture {
 }
 
 // Null when there is nothing to tell: the opponent left first, the line ended, or the student
-// opened with something else altogether. That last one is a choice of opening, not a slip, so the
-// student must have played at least one move of the book before it counts.
+// opened with something else altogether. That last one is a choice of opening, not a slip: in a game
+// from the first move the student must have played a move of the book before it counts, while one
+// that starts further on ("Play this opening") is in the book from there.
 export function bookDeparture(plies: readonly GamePly[], lessons: readonly BookLesson[]): BookDeparture | null {
   const ordered = [...lessons].sort((a, b) => Number(b.studied) - Number(a.studied) || Number(b.open) - Number(a.open) || a.order - b.order)
   const answers = new Map<string, { move: BookMove; lesson: BookLesson }[]>()
@@ -64,7 +65,7 @@ export function bookDeparture(plies: readonly GamePly[], lessons: readonly BookL
     }
   }
 
-  let onBook = false
+  let onBook = plies.length > 0 && !isStartingPosition(plies[0].before)
   for (let ply = 0; ply < plies.length; ply++) {
     const { before, after, san, byStudent, number } = plies[ply]
     const here = byStudent ? answers.get(before) : undefined
