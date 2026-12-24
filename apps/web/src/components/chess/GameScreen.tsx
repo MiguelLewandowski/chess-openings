@@ -17,18 +17,15 @@ import type { SparringColor } from '@/lib/sparring'
 // the margins (6rem), unless the width runs out first (the panel keeps at least 18rem); below
 // `lg` it is the full width, short enough to leave the bars and some panel in view on a tablet.
 // The handle at the board's corner makes it smaller (`--board-pref`, the size the student chose).
-// `guest`: the guest notice above the page takes about 2.5rem of the height. `boardOnPhone={false}`:
-// the opponent picker, where an empty board on a phone would only push the choices down.
+// `guest`: the guest notice above the page takes about 2.5rem of the height.
 export function PlayScreen({
   guest,
   board,
   panel,
-  boardOnPhone = true,
 }: {
   guest: boolean
   board: ReactNode
   panel: ReactNode
-  boardOnPhone?: boolean
 }) {
   return (
     <div
@@ -43,7 +40,7 @@ export function PlayScreen({
           'lg:flex-row lg:items-start lg:justify-center lg:gap-4 lg:px-5 lg:py-1 lg:pb-1',
         )}
       >
-        <div className={cn('w-full max-w-(--board) lg:flex lg:w-auto lg:max-w-none', boardOnPhone ? 'flex' : 'hidden')}>{board}</div>
+        <div className="flex w-full max-w-(--board) lg:w-auto lg:max-w-none">{board}</div>
         <div className="w-full px-3 sm:px-4 lg:px-0 lg:w-auto lg:flex-1 lg:min-w-[18rem] lg:max-w-[26rem] lg:h-[calc(var(--board)+5.5rem)]">
           {panel}
         </div>
