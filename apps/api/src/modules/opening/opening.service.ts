@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
@@ -68,6 +69,7 @@ export class OpeningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly progressService: ProgressService,
+    private readonly catalog: CatalogCache,
     choiceRepo: PrismaOpeningChoiceRepository,
   ) {
     this.chooseOpeningStyle = new ChooseOpeningStyle(choiceRepo)
@@ -76,18 +78,10 @@ export class OpeningService {
   // The paths of a family become one entry, where its first path stood in the list.
   async findAll(userId?: string): Promise<OpeningSummary[]> {
     const [openings, choices, owned] = await Promise.all([
-      this.prisma.opening.findMany({
-        select: OPENING_SELECT,
-        // The tutorials (how the pieces move, then the fundamentals) are where a beginner starts,
-        // so they lead the catalog.
-        orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }],
-      }),
+      this.catalog.remember('openings', () => this.readOpenings()),
       this.findChoices(userId),
       this.findOwned(userId),
     ])
-    // The database sorts by name; the tutorials go in the order a beginner takes them.
-    openings.sort(byCatalogOrder)
-
     const families = new Map<string, OpeningRow[]>()
     for (const opening of openings) {
       if (opening.family) families.set(opening.family, [...(families.get(opening.family) ?? []), opening])
@@ -104,9 +98,20 @@ export class OpeningService {
     return summaries
   }
 
+  private async readOpenings(): Promise<OpeningRow[]> {
+    // The tutorials (how the pieces move, then the fundamentals) are where a beginner starts, so
+    // they lead the catalog. The database sorts by name; they go in the order a beginner takes them.
+    const openings = await this.prisma.opening.findMany({ select: OPENING_SELECT, orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }] })
+    return openings.sort(byCatalogOrder)
+  }
+
   // The main line of each course's first lesson, for the covers a visitor sees. A paid course
   // without a free sample shows nothing of its lessons.
-  async findCovers(): Promise<OpeningCover[]> {
+  findCovers(): Promise<OpeningCover[]> {
+    return this.catalog.remember('covers', () => this.readCovers())
+  }
+
+  private async readCovers(): Promise<OpeningCover[]> {
     const openings = await this.prisma.opening.findMany({
       where: { isTutorial: false, NOT: { accessMode: 'PAID', freeLessonCount: { lte: 0 } } },
       orderBy: { slug: 'asc' },
@@ -210,6 +215,7 @@ export class OpeningService {
     const opening = await this.prisma.opening.findUnique({ where: { id } })
     if (!opening) throw new NotFoundException(`Opening '${id}' not found.`)
     await this.prisma.opening.delete({ where: { id } })
+    this.catalog.clear()
   }
 
   private async findOwned(userId?: string): Promise<Owned> {

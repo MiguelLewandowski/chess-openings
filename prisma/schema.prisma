@@ -222,6 +222,8 @@ model Lesson {
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]
+
+  @@index([openingId])
 }
 
 enum ExerciseType {
@@ -248,6 +250,8 @@ model Exercise {
   moves       Move[]
   progress    UserProgress[]
   practiceSubmissions PracticeSubmission[]
+
+  @@index([lessonId])
 }
 
 
@@ -274,6 +278,9 @@ model Move {
   parentId           String?
   parent             Move?    @relation("MoveTree", fields: [parentId], references: [id])
   children           Move[]   @relation("MoveTree")
+
+  @@index([exerciseId])
+  @@index([parentId])
 }
 
 

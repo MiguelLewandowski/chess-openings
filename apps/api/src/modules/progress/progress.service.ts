@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
@@ -277,17 +277,18 @@ export class ProgressService {
         },
       },
     })
-    if (exercise?.lesson.opening.accessMode === 'PAID' && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+    if (!exercise) throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
+    if (exercise.lesson.opening.accessMode === 'PAID' && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
       throw courseLocked(exercise.lesson.opening)
     }
-    const isTutorial = exercise?.lesson.opening.isTutorial ?? false
+    const isTutorial = exercise.lesson.opening.isTutorial
     const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
     const result = await completeExercise.execute({
       userId,
       exerciseId,
       attempt,
-      studentMoves: exercise && !isTutorial ? studentMoveCount(exercise.moves) : undefined,
-      hasPawn: exercise?.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
+      studentMoves: !isTutorial ? studentMoveCount(exercise.moves) : undefined,
+      hasPawn: exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
     }, now)
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })
@@ -295,12 +296,12 @@ export class ProgressService {
     const { quality, xpEarned, sm2Result, newStreak, pawn } = result
     // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial and a
     // Critical card just never come back as a review (see findDueReviews): no date to show.
-    const reviewable = !isTutorial && comesBackForReview(exercise?.cardKind ?? null)
+    const reviewable = !isTutorial && comesBackForReview(exercise.cardKind)
 
     // The lessons done once this run is recorded: a card does not complete its lesson.
     const completedLessons = await this.completedLessonSet(tx, userId)
-    if (exercise && exercise.cardKind === null) completedLessons.add(exercise.lessonId)
-    const course = exercise ? await this.courseProgress(tx, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons) : null
+    if (exercise.cardKind === null) completedLessons.add(exercise.lessonId)
+    const course = await this.courseProgress(tx, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons)
 
     const stats: AchievementStats = {
       lessonsCompleted: completedLessons.size,
@@ -343,7 +344,7 @@ export class ProgressService {
     // The submission goes first: a concurrent send of the same run fails on its unique index
     // before touching progress or XP, and the whole transaction rolls back.
     if (attemptId) {
-      const located = locatePracticeDetail({ initialFen: exercise?.initialFen ?? STARTING_FEN, moves: exercise?.moves ?? [] }, detail)
+      const located = locatePracticeDetail({ initialFen: exercise.initialFen ?? STARTING_FEN, moves: exercise.moves }, detail)
       await tx.practiceSubmission.create({
         data: {
           userId,

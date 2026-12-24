@@ -1,11 +1,16 @@
 import { BadRequestException, NotFoundException, ServiceUnavailableException, type ArgumentsHost } from '@nestjs/common'
+import { Prisma } from '@prisma/client'
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter'
 
 // Runs the filter on a fake HTTP context and returns the JSON body it would send.
-function bodyFor(exception: unknown): Record<string, unknown> {
+function bodyFor(exception: unknown, headers: Record<string, unknown> = {}): Record<string, unknown> {
   let sent: Record<string, unknown> = {}
   const response = {
     status: () => response,
+    setHeader: (name: string, value: unknown) => {
+      headers[name] = value
+      return response
+    },
     json: (body: Record<string, unknown>) => {
       sent = body
       return response
@@ -29,6 +34,23 @@ describe('HttpExceptionFilter', () => {
     const body = bodyFor(new ServiceUnavailableException({ code: 'SOURCE_UNAVAILABLE', message: 'Slow.', retryAfterSeconds: 120 }))
 
     expect(body).toMatchObject({ statusCode: 503, code: 'SOURCE_UNAVAILABLE', retryAfterSeconds: 120 })
+  })
+
+  it('answers "come back in a moment" when the database is out of reach or out of connections', () => {
+    const version = { clientVersion: '6' }
+    const passing = [
+      new Prisma.PrismaClientInitializationError("Can't reach database server at `db:5432`", '6'),
+      new Prisma.PrismaClientKnownRequestError('Timed out fetching a new connection from the connection pool.', { code: 'P2024', ...version }),
+      new Prisma.PrismaClientKnownRequestError('Unable to start a transaction in the given time.', { code: 'P2028', ...version }),
+    ]
+    for (const error of passing) {
+      const headers = {}
+      const body = bodyFor(error, headers)
+      expect(body).toMatchObject({ statusCode: 503, code: 'DATABASE_UNAVAILABLE', retryAfterSeconds: 5 })
+      expect(headers).toEqual({ 'Retry-After': 5 })
+      expect(JSON.stringify(body)).not.toContain('5432')
+    }
+    expect(bodyFor(new Prisma.PrismaClientKnownRequestError('Unique constraint', { code: 'P2002', ...version }))).toMatchObject({ statusCode: 500 })
   })
 
   it('leaves out any other field of the exception body', () => {
