@@ -61,8 +61,6 @@ export interface ReviewRun {
   userId: string
   exerciseId: string
   left: number
-  // After the last one: the course of the lesson the main button opens.
-  nextCourse?: string
 }
 
 // The cards due today that a lesson's end may offer before the next lesson. Whether the interlude
@@ -205,10 +203,10 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
         <Words comment={comment} watching={watching} />
 
-        {skip && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
+        {skip && !compactPhone && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
         {!watching && <KeyboardMove />}
 
-        {/* The landing's phone page stops at the comment (compactPhone): no fold, no name row. */}
+        {/* The landing's phone page stops at the comment (compactPhone): no skip, no fold, no name row. */}
         <details data-lesson-more className={cn('group mt-5 border-t border-paper-edge pt-3', compactPhone && 'hidden @4xl:block')}>
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-[6px] text-caption font-semibold text-ink-600 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
@@ -524,7 +522,7 @@ function ChapterClosing({
   const verdict = closingVerdict(completion, run, run.exerciseMoves, reviewable)
   const toKeep = verdict === 'almost' ? moveToKeep(run.exerciseMoves, run) : null
   const promoted = completion?.pawn ? isQueen(completion.pawn.to) && completion.pawn.from < completion.pawn.to : false
-  // The day's session ends with this review: no next one, on to the next lesson.
+  // The day's session ends with this review: the way on is the day's page, which tells what it moved.
   const sessionDone = review !== undefined && review.left === 0
 
   // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
@@ -610,7 +608,7 @@ function ChapterClosing({
 
       {/* The foot never scrolls: the way on stays in view however long the card above it is. */}
       <div data-closing-actions className="mt-4 @4xl:shrink-0">
-        {sessionDone && <p className="mb-2 text-caption text-ink-700">{review.nextCourse ? format(t.lesson.reader.reviewsDoneNext, { course: review.nextCourse }) : t.lesson.reader.reviewsDone}</p>}
+        {sessionDone && <p className="mb-2 text-caption text-ink-700">{t.lesson.reader.reviewsDone}</p>}
         {interlude ? (
           <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
         ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (

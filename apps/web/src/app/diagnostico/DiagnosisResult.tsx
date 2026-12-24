@@ -7,6 +7,7 @@ import { diagnosisPath } from '@/lib/diagnosis-visual'
 import { otherFindings } from '@/lib/diagnosis-reading'
 import { bookOffer, type BookOfferView } from '@/lib/book-offer'
 import { loadBook } from '@/lib/load-arrival'
+import { DiagnosisBeacon } from '@/components/metrics/DiagnosisBeacon'
 import { PointsChart } from './PointsChart'
 import { DiagnosisHero } from './DiagnosisHero'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
@@ -76,7 +77,12 @@ export default async function DiagnosisResult({
   const { diagnosis } = outcome
   // The cover is a courtesy: without the catalog the reading still stands.
   const book = diagnosis.nextStep && (await loadBook(diagnosis.nextStep.course.slug).catch(() => null))
-  return <Diagnosis diagnosis={diagnosis} book={book && bookOffer(book, locale, t)} signedIn={signedIn} t={t.diagnosis} locale={locale} />
+  return (
+    <>
+      <DiagnosisBeacon />
+      <Diagnosis diagnosis={diagnosis} book={book && bookOffer(book, locale, t)} signedIn={signedIn} t={t.diagnosis} locale={locale} />
+    </>
+  )
 }
 
 interface TextProps {

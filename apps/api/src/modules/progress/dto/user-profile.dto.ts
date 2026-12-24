@@ -29,6 +29,7 @@ class LevelProgressDto implements LevelProgress {
 class ContinueLessonDto implements ContinueLesson {
   @ApiProperty() lessonId: string
   @ApiProperty() lessonTitle: string
+  @ApiProperty({ description: 'Its number in the course.' }) lessonOrder: number
   @ApiProperty() openingName: string
   @ApiProperty() openingSlug: string
   @ApiProperty({ enum: LANGUAGES }) openingLanguage: Language
@@ -61,6 +62,7 @@ export class UserProfileDto implements UserProfile {
 }
 
 export class ShellSummaryDto implements ShellSummary {
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) lastStudyDate: string | null
   @ApiProperty({ type: Object, description: 'XP earned today against the daily goal.' }) dailyGoal: DailyGoalProgress
   @ApiProperty({ description: 'False while the student is on the default goal.' }) goalChosen: boolean
   @ApiProperty({ description: 'Consecutive study days; 0 once a day was missed.' }) streak: number

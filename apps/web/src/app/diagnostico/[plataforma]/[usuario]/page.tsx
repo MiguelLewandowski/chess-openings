@@ -31,9 +31,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   })
   // The card in the language of the link: /en/diagnostico/... previews in English.
   const image = `${diagnosisPath(query.platform, query.username)}/cartao?formato=link`
-  return previewMetadata({ title, description, image, locale })
+  // About one player: a link they may send, never a search result.
+  return { ...previewMetadata({ title, description, image, locale }), robots: { index: false } }
 }
 
+// No loading.tsx here: the page waits for nothing outside its own Suspense, and one would answer an
+// address that cannot exist with 200 instead of 404.
 export default async function DiagnosisPermanentPage({ params }: { params: Params }) {
   const [session, query, { t }] = await Promise.all([getSession(), readParams(params), getI18n()])
   if (!query) notFound()

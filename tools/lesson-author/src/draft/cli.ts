@@ -6,7 +6,7 @@ import type { Color } from '../chess/types'
 import { playLine, readRepertoireText } from '../pgn/lines'
 import { sanFromPt } from '../chess/notation'
 import { bookOf, contradictions, openingMoves, repertoireCourse } from '../course'
-import { coverageOf, holeLine, openHoles, percent } from '../coverage'
+import { bandStats, coverageTable, holeLine, openHoles, percent, REPORT_BANDS } from '../coverage'
 import { DEFAULT_RATING_RANGE, ratingBuckets, type LichessExplorer } from '../sources/explorer'
 import { cache, createEngine, createExplorer, packageDir, resolveUserPath } from '../setup'
 import { readBase } from './base'
@@ -128,9 +128,10 @@ async function main(): Promise<void> {
     chapters = await planChapters(roots, start.sans.length, {
       lessons: Number(values.licoes),
       student,
+      system: options.system,
       names: await loadOpeningNames(cache),
       players: explorer.ratings,
-      finish: (line) => builder.finish(line),
+      finish: (line, showCastling) => builder.finish(line, showCastling),
       settle: (line) => builder.settle(line),
       stats: (fen) => explorer.query(fen, 'amateurs'),
     })
@@ -156,12 +157,19 @@ async function main(): Promise<void> {
   // numbers are about what was written, not about what was meant.
   const course = repertoireCourse(readRepertoireText(render([])))
   const opening = openingMoves(course) ?? []
-  const measured = await coverageOf(bookOf(course, 'written'), playLine(values.inicio).fen, student, (fen) => explorer.query(fen, 'amateurs'))
+  log('  medindo a cobertura por faixa...')
+  const bands = new Map(REPORT_BANDS.map(({ bucket }) => [bucket, remembered(createExplorer(() => {}, [bucket]))]))
+  const startFen = playLine(values.inicio).fen
+  const tableOf = (which: 'trained' | 'written') => coverageTable(bookOf(course, which), startFen, student, (bucket) => bandStats(bands.get(bucket)!, explorer))
+  const [written, trained] = [await tableOf('written'), await tableOf('trained')]
   const mains = chapters.flatMap((c) => c.lines.flatMap((l) => l.end ?? []))
   const summary = [
-    `cobertura: ${[3, 5, 8].map((m) => `lance ${m} ${percent(measured.atMove.get(m) ?? 0)}`).join(', ')}; ${measured.movesPerGame.toFixed(2)} lances de livro por partida`,
-    `linhas principais com o rei seguro: ${mains.filter((m) => m.castled).length} de ${mains.length}`,
-    ...openHoles(measured.holes, new Set()).map((h) => `sem resposta: ${holeLine(opening, h)} (${percent(h.reach)} das partidas)`),
+    'cobertura (alunos que ainda têm resposta do curso em cada lance), com tudo o que está escrito:',
+    ...written.rows.map((row) => `  ${row}`),
+    'só com as linhas principais, que são as que o app treina (sem os cartões):',
+    ...trained.rows.map((row) => `  ${row}`),
+    `linhas principais: ${mains.filter((m) => m.king === 'castled').length} de ${mains.length} com o roque feito, ${mains.filter((m) => m.king === 'free').length} com o roque livre`,
+    ...openHoles(written.target.holes, new Set()).map((h) => `sem resposta: ${holeLine(opening, h)} (${percent(h.reach)} das partidas)`),
     ...contradictions(course).map((c) => `duas respostas na mesma posição: ${c.asked.where} e ${c.taught.where}`),
   ]
   const text = render(summary)

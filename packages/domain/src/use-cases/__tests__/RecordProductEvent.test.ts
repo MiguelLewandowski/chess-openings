@@ -13,7 +13,7 @@ function fakes({ lessons = ['l1', 'l2'], saltAvailable = true }: { lessons?: str
       stored.push(event)
       return true
     },
-    countVisitors: async (day, address) => stored.filter((s) => s.type === 'visit' && s.day === day && s.address === address).length,
+    countVisitors: async (type, day, address) => stored.filter((s) => s.type === type && s.day === day && s.address === address).length,
     lessonExists: async (lessonId) => lessons.includes(lessonId),
   }
   const hasher: IVisitorHasher = {
@@ -49,6 +49,21 @@ describe('RecordProductEvent', () => {
     const { events, hasher, stored } = fakes()
     await new RecordProductEvent(events, hasher).execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME, userId: 'u1' })
     expect(stored[0].userId).toBeNull()
+  })
+
+  it('keeps where a visit came from as one word, and on nothing else', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher)
+    await record.execute({ type: 'visit', ip: '203.0.113.5', userAgent: CHROME, source: 'youtube' })
+    await record.execute({ type: 'demo_done', ip: '203.0.113.5', userAgent: CHROME, source: 'youtube' })
+    expect(stored.map((s) => [s.type, s.source])).toEqual([['visit', 'youtube'], ['demo_done', null]])
+  })
+
+  it('counts a finished demonstration and a diagnosis once a day per visitor, without the account', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher, at('2026-12-14T15:00:00Z'))
+    for (const type of ['demo_done', 'diagnosis_ready', 'demo_done'] as const) await record.execute({ type, ip: '203.0.113.5', userAgent: CHROME, userId: 'u1' })
+    expect(stored.map((s) => [s.type, s.userId])).toEqual([['demo_done', null], ['diagnosis_ready', null]])
   })
 
   it('ignores robots and link previews', async () => {
@@ -97,16 +112,19 @@ describe('RecordProductEvent', () => {
     ])
   })
 
-  it('counts the sign-up of an account once', async () => {
+  it('counts the sign-up of an account once, and its finished day once a day', async () => {
     const { events, hasher, stored } = fakes()
     const record = new RecordProductEvent(events, hasher)
     expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: true })
     expect(await record.execute({ type: 'signup', userId: 'u1' })).toEqual({ recorded: false })
-    expect(stored).toHaveLength(1)
+    expect(await record.execute({ type: 'session_done', userId: 'u1' })).toEqual({ recorded: true })
+    expect(await record.execute({ type: 'session_done', userId: 'u1' })).toEqual({ recorded: false })
+    expect(stored).toHaveLength(2)
   })
 
   it.each([
     ['a visit without address', { type: 'visit' as const, userAgent: CHROME }],
+    ['a finished day without account', { type: 'session_done' as const }],
     ['a lesson start without account', { type: 'lesson_start' as const, lessonId: 'l1' }],
     ['a lesson start without lesson', { type: 'lesson_start' as const, userId: 'u1' }],
     ['a sign-up without account', { type: 'signup' as const }],

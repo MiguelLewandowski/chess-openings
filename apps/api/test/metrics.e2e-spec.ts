@@ -72,6 +72,20 @@ describe('Owner numbers (e2e)', () => {
       expect(await ctx.prisma.visitorSalt.findMany({ select: { day: true } })).toEqual([{ day: '2999-01-01' }])
     })
 
+    it('records where a visit came from, only from the closed list', async () => {
+      expect((await send({ type: 'visit', userAgent: CHROME, source: 'youtube' }, fromVisitor('203.0.113.5'))).status).toBe(204)
+      expect((await send({ type: 'visit', userAgent: CHROME, source: 'https://exemplo.com/fulano' }, fromVisitor('198.51.100.9'))).status).toBe(400)
+      expect(await ctx.prisma.productEvent.findMany({ select: { source: true } })).toEqual([{ source: 'youtube' }])
+    })
+
+    it('counts a finished demonstration and a diagnosis without the account, even with a session', async () => {
+      const { token } = await account('aluno@gmail.com')
+      const headers = { ...fromVisitor('203.0.113.5'), Authorization: `Bearer ${token}` }
+      for (const type of ['demo_done', 'diagnosis_ready', 'demo_done']) expect((await send({ type, userAgent: CHROME }, headers)).status).toBe(204)
+      const rows = await ctx.prisma.productEvent.findMany({ where: { type: { in: ['DEMO_DONE', 'DIAGNOSIS_READY'] } }, orderBy: { createdAt: 'asc' } })
+      expect(rows.map((row) => [row.type, row.userId])).toEqual([['DEMO_DONE', null], ['DIAGNOSIS_READY', null]])
+    })
+
     it('does not count robots', async () => {
       expect((await send({ type: 'visit', userAgent: 'Googlebot/2.1' }, fromVisitor('203.0.113.5'))).status).toBe(204)
       expect(await ctx.prisma.productEvent.count()).toBe(0)
@@ -79,6 +93,7 @@ describe('Owner numbers (e2e)', () => {
 
     it('records a lesson start only with a session', async () => {
       expect((await send({ type: 'lesson_start', lessonId: 'l1' })).status).toBe(400)
+      expect((await send({ type: 'session_done' })).status).toBe(400)
 
       const { token, id } = await account('aluno@gmail.com')
       const auth = { Authorization: `Bearer ${token}` }
@@ -141,11 +156,11 @@ describe('Owner numbers (e2e)', () => {
         ['visitors', 1],
         ['startedLesson', 0],
         ['completedLesson', 0],
-        ['registered', 0],
         ['returnedDay1', 0],
         ['returnedWeek1', 0],
       ])
       expect(res.body.totals).toMatchObject({ visitors: 1, signups: 1 })
+      expect(res.body.registration).toEqual({ accounts: 1, registered: 1 })
       expect(res.body.trackingSince.visits).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     })
 

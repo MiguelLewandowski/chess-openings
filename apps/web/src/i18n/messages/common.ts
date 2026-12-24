@@ -6,7 +6,7 @@ export const common = defineMessages(
     meta: {
       title: 'Aberturas de xadrez que ficam na memória',
       description:
-        'Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.',
+        'Você joga a linha no tabuleiro, lance a lance, e ela volta no dia em que ia ser esquecida. Grátis e sem cadastro.',
     },
     nav: {
       main: 'Navegação principal',
@@ -31,14 +31,8 @@ export const common = defineMessages(
       expandMenu: 'Expandir menu',
       trail: 'Do zero aos 1000',
     },
-    // The drawer at the foot of the menu: today's reviews, the streak and the level.
+    // The menu's one number: the cards of today, beside their chapter.
     desk: {
-      title: 'Na mesa hoje',
-      streak: 'Sequência',
-      days: { one: '{count} dia', other: '{count} dias' },
-      level: 'Nível {level}',
-      xp: '{xp} XP',
-      toNext: 'Faltam {xp} XP para o nível {level}',
       pending: { one: '{count} cartão para hoje', other: '{count} cartões para hoje' },
     },
     guest: {
@@ -73,7 +67,7 @@ export const common = defineMessages(
       meta: {
         title: 'Chess openings that stick',
         description:
-          'See each line explained, play it from memory and review it on the right day: spaced repetition (SM-2) schedules every line by how well you did.',
+          'You play the line on the board, move by move, and it comes back on the day you were about to forget it. Free, no sign-up.',
       },
       nav: {
         main: 'Main navigation',
@@ -99,12 +93,6 @@ export const common = defineMessages(
         trail: 'From zero to 1000',
       },
       desk: {
-        title: 'On the desk today',
-        streak: 'Streak',
-        days: { one: '{count} day', other: '{count} days' },
-        level: 'Level {level}',
-        xp: '{xp} XP',
-        toNext: '{xp} XP to level {level}',
         pending: { one: '{count} card due today', other: '{count} cards due today' },
       },
       guest: {
@@ -135,7 +123,7 @@ export const common = defineMessages(
       meta: {
         title: 'Aperturas de ajedrez que no se olvidan',
         description:
-          'Mira cada línea comentada, juégala de memoria y repásala el día justo: la repetición espaciada (SM-2) programa cada línea según cómo te fue.',
+          'Juegas la línea en el tablero, jugada a jugada, y vuelve el día en que la ibas a olvidar. Gratis y sin registro.',
       },
       nav: {
         main: 'Navegación principal',
@@ -161,12 +149,6 @@ export const common = defineMessages(
         trail: 'De cero a 1000',
       },
       desk: {
-        title: 'En la mesa hoy',
-        streak: 'Racha',
-        days: { one: '{count} día', other: '{count} días' },
-        level: 'Nivel {level}',
-        xp: '{xp} XP',
-        toNext: 'Faltan {xp} XP para el nivel {level}',
         pending: { one: '{count} tarjeta para hoy', other: '{count} tarjetas para hoy' },
       },
       guest: {

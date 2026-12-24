@@ -48,16 +48,11 @@ describe('the end screen\'s way back to the day\'s page', () => {
     expect(html).toContain(t.lesson.reader.backToToday)
   })
 
-  it("after the day's last review, comes second to the next lesson, whose course is named", () => {
-    const html = closing(true, { review: { userId: 'u1', exerciseId: 'ex-1', left: 0, nextCourse: 'Sistema Londres' } })
-    expect(html).toContain('Revisões do dia feitas. A seguir: Sistema Londres.')
-    expect(html).toContain('href="/painel"')
-    expect(html.indexOf('href="/lessons/next"')).toBeLessThan(html.indexOf('href="/painel"'))
-  })
-
-  it('is not repeated when the main button already goes there (no lesson left to read)', () => {
+  it("is not repeated after the day's last review, when the main button closes the day there", () => {
     const review = { userId: 'u1', exerciseId: 'ex-1', left: 0 }
-    const html = closing(true, { review, nextLessonUrl: '/painel', nextLabel: t.lesson.reader.backToToday })
+    const html = closing(true, { review, nextLessonUrl: '/painel', nextLabel: t.lesson.reader.closeDay })
+    expect(html).toContain('Revisões do dia feitas')
+    expect(html).toContain('Fechar o dia')
     expect(html.split('href="/painel"')).toHaveLength(2)
   })
 

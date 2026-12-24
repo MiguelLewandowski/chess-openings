@@ -293,10 +293,10 @@ describe('ProgressController (e2e)', () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`
     const shell = async () => (await request(http).get('/api/progress/today').set('Authorization', auth)).body
-    expect(await shell()).toMatchObject({ due: 0, xp: 0, level: { level: 1, xpIntoLevel: 0, xpForNextLevel: 100 }, streak: 0 })
+    expect(await shell()).toMatchObject({ due: 0, xp: 0, level: { level: 1, xpIntoLevel: 0, xpForNextLevel: 100 }, streak: 0, lastStudyDate: null })
 
     await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
-    expect(await shell()).toMatchObject({ due: 0, xp: 15, level: { xpIntoLevel: 15 }, streak: 1, dailyGoal: { xp: 15 } })
+    expect(await shell()).toMatchObject({ due: 0, xp: 15, level: { xpIntoLevel: 15 }, streak: 1, lastStudyDate: expect.any(String), dailyGoal: { xp: 15 } })
 
     await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
     const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)
@@ -362,13 +362,25 @@ describe('ProgressController (e2e)', () => {
     const play = (id: string) => request(app.getHttpServer()).post(`/api/progress/${id}`).set('Authorization', `Bearer ${token}`).send(PERFECT_RUN).expect(201)
     const next = async (query = '') => (await request(app.getHttpServer()).get(`/api/progress/profile${query}`).set('Authorization', `Bearer ${token}`)).body.continueLesson
 
+    it('goes back to the book a new student opened and left, instead of the suggested first one', async () => {
+      await course('primeiros-passos-como-as-pecas-se-movem', 10)
+      await course('sistema-londres', 15)
+      const bishop = await course('abertura-do-bispo', 15)
+      expect((await next())?.openingSlug).not.toBe('abertura-do-bispo')
+
+      const { lessonId } = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: bishop[0] } })
+      await request(app.getHttpServer()).post('/api/events').set('Authorization', `Bearer ${token}`).send({ type: 'lesson_start', lessonId }).expect(204)
+
+      expect(await next()).toMatchObject({ openingSlug: 'abertura-do-bispo', lessonOrder: 1, hasProgress: true })
+    })
+
     it('passes a finished course, on to the one furthest along, and never offers a lesson already done', async () => {
       const bishop = await course('abertura-do-bispo', 15)
       const london = await course('sistema-londres', 15)
       const endgames = await course('finais-de-bispo-e-cavalo', 5, ROOK_ENDING)
       for (const id of [bishop[0], london[0], london[1], ...endgames]) await play(id)
 
-      expect(await next()).toMatchObject({ openingSlug: 'sistema-londres', lessonTitle: 'sistema-londres 3', hasProgress: false, remainingLessons: 13 })
+      expect(await next()).toMatchObject({ openingSlug: 'sistema-londres', lessonTitle: 'sistema-londres 3', lessonOrder: 3, hasProgress: false, remainingLessons: 13 })
     })
 
     it('does not change the course because an old line was reviewed', async () => {

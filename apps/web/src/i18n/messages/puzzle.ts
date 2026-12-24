@@ -124,11 +124,6 @@ export const puzzle = defineMessages(
       wrong: 'Errou. Próximo!',
       right: 'Certo!',
     },
-    today: {
-      title: 'Resolver o puzzle do dia',
-      done: 'Puzzle do dia resolvido',
-      action: 'Resolver',
-    },
   },
   {
     en: {
@@ -252,11 +247,6 @@ export const puzzle = defineMessages(
         wrong: 'Missed. Next!',
         right: 'Right!',
       },
-      today: {
-        title: 'Solve the puzzle of the day',
-        done: 'Puzzle of the day solved',
-        action: 'Solve',
-      },
     },
     es: {
       meta: { title: 'Entrenamiento táctico', play: 'Problema', rush: 'Modo rápido' },
@@ -378,11 +368,6 @@ export const puzzle = defineMessages(
         again: 'Jugar de nuevo',
         wrong: 'Fallo. ¡Siguiente!',
         right: '¡Bien!',
-      },
-      today: {
-        title: 'Resolver el problema del día',
-        done: 'Problema del día resuelto',
-        action: 'Resolver',
       },
     },
   },

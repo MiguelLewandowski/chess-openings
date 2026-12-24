@@ -24,7 +24,8 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!style) return { title: t.quiz.meta.title }
   const card = styleCard(style, t.quiz, locale)
   const title = name ? format(t.quiz.shared.title, { name, champion: card.champion }) : format(t.quiz.shared.titleNoName, { name: card.title })
-  return previewMetadata({ title, description: t.quiz.shared.lead, image: styleCardPreviewPath(style, name), locale })
+  // With someone's name on it, the card is theirs to send, not a search result.
+  return { ...previewMetadata({ title, description: t.quiz.shared.lead, image: styleCardPreviewPath(style, name), locale }), ...(name && { robots: { index: false } }) }
 }
 
 // The page a shared card links to: the card and the invitation to take the quiz.

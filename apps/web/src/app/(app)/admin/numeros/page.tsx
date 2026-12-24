@@ -3,13 +3,13 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { METRICS_PERIODS } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
-import { CoursesTable, DailyTable, DropOffTable, Funnel, RetentionTable, StatTile, dayLabel } from '@/components/metrics/MetricsSections'
+import { CoursesTable, DailyTable, DropOffTable, Funnel, RetentionTable, SourcesTable, StatTile, dayLabel } from '@/components/metrics/MetricsSections'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { biggestDrop, parsePeriod } from '@/lib/metrics-view'
 import { cn } from '@/lib/cn'
 import { getI18n } from '@/i18n/server'
-import { format } from '@/i18n/format'
+import { format, formatNumber } from '@/i18n/format'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -64,12 +64,17 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
             <p className="text-caption text-ink-600 max-w-2xl">{text.funnelNote}</p>
           </div>
           <Funnel funnel={metrics.funnel} worst={biggestDrop(metrics.funnel)} text={text} locale={locale} />
+          <p className="border-t border-border-subtle pt-4 text-caption text-ink-800">
+            {format(text.registration, { registered: formatNumber(locale, metrics.registration.registered), accounts: formatNumber(locale, metrics.registration.accounts) })}
+          </p>
         </section>
 
         <section aria-labelledby="dia-a-dia" className="space-y-3">
           <h2 id="dia-a-dia" className="font-display text-sub font-semibold text-ink-900">{text.dailyTitle}</h2>
-          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
             <StatTile label={text.totalVisitors} field="visitors" daily={metrics.daily} total={metrics.totals.visitors} locale={locale} />
+            <StatTile label={text.totalDemos} field="demosDone" daily={metrics.daily} total={metrics.totals.demosDone} locale={locale} />
+            <StatTile label={text.totalDiagnoses} field="diagnoses" daily={metrics.daily} total={metrics.totals.diagnoses} locale={locale} />
             <StatTile label={text.totalGuestAccounts} field="guestAccounts" daily={metrics.daily} total={metrics.totals.guestAccounts} locale={locale} />
             <StatTile label={text.totalSignups} field="signups" daily={metrics.daily} total={metrics.totals.signups} locale={locale} />
             <StatTile label={text.totalLessonsCompleted} field="lessonsCompleted" daily={metrics.daily} total={metrics.totals.lessonsCompleted} locale={locale} />
@@ -81,6 +86,13 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
             </summary>
             <DailyTable daily={metrics.daily} text={text} locale={locale} />
           </details>
+        </section>
+
+        <section aria-labelledby="origem" className="max-w-xl space-y-3">
+          <h2 id="origem" className="font-display text-sub font-semibold text-ink-900">{text.sourcesTitle}</h2>
+          <div className={cn(CARD, 'overflow-hidden')}>
+            <SourcesTable sources={metrics.sources} text={text} locale={locale} />
+          </div>
         </section>
 
         <section aria-labelledby="retencao" className="space-y-3">
@@ -110,7 +122,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         <details className={cn(CARD, 'p-4 sm:p-5')}>
           <summary className="cursor-pointer text-caption font-semibold text-ink-800">{text.definitionsTitle}</summary>
           <ul className="mt-3 space-y-2 text-caption text-ink-700 leading-relaxed list-disc pl-5">
-            {[text.defVisitors, text.defStarted, text.defCompleted, text.defRegistered, text.defReturned, text.defReviews, text.defExcluded].map((line) => (
+            {[text.defVisitors, text.defVisitorEvents, text.defSources, text.defStarted, text.defCompleted, text.defRegistered, text.defReturned, text.defReviews, text.defExcluded].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

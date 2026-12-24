@@ -150,7 +150,7 @@ async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): P
   })
   await tx.courseRequest.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
   // The guest's lesson starts are the account's now (their dedupe key keeps the guest's id: harmless).
-  await tx.productEvent.updateMany({ where: { userId: guestId, type: 'LESSON_START' }, data: { userId: accountId } })
+  await tx.productEvent.updateMany({ where: { userId: guestId, type: { in: ['LESSON_START', 'SESSION_DONE'] } }, data: { userId: accountId } })
   if (plan.puzzleProfile) {
     await tx.puzzleProfile.upsert({
       where: { userId: accountId },

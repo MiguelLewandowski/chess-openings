@@ -8,7 +8,7 @@ import type {
   ProductMetrics,
   RetentionCohort,
 } from '../read-models/metrics.read-model'
-import { addDays, daysBetween, isInternalAccount, metricsDay, weekStart } from './ProductEvent'
+import { addDays, daysBetween, isInternalAccount, metricsDay, weekStart, type VisitSource } from './ProductEvent'
 
 export interface MetricsAccount {
   id: string
@@ -58,6 +58,10 @@ export interface MetricsInput {
   now: Date
   days: number
   visitsByDay: { day: string; visitors: number }[]
+  demosByDay?: { day: string; visitors: number }[]
+  diagnosesByDay?: { day: string; visitors: number }[]
+  // Of the window's days only.
+  sources?: { source: VisitSource; visitors: number }[]
   accounts: MetricsAccount[]
   lessons: MetricsLesson[]
   lessonStarts: { userId: string; lessonId: string; at: Date }[]
@@ -176,7 +180,6 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   const conditions: [FunnelStepKey, (account: MetricsAccount) => boolean][] = [
     ['startedLesson', (account) => activity.has(account.id)],
     ['completedLesson', (account) => completedBy.has(account.id)],
-    ['registered', registered],
     ['returnedDay1', (account) => activeOnOffset(account, 1, 1)],
     ['returnedWeek1', (account) => activeOnOffset(account, 7, 13)],
   ]
@@ -192,16 +195,21 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   const daily = new Map<string, DailyMetrics>()
   for (let i = 0; i < input.days; i++) {
     const day = addDays(from, i)
-    daily.set(day, { day, visitors: 0, guestAccounts: 0, signups: 0, lessonsCompleted: 0, reviews: 0 })
+    daily.set(day, { day, visitors: 0, demosDone: 0, diagnoses: 0, guestAccounts: 0, signups: 0, lessonsCompleted: 0, reviews: 0 })
   }
   const bump = (day: string, field: keyof Omit<DailyMetrics, 'day'>) => {
     const row = daily.get(day)
     if (row) row[field] += 1
   }
-  for (const row of input.visitsByDay) {
-    const target = daily.get(row.day)
-    if (target) target.visitors += row.visitors
+  const addVisitors = (rows: { day: string; visitors: number }[], field: 'visitors' | 'demosDone' | 'diagnoses') => {
+    for (const row of rows) {
+      const target = daily.get(row.day)
+      if (target) target[field] += row.visitors
+    }
   }
+  addVisitors(input.visitsByDay, 'visitors')
+  addVisitors(input.demosByDay ?? [], 'demosDone')
+  addVisitors(input.diagnosesByDay ?? [], 'diagnoses')
   for (const account of accounts) {
     if (beganAsGuest(account)) bump(metricsDay(account.createdAt), 'guestAccounts')
     if (registered(account)) bump(registeredDay(account), 'signups')
@@ -218,12 +226,14 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   const totals = dailyRows.reduce(
     (sum, row) => ({
       visitors: sum.visitors + row.visitors,
+      demosDone: sum.demosDone + row.demosDone,
+      diagnoses: sum.diagnoses + row.diagnoses,
       guestAccounts: sum.guestAccounts + row.guestAccounts,
       signups: sum.signups + row.signups,
       lessonsCompleted: sum.lessonsCompleted + row.lessonsCompleted,
       reviews: sum.reviews + row.reviews,
     }),
-    { visitors: 0, guestAccounts: 0, signups: 0, lessonsCompleted: 0, reviews: 0 },
+    { visitors: 0, demosDone: 0, diagnoses: 0, guestAccounts: 0, signups: 0, lessonsCompleted: 0, reviews: 0 },
   )
 
   // --- Courses studied in the window.
@@ -310,6 +320,8 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
     from,
     to: today,
     funnel,
+    registration: { accounts: cohort.length, registered: cohort.filter(registered).length },
+    sources: [...(input.sources ?? [])].sort((a, b) => b.visitors - a.visitors || a.source.localeCompare(b.source)),
     daily: dailyRows,
     totals,
     retention,
