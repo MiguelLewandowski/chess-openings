@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { DrawShape } from 'chessground/draw'
 import type { SquareMention } from '@/lib/comment-squares'
 
 type Mention = Pick<SquareMention, 'kind' | 'squares'>
@@ -9,15 +10,20 @@ type Mention = Pick<SquareMention, 'kind' | 'squares'>
 interface CommentSquaresState {
   sources: Record<string, Mention[]>
   focused: { source: string; squares: string[] } | null
+  // What the demonstration draws on the board: only what the sentence on the page is about. Null
+  // while a piece is still moving, when the board shows nothing but the move.
+  drawing: DrawShape[] | null
   show: (source: string, mentions: Mention[]) => void
   hide: (source: string) => void
   focus: (source: string, squares: string[]) => void
   blur: (source: string) => void
+  draw: (drawing: DrawShape[] | null) => void
 }
 
 export const useCommentSquares = create<CommentSquaresState>((set) => ({
   sources: {},
   focused: null,
+  drawing: null,
   show: (source, mentions) => set((s) => ({ sources: { ...s.sources, [source]: mentions } })),
   hide: (source) =>
     set((s) => {
@@ -27,6 +33,7 @@ export const useCommentSquares = create<CommentSquaresState>((set) => ({
     }),
   focus: (source, squares) => set({ focused: { source, squares } }),
   blur: (source) => set((s) => (s.focused?.source === source ? { focused: null } : s)),
+  draw: (drawing) => set({ drawing }),
 }))
 
 export function allMentions(sources: Record<string, Mention[]>): Mention[] {

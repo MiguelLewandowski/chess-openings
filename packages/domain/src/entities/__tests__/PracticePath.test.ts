@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawPracticePath, practicePaths, practicePathsOf, seenPaths, walkPath, type PathNode } from '../PracticePath'
+import { addShownPaths, drawPracticePath, nextDeviation, practicePaths, practicePathsOf, seenPaths, storedShownPaths, walkPath, type PathNode } from '../PracticePath'
 
 const MEASURED = { also: [], miss: [] }
 let ids = 0
@@ -90,25 +90,15 @@ describe('drawPracticePath', () => {
     expect(draw([], 0.999)).toBe(MAIN)
   })
 
-  it('should offer one new deviation at a time, the most common first', () => {
+  it('should never ask a deviation the student has not seen', () => {
+    for (const at of [0, 0.5, 0.999]) expect(draw([0], at)).toBe(MAIN)
+  })
+
+  it('should draw by frequency among what was seen', () => {
     // 0.5 for the main line and 0.2 for 2...Bc5: 0.71 parts them.
-    expect(draw([0], 0.71)).toBe(MAIN)
-    expect(draw([0], 0.72)).toBe(LINES[1])
-    expect(draw([0], 0.999)).toBe(LINES[1])
-  })
-
-  it('should draw by frequency among what was seen, plus the next new one', () => {
-    // 0.5, 0.2 and the new 0.18, out of 0.88.
-    expect(draw([0, 1], 0.56)).toBe(MAIN)
-    expect(draw([0, 1], 0.58)).toBe(LINES[1])
-    expect(draw([0, 1], 0.8)).toBe(LINES[2])
-  })
-
-  it('should only go to a deviation inside another after the outer one', () => {
-    const inner = practicePaths(tree([MAIN, LINES[2], LINES[3]], { Nf6: 0.9, d6: 0.3, Be7: 0.1 }))
-    expect(inner[2].weight).toBeGreaterThan(inner[1].weight)
-    expect(sans(drawPracticePath(inner, [inner[0]], () => 0.999))).toBe(LINES[2])
-    expect(sans(drawPracticePath(inner, [inner[0], inner[1]], () => 0.999))).toBe(LINES[3])
+    expect(draw([0, 1], 0.71)).toBe(MAIN)
+    expect(draw([0, 1], 0.72)).toBe(LINES[1])
+    expect(draw([0, 1], 0.999)).toBe(LINES[1])
   })
 
   it('should never let the main line weigh less than a deviation', () => {
@@ -118,14 +108,56 @@ describe('drawPracticePath', () => {
   })
 })
 
+describe('nextDeviation', () => {
+  const paths = practicePaths(tree(LINES, SHARES))
+  const next = (...seen: number[]) => sans(nextDeviation(paths, seen.map((i) => paths[i])))
+
+  it('should choose the most common reply, not the most common path', () => {
+    // 2...d6 is met in 0.33 of the games, split in two paths of 0.18 and 0.15; 2...Bc5, in 0.2.
+    expect(next(0)).toBe(LINES[2])
+    expect(next(0, 2)).toBe(LINES[1])
+    expect(next(0, 1)).toBe(LINES[2])
+    expect(next(0, 1, 2)).toBe(LINES[3])
+  })
+
+  it('should be null when every deviation was seen, or there is none', () => {
+    expect(next(0, 1, 2, 3)).toBeUndefined()
+    expect(nextDeviation(practicePaths(tree([MAIN])), [])).toBeNull()
+  })
+
+  it('should take the main line for seen in a new lesson, which shows it first', () => {
+    expect(next()).toBe(LINES[2])
+  })
+})
+
 describe('practicePathsOf', () => {
   const nodes = tree(LINES, SHARES)
   const of = (practiced: boolean, runs: string[], at: number) => practicePathsOf(nodes, { practiced, runs: runs.map(moves) }, () => at)
 
-  it('should say when the next practice takes a deviation the student has not seen', () => {
-    expect(of(false, [], 0.99)).toEqual({ seen: 0, total: 4, next: moves(MAIN), isNew: false })
-    expect(of(true, [], 0.99)).toEqual({ seen: 1, total: 4, next: moves(LINES[1]), isNew: true })
-    expect(of(true, [], 0)).toEqual({ seen: 1, total: 4, next: moves(MAIN), isNew: false })
-    expect(of(true, [LINES[1]], 0.6)).toEqual({ seen: 2, total: 4, next: moves(LINES[1]), isNew: false })
+  it('should practise what was seen and show what was not', () => {
+    expect(of(false, [], 0.99)).toEqual({ seen: 0, total: 4, next: moves(MAIN), fresh: moves(LINES[2]) })
+    expect(of(true, [], 0.99)).toEqual({ seen: 1, total: 4, next: moves(MAIN), fresh: moves(LINES[2]) })
+    expect(of(true, [LINES[2]], 0.99)).toEqual({ seen: 2, total: 4, next: moves(LINES[2]), fresh: moves(LINES[1]) })
+    expect(of(true, LINES, 0)).toEqual({ seen: 4, total: 4, next: moves(MAIN), fresh: null })
+  })
+})
+
+describe('addShownPaths', () => {
+  const nodes = tree(LINES)
+  const add = (stored: unknown, ...shown: string[]) => addShownPaths(nodes, stored, shown.map(moves))
+
+  it('should only add up, once each', () => {
+    expect(add(null, LINES[1])).toEqual([LINES[1]])
+    expect(add([LINES[1]], LINES[2], LINES[1])).toEqual([LINES[1], LINES[2]])
+    expect(add([LINES[1]])).toEqual([LINES[1]])
+  })
+
+  it('should keep only the part the lesson has', () => {
+    expect(add([], 'e4 e5 Bc4 h6 d4', 'd4 d5')).toEqual(['e4 e5 Bc4'])
+  })
+
+  it('should read a damaged column as nothing', () => {
+    expect(add({ a: 1 })).toEqual([])
+    expect(storedShownPaths([1, '', LINES[1]])).toEqual([LINES[1]])
   })
 })

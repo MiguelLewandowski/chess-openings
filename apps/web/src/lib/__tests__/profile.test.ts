@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { messagesFor } from '@/i18n/messages'
-import { formatMemberSince, formatNextReview, lessonShortTitle, levelTitle, percent, streakStatus, styleTagLabel, weekActivity } from '../profile'
+import { formatMemberSince, formatNextReview, lessonShortTitle, percent, streakStatus, styleTagLabel, weekActivity } from '../profile'
 
 // The Brasília clock, whatever the machine's time zone.
 const at = (day: number, hour: number) => new Date(Date.UTC(2026, 8, day, hour + 3))
@@ -95,22 +95,6 @@ describe('weekActivity', () => {
   it('should keep a broken run visible on the days it happened', () => {
     const studied = weekActivity(iso(23), 2, 'pt', now).map((d) => d.studied)
     expect(studied).toEqual([false, true, true, false, false, false, false])
-  })
-})
-
-describe('levelTitle', () => {
-  it('should map level ranges to titles', () => {
-    const titles = messagesFor('pt').profile.levels
-    expect(levelTitle(1, titles)).toBe('Iniciante')
-    expect(levelTitle(4, titles)).toBe('Aprendiz')
-    expect(levelTitle(6, titles)).toBe('Praticante')
-    expect(levelTitle(12, titles)).toBe('Estrategista')
-    expect(levelTitle(20, titles)).toBe('Mestre')
-  })
-
-  it('should take the titles of the interface language', () => {
-    expect(levelTitle(4, messagesFor('en').profile.levels)).toBe('Apprentice')
-    expect(levelTitle(20, messagesFor('es').profile.levels)).toBe('Maestro')
   })
 })
 

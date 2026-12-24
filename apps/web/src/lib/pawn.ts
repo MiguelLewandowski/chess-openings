@@ -1,5 +1,5 @@
-import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
-import { format, plural } from '@/i18n/format'
+import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type Notebook, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
+import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
@@ -11,6 +11,11 @@ export function whenBack(t: T, locale: Locale, date: string, now: Date = new Dat
   if (days <= 0) return t.when.today
   if (days === 1) return t.when.tomorrow
   return plural(locale, days, t.when.inDays)
+}
+
+// The one count of a course: "2 damas, 5 a caminho"; empty while every pawn is at home.
+export function countText({ queens, onTheWay }: Pick<Notebook['count'], 'queens' | 'onTheWay'>, t: T['count'], locale: Locale): string {
+  return [queens > 0 && plural(locale, queens, t.queens), onTheWay > 0 && format(t.onTheWay, { count: formatNumber(locale, onTheWay) })].filter(Boolean).join(', ')
 }
 
 // The picture in words: where the pawn stands and how far it is from a queen.

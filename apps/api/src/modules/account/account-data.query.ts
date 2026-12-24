@@ -30,7 +30,7 @@ export const ACCOUNT_DATA = {
   dailyXpDate: true,
   progress: { select: { exercise, rank: true, ...schedule, leftBookAt: true, updatedAt: true }, orderBy: { updatedAt: 'asc' } },
   practiceSubmissions: {
-    select: { exercise, quality: true, xpEarned: true, seconds: true, missedMoves: true, helpedMoves: true, path: true, createdAt: true },
+    select: { exercise, quality: true, xpEarned: true, seconds: true, missedMoves: true, helpedMoves: true, path: true, shown: true, createdAt: true },
     orderBy: oldestFirst,
   },
   achievements: { select: { key: true, unlockedAt: true, context: true }, orderBy: { unlockedAt: 'asc' } },

@@ -1,4 +1,4 @@
-import { brasiliaDay, studyDayStart, studyDaysBetween } from '@chess-openings/domain'
+import { REMINDER_TIME_ZONE, brasiliaDay, studyDayStart, studyDaysBetween } from '@chess-openings/domain'
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 import { formatDate } from '@/i18n/format'
 
@@ -73,21 +73,6 @@ export function weekActivity(
   })
 }
 
-export type LevelTier = 'beginner' | 'apprentice' | 'practitioner' | 'strategist' | 'master'
-
-const LEVEL_TIERS: { from: number; tier: LevelTier }[] = [
-  { from: 15, tier: 'master' },
-  { from: 10, tier: 'strategist' },
-  { from: 6, tier: 'practitioner' },
-  { from: 3, tier: 'apprentice' },
-  { from: 1, tier: 'beginner' },
-]
-
-// The title of a level, from the interface messages (`t.profile.levels`).
-export function levelTitle(level: number, titles: Record<LevelTier, string>): string {
-  return titles[LEVEL_TIERS.find((each) => level >= each.from)?.tier ?? 'beginner']
-}
-
 // A style tag of an opening by the interface messages (`t.profile.styleTags`); an unknown tag
 // is shown as stored.
 export function styleTagLabel(tag: string, labels: Record<string, string>): string {
@@ -111,5 +96,5 @@ export function formatNextReview(date: string, locale: Locale = 'pt', now: Date 
 // "setembro de 2026", "September 2026", "septiembre de 2026": month and year as each language
 // writes them mid-sentence.
 export function formatMemberSince(date: string, locale: Locale): string {
-  return formatDate(locale, date, { month: 'long', year: 'numeric' })
+  return formatDate(locale, date, { month: 'long', year: 'numeric', timeZone: REMINDER_TIME_ZONE })
 }

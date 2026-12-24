@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { previousStop, useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { coachLine } from '@/lib/coach-message'
 import { PRACTICE_DETAIL_MAX_MOVES } from '@chess-openings/domain'
 
@@ -27,12 +27,6 @@ describe('setupExercise', () => {
     expect(store().status).toBe('idle')
     expect(store().playerColor).toBe('white')
     expect(store().comment).toEqual(coachLine.copy('yourTurn'))
-  })
-
-  it('starts the demonstration with its own prompt', () => {
-    store().setupExercise(START, LINE, { mode: 'watch' })
-    expect(store().status).toBe('idle')
-    expect(store().comment).toEqual(coachLine.copy('watchStart'))
   })
 
   it('waits and shows the blunder prompt when autoPlayFirst is set', () => {
@@ -113,13 +107,6 @@ describe('handlePlayerMove', () => {
     expect(store().status).toBe('completed')
     expect(store().comment).toEqual(coachLine.copy('lessonCompleted'))
   })
-
-  it('ignores board moves during the demonstration', () => {
-    store().setupExercise(START, LINE, { mode: 'watch' })
-    expect(store().handlePlayerMove('e2', 'e4')).toBe(false)
-    expect(store().currentNodeId).toBeNull()
-    expect(store().mistakes).toBe(0)
-  })
 })
 
 describe('requestHint', () => {
@@ -197,145 +184,72 @@ describe('opponent reply', () => {
   })
 })
 
-describe('demonstration', () => {
-  beforeEach(() => store().setupExercise(START, LINE, { mode: 'watch' }))
+// The line along the arrow: the student plays their moves, one half-move and one sentence at a time.
+describe('playing along', () => {
+  const told: ExerciseMove[] = LINE.map((move) => ({ ...move, coachInsights: { comment: `sobre ${move.san}` } }))
+  const along = (moves: ExerciseMove[]) => store().setupExercise(START, moves, { mode: 'watch' })
 
-  it('steps through both sides and completes at the end of the line', () => {
-    store().playNextMove()
-    expect(store().currentNodeId).toBe('m1')
-    expect(store().status).toBe('idle')
-
-    store().playNextMove()
-    expect(store().currentNodeId).toBe('m2')
-    expect(store().comment).toEqual(coachLine.move('opponentMove', 'e5', LINE[1].fen))
-
-    store().playNextMove()
-    expect(store().currentNodeId).toBe('m3')
-    expect(store().status).toBe('completed')
-    expect(store().comment).toEqual(coachLine.copy('watchDone'))
-  })
-
-  it('steps back to the parent and then to the initial position', () => {
-    store().playNextMove()
-    store().playNextMove()
-
-    store().playPreviousMove()
-    expect(store().currentNodeId).toBe('m1')
-    expect(store().status).toBe('idle')
-
-    store().playPreviousMove()
-    expect(store().currentNodeId).toBeNull()
-    expect(store().fen).toBe(START)
-  })
-})
-
-// The first lesson of a first visit: the student plays the line's own moves on the board, with
-// the next move drawn as an arrow, instead of only pressing "next". Nothing is recorded.
-describe('guided demonstration', () => {
-  beforeEach(() => store().setupExercise(START, LINE, { mode: 'watch', guided: true }))
-
-  it('opens with the "play the arrow" prompt', () => {
-    expect(store().guided).toBe(true)
-    expect(store().status).toBe('idle')
-    expect(store().comment).toEqual(coachLine.copy('guidedStart'))
-  })
-
-  it('accepts the line move on the board and lets the opponent answer by itself', () => {
+  it('takes the line move and waits to be read before the reply', () => {
+    along(told)
     expect(store().handlePlayerMove('e2', 'e4')).toBe(true)
+    expect(store()).toMatchObject({ currentNodeId: 'm1', status: 'waiting' })
+    store().commitOpponentMove()
     expect(store().currentNodeId).toBe('m1')
-    expect(store().status).toBe('thinking')
-
-    store().commitOpponentMove()
-    expect(store().currentNodeId).toBe('m2')
-    expect(store().status).toBe('idle')
-  })
-
-  it('refuses a move off the line, which the board answers, while the practice starts clean', () => {
-    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
-    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
-    expect(store().currentNodeId).toBeNull()
-    expect(store().status).toBe('error')
-    // Each miss is counted so the board shakes again; the demonstration is never scored.
-    expect(store().mistakes).toBe(2)
-    store().setupExercise(START, LINE, { mode: 'practice' })
-    expect(store().mistakes).toBe(0)
-  })
-
-  it('ends with the demonstration closing, ready for the practice from memory', () => {
-    store().handlePlayerMove('e2', 'e4')
-    store().commitOpponentMove()
-    store().handlePlayerMove('g1', 'f3')
-    expect(store().status).toBe('completed')
-    expect(store().comment).toEqual(coachLine.copy('watchDone'))
-  })
-
-  it('still steps through with the controls', () => {
     store().playNextMove()
-    expect(store().currentNodeId).toBe('m1')
-    expect(store().status).toBe('thinking')
+    expect(store()).toMatchObject({ currentNodeId: 'm2', status: 'idle' })
   })
 
-  it('keeps being guided after a restart', () => {
+  it('brings the reply by itself when nothing is said of the move', () => {
+    along(LINE)
     store().handlePlayerMove('e2', 'e4')
-    store().restartExercise()
-    expect(store().guided).toBe(true)
-    expect(store().currentNodeId).toBeNull()
-  })
-
-  it('is never guided in practice, which stays from memory', () => {
-    store().setupExercise(START, LINE, { mode: 'practice', guided: true })
-    expect(store().guided).toBe(false)
-  })
-})
-
-// A Black repertoire, guided: the opponent opens, the student answers, the opponent goes on.
-describe('guided demonstration going back', () => {
-  const BLACK_LINE: ExerciseMove[] = [
-    { ...LINE[0], isOpponentResponse: true },
-    { ...LINE[1], isOpponentResponse: false },
-    { ...LINE[2], isOpponentResponse: true },
-  ]
-
-  it('never leaves the board locked when stepping back to the start of a Black line', () => {
-    store().setupExercise(START, BLACK_LINE, { mode: 'watch', guided: true })
-    expect(store().status).toBe('thinking')
-    store().commitOpponentMove() // 1.e4
-    expect(store().handlePlayerMove('e7', 'e5')).toBe(true)
-    store().commitOpponentMove() // 2.Nf3, end of the line
-    expect(store().status).toBe('completed')
-
-    store().playPreviousMove() // back to after 1...e5: the opponent's 2.Nf3 is next
-    expect(store().currentNodeId).toBe('m2')
-    expect(store().status).toBe('thinking')
-
-    store().playPreviousMove() // back to after 1.e4: the student's turn
-    expect(store().currentNodeId).toBe('m1')
-    expect(store().status).toBe('idle')
-    expect(store().handlePlayerMove('e7', 'e5')).toBe(true)
-
-    store().playPreviousMove()
-    store().playPreviousMove() // back to the start: the opponent opens again by itself
-    expect(store().currentNodeId).toBeNull()
     expect(store().status).toBe('thinking')
     store().commitOpponentMove()
-    expect(store().status).toBe('idle')
+    expect(store()).toMatchObject({ currentNodeId: 'm2', status: 'idle' })
   })
 
-  it('keeps the plain demonstration idle when stepping back', () => {
-    store().setupExercise(START, BLACK_LINE, { mode: 'watch' })
+  it('lets the opponent open a Black repertoire by itself', () => {
+    along(told.map((move) => ({ ...move, isOpponentResponse: !move.isOpponentResponse })))
+    expect(store()).toMatchObject({ playerColor: 'black', status: 'thinking' })
+  })
+
+  it('refuses a move off the arrow and counts nothing, however often', () => {
+    along(LINE)
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
+    expect(store()).toMatchObject({ currentNodeId: null, status: 'idle', mistakes: 0, missed: [], comment: coachLine.copy('followArrow') })
+  })
+
+  it('goes to the end with the button alone and counts how many moves it played in a row', () => {
+    along(told)
+    store().playNextMove()
+    store().playNextMove()
+    store().playNextMove()
+    expect(store()).toMatchObject({ currentNodeId: 'm3', status: 'completed', streak: 2 })
+    store().playPreviousMove()
+    expect(store().streak).toBe(0)
+  })
+
+  it('goes back one half-move, to the start, or to any move already played', () => {
+    along(told)
     store().playNextMove()
     store().playNextMove()
     store().playPreviousMove()
-    expect(store().status).toBe('idle')
+    expect(store()).toMatchObject({ currentNodeId: 'm1', status: 'waiting' })
+    store().playPreviousMove()
+    expect(store()).toMatchObject({ currentNodeId: null, fen: START, status: 'idle' })
+    store().playNextMove()
+    store().playNextMove()
+    store().playNextMove()
+    store().goBackTo('m2')
+    expect(store()).toMatchObject({ currentNodeId: 'm2', status: 'idle' })
   })
-})
 
-describe('plain demonstration', () => {
-  it('does not take moves from the board', () => {
-    store().setupExercise(START, LINE, { mode: 'watch' })
-    expect(store().guided).toBe(false)
-    expect(store().handlePlayerMove('e2', 'e4')).toBe(false)
-    expect(store().currentNodeId).toBeNull()
+  it('never stops going back where the reply comes by itself, which would undo the step', () => {
+    expect(previousStop(LINE, 'm3')).toEqual({ nodeId: 'm2' })
+    expect(previousStop(LINE, 'm2')).toEqual({ nodeId: null })
+    expect(previousStop(LINE, null)).toBeNull()
+    const black = told.map((move) => ({ ...move, isOpponentResponse: !move.isOpponentResponse }))
+    expect(previousStop(black, 'm1')).toBeNull()
   })
 })
 

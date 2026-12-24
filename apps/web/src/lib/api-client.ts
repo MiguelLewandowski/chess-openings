@@ -50,11 +50,11 @@ import type {
   UserProfile,
   ShellSummary,
   Notebook,
+  StudentRecord,
   StudyDayReport,
   PomodoroOutcome,
   SparringCourse,
   SparringReward,
-  ReviewDeck,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { cache } from 'react'
@@ -106,6 +106,8 @@ export interface DueReview {
   nextReview: string
   // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
   easinessFactor: number
+  // Days the line was away (see daysAway in the domain): the same number the end of the lesson tells.
+  daysAway: number
   // The student left this line in a game, and it came back for that. Absent in an older API.
   leftBook?: boolean
   exercise: {
@@ -462,7 +464,6 @@ export const apiClient = {
         token,
       }),
     dueReviews: (token: string) => apiFetch<DueReview[]>('/progress/reviews/due', { token }),
-    deck: (token: string) => apiFetch<ReviewDeck>('/progress/reviews/deck', { token }),
     completedLessons: (openingId: string, token: string) =>
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
     // The options only matter to who reads `continueLesson` (see deskOptions).
@@ -473,6 +474,8 @@ export const apiClient = {
     // The boards of the courses already started, and what today moved.
     notebooks: (token: string) => apiFetch<Notebook[]>('/progress/notebooks', { token }),
     day: (token: string) => apiFetch<StudyDayReport>('/progress/day', { token }),
+    // The strength and the marks of the profile.
+    record: (token: string) => apiFetch<StudentRecord>('/progress/record', { token }),
     today: (token: string) => apiFetch<ShellSummary>('/progress/today', { token }),
     finishPomodoro: (startedAt: string, endedAt: string, token: string) =>
       apiFetch<PomodoroOutcome>('/progress/pomodoro', { method: 'POST', body: JSON.stringify({ startedAt, endedAt }), token }),

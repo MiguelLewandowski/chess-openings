@@ -21,14 +21,23 @@ export interface PracticePath {
   weight: number
 }
 
-// How a lesson's paths stand for one student. `next` is the one drawn for the next practice.
+// How a lesson's paths stand for one student.
 export interface PracticePaths {
+  // Practised from memory or shown with arrows, the main line included.
   seen: number
   total: number
+  // The one drawn for the next practice from memory: always one the student has seen, or the main
+  // line of a new lesson.
   next: string[]
-  // `next` takes a deviation the student has not practised yet: its answers have to be taught
-  // before they are asked.
-  isNew: boolean
+  // The one to show next, with arrows (see nextDeviation); null when none is left.
+  fresh: string[] | null
+}
+
+// What the student has done in the lesson: practised it at all, and each way they went through it,
+// played from memory or shown.
+export interface PathHistory {
+  practiced: boolean
+  runs: readonly (readonly string[])[]
 }
 
 // A reply nobody measured is a rare one.
@@ -77,10 +86,10 @@ export function walkPath<T extends Pick<LineNode, 'id' | 'parentId' | 'san'>>(mo
   return walked
 }
 
-// The paths the student has practised. A run counts for the path whose deviations it went through,
+// The paths the student has seen. A run counts for the path whose deviations it went through,
 // so it still counts after the lesson gained moves at the end. `practiced` alone is the main line:
 // it is what every practice was before paths were recorded.
-export function seenPaths(paths: readonly PracticePath[], { practiced, runs }: { practiced: boolean; runs: readonly (readonly string[])[] }): PracticePath[] {
+export function seenPaths(paths: readonly PracticePath[], { practiced, runs }: PathHistory): PracticePath[] {
   const seen = new Set<PracticePath>(practiced ? paths.slice(0, 1) : [])
   for (const run of runs) {
     const through = paths.filter((path) => goesThrough(run, path.sans.slice(0, path.deviations[path.deviations.length - 1] ?? 0)))
@@ -90,33 +99,62 @@ export function seenPaths(paths: readonly PracticePath[], { practiced, runs }: {
   return paths.filter((path) => seen.has(path))
 }
 
-// The path of the next practice. The main line comes first; after it, the paths already seen and at
-// most one new deviation (the most common that is a single step from what was seen), drawn by how
-// often the opponent goes each way. The main line is what the lesson teaches: it never weighs less
-// than the most common deviation.
+// The path of the next practice, drawn among the ones already seen by how often the opponent goes
+// each way: what was never taught is not asked. The main line is what the lesson teaches: it comes
+// first, and never weighs less than the most common deviation.
 export function drawPracticePath(paths: readonly PracticePath[], seen: readonly PracticePath[], random: () => number): PracticePath | null {
   const [main, ...deviations] = paths
   if (!main || !seen.includes(main)) return main ?? null
 
-  const isOneStepAway = (path: PracticePath) =>
-    path.deviations.slice(0, -1).every((length) => seen.some((other) => goesThrough(other.sans, path.sans.slice(0, length))))
-  const fresh = deviations.filter((path) => !seen.includes(path) && isOneStepAway(path)).sort((a, b) => b.weight - a.weight)[0]
-  const pool = deviations.filter((path) => seen.includes(path) || path === fresh)
+  const pool = deviations.filter((path) => seen.includes(path))
   const mainWeight = Math.max(main.weight, ...pool.map((path) => path.weight))
   let left = random() * pool.reduce((sum, path) => sum + path.weight, mainWeight) - mainWeight
   if (left < 0) return main
   return pool.find((path) => (left -= path.weight) < 0) ?? main
 }
 
-export function practicePathsOf(
-  moves: readonly PathNode[],
-  history: { practiced: boolean; runs: readonly (readonly string[])[] },
-  random: () => number,
-): PracticePaths {
+// The deviation to show next: it takes the reply the student is most likely to meet among the ones
+// never seen, whatever comes after it. So the paths are grouped by the reply where they leave what
+// the student knows, and the group that happens most often wins; inside it, the most common path.
+// The main line counts as seen: the lesson always shows it first.
+export function nextDeviation(paths: readonly PracticePath[], seen: readonly PracticePath[]): PracticePath | null {
+  const known = [...paths.slice(0, 1), ...seen]
+  const groups = new Map<string, { weight: number; best: PracticePath }>()
+  for (const path of paths) {
+    if (known.includes(path)) continue
+    const length = path.sans.findIndex((_, ply) => !known.some((other) => goesThrough(other.sans, path.sans.slice(0, ply + 1)))) + 1
+    if (length === 0) continue
+    const reply = path.sans.slice(0, length).join(' ')
+    const group = groups.get(reply)
+    groups.set(reply, {
+      weight: (group?.weight ?? 0) + path.weight,
+      best: group && group.best.weight >= path.weight ? group.best : path,
+    })
+  }
+  return [...groups.values()].sort((a, b) => b.weight - a.weight)[0]?.best ?? null
+}
+
+export function practicePathsOf(moves: readonly PathNode[], history: PathHistory, random: () => number): PracticePaths {
   const paths = practicePaths(moves)
   const seen = seenPaths(paths, history)
-  const next = drawPracticePath(paths, seen, random)
-  return { seen: seen.length, total: paths.length, next: next?.sans ?? [], isNew: next !== null && next.deviations.length > 0 && !seen.includes(next) }
+  return {
+    seen: seen.length,
+    total: paths.length,
+    next: drawPracticePath(paths, seen, random)?.sans ?? [],
+    fresh: nextDeviation(paths, seen)?.sans ?? null,
+  }
+}
+
+// The deviations shown in a run, kept one string each ("e4 e5 Bc4 d6 Nf3"): the ones already there
+// plus these, as far as they are in the lesson. Reporting one twice changes nothing.
+export function addShownPaths(moves: readonly Pick<LineNode, 'id' | 'parentId' | 'san'>[], stored: unknown, shown: readonly (readonly string[])[]): string[] {
+  const walked = shown.map((sans) => walkPath(moves, sans).map((move) => move.san).join(' '))
+  return [...new Set([...storedShownPaths(stored), ...walked.filter((path) => path !== '')])]
+}
+
+// What the database (a free JSON column) kept; empty when it is not a list.
+export function storedShownPaths(stored: unknown): string[] {
+  return Array.isArray(stored) ? stored.filter((path): path is string => typeof path === 'string' && path !== '') : []
 }
 
 const goesThrough = (sans: readonly string[], start: readonly string[]): boolean => start.every((san, ply) => sans[ply] === san)

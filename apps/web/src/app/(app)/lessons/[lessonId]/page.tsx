@@ -1,13 +1,9 @@
 import type { Metadata } from "next"
-import { cache, type CSSProperties } from "react"
-import Board from "@/components/chess/Board"
-import BoardFrame from "@/components/chess/BoardFrame"
-import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
+import { cache } from "react"
+import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import { openingGameHref } from "@/lib/sparring"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
-import { SoundToggle } from "@/components/habit/SoundToggle"
-import { NotebookSheet } from "@/components/notebook"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
@@ -220,141 +216,53 @@ export default async function LessonPage({
         ? t.chess.cardKind[selectedExercise.cardKind]
         : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
 
-    const heading = (
-        <div>
-            {/* From the two-column layout the way back to the course heads the lesson's name; on a
-                phone it sits above the board. The lesson's number, its branch and its moves are not
-                repeated here: the line is under "Ver mais" and the board shows the position. */}
-            <p className="hidden @4xl:flex mb-1 text-caption font-semibold">
-                <Link
-                    href={backHref}
-                    aria-label={backLabel}
-                    className="-ml-1 inline-flex items-center gap-0.5 rounded-[6px] pr-1 text-ink-600 hover:text-ink-900 transition-colors"
-                >
-                    <ChevronLeft className="w-4 h-4" aria-hidden />
-                    {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="font-display font-semibold text-sub leading-tight">
-                    <span className="text-ink-900">{titleParts.name}</span>
-                </h1>
-                {stamp && <span className="nb-stamp">{stamp}</span>}
-                {lesson.videoUrl && !isCard && (
-                    <a href={lesson.videoUrl} target="_blank" rel="noopener" className="link-pen text-caption">
-                        {t.access.author.video}
-                    </a>
-                )}
-                {isCard && (
-                    <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
-                        {t.lesson.backToLesson}
-                    </Link>
-                )}
-            </div>
-        </div>
-    )
+    // A card is a stop inside its lesson: its way out is the lesson, not the course.
+    const back = isCard
+        ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
+        : { href: backHref, label: backLabel }
 
     return (
         <CourseScreenFrame screen={screen}>
-            <div className="flex-1">
-                {/* The board is the page's illustration; beside it (below it on a
-                    phone) the page itself, on plain paper. The board grows with the space but never
-                    past the visible height, so the whole position always fits on screen.
-                    On a phone the board shrinks on short screens so the move and the first lines
-                    of its comment fit above the footer, and it sticks under the top bar while a
-                    long comment scrolls beneath it (as Chessable does): reading never hides it.
-                    On the end screen the phone's board steps back to a thumbnail,
-                    so the result and its buttons fit on one screen. */}
-                <PageBody compact className="w-full">
-                    {/* Above the board only on a phone or a narrow window; from the two-column
-                        layout the way back lives in the lesson's header. */}
-                    <div className="mb-1 sm:mb-4 flex items-center justify-between gap-3 @4xl:hidden">
-                        <Link
-                            href={backHref}
-                            aria-label={backLabel}
-                            className="inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
-                        >
-                            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden />
-                            {/* Beside the guest's note and the sound switch a long name takes two lines at
-                                most, so the board stays where it was. */}
-                            <span className="line-clamp-2">{fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}</span>
-                        </Link>
-                        <div className="flex shrink-0 items-center gap-2">
-                            {isGuest && (
-                                <p lang={interfaceLocale} className="text-caption text-ink-600">
-                                    {interfaceT.common.guest.name} ·{' '}
-                                    <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
-                                </p>
-                            )}
-                            <SoundToggle className="-my-1 -mr-2" />
-                        </div>
-                    </div>
-
-                    {/* From the two-column layout the lesson fits the screen without scrolling, as on
-                        Lichess and Chessable: the board is as large as the height allows (or the width
-                        left beside the page's minimum), the page sits right beside it and takes the
-                        rest, and only the page's text scrolls inside it (see LessonReader). The student
-                        can make the board smaller with the handle at its corner (`--board-pref`, never
-                        under 280px nor past what fits), and the page takes the space it frees. The sheet's
-                        height is the screen minus the body's padding (2rem on a computer, 3rem below
-                        lg), the phone bar below lg (3.5rem) and the course-language notice when there
-                        is one. Nothing else is reserved: nothing sits under
-                        the board, and the page keeps at least 22rem, 20px away from it. */}
-                    <div
-                        data-lesson-sheet
-                        style={screen.notice ? ({ '--lesson-notice': '2.25rem' } as CSSProperties) : undefined}
-                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-2rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] max-lg:[--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-6.5rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-5 @4xl:h-[calc(100dvh-2rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
-                    >
-                        <figure
-                            data-lesson-board
-                            className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
-                        >
-                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
-                                <div className="relative">
-                                    <BoardFrame inked className="w-full aspect-square">
-                                        <Board />
-                                    </BoardFrame>
-                                    <BoardResizeHandle className="hidden @4xl:flex" />
-                                </div>
-                            </div>
-                        </figure>
-
-                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:flex-col @4xl:min-h-0 @4xl:overflow-hidden @4xl:px-6 @4xl:pt-5 @4xl:pb-5">
-                            <LessonStartBeacon lessonId={lesson.id} />
-                            {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
-                            <LessonSession
-                                key={selectedExercise.id}
-                                heading={heading}
-                                margin={
-                                    <>
-                                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
-                                        <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="self-start" />
-                                    </>
-                                }
-                                watch={watchExercise ? toSession(watchExercise) : null}
-                                practice={toSession(selectedExercise)}
-                                nextUrl={next.url}
-                                nextLabel={next.label}
-                                reviewable={!lesson.opening.isTutorial}
-                                hasPawn={hasPawn}
-                                ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
-                                playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
-                                closingNote={
-                                    isGuest ? (
-                                        <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
-                                    ) : (await askReminder) ? (
-                                        <ReminderQuestion t={interfaceT.reminders.question} />
-                                    ) : undefined
-                                }
-                                review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
-                                trail={trail}
-                                trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
-                                quickReview={quickReview}
-                            />
-                        </NotebookSheet>
-                    </div>
-                </PageBody>
-            </div>
+            <main className="flex-1">
+                <LessonStartBeacon lessonId={lesson.id} />
+                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise}>
+                    {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
+                    <LessonSession
+                        key={selectedExercise.id}
+                        place={{ title: titleParts.name, back, stamp }}
+                        margin={
+                            <>
+                                {lesson.videoUrl && !isCard && (
+                                    <a href={lesson.videoUrl} target="_blank" rel="noopener" className="link-pen">
+                                        {t.access.author.video}
+                                    </a>
+                                )}
+                                <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
+                                <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="mt-3 inline-flex min-h-11 items-center" />
+                            </>
+                        }
+                        watch={watchExercise ? toSession(watchExercise) : null}
+                        practice={toSession(selectedExercise)}
+                        nextUrl={next.url}
+                        nextLabel={next.label}
+                        reviewable={!lesson.opening.isTutorial}
+                        hasPawn={hasPawn}
+                        ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
+                        playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
+                        closingNote={
+                            isGuest ? (
+                                <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
+                            ) : (await askReminder) ? (
+                                <ReminderQuestion t={interfaceT.reminders.question} />
+                            ) : undefined
+                        }
+                        review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
+                        trail={trail}
+                        trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
+                        quickReview={quickReview}
+                    />
+                </LessonFrame>
+            </main>
         </CourseScreenFrame>
     )
 }

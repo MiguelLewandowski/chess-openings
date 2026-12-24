@@ -23,6 +23,7 @@ const initial = useGameStore.getState()
 const first: DueReview = {
   nextReview: '2026-12-01T00:00:00.000Z',
   easinessFactor: 2.5,
+  daysAway: 6,
   exercise: {
     id: 'ex-due',
     title: 'Linha',
@@ -58,7 +59,7 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, quickReview }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, quickReview }),
     ),
   )
 }

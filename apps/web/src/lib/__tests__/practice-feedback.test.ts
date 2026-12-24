@@ -12,12 +12,9 @@ const base = { mode: 'practice' as const, hintLevel: 0 as const, moves }
 
 describe('practiceFeedback', () => {
   it('should say nothing during the demonstration', () => {
-    expect(practiceFeedback({ ...base, mode: 'watch', status: 'idle', currentNodeId: 'w1' })).toBeNull()
-  })
-
-  it('should answer the moves of a guided demonstration like a practice', () => {
-    expect(practiceFeedback({ ...base, mode: 'watch', guided: true, status: 'error', currentNodeId: 'w1' })).toBe('wrong')
-    expect(practiceFeedback({ ...base, mode: 'watch', guided: true, status: 'thinking', currentNodeId: 'b1' })).toBe('correct')
+    for (const status of ['idle', 'thinking', 'waiting', 'completed'] as const) {
+      expect(practiceFeedback({ ...base, mode: 'watch', status, currentNodeId: 'b1' })).toBeNull()
+    }
   })
 
   it('should wait for the opponent at the start of the run', () => {
