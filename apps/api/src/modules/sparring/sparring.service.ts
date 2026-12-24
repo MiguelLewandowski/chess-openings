@@ -8,6 +8,7 @@ import {
   reachedAchievements,
   trailBotGame,
   type AchievementKey,
+  type GameHelp,
   type SparringCourse,
   type SparringPayout,
   type StreakAdvance,
@@ -43,6 +44,7 @@ export class SparringService {
           if (result.status === 'duplicate') return { counted: false, xpEarned: 0, reason: 'duplicate', newAchievements: [], countsForTrail: false }
           if (result.ending === 'ongoing') throw new BadRequestException('The game has not ended.')
 
+          const help: GameHelp = { hints: dto.hints ?? null, undos: dto.undos ?? null, evalShown: dto.evalShown ?? null }
           await tx.sparringGame.create({
             data: {
               userId,
@@ -54,6 +56,11 @@ export class SparringService {
               ending: result.ending,
               studentMoves: result.studentMoves,
               xpEarned: result.verdict.xp,
+              hints: help.hints,
+              undos: help.undos,
+              evalShown: help.evalShown,
+              // A lesson that no longer exists is no reason to lose the game.
+              lessonId: dto.lessonId ? ((await tx.lesson.findUnique({ where: { id: dto.lessonId }, select: { id: true } }))?.id ?? null) : null,
             },
           })
           const counted = trailBotGame({
@@ -63,6 +70,7 @@ export class SparringService {
             level: dto.level ?? null,
             ending: result.ending,
             studentMoves: result.studentMoves,
+            ...help,
           })
           return { ...(await this.pay(tx, userId, result, now)), countsForTrail: counted !== null }
         },

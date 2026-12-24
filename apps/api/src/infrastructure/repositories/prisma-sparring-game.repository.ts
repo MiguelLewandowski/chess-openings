@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 import { positionKey, type ISparringGameRepository, type SparringEnding, type StoredSparringGame } from '@chess-openings/domain'
-import { findSparringStarts } from '../sparring.queries'
+import { findLockedLessonIds } from '../lesson-access.query'
 
 const ENDINGS: readonly SparringEnding[] = ['checkmate', 'stalemate', 'draw', 'resigned', 'ongoing']
 const toEnding = (value: string): SparringEnding => ENDINGS.find((e) => e === value) ?? 'ongoing'
@@ -20,10 +20,17 @@ export class PrismaSparringGameRepository implements ISparringGameRepository {
     return { startFen: row.startFen, ending: toEnding(row.ending), studentMoves: row.studentMoves, reviewed: row.reviewedAt !== null, xpEarned: row.xpEarned, reviewXp: row.reviewXp }
   }
 
-  async isStudiedStart(userId: string, fen: string): Promise<boolean> {
-    const key = positionKey(fen)
-    const courses = await findSparringStarts(this.prisma, userId)
-    return courses.some((course) => course.starts.some((start) => positionKey(start.fen) === key))
+  async isLessonPosition(userId: string, fen: string): Promise<boolean> {
+    // The move counters do not change the position, so only the fields before them are compared.
+    const samePosition = { startsWith: `${positionKey(fen)} ` }
+    const [lessons, locked] = await Promise.all([
+      this.prisma.lesson.findMany({
+        where: { retiredAt: null, exercises: { some: { retiredAt: null, OR: [{ initialFen: samePosition }, { moves: { some: { fen: samePosition } } }] } } },
+        select: { id: true },
+      }),
+      findLockedLessonIds(this.prisma, userId),
+    ])
+    return lessons.some((lesson) => !locked.has(lesson.id))
   }
 
   async paidGameTimes(userId: string, since: Date): Promise<Date[]> {

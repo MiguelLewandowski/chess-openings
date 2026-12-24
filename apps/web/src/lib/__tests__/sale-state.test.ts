@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { noticeAddress, saleState, type AdminSale } from '../sale-state'
+import { saleState, type AdminSale } from '../sale-state'
 
 const SALE: AdminSale = {
   platform: 'HOTMART', orderId: 'HP1', productId: '77', status: 'APPROVED', course: 'siciliana', email: 'comprador@example.com',
@@ -17,8 +17,4 @@ describe('saleState', () => {
   ] as const)('%s', (state, change) => {
     expect(saleState({ ...SALE, ...change })).toBe(state)
   })
-})
-
-it('the address of the notices is on the API', () => {
-  expect(noticeAddress('https://api.example.com/api/', 'KIWIFY')).toBe('https://api.example.com/api/sale-notices/kiwify')
 })

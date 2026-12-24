@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
-import { playBackLink } from "@/lib/sparring"
+import { lessonOfPath, playBackLink } from "@/lib/sparring"
 import { DEFAULT_BOT_LEVEL, isBotLevelKey } from "@/lib/sparring-bot"
 import { cookies } from "next/headers"
 import { trailOptions } from "@/lib/trail"
@@ -39,11 +39,11 @@ export default async function PlayPage({
 }: {
     // `fen` and `color` come from the lesson's "play from this position" button or from the
     // opponent picker; `from` is the lesson to go back to; `level` the opponent; `lesson` the
-    // title of the lesson whose end the game starts from; `n` marks a game asked by the picker.
-    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; n?: string }>
+    // title of the lesson whose end the game starts from and `licao` its id; `n` marks a game asked by the picker.
+    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; licao?: string; n?: string }>
 }) {
     const params = await searchParams
-    const { fen, color, from, level, lesson, n } = params
+    const { fen, color, from, level, lesson, licao, n } = params
     const session = await getSession()
     const guest = session ? isGuestEmail(session.email) : false
     const userName = session && !guest ? session.name?.trim() || null : null
@@ -72,11 +72,14 @@ export default async function PlayPage({
         ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)
         : null
 
-    // Keyed by everything that defines a game, plus the picker's nonce (`n`), so "play" always
-    // remounts the board, even with the same position.
+    // Named by everything that defines a game, plus the picker's nonce (`n`), so "play" always
+    // remounts the board, even with the same position, and a reload finds the game it had.
+    const address = `${startFen}:${player}:${initialLevel}:${n ?? ""}`
     return (
         <SparringBoard
-            key={`${startFen}:${player}:${initialLevel}:${n ?? ""}`}
+            key={address}
+            address={address}
+            lessonId={(licao && /^[\w-]{1,64}$/.test(licao) ? licao : null) ?? lessonOfPath(from)}
             startFen={startFen}
             player={player}
             level={initialLevel}

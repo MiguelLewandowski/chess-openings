@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
-import { apiBase } from '@/lib/api-base'
 import { apiClient } from '@/lib/api-client'
-import { noticeAddress, PLATFORM_NAMES, saleState } from '@/lib/sale-state'
+import { PLATFORM_NAMES, saleState } from '@/lib/sale-state'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate } from '@/i18n/format'
@@ -74,10 +73,14 @@ export default async function SalesPage() {
           <h2 className={headingClass}>{text.platformsTitle}</h2>
           <p className="mt-1 text-caption text-ink-600">{text.platformsIntro}</p>
           <dl className="mt-4 space-y-4">
-            {platforms.map(({ platform, ready }) => (
+            {platforms.map(({ platform, ready, noticeUrl }) => (
               <div key={platform}>
                 <dt className="text-body font-semibold text-ink-900">{PLATFORM_NAMES[platform]}</dt>
-                <dd className="select-all text-body text-ink-800 [overflow-wrap:anywhere]">{noticeAddress(apiBase(), platform)}</dd>
+                {noticeUrl ? (
+                  <dd className="select-all text-body text-ink-800 [overflow-wrap:anywhere]">{noticeUrl}</dd>
+                ) : (
+                  <dd className="text-body text-danger">{text.noAddress}</dd>
+                )}
                 <dd className={`text-caption ${ready ? 'text-success-strong' : 'text-ink-600'}`}>{ready ? text.ready : text.notReady}</dd>
               </div>
             ))}

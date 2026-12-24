@@ -8,7 +8,8 @@
 //   pnpm lessons:import out/lesson-author/bispo-tatico.pgn --familia "Abertura do Bispo" --estilo tatico
 //
 // Only a course whose chess was checked goes in: `pnpm lessons:audit <arquivo.pgn>` leaves the
-// result next to the PGN. Tutorials are exempt.
+// result next to the PGN. Tutorials are exempt. And every course brings its sheet (content/fichas):
+// the promise, whom it is for and what the student takes from it.
 //
 // Re-importing an opening replaces all of its lessons, so every chapter of an opening must go in
 // the same call. It would erase the students' progress on them: with any, the import refuses. A path of a family is an opening of its
@@ -27,11 +28,13 @@ import {
   courseAuditProblem,
   parseLanguage,
   parseOpeningStyle,
+  type CourseSheet,
   type IContentRepository,
   type IngestMoveNode,
   type IngestOptions,
   type IngestStudyData,
 } from '@chess-openings/domain'
+import { CourseSheetError, SHEETS_DIR, loadCourseSheet, sheetPath, writeCourseSheet } from '../src/infrastructure/course-sheets'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { EngineService } from '../src/infrastructure/services/engine.service'
@@ -40,7 +43,8 @@ import { PrismaContentRepository } from '../src/infrastructure/repositories/pris
 
 const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "Nome da abertura"]
                           [--familia "Nome da abertura" --estilo posicional|equilibrado|tatico]
-                          [--idioma pt|en|es] [--autor] [--apagar-progresso <n>] [--check]
+                          [--idioma pt|en|es] [--autor] [--ficha <arquivo.json>]
+                          [--apagar-progresso <n>] [--check]
 
   --tutorial   conteúdo de tutorial: aparece no catálogo, mas fica fora das revisões
   --nome       nome da abertura (padrão: o StudyName do PGN)
@@ -51,12 +55,14 @@ const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "N
                o conteúdo não é traduzido, só a galeria mostra primeiro os cursos do idioma do aluno
   --autor      curso de um professor parceiro: se for novo, entra como rascunho e pago, e só abre
                pelo link secreto (o que já existe continua como está)
+  --ficha      a ficha do curso: promessa, para quem é, três resultados e, se quiser, a linha da
+               capa (padrão: ${SHEETS_DIR}/<slug>.json). Sem ficha o curso não entra
   --apagar-progresso
                reimportar troca as lições e apaga o progresso dos alunos nelas; com progresso
                gravado, a importação só segue se <n> for o número exato de registros
   --check      só confere o formato com o importador de verdade, sem banco e sem rede: lista
                lições, exercícios e cartões e aponta cartão solto, lição ou cartão vazio,
-               cartão sem pergunta, marcas [REVISAR e conferência de xadrez que falta ou venceu
+               cartão sem pergunta, marcas [REVISAR, ficha e conferência de xadrez que falta ou venceu
 
 Fora os tutoriais, só entra curso conferido: rode antes \`pnpm lessons:audit <arquivo.pgn>\`.
 Todos os capítulos de uma abertura vão na mesma chamada: reimportar substitui as lições.`
@@ -71,6 +77,7 @@ async function main(): Promise<void> {
       estilo: { type: 'string' },
       idioma: { type: 'string' },
       autor: { type: 'boolean', default: false },
+      ficha: { type: 'string' },
       'apagar-progresso': { type: 'string' },
       check: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -115,13 +122,18 @@ async function main(): Promise<void> {
     language,
     eraseProgress: values['apagar-progresso'] === undefined ? undefined : Number(values['apagar-progresso']),
   }
+  const course = await readCourse(pgn, options)
+  const sheet = course && readSheet(values.ficha ?? sheetPath(course.openingSlug))
+  const sheetProblem = typeof sheet === 'string' ? sheet : null
   if (values.check) {
-    const format = await checkFormat(pgn, options)
+    const formatOk = course !== null && checkFormat(course)
+    if (sheetProblem) console.error(`\nFICHA: ${sheetProblem}`)
     if (auditProblem) console.error(`\nCONFERÊNCIA: ${auditProblem}`)
-    process.exit(format || (auditProblem ? 1 : 0))
+    process.exit(formatOk && !sheetProblem && !auditProblem ? 0 : 1)
   }
-  if (auditProblem) {
-    console.error(`Nada foi importado: ${auditProblem}`)
+  const problem = auditProblem ?? sheetProblem
+  if (!sheet || typeof sheet === 'string' || problem) {
+    console.error(`Nada foi importado: ${problem ?? 'o estudo tem trechos por revisar.'}`)
     process.exit(1)
   }
 
@@ -135,6 +147,7 @@ async function main(): Promise<void> {
   try {
     const useCase = new IngestStudy(new PgnParserService(), new EngineService(), new CoachService(), new PrismaContentRepository(prisma))
     const { id, name } = await useCase.execute(pgn, options)
+    await writeCourseSheet(prisma, id, sheet)
 
     const lessons = await prisma.lesson.findMany({
       where: { openingId: id },
@@ -150,10 +163,6 @@ async function main(): Promise<void> {
       console.warn('O curso já existia, e --autor só vale para curso novo. Mude o estado em /admin/cursos.')
     }
   } catch (error) {
-    if (error instanceof ContentNotReviewedError) {
-      console.error(`\n${error.message}\n${error.pending.map((p) => `  - ${p}`).join('\n')}`)
-      process.exit(1)
-    }
     if (error instanceof ProgressAtRiskError) {
       console.error(`
 ${error.message} Nada foi gravado.
@@ -187,9 +196,20 @@ function readAudit(path: string): unknown {
 
 const countMoves = (nodes: IngestMoveNode[]): number => nodes.reduce((n, node) => n + 1 + countMoves(node.children), 0)
 
+// The sheet, or what is wrong with it.
+function readSheet(path: string): CourseSheet | string {
+  try {
+    return loadCourseSheet(path)
+  } catch (error) {
+    if (error instanceof CourseSheetError) return error.message
+    throw error
+  }
+}
+
 // Runs the real IngestStudy (same parser, same grouping of cards into lessons) against a
-// repository that only captures what would be saved, with no engine or coach calls.
-async function checkFormat(pgn: string, options: IngestOptions): Promise<number> {
+// repository that only captures what would be saved, with no engine or coach calls. Null when the
+// study still has parts to review.
+async function readCourse(pgn: string, options: IngestOptions): Promise<IngestStudyData | null> {
   const captured: IngestStudyData[] = []
   const repo: IContentRepository = {
     countProgress: async () => 0,
@@ -205,12 +225,14 @@ async function checkFormat(pgn: string, options: IngestOptions): Promise<number>
   } catch (error) {
     if (error instanceof ContentNotReviewedError) {
       console.error(`FORMATO: ${error.message}\n${error.pending.slice(0, 30).map((p) => `  - ${p}`).join('\n')}`)
-      return 1
+      return null
     }
     throw error
   }
-  const [data] = captured
+  return captured[0]
+}
 
+function checkFormat(data: IngestStudyData): boolean {
   const problems: string[] = []
   const path = data.family && data.style ? `, família ${data.family}, caminho ${OPENING_STYLE_LABELS[data.style]}` : ''
   console.log(`${data.openingName} (slug ${data.openingSlug}${path}, idioma ${data.language}): ${data.lessons.length} lição(ões)`)
@@ -229,10 +251,10 @@ async function checkFormat(pgn: string, options: IngestOptions): Promise<number>
   }
   if (problems.length > 0) {
     console.error(`\nFORMATO: ${problems.length} problema(s)\n${problems.map((p) => `  - ${p}`).join('\n')}`)
-    return 1
+    return false
   }
   console.log('\nFormato OK.')
-  return 0
+  return true
 }
 
 main().catch((error: unknown) => {

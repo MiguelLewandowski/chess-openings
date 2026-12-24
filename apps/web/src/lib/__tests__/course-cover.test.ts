@@ -53,7 +53,7 @@ describe('numberMoves', () => {
 
 describe('courseCover', () => {
   it('shows the French right before White chooses the branch, from Black', () => {
-    expect(courseCover({ initialFen: START, moves: FRENCH }, '2.d4')).toEqual({
+    expect(courseCover({ initialFen: START, moves: FRENCH }, 'pt', { branch: '2.d4' })).toEqual({
       fen: FRENCH[1].fen,
       moves: '1.e4 e6',
       player: 'black',
@@ -61,7 +61,7 @@ describe('courseCover', () => {
   })
 
   it('shows the Bishop opening after 2.Bc4 when Black is the one who branches', () => {
-    expect(courseCover({ initialFen: START, moves: BISHOP }, '2...Cc6')).toEqual({
+    expect(courseCover({ initialFen: START, moves: BISHOP }, 'pt', { branch: '2...Cc6' })).toEqual({
       fen: BISHOP[2].fen,
       moves: '1.e4 e5 2.Bc4',
       player: 'white',
@@ -69,12 +69,24 @@ describe('courseCover', () => {
   })
 
   it('falls back to two moves each without a branch', () => {
-    expect(courseCover({ initialFen: START, moves: FRENCH }, null)?.moves).toBe('1.e4 e6 2.d4 d5')
+    expect(courseCover({ initialFen: START, moves: FRENCH }, 'pt', { branch: null })?.moves).toBe('1.e4 e6 2.d4 d5')
+  })
+
+  it('goes to the end of a line somebody chose', () => {
+    expect(courseCover({ initialFen: START, moves: FRENCH }, 'pt', 'end')).toMatchObject({ fen: FRENCH[3].fen, moves: '1.e4 e6 2.d4 d5' })
+  })
+
+  // "1.Rg3" on the cover of a book in Portuguese (1.Tg3).
+  it('prints the moves in the letters of the course', () => {
+    const rook = line([['Rg3', '4k3/8/8/8/8/6R1/8/4K3 b - - 0 1', false]])
+    const start = '4k3/8/8/8/8/8/8/4K1R1 w - - 0 1'
+    expect(courseCover({ initialFen: start, moves: rook }, 'pt', 'end')?.moves).toBe('1.Tg3')
+    expect(courseCover({ initialFen: start, moves: rook }, 'en', 'end')?.moves).toBe('1.Rg3')
   })
 
   it('has no cover for a line the student never plays', () => {
     const watchOnly = FRENCH.map((move) => ({ ...move, isOpponentResponse: true }))
-    expect(courseCover({ initialFen: START, moves: watchOnly }, '2.d4')).toBeNull()
+    expect(courseCover({ initialFen: START, moves: watchOnly }, 'pt', { branch: '2.d4' })).toBeNull()
   })
 })
 

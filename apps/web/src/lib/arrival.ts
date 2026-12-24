@@ -24,6 +24,7 @@ export interface ArrivalCourse {
   // The opening behind the entry, for its cover.
   id: string
   slug: string
+  family: string | null
   name: string
   description: string | null
   language: OpeningSummary['language']
@@ -43,6 +44,7 @@ export function findArrivalCourse(catalog: readonly OpeningSummary[], target: { 
     return {
       id: entry.id,
       slug: entry.slug,
+      family: course.family,
       name: entry.name,
       description: course.description,
       language: course.language,
