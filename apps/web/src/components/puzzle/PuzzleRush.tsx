@@ -183,9 +183,6 @@ export function PuzzleRush() {
           <p className="text-[17px] text-ink-600">{ending === 'strikes' ? r.struckOut : r.timeUp}</p>
           <p className="mt-1 font-display font-semibold text-[30px] leading-tight text-ink-900">{plural(locale, score.score, r.result)}</p>
           {outcome?.newBest && <p className="habit-pop mt-2 font-semibold text-[19px] text-brass-ink">{r.newBest}</p>}
-          {outcome && outcome.xpEarned > 0 && (
-            <p className="mt-1 font-semibold text-[17px] text-brass-ink">{format(t.puzzle.trainer.xp, { xp: outcome.xpEarned })}</p>
-          )}
           {outcome && <p className="mt-1 text-[17px] text-ink-600">{format(r.best, { best: outcome.best })}</p>}
           <div className="mt-6 flex flex-col gap-3">
             <button ref={againButton} type="button" onClick={() => void start()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>

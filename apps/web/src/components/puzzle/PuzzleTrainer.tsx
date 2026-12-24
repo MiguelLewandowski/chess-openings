@@ -208,18 +208,15 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttempt
   const pieceHints = useGameStore((s) => s.pieceHints)
   const revealedMoves = useGameStore((s) => s.revealedMoves)
 
-  let lines: { text: string; tone?: 'good' | 'bad' | 'gain' }[]
+  let lines: { text: string; tone?: 'good' | 'bad'; unseen?: boolean }[]
   if (phase === 'done' && outcome) {
     lines = [{ text: p.result[outcome.result], tone: outcome.result === 'failed' ? 'bad' : 'good' }]
-    lines.push({ text: outcome.rated ? format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }) : p.unrated })
-    if (outcome.xpEarned > 0) {
-      lines.push({ text: format(p.xp, { xp: outcome.xpEarned }), tone: 'gain' })
-      if (outcome.comboBonus > 0) lines.push({ text: format(p.combo, { xp: outcome.comboBonus, count: outcome.solvedInARow }), tone: 'gain' })
-    } else if (outcome.dailyCapReached) {
-      lines.push({ text: t.puzzle.rushPlay.dailyCap })
-    } else if (outcome.rated && outcome.result !== 'failed') {
-      lines.push({ text: p.noXp })
-    }
+    // The large number above shows the change; here it is said for whoever does not see it.
+    lines.push(
+      outcome.rated
+        ? { text: format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }), unseen: true }
+        : { text: p.unrated },
+    )
   } else if (phase === 'unsaved') {
     lines = [{ text: p.result[puzzleResult({ mistakes, pieceHints, revealedMoves })] }, { text: p.saveFailed }]
   } else if (phase === 'saving') {
@@ -240,9 +237,9 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttempt
           key={`${i}-${line.text}`}
           className={cn(
             i === 0 ? 'font-display text-[22px] @4xl:text-[24px] leading-snug' : 'mt-1 text-[17px] leading-relaxed',
+            line.unseen && 'sr-only',
             line.tone === 'good' && 'text-accent',
             line.tone === 'bad' && 'text-margin-ink',
-            line.tone === 'gain' && 'font-semibold text-brass-ink',
             !line.tone && 'text-ink-900',
           )}
         >

@@ -31,6 +31,8 @@ export interface ExerciseSummary {
   // For a card, the question shown before the student moves.
   description: string | null
   initialFen: string | null
+  // The reader has finished it at least once.
+  played: boolean
   moves: MoveSummary[]
 }
 

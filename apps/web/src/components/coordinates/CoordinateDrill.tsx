@@ -32,7 +32,7 @@ const WRONG_MS = 900
 
 // The full drill, optional: ten questions (two columns, two rows, six squares), one try each,
 // "find the square" or "say the name", from either side. Quick right answers build a combo;
-// the domain grades the round again and pays a small XP. No pass mark.
+// the domain grades the round again. No pass mark.
 export function CoordinateDrill({ overview }: { overview: CoordinateOverview | null }) {
   const { t } = useI18n()
   const c = t.coordinates
@@ -143,9 +143,7 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
                 <p className="font-display font-semibold text-[40px] leading-none text-ink-900 tabular-nums">{format(d.result, { correct: outcome.correct, total: outcome.total })}</p>
                 <p className="mt-2 text-[17px] text-ink-700">
                   {format(d.bestCombo, { count: outcome.bestCombo })}
-                  {outcome.xpEarned > 0 && <span className="ml-2 font-semibold text-brass-ink">{format(c.xp, { xp: outcome.xpEarned })}</span>}
                 </p>
-                {outcome.dailyCapReached && <p className="mt-1 text-[17px] text-ink-600">{c.dailyCap}</p>}
               </div>
             ) : (
               <p className="text-[17px] leading-relaxed text-ink-700">{d.lead}</p>
