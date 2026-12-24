@@ -65,6 +65,7 @@ export const diagnosis = defineMessages(
     next: {
       play: 'Jogar esta lição',
       open: 'Abrir o livro',
+      lesson: 'Lição {number}',
       free: 'Grátis e sem cadastro.',
       noBook: 'Ainda não temos um livro desta abertura.',
       reason: {
@@ -114,6 +115,7 @@ export const diagnosis = defineMessages(
       chartRowTitle: '{opening}: {points} em {games} (margem: de {low} a {high})',
       groupWhite: 'Com as brancas',
       groupBlack: 'Com as pretas',
+      share: 'Compartilhar',
       downloadImage: 'Baixar imagem',
       copyLink: 'Copiar link',
       linkCopied: 'Link copiado',
@@ -208,6 +210,7 @@ export const diagnosis = defineMessages(
       next: {
         play: 'Play this lesson',
         open: 'Open the book',
+        lesson: 'Lesson {number}',
         free: 'Free, no sign-up.',
         noBook: 'We do not have a book on this opening yet.',
         reason: {
@@ -257,6 +260,7 @@ export const diagnosis = defineMessages(
         chartRowTitle: '{opening}: {points} in {games} (margin: {low} to {high})',
         groupWhite: 'With White',
         groupBlack: 'With Black',
+        share: 'Share',
         downloadImage: 'Download image',
         copyLink: 'Copy link',
         linkCopied: 'Link copied',
@@ -350,6 +354,7 @@ export const diagnosis = defineMessages(
       next: {
         play: 'Jugar esta lección',
         open: 'Abrir el libro',
+        lesson: 'Lección {number}',
         free: 'Gratis y sin registro.',
         noBook: 'Todavía no tenemos un libro de esta apertura.',
         reason: {
@@ -399,6 +404,7 @@ export const diagnosis = defineMessages(
         chartRowTitle: '{opening}: {points} en {games} (margen: de {low} a {high})',
         groupWhite: 'Con blancas',
         groupBlack: 'Con negras',
+        share: 'Compartir',
         downloadImage: 'Descargar imagen',
         copyLink: 'Copiar enlace',
         linkCopied: 'Enlace copiado',

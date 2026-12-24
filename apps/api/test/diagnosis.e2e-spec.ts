@@ -140,7 +140,7 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
         style: 'BALANCED',
         language: 'pt',
       },
-      lesson: { id: lessonId, title: 'Najdorf' },
+      lesson: { id: lessonId, number: 1, title: 'Najdorf' },
       reason: { kind: 'deviation' },
     })
   })

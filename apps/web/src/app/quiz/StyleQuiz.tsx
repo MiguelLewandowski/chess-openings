@@ -1,33 +1,37 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  ARCHETYPE_CHAMPION,
-  OPENING_STYLE_NAMES,
-  STYLE_ARCHETYPES,
   STYLE_QUIZ,
   optionOrder,
   revealAnswer,
   scoreStyleQuiz,
   type BoardQuestion,
   type PreferenceQuestion,
+  type StyleArchetype,
   type StyleQuizResult,
 } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
+import { localizedPath } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
 import { buttonClasses } from '@/components/ui'
+import { BookOffer } from '@/components/shelf/BookOffer'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { saveUserArchetype } from '@/app/actions/auth.actions'
 import { ShareActions } from '@/app/diagnostico/ShareActions'
 import { cleanCardName, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import type { BookOfferView } from '@/lib/book-offer'
 import { cn } from '@/lib/cn'
+import type { QuizBookReason } from '@/lib/quiz-book'
 import { firstSkipped, nextQuestion, quizTally } from '@/lib/style-quiz-flow'
 import { QuizBoard } from './QuizBoard'
 
 type QuizText = Messages['quiz']
+// The book each result hands over; null when the catalog did not answer.
+export type QuizBooks = Record<StyleArchetype, { book: BookOfferView; reason: QuizBookReason; href: string; playable: boolean } | null>
 type BoardText = QuizText['questions'][BoardId]
 type PreferenceText = QuizText['questions']['showOff']
 type BoardId = 'karpov1990' | 'petrosian1979' | 'kasparov2003' | 'carlsen2010'
@@ -37,7 +41,7 @@ const STORAGE_KEY = 'chess_style_archetype'
 const TOTAL = STYLE_QUIZ.length
 const QUESTION_IDS = STYLE_QUIZ.map((q) => q.id)
 
-export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaultName: string }) {
+export function StyleQuiz({ signedIn, defaultName, books }: { signedIn: boolean; defaultName: string; books: QuizBooks }) {
   const { t } = useI18n()
   const text = t.quiz
   const [index, setIndex] = useState(0)
@@ -114,8 +118,14 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
   }
 
   if (result) {
-    return <QuizResult result={result} text={text} signedIn={signedIn} saved={saved} defaultName={defaultName} onRestart={restart} onAnswerSkipped={answerSkipped} headingRef={headingRef} />
+    return <QuizResult result={result} offer={books[result.archetype]} text={text} signedIn={signedIn} saved={saved} defaultName={defaultName} onRestart={restart} onAnswerSkipped={answerSkipped} headingRef={headingRef} />
   }
+
+  const skip = !revealed && (
+    <button type="button" onClick={() => advance(answers)} className={buttonClasses({ variant: 'ghost', size: 'sm', className: '-ml-3' })}>
+      {text.skip}
+    </button>
+  )
 
   return (
     <div>
@@ -132,41 +142,40 @@ export function StyleQuiz({ signedIn, defaultName }: { signedIn: boolean; defaul
           onNext={() => advance(answers)}
           last={nextQuestion(index, answers, QUESTION_IDS, onlySkipped) === null}
           headingRef={headingRef}
+          skip={skip}
         />
       ) : (
         <PreferenceStep
           key={question.id}
           question={question}
           qText={text.questions[question.id as 'showOff'] as PreferenceText}
+          intro={index === 0 ? text.meta.description : null}
           text={text}
           onChoose={choose}
           headingRef={headingRef}
+          skip={skip}
         />
-      )}
-      {!revealed && (
-        <button type="button" onClick={() => advance(answers)} className="mt-6 text-caption font-display italic text-ink-500 underline underline-offset-4 hover:text-ink-900">
-          {text.skip}
-        </button>
       )}
     </div>
   )
 }
 
 function Progress({ n, text }: { n: number; text: QuizText }) {
-  const value = Math.round(((n - 1) / TOTAL) * 100)
   return (
-    <div className="flex items-center justify-end gap-4 mb-6 sm:mb-8">
-      <span className="font-display italic text-caption text-ink-600">{format(text.progress, { n, total: TOTAL })}</span>
+    <div className="mb-5 flex items-center gap-4">
       <div
         role="progressbar"
         aria-label={text.progressLabel}
         aria-valuemin={1}
         aria-valuemax={TOTAL}
         aria-valuenow={n}
-        className="h-0.5 w-24 sm:w-40 bg-border-default"
+        className="flex flex-1 gap-1"
       >
-        <div className="h-full bg-ink-900 transition-[width] duration-300" style={{ width: `${value}%` }} />
+        {QUESTION_IDS.map((id, i) => (
+          <span key={id} className={cn('h-1 flex-1', i < n - 1 ? 'bg-ink-700' : i === n - 1 ? 'bg-ribbon' : 'bg-border-subtle')} />
+        ))}
       </div>
+      <span className="font-display italic text-caption text-ink-600">{format(text.progress, { n, total: TOTAL })}</span>
     </div>
   )
 }
@@ -181,6 +190,7 @@ function BoardStep({
   onNext,
   last,
   headingRef,
+  skip,
 }: {
   question: BoardQuestion
   qText: BoardText
@@ -191,6 +201,7 @@ function BoardStep({
   onNext: () => void
   last: boolean
   headingRef: React.RefObject<HTMLHeadingElement | null>
+  skip: ReactNode
 }) {
   const side = question.sideToMove === 'w' ? text.toMoveWhite : text.toMoveBlack
   const options = useMemo(() => optionOrder(question), [question])
@@ -209,10 +220,14 @@ function BoardStep({
     if (option) onChoose(option.id)
   }
 
+  // After the answer only the moves that matter stay: the player's and the master's.
+  const shown = revealed ? options.filter((o) => o.id === chosen || o.san === question.masterMove) : options
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 md:gap-12 items-start">
-      <div className="md:order-2">
-        <p className="font-display text-body sm:text-body text-ink-600 leading-snug">
+    // The board takes the height the walnut bar, the progress and the hint leave: 1280x720 needs no scroll.
+    <div className="grid grid-cols-1 items-start gap-x-10 gap-y-4 md:grid-cols-[min(50%,calc(100dvh-13rem))_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
+      <div className="md:col-start-2">
+        <p className="font-display text-body text-ink-600 leading-snug">
           {masterAt >= 0 ? (
             <>
               <i>{qText.credit.slice(0, masterAt)}</i>
@@ -228,7 +243,7 @@ function BoardStep({
           ref={headingRef}
           tabIndex={-1}
           aria-live="polite"
-          className="font-display font-medium text-title sm:text-display lg:text-hero leading-[1.04] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
+          className="font-display font-medium text-sub sm:text-title leading-[1.12] tracking-[-0.01em] text-ink-900 mt-1.5 outline-none text-balance"
         >
           {reveal && chosenOption ? (
             reveal.matchesMaster ? (
@@ -244,7 +259,7 @@ function BoardStep({
         </h1>
       </div>
 
-      <div className="md:order-1 md:row-span-2 w-full max-w-[560px] mx-auto md:mx-0">
+      <div className="w-full max-w-[560px] mx-auto md:mx-0 md:col-start-1 md:row-span-2 md:row-start-1">
         <QuizBoard
           fen={question.fen}
           orientation={question.sideToMove === 'w' ? 'white' : 'black'}
@@ -254,12 +269,12 @@ function BoardStep({
           label={format(text.boardLabel, { credit: qText.short, side })}
           onMove={onMove}
         />
-        {!revealed && <p className="mt-3 font-display italic text-caption text-ink-500">{text.boardHint}</p>}
+        {!revealed && <p className="mt-2 font-display italic text-caption text-ink-600">{text.boardHint}</p>}
       </div>
 
-      <div className="md:order-3 md:col-start-2">
+      <div className="md:col-start-2">
         <ul className="border-t border-border-default">
-          {options.map((option) => {
+          {shown.map((option) => {
             const isChosen = chosenOption?.id === option.id
             const isMaster = revealed && option.san === question.masterMove
             return (
@@ -270,18 +285,17 @@ function BoardStep({
                   onClick={() => onChoose(option.id)}
                   aria-pressed={isChosen}
                   className={cn(
-                    'w-full grid grid-cols-[88px_1fr] sm:grid-cols-[112px_1fr] gap-3 items-baseline text-left px-3 py-4 transition-colors',
-                    'hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:bg-transparent',
-                    isChosen && 'bg-accent-subtle border-l-[3px] border-accent disabled:hover:bg-accent-subtle',
+                    'w-full grid grid-cols-[88px_1fr] sm:grid-cols-[104px_1fr] gap-3 items-baseline text-left px-2 py-3 transition-colors',
+                    'hover:bg-surface-card focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:bg-transparent',
                   )}
                 >
-                  <span className={cn('font-display font-semibold text-sub sm:text-title', isChosen ? 'text-accent' : 'text-ink-900')}>
+                  <span className={cn('font-display font-semibold text-sub', isMaster ? 'text-accent' : 'text-ink-900')}>
                     {quizMove(question, option.san, locale)}
                   </span>
-                  <span className="text-caption sm:text-body font-display text-ink-700 leading-snug">
+                  <span className="text-body font-display text-ink-700 leading-snug">
                     {optionNotes[option.id]}
-                    {(isMaster || isChosen) && (
-                      <span className="block font-display italic text-caption text-ink-500 mt-0.5">
+                    {revealed && (
+                      <span className="block italic text-caption text-ink-600">
                         {[isMaster ? format(text.masterMove, { master: question.master }) : null, isChosen ? text.yourChoice : null]
                           .filter(Boolean)
                           .join(' · ')}
@@ -294,16 +308,18 @@ function BoardStep({
           })}
         </ul>
 
-        {reveal && (
-          <div className="mt-6">
-            <p className="border-l border-border-strong pl-4 font-display text-body sm:text-body leading-relaxed text-ink-700 max-w-[46ch]">
+        {reveal ? (
+          <div className="mt-4">
+            <p className="font-display text-body leading-relaxed text-ink-700 max-w-[52ch]">
               {formatMoves(qText.note, notation, locale)}
               {reveal.bothPlayable && <> {text.bothPlayable}</>}
             </p>
-            <button type="button" onClick={onNext} className={buttonClasses({ size: 'lg', className: 'mt-6' })}>
+            <button type="button" onClick={onNext} className={buttonClasses({ size: 'lg', className: 'mt-4' })}>
               {last ? text.seeResult : text.next}
             </button>
           </div>
+        ) : (
+          <div className="mt-2">{skip}</div>
         )}
       </div>
     </div>
@@ -331,47 +347,61 @@ function Reveal({ template, move, master }: { template: string; move: string; ma
 function PreferenceStep({
   question,
   qText,
+  intro,
   text,
   onChoose,
   headingRef,
+  skip,
 }: {
   question: PreferenceQuestion
   qText: PreferenceText
+  // What the quiz is, for who lands on it from a link: over the first question only.
+  intro: string | null
   text: QuizText
   onChoose: (id: string) => void
   headingRef: React.RefObject<HTMLHeadingElement | null>
+  skip: ReactNode
 }) {
   const optionTexts = qText.options as Record<string, string>
   return (
-    <div className="max-w-[720px]">
-      <p className="font-display italic text-body sm:text-body text-ink-600">{text.preferenceKicker}</p>
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-display font-medium text-title sm:text-display lg:text-hero leading-[1.06] tracking-[-0.015em] text-ink-900 mt-3 outline-none text-balance"
-      >
-        {qText.prompt}
-      </h1>
-      <ul className="mt-8 border-t border-border-default">
-        {optionOrder(question).map((option) => (
-          <li key={option.id} className="border-b border-border-default">
-            <button
-              type="button"
-              onClick={() => onChoose(option.id)}
-              className="w-full text-left px-3 py-4 font-display text-body sm:text-sub text-ink-800 leading-snug hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent transition-colors"
-            >
-              {optionTexts[option.id]}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 font-display italic text-caption text-ink-500">{text.preferenceHint}</p>
+    <div className="mx-auto max-w-[760px] sm:pt-4">
+      {intro && <p className="mb-5 font-display text-body text-ink-700">{intro}</p>}
+      <div className="sheet-live px-4 pt-5 pb-3 sm:px-8 sm:pt-7 sm:pb-4">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="border-b border-ribbon pb-4 font-display font-medium text-title sm:text-display leading-[1.06] tracking-[-0.015em] text-ink-900 outline-none text-balance"
+        >
+          {qText.prompt}
+        </h1>
+        <ul>
+          {optionOrder(question).map((option, i) => (
+            <li key={option.id} className="border-b border-border-subtle last:border-b-0">
+              <button
+                type="button"
+                onClick={() => onChoose(option.id)}
+                className="group grid w-full grid-cols-[1.75rem_1fr] items-baseline px-1 py-3.5 text-left font-display text-body sm:text-sub text-ink-800 leading-snug hover:text-accent focus-visible:outline-2 focus-visible:outline-accent transition-colors"
+              >
+                <span aria-hidden className="italic text-ink-500 group-hover:text-accent">
+                  {'abcd'[i]})
+                </span>
+                {optionTexts[option.id]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4">
+        {skip}
+        {intro && <p className="font-display italic text-caption text-ink-600">{text.preferenceHint}</p>}
+      </div>
     </div>
   )
 }
 
 function QuizResult({
   result,
+  offer,
   text,
   signedIn,
   saved,
@@ -381,6 +411,7 @@ function QuizResult({
   headingRef,
 }: {
   result: StyleQuizResult
+  offer: QuizBooks[StyleArchetype]
   text: QuizText
   signedIn: boolean
   saved: boolean
@@ -397,117 +428,87 @@ function QuizResult({
   const clean = cleanCardName(name)
   const winners = result.picks.filter((p) => p === style).length
   const tally = quizTally(result.picks.length, TOTAL)
-  const others = STYLE_ARCHETYPES.filter((s) => s !== style)
-    .map((s) => ({ s, n: result.picks.filter((p) => p === s).length }))
-    .filter((o) => o.n > 0)
-    .sort((a, b) => b.n - a.n)
-  const pathName = OPENING_STYLE_NAMES[locale][result.path]
-  const [pathBefore, pathAfter = ''] = text.result.pathLead.split('{path}')
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 lg:gap-16 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-x-16 gap-y-10 items-start pt-2 sm:pt-4">
       <div>
-        <p className="diag-who text-body sm:text-sub">
-          {clean && (
-            <>
-              <b>{clean}</b>,{' '}
-            </>
-          )}
-          {plural(locale, tally.answered, text.result.kicker)}
-        </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-display font-medium text-display sm:text-hero lg:text-hero leading-[1.02] tracking-[-0.015em] text-ink-900 mt-2 outline-none text-balance"
+          className="font-display font-medium text-title sm:text-display leading-[1.04] tracking-[-0.015em] text-ink-900 outline-none text-balance"
         >
-          {format(text.result.title, { name: archetype.name, champion: ARCHETYPE_CHAMPION[style].split(' ').slice(-1)[0] })}
+          {format(text.result.title, { name: archetype.name })}
         </h1>
-        <p className="mt-5 font-display text-body sm:text-sub leading-[1.5] text-ink-700 max-w-[46ch]">{archetype.text}</p>
-        <p className="mt-4 font-display text-caption text-ink-600">
-          <b className="font-semibold text-ink-900">{ARCHETYPE_CHAMPION[style]}</b>, {archetype.reign}.
-        </p>
-
-        {result.picks.length > 0 && (
-          <div className="mt-8">
-            <p className="font-display font-semibold text-sub text-accent">
-              {format(text.result.count, { count: winners, total: tally.answered, name: archetype.short })}
-            </p>
-            <div className="mt-2 flex gap-1" aria-hidden>
-              {result.picks.map((p, i) => (
-                <span key={i} className={cn('h-5 flex-1 max-w-16', p === style ? 'bg-accent' : 'bg-border-strong')} />
-              ))}
-            </div>
-            <p className="mt-2 flex flex-wrap justify-between gap-x-4 font-display text-caption text-ink-600">
-              <i>{text.result.eachMark}</i>
-              {others.length > 0 && (
-                <span>{format(text.result.others, { list: others.map((o) => `${text.archetypes[o.s].short} ${o.n}`).join(', ') })}</span>
-              )}
-            </p>
-          </div>
+        <p className="mt-3 font-display text-body sm:text-sub leading-[1.45] text-ink-700 max-w-[54ch]">{archetype.text}</p>
+        {result.picks.length > 0 && !tally.provisional && (
+          <p className="mt-2 font-display italic text-caption text-ink-600">
+            {format(text.result.count, { count: winners, total: tally.answered, name: archetype.short })}
+          </p>
         )}
 
         {tally.provisional && (
-          <div role="note" className="mt-6 border-l-2 border-warning pl-4">
+          <div role="note" className="mt-5 border-l-2 border-warning pl-4">
             <p className="font-display font-semibold text-body text-ink-900">{text.result.provisionalTitle}</p>
             <p className="mt-1 font-display text-caption text-ink-700">{plural(locale, tally.answered, text.result.provisional)}</p>
-            <button
-              type="button"
-              onClick={onAnswerSkipped}
-              className={buttonClasses({ variant: 'secondary', className: 'mt-3' })}
-            >
+            <button type="button" onClick={onAnswerSkipped} className={buttonClasses({ variant: 'secondary', className: 'mt-3' })}>
               {plural(locale, tally.skipped, text.result.answerSkipped)}
             </button>
           </div>
         )}
 
-        <div className="mt-8 py-6 border-y border-border-default flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 justify-between">
-          <p className="font-display text-body leading-snug text-ink-700 max-w-[34ch]">
-            {pathBefore}
-            <b className="font-semibold text-accent">{pathName}</b>
-            {pathAfter} {text.result.pathWhy[result.path]}
-          </p>
-          <Link href="/openings" className={buttonClasses({ size: 'lg', className: 'shrink-0' })}>
-            {text.result.pathButton}
-          </Link>
-        </div>
-
-        <div className="mt-6">
-          <label htmlFor="nome-na-carta" className="block text-caption font-semibold text-ink-900">
-            {text.result.nameLabel}
-          </label>
-          <input
-            id="nome-na-carta"
-            value={name}
-            maxLength={24}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1.5 w-full max-w-xs h-11 px-3 rounded-[8px] border border-border-default bg-surface-card text-caption text-ink-900 focus-visible:outline-2 focus-visible:outline-accent"
-            aria-describedby="nome-na-carta-nota"
+        {offer && (
+          <BookOffer
+            className="mt-6 max-w-[620px]"
+            book={offer.book}
+            label={text.result.book.label}
+            why={offer.reason === 'style' ? text.result.book.why[style] : text.result.book.inLanguage}
+            href={offer.href}
+            action={offer.playable ? text.result.book.play : text.result.book.open}
+            free={text.result.book.free}
+            guided={offer.playable}
+            signedIn={signedIn}
           />
-          <p id="nome-na-carta-nota" className="mt-1 text-caption text-ink-500">
-            {text.result.nameHint}
-          </p>
-        </div>
+        )}
 
-        <div className="mt-5">
-          <ShareActions path={styleCardPath(style, clean)} imageHref={styleCardImagePath(style, clean)} fileName={`carta-de-estilo-${style.toLowerCase()}.png`} />
-          <button type="button" onClick={onRestart} className={buttonClasses({ variant: 'ghost', size: 'lg', className: 'mt-1 -ml-3' })}>
+        <p className="mt-6 font-display italic text-caption text-ink-600 max-w-[60ch]">{text.result.fun}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4" aria-live="polite">
+          <button type="button" onClick={onRestart} className={buttonClasses({ variant: 'ghost', size: 'sm', className: '-ml-3' })}>
             {text.result.retake}
           </button>
-        </div>
-
-        <p className="mt-4 text-caption text-ink-600" aria-live="polite">
-          {signedIn ? (saved ? text.result.saved : null) : (
-            <Link href="/register" className="text-accent font-semibold hover:underline underline-offset-4">
+          {signedIn ? (
+            saved && <p className="text-caption text-ink-600">{text.result.saved}</p>
+          ) : (
+            <Link href="/register" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
               {text.result.guestSave}
             </Link>
           )}
-        </p>
-        <p className="mt-6 font-display italic text-caption text-ink-500 max-w-[52ch]">{text.result.fun}</p>
+        </div>
       </div>
 
-      <div className="flex justify-center lg:justify-end">
+      <section aria-label={text.result.cardTitle} className="mx-auto w-full max-w-[360px]">
         <StyleCard card={card} name={clean} labels={{ label: text.card.label, playsLike: text.card.playsLike }} />
-      </div>
+        <ShareActions
+          path={localizedPath(styleCardPath(style, clean), locale)}
+          title={clean ? format(text.shared.title, { name: clean, champion: card.champion }) : format(text.shared.titleNoName, { name: card.title })}
+          imageHref={localizedPath(styleCardImagePath(style, clean), locale)}
+          fileName={`carta-de-estilo-${style.toLowerCase()}.png`}
+          className="mt-5"
+        />
+        <label htmlFor="nome-na-carta" className="mt-4 block text-caption font-semibold text-ink-900">
+          {text.result.nameLabel}
+        </label>
+        <input
+          id="nome-na-carta"
+          value={name}
+          maxLength={24}
+          onChange={(e) => setName(e.target.value)}
+          className="mt-1.5 w-full h-11 px-3 rounded-[6px] border border-border-strong bg-surface-card text-body text-ink-900 focus-visible:outline-2 focus-visible:outline-accent"
+          aria-describedby="nome-na-carta-nota"
+        />
+        <p id="nome-na-carta-nota" className="mt-1 text-caption text-ink-600">
+          {text.result.nameHint}
+        </p>
+      </section>
     </div>
   )
 }

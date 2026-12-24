@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { DiagnosedOpening, DiagnosisLead, NextStep, NextStepReason, OpeningDiagnosis } from '@chess-openings/domain'
 import { MESSAGE_AREAS } from '@/i18n/messages'
-import { diagramOf, expectation, headline, nextStepHref, nextStepReason, otherFindings, shortOpening, verdictSentence } from '../diagnosis-reading'
+import { diagramOf, expectation, headline, lessonLabel, nextStepHref, nextStepReason, otherFindings, shortOpening, verdictSentence } from '../diagnosis-reading'
 
 const pt = MESSAGE_AREAS.diagnosis.pt
 const en = MESSAGE_AREAS.diagnosis.en
@@ -36,7 +36,7 @@ const french = (over: Partial<DiagnosedOpening> = {}): DiagnosedOpening => ({
   course: {
     ...FRENCH_COURSE,
     coveredGames: 53,
-    deviation: { line: ['e4', 'e6', 'd4', 'd5', 'e5'], played: 'Bd7', courseMoves: ['c5'], games: 14, lesson: { id: 'l2', title: 'Avanço' } },
+    deviation: { line: ['e4', 'e6', 'd4', 'd5', 'e5'], played: 'Bd7', courseMoves: ['c5'], games: 14, lesson: { id: 'l2', number: 2, title: 'Avanço' } },
   },
   ...over,
 })
@@ -114,7 +114,7 @@ describe('diagramOf', () => {
 })
 
 describe('next step', () => {
-  const step = (reason: NextStepReason, lesson: NextStep['lesson'] = { id: 'l2', title: 'Avanço' }): NextStep => ({ course: FRENCH_COURSE, lesson, reason })
+  const step = (reason: NextStepReason, lesson: NextStep['lesson'] = { id: 'l2', number: 2, title: 'Avanço' }): NextStep => ({ course: FRENCH_COURSE, lesson, reason })
 
   it('opens the lesson, or the book when no lesson is open', () => {
     expect(nextStepHref(step({ kind: 'deviation' }))).toBe('/lessons/l2')
@@ -140,6 +140,16 @@ describe('next step', () => {
     )
     expect(say({ kind: 'kinship', kinship: 'caro-slav' })).toMatch(/Eslava contra 1\.e4/)
     expect(say({ kind: 'catalog' })).toMatch(/^Nenhum dos livros/)
+  })
+})
+
+describe('lessonLabel', () => {
+  const label = (title: string) => lessonLabel({ id: 'l3', number: 3, title }, 'Abertura do Bispo', pt)
+
+  it('gives the name of the lesson, or its number when the title opens on moves', () => {
+    expect(label('A escada das duas torres')).toBe('A escada das duas torres')
+    expect(label('2...Bc5 — Variante Boi')).toBe('Lição 3')
+    expect(label('1...d5 2.Bf4 e6 3.e3 Bd6: a troca em g3 abre a coluna h')).toBe('Lição 3')
   })
 })
 

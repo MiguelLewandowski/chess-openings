@@ -6,8 +6,7 @@ import { PLATFORM_LABEL, parseDiagnosisParams } from '@/lib/diagnosis'
 import { diagnosisPath } from '@/lib/diagnosis-visual'
 import { getI18n } from '@/i18n/server'
 import { format } from '@/i18n/format'
-import { localizedPath } from '@/i18n/negotiate'
-import { OG_LOCALE } from '@/i18n/locales'
+import { previewMetadata } from '@/lib/site-metadata'
 import DiagnosisForm from '../../DiagnosisForm'
 import { DiagnosisHeader } from '../../DiagnosisHeader'
 import DiagnosisResult, { DiagnosisPending } from '../../DiagnosisResult'
@@ -31,13 +30,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     platform: PLATFORM_LABEL[query.platform],
   })
   // The card in the language of the link: /en/diagnostico/... previews in English.
-  const image = `${localizedPath(`${diagnosisPath(query.platform, query.username)}/cartao`, locale)}?formato=link`
-  return {
-    title,
-    description,
-    openGraph: { title, description, locale: OG_LOCALE[locale], images: [{ url: image, width: 1200, height: 630, alt: title }] },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
-  }
+  const image = `${diagnosisPath(query.platform, query.username)}/cartao?formato=link`
+  return previewMetadata({ title, description, image, locale })
 }
 
 export default async function DiagnosisPermanentPage({ params }: { params: Params }) {
@@ -47,9 +41,9 @@ export default async function DiagnosisPermanentPage({ params }: { params: Param
 
   return (
     <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
-      <DiagnosisHeader signedIn={session !== null} text={text.page} />
+      <DiagnosisHeader signedIn={session !== null} />
 
-      <main className="max-w-[1120px] mx-auto px-5 sm:px-6 pt-4 sm:pt-6 pb-20">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-20">
         <h1 className="sr-only">{text.meta.title}</h1>
         <Suspense key={`${query.platform}:${query.username}`} fallback={<DiagnosisPending platform={query.platform} />}>
           <DiagnosisResult platform={query.platform} username={query.username} signedIn={session !== null} />

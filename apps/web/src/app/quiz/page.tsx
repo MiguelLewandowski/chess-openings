@@ -1,26 +1,47 @@
 import type { Metadata } from 'next'
-import { isGuestEmail } from '@chess-openings/domain'
+import { STYLE_ARCHETYPES, isGuestEmail, type StyleArchetype } from '@chess-openings/domain'
+import { apiClient } from '@/lib/api-client'
+import { bookOffer } from '@/lib/book-offer'
+import { loadBook } from '@/lib/load-arrival'
+import { quizBook } from '@/lib/quiz-book'
 import { getSession } from '@/lib/session'
+import { previewMetadata } from '@/lib/site-metadata'
 import { getI18n } from '@/i18n/server'
+import type { Locale } from '@/i18n/locales'
+import type { Messages } from '@/i18n/messages'
 import { cleanCardName } from '@/lib/style-card'
 import { DiagnosisHeader } from '../diagnostico/DiagnosisHeader'
-import { StyleQuiz } from './StyleQuiz'
+import { StyleQuiz, type QuizBooks } from './StyleQuiz'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n()
-  return { title: t.quiz.meta.title, description: t.quiz.meta.description }
+  const { t, locale } = await getI18n()
+  return previewMetadata({ title: t.quiz.meta.title, description: t.quiz.meta.description, image: '/quiz/imagem', locale })
+}
+
+// The book of each result, read once here so the result shows at once. Without the catalog the
+// quiz still works and the result just names no book.
+async function books(locale: Locale, t: Messages): Promise<QuizBooks> {
+  const catalog = await apiClient.openings.findAll().catch(() => [])
+  const entries = await Promise.all(
+    STYLE_ARCHETYPES.map(async (style): Promise<[StyleArchetype, QuizBooks[StyleArchetype]]> => {
+      const pick = quizBook(catalog, style, locale)
+      const book = pick && (await loadBook(pick.course.slug).catch(() => null))
+      return [style, pick && book ? { book: bookOffer(book, locale, t), reason: pick.reason, href: pick.lesson ?? `/openings/${pick.course.slug}`, playable: pick.lesson !== undefined } : null]
+    }),
+  )
+  return Object.fromEntries(entries) as QuizBooks
 }
 
 // Open to visitors: the result is kept in this browser, and on the profile with an account.
 export default async function QuizPage() {
-  const [session, { t }] = await Promise.all([getSession(), getI18n()])
+  const [session, { t, locale }] = await Promise.all([getSession(), getI18n()])
   const firstName = session && !isGuestEmail(session.email) ? cleanCardName(session.name?.split(' ')[0]) : ''
 
   return (
-    <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
-      <DiagnosisHeader signedIn={session !== null} text={t.diagnosis.page} />
-      <main className="max-w-[1160px] mx-auto px-5 sm:px-6 pt-6 sm:pt-8 pb-20">
-        <StyleQuiz signedIn={session !== null} defaultName={firstName} />
+    <div className="min-h-dvh bg-surface-app text-ink-900 font-body">
+      <DiagnosisHeader signedIn={session !== null} />
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-10">
+        <StyleQuiz signedIn={session !== null} defaultName={firstName} books={await books(locale, t)} />
       </main>
     </div>
   )

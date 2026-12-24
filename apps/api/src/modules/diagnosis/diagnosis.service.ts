@@ -128,8 +128,9 @@ export class DiagnosisService {
     const courses: CatalogCourse[] = []
     for (const opening of openings) {
       const lessons = opening.lessons
-        .map((lesson) => ({
+        .map((lesson, index) => ({
           id: lesson.id,
+          number: index + 1,
           title: lesson.title,
           lines: lesson.exercises.flatMap((exercise) => linesOf(exercise.moves)),
           open: canOpenLesson({ ...opening, lessonId: lesson.id, hasAccess: false }),
