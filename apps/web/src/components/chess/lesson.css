@@ -87,6 +87,10 @@
 .ls-note:empty { display: none; }
 :where(.ls) :is(button, a, input, [role=button]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* The pawn's file at the end. A height of its own: the drawing takes its width from it, and inside a
+   box that only grows with the page it would have none. */
+.ls-pawn { height: 170px; }
+
 /* ── Movement: the board first, then the words ── */
 .ls-body > * { transition: opacity 90ms linear; }
 .ls-body[data-hush] > * { opacity: 0; }
@@ -142,6 +146,7 @@
   .ls-title { font-size: 38px; }
   .ls-move { margin-bottom: 12px; font-size: 34px; }
   .ls-tile { width: 42px; height: 42px; }
+  .ls-pawn { height: clamp(170px, 30cqh, 320px); }
 }
 /* A taller page: the same sentence, set larger. */
 @container ls (min-aspect-ratio: 11/10) and (min-height: 820px) {

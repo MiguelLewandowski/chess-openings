@@ -456,8 +456,8 @@ function ChapterClosing({
             </Button>
           </div>
         ) : hasPawn ? (
-          <div className="mt-4 flex min-h-[170px] flex-1 flex-col">
-            <PawnWalk completion={completion} side={run.playerColor} className="max-h-[320px] min-h-[170px] flex-1" />
+          <div className="mt-4 flex flex-col">
+            <PawnWalk completion={completion} side={run.playerColor} className="ls-pawn" />
           </div>
         ) : (
           // A card has no pawn: only the day it comes back.

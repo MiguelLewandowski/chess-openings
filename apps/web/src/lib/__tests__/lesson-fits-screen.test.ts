@@ -61,4 +61,14 @@ describe('the lesson fits the screen', () => {
     expect(reader.indexOf('href={nextLessonUrl}', foot)).toBeGreaterThan(foot)
     expect(reader).toContain('line-clamp-4')
   })
+
+  // The drawing is an <svg> as tall as its box, and its width comes from that height: in a box
+  // without one the pawn's file was drawn zero pixels wide.
+  it('gives the pawn at the end a height of its own, side by side and on a phone', () => {
+    const css = read('components/chess/lesson.css').replaceAll('\r', '')
+    expect(declares(css, '.ls-pawn', 'height: 170px')).toBe(true)
+    expect(declares(css, '  .ls-pawn', 'height: clamp(')).toBe(true)
+    const pawn = read('components/chess/LessonReader.tsx').match(/<PawnWalk [^>]*className="([^"]*)"/)?.[1]
+    expect(pawn).toBe('ls-pawn')
+  })
 })
