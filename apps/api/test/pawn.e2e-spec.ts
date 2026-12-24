@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
-import type { LessonPawn, Notebook } from '@chess-openings/domain'
+import { studyDayStart, type LessonPawn, type Notebook } from '@chess-openings/domain'
 import type { PrismaService } from '../src/infrastructure/prisma.service'
 import { createTestApp, resetDatabase } from './setup-app'
 
@@ -211,6 +211,20 @@ describe("The lesson's pawn (e2e)", () => {
     // The third line and the trap card, both new: they come back tomorrow.
     expect(body.backTomorrow).toBeGreaterThanOrEqual(2)
     await http().get('/api/progress/day').expect(401)
+  })
+
+  // Whoever studies in the evening gets the line back in the small hours, not at midnight sharp.
+  it('counts what comes back at any hour of tomorrow, and nothing of the day after', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const dueAt = (n: number, nextReview: Date) => prisma.userProgress.updateMany({ where: { userId, exerciseId: italian.line(n) }, data: { nextReview } })
+    for (const n of [1, 2, 3]) await play(italian.line(n))
+    await dueAt(1, studyDayStart(new Date(), 1))
+    await dueAt(2, new Date(studyDayStart(new Date(), 1).getTime() + 7 * 3_600_000))
+    await dueAt(3, studyDayStart(new Date(), 2))
+
+    const { body } = await get('/api/progress/day').expect(200)
+
+    expect(body.backTomorrow).toBe(2)
   })
 
   it('GET /api/progress/notebooks without a token → 401', () => http().get('/api/progress/notebooks').expect(401))

@@ -8,9 +8,6 @@ import type { PrismaService } from './prisma.service'
 // the student can no longer open (a withdrawn draft, a paid course lost) is not told.
 export async function findStudyDay(prisma: PrismaService, userId: string, scope: ReviewScope, now: Date = new Date()): Promise<StudyDayReport> {
   const start = studyDayStart(now)
-  // All of tomorrow and not its first minute: a line played after 16h only comes back past midnight
-  // (see REVIEW_MIN_GAP_MS).
-  const endOfTomorrow = new Date(studyDayStart(now, 2).getTime() - 1)
   const [runs, dueNow, dueTomorrow] = await Promise.all([
     prisma.practiceSubmission.findMany({
       where: { userId, createdAt: { gte: start, lte: now }, rank: { not: null }, exercise: { ...LINE, lessonId: { notIn: [...scope.lockedLessonIds] } } },
@@ -22,7 +19,8 @@ export async function findStudyDay(prisma: PrismaService, userId: string, scope:
       orderBy: { createdAt: 'desc' },
     }),
     prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }),
-    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, endOfTomorrow) }),
+    // Any hour of tomorrow: a line practised in the evening is due in the small hours, not at midnight.
+    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, new Date(studyDayStart(now, 2).getTime() - 1)) }),
   ])
   const today = [...new Map([...runs].reverse().map((run) => [run.exerciseId, run])).values()]
   const before = await prisma.practiceSubmission.findMany({
