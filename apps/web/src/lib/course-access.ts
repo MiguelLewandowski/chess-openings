@@ -69,6 +69,11 @@ export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode 
   return 'UNKNOWN'
 }
 
+/** The account pages, coming back to the code. Only what fits a safe path (see safeNextPath). */
+export function accountHref(page: 'login' | 'register', code: string): string {
+  return `/${page}?next=${encodeURIComponent(`/resgatar/${code.replace(/[^A-Za-z0-9-]/g, '')}`)}`
+}
+
 // The line under "Unlock the full course": how many lessons are free and how many are not.
 export function unlockSample(t: Messages['access']['unlock'], free: number, total: number): string {
   if (free === 0) return t.sampleNone
