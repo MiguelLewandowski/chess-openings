@@ -1,20 +1,25 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
+import { positionKey } from '@chess-openings/domain'
 import type { Color } from '../chess/types'
 import { playLine, readRepertoireText } from '../pgn/lines'
-import { allNodes } from '../pgn/read'
-import { DEFAULT_RATING_RANGE, ratingBuckets, ratingLabel as labelOfBand } from '../sources/explorer'
+import { sanFromPt } from '../chess/notation'
+import { bookOf, contradictions, openingMoves, repertoireCourse } from '../course'
+import { coverageOf, holeLine, openHoles, percent } from '../coverage'
+import { DEFAULT_RATING_RANGE, ratingBuckets, type LichessExplorer } from '../sources/explorer'
 import { cache, createEngine, createExplorer, packageDir, resolveUserPath } from '../setup'
-import { DEFAULT_DRAFT, positionKey, RepertoireBuilder } from './build'
-import { splitChapters } from './chapters'
+import { readBase } from './base'
+import { DEFAULT_DRAFT, RepertoireBuilder } from './build'
+import { planChapters, type DraftChapter } from './chapters'
 import { loadOpeningNames } from './names'
 import { renderRepertoire } from './render'
 
 const HELP = `
 Gera o rascunho de um repertório (.txt) a partir de dados: o que se joga de verdade na
-faixa de rating escolhida (explorer da Lichess) e a engine para os nossos lances, incluindo
-as linhas de punição quando o adversário erra. Nenhuma IA escolhe lances.
+faixa de rating escolhida (explorer da Lichess) e a engine para os nossos lances. Você diz
+quantas decisões o aluno vai aprender; o programa responde primeiro às posições que mais
+aparecem, somando as ordens de lances. Nenhuma IA escolhe lances.
 
 Uso:
   pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --cor brancas --nome "Abertura do Bispo" [opções]
@@ -23,15 +28,17 @@ Opções:
   --inicio <lances>        lances que definem a abertura (obrigatório)
   --cor brancas|pretas     lado do aluno (padrão: quem joga o último lance de --inicio)
   --nome <texto>           nome da abertura (padrão: o próprio --inicio)
-  --licoes <n>             quantos capítulos (lições) buscar (padrão: 15)
-  --rating <de-até>        faixa dos adversários no explorer (padrão: 1000-1600)
+  --licoes <n>             quantos capítulos (lições) buscar (padrão: 14)
+  --rating <de-até>        faixa dos adversários no explorer (padrão: ${DEFAULT_RATING_RANGE})
+  --orcamento <n>          quantas decisões o aluno vai aprender (padrão: ${DEFAULT_DRAFT.budget})
   --base <arquivo.txt>     repertório já aprovado: os nossos lances dele têm prioridade
-  --ate-lance <n>          até que lance da partida as linhas vão (padrão: 10)
-  --min-freq <0-1>         frequência mínima de uma resposta do adversário (padrão: 0.05)
-  --max-respostas <n>      respostas do adversário por posição (padrão: 4)
-  --min-alcance <0-1>      corta linhas que menos desta fração das partidas alcançam (padrão: 0.003)
-  --erro-cp <n>            quanto (em centésimos de peão) um lance precisa perder para virar
-                           linha de punição (padrão: 100 = um peão)
+  --esquema <lances>       lances do esquema, em ordem de preferência ("Bf4 e3 Cf3 Bd3"): valem
+                           fora da base enquanto não custarem caro
+  --esquema-cp <n>         quanto o esquema pode custar, em centésimos de peão (padrão: ${DEFAULT_DRAFT.systemToleranceCp})
+  --min-alcance <0-1>      ignora posições que menos desta fração das partidas alcançam (padrão: ${DEFAULT_DRAFT.minReach})
+  --ate-lance <n>          teto da linha principal; quem para é a posição (padrão: ${DEFAULT_DRAFT.maxPlies / 2})
+  --erro-cp <n>            quanto (em centésimos de peão) um lance do adversário precisa perder
+                           para virar linha de punição (padrão: 100 = um peão)
   --estilo <estilo>        solido: entre os lances quase tão bons quanto o melhor, o mais
                            jogado por mestres. tatico: o que mais faz os adversários da faixa
                            errarem de verdade (dados do explorer + engine), com bônus para
@@ -55,12 +62,13 @@ async function main(): Promise<void> {
       inicio: { type: 'string' },
       cor: { type: 'string' },
       nome: { type: 'string' },
-      licoes: { type: 'string', default: '15' },
+      licoes: { type: 'string', default: '14' },
       rating: { type: 'string', default: DEFAULT_RATING_RANGE },
       base: { type: 'string' },
-      'ate-lance': { type: 'string', default: '10' },
-      'min-freq': { type: 'string', default: String(DEFAULT_DRAFT.minShare) },
-      'max-respostas': { type: 'string', default: String(DEFAULT_DRAFT.maxReplies) },
+      orcamento: { type: 'string', default: String(DEFAULT_DRAFT.budget) },
+      esquema: { type: 'string', default: '' },
+      'esquema-cp': { type: 'string', default: String(DEFAULT_DRAFT.systemToleranceCp) },
+      'ate-lance': { type: 'string', default: String(DEFAULT_DRAFT.maxPlies / 2) },
       'min-alcance': { type: 'string', default: String(DEFAULT_DRAFT.minReach) },
       'erro-cp': { type: 'string', default: String(DEFAULT_DRAFT.mistakeCp) },
       estilo: { type: 'string', default: 'solido' },
@@ -83,63 +91,79 @@ async function main(): Promise<void> {
   const start = parseStart(values.inicio)
   const student: Color = values.cor ? parseColor(values.cor) : start.lastColor
   const name = values.nome ?? values.inicio
-  const buckets = ratingBuckets(values.rating)
-  const ratingLabel = labelOfBand(buckets)
-  const base = values.base ? await loadBase(resolveUserPath(values.base), student) : new Map<string, string>()
+  const base = values.base ? readBase(await readFile(resolveUserPath(values.base), 'utf8'), student) : new Map<string, string>()
 
   const engine = createEngine({ stockfish: values.stockfish, depth: Number(values.depth), log })
-  const explorer = createExplorer(log, buckets)
+  const explorer = remembered(createExplorer(log, ratingBuckets(values.rating)))
   const style = parseStyle(values.estilo)
   const options = {
     ...DEFAULT_DRAFT,
     style,
+    budget: Number(values.orcamento),
+    system: values.esquema.split(/\s+/).filter(Boolean).map(sanFromPt),
+    systemToleranceCp: Number(values['esquema-cp']),
     minTacticalGainCp: Number(values['ganho-minimo-cp']),
     toleranceCp: Number(values['tolerancia-cp'] ?? (style === 'tactical' ? 50 : DEFAULT_DRAFT.toleranceCp)),
     maxPlies: Number(values['ate-lance']) * 2,
-    minShare: Number(values['min-freq']),
-    maxReplies: Number(values['max-respostas']),
     minReach: Number(values['min-alcance']),
     mistakeCp: Number(values['erro-cp']),
   }
 
-  log(`Montando o repertório de ${name} (${student === 'w' ? 'brancas' : 'pretas'}), adversários de ${ratingLabel}...`)
-  const builder = new RepertoireBuilder(engine, explorer, student, base, options, ({ positions }) => {
-    if (positions % 20 === 0) log(`  posições analisadas: ${positions}`)
+  log(`Montando o repertório de ${name} (${student === 'w' ? 'brancas' : 'pretas'}), adversários de ${explorer.ratings}...`)
+  const builder = new RepertoireBuilder(engine, explorer, student, base, options, (answered) => {
+    if (answered % 10 === 0) log(`  decisões escolhidas: ${answered} de ${options.budget}`)
   })
-  let roots
+  let chapters: DraftChapter[]
   try {
-    roots = await builder.build(start.sans)
+    const roots = await builder.build(start.sans)
+    // No answer past the defining moves means the explorer gave none (service down, rate limit,
+    // bad token): fail instead of writing an "empty" repertoire that looks valid.
+    if (builder.book.size === 0) {
+      throw new Error(
+        'O explorer da Lichess não devolveu partidas depois dos lances iniciais. Confira se ' +
+          'explorer.lichess.ovh responde e o LICHESS_TOKEN, e rode de novo (falhas não ficam no cache).',
+      )
+    }
+    log('  completando as linhas principais e ordenando as lições...')
+    chapters = await planChapters(roots, start.sans.length, {
+      lessons: Number(values.licoes),
+      student,
+      names: await loadOpeningNames(cache),
+      players: explorer.ratings,
+      finish: (line) => builder.finish(line),
+      stats: (fen) => explorer.query(fen, 'amateurs'),
+    })
   } finally {
     await engine.close()
   }
 
-  // Nothing past the defining moves means the explorer gave no answer (service down, rate
-  // limit, bad token): fail instead of writing an "empty" repertoire that looks valid.
-  if (roots.length > 0 && countNodes(roots) <= start.sans.length) {
-    throw new Error(
-      'O explorer da Lichess não devolveu partidas depois dos lances iniciais. Confira se ' +
-        'explorer.lichess.ovh responde e o LICHESS_TOKEN, e rode de novo (falhas não ficam no cache).',
-    )
-  }
-  const names = await loadOpeningNames(cache)
-  const chapters = splitChapters(roots, start.sans.length, Number(values.licoes), names, ratingLabel)
-  const text = renderRepertoire({
-    name,
-    student,
-    ratings: values.rating,
-    chapters,
-    settings: [
-      `início: ${values.inicio} | adversários: ${ratingLabel} (Lichess, blitz/rápidas/clássicas)`,
-      `respostas com ≥ ${Math.round(options.minShare * 100)}% das partidas, até ${options.maxReplies} por posição, até o lance ${values['ate-lance']}`,
-      style === 'tactical'
-        ? `estilo tático: nosso lance é o que mais faz os adversários errarem, até ${options.toleranceCp} centésimos pior que o melhor`
-        : style === 'balanced'
-          ? `estilo equilibrado: nosso lance é o dos mestres, trocado pelo tático quando rende ${options.minTacticalGainCp} centésimos a mais de erro do adversário (até ${options.toleranceCp} pior que o melhor)`
-          : `estilo sólido: nosso lance é o mais jogado por mestres, até ${options.toleranceCp} centésimos pior que o melhor`,
-      base.size > 0 ? `base: ${values.base} (${base.size} posições com lance nosso definido)` : 'sem repertório base',
-      `gerado em ${new Date().toISOString().slice(0, 10)}`,
-    ],
-  })
+  const settings = [
+    `início: ${values.inicio} | adversários: ${explorer.ratings} (Lichess, blitz/rápidas/clássicas)`,
+    `orçamento de ${options.budget} decisões, a posição mais frequente primeiro; linhas principais até o aluno poder jogar sozinho (teto no lance ${values['ate-lance']})`,
+    style === 'tactical'
+      ? `estilo tático: nosso lance é o que mais faz os adversários errarem, até ${options.toleranceCp} centésimos pior que o melhor`
+      : style === 'balanced'
+        ? `estilo equilibrado: nosso lance é o dos mestres, trocado pelo tático quando rende ${options.minTacticalGainCp} centésimos a mais de erro do adversário (até ${options.toleranceCp} pior que o melhor)`
+        : `estilo sólido: nosso lance é o mais jogado por mestres, até ${options.toleranceCp} centésimos pior que o melhor`,
+    base.size > 0 ? `base: ${values.base} (${base.size} posições com lance nosso definido)` : 'sem repertório base',
+    options.system.length > 0 ? `esquema: ${values.esquema} (até ${options.systemToleranceCp} centésimos pior que o melhor)` : 'sem esquema',
+    `gerado em ${new Date().toISOString().slice(0, 10)}`,
+  ]
+  const render = (summary: string[]) => renderRepertoire({ name, student, ratings: values.rating, chapters, settings: [...settings, ...summary] })
+
+  // Read back with the generator's own reader: a draft it cannot read fails here, and the
+  // numbers are about what was written, not about what was meant.
+  const course = repertoireCourse(readRepertoireText(render([])))
+  const opening = openingMoves(course) ?? []
+  const measured = await coverageOf(bookOf(course, 'written'), playLine(values.inicio).fen, student, (fen) => explorer.query(fen, 'amateurs'))
+  const mains = chapters.flatMap((c) => c.lines.flatMap((l) => l.end ?? []))
+  const summary = [
+    `cobertura: ${[3, 5, 8].map((m) => `lance ${m} ${percent(measured.atMove.get(m) ?? 0)}`).join(', ')}; ${measured.movesPerGame.toFixed(2)} lances de livro por partida`,
+    `linhas principais com o rei seguro: ${mains.filter((m) => m.castled).length} de ${mains.length}`,
+    ...openHoles(measured.holes, new Set()).map((h) => `sem resposta: ${holeLine(opening, h)} (${percent(h.reach)} das partidas)`),
+    ...contradictions(course).map((c) => `duas respostas na mesma posição: ${c.asked.where} e ${c.taught.where}`),
+  ]
+  const text = render(summary)
 
   const out = values.out
     ? resolveUserPath(values.out)
@@ -147,11 +171,10 @@ async function main(): Promise<void> {
   await mkdir(path.dirname(out), { recursive: true })
   await writeFile(out, text)
 
-  // The file must be something the generator accepts; fail here rather than later.
-  const check = readRepertoireText(text)
   const lines = chapters.reduce((s, c) => s + c.lines.length, 0)
-  const traps = chapters.reduce((s, c) => s + c.lines.filter((l) => l.punishment).length, 0)
-  log(`\n${check.chapters.length} capítulos, ${lines} linhas (${traps} de punição a erros do adversário).`)
+  const quick = chapters.filter((c) => c.quickStart).length
+  log(`\n${chapters.length} capítulos (${quick} de começo rápido), ${lines} linhas, ${bookOf(course, 'written').size} decisões.`)
+  for (const line of summary) log(`  ${line}`)
   log(`Rascunho: ${out}`)
 }
 
@@ -159,10 +182,6 @@ function parseStart(text: string): { sans: string[]; lastColor: Color } {
   const { sans } = playLine(text)
   if (sans.length === 0) throw new Error('--inicio precisa de pelo menos um lance')
   return { sans, lastColor: sans.length % 2 === 1 ? 'w' : 'b' }
-}
-
-function countNodes(nodes: { children: unknown[] }[]): number {
-  return nodes.reduce((sum, n) => sum + 1 + countNodes(n.children as { children: unknown[] }[]), 0)
 }
 
 function parseStyle(value: string): 'solid' | 'tactical' | 'balanced' {
@@ -180,15 +199,17 @@ function parseColor(value: string): Color {
   throw new Error(`--cor "${value}" inválida (use brancas ou pretas)`)
 }
 
-// Our moves in a reviewed repertoire, by position, so the draft keeps the chosen system.
-async function loadBase(file: string, student: Color): Promise<Map<string, string>> {
-  const base = new Map<string, string>()
-  for (const chapter of readRepertoireText(await readFile(file, 'utf8')).chapters) {
-    for (const node of allNodes(chapter.roots)) {
-      if (node.color === student && !base.has(positionKey(node.fenBefore))) base.set(positionKey(node.fenBefore), node.san)
-    }
+// The plan asks for the same positions dozens of times while it tries lesson orders.
+function remembered(explorer: LichessExplorer): Pick<LichessExplorer, 'query' | 'ratings'> {
+  const answers = new Map<string, ReturnType<LichessExplorer['query']>>()
+  return {
+    ratings: explorer.ratings,
+    query: (fen, db) => {
+      const key = `${db} ${positionKey(fen)}`
+      if (!answers.has(key)) answers.set(key, explorer.query(fen, db))
+      return answers.get(key)!
+    },
   }
-  return base
 }
 
 function slug(text: string): string {

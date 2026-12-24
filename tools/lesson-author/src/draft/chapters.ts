@@ -1,103 +1,245 @@
-import { formatLine } from '../chess/notation'
+import { positionKey } from '@chess-openings/domain'
+import { formatLine, moveNumberOf, sideToMove } from '../chess/notation'
+import { coverageOf, percent, type GameStats } from '../coverage'
 import { formatCp } from '../sources/engine'
-import type { DraftNode } from './build'
-import { labelOf } from './build'
+import type { Color } from '../chess/types'
+import { labelOf, type DraftNode, type LineEnd } from './build'
 import type { OpeningNames } from './names'
 
-// Splits a repertoire tree into chapters (future lessons). A chapter is the subtree under
-// one opponent decision; the biggest chapter is split at its first opponent branching until
-// there are as many chapters as asked for (or nothing left to split). Punish-the-mistake
-// lines come out as their own short chapters, which is what makes them memorable.
+// Turns a repertoire tree into chapters (future lessons): splits it at the opponent's choices,
+// takes each main line to where the student can play alone, and puts the lessons in the order
+// that helps most.
 
 export interface DraftLine {
   sans: string[]
   note: string | null // shown as a // comment above the line
   punishment: boolean // the line punishes an opponent mistake
+  end: LineEnd | null // the main line only
 }
 
 export interface DraftChapter {
   title: string
   openingName: string | null
+  // One of the first lessons, the ones that take the student through the first moves of almost
+  // every game.
+  quickStart: boolean
   reach: number
   mistake: boolean
+  decisions: number // answers this lesson teaches that the ones before it do not
   lines: DraftLine[]
 }
 
-interface Group {
-  prefix: DraftNode[] // from the first move of the game to the chapter's defining move
+export interface ChapterPlan {
+  lessons: number // how many to aim for
+  student: Color
+  names: OpeningNames
+  players: string // "1200–1399"
+  finish: (line: DraftNode[]) => Promise<LineEnd>
+  stats: GameStats
 }
 
-export function splitChapters(
-  roots: DraftNode[],
-  startLength: number,
-  target: number,
-  names: OpeningNames,
-  ratingLabel: string,
-): DraftChapter[] {
-  const startChain = chainFromRoot(roots, startLength)
-  let groups: Group[] = [{ prefix: startChain }]
+// A lesson: the moves up to an opponent's choice, and the replies it answers there.
+interface Group {
+  path: DraftNode[]
+  replies: DraftNode[]
+}
 
-  while (groups.length < target) {
-    const splittable = groups
-      .map((g) => ({ g, at: firstBranching(g.prefix[g.prefix.length - 1]) }))
-      .filter((x): x is { g: Group; at: { chain: DraftNode[]; branch: DraftNode } } => x.at !== null)
-    if (splittable.length === 0) break
-    const { g, at } = splittable.sort((a, b) => size(b.g) - size(a.g))[0]
-    const replaced = at.branch.children.map((child) => ({ prefix: [...g.prefix, ...at.chain, child] }))
-    groups = groups.flatMap((x) => (x === g ? replaced : [x]))
+interface Decision {
+  key: string
+  san: string
+  value: number // reach × what players lose there: how much the course is worth here
+}
+
+interface Lesson extends Group {
+  main: DraftNode[]
+  end: LineEnd
+  decisions: Decision[]
+}
+
+// Replies answered in a move or two are not a lesson each: they are taught together.
+const SMALL_DECISIONS = 3
+const MAX_TOGETHER = 10
+const MIN_TRAP_REACH = 0.005
+const QUICK_START_COVERAGE = 0.8
+// Of what the whole course covers, where it does not get that far.
+const QUICK_START_SHARE_OF_COURSE = 0.9
+
+export async function planChapters(roots: DraftNode[], startLength: number, plan: ChapterPlan): Promise<DraftChapter[]> {
+  const start = chainFromRoot(roots, startLength)
+  let groups: Group[] = [{ path: start, replies: start[start.length - 1].children }]
+  while (groups.length < plan.lessons) {
+    const splits = groups
+      .map((group) => ({ group, parts: divide(group) }))
+      .filter(({ parts }) => parts.length > 1)
+      .sort((a, b) => size(b.group.replies) - size(a.group.replies))
+    if (splits.length === 0) break
+    const [{ group, parts }] = splits
+    groups = groups.flatMap((g) => (g === group ? parts : [g]))
   }
 
-  return groups
-    .map((g) => toChapter(g, startLength, names, ratingLabel))
-    .sort((a, b) => b.reach - a.reach)
+  const lessons: Lesson[] = []
+  for (const group of groups) {
+    const main = [...group.path, ...mainPath(group.replies)]
+    const end = await plan.finish(main)
+    lessons.push({ ...group, main, end, decisions: decisionsOf(group) })
+  }
+
+  const { ordered, quick } = await inOrder(lessons, start, plan)
+  const taught = new Set<string>()
+  return ordered.map((lesson, i) => {
+    const fresh = lesson.decisions.filter((d) => !taught.has(d.key))
+    fresh.forEach((d) => taught.add(d.key))
+    return toChapter(lesson, { decisions: fresh.length, quickStart: i < quick, lessons: ordered, startLength, plan })
+  })
 }
 
-function toChapter(group: Group, startLength: number, names: OpeningNames, ratingLabel: string): DraftChapter {
-  const last = group.prefix[group.prefix.length - 1]
-  const prefixSans = group.prefix.map((n) => n.san)
-  const paths = leafPaths(last).map((path) => [...group.prefix, ...path])
-  const main = mainPath(last)
-  const mainSans = [...prefixSans, ...main.map((n) => n.san)]
-
-  const lines = paths
-    .map((path) => ({ path, reach: Math.min(...path.map((n) => n.reach)) }))
-    .sort((a, b) => {
-      const aMain = sameLine(a.path, mainSans) ? 1 : 0
-      const bMain = sameLine(b.path, mainSans) ? 1 : 0
-      return bMain - aMain || b.reach - a.reach
-    })
-    .map(({ path }) => ({ sans: path.map((n) => n.san), note: noteFor(path, ratingLabel), punishment: path.some((n) => n.mistake !== null) }))
-
-  // Continuous numbering ("2...Cf6 3.d3 Bc5"), from the position before the first defining move.
-  const definingNodes = group.prefix.slice(startLength)
-  const defining = definingNodes.length > 0 ? formatLine(definingNodes[0].fenBefore, definingNodes.map((n) => n.san)) : ''
-  const mistake = last.mistake !== null
-  const openingName = names.deepest(mainSans)
-  const base = defining || 'Linha principal'
-  const title = `${mistake ? 'Armadilha: ' : ''}${base}${mistake ? '?' : ''}${openingName ? ` — ${openingName}` : ''}`
-  return { title, openingName, reach: last.reach, mistake, lines }
+// Splits at the first point where the opponent has several replies.
+function divide({ path, replies }: Group): Group[] {
+  if (replies.length === 0) return []
+  if (replies.length === 1) {
+    const [reply] = replies
+    const ours = reply.children[0]
+    return ours ? divide({ path: [...path, reply, ours], replies: ours.children }) : []
+  }
+  const alone = replies.filter((r) => size([r]) > SMALL_DECISIONS || (r.mistake !== null && r.reach >= MIN_TRAP_REACH))
+  const packs: DraftNode[][] = []
+  for (const reply of replies.filter((r) => !alone.includes(r))) {
+    const last = packs[packs.length - 1]
+    if (last && size([...last, reply]) <= MAX_TOGETHER) last.push(reply)
+    else packs.push([reply])
+  }
+  return [...alone.map((r) => [r]), ...packs].map((together) => ({ path, replies: together }))
 }
+
+// Our answers under these moves.
+function size(nodes: DraftNode[]): number {
+  return nodes.reduce((sum, n) => sum + (n.origin && !n.joins ? 1 : 0) + size(n.children), 0)
+}
+
+function decisionsOf({ path, replies }: Group): Decision[] {
+  const found = new Map<string, Decision>()
+  const add = (n: DraftNode) => {
+    if (n.origin) found.set(positionKey(n.fenBefore), { key: positionKey(n.fenBefore), san: n.san, value: n.reach * n.lossCp })
+  }
+  const visit = (n: DraftNode) => {
+    add(n)
+    n.children.forEach(visit)
+  }
+  // The path is a single line; under the replies, everything is the lesson's.
+  path.forEach(add)
+  replies.forEach(visit)
+  return [...found.values()]
+}
+
+// First the quick start: the fewest lessons that carry the student through the opening's second
+// decision in most games. Then the rest. In both, always the lesson that adds most to the ones
+// before it.
+async function inOrder(lessons: Lesson[], start: DraftNode[], { student, stats }: ChapterPlan): Promise<{ ordered: Lesson[]; quick: number }> {
+  const startFen = start[start.length - 1].fenAfter
+  const move = moveNumberOf(startFen) + (student === 'w' && sideToMove(startFen) === 'b' ? 2 : 1)
+  const covered = async (some: Lesson[]) => {
+    const book = new Map(some.flatMap((l) => l.decisions.map((d) => [d.key, d.san] as const)))
+    return (await coverageOf(book, startFen, student, stats)).atMove.get(move) ?? 0
+  }
+  const goal = Math.min(QUICK_START_COVERAGE, QUICK_START_SHARE_OF_COURSE * (await covered(lessons)))
+
+  const quick: Lesson[] = []
+  let now = 0
+  while (now < goal && quick.length < lessons.length) {
+    let best: { lesson: Lesson; covered: number } | null = null
+    for (const lesson of lessons.filter((l) => !quick.includes(l))) {
+      const after = await covered([...quick, lesson])
+      if (!best || after > best.covered || (after === best.covered && added(lesson, quick) > added(best.lesson, quick))) best = { lesson, covered: after }
+    }
+    quick.push(best!.lesson)
+    now = best!.covered
+  }
+  const first = byValue(quick, [])
+  return { ordered: [...first, ...byValue(lessons.filter((l) => !quick.includes(l)), first)], quick: quick.length }
+}
+
+function added(lesson: Lesson, before: Lesson[]): number {
+  const taught = new Set(before.flatMap((l) => l.decisions.map((d) => d.key)))
+  return lesson.decisions.reduce((sum, d) => sum + (taught.has(d.key) ? 0 : d.value), 0)
+}
+
+function byValue(lessons: Lesson[], before: Lesson[]): Lesson[] {
+  const left = [...lessons]
+  const ordered: Lesson[] = []
+  while (left.length > 0) {
+    const values = left.map((l) => added(l, [...before, ...ordered]))
+    ordered.push(...left.splice(values.indexOf(Math.max(...values)), 1))
+  }
+  return ordered
+}
+
+function toChapter(
+  lesson: Lesson,
+  { decisions, quickStart, lessons, startLength, plan }: { decisions: number; quickStart: boolean; lessons: Lesson[]; startLength: number; plan: ChapterPlan },
+): DraftChapter {
+  const { path, replies, main, end } = lesson
+  // Where a position met by another move order is taught.
+  const homeOf = (key: string): string => {
+    const at = lessons.findIndex((l) => l.replies.some((r) => teaches(r, key)) || l.main.some((n) => !n.joins && n.origin && positionKey(n.fenBefore) === key))
+    return at === lessons.indexOf(lesson) ? 'daqui segue como em outra linha desta lição' : `daqui segue como na lição ${at + 1}`
+  }
+  const isMain = (line: DraftNode[]) => line.length === main.length && line.every((n, i) => n === main[i])
+  const lines = replies
+    .flatMap((reply) => leafPaths(reply))
+    .map((rest) => [...path, ...rest])
+    .sort((a, b) => Number(isMain(b)) - Number(isMain(a)) || last(b).reach - last(a).reach)
+    .map((line): DraftLine => ({
+      sans: line.map((n) => n.san),
+      note: noteFor(line, plan.players, homeOf),
+      punishment: line.some((n) => n.mistake !== null),
+      end: isMain(line) ? end : null,
+    }))
+
+  const mistake = replies.length === 1 && replies[0].mistake !== null
+  const defining = path.slice(startLength)
+  const before = defining.length > 0 ? `${formatLine(defining[0].fenBefore, defining.map((n) => n.san))} ` : ''
+  const together = replies.length > 1 && replies.length < path[path.length - 1].children.length
+  const base =
+    replies.length === 1
+      ? formatLine((defining[0] ?? replies[0]).fenBefore, [...defining, replies[0]].map((n) => n.san))
+      : together
+        ? `${before}${listOf(replies.map(labelOf))}`
+        : before.trim() || 'Linha principal'
+  const openingName = plan.names.deepest(main.map((n) => n.san))
+  return {
+    title: `${mistake ? 'Armadilha: ' : ''}${base}${mistake ? '?' : ''}${openingName ? ` — ${openingName}` : ''}`,
+    openingName,
+    quickStart,
+    reach: replies.reduce((sum, r) => sum + r.reach, 0),
+    mistake,
+    decisions,
+    lines,
+  }
+}
+
+const listOf = (items: string[]): string => `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
+
+const teaches = (n: DraftNode, key: string): boolean => (n.origin !== null && !n.joins && positionKey(n.fenBefore) === key) || n.children.some((c) => teaches(c, key))
 
 // Tactical choices below this are noise (a tenth of a pawn on average), not a reason.
 const TACTICAL_NOTE_MIN_CP = 30
 
-function noteFor(path: DraftNode[], ratingLabel: string): string | null {
+function noteFor(line: DraftNode[], players: string, homeOf: (key: string) => string): string | null {
   const parts: string[] = []
-  const mistake = path.find((n) => n.mistake)
+  const mistake = line.find((n) => n.mistake)
   if (mistake?.mistake) {
-    const pct = Math.round(mistake.share * 100)
-    parts.push(`${labelOf(mistake)}? — ${pct}% dos jogadores de ${ratingLabel} jogam; depois dele, ${formatCp(mistake.mistake.evalAfterCp)} para nós`)
+    parts.push(`${labelOf(mistake)}? — ${percent(mistake.share)} dos jogadores de ${players} jogam; depois dele, ${formatCp(mistake.mistake.evalAfterCp)} para nós`)
   }
-  const tactical = path.filter((n) => (n.trapCp ?? 0) >= TACTICAL_NOTE_MIN_CP)
+  const tactical = line.filter((n) => (n.trapCp ?? 0) >= TACTICAL_NOTE_MIN_CP)
   if (tactical.length > 0) {
     parts.push(`escolha tática: ${tactical.map((n) => `${labelOf(n)} (o adversário entrega ${formatCp(n.trapCp!).replace('+', '')} em média)`).join(', ')}`)
   }
+  const { joins } = last(line)
+  if (joins) parts.push(homeOf(joins))
   return parts.length > 0 ? parts.join(' | ') : null
 }
 
-function sameLine(path: DraftNode[], sans: string[]): boolean {
-  return path.length === sans.length && path.every((n, i) => n.san === sans[i])
-}
+const last = (line: DraftNode[]): DraftNode => line[line.length - 1]
 
 function chainFromRoot(roots: DraftNode[], length: number): DraftNode[] {
   const chain: DraftNode[] = []
@@ -109,37 +251,15 @@ function chainFromRoot(roots: DraftNode[], length: number): DraftNode[] {
   return chain
 }
 
-// Walks single-child links down from `from` to the first node with several children.
-function firstBranching(from: DraftNode): { chain: DraftNode[]; branch: DraftNode } | null {
-  const chain: DraftNode[] = []
-  let node = from
-  while (node.children.length === 1) {
-    node = node.children[0]
-    chain.push(node)
-  }
-  return node.children.length > 1 ? { chain, branch: node } : null
-}
-
-function size(group: Group): number {
-  return count(group.prefix[group.prefix.length - 1])
-}
-
-function count(node: DraftNode): number {
-  return 1 + node.children.reduce((s, c) => s + count(c), 0)
-}
-
 function leafPaths(node: DraftNode): DraftNode[][] {
-  if (node.children.length === 0) return [[]]
-  return node.children.flatMap((child) => leafPaths(child).map((path) => [child, ...path]))
+  if (node.children.length === 0) return [[node]]
+  return node.children.flatMap(leafPaths).map((path) => [node, ...path])
 }
 
 // The most played continuation: at each opponent choice, the reply with the most games.
-function mainPath(node: DraftNode): DraftNode[] {
-  const path: DraftNode[] = []
-  let current = node
-  while (current.children.length > 0) {
-    current = [...current.children].sort((a, b) => b.games - a.games)[0]
-    path.push(current)
-  }
-  return path
+function mainPath(replies: DraftNode[]): DraftNode[] {
+  if (replies.length === 0) return []
+  const reply = [...replies].sort((a, b) => b.games - a.games)[0]
+  const ours = reply.children[0]
+  return ours ? [reply, ours, ...mainPath(ours.children)] : [reply]
 }

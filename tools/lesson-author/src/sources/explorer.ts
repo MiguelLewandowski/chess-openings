@@ -29,8 +29,8 @@ interface RawExplorer {
 // Rating buckets the Lichess explorer accepts; each one is a lower bound (1600 = 1600–1799).
 export const RATING_BUCKETS = [400, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const
 
-// Who the lessons are written for, when the repertoire does not say ("faixa: 1200-1400").
-export const DEFAULT_RATING_RANGE = '1000-1600'
+// Who the lessons are written for, when the repertoire does not say ("faixa: 1000-1600").
+export const DEFAULT_RATING_RANGE = '1200-1400'
 
 // "1000–1599": the players a set of buckets covers, as people read it.
 export function ratingLabel(buckets: number[]): string {
