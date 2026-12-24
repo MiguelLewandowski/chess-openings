@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { ACTION_BODY_LIMIT, PROXY_BODY_LIMIT, SECURITY_HEADERS } from "./src/lib/security-headers";
 
 // The repo root. Next infers a workspace root on its own, but in this monorepo it guesses
 // wrong (the domain package is symlinked in from outside apps/web), so it is set here.
@@ -16,6 +17,14 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The repo keeps its own guide for agents; without this `next dev` writes an AGENTS.md here.
   agentRules: false,
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
+  // No page uses next/image: this turns its endpoint (/_next/image) off.
+  images: { unoptimized: true },
+  experimental: {
+    serverActions: { bodySizeLimit: ACTION_BODY_LIMIT },
+    proxyClientMaxBodySize: PROXY_BODY_LIMIT,
+  },
 };
 
 export default nextConfig;
