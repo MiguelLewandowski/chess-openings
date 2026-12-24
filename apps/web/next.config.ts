@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   // Dev only: lets the app be opened at 127.0.0.1 (a separate cookie jar from other apps on
   // localhost). Next 16 blocks dev resources for any other host, which leaves pages without JS.
   allowedDevOrigins: ["127.0.0.1"],
+  // The repo keeps its own guide for agents; without this `next dev` writes an AGENTS.md here.
+  agentRules: false,
 };
 
 export default nextConfig;
