@@ -380,21 +380,38 @@ export class RepertoireBuilder {
         }
       }
 
-      const theirs = await this.theirNode(last.fenAfter, reply, last.reach * reply.share)
-      const key = positionKey(theirs.fenAfter)
-      if (!this.positions.has(key)) this.positions.set(key, { fen: theirs.fenAfter, reach: theirs.reach, answer: null, replies: [] })
-      const position = this.positions.get(key)!
-      if (!position.answer) {
-        const choice = await this.chooseOurMove(position.fen)
-        if (!choice) return end('no-games', errorRate)
-        position.answer = { ...choice, order: this.order++ }
-      }
-      const ours = await this.ourNode(theirs.fenAfter, position)
-      theirs.children = [ours]
-      last.children = [theirs, ...last.children.filter((c) => c.san !== theirs.san)]
-      last.joins = null
-      line.push(theirs, ours)
+      if (!(await this.extend(line, reply))) return end('no-games', errorRate)
     }
+  }
+
+  // A variation is shorter than a main line: it only must not stop with pieces hanging.
+  async settle(line: DraftNode[]): Promise<void> {
+    while (plyOf(line[line.length - 1].fenAfter) < this.options.maxPlies) {
+      const { fenAfter } = line[line.length - 1]
+      if (new Chess(fenAfter).isGameOver() || !(await this.exchangePending(fenAfter))) return
+      const reply = await this.usualReply(fenAfter)
+      if (!reply || !(await this.extend(line, reply))) return
+    }
+  }
+
+  // Adds the reply and our answer to the end of the line. False when we have no answer.
+  private async extend(line: DraftNode[], reply: Pick<Reply, 'san' | 'share' | 'games'>): Promise<boolean> {
+    const last = line[line.length - 1]
+    const theirs = await this.theirNode(last.fenAfter, reply, last.reach * reply.share)
+    const key = positionKey(theirs.fenAfter)
+    if (!this.positions.has(key)) this.positions.set(key, { fen: theirs.fenAfter, reach: theirs.reach, answer: null, replies: [] })
+    const position = this.positions.get(key)!
+    if (!position.answer) {
+      const choice = await this.chooseOurMove(position.fen)
+      if (!choice) return false
+      position.answer = { ...choice, order: this.order++ }
+    }
+    const ours = await this.ourNode(theirs.fenAfter, position)
+    theirs.children = [ours]
+    last.children = [theirs, ...last.children.filter((c) => c.san !== theirs.san)]
+    last.joins = null
+    line.push(theirs, ours)
+    return true
   }
 
   // The most played reply; where the games run out, the engine's.

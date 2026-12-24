@@ -36,6 +36,7 @@ export interface ChapterPlan {
   names: OpeningNames
   players: string // "1200–1399"
   finish: (line: DraftNode[]) => Promise<LineEnd>
+  settle: (line: DraftNode[]) => Promise<void> // only to the end of the exchange, for a variation
   stats: GameStats
 }
 
@@ -102,7 +103,7 @@ async function teach(groups: Group[], start: DraftNode[], plan: ChapterPlan): Pr
     const { line: main, end } = await finished(first, plan)
     const lines = [main]
     for (const line of others) {
-      const whole = !last(line).joins && line.some((n) => n.mistake) ? (await finished(line, plan)).line : line
+      const whole = last(line).joins ? line : line.some((n) => n.mistake) ? (await finished(line, plan)).line : await settled(line, plan)
       if (!lines.some((other) => startsWith(other, whole))) lines.push(whole)
     }
 
@@ -125,14 +126,18 @@ function handOver(lines: DraftNode[][], taught: ReadonlySet<string>, lessons: Le
     const from = positionKey(line[news - 1].fenBefore)
     const found = lessons.flatMap((lesson) =>
       lesson.lines.flatMap((host) => {
-        const at = host.findIndex((n, i) => i >= lesson.path.length - 1 && positionKey(n.fenAfter) === from)
-        return at < 0 ? [] : [{ lesson, line: [...host.slice(0, at + 1), ...line.slice(news - 1)] }]
+        // One more reply where the lesson starts only fits a lesson about several of them.
+        const first = lesson.replies.length > 1 ? lesson.path.length - 1 : lesson.path.length
+        const at = host.findIndex((n, i) => i >= first && positionKey(n.fenAfter) === from)
+        return at < 0 || isTrap(lesson) ? [] : [{ lesson, line: [...host.slice(0, at + 1), ...line.slice(news - 1)] }]
       }),
     )
     if (found.length === 0) return false
     moves.push(found[0])
   }
   for (const { lesson, line } of moves) {
+    const reply = line[lesson.path.length]
+    if (!lesson.replies.some((r) => r.san === reply.san)) lesson.replies = [...lesson.replies, reply]
     lesson.lines = [...lesson.lines.filter((other, i) => i === 0 || !startsWith(line, other)), line]
     lesson.decisions += line.filter((n) => n.origin && !taught.has(keyOf(n))).length
   }
@@ -144,6 +149,12 @@ async function finished(line: DraftNode[], plan: ChapterPlan): Promise<{ line: D
   const copy = [...line.slice(0, -1), { ...last(line) }]
   const end = await plan.finish(copy)
   return { line: copy, end }
+}
+
+async function settled(line: DraftNode[], plan: ChapterPlan): Promise<DraftNode[]> {
+  const copy = [...line.slice(0, -1), { ...last(line) }]
+  await plan.settle(copy)
+  return copy
 }
 
 const linesOf = ({ path, replies }: Group): DraftNode[][] => replies.flatMap(leafPaths).map((rest) => [...path, ...rest])

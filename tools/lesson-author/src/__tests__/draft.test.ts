@@ -216,6 +216,17 @@ describe('RepertoireBuilder: where a main line stops', () => {
     expect(sans.slice(5, 9)).toEqual(['Bc5', 'O-O', 'd5', 'exd5'])
   })
 
+  it('should only take a variation to the end of the exchange', async () => {
+    const line = '1.e4 e5 2.Cf3 Cc6 3.Cxe5'
+    const engine = engineOf({ [line]: [['Nxe5', 300], ['d6', 500]], [`${line} Cxe5`]: [['d4', 300]] })
+    const builder = builderOf(engine, explorerOf({ [line]: { Nxe5: 1 } }), { budget: 0 })
+    const path = pathOf((await builder.build(playLine(line).sans))[0])
+    await builder.settle(path)
+    expect(path.slice(5).map((n) => n.san)).toEqual(['Nxe5', 'd4'])
+    await builder.settle(path)
+    expect(path).toHaveLength(7)
+  })
+
   it('should stop at the ceiling whatever happens', async () => {
     const { sans, end } = await finish(engineOf({}, -100), explorerOf({}), ITALIAN, { maxPlies: 9 })
     expect(sans).toHaveLength(9)
@@ -311,6 +322,7 @@ describe('planChapters + renderRepertoire', () => {
       names,
       players: '1200–1399',
       finish: async () => DONE,
+      settle: async () => {},
       stats: (fen) => explorer.query(fen, 'amateurs'),
     })
   }
@@ -350,7 +362,7 @@ describe('planChapters + renderRepertoire', () => {
       const explorer = explorerOf(games)
       const builder = builderOf(engineOf({}), explorer, { system: scheme })
       const roots = await builder.build(['d4'])
-      const chapters = await planChapters(roots, 1, { lessons, student: 'w', names, players: '', finish: async () => DONE, stats: (fen) => explorer.query(fen, 'amateurs') })
+      const chapters = await planChapters(roots, 1, { lessons, student: 'w', names, players: '', finish: async () => DONE, settle: async () => {}, stats: (fen) => explorer.query(fen, 'amateurs') })
       return { chapters, book: builder.book }
     }
 
@@ -359,7 +371,8 @@ describe('planChapters + renderRepertoire', () => {
         const { chapters, book } = await draft(lessons)
         const mains = chapters.map((c) => c.lines[0].sans.join(' '))
         expect(new Set(mains).size).toBe(mains.length)
-        expect(chapters.filter((c) => !c.quickStart && c.decisions < 3).map((c) => c.title)).toEqual([])
+        // 1...e6 is a first move of its own: no other lesson could take it in.
+        expect(chapters.filter((c) => !c.quickStart && c.decisions < 3).map((c) => c.title).filter((t) => t !== '1...e6')).toEqual([])
 
         // Nothing is lost on the way: every answer is still in some lesson.
         const text = renderRepertoire({ name: 'x', student: 'w', ratings: '1200-1400', chapters, settings: [] })

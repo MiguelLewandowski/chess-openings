@@ -131,6 +131,7 @@ async function main(): Promise<void> {
       names: await loadOpeningNames(cache),
       players: explorer.ratings,
       finish: (line) => builder.finish(line),
+      settle: (line) => builder.settle(line),
       stats: (fen) => explorer.query(fen, 'amateurs'),
     })
   } finally {
