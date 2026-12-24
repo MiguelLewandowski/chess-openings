@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
+import { SoundToggle } from '@/components/habit/SoundToggle'
 import { PageBody } from '@/components/layout/Page'
 import { MistakeTrainer } from '@/components/mistakes/MistakeTrainer'
 import { apiClient } from '@/lib/api-client'
@@ -24,10 +25,13 @@ export default async function MistakePlayPage() {
   return (
     <div className="flex-1">
       <PageBody compact className="w-full">
-        <Link href="/treino/erros" className="mb-1 sm:mb-4 lg:mb-2 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
-          <ChevronLeft className="w-4 h-4" aria-hidden />
-          {t.mistakes.heading}
-        </Link>
+        <div className="mb-1 sm:mb-4 lg:mb-2 flex items-center justify-between gap-3">
+          <Link href="/treino/erros" className="inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+            <ChevronLeft className="w-4 h-4" aria-hidden />
+            {t.mistakes.heading}
+          </Link>
+          <SoundToggle className="-my-0.5" />
+        </div>
         <h1 className="sr-only">{t.mistakes.meta.play}</h1>
         <MistakeTrainer initial={next.card} dueLeft={next.dueLeft} />
       </PageBody>

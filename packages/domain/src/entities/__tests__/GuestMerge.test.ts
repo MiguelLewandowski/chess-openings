@@ -1,25 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { planGuestMerge, type AccountSnapshot } from '../GuestMerge'
+import { planGuestMerge } from '../GuestMerge'
+import { accountSnapshot as snapshot } from './account-snapshot'
 
-const NOW = new Date('2026-12-14T15:00:00Z')
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`)
-
-const snapshot = (overrides: Partial<AccountSnapshot> = {}): AccountSnapshot => ({
-  userId: 'acc',
-  xp: 0,
-  streak: 0,
-  lastStudyDate: null,
-  styleArchetype: null,
-  progress: [],
-  submissionAttemptIds: [],
-  choiceFamilies: [],
-  courses: [],
-  ...overrides,
-})
 
 describe('planGuestMerge', () => {
   it('adds up the XP of both accounts', () => {
-    const plan = planGuestMerge(snapshot({ userId: 'g', xp: 30 }), snapshot({ xp: 100 }), NOW)
+    const plan = planGuestMerge(snapshot({ userId: 'g', xp: 30 }), snapshot({ xp: 100 }))
     expect(plan.user.xp).toBe(130)
     expect(plan).toMatchObject({ guestId: 'g', accountId: 'acc' })
   })
@@ -41,53 +28,128 @@ describe('planGuestMerge', () => {
       ],
     })
 
-    const plan = planGuestMerge(guest, account, NOW)
+    const plan = planGuestMerge(guest, account)
 
     expect(plan.progressFromGuest.sort()).toEqual(['newer-in-guest', 'only-guest'])
   })
 
-  it('keeps the longer live streak and the latest study date, never inventing days', () => {
-    const guest = snapshot({ userId: 'g', streak: 1, lastStudyDate: day('2026-12-14') })
-    const account = snapshot({ streak: 5, lastStudyDate: day('2026-12-13') })
+  describe('streak', () => {
+    const merged = (guest: Parameters<typeof snapshot>[0], account: Parameters<typeof snapshot>[0]) =>
+      planGuestMerge(snapshot({ userId: 'g', ...guest }), snapshot(account)).user
 
-    const plan = planGuestMerge(guest, account, NOW)
+    it('counts the day studied as a guest once, right after the last day of the account', () => {
+      expect(
+        merged({ streak: 1, lastStudyDate: day('2026-12-14') }, { streak: 5, lastStudyDate: day('2026-12-13') }),
+      ).toMatchObject({ streak: 6, lastStudyDate: day('2026-12-14') })
+    })
 
-    expect(plan.user.streak).toBe(5)
-    expect(plan.user.lastStudyDate).toEqual(day('2026-12-14'))
+    it('never counts a day twice: runs over the same days give the longer one', () => {
+      expect(merged({ streak: 3, lastStudyDate: day('2026-12-14') }, { streak: 5, lastStudyDate: day('2026-12-14') }).streak).toBe(5)
+      // The account has 10 to 13, the guest 12 to 14: five days in all.
+      expect(merged({ streak: 3, lastStudyDate: day('2026-12-14') }, { streak: 4, lastStudyDate: day('2026-12-13') }).streak).toBe(5)
+    })
+
+    it('spends the freeze that protected the account, as studying on it would', () => {
+      const user = merged(
+        { streak: 1, lastStudyDate: day('2026-12-14') },
+        { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1, frozenDays: ['2026-12-01'] },
+      )
+      expect(user).toMatchObject({ streak: 31, freezes: 0, frozenDays: ['2026-12-01', '2026-12-13'] })
+    })
+
+    it('spends nothing on days the guest studied', () => {
+      const user = merged({ streak: 2, lastStudyDate: day('2026-12-14') }, { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1 })
+      expect(user).toMatchObject({ streak: 32, freezes: 1, frozenDays: [] })
+    })
+
+    it('starts over when the freezes do not cover the gap, and keeps them', () => {
+      const user = merged({ streak: 1, lastStudyDate: day('2026-12-14') }, { streak: 9, lastStudyDate: day('2026-12-01'), freezes: 2 })
+      expect(user).toMatchObject({ streak: 1, freezes: 2, frozenDays: [] })
+    })
+
+    it('leaves the account as it was when the guest never studied', () => {
+      const habit = { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1, frozenDays: ['2026-12-01'] }
+      expect(merged({}, habit)).toMatchObject(habit)
+    })
+
+    it('extends the guest run when the account is the one that studied last', () => {
+      expect(
+        merged({ streak: 2, lastStudyDate: day('2026-12-13') }, { streak: 1, lastStudyDate: day('2026-12-14') }),
+      ).toMatchObject({ streak: 3, lastStudyDate: day('2026-12-14') })
+    })
   })
 
-  it('ignores a streak that already broke', () => {
-    const guest = snapshot({ userId: 'g', streak: 1, lastStudyDate: day('2026-12-14') })
-    const account = snapshot({ streak: 9, lastStudyDate: day('2026-12-01') })
-
-    expect(planGuestMerge(guest, account, NOW).user.streak).toBe(1)
+  it('adds the XP of the day only when both studied on the same day', () => {
+    const today = { dailyXp: 24, dailyXpDate: day('2026-12-14') }
+    const sameDay = planGuestMerge(snapshot({ ...today }), snapshot({ dailyXp: 10, dailyXpDate: day('2026-12-14') }))
+    const dayBefore = planGuestMerge(snapshot({ ...today }), snapshot({ dailyXp: 10, dailyXpDate: day('2026-12-13') }))
+    expect(sameDay.user).toMatchObject({ dailyXp: 34, dailyXpDate: day('2026-12-14') })
+    expect(dayBefore.user).toMatchObject(today)
+    expect(planGuestMerge(snapshot(), snapshot(today)).user).toMatchObject(today)
   })
 
-  it('lets the account win on path choices, courses and style, filling only what it lacks', () => {
+  it('keeps the puzzle rating of the account and the best quick run of the two', () => {
+    const guest = snapshot({ puzzleProfile: { rating: 900, ratedAttempts: 3, rushBest: 12 } })
+    const plan = (profile: { rating: number; ratedAttempts: number; rushBest: number } | null) =>
+      planGuestMerge(guest, snapshot({ puzzleProfile: profile })).puzzleProfile
+
+    expect(plan({ rating: 1200, ratedAttempts: 40, rushBest: 8 })).toEqual({ rating: 1200, ratedAttempts: 40, rushBest: 12 })
+    expect(plan({ rating: 800, ratedAttempts: 0, rushBest: 20 })).toEqual({ rating: 900, ratedAttempts: 3, rushBest: 20 })
+    expect(plan(null)).toEqual(guest.puzzleProfile)
+  })
+
+  it('moves the cards the account lacks and folds the ones it has, scheduled by the last answer', () => {
+    const plan = planGuestMerge(
+      snapshot({
+        mistakeCards: [
+          { id: 'g1', key: 'new', answeredAt: null },
+          { id: 'g2', key: 'answered-later', answeredAt: day('2026-12-14') },
+          { id: 'g3', key: 'answered-before', answeredAt: day('2026-12-01') },
+          { id: 'g4', key: 'never-answered', answeredAt: null },
+        ],
+      }),
+      snapshot({
+        mistakeCards: [
+          { id: 'a2', key: 'answered-later', answeredAt: day('2026-12-10') },
+          { id: 'a3', key: 'answered-before', answeredAt: day('2026-12-10') },
+          { id: 'a4', key: 'never-answered', answeredAt: null },
+        ],
+      }),
+    )
+    expect(plan.mistakeCards).toEqual({
+      move: ['g1'],
+      fold: [
+        { guestCardId: 'g2', accountCardId: 'a2', takeSchedule: true },
+        { guestCardId: 'g3', accountCardId: 'a3', takeSchedule: false },
+        { guestCardId: 'g4', accountCardId: 'a4', takeSchedule: false },
+      ],
+    })
+  })
+
+  it('lets the account win on path choices, courses, style and goal, filling only what it lacks', () => {
     const guest = snapshot({
       userId: 'g',
       styleArchetype: 'tactical',
+      dailyGoal: 50,
       choiceFamilies: ['bispo', 'caro-kann'],
       courses: ['siciliana', 'francesa'],
-      submissionAttemptIds: ['a1', 'a2'],
     })
     const account = snapshot({
       styleArchetype: 'positional',
+      dailyGoal: 10,
       choiceFamilies: ['bispo'],
       courses: ['siciliana'],
-      submissionAttemptIds: ['a1'],
     })
 
-    const plan = planGuestMerge(guest, account, NOW)
+    const plan = planGuestMerge(guest, account)
 
-    expect(plan.user.styleArchetype).toBe('positional')
+    expect(plan.user).toMatchObject({ styleArchetype: 'positional', dailyGoal: 10 })
     expect(plan.choicesFromGuest).toEqual(['caro-kann'])
     expect(plan.coursesFromGuest).toEqual(['francesa'])
-    expect(plan.submissionsFromGuest).toEqual(['a2'])
   })
 
   it('takes the guest style when the account has none', () => {
-    const plan = planGuestMerge(snapshot({ userId: 'g', styleArchetype: 'tactical' }), snapshot(), NOW)
+    const plan = planGuestMerge(snapshot({ userId: 'g', styleArchetype: 'tactical' }), snapshot())
     expect(plan.user.styleArchetype).toBe('tactical')
   })
 })

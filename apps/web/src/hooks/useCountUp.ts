@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 // A number that counts up to `to` once, like a score being added. With reduced motion it shows
 // the final value at once: the number is the reward, not the movement.

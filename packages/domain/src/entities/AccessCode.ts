@@ -32,6 +32,17 @@ export function normalizeAccessCode(input: string): string | null {
   return group(symbols)
 }
 
+// 'used' = every use was spent, maybe by the very student asking.
+export type AccessCodeStatus = 'ready' | 'expired' | 'used'
+
+export function accessCodeStatus(
+  { usedCount, maxUses, expiresAt }: { usedCount: number; maxUses: number; expiresAt: Date | null },
+  now: Date,
+): AccessCodeStatus {
+  if (expiresAt && expiresAt.getTime() <= now.getTime()) return 'expired'
+  return usedCount >= maxUses ? 'used' : 'ready'
+}
+
 function group(symbols: string): string {
   return symbols.match(new RegExp(`.{${GROUP}}`, 'g'))?.join('-') ?? symbols
 }

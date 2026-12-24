@@ -22,6 +22,7 @@ import { parseTypedMove } from '@/lib/typed-move'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { sounds } from '@/lib/sound'
 import { sparringEndSound } from '@/lib/sound-cues'
 import { SoundToggle } from '@/components/habit/SoundToggle'
@@ -158,6 +159,7 @@ export default function SparringBoard({
     cgRef.current = Chessground(boardRef.current, {
       fen: startFen,
       orientation: player,
+      animation: { enabled: !prefersReducedMotion() },
       premovable: { enabled: false },
       movable: { color: player, free: false, dests: new Map() },
       // Chessground only offers legal destinations; promotion is always to a queen, like in
@@ -520,7 +522,7 @@ export default function SparringBoard({
             <div className="min-w-0 flex-1">
               <GameNav viewed={viewedPly} last={last} onView={view} />
             </div>
-            <SoundToggle className="h-10 w-10 shrink-0 rounded-[6px]" />
+            <SoundToggle />
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">

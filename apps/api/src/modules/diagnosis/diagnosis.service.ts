@@ -4,6 +4,7 @@ import {
   GAME_SPEEDS,
   GameSourceUnavailableError,
   PlayerNotFoundError,
+  canOpenLesson,
   type CatalogCourse,
   type OpeningDiagnosis,
   type OpeningStyle,
@@ -103,8 +104,12 @@ export class DiagnosisService {
         name: true,
         family: true,
         style: true,
+        accessMode: true,
+        freeLessonCount: true,
         lessons: {
           select: {
+            id: true,
+            order: true,
             exercises: {
               where: { cardKind: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
               select: { moves: { select: { id: true, san: true, parentId: true, isOpponentResponse: true } } },
@@ -128,6 +133,9 @@ export class DiagnosisService {
         style: opening.style as OpeningStyle | null,
         studentColor,
         lines,
+        openLines: opening.lessons
+          .filter((lesson) => canOpenLesson({ ...opening, lessonId: lesson.id, hasAccess: false }))
+          .flatMap((lesson) => lesson.exercises.flatMap((exercise) => linesOf(exercise.moves))),
       })
     }
     return courses

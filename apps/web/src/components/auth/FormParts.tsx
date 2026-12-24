@@ -16,3 +16,6 @@ export function FormNote({ children }: { children: React.ReactNode }) {
 }
 
 export const submitClasses = buttonClasses({ size: 'lg', className: 'mt-2 w-full' });
+
+// When the page's main way in is another button (see ArrivalEntry).
+export const quietSubmitClasses = buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-2 w-full' });

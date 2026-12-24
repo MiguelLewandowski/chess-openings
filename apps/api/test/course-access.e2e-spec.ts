@@ -12,6 +12,9 @@ describe('Course access (e2e)', () => {
     app = ctx.app
     // The production error filter, so the 403 body is the one the web reads.
     app.useGlobalFilters(new HttpExceptionFilter())
+    // One open port for the suite: supertest otherwise opens and closes one per request, and the
+    // simultaneous redeems would cut each other off.
+    await app.listen(0)
   })
 
   beforeEach(() => resetDatabase(ctx.prisma))
@@ -151,6 +154,50 @@ describe('Course access (e2e)', () => {
     expect((await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount).toBe(0)
   })
 
+  it('tells whoever holds a code which course it opens, without an account and without spending it', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const [{ code }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 1, note: 'lote X' })).body
+    const preview = (value: string) => request(http()).post('/api/access/preview').send({ code: value })
+
+    const ready = await preview(code.toLowerCase())
+    expect(ready.status).toBe(200)
+    expect(ready.body).toEqual({ course: 'defesa-siciliana', status: 'ready' })
+    expect((await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount).toBe(0)
+
+    await redeem(code, await tokenFor('aluno@example.com'))
+    expect((await preview(code)).body).toEqual({ course: 'defesa-siciliana', status: 'used' })
+    await ctx.prisma.accessCode.update({ where: { code }, data: { expiresAt: new Date('2020-01-01') } })
+    expect((await preview(code)).body.status).toBe('expired')
+
+    for (const wrong of ['ZZZZ-ZZZZ-ZZZZ', 'nada']) {
+      const res = await preview(wrong)
+      expect(res.status).toBe(404)
+      expect(res.body.code).toBe('ACCESS_CODE_INVALID')
+    }
+  })
+
+  it('spends one use when the same student redeems twice at once, and still sells the last use once', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const used = async (code: string) => (await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount
+
+    for (const maxUses of [5, 1]) {
+      const [{ code }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses })).body
+      const student = await tokenFor(`aluno${maxUses}@example.com`)
+      const both = await Promise.all([redeem(code, student), redeem(code, student)])
+      expect(both.map((res) => res.status)).toEqual([201, 201])
+      expect(await used(code)).toBe(1)
+    }
+
+    const [{ code: last }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 1 })).body
+    const buyers = await Promise.all([1, 2, 3, 4, 5].map((i) => tokenFor(`comprador${i}@example.com`)))
+    const race = await Promise.all(buyers.map((token) => redeem(last, token)))
+    expect(race.map((res) => res.status).sort()).toEqual([201, 409, 409, 409, 409])
+    expect(await used(last)).toBe(1)
+    expect(await ctx.prisma.courseAccess.count({ where: { user: { email: { startsWith: 'comprador' } } } })).toBe(1)
+  })
+
   it('requires an account to redeem', async () => {
     expect((await request(http()).post('/api/access/redeem').send({ code: 'ABCD-EFGH-JKMN' })).status).toBe(401)
   })
@@ -174,6 +221,42 @@ describe('Course access (e2e)', () => {
       .set(auth)
       .expect(204)
     expect((await openLesson(lessons[1], token)).status).toBe(403)
+  })
+
+  it('grants and revokes on the account of the address, whatever the case typed', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const auth = { Authorization: `Bearer ${await tokenFor('admin@example.com', 'ADMIN')}` }
+    await tokenFor('aluno@example.com')
+    const target = { email: 'Aluno@Example.com', course: 'defesa-siciliana' }
+
+    await request(http()).put('/api/admin/course-access').set(auth).send(target).expect(200)
+    expect(await ctx.prisma.courseAccess.count({ where: { user: { email: 'aluno@example.com' } } })).toBe(1)
+    await request(http()).delete('/api/admin/course-access').query(target).set(auth).expect(204)
+    expect(await ctx.prisma.courseAccess.count()).toBe(0)
+    await request(http()).put('/api/admin/course-access').set(auth).send({ ...target, email: 'aluno@example.co' }).expect(404)
+  })
+
+  it('stops serving the plan of a lesson once the access is gone, and brings it back with it', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'PAID')
+    const token = await tokenFor('aluno@example.com')
+    const { id: userId } = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'aluno@example.com' } })
+    for (const lessonId of [lessons[0], lessons[3]]) {
+      const theory = await ctx.prisma.exercise.create({
+        data: { title: 'Teoria', type: 'THEORY', lessonId, moves: { create: { san: 'e4', fen: 'x', coachInsights: { comment: 'Plano: dominar o centro.' } } } },
+      })
+      await ctx.prisma.userProgress.create({ data: { userId, exerciseId: theory.id } })
+    }
+    const notes = async () => {
+      const page = await request(http()).get('/api/openings/defesa-siciliana').set('Authorization', `Bearer ${token}`)
+      return page.body.notes.map((note: { lessonId: string }) => note.lessonId)
+    }
+
+    await ctx.prisma.courseAccess.create({ data: { userId, course: 'defesa-siciliana', source: 'CODE' } })
+    expect(await notes()).toEqual([lessons[0], lessons[3]])
+    await ctx.prisma.courseAccess.deleteMany({ where: { userId } })
+    expect(await notes()).toEqual([lessons[0]])
+    await ctx.prisma.courseAccess.create({ data: { userId, course: 'defesa-siciliana', source: 'CODE' } })
+    expect(await notes()).toEqual([lessons[0], lessons[3]])
   })
 
   it('lets an admin open any lesson, to review a paid course', async () => {

@@ -1,11 +1,14 @@
 import { cookies, headers } from 'next/headers'
 import localFont from 'next/font/local'
-import { redirect, unstable_rethrow } from 'next/navigation'
+import { notFound, redirect, unstable_rethrow } from 'next/navigation'
 import { isGuestEmail } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
 import { apiClient } from '@/lib/api-client'
 import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
+import { loadArrival } from '@/lib/load-arrival'
+import { getLocale } from '@/i18n/server'
+import { localizedPath } from '@/i18n/negotiate'
 import { PATHNAME_HEADER } from '@/lib/request-path'
 import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 import { BOARD_SIZE_COOKIE, parseBoardSize } from '@/lib/board-size'
@@ -46,6 +49,15 @@ async function loadDesk(session: Session): Promise<DeskSummary | null> {
   }
 }
 
+// A course or lesson that does not exist is a 404 for everyone, not a sign-in page. The language
+// goes in the address because a link-preview robot keeps no cookie: without it, the preview of
+// /en/openings/... would come in Portuguese.
+async function sendToLogin(): Promise<never> {
+  const pathname = (await headers()).get(PATHNAME_HEADER) ?? ''
+  if ((await loadArrival(pathname))?.missing) notFound()
+  redirect(localizedPath(loginPathFor(pathname), await getLocale()))
+}
+
 // Every page here is per user, so none can be prerendered at build time. Declaring it keeps
 // `next build` from trying (and calling the API, whose address only exists at runtime).
 export const dynamic = 'force-dynamic'
@@ -54,7 +66,7 @@ export const dynamic = 'force-dynamic'
 // being repeated (or forgotten) in each page.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
-  if (!session) redirect(loginPathFor((await headers()).get(PATHNAME_HEADER)))
+  if (!session) return sendToLogin()
 
   // The cookie lets the server draw the sidebar at the width the student left it, with no jump.
   const cookieStore = await cookies()

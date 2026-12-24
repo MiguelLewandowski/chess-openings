@@ -47,6 +47,6 @@ describe('habit on the Brasília calendar', () => {
 
   it('shows the streak on the Brasília calendar', () => {
     // Studied Monday 22h; on Wednesday 01:00 UTC (Tuesday 22h in Brasília) the streak is still alive.
-    expect(currentStreak(monday22h, 3, new Date('2026-12-16T01:00:00Z'))).toBe(3)
+    expect(currentStreak(monday22h, 3, 0, new Date('2026-12-16T01:00:00Z'))).toBe(3)
   })
 })
