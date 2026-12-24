@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 // The owner's ask (17/12/2026): "na parte da lição, na direita, na explicação, tem muitas coisas
 // desnecessárias". During the lesson the page beside the board holds the move's comment, what to
-// do now and the controls; the combo shows only when it grows (beside "Certo!", see
-// comboOnScreen), the XP only at the end, and the line, the engine's verdict, the notation, a game
+// do now and the controls; no score of any kind shows, during the line or at its end, and the line, the engine's verdict, the notation, a game
 // from here and the cards wait folded under "Ver mais". The prints and the element-by-element
 // list are in docs/estudio/prototipos/licao-enxuta/; this locks the pieces that make it so.
 
@@ -24,7 +23,7 @@ function leanViolations(reader: string, page: string): string[] {
   if (/<RunCounters\b/.test(reader)) broken.push('the run counters (errors, hints) show during the practice')
   if (/<KeyHint\b/.test(reader)) broken.push('the keyboard hint takes a line under the buttons')
   if (/watchTitle|practiceTitle/.test(reader)) broken.push('a stage label ("Veja a linha", "Agora de memória") heads the page')
-  if (!/<ComboChip combo=\{combo\}/.test(reader) || !/comboOnScreen\(/.test(reader)) broken.push('the combo is not tied to the right move that made it grow')
+  if (/ComboChip|xpEarned|dailyGoal|newAchievements|levelAfter/.test(reader)) broken.push('a score (combo, XP, goal, level, achievement) shows in the lesson')
   const folded = fold(reader)
   for (const [piece, name] of [
     ['<LineText', 'the line'],

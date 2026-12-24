@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { DAILY_GOAL_OPTIONS, REMINDER_TIME_ZONE, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { DAILY_GOAL_OPTIONS, REMINDER_TIME_ZONE, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { setDailyGoalAction } from '@/app/actions/progress.actions'
 import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroCard } from '@/components/habit/Pomodoro'
@@ -217,7 +217,6 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
           <>
             {/* The lesson name may carry moves: they follow the student's notation choice. */}
             <MoveText text={format(t.lesson.detail, { lesson: parts.name, course: courseName(lesson.openingName) })} language={lesson.openingLanguage} />
-            {!firstBook && <> · {format(t.lesson.xp, { xp: formatNumber(locale, practiceXp(5)) })}</>}
           </>
         ),
         href: item.href,

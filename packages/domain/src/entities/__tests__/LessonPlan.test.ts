@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lessonPlanOf } from '../LessonPlan'
+import { firstSentence, lessonPlanOf } from '../LessonPlan'
 
 describe('lessonPlanOf', () => {
   it('returns the text after the "Plano:" label, without the move comment before it', () => {
@@ -25,5 +25,20 @@ describe('lessonPlanOf', () => {
     expect(lessonPlanOf('Plano:   ')).toBeNull()
     expect(lessonPlanOf(null)).toBeNull()
     expect(lessonPlanOf(undefined)).toBeNull()
+  })
+})
+
+describe('firstSentence', () => {
+  it('stops at the first full stop followed by a new sentence', () => {
+    expect(firstSentence('Rocar pequeno. Depois, dobrar as torres.')).toBe('Rocar pequeno.')
+  })
+
+  it('does not stop at a move number, black\'s dots or a move mark', () => {
+    expect(firstSentence('Depois de 5. Cf3, jogue 6...Bd7 e 7.O-O! com calma. Ataque.')).toBe('Depois de 5. Cf3, jogue 6...Bd7 e 7.O-O! com calma.')
+    expect(firstSentence('Contra 5... Cf6 jogue d4. Troque.')).toBe('Contra 5... Cf6 jogue d4.')
+  })
+
+  it('keeps a text of one sentence whole', () => {
+    expect(firstSentence('Dominar a coluna e')).toBe('Dominar a coluna e')
   })
 })
