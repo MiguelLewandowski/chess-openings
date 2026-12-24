@@ -69,7 +69,7 @@ export function SparringLobby({
 
   const play = () => {
     const from = back.target === 'openings' ? undefined : back.href
-    if (lessonStart) router.push(playHref({ fen: lessonStart.fen, color: lessonStart.color, level: levelKey, lesson: lessonStart.lessonTitle, from }))
+    if (lessonStart) router.push(playHref({ fen: lessonStart.fen, color: lessonStart.color, level: levelKey, lesson: lessonStart.lessonTitle, lessonId: lessonStart.lessonId, from }))
     else router.push(playHref({ color: pickColor(color, Math.random), level: levelKey, from }))
   }
 
@@ -137,6 +137,8 @@ export function SparringLobby({
                     </label>
                   )
                 })}
+                {/* Seven opponents leave the eighth place free: the note costs no height there. */}
+                <p className="flex items-center px-1 text-[16px] leading-tight text-ink-600">{m.ladder}</p>
               </div>
               <p className="mt-2 text-[16px] text-ink-700" aria-live="polite">
                 <span className="sr-only">{format(m.levelRating, { rating: level.rating })}. </span>

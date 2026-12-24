@@ -55,7 +55,7 @@ describe('SparringController (e2e)', () => {
     expect(res.status).toBe(401)
   })
 
-  it('pays a full game once, whatever the result, and unlocks the first game', async () => {
+  it('pays a full game once, whatever the result', async () => {
     const game = { gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true, level: 'l400' }
 
     const first = await send(game)
@@ -63,7 +63,8 @@ describe('SparringController (e2e)', () => {
 
     expect(first.status).toBe(200)
     expect(first.body).toMatchObject({ counted: true, xpEarned: 5, reason: null, today: { dailyGoal: { xp: 5 } } })
-    expect(first.body.newAchievements).toContain('first-game')
+    // Given up on move 10: practice, not the mark of a first game.
+    expect(first.body.newAchievements).not.toContain('first-game')
     expect(first.body.countsForTrail).toBe(true)
     expect(again.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'duplicate' })
     const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
@@ -71,6 +72,18 @@ describe('SparringController (e2e)', () => {
     const stored = await ctx.prisma.sparringGame.findMany()
     expect(stored).toHaveLength(1)
     expect(stored[0]).toMatchObject({ ending: 'resigned', studentMoves: 10, level: 'l400' })
+  })
+
+  it('marks the first game played on, and keeps the help taken and the lesson it came from', async () => {
+    const opening = await ctx.prisma.opening.create({ data: { name: 'Caro-Kann', slug: 'caro-kann', lessons: { create: { title: 'One', order: 1 } } }, include: { lessons: true } })
+    const lessonId = opening.lessons[0].id
+    const res = await send({ gameId: randomUUID(), startFen: START, moves: quietGame(40), player: 'white', resigned: true, hints: 2, undos: 1, evalShown: true, lessonId })
+    expect(res.body.newAchievements).toContain('first-game')
+    expect(await ctx.prisma.sparringGame.findFirstOrThrow()).toMatchObject({ hints: 2, undos: 1, evalShown: true, lessonId })
+
+    // A lesson that is gone does not cost the student the game.
+    expect((await send({ gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true, lessonId: 'gone' })).status).toBe(200)
+    expect((await send({ gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true, hints: -1 })).status).toBe(400)
   })
 
   it('records a quick mate without XP, and pays nothing for its review either', async () => {
@@ -161,6 +174,7 @@ describe('SparringController (e2e)', () => {
     })
     const exercise = opening.lessons[0].exercises[0]
     const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    const afterD4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1'
     const afterC6 = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
     const e4 = await ctx.prisma.move.create({ data: { exerciseId: exercise.id, san: 'e4', fen: afterE4, isOpponentResponse: true } })
     await ctx.prisma.move.create({ data: { exerciseId: exercise.id, parentId: e4.id, san: 'c6', fen: afterC6 } })
@@ -179,7 +193,7 @@ describe('SparringController (e2e)', () => {
       include: { lessons: { include: { exercises: true } } },
     })
     const lockedExercise = paid.lessons[0].exercises[0]
-    await ctx.prisma.move.create({ data: { exerciseId: lockedExercise.id, san: 'e4', fen: afterE4 } })
+    await ctx.prisma.move.create({ data: { exerciseId: lockedExercise.id, san: 'd4', fen: afterD4 } })
     await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: lockedExercise.id, nextReview: new Date() } })
 
     const res = await request(app.getHttpServer()).get('/api/sparring/starts').set('Authorization', auth)
@@ -189,9 +203,13 @@ describe('SparringController (e2e)', () => {
       { openingName: 'Caro-Kann', openingSlug: 'caro-kann', starts: [{ lessonId: opening.lessons[0].id, lessonTitle: 'Main line', order: 1, fen: afterC6, color: 'black' }] },
     ])
 
+    // A position in the middle of a line pays too, even of a lesson not studied yet, whatever its move counters.
+    const middle = await send({ gameId: randomUUID(), startFen: afterE4.replace(' 0 1', ' 3 9'), moves: quietGame(20, afterE4), player: 'black', resigned: true })
+    expect(middle.body).toMatchObject({ counted: true })
+    await ctx.prisma.sparringGame.deleteMany()
     // A game from that lesson's end pays; one from the locked lesson's end does not.
     const fromLesson = await send({ gameId: randomUUID(), startFen: afterC6, moves: quietGame(21, afterC6), player: 'black', resigned: true })
-    const fromLocked = await send({ gameId: randomUUID(), startFen: afterE4, moves: quietGame(20, afterE4), player: 'black', resigned: true })
+    const fromLocked = await send({ gameId: randomUUID(), startFen: afterD4, moves: quietGame(20, afterD4), player: 'black', resigned: true })
     expect(fromLesson.body).toMatchObject({ counted: true })
     // Paid, but from a set-up position: the trail counts only games from the start.
     expect(fromLesson.body.countsForTrail).toBe(false)

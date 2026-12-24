@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, type TrailProgress } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
@@ -110,6 +111,18 @@ describe('TrailController (e2e)', () => {
     expect(all.find((s) => s.key === 'opening-course')).toMatchObject({ done: true, current: 3 })
     // Without the tutorials in the library, a lesson step leads nowhere and is never done.
     expect(all.find((s) => s.key === 'pieces-lines')).toMatchObject({ done: false, to: { kind: 'lesson', lessonId: null } })
+  })
+
+  it('counts a win with hints as a played game, not as a bot beaten', async () => {
+    const won = { startFen: START, moves: LONG_MATE, player: 'white', level: 'l1000', resigned: false }
+    const send = (body: Record<string, unknown>) => request(app.getHttpServer()).post('/api/sparring/games').set('Authorization', auth).send({ ...won, gameId: randomUUID(), ...body }).expect(200)
+    const step = async (key: string) => (await trail()).phases.flatMap((p) => p.steps).find((s) => s.key === key)
+
+    await send({ hints: 11, undos: 0, evalShown: false })
+    expect(await step('first-game')).toMatchObject({ done: true })
+    expect(await step('beat-elisa')).toMatchObject({ done: false })
+    await send({ hints: 0, undos: 1, evalShown: false })
+    expect(await step('beat-elisa')).toMatchObject({ done: true })
   })
 
   it('counts a lost game as a played game, not a win', async () => {
