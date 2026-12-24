@@ -31,6 +31,7 @@ import { StyleCard } from '@/components/chess/StyleCard'
 import { cleanCardName, styleCard } from '@/lib/style-card'
 import { PomodoroCard } from '@/components/habit/Pomodoro'
 import { StudyRemindersSwitch } from './StudyRemindersSwitch'
+import { DeleteAccount } from './DeleteAccount'
 
 type T = Messages['profile']
 
@@ -79,7 +80,8 @@ export default async function ProfilePage() {
           <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
           <Marks profile={profile} locale={locale} t={messages.habit.achievements} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
-          <LegalLinks t={messages} className="-mt-3 px-1" />
+          <MyData t={t.data} hasPassword={!isGuest} deletable={session.role === 'STUDENT'} />
+          <LegalLinks t={messages} className="px-1" />
         </aside>
       </PageBody>
     </div>
@@ -299,6 +301,19 @@ function AccountLine({ profile, displayName, locale, t }: { profile: UserProfile
     </div>
   )
 }
+
+// A plain link, not next/link: it downloads a file, and must not be fetched ahead of the click.
+function MyData({ t, hasPassword, deletable }: { t: T['data']; hasPassword: boolean; deletable: boolean }) {
+  return (
+    <section aria-label={t.title} className="flex flex-col items-start gap-3 px-1">
+      <a href="/meus-dados" className="text-caption font-semibold text-accent underline underline-offset-4 hover:no-underline">
+        {t.download}
+      </a>
+      {deletable && <DeleteAccount hasPassword={hasPassword} />}
+    </section>
+  )
+}
+
 function ProgressBar({
   value,
   barClassName,

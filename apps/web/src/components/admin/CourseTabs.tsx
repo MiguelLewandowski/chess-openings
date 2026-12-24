@@ -21,7 +21,7 @@ export function CourseTabs({
           href={`${basePath}?curso=${encodeURIComponent(course)}`}
           aria-current={course === selected ? 'page' : undefined}
           className={cn(
-            'inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-caption font-semibold transition-colors',
+            'inline-flex items-center gap-2 min-h-9 py-1 px-3.5 rounded-[18px] border text-caption font-semibold transition-colors',
             course === selected
               ? 'border-accent bg-accent-soft text-accent'
               : 'border-border-default bg-surface-card text-ink-700 hover:border-border-strong',

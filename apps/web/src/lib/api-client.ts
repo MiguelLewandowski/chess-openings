@@ -25,6 +25,7 @@ import type {
   CourseRequestRanking,
   VisitorEventType,
   VisitSource,
+  CourseMonth,
   CourseOffer,
   CourseOfferInput,
   CourseStatus,
@@ -316,9 +317,10 @@ export const apiClient = {
   },
   puzzles: {
     overview: (token: string) => apiFetch<PuzzleOverview>('/puzzles/overview', { token }),
-    next: (source: PuzzleSource, theme: string | undefined, token: string) => {
+    next: (source: PuzzleSource, theme: string | undefined, token: string, after?: string) => {
       const params = new URLSearchParams({ source })
       if (theme) params.set('theme', theme)
+      if (after) params.set('after', after)
       return apiFetch<PuzzleNext>(`/puzzles/next?${params.toString()}`, { token })
     },
     daily: (token: string) => apiFetch<PuzzleDaily | null>('/puzzles/daily', { token }),
@@ -408,6 +410,12 @@ export const apiClient = {
       apiFetch<CourseOffer>(`/admin/courses/${encodeURIComponent(course)}/offer`, { method: 'PUT', body: JSON.stringify(offer), token }),
     setLessonVideo: (lessonId: string, videoUrl: string, token: string) =>
       apiFetch<void>(`/admin/courses/lessons/${encodeURIComponent(lessonId)}/video`, { method: 'PUT', body: JSON.stringify({ videoUrl }), token }),
+    courseMonth: (course: string, month: string, token: string) =>
+      apiFetch<CourseMonth & { name: string; files: { slug: string; name: string }[] }>(
+        `/admin/courses/${encodeURIComponent(course)}/report?${new URLSearchParams({ month }).toString()}`,
+        { token },
+      ),
+    coursePgn: (slug: string, token: string) => apiFetch<{ pgn: string }>(`/admin/courses/pgn/${encodeURIComponent(slug)}`, { token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
     sales: (token: string) => apiFetch<SalesPage>('/admin/sales', { token }),
@@ -474,6 +482,12 @@ export const apiClient = {
     preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
+  },
+  account: {
+    // Handed over as it comes: only the student reads it.
+    data: (token: string) => apiFetch<unknown>('/account/data', { token }),
+    delete: (password: string, token: string) =>
+      apiFetch<void>('/account/delete', { method: 'POST', body: JSON.stringify({ password }), token }),
   },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>

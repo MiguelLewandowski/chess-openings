@@ -6,10 +6,10 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 
 // The next puzzle of a training run, asked from the board without reloading the page.
-export async function nextPuzzleAction(source: PuzzleSource, theme?: string): Promise<PuzzleNext | null> {
+export async function nextPuzzleAction(source: PuzzleSource, theme?: string, after?: string): Promise<PuzzleNext | null> {
   const session = await getSession()
   if (!session) return null
-  return apiClient.puzzles.next(source, theme, session.apiToken)
+  return apiClient.puzzles.next(source, theme, session.apiToken, after)
 }
 
 // attemptId names the answer: sending it again returns the first result instead of paying twice.

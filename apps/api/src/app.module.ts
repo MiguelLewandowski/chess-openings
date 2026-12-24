@@ -21,18 +21,20 @@ import { SparringModule } from './modules/sparring/sparring.module'
 import { MistakesModule } from './modules/mistakes/mistakes.module'
 import { SafetyModule } from './modules/safety/safety.module'
 import { CoordinatesModule } from './modules/coordinates/coordinates.module'
+import { AccountModule } from './modules/account/account.module'
+import { RetentionModule } from './modules/retention/retention.module'
 import { TrailModule } from './modules/trail/trail.module'
 import { PrismaModule } from './infrastructure/prisma.module'
-import { isStudyReminderSchedulerEnabled } from './common/env'
+import { isDataCleanupEnabled, isStudyReminderSchedulerEnabled } from './common/env'
 
 @Module({
   imports: [
     // Baseline limit for every route; the expensive/abusable ones tighten it with
     // @Throttle on the handler (auth) or skip it entirely where a burst is legitimate.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
-    // Only where the study reminder runs: without it no cron timer exists, so development and
-    // the test suite (which boots the app in every file) never schedule anything.
-    ...(isStudyReminderSchedulerEnabled() ? [ScheduleModule.forRoot()] : []),
+    // Only where the study reminder or the cleanup runs: without it no cron timer exists, so
+    // development and the test suite (which boots the app in every file) never schedule anything.
+    ...(isStudyReminderSchedulerEnabled() || isDataCleanupEnabled() ? [ScheduleModule.forRoot()] : []),
     PrismaModule,
     OpeningModule,
     LessonModule,
@@ -52,6 +54,8 @@ import { isStudyReminderSchedulerEnabled } from './common/env'
     SafetyModule,
     CoordinatesModule,
     TrailModule,
+    AccountModule,
+    RetentionModule,
     SaleModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.

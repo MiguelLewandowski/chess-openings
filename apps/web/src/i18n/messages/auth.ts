@@ -27,6 +27,7 @@ export const auth = defineMessages(
       createOne: 'Crie uma',
       forgot: 'Esqueci minha senha',
       passwordReset: 'Senha alterada. Entre com a senha nova.',
+      accountDeleted: 'Conta apagada, com tudo o que estava nela.',
       guestCarry: 'Você está como visitante. Ao entrar, o que fez até agora é somado à sua conta.',
     },
     register: {
@@ -40,7 +41,7 @@ export const auth = defineMessages(
     guest: {
       enter: 'Entrar como visitante',
       or: 'ou',
-      note: 'Entra na hora, sem e-mail. O progresso fica só neste navegador.',
+      note: 'Entra na hora, sem e-mail. O progresso fica só neste navegador e some depois de 30 dias sem entrar.',
     },
     // Arriving by the link of a course, a lesson or an access code: the page names the course.
     arrival: {
@@ -106,6 +107,7 @@ export const auth = defineMessages(
         createOne: 'Create one',
         forgot: 'Forgot my password',
         passwordReset: 'Password changed. Log in with the new one.',
+        accountDeleted: 'Account deleted, with everything in it.',
         guestCarry: 'You are browsing as a guest. When you log in, what you did so far is added to your account.',
       },
       register: {
@@ -119,7 +121,7 @@ export const auth = defineMessages(
       guest: {
         enter: 'Continue as guest',
         or: 'or',
-        note: 'You are in right away, no e-mail. Your progress stays in this browser only.',
+        note: 'You are in right away, no e-mail. Your progress stays in this browser only and is deleted after 30 days without a visit.',
       },
       arrival: {
         course: 'You opened the course',
@@ -183,6 +185,7 @@ export const auth = defineMessages(
         createOne: 'Crea una',
         forgot: 'Olvidé mi contraseña',
         passwordReset: 'Contraseña cambiada. Entra con la nueva.',
+        accountDeleted: 'Cuenta borrada, con todo lo que había en ella.',
         guestCarry: 'Estás como invitado. Al entrar, lo que hiciste hasta ahora se suma a tu cuenta.',
       },
       register: {
@@ -196,7 +199,7 @@ export const auth = defineMessages(
       guest: {
         enter: 'Entrar como invitado',
         or: 'o',
-        note: 'Entras al instante, sin correo. Tu progreso queda solo en este navegador.',
+        note: 'Entras al instante, sin correo. Tu progreso queda solo en este navegador y se borra tras 30 días sin entrar.',
       },
       arrival: {
         course: 'Abriste el curso',

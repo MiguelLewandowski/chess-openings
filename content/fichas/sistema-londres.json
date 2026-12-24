@@ -6,5 +6,11 @@
     "Levar o cavalo a e5 e atacar o roque preto",
     "Punir erros comuns, como o Gambito Englund"
   ],
-  "cover": "1.d4 d5 2.Bf4"
+  "cover": "1.d4 d5 2.Bf4",
+  "replies": {
+    "1...d5": 53,
+    "1...Cf6": 12,
+    "1...e6": 10,
+    "1...e5": 7
+  }
 }
