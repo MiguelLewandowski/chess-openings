@@ -419,12 +419,12 @@ function WatchActions({
     return (
       <div data-lesson-actions className={cn(ACTION_BAR, 'mt-6 @4xl:mt-0 flex gap-2')}>
         {/* On a phone only the icon, so the main action keeps a single line. */}
-        <Button variant="secondary" size="lg" onClick={onReplay} className="px-4" title={t.chess.coach.replay}>
+        <Button variant="secondary" size="lg" onClick={onReplay} className="px-3!" title={t.chess.coach.replay}>
           <RefreshCcw className="w-4 h-4" aria-hidden />
           <span className="max-sm:sr-only">{t.chess.coach.replay}</span>
         </Button>
         {onStartPractice && (
-          <Button size="lg" onClick={onStartPractice} className="flex-1">
+          <Button size="lg" onClick={onStartPractice} className="flex-1 px-3! whitespace-nowrap">
             {t.chess.coach.yourTurn}
           </Button>
         )}

@@ -54,6 +54,7 @@ export function KeyboardMove() {
   // Along the arrow the other side's move waits for "next": Enter in the empty field plays it, so
   // the whole line can be played without leaving the field.
   const replyWaits = guided && !myTurn && status === 'idle'
+  const canSubmit = myTurn || replyWaits
 
   // "/" jumps to the field from anywhere on the page, but not while typing elsewhere.
   useEffect(() => {
@@ -169,11 +170,11 @@ export function KeyboardMove() {
             />
             <button
               type="submit"
-              aria-disabled={!myTurn}
+              aria-disabled={!canSubmit}
               className={cn(
                 'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-caption font-semibold text-ink-800',
                 'hover:bg-paper-edge/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                !myTurn && 'opacity-60',
+                !canSubmit && 'opacity-60',
               )}
             >
               {k.play}
