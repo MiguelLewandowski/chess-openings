@@ -1159,8 +1159,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   .nb-tape::after { bottom: -9px; right: -18px; transform: rotate(-32deg); }
 
   /* Tally marks: strokes in bundles of five, the fifth across the other four. */
-  .nb-tally { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 36px; }
-  .nb-tally-group { position: relative; display: inline-flex; gap: 5px; padding: 4px 0; }
+  .nb-tally { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; min-height: 36px; }
+  .nb-tally-group { position: relative; display: inline-flex; gap: 5px; padding: 6px 0; }
   .nb-tally-group > i { width: 2.5px; height: 24px; background: var(--color-pen); border-radius: 2px; transform: rotate(4deg); }
   .nb-tally-group[data-five] > i:last-child { display: none; }
   .nb-tally-group[data-five]::after {

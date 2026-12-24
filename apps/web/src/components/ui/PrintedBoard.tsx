@@ -1,5 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
-import { PAWN_HOME, PAWN_QUEEN, isQueen, type PawnRank } from '@chess-openings/domain'
+import { PAWN_HOME, PAWN_QUEEN, isQueen, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
 import { GhostDrawing, PieceDrawing, type EngravedSide } from './EngravedPiece'
 
 // The board the pawns walk on, as a chess book prints a diagram: blank light squares, dark ones
@@ -14,21 +14,21 @@ export const FRAME = 5
 
 export interface PrintedFile {
   key: string
-  rank: PawnRank
+  rank: TrailPawnRank
   // The square to light up; null for none.
   lit: PawnRank | null
   // The day of this square has just been answered: its light goes off as the board appears.
   goesOff?: boolean
   // Where the pawn was before the last run: it walks from there as the board appears.
-  from?: PawnRank
+  from?: TrailPawnRank
   // A pawn of another colour than the board's (the day's pawns come from several courses).
   side?: EngravedSide
 }
 
 // The squares a pawn stops on between two ranks: from home the first step is the pawn's own
 // double step, so nobody sees it stop on the third rank.
-export function stopsBetween(from: PawnRank, to: PawnRank): PawnRank[] {
-  const stops: PawnRank[] = [from]
+export function stopsBetween(from: TrailPawnRank, to: TrailPawnRank): TrailPawnRank[] {
+  const stops: TrailPawnRank[] = [from]
   if (to <= from) return stops
   if (from === PAWN_HOME) stops.push(4)
   for (let rank = stops[stops.length - 1] + 1; rank <= to; rank++) stops.push(rank as PawnRank)
@@ -40,7 +40,7 @@ export function stopsBetween(from: PawnRank, to: PawnRank): PawnRank[] {
 export const WALK_START_MS = 380
 const STEP_MS = 240
 const PAUSE_MS = 90
-export function landingTimes(from: PawnRank, to: PawnRank): number[] {
+export function landingTimes(from: TrailPawnRank, to: TrailPawnRank): number[] {
   return stopsBetween(from, to).slice(1).map((_, i) => WALK_START_MS + (i + 1) * STEP_MS + i * PAUSE_MS)
 }
 
@@ -136,7 +136,7 @@ function Pawn({ file, side, square }: { file: PrintedFile; side: EngravedSide; s
 }
 
 // Three dots a square, from home up to the pawn's feet; the ones of this walk come in behind it.
-function Path({ from, to, square }: { from: PawnRank; to: PawnRank; square: number }) {
+function Path({ from, to, square }: { from: TrailPawnRank; to: TrailPawnRank; square: number }) {
   if (to === PAWN_HOME) return null
   const landings = landingTimes(from, to)
   const stops = stopsBetween(from, to)

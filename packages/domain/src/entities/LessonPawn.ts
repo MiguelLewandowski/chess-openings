@@ -24,7 +24,7 @@ export const PAWN_QUEEN = 8
 // it would need a whole extra review.
 const GAP_FOR = { 6: 1, 7: 6, 8: 13 } as const
 
-export function isQueen(rank: PawnRank): boolean {
+export function isQueen(rank: number): boolean {
   return rank === PAWN_QUEEN
 }
 

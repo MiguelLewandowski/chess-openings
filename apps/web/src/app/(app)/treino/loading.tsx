@@ -7,7 +7,7 @@ export default async function TrainingLoading() {
   return (
     <div role="status" className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <span className="sr-only">{t.errors.loading.label}</span>
-      <NotebookSheet className="mx-auto min-h-[60dvh] max-w-[1180px] max-sm:pt-4 lg:min-h-[calc(100dvh-4rem)]">
+      <NotebookSheet className="mx-auto min-h-[60dvh] max-w-[1180px] pt-8 pb-9 lg:min-h-[calc(100dvh-4rem)]">
         <div aria-hidden className="grid animate-pulse gap-x-12 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <div className="mt-2 h-5 w-40 rounded bg-paper-edge" />

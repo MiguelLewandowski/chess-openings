@@ -8,8 +8,9 @@
 
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import type { PuzzleTheme } from './PuzzleTheme'
+import { PAWN_HOME, PAWN_QUEEN } from './LessonPawn'
 import { isFullGame, isStartingPosition, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
-import type { TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
+import type { TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
 
@@ -21,7 +22,7 @@ export interface TrailLessonRef {
 export type TrailCheck =
   // Done when every lesson is done (a lesson is done once its main exercise has progress).
   | { kind: 'lessons'; lessons: readonly TrailLessonRef[] }
-  // Distinct puzzles of the theme solved without a hint.
+  // Puzzles of the theme right at the first try, without a hint: `target` of some BLOCK in a row.
   | { kind: 'puzzles'; theme: PuzzleTheme; target: number }
   // Coordinate rounds finished (the warmup or the full drill), whatever the score: never a gate.
   | { kind: 'coordinates'; target: number }
@@ -54,8 +55,13 @@ export interface TrailPhase {
   steps: readonly TrailStep[]
 }
 
-// A block of 12 positions of the same theme, as in the Steps method the report follows.
+// A block of 12 positions of the same theme, as in the Steps method the report follows. It passes
+// with at most two misses: 12 right among 50 tries is luck, not a habit.
 const BLOCK = 12
+const BLOCK_RIGHT = 10
+// Until this day a block closed with 12 puzzles solved, whatever the misses. Who closed one then
+// keeps it: the trail never takes a step back.
+export const TRAIL_BLOCK_SINCE = new Date('2026-12-26T03:00:00.000Z')
 
 const pp = (...orders: number[]): TrailLessonRef[] => orders.map((order) => ({ course: FIRST_STEPS_SLUG, order }))
 const fu = (...orders: number[]): TrailLessonRef[] => orders.map((order) => ({ course: FUNDAMENTALS_SLUG, order }))
@@ -81,8 +87,8 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     rating: { from: 400, to: 600 },
     steps: [
       { key: 'piece-values', minutes: 6, check: { kind: 'lessons', lessons: fu(1, 2) } }, // values, good and bad trades
-      { key: 'hanging-pieces', minutes: 10, check: { kind: 'puzzles', theme: 'hangingPiece', target: BLOCK } },
-      { key: 'mate-in-one', minutes: 8, check: { kind: 'puzzles', theme: 'mateIn1', target: BLOCK } },
+      { key: 'hanging-pieces', minutes: 10, check: { kind: 'puzzles', theme: 'hangingPiece', target: BLOCK_RIGHT } },
+      { key: 'mate-in-one', minutes: 8, check: { kind: 'puzzles', theme: 'mateIn1', target: BLOCK_RIGHT } },
       { key: 'safety-check', minutes: 10, check: { kind: 'safety', target: BLOCK } },
       { key: 'beat-bento', minutes: 30, check: { kind: 'bot-win', level: 'l400', target: 3 } },
     ],
@@ -93,8 +99,8 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     steps: [
       { key: 'double-attacks', minutes: 6, check: { kind: 'lessons', lessons: fu(8, 9) } }, // knight fork, queen double attack
       { key: 'basic-mates', minutes: 10, check: { kind: 'lessons', lessons: fu(4, 5, 6) } }, // back rank, ladder, queen and king
-      { key: 'forks', minutes: 10, check: { kind: 'puzzles', theme: 'fork', target: BLOCK } },
-      { key: 'back-rank', minutes: 10, check: { kind: 'puzzles', theme: 'backRankMate', target: BLOCK } },
+      { key: 'forks', minutes: 10, check: { kind: 'puzzles', theme: 'fork', target: BLOCK_RIGHT } },
+      { key: 'back-rank', minutes: 10, check: { kind: 'puzzles', theme: 'backRankMate', target: BLOCK_RIGHT } },
       { key: 'safety-habit', minutes: 25, check: { kind: 'safety', target: 3 * BLOCK } },
       { key: 'beat-clara', minutes: 15, check: { kind: 'bot-win', level: 'l600', target: 1 } },
     ],
@@ -106,8 +112,8 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
       { key: 'golden-rules', minutes: 9, check: { kind: 'lessons', lessons: fu(13, 14, 15) } }, // centre, develop and castle, queen out early
       { key: 'opening-traps', minutes: 9, check: { kind: 'lessons', lessons: fu(7, 16, 17) } }, // scholar's, fool's, Légal
       { key: 'pins-and-skewers', minutes: 9, check: { kind: 'lessons', lessons: fu(10, 11, 12) } }, // pin, skewer, discovered attack
-      { key: 'pins', minutes: 10, check: { kind: 'puzzles', theme: 'pin', target: BLOCK } },
-      { key: 'mate-in-two', minutes: 12, check: { kind: 'puzzles', theme: 'mateIn2', target: BLOCK } },
+      { key: 'pins', minutes: 10, check: { kind: 'puzzles', theme: 'pin', target: BLOCK_RIGHT } },
+      { key: 'mate-in-two', minutes: 12, check: { kind: 'puzzles', theme: 'mateIn2', target: BLOCK_RIGHT } },
       { key: 'beat-davi', minutes: 15, check: { kind: 'bot-win', level: 'l800', target: 1 } },
     ],
   },
@@ -117,8 +123,8 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     steps: [
       { key: 'pawn-endings', minutes: 6, check: { kind: 'lessons', lessons: fu(18, 19) } }, // opposition, rule of the square
       { key: 'own-mistakes', minutes: 15, check: { kind: 'mistakes', target: 10 } },
-      { key: 'discovered', minutes: 10, check: { kind: 'puzzles', theme: 'discoveredAttack', target: BLOCK } },
-      { key: 'skewers', minutes: 10, check: { kind: 'puzzles', theme: 'skewer', target: BLOCK } },
+      { key: 'discovered', minutes: 10, check: { kind: 'puzzles', theme: 'discoveredAttack', target: BLOCK_RIGHT } },
+      { key: 'skewers', minutes: 10, check: { kind: 'puzzles', theme: 'skewer', target: BLOCK_RIGHT } },
       // An opening course only at the end: below 1000 tactics decide games, not memorised lines.
       { key: 'study-opening', minutes: 3, check: { kind: 'lessons', lessons: fu(20) } },
       { key: 'opening-course', minutes: 15, check: { kind: 'opening-lessons', target: 3 } },
@@ -138,7 +144,10 @@ export const TRAIL_PUZZLE_THEMES: readonly PuzzleTheme[] = [
 export interface TrailFacts {
   // The lessons of TRAIL_COURSES present in the library, done or not.
   lessons: readonly { course: string; order: number; id: string; completed: boolean }[]
-  solvedByTheme: Readonly<Record<string, number>>
+  // Per theme, the first answer to each puzzle, oldest first: right without a hint, or not.
+  answersByTheme: Readonly<Record<string, readonly boolean[]>>
+  // Per theme, the distinct puzzles solved before TRAIL_BLOCK_SINCE.
+  solvedBefore: Readonly<Record<string, number>>
   safetySolved: number
   // Coordinate rounds finished, of any kind.
   coordinateRounds: number
@@ -149,7 +158,7 @@ export interface TrailFacts {
 }
 
 export function emptyTrailFacts(): TrailFacts {
-  return { lessons: [], solvedByTheme: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
+  return { lessons: [], answersByTheme: {}, solvedBefore: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.
@@ -179,6 +188,15 @@ export function botLevelRating(level: string | null): number | null {
   return match ? Number(match[1]) : null
 }
 
+// Right answers in the last block, or the whole target once any block of the past reached it: a
+// passed block stays passed, however the next answers go.
+function blockRight(theme: string, target: number, facts: TrailFacts): number {
+  const answers = facts.answersByTheme[theme] ?? []
+  const rightIn = (end: number) => answers.slice(Math.max(0, end - BLOCK), end).filter(Boolean).length
+  if ((facts.solvedBefore[theme] ?? 0) >= BLOCK || answers.some((_, i) => rightIn(i + 1) >= target)) return target
+  return rightIn(answers.length)
+}
+
 function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'current' | 'target' | 'to'> {
   switch (check.kind) {
     case 'lessons': {
@@ -192,7 +210,7 @@ function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'cur
       }
     }
     case 'puzzles':
-      return { current: facts.solvedByTheme[check.theme] ?? 0, target: check.target, to: { kind: 'puzzles', theme: check.theme } }
+      return { current: blockRight(check.theme, check.target, facts), target: check.target, to: { kind: 'puzzles', theme: check.theme } }
     case 'coordinates':
       return { current: facts.coordinateRounds, target: check.target, to: { kind: 'coordinates' } }
     case 'safety':
@@ -217,6 +235,7 @@ function stepView(step: TrailStep, facts: TrailFacts): TrailStepView {
 
 export interface TrailOptions {
   // "I already know how the pieces move": the way on starts at phase 1. The rules stay open.
+  // Whoever studies an opening and never touched the rules answered it by doing.
   skipRules?: boolean
 }
 
@@ -229,9 +248,14 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
     return { phase, steps, doneSteps: steps.filter((s) => s.done).length }
   })
 
+  const touched = (key: TrailPhaseKey) => views.some((v) => v.phase.key === key && v.steps.some((s) => s.current > 0))
+  const studiesOpenings = facts.openingLessonsDone > 0
+  const playsAlready = studiesOpenings && !touched('rules')
+  const skipRules = (options.skipRules ?? false) || playsAlready
+
   let next: TrailProgress['next'] = null
   for (const { phase, steps } of views) {
-    if (options.skipRules && phase.key === 'rules') continue
+    if (skipRules && phase.key === 'rules') continue
     const step = steps.find((s) => !s.done)
     if (step) {
       next = { phase: phase.key, step: step.key, to: step.to }
@@ -249,10 +273,18 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   // counts (one lesson of a step of four), not only a whole step. Progress further on (a fork
   // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
   // with nothing of the rules done, even with a mate-in-one puzzle solved.
-  const progressIn = (phase: TrailPhaseView | undefined) => phase?.steps.some((s) => s.current > 0) ?? false
-  const [rules, noBlunders] = phases
-  const started = (progressIn(rules) || progressIn(noBlunders)) && !(facts.openingLessonsDone > 0 && !progressIn(rules))
-  return { phases, next, doneSteps, totalSteps, started }
+  const started = (touched('rules') || touched('no-blunders')) && !playsAlready
+  return { phases, next, pawn: trailPawn(views.map((v) => v.phase), phases, skipRules), doneSteps, totalSteps, started, studiesOpenings }
+}
+
+// The student as a pawn: at home until the first lesson, on the 4th rank once the rules are known,
+// then a square per phase closed, in order, and a queen past the last one. Steps added to a phase
+// later do not count, so a phase that opens again never sends the pawn back.
+function trailPawn(trail: readonly TrailPhase[], phases: readonly TrailPhaseView[], skipRules: boolean): TrailPawnRank {
+  const closed = trail.map((phase, i) => (skipRules && phase.key === 'rules') || phase.steps.every((step, j) => step.addedLater || phases[i].steps[j].done))
+  const firstOpen = closed.indexOf(false)
+  if (firstOpen === 0) return phases[0].steps[0].done ? 3 : PAWN_HOME
+  return (firstOpen < 0 ? PAWN_QUEEN : 3 + firstOpen) as TrailPawnRank
 }
 
 

@@ -20,6 +20,25 @@ export function NotebookSheet({
   return <Tag className={cn(ruled ? 'nb-sheet' : 'nb-plain', className)}>{children}</Tag>
 }
 
+// Text on the ruled sheet is written on its rules, a ruling of 36px: the sheet starts at `pt-8`,
+// the lines are `leading-9`, and whatever is not text takes whole lines, its margins included.
+export const RULED_SHEET = 'pt-8 pb-9'
+
+// The page's sentence. Its last line stands on a rule: on a phone each line has its own; from `sm`
+// up one line of the larger type takes two of the sheet's (two lines take three: `sm:pt-0`).
+export function SheetTitle({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return (
+    <h1 id={id} className={cn('-mt-1.5 pb-1.5 font-display text-[34px] font-medium leading-9 tracking-[-0.015em] text-ink-900 text-balance sm:-mt-px sm:pb-px sm:pt-[18px] sm:text-[46px] sm:leading-[54px]', className)}>
+      {children}
+    </h1>
+  )
+}
+
+// The page's button and what goes beside it. The words beside it stand on a rule too.
+export function SheetAction({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('flex flex-col gap-x-6 max-sm:*:first:my-3 sm:my-[30px] sm:h-12 sm:flex-row sm:items-center', className)}>{children}</div>
+}
+
 // A to-do box drawn in pen; ticked when done. Decorative: the row says done in words.
 export function CheckBox({ done = false, className }: { done?: boolean; className?: string }) {
   return <span aria-hidden className={cn('nb-check', className)} data-done={done ? '' : undefined} />

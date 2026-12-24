@@ -38,7 +38,7 @@ import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
 import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
-import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
+import { TRAIL_PATH, followsTrail, isTrailVisit, trailAnswers, trailOptions } from "@/lib/trail"
 import { lessonQuickReview, parseQuickRun, quickRunNext, shortestFirst } from "@/lib/quick-review"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
@@ -115,15 +115,24 @@ export default async function LessonPage({
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
     const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
+    // The trail as the lesson opens: its end compares with it to name the next step and a phase
+    // this lesson closes. Without it (API hiccup) the end still leads to the trail. A lesson of the
+    // rules is a step of the trail wherever it was opened from, for whoever follows the trail.
+    const trailVisit = isTrailVisit(resolvedSearch)
+    const cookieStore = await cookies()
+    const trailRead = trailVisit || (lesson.opening.isTutorial && !requested)
+        ? await apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null)
+        : null
+    const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
+    const trail = fromTrail ? trailRead : null
     // The end of the lesson's line leads to its critical position, while it was never played: the
     // moment the line prepares. The card's end then goes on to the next lesson.
-    const critical = !requested && !isTrailVisit(resolvedSearch) ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
+    const critical = !requested && !fromTrail ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
     const leadsOn = isCard && resolvedSearch.seguir === '1'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
-    const fromTrail = isTrailVisit(resolvedSearch)
     const isGuest = isGuestEmail(session.email)
     const hasPawn = !lesson.opening.isTutorial && selectedExercise?.type === 'PRACTICE' && !isCard
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
@@ -133,17 +142,12 @@ export default async function LessonPage({
     // its end may offer. A trail step offers none: the beginner follows the trail.
     // Without the list (API hiccup) the page still works, as a plain card or lesson.
     const due = requested || !fromTrail ? await apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : []
-    const reviewedToday = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
+    const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
         ? reviewQueueAfter(quickRun ? shortestFirst(due) : due, requested.id, [...reviewedToday, requested.id])
         : null
     const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
-    // The trail as the lesson opens: its end compares with it to name the next step and a phase
-    // this lesson closes. Without it (API hiccup) the end still leads to the trail.
-    const trail = fromTrail
-        ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)
-        : null
     const next: WayOn = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
         : quickNext
