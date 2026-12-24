@@ -14,7 +14,7 @@ import {
   type SaleKey,
   type SalesPlatform,
 } from '@chess-openings/domain'
-import { getHotmartWebhookToken, getKiwifyWebhookToken, getWebOrigin } from '../../common/env'
+import { getHotmartWebhookToken, getKiwifyWebhookToken, getPublicApiUrl, getWebOrigin } from '../../common/env'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCourseSaleRepository } from '../../infrastructure/repositories/prisma-course-sale.repository'
 import { MAILER } from '../../infrastructure/services/mailer'
@@ -122,10 +122,11 @@ export class SaleService {
         },
       }),
     ])
+    const api = getPublicApiUrl()
     return {
       platforms: [
-        { platform: 'HOTMART', ready: getHotmartWebhookToken() !== null },
-        { platform: 'KIWIFY', ready: getKiwifyWebhookToken() !== null },
+        { platform: 'HOTMART', ready: getHotmartWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/hotmart` },
+        { platform: 'KIWIFY', ready: getKiwifyWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/kiwify` },
       ],
       products,
       sales: sales.map(({ code, ...sale }) => ({ ...sale, code: code?.code ?? null, redeemed: (code?.usedCount ?? 0) > 0 })),

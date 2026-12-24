@@ -171,7 +171,7 @@ configuração de cada serviço está em `apps/api/railway.json` e `apps/web/rai
 
 | Serviço | Variáveis |
 |---|---|
-| `api` | `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN` (URL do web), `GEMINI_API_KEY`, `PORT=3001` |
+| `api` | `DATABASE_URL`, `SESSION_SECRET`, `WEB_ORIGIN` (URL do web), `GEMINI_API_KEY`, `PORT=3001`. Para vender: `HOTMART_WEBHOOK_TOKEN` ou `KIWIFY_WEBHOOK_TOKEN` |
 | `web` | `API_URL` (URL pública da API + `/api`), `SESSION_SECRET` (igual ao da api), `PORT=3000` |
 
 - `NODE_ENV=production` já vem das imagens.

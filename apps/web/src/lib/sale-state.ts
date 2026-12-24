@@ -14,16 +14,12 @@ export interface AdminSale {
 }
 
 export interface SalesPage {
-  platforms: { platform: SalesPlatform; ready: boolean }[]
+  platforms: { platform: SalesPlatform; ready: boolean; noticeUrl: string | null }[]
   products: { platform: SalesPlatform; productId: string; course: string }[]
   sales: AdminSale[]
 }
 
 export const PLATFORM_NAMES: Record<SalesPlatform, string> = { HOTMART: 'Hotmart', KIWIFY: 'Kiwify' }
-
-// Where the platform sends its notices.
-export const noticeAddress = (apiBase: string, platform: SalesPlatform): string =>
-  `${apiBase.replace(/\/+$/, '')}/sale-notices/${platform.toLowerCase()}`
 
 export type SaleState = 'reversed' | 'unlinked' | 'opened' | 'sent' | 'notSent' | 'noEmail'
 

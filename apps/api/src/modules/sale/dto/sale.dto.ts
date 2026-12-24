@@ -35,6 +35,8 @@ export class SaleDto {
 export class PlatformStateDto {
   @ApiProperty({ enum: SALES_PLATFORMS }) platform: SalesPlatform
   @ApiProperty({ description: 'Its secret is set here, so its notices are taken.' }) ready: boolean
+  @ApiProperty({ type: String, nullable: true, description: 'What to paste in the platform; null when the public address of the API is not known.' })
+  noticeUrl: string | null
 }
 
 export class SalesDto {
