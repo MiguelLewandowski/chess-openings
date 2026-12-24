@@ -186,7 +186,7 @@ export function PuzzleTrainer({
 function RatingLine({ rating, rated, outcome }: { rating: number; rated: number; outcome: PuzzleAttemptOutcome | null }) {
   const { t, locale } = useI18n()
   if (!puzzleRatingShown(rated)) {
-    return <p className="mt-1 text-[17px] text-ink-700">{format(t.puzzle.rating.until, { count: rated, total: PUZZLE_RATING_SHOWN_FROM })}</p>
+    return <p className="mt-1 text-[17px] text-ink-700">{format(t.puzzle.ratingUntil, { count: rated, total: PUZZLE_RATING_SHOWN_FROM })}</p>
   }
   // The answer that brings the number to the screen has no "before" to compare with.
   const delta = outcome && outcome.rated && rated > PUZZLE_RATING_SHOWN_FROM ? outcome.ratingAfter - outcome.ratingBefore : 0

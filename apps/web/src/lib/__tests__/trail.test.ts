@@ -49,8 +49,8 @@ describe('trailNextHref', () => {
 })
 
 describe('trailLessonPath', () => {
-  it('marks the first lesson of the landing as guided and as a trail step', () => {
-    expect(trailLessonPath('/lessons/a')).toBe(`/lessons/a?primeira=1&${TRAIL_PARAM}=1`)
+  it('marks the first lesson of the landing as a trail step', () => {
+    expect(trailLessonPath('/lessons/a')).toBe(`/lessons/a?${TRAIL_PARAM}=1`)
     expect(trailLessonPath('/painel')).toBe('/painel')
   })
 })

@@ -73,10 +73,10 @@ export interface SetupOptions {
   intro?: string | null
   mode?: SessionMode
   // Demonstration only: the student plays the line's moves on the board, the next one drawn as
-  // an arrow (the first lesson of a first visit). The practice is always from memory.
+  // an arrow. The practice is always from memory.
   guided?: boolean
   // With `guided`: the other side's replies do not play by themselves; each one waits for "next"
-  // (or →), with its own comment, so the line goes one half-move at a time (the landing's lesson).
+  // (or →), with its own comment, so the line goes one half-move at a time. Every lesson opens this way.
   pausedReplies?: boolean
 }
 
@@ -190,7 +190,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const initialComment = autoPlayFirst
       ? coachLine.copy('watchBlunder')
       : mode === 'watch'
-        ? coachLine.copy(pausedReplies ? 'guidedStepStart' : guided ? 'guidedStart' : 'watchStart')
+        ? coachLine.copy(
+            pausedReplies ? (firstMove?.isOpponentResponse ? 'guidedReplyStart' : 'guidedStepStart') : guided ? 'guidedStart' : 'watchStart',
+          )
         : intro
           ? coachLine.text(intro)
           : coachLine.copy('yourTurn')
@@ -259,7 +261,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       // scored there, and the practice starts again from zero.
       set({
         status: 'error',
-        comment: coachLine.move('notTheory', san, result.newFen),
+        comment: s.guided ? coachLine.copy('followArrow') : coachLine.move('notTheory', san, result.newFen),
         moveComments: [],
         mistakes: s.mistakes + 1,
         missed: noted(s.missed, { move: studentMoveNumber(s.exerciseMoves, s.currentNodeId), played: san }),
@@ -268,10 +270,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       return false
     }
 
-    if (judged.kind === 'also') {
+    // With the arrow on the board any other good move only gets its notice: the line waits there.
+    if (judged.kind === 'also' || (s.guided && judged.kind === 'alternative')) {
       // As good as the book's move, so it costs nothing (the combo neither grows nor breaks),
       // but the student stays here until they find the one the course teaches.
-      set({ status: 'idle', comment: coachLine.move('alsoServes', san, result.newFen), moveComments: [] })
+      set({ status: 'idle', comment: coachLine.move(s.guided ? 'alsoFollow' : 'alsoServes', san, result.newFen), moveComments: [] })
       return false
     }
 

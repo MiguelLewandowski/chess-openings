@@ -58,6 +58,7 @@ import {
   type PracticeAttempt,
   type PracticeDetail,
   locatePracticeDetail,
+  walkPath,
   PAWN_HOME,
   toPawnRank,
   type Notebook,
@@ -96,11 +97,14 @@ interface ProfileOpening {
   }[]
 }
 
-// The main practice of a lesson.
+// The moves of an exercise, and where they start.
 interface PracticeLine {
   initialFen: string | null
   moves: (LineNode & { isOpponentResponse: boolean })[]
 }
+
+// Null when nothing of the reported path is in the lesson: it says nothing about the run.
+const storedPath = (walked: { san: string }[]): string | null => walked.map((move) => move.san).join(' ') || null
 
 @Injectable()
 export class ProgressService {
@@ -350,7 +354,8 @@ export class ProgressService {
     // The submission goes first: a concurrent send of the same run fails on its unique index
     // before touching progress or XP, and the whole transaction rolls back.
     if (attemptId) {
-      const located = locatePracticeDetail({ initialFen: exercise.initialFen ?? STARTING_FEN, moves: exercise.moves }, detail)
+      const line = await this.practicedLine(tx, exercise, detail.path)
+      const located = locatePracticeDetail({ initialFen: line.initialFen ?? STARTING_FEN, moves: line.moves }, detail)
       await tx.practiceSubmission.create({
         data: {
           userId,
@@ -364,6 +369,7 @@ export class ProgressService {
           missedMoves: asJson(located.missed),
           helpedMoves: asJson(located.helped),
           seconds: detail.seconds,
+          path: detail.path ? storedPath(walkPath(line.moves, detail.path)) : null,
         },
       })
     }
@@ -385,6 +391,20 @@ export class ProgressService {
     await tx.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true })
 
     return completion
+  }
+
+  // The main practice has only the main line: a run that took a deviation walked the lesson's theory.
+  private async practicedLine(
+    tx: Prisma.TransactionClient,
+    exercise: PracticeLine & { lessonId: string; type: string; cardKind: string | null },
+    path?: string[],
+  ): Promise<PracticeLine> {
+    if (!path || exercise.type !== 'PRACTICE' || exercise.cardKind !== null || walkPath(exercise.moves, path).length === path.length) return exercise
+    const theory = await tx.exercise.findFirst({
+      where: { lessonId: exercise.lessonId, type: 'THEORY', retiredAt: null },
+      select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
+    })
+    return theory && walkPath(theory.moves, path).length > walkPath(exercise.moves, path).length ? theory : exercise
   }
 
   private async findSubmission(db: Prisma.TransactionClient, userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {

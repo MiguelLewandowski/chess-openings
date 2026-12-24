@@ -43,7 +43,7 @@ export default async function Home() {
   const coverById = new Map(openings.map((course) => [course.id, shelfCover(covers.find((cover) => cover.openingId === course.id), course.language)]));
   const startFenById = new Map(covers.map((cover) => [cover.openingId, cover.initialFen]));
   const featured = shelf.featured;
-  // The main button plays the first lesson of the entry book, guided, with no screen between;
+  // The main button plays the first lesson of the entry book, with no screen between;
   // the one who does not know the moves yet gets the tutorial's first lesson instead.
   const firstLesson = entryLessonPath(shelf.books, locale);
   const firstSteps = tutorialPath(shelf.books, locale);
@@ -141,7 +141,7 @@ function Closing({ home, firstLesson, book, locale }: { home: HomeText; firstLes
           <h2 id="fecho" className="font-display font-medium text-title sm:text-display leading-[1.06] text-(--closing-ink) text-balance max-w-[18ch]">{t.title}</h2>
           <p className="mt-4 max-w-[34ch] font-display text-body sm:text-sub leading-relaxed text-(--closing-mute)">{t.lead}</p>
           <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
-            <GuestEntryButton label={home.hero.open} variant="primary" size="lg" next={firstLesson} guided buttonClassName="w-full sm:w-auto" />
+            <GuestEntryButton label={home.hero.open} variant="primary" size="lg" next={firstLesson} buttonClassName="w-full sm:w-auto" />
             <Link
               href="/register"
               className={buttonClasses({

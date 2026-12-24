@@ -465,7 +465,6 @@ function QuizResult({
             href={offer.href}
             action={offer.playable ? text.result.book.play : text.result.book.open}
             free={text.result.book.free}
-            guided={offer.playable}
             signedIn={signedIn}
             archetype={style}
           />

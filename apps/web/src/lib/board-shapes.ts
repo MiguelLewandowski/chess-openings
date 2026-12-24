@@ -35,6 +35,13 @@ export function toBoardShapes(markers: MoveSummary['visualMarkers']): DrawShape[
   return shapes
 }
 
+// While the student follows the arrow of the move to play, an author's arrow that is itself a
+// possible move would read as another one to play. Threats, plans and circles stay.
+export function withoutPlayableArrows(shapes: DrawShape[], fen: string): DrawShape[] {
+  const legal = ChessWrapper.getLegalMovesMap(fen)
+  return shapes.filter(({ orig, dest }) => !dest || !legal.get(orig)?.includes(dest))
+}
+
 // The squares the author circled ([%csl Rh7] → "h7"): a comment citing them adds no second mark.
 export function circledSquares(markers: MoveSummary['visualMarkers']): string[] {
   return (markers?.circles ?? []).map((circle) => circle.slice(-2))
