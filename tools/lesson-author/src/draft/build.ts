@@ -13,7 +13,8 @@ import type { Engine } from '../sources/engine'
 // - our move comes from the approved repertoire (`base`), then from the opening's scheme
 //   (`system`), then from the engine, preferring what masters play among moves about as good.
 //   Once the opponent has gone wrong, always the engine's best;
-// - the main line of each lesson goes on until the student can play alone (`finish`).
+// - the main line of each lesson goes on until the student can play alone, and castles on the
+//   way out when that is a good move (`finish`).
 // No language model is involved: every move comes from the engine or from real games.
 
 export type MoveOrigin = 'base' | 'system' | 'engine' | 'punishment'
@@ -88,8 +89,11 @@ export interface LineEnd {
   reason: StopReason
   // How many players of the level go wrong in the position after the most common reply.
   nextMoveErrorRate: number | null
-  castled: boolean // the king is safe, or free to castle
+  king: KingSafety
 }
+
+// Free: could castle at once, with the pieces out.
+export type KingSafety = 'castled' | 'free' | 'center'
 
 interface Reply {
   key: string
@@ -123,6 +127,7 @@ const CHECK_BONUS_CP = 15
 const CAPTURE_BONUS_CP = 5
 // The replies that make up this share of the games stand for "what people play".
 const COMMON_REPLIES_SHARE = 0.8
+const COMMON_REPLY_SHARE = 0.1
 // Reach passed on around a repeated position dies out; below this it changes nothing.
 const NEGLIGIBLE_REACH = 1e-6
 const ENGINE_LINES = 4
@@ -131,6 +136,7 @@ const ENGINE_LINES = 4
 const PENDING_GAIN_CP = 60
 const MIN_FINAL_CP = -30
 const TRAP_ERROR_RATE = 0.25
+const CASTLING_TOLERANCE_CP = 30
 // A punishment stops once the won material has survived two moves of the opponent.
 const SAFE_AFTER_MOVES = 2
 const MAX_PUNISHMENT_MOVES = 8
@@ -352,13 +358,15 @@ export class RepertoireBuilder {
   // --- Where a main line stops ---------------------------------------------------------------
 
   // Goes on from the end of a line (root to our last move) until the student can play alone,
-  // outside the budget. Adds the new moves to the tree and to `line`.
-  async finish(line: DraftNode[]): Promise<LineEnd> {
+  // outside the budget. Adds the new moves to the tree and to `line`. With `showCastling`, a line
+  // that could stop goes on to the castling, unless the ceiling comes first.
+  async finish(line: DraftNode[], showCastling = false): Promise<LineEnd> {
     const mistake = line.find((n) => n.mistake)
+    let ready: { end: LineEnd; length: number } | null = null
     for (;;) {
       const last = line[line.length - 1]
-      const castled = kingIsSafe(line, this.student)
-      const end = (reason: StopReason, nextMoveErrorRate: number | null = null): LineEnd => ({ reason, nextMoveErrorRate, castled })
+      const king = kingSafety(line, this.student)
+      const end = (reason: StopReason, nextMoveErrorRate: number | null = null): LineEnd => ({ reason, nextMoveErrorRate, king })
       if (new Chess(last.fenAfter).isCheckmate()) return end('mate')
       if (new Chess(last.fenAfter).isGameOver()) return end('ready')
 
@@ -368,15 +376,21 @@ export class RepertoireBuilder {
       const errorRate = await this.errorRateAfter(last.fenAfter, usual.san)
 
       if (mistake && wonMaterial(line, mistake, this.student)) {
-        if (materialIsSafe(line, mistake, this.student) && !(await this.exchangePending(last.fenAfter))) return end('material', errorRate)
+        if (materialIsSafe(line, mistake, this.student) && !(await this.exchangePending(last.fenAfter))) return (await this.castle(line, 'material')) ?? end('material', errorRate)
         if (movesSince(line, mistake, this.student) >= MAX_PUNISHMENT_MOVES) return end('ceiling', errorRate)
       } else {
-        if (plyOf(last.fenAfter) >= this.options.maxPlies) return end('ceiling', errorRate)
+        if (this.atCeiling(last.fenAfter)) {
+          if (!ready) return end('ceiling', errorRate)
+          line.length = ready.length
+          return ready.end
+        }
         const pending = await pendingAnswer(last.fenAfter, this.student, this.engine, this.explorer)
         if (pending) {
           reply = { san: pending.reply, share: pending.share, games: pending.games }
-        } else if (castled && (errorRate ?? 0) < TRAP_ERROR_RATE && !recaptures(last, usual) && (await this.isQuiet(last.fenAfter))) {
-          return end('ready', errorRate)
+        } else if (king !== 'center' && (errorRate ?? 0) < TRAP_ERROR_RATE && !recaptures(last, usual) && (await this.isQuiet(last.fenAfter))) {
+          const castled = await this.castle(line, 'ready')
+          if (castled || king === 'castled' || !showCastling) return castled ?? end('ready', errorRate)
+          ready ??= { end: end('ready', errorRate), length: line.length }
         }
       }
 
@@ -384,9 +398,44 @@ export class RepertoireBuilder {
     }
   }
 
+  // The line could stop here with the king free to castle: show the castling, if it is a good
+  // answer to a common reply. One more move the student knows anyway, and the lesson ends with
+  // the king safe. Null when the line should stop as it is.
+  private async castle(line: DraftNode[], reason: StopReason): Promise<LineEnd | null> {
+    const last = line[line.length - 1]
+    if (kingSafety(line, this.student) !== 'free' || this.atCeiling(last.fenAfter)) return null
+    for (const reply of await this.commonReplies(last.fenAfter)) {
+      const { fenAfter: fen } = play(last.fenAfter, reply.san)
+      const san = await this.goodCastling(fen)
+      if (!san || !(await this.extend(line, reply, san))) continue
+      const { fenAfter } = line[line.length - 1]
+      const next = await this.usualReply(fenAfter)
+      return { reason, nextMoveErrorRate: next && (await this.errorRateAfter(fenAfter, next.san)), king: 'castled' }
+    }
+    return null
+  }
+
+  private async goodCastling(fen: string): Promise<string | null> {
+    const key = positionKey(fen)
+    const known = this.positions.get(key)?.answer?.san ?? this.base.get(key)
+    const castlings = (known ? [known] : ['O-O', 'O-O-O']).filter((san) => san.startsWith('O-O') && isLegal(fen, san))
+    if (castlings.length === 0) return null
+    const best = clampedCp((await this.engine.analyse(fen, ENGINE_LINES))?.lines[0], this.student)
+    for (const san of castlings) {
+      const after = play(fen, san).fenAfter
+      const cp = clampedCp((await this.engine.analyse(after, 1))?.lines[0], this.student)
+      if (best !== null && cp !== null && best - cp <= CASTLING_TOLERANCE_CP && !(await this.exchangePending(after))) return san
+    }
+    return null
+  }
+
+  private atCeiling(fen: string): boolean {
+    return plyOf(fen) + 2 > this.options.maxPlies
+  }
+
   // A variation is shorter than a main line: it only must not stop with pieces hanging.
   async settle(line: DraftNode[]): Promise<void> {
-    while (plyOf(line[line.length - 1].fenAfter) < this.options.maxPlies) {
+    while (!this.atCeiling(line[line.length - 1].fenAfter)) {
       const last = line[line.length - 1]
       if (new Chess(last.fenAfter).isGameOver()) return
       const reply = await this.usualReply(last.fenAfter)
@@ -395,15 +444,16 @@ export class RepertoireBuilder {
     }
   }
 
-  // Adds the reply and our answer to the end of the line. False when we have no answer.
-  private async extend(line: DraftNode[], reply: Pick<Reply, 'san' | 'share' | 'games'>): Promise<boolean> {
+  // Adds the reply and our answer (the given one, where the course has none yet) to the end of
+  // the line. False when we have no answer.
+  private async extend(line: DraftNode[], reply: Pick<Reply, 'san' | 'share' | 'games'>, answer?: string): Promise<boolean> {
     const last = line[line.length - 1]
     const theirs = await this.theirNode(last.fenAfter, reply, last.reach * reply.share)
     const key = positionKey(theirs.fenAfter)
     if (!this.positions.has(key)) this.positions.set(key, { fen: theirs.fenAfter, reach: theirs.reach, answer: null, replies: [] })
     const position = this.positions.get(key)!
     if (!position.answer) {
-      const choice = await this.chooseOurMove(position.fen)
+      const choice = answer ? { san: answer, origin: 'engine' as const, trapCp: null } : await this.chooseOurMove(position.fen)
       if (!choice) return false
       position.answer = { ...choice, order: this.order++ }
     }
@@ -413,6 +463,13 @@ export class RepertoireBuilder {
     last.joins = null
     line.push(theirs, ours)
     return true
+  }
+
+  private async commonReplies(fen: string): Promise<Pick<Reply, 'san' | 'share' | 'games'>[]> {
+    const stats = await this.explorer.query(fen, 'amateurs')
+    const common = stats && stats.total >= this.options.minGames ? stats.moves.filter((m) => m.share >= COMMON_REPLY_SHARE) : []
+    const usual = common.length > 0 ? null : await this.usualReply(fen)
+    return usual ? [usual] : common
   }
 
   // The most played reply; where the games run out, the engine's.
@@ -472,22 +529,22 @@ function materialIsSafe(line: DraftNode[], mistake: DraftNode, student: Color): 
 
 const HOME_MINORS: Record<Color, string[]> = { w: ['b1', 'g1', 'c1', 'f1'], b: ['b8', 'g8', 'c8', 'f8'] }
 
-// Castled, or free to castle at once with three of the four minor pieces out.
-export function kingIsSafe(line: DraftNode[], student: Color): boolean {
-  if (line.some((n) => n.color === student && n.san.startsWith('O-O'))) return true
+// Free to castle means at once, with three of the four minor pieces out.
+function kingSafety(line: DraftNode[], student: Color): KingSafety {
+  if (line.some((n) => n.color === student && n.san.startsWith('O-O'))) return 'castled'
   const [board, , castling, , ...counters] = line[line.length - 1].fenAfter.split(' ')
   let chess: Chess
   try {
     // Our move again, as if the opponent had passed.
     chess = new Chess([board, student, castling, '-', ...counters].join(' '))
   } catch {
-    return false // the opponent is in check: nothing is settled
+    return 'center' // the opponent is in check: nothing is settled
   }
   const atHome = HOME_MINORS[student].filter((square) => {
     const piece = chess.get(square as Parameters<Chess['get']>[0])
     return piece?.color === student && (piece.type === 'n' || piece.type === 'b')
   })
-  return atHome.length <= 1 && chess.moves().some((san) => san.startsWith('O-O'))
+  return atHome.length <= 1 && chess.moves().some((san) => san.startsWith('O-O')) ? 'free' : 'center'
 }
 
 function node(san: string, color: Color, fenBefore: string, fenAfter: string, over: Partial<DraftNode> = {}): DraftNode {

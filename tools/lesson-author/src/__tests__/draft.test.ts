@@ -187,11 +187,46 @@ describe('RepertoireBuilder: where a main line stops', () => {
   it('should go on while the king is stuck in the centre', async () => {
     const { end, sans } = await finish(engineOf(castles), explorerOf(reply), ITALIAN.replace(' 3.Bc4', ' 3.Cc3'))
     expect(sans.length).toBeGreaterThan(5)
-    expect(end.reason === 'ceiling' || end.castled).toBe(true)
+    expect(end.reason === 'ceiling' || end.king !== 'center').toBe(true)
 
     const italian = await finish(engineOf(castles), explorerOf(reply), ITALIAN)
     expect(italian.sans.slice(5)).toEqual(['Bc5', 'O-O'])
-    expect(italian.end).toMatchObject({ reason: 'ready', castled: true })
+    expect(italian.end).toMatchObject({ reason: 'ready', king: 'castled' })
+  })
+
+  it('should castle at the end when that costs little and contradicts nothing', async () => {
+    const line = `${ITALIAN} Bc5 4.Cc3`
+    const explorer = explorerOf({ [line]: { Nf6: 1 } })
+    const engine = (d3: number) => engineOf({ [`${line} Cf6`]: [['d3', d3]] }) // castling is worth 20
+    const good = await finish(engine(40), explorer, line)
+    expect(good.sans.slice(7)).toEqual(['Nf6', 'O-O'])
+    expect(good.end).toMatchObject({ reason: 'ready', king: 'castled' })
+
+    const dear = await finish(engine(60), explorer, line)
+    expect(dear.sans).toHaveLength(7)
+    expect(dear.end).toMatchObject({ reason: 'ready', king: 'free' })
+
+    // A second reply, less common, where castling is good.
+    const second = explorerOf({ [line]: { Nf6: 0.8, d6: 0.2 } })
+    expect((await finish(engine(60), second, line)).sans.slice(7)).toEqual(['d6', 'O-O'])
+
+    const builder = builderOf(engine(40), explorer, { budget: 0 }, new Map([[keyAfter(`${line} Cf6`), 'd3']]))
+    const path = pathOf((await builder.build(playLine(line).sans))[0])
+    expect((await builder.finish(path)).king).toBe('free')
+  })
+
+  it('should go on to the castling in the lesson that opens the course, or stay where it was', async () => {
+    const line = `${ITALIAN} Bc5 4.Cc3`
+    const explorer = explorerOf({ [line]: { Nf6: 1 }, [`${line} Cf6 5.d3`]: { d6: 1 } })
+    const engine = engineOf({ [`${line} Cf6`]: [['d3', 60]] })
+    const run = async (maxPlies: number) => {
+      const builder = builderOf(engine, explorer, { budget: 0, maxPlies })
+      const path = pathOf((await builder.build(playLine(line).sans))[0])
+      const end = await builder.finish(path, true)
+      return { end, sans: path.slice(7).map((n) => n.san) }
+    }
+    expect(await run(24)).toMatchObject({ sans: ['Nf6', 'd3', 'd6', 'O-O'], end: { king: 'castled' } })
+    expect(await run(10)).toMatchObject({ sans: [], end: { reason: 'ready', king: 'free' } })
   })
 
   it('should not stop in the middle of an exchange', async () => {
@@ -297,7 +332,7 @@ describe('planChapters + renderRepertoire', () => {
   const names = namesFrom(
     parseOpeningsTsv("eco\tname\tpgn\nC24\tBishop's Opening: Berlin Defense\t1. e4 e5 2. Bc4 Nf6\nC23\tBishop's Opening\t1. e4 e5 2. Bc4\n"),
   )
-  const DONE: LineEnd = { reason: 'ready', nextMoveErrorRate: null, castled: true }
+  const DONE: LineEnd = { reason: 'ready', nextMoveErrorRate: null, king: 'castled' }
   // Players find 3.d3 easily, and mostly go wrong against the rarer 2...Bc5.
   const amateurs = {
     [BISHOP]: { Nf6: 0.5, Bc5: 0.3, Qh4: 0.1, a6: 0.05, h6: 0.05 },
@@ -313,12 +348,13 @@ describe('planChapters + renderRepertoire', () => {
     [`${BISHOP} h6`]: [['Nf3', 30]],
   })
 
-  async function plan(lessons: number): Promise<DraftChapter[]> {
-    const explorer = explorerOf(amateurs)
+  async function plan(lessons: number, system: string[] = [], games: Record<string, Record<string, number>> = amateurs): Promise<DraftChapter[]> {
+    const explorer = explorerOf(games)
     const roots = await builderOf(engine, explorer).build(START)
     return planChapters(roots, START.length, {
       lessons,
       student: 'w',
+      system,
       names,
       players: '1200–1399',
       finish: async () => DONE,
@@ -332,6 +368,15 @@ describe('planChapters + renderRepertoire', () => {
     expect(titles).toContain("Armadilha: 2...Dh4? — Bishop's Opening (C23)")
     expect(titles.some((t) => t.startsWith('2...a6 e 2...h6'))).toBe(false) // 2...Cf6 and 2...Bc5 are as small here
     expect(await plan(1)).toHaveLength(1)
+  })
+
+  it('should open the course with the scheme, or with the most common line, and never with a trap', async () => {
+    const first = async (...args: Parameters<typeof plan>) => (await plan(...args))[0]
+    // 2...Bc5 is worth more, but 2...Cf6 is what the student will see most.
+    expect((await first(4)).lines[0].sans.slice(3, 5)).toEqual(['Nf6', 'd3'])
+    expect((await first(4, ['Bc4', 'c3'])).lines[0].sans.slice(3, 5)).toEqual(['Bc5', 'c3'])
+    const mostlyTrap = await first(4, [], { ...amateurs, [BISHOP]: { Qh4: 0.7, Nf6: 0.2, Bc5: 0.1 } })
+    expect(mostlyTrap).toMatchObject({ mistake: false, quickStart: true })
   })
 
   it('should count the new answers of each lesson, and explain the trap', async () => {
@@ -362,7 +407,7 @@ describe('planChapters + renderRepertoire', () => {
       const explorer = explorerOf(games)
       const builder = builderOf(engineOf({}), explorer, { system: scheme })
       const roots = await builder.build(['d4'])
-      const chapters = await planChapters(roots, 1, { lessons, student: 'w', names, players: '', finish: async () => DONE, settle: async () => {}, stats: (fen) => explorer.query(fen, 'amateurs') })
+      const chapters = await planChapters(roots, 1, { lessons, student: 'w', system: [], names, players: '', finish: async () => DONE, settle: async () => {}, stats: (fen) => explorer.query(fen, 'amateurs') })
       return { chapters, book: builder.book }
     }
 

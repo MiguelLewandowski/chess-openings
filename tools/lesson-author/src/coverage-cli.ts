@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { bookOf, contradictions, openingMoves, readCourse, repertoireCourse } from './course'
-import { bandStats, coverageOf, holeLine, openHoles, percent, readWaivers, REPORT_BANDS, TARGET_BUCKET, type Coverage } from './coverage'
+import { bandStats, coverageOf, coverageTable, holeLine, openHoles, percent, readWaivers, REPORT_BANDS, TARGET_BUCKET, type Coverage } from './coverage'
 import { formatLine, moveLabel } from './chess/notation'
 import { readRepertoireText } from './pgn/lines'
 import { createExplorer, resolveUserPath, waiversPath } from './setup'
@@ -26,7 +26,6 @@ ou a mesma posição com dois lances. Um buraco deixado de propósito vai em
 Precisa de LICHESS_TOKEN.
 `
 
-const MOVES = [3, 5, 8, 10, 12]
 const RARE_REACH = 0.001
 const HOLES_SHOWN = 20
 
@@ -52,12 +51,9 @@ async function main(): Promise<number> {
   for (const which of ['trained', 'written'] as const) {
     const book = bookOf(course, which)
     console.log(`\n${which === 'trained' ? 'Treinado' : 'Escrito'} (${book.size} decisões)`)
-    console.log(`  ${'faixa'.padEnd(10)}${MOVES.map((m) => `L${m}`.padStart(8)).join('')}  lances por partida`)
-    for (const { label, bucket } of REPORT_BANDS) {
-      const coverage = await coverageOf(book, start, course.student, bandStats(explorers.get(bucket)!, target))
-      if (which === 'written' && bucket === TARGET_BUCKET) written = coverage
-      console.log(`  ${label.padEnd(10)}${MOVES.map((m) => percent(coverage.atMove.get(m) ?? 0).padStart(8)).join('')}  ${coverage.movesPerGame.toFixed(2)}`)
-    }
+    const table = await coverageTable(book, start, course.student, (bucket) => bandStats(explorers.get(bucket)!, target))
+    for (const row of table.rows) console.log(`  ${row}`)
+    if (which === 'written') written = table.target
   }
 
   const band = REPORT_BANDS.find((b) => b.bucket === TARGET_BUCKET)!.label
