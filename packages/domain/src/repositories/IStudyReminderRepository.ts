@@ -19,6 +19,6 @@ export interface IStudyReminderRepository {
   claim(userId: string, day: string): Promise<boolean>
   /** Undoes a claim whose e-mail failed. */
   release(userId: string, day: string): Promise<void>
-  /** False when the account does not exist. */
+  /** Keeps the student's choice, so they are not asked again. False when the account does not exist. */
   setEnabled(userId: string, enabled: boolean): Promise<boolean>
 }

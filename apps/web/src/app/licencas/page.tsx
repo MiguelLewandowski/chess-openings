@@ -50,6 +50,19 @@ export default async function LicensesPage() {
           <h2 id="lic-others" className="font-display font-semibold text-[24px] text-ink-900">{l.others.title}</h2>
           <p>{l.others.items}</p>
           <p>{l.others.fonts}</p>
+          <ul className="flex flex-col gap-1 list-disc pl-6">
+            <li><a className={link} href="/licencas/avisos.txt">{l.others.notices}</a></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="lic-drawings" className="flex flex-col gap-2">
+          <h2 id="lic-drawings" className="font-display font-semibold text-[24px] text-ink-900">{l.drawings.title}</h2>
+          <p>{l.drawings.pieces}</p>
+          <p>{l.drawings.data}</p>
+          <ul className="flex flex-col gap-1 list-disc pl-6">
+            <li><a className={link} href="https://database.lichess.org/#puzzles">{l.drawings.puzzles}</a></li>
+            <li><a className={link} href="https://github.com/lichess-org/chess-openings">{l.drawings.openings}</a></li>
+          </ul>
         </section>
 
         <Link href="/" className={link}>{l.back}</Link>

@@ -602,7 +602,7 @@ function ChapterClosing({
             </Button>
           </div>
         ) : hasPawn ? (
-          <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[190px] @4xl:flex-1">
+          <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[170px] @4xl:flex-1">
             <PawnWalk completion={completion} side={run.playerColor} className="h-[clamp(190px,calc(100dvh-625px),241px)] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
           </div>
         ) : (

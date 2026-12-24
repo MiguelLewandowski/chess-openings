@@ -1,6 +1,7 @@
 import { defineMessages } from '../define'
 
-// The study reminder e-mail: the unsubscribe page (link in the e-mail) and the switch in the profile.
+// The study reminder e-mail: the unsubscribe page (link in the e-mail), the switch in the profile
+// and the question at the end of the first lesson.
 export const reminders = defineMessages(
   {
     unsubscribe: {
@@ -20,6 +21,14 @@ export const reminders = defineMessages(
       on: 'Ligado',
       off: 'Desligado',
       failed: 'Não deu para salvar. Tente de novo.',
+    },
+    question: {
+      ask: 'Quer um e-mail quando esta linha voltar?',
+      yes: 'Sim',
+      no: 'Agora não',
+      yesDone: 'Combinado. Você desliga quando quiser, no perfil.',
+      noDone: 'Tudo bem. Se mudar de ideia, ligue no perfil.',
+      failed: 'Não deu para salvar. Você pode ligar no perfil.',
     },
   },
   {
@@ -42,6 +51,14 @@ export const reminders = defineMessages(
         off: 'Off',
         failed: "Couldn't save. Try again.",
       },
+      question: {
+        ask: 'Want an e-mail when this line comes back?',
+        yes: 'Yes',
+        no: 'Not now',
+        yesDone: 'Done. You can turn it off in your profile at any time.',
+        noDone: 'All right. If you change your mind, turn it on in your profile.',
+        failed: "Couldn't save. You can turn it on in your profile.",
+      },
     },
     es: {
       unsubscribe: {
@@ -61,6 +78,14 @@ export const reminders = defineMessages(
         on: 'Activado',
         off: 'Desactivado',
         failed: 'No se pudo guardar. Inténtalo de nuevo.',
+      },
+      question: {
+        ask: '¿Quieres un correo cuando vuelva esta línea?',
+        yes: 'Sí',
+        no: 'Ahora no',
+        yesDone: 'Hecho. Puedes desactivarlo cuando quieras, en tu perfil.',
+        noDone: 'De acuerdo. Si cambias de idea, actívalo en tu perfil.',
+        failed: 'No se pudo guardar. Puedes activarlo en tu perfil.',
       },
     },
   },

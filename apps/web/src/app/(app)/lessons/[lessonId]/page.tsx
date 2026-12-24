@@ -36,6 +36,7 @@ import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/l
 import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
+import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
 import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
@@ -125,6 +126,11 @@ export default async function LessonPage({
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
     const fromTrail = isTrailVisit(resolvedSearch)
+    const isGuest = isGuestEmail(session.email)
+    const hasPawn = !lesson.opening.isTutorial && selectedExercise?.type === 'PRACTICE' && !isCard
+    // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
+    // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
+    const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
     // The day's due cards: for a review, its place in the queue; for a lesson, the quick review
     // its end may offer. A trail step offers none: the beginner follows the trail.
     // Without the list (API hiccup) the page still works, as a plain card or lesson.
@@ -186,8 +192,6 @@ export default async function LessonPage({
         intro: exercise.description,
     })
 
-    const isGuest = isGuestEmail(session.email)
-    const hasPawn = !lesson.opening.isTutorial && selectedExercise.type === 'PRACTICE' && !isCard
     // A line from the first move, long enough to start a game from (two moves of the student).
     const isOpeningLine =
         hasPawn && isStartingPosition(selectedExercise.initialFen ?? ChessWrapper.STARTING_FEN) && studentMoveCount(selectedExercise.moves) >= 2
@@ -331,7 +335,13 @@ export default async function LessonPage({
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
                                 playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
-                                closingNote={isGuest ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
+                                closingNote={
+                                    isGuest ? (
+                                        <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
+                                    ) : (await askReminder) ? (
+                                        <ReminderQuestion t={interfaceT.reminders.question} />
+                                    ) : undefined
+                                }
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}
                                 trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}

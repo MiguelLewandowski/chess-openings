@@ -43,9 +43,12 @@ model User {
   // Só do visitante: a última vez que a sessão dele nasceu ou foi renovada. Passados 30 dias
   // ninguém mais entra nela, e a limpeza diária apaga a conta (DataRetention, no domínio).
   guestSeenAt       DateTime?
-  // Lembrete por e-mail de revisões vencidas. Ligado por padrão; o aluno desliga pelo link do
-  // e-mail (sem login) ou no perfil.
-  studyReminders    Boolean        @default(true)
+  // Lembrete por e-mail de revisões vencidas. Desligado até o aluno pedir, no fim da primeira lição
+  // ou no perfil; ele desliga ali ou pelo link do e-mail (sem login). As contas criadas até
+  // 24/12/2026 nasceram ligadas.
+  studyReminders    Boolean        @default(false)
+  // Quando o aluno escolheu pela primeira vez, sim ou não: a pergunta não se repete.
+  remindersAskedAt  DateTime?
 
   // Relações
   progress          UserProgress[]
