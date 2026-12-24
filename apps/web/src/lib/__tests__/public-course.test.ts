@@ -6,7 +6,7 @@ import { siteAddresses } from '../site-map'
 
 const lesson = (id: string, order: number, branch: string | null = null) => ({ id, title: `Lição ${id}`, order, branch })
 const free = { status: 'PUBLISHED' as const, mode: 'FREE' as const, freeLessonCount: 2, granted: false }
-const base = { audience: null, outcomes: [], styleTags: [], chosenStyle: null, description: null, isTutorial: false, family: null, style: null, paths: [], access: free }
+const base = { audience: null, outcomes: [], replies: {}, styleTags: [], chosenStyle: null, description: null, isTutorial: false, family: null, style: null, paths: [], access: free }
 
 const london: OpeningSummary = { ...base, id: 'o1', name: 'Sistema Londres', slug: 'sistema-londres', language: 'pt', lessons: [lesson('l1', 1, '1...d5'), lesson('l2', 2, '1...d5'), lesson('l3', 3, '1...Cf6')] }
 const caro: OpeningSummary = {
@@ -33,7 +33,7 @@ describe('publicCourse', () => {
   it('lists every lesson by its branch and opens the first one', () => {
     const course = publicCourse([london], 'sistema-londres')
     expect(course?.index.map((group) => [group.branch, group.rows.length])).toEqual([['1...d5', 2], ['1...Cf6', 1]])
-    expect(course?.firstLesson).toBe('/lessons/l1')
+    expect(course).toMatchObject({ firstLesson: '/lessons/l1', firstLabel: 'Lição l1' })
   })
 
   it("sends a path to its family's address, with the path's own lessons", () => {

@@ -484,6 +484,12 @@ export const apiClient = {
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
   },
+  account: {
+    // Handed over as it comes: only the student reads it.
+    data: (token: string) => apiFetch<unknown>('/account/data', { token }),
+    delete: (password: string, token: string) =>
+      apiFetch<void>('/account/delete', { method: 'POST', body: JSON.stringify({ password }), token }),
+  },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>
       apiFetch<AuthResponse>('/auth/register', {

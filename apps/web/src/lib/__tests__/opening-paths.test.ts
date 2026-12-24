@@ -15,6 +15,7 @@ function opening(overrides: Partial<OpeningSummary> = {}): OpeningSummary {
     description: null,
     audience: null,
     outcomes: [],
+    replies: {},
     styleTags: [],
     isTutorial: false,
     family: 'abertura-teste',

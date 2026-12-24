@@ -12,7 +12,7 @@ import { JwtAuthGuard } from './jwt-auth.guard'
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard'
 
 interface AuthenticatedRequest extends Request {
-  user: { userId: string; email: string; role: string }
+  user: { userId: string; email: string; role: string; sessionVersion: number }
 }
 
 // On register and login the token, when present, is the guest session the form was sent from.
@@ -98,7 +98,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Returns a new JWT token and the user.', type: AuthResponseDto })
   @ApiResponse({ status: 401, description: 'Expired or revoked token, or the account is gone.' })
   renew(@Request() req: AuthenticatedRequest) {
-    return this.authService.renew(req.user.userId)
+    return this.authService.renew(req.user.userId, req.user.sessionVersion)
   }
 
   @Get('me')
