@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { Chess } from 'chess.js'
-import type { ISparringReplayer, ReplayedSparringGame } from '@chess-openings/domain'
+import { positionKey, type GamePly, type ISparringReplayer, type ReplayedSparringGame } from '@chess-openings/domain'
 
 const UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/
 
@@ -15,18 +15,21 @@ export class SparringReplayerService implements ISparringReplayer {
     }
     // Threefold repetition needs the positions of the whole game, which chess.js keeps itself.
     const studentSide = player === 'white' ? 'w' : 'b'
-    let studentMoves = 0
+    const plies: GamePly[] = []
     for (const uci of moves) {
       const match = UCI.exec(uci)
       if (!match || game.isGameOver()) return null
-      if (game.turn() === studentSide) studentMoves++
+      const before = game.fen()
+      const byStudent = game.turn() === studentSide
+      const number = game.moveNumber()
       try {
-        game.move({ from: match[1], to: match[2], promotion: match[3] })
+        const { san } = game.move({ from: match[1], to: match[2], promotion: match[3] })
+        plies.push({ before: positionKey(before), after: positionKey(game.fen()), san, byStudent, number })
       } catch {
         return null
       }
     }
-    return { studentMoves, ending: this.ending(game) }
+    return { studentMoves: plies.filter((p) => p.byStudent).length, ending: this.ending(game), plies }
   }
 
   private ending(game: Chess): ReplayedSparringGame['ending'] {

@@ -34,6 +34,7 @@ import { NotationToggle } from './NotationToggle'
 import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
+import { GameBookNoteText } from './GameBookNoteText'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -273,6 +274,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   // Only a whole game from the start counts for the trail (the API says which): then the trail
   // is read again to name the next step; otherwise the end says why it did not count.
+  // Absent in a game saved before the book was compared.
+  const bookNote = reward !== null && reward !== 'failed' ? (reward.book ?? null) : null
   const trailGame = !onTrail || reward === null ? null : reward === 'failed' ? 'unsaved' : reward.countsForTrail ? 'counted' : 'not-counted'
   useEffect(() => {
     if (trailGame === 'counted') void readTrail()
@@ -472,6 +475,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                 <div className="mt-2">
                   <SparringRewardNote reward={reward} kind="game" />
                 </div>
+                {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-2" />}
                 {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
                 {aidedWin && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.wonWithHelp}</p>}
                 {trailGame === 'not-counted' && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
@@ -587,7 +591,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
           </div>
 
           {showComment && (
-            <div className="lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5">
+            // The result was read on its card: on a phone, repeating it would push the buttons off the screen.
+            <div className={cn('lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5', outcome && !review && 'max-sm:hidden')}>
               {review ? (
                 <ReviewComment review={review} viewed={viewedPly} onRedo={redo} />
               ) : outcome ? (
@@ -595,6 +600,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   <p className={cn('font-display text-[20px] font-semibold', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{outcomeTitle}</p>
                   <p className="text-[16px] text-ink-600">{m.outcome[outcome.reason]}</p>
                   <SparringRewardNote reward={reward} kind="game" />
+                  {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-1" />}
                 </div>
               ) : (
                 <p className="text-[17px] text-ink-700" role="status">
@@ -611,7 +617,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             {toggles}
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">
+          {/* On a phone the result's card has these same buttons: they only show once it is closed. */}
+          <div className={cn('flex flex-col gap-1.5 border-t border-border-subtle p-2', showOverlay && 'max-sm:hidden')}>
             {provesWin && !outcome && <p className={cn('px-1 text-[16px] leading-snug text-ink-700', (unaided || hint) && 'max-sm:hidden')}>{unaided ? t.trail.proofRule : t.trail.proofLost}</p>}
             {!outcome && confirmResign && (
               <div className="grid grid-cols-2 gap-1.5">
@@ -659,23 +666,23 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   </Link>
                 )}
                 {trailGame === 'not-counted' && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
-                {reviewOn ? (
-                  <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
-                ) : (
-                  plies.length > 1 && (
-                    <Button variant={trailGame === null ? 'primary' : 'secondary'} size="md" onClick={openReview} className="w-full">
+                {reviewOn && <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />}
+                {/* One row on a phone, so the whole board stays in view. */}
+                <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:grid-flow-row">
+                  {!reviewOn && plies.length > 1 && (
+                    <Button variant={trailGame === null ? 'primary' : 'secondary'} size="md" onClick={openReview} className="w-full max-sm:px-1">
                       {g.review}
                     </Button>
-                  )
-                )}
-                <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={action} onClick={restart}>
-                  <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
-                  {g.newGame}
-                </Button>
-                <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: action })}>
-                  <Users className="h-5 w-5 shrink-0" aria-hidden />
-                  {g.changeOpponent}
-                </Link>
+                  )}
+                  <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:justify-center max-sm:px-1')} onClick={restart}>
+                    <RefreshCcw className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
+                    <ActionLabel full={g.newGame} short={g.short.newGame} />
+                  </Button>
+                  <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: cn(action, 'max-sm:justify-center max-sm:px-1') })}>
+                    <Users className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
+                    <ActionLabel full={g.changeOpponent} short={g.short.changeOpponent} />
+                  </Link>
+                </div>
               </>
             )}
           </div>
