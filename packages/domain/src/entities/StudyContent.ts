@@ -14,6 +14,8 @@ export interface IngestMoveNode {
   visualMarkers?: VisualMarkers | null
   // Only on the student's moves (see MoveAlternatives).
   alternatives?: MoveAlternatives | null
+  // See MoveShare.
+  share?: number | null
   children: IngestMoveNode[]
 }
 

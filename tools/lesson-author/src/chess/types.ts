@@ -20,6 +20,7 @@ export interface LineNode {
   authorArrows: string[]
   authorHighlights: string[]
   alternatives?: MoveAlternatives | null
+  share?: number | null
   // Marked ? or ?? in the PGN: a bad move shown on purpose.
   markedMistake?: boolean
   children: LineNode[]

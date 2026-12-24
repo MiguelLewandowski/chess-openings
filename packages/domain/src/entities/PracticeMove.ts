@@ -1,4 +1,4 @@
-import type { AlsoGoodMove, MoveAlternatives, PopularMistake } from './MoveAlternatives'
+import { popularMistakes, type AlsoGoodMove, type MoveAlternatives, type PopularMistake } from './MoveAlternatives'
 
 // How a practice judges the student's move against the lesson's tree.
 //
@@ -46,6 +46,6 @@ export function judgePracticeMove<T extends PracticeNode>(moves: readonly T[], p
 function judgeOffTheTree<T extends PracticeNode>(book: T | undefined, san: string): PracticeMoveJudgement<T> {
   const also = book?.alternatives?.also.find((m) => m.san === san)
   if (book && also) return { kind: 'also', node: book, played: also }
-  const known = book?.alternatives?.miss.find((m) => m.san === san)
+  const known = book?.alternatives ? popularMistakes(book.alternatives).find((m) => m.san === san) : undefined
   return known ? { kind: 'miss', known } : { kind: 'miss' }
 }

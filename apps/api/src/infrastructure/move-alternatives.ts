@@ -1,16 +1,18 @@
-import type { MoveAlternatives } from '@chess-openings/domain'
+import type { MoveAlternatives, PopularMistake } from '@chess-openings/domain'
 import { ChessWrapper } from './chess'
 
 // The alternatives with every move played on the board from `fen`, so what is stored is spelled
 // as the board reports it (the student's move is compared by its SAN). Throws on an illegal
 // move: it means the alternatives belong to another position.
-export function normalizeAlternatives(fen: string, { also, miss }: MoveAlternatives): MoveAlternatives {
+export function normalizeAlternatives(fen: string, { also, miss, slip }: MoveAlternatives): MoveAlternatives {
+  const respell = (m: PopularMistake): PopularMistake => {
+    const [san, ...line] = playLine(fen, [m.san, ...m.line])
+    return { ...m, san, line }
+  }
   return {
     also: also.map((m) => ({ ...m, san: playLine(fen, [m.san])[0] })),
-    miss: miss.map((m) => {
-      const [san, ...line] = playLine(fen, [m.san, ...m.line])
-      return { ...m, san, line }
-    }),
+    miss: miss.map(respell),
+    ...(slip ? { slip: slip.map(respell) } : {}),
   }
 }
 

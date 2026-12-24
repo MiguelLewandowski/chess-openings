@@ -124,6 +124,7 @@ export function collectMoves(
       coachInsights: node.coachInsights ? JSON.parse(JSON.stringify(node.coachInsights)) : undefined,
       visualMarkers: node.visualMarkers ? JSON.parse(JSON.stringify(node.visualMarkers)) : undefined,
       alternatives: node.alternatives ? JSON.parse(JSON.stringify(node.alternatives)) : undefined,
+      share: node.share ?? null,
       exerciseId,
       parentId,
     })

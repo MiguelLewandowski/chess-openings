@@ -20,6 +20,8 @@ export interface MoveSummary {
   absoluteCp?: number | null
   // On the student's moves: the others that are as good and the popular mistakes.
   alternatives?: MoveAlternatives | null
+  // How often players of the course's level play it here, 0–1; absent when nobody measured it.
+  share?: number | null
 }
 
 export interface ExerciseSummary {

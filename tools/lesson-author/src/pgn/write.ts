@@ -1,4 +1,4 @@
-import { writeAlternativeTags, type MoveAlternatives } from '@chess-openings/domain'
+import { writeAlternativeTags, writeShareTag, type MoveAlternatives } from '@chess-openings/domain'
 import { STARTING_FEN, type Color, type LineNode } from '../chess/types'
 
 export interface NoteOutput {
@@ -7,6 +7,8 @@ export interface NoteOutput {
   highlights: string[] // e.g. "Rd5"
   // Student's moves only: the others that are as good and the popular mistakes.
   alternatives?: MoveAlternatives | null
+  // How often the move is played in its position (see MoveShare in the domain).
+  share?: number | null
 }
 
 export interface ChapterOutput {
@@ -59,7 +61,7 @@ function writeSequence(siblings: LineNode[], forceNumber: boolean, notes: Map<st
   const [main, ...variations] = siblings
   const tokens = [moveText(main, forceNumber)]
   const note = notes.get(main.id)
-  const hasNote = Boolean(note && (note.text || note.arrows.length || note.highlights.length || note.alternatives))
+  const hasNote = Boolean(note && noteComment(note) !== '{}')
   if (hasNote) tokens.push(noteComment(note!))
   const isLast = main.children.length === 0
   if (isLast && trailingComment) tokens.push(comment(trailingComment))
@@ -86,6 +88,7 @@ function noteComment(note: NoteOutput): string {
   if (note.arrows.length > 0) parts.push(`[%cal ${note.arrows.join(',')}]`)
   if (note.highlights.length > 0) parts.push(`[%csl ${note.highlights.join(',')}]`)
   if (note.alternatives) parts.push(writeAlternativeTags(note.alternatives))
+  if (typeof note.share === 'number') parts.push(writeShareTag(note.share))
   return `{${parts.filter(Boolean).join(' ')}}`
 }
 
