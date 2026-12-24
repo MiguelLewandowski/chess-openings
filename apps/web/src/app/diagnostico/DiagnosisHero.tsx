@@ -1,13 +1,10 @@
-import Link from 'next/link'
 import type { DiagnosisLead, NextStep, OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { PLATFORM_LABEL, percent } from '@/lib/diagnosis'
 import { marginPoints, pointsText } from '@/lib/diagnosis-visual'
-import { diagramOf, expectation, headline, nextStepHref, nextStepReason, verdictSentence } from '@/lib/diagnosis-reading'
+import { diagramOf, expectation, headline, lessonLabel, nextStepHref, nextStepReason, verdictSentence } from '@/lib/diagnosis-reading'
 import { annotatedBoardSvg } from '@/lib/annotated-board'
-import { courseName } from '@/lib/course-name'
-import { lessonTitleParts } from '@/lib/lesson-title'
-import { buttonClasses } from '@/components/ui'
-import { GuestEntryButton } from '@/components/GuestButton'
+import type { BookOfferView } from '@/lib/book-offer'
+import { BookOffer } from '@/components/shelf/BookOffer'
 import { format, formatNumber } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -15,9 +12,6 @@ import { ShareActions } from './ShareActions'
 import { CourseRequestButton } from './CourseRequestButton'
 
 type DiagnosisText = Messages['diagnosis']
-
-// The ink button of the mockup: the one strong action of the page.
-const PRIMARY = 'bg-ink-900! text-surface-app! border border-ink-900 hover:bg-accent! hover:border-accent shadow-none!'
 
 // Color is a claim: only a gap beyond luck gets one.
 const VERDICT_COLOR = { below: 'var(--diag-loss)', above: 'var(--diag-gain)', chance: 'var(--color-ink-700)' } as const
@@ -77,84 +71,69 @@ export function ScoreRuler({ stat, t, locale }: { stat: OpeningStat; t: Diagnosi
 }
 
 // The one thing to do next: a book of ours, the lesson to open and the true reason for it.
-function NextStepBlock({
+function NextStepOffer({
   step,
+  book,
   lead,
   diagnosis,
   signedIn,
-  notices,
   t,
   locale,
 }: {
   step: NextStep
+  book: BookOfferView
   lead: DiagnosisLead
   diagnosis: OpeningDiagnosis
   signedIn: boolean
-  // "Este livro é em português", by the language of the book.
-  notices: Messages['common']['courseLanguage']['notice']
   t: DiagnosisText
   locale: Locale
 }) {
   const n = t.next
-  const href = nextStepHref(step)
-  const label = step.lesson ? n.play : n.open
   const ownBook = lead.opening.course !== null
-
   return (
-    <div className="border-l-2 border-ink-900 pl-4 sm:pl-5">
-      <p className="text-caption leading-relaxed text-ink-600">
-        {!ownBook && `${n.noBook} `}
-        {nextStepReason(step, t, locale)}
-      </p>
-      {/* The names come from the API, in the language of the book. */}
-      <p className="mt-1.5 font-display text-sub leading-snug text-ink-900" lang={step.course.language}>
-        <b className="font-semibold">{courseName(step.course.name)}</b>
-        {step.lesson && <span className="italic">, {lessonTitleParts(step.lesson.title, step.course.name).name}</span>}
-      </p>
-      {step.course.language !== locale && <p className="mt-1 text-caption text-ink-600">{notices[step.course.language]}.</p>}
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-2">
-        {signedIn ? (
-          <Link href={href} className={buttonClasses({ size: 'lg', className: PRIMARY })}>
-            {label}
-          </Link>
-        ) : (
-          <>
-            <GuestEntryButton label={label} variant="primary" size="lg" next={href} guided={step.lesson !== null} buttonClassName={PRIMARY} />
-            <p className="text-caption text-ink-500">{n.free}</p>
-          </>
-        )}
-      </div>
+    <BookOffer
+      book={book}
+      why={`${ownBook ? '' : `${n.noBook} `}${nextStepReason(step, t, locale)}`}
+      lesson={step.lesson ? lessonLabel(step.lesson, step.course.name, t) : undefined}
+      href={nextStepHref(step)}
+      action={step.lesson ? n.play : n.open}
+      free={n.free}
+      guided={step.lesson !== null}
+      signedIn={signedIn}
+    >
       {!ownBook && (
-        <div className="mt-3">
+        <div className="mt-2">
           <CourseRequestButton family={lead.opening.family} color={lead.opening.color} platform={diagnosis.platform} />
         </div>
       )}
-    </div>
+    </BookOffer>
   )
 }
 
 export function DiagnosisHero({
   diagnosis,
   lead,
+  book,
   signedIn,
   sharePath,
   imageHref,
-  notices,
   t,
   locale,
 }: {
   diagnosis: OpeningDiagnosis
   lead: DiagnosisLead
+  // The book of the next step; null without one (or when the catalog did not answer).
+  book: BookOfferView | null
   signedIn: boolean
   sharePath: string
   imageHref: string
-  notices: Messages['common']['courseLanguage']['notice']
   t: DiagnosisText
   locale: Locale
 }) {
   const v = t.visual
   const diagram = diagramOf(lead, t, locale)
   const { leaves } = diagram
+  const shareTitle = format(t.result.metaTitle, { username: diagnosis.username })
   const board = annotatedBoardSvg({
     fen: diagram.fen,
     size: 520,
@@ -163,54 +142,53 @@ export function DiagnosisHero({
     played: leaves?.played,
     course: leaves?.course,
     pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
-    coordFont: 'var(--font-jetbrains-mono), monospace',
+    coordFont: 'var(--font-display)',
+    print: true,
   })
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,520px)] gap-5 md:gap-16 items-start">
-      <div className="contents md:block">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] gap-x-14 gap-y-5 items-start">
+      <div className="contents lg:block">
         <p className="diag-who order-1 text-body sm:text-sub">
           <b>{diagnosis.username}</b>,{' '}
           {format(v.whoGames, { count: formatNumber(locale, diagnosis.gamesAnalyzed), platform: PLATFORM_LABEL[diagnosis.platform] })}
         </p>
-        <h2 id="resultado" className="diag-title order-2 pt-1 md:pt-3 text-title sm:text-display lg:text-display text-ink-900">
+        <h2 id="resultado" className="diag-title order-2 lg:mt-2 text-title sm:text-display text-ink-900">
           {headline(lead, t, locale)}
         </h2>
-        <p className="order-4 md:mt-5 max-w-[38ch] font-display text-body sm:text-sub leading-[1.4] text-ink-700">
+        <p className="order-3 lg:mt-3 max-w-[44ch] font-display text-body sm:text-sub leading-[1.4] text-ink-700">
           {leaves ? (
             <WithMoves template={leaves.lede} played={leaves.played.label} course={leaves.course.label} />
           ) : (
             expectation(lead, t, locale)
           )}
         </p>
-        {diagnosis.nextStep && (
-          <div className="order-5 md:mt-7">
-            <NextStepBlock step={diagnosis.nextStep} lead={lead} diagnosis={diagnosis} signedIn={signedIn} notices={notices} t={t} locale={locale} />
+        {diagnosis.nextStep && book && (
+          <div className="order-4 lg:mt-5">
+            <NextStepOffer step={diagnosis.nextStep} book={book} lead={lead} diagnosis={diagnosis} signedIn={signedIn} t={t} locale={locale} />
           </div>
         )}
-        <div className="order-6 md:mt-9 max-w-[520px]">
+        <div className="order-6 mt-3 lg:mt-7 max-w-[560px]">
           <ScoreRuler stat={lead.opening} t={t} locale={locale} />
-          <p className="mt-1 text-caption text-ink-600 leading-relaxed">
+          <p className="mt-1.5 text-caption text-ink-600 leading-relaxed">
             {leaves && `${expectation(lead, t, locale)} `}
             {verdictSentence(lead.opening, diagnosis.minGames, t, locale)}
           </p>
         </div>
-        <div className="order-7 md:mt-7">
-          <ShareActions path={sharePath} imageHref={imageHref} fileName={`diagnostico-${diagnosis.username}.png`} />
-        </div>
       </div>
 
-      <figure className="order-3 w-full">
-        <div className="w-full [&>svg]:w-full [&>svg]:h-auto" dangerouslySetInnerHTML={{ __html: board }} />
-        {diagram.caption && <figcaption className="mt-2.5 font-display italic text-caption sm:text-body text-ink-500">{diagram.caption}</figcaption>}
+      <figure className="order-5 w-full max-w-[460px] mx-auto lg:mx-0">
+        <div className="w-full shadow-(--shadow-paper) [&>svg]:w-full [&>svg]:h-auto" dangerouslySetInnerHTML={{ __html: board }} />
+        {diagram.caption && <figcaption className="mt-2.5 font-display italic text-caption leading-snug text-ink-600">{diagram.caption}</figcaption>}
         {leaves && (
-          <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-caption text-ink-600">
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-caption text-ink-700">
             <dt className="diag-note-move text-sub text-ink-900">{leaves.played.label}</dt>
-            <dd className="font-display text-body self-center">{leaves.notePlayed}</dd>
+            <dd className="font-display self-center">{leaves.notePlayed}</dd>
             <dt className="diag-note-move text-sub text-(--diag-gain)">{leaves.course.label}</dt>
-            <dd className="font-display text-body self-center">{leaves.noteCourse}</dd>
+            <dd className="font-display self-center">{leaves.noteCourse}</dd>
           </dl>
         )}
+        <ShareActions path={sharePath} title={shareTitle} imageHref={imageHref} fileName={`diagnostico-${diagnosis.username}.png`} className="mt-4" />
       </figure>
     </div>
   )

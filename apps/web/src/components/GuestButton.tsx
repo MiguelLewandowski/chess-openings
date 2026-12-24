@@ -17,6 +17,7 @@ export function GuestEntryButton({
   next,
   guided = false,
   trail = false,
+  archetype,
   className,
   buttonClassName,
 }: {
@@ -30,6 +31,8 @@ export function GuestEntryButton({
   guided?: boolean;
   // Opens `next` (the first lesson) as the first step of the beginner trail (see lib/trail).
   trail?: boolean;
+  // The style quiz's result, kept in the new guest's profile.
+  archetype?: string;
   className?: string;
   // Extra classes for the button itself (className styles the wrapper).
   buttonClassName?: string;
@@ -41,7 +44,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction(next, guided, trail);
+      const result = await guestAction(next, { guided, trail, archetype });
       if (result?.error) setError(result.error);
     });
   };

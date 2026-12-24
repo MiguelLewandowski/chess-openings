@@ -51,15 +51,20 @@ describe('landingClosing', () => {
     expect(landingClosing(t.home, '/lessons/bispo-2', '/lessons/bispo-1')).toEqual({
       url: loginPathFor('/lessons/bispo-2'),
       label: t.home.heroLesson.next,
+      door: { next: '/lessons/bispo-2', guided: false },
     })
   })
 
   it.each(['en', 'es'] as const)('in %s, without that course, leads to the main button\'s lesson under its words', (locale) => {
     const home = messagesFor(locale).home
-    expect(landingClosing(home, undefined, '/lessons/caro-1')).toEqual({ url: loginPathFor('/lessons/caro-1'), label: home.hero.open })
+    expect(landingClosing(home, undefined, '/lessons/caro-1')).toEqual({
+      url: loginPathFor('/lessons/caro-1'),
+      label: home.hero.open,
+      door: { next: '/lessons/caro-1', guided: true },
+    })
   })
 
   it('falls back to signing up when there is no lesson at all', () => {
-    expect(landingClosing(t.home, undefined, undefined).url).toBe('/register')
+    expect(landingClosing(t.home, undefined, undefined)).toMatchObject({ url: '/register', door: null })
   })
 })

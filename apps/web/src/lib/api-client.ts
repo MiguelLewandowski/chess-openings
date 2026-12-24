@@ -49,6 +49,7 @@ import type {
 import { headers as requestHeaders } from 'next/headers'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
+import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 import type { SparringReport } from './sparring'
@@ -85,20 +86,6 @@ export interface DueReview {
       opening: { name: string; slug: string; language: Language }
     }
   }
-}
-
-// Read at request time, on the server only (every caller is a Server Component or a Server
-// Action). A runtime variable, unlike NEXT_PUBLIC_*, is not baked into the build: the same
-// image works against any API address, including a private network hostname. In production
-// a missing value throws instead of silently calling localhost.
-function apiBase(): string {
-  const url = process.env.API_URL
-  if (url) return url
-
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Missing required environment variable API_URL (e.g. https://api.example.com/api).')
-  }
-  return 'http://localhost:3001/api'
 }
 
 // Tells the API who the visitor is, for its per-visitor rate limits. Outside a request (there

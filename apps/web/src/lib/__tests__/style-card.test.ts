@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@/i18n/messages'
 import { STYLE_QUIZ, type BoardQuestion } from '@chess-openings/domain'
-import { cleanCardName, parseCardStyle, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
+import { cleanCardName, parseCardStyle, quizMove, styleCard, styleCardImagePath, styleCardPath, styleCardPreviewPath } from '@/lib/style-card'
 
 describe('cleanCardName', () => {
   it('keeps a plain name, trimmed and with single spaces', () => {
@@ -31,6 +31,8 @@ describe('card paths', () => {
     expect(styleCardPath('Solid', 'Ana Lu')).toBe('/quiz/carta/Solid?nome=Ana+Lu')
     expect(styleCardPath('Solid', '')).toBe('/quiz/carta/Solid')
     expect(styleCardImagePath('Solid', 'Ana')).toBe('/quiz/carta/Solid/imagem?nome=Ana')
+    expect(styleCardPreviewPath('Solid', 'Ana')).toBe('/quiz/carta/Solid/imagem?nome=Ana&formato=link')
+    expect(styleCardPreviewPath('Solid', '')).toBe('/quiz/carta/Solid/imagem?formato=link')
   })
 })
 
@@ -46,11 +48,10 @@ describe('quizMove', () => {
 })
 
 describe('styleCard', () => {
-  it('fills the card of the Architect with Karpov, the positional path and 24.Ba7', () => {
+  it('fills the card of the Architect with Karpov and 24.Ba7', () => {
     const card = styleCard('Positional', messagesFor('pt').quiz, 'pt')
     expect(card.title).toBe('O Arquiteto')
     expect(card.champion).toBe('Anatoly Karpov')
-    expect(card.path).toBe('Caminho Posicional')
     expect(card.move).toBe('24.Ba7')
     expect(card.arrow).toEqual({ from: 'e3', to: 'a7' })
     expect(card.caption).toBe('24.Ba7, Karpov x Unzicker, Nice 1974. A posição desta carta.')
@@ -95,7 +96,7 @@ describe('styleCard', () => {
   })
 
   it('speaks the language asked for', () => {
-    expect(styleCard('Aggressive', messagesFor('en').quiz, 'en').path).toBe('Tactical path')
+    expect(styleCard('Aggressive', messagesFor('en').quiz, 'en').title).toBe('The Attacker')
   })
 })
 

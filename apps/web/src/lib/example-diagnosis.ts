@@ -13,7 +13,7 @@ const EXAMPLE_COURSE: CatalogCourse = {
   style: null,
   language: 'pt',
   studentColor: 'black',
-  lessons: [{ id: 'exemplo', title: 'Variante do Avanço', lines: [FRENCH_ADVANCE, ['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5']], open: true }],
+  lessons: [{ id: 'exemplo', number: 1, title: 'Variante do Avanço', lines: [FRENCH_ADVANCE, ['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5']], open: true }],
 }
 
 interface Batch {

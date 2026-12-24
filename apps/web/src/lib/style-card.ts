@@ -1,8 +1,6 @@
 import {
   ARCHETYPE_CHAMPION,
-  ARCHETYPE_PATH,
   ARCHETYPE_TRAITS,
-  OPENING_STYLE_NAMES,
   isStyleArchetype,
   quizMoveLabel,
   signatureOf,
@@ -33,13 +31,16 @@ export function parseCardStyle(raw: string): StyleArchetype | null {
   return isStyleArchetype(raw) ? raw : null
 }
 
-function withName(path: string, name: string): string {
+function withName(path: string, name: string, extra: Record<string, string> = {}): string {
   const clean = cleanCardName(name)
-  return clean ? `${path}?${new URLSearchParams({ nome: clean })}` : path
+  const query = new URLSearchParams({ ...(clean && { nome: clean }), ...extra }).toString()
+  return query ? `${path}?${query}` : path
 }
 
 export const styleCardPath = (style: StyleArchetype, name: string) => withName(`/quiz/carta/${style}`, name)
 export const styleCardImagePath = (style: StyleArchetype, name: string) => withName(`/quiz/carta/${style}/imagem`, name)
+/** The same card lying down, for the preview of a link (1200x630). */
+export const styleCardPreviewPath = (style: StyleArchetype, name: string) => withName(`/quiz/carta/${style}/imagem`, name, { formato: 'link' })
 
 /** "13.Rb1" in pt, "13.Kb1" in en: the quiz's moves in the letters of the page, like the lessons. */
 export function quizMove(question: BoardQuestion, san: string, locale: Locale): string {
@@ -52,7 +53,6 @@ export interface StyleCardModel {
   style: StyleArchetype
   title: string
   champion: string
-  path: string
   fen: string
   orientation: 'white' | 'black'
   arrow: { from: string; to: string }
@@ -83,7 +83,6 @@ export function styleCard(style: StyleArchetype, t: QuizText, locale: Locale): S
     style,
     title: t.archetypes[style].title,
     champion: ARCHETYPE_CHAMPION[style],
-    path: format(t.card.path, { path: OPENING_STYLE_NAMES[locale][ARCHETYPE_PATH[style]] }),
     fen: question.fen,
     orientation: question.sideToMove === 'w' ? 'white' : 'black',
     arrow: { from: option.from, to: option.to },
