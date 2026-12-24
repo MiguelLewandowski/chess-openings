@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { guestAction } from '@/app/actions/auth.actions';
 import { buttonClasses } from '@/components/ui';
 import type { ButtonSize, ButtonVariant } from '@/components/ui';
+import { LegalNote } from '@/components/legal/LegalNote';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n/client';
 
@@ -69,7 +70,8 @@ export function GuestEntryButton({
 }
 
 // Lets someone arriving from a shared link try the app before deciding to sign up.
-export default function GuestButton({ next }: { next?: string }) {
+// `legal` is off where the form above already says what one accepts.
+export default function GuestButton({ next, legal = true }: { next?: string; legal?: boolean }) {
   const { t } = useI18n();
   return (
     <div>
@@ -78,6 +80,7 @@ export default function GuestButton({ next }: { next?: string }) {
         {t.auth.guest.or}
         <span className="h-px flex-1 bg-border-default" />
       </div>
+      {legal && <LegalNote className="mb-3" />}
       <GuestEntryButton next={next} size="lg" buttonClassName="w-full" />
       <p className="mt-2 text-center text-caption text-ink-500">
         {t.auth.guest.note}
