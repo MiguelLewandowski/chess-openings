@@ -53,7 +53,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <>
       <FormError message={error} />
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <input type="hidden" name="token" value={token} />
         <AuthField
           label={t.auth.fields.newPassword}

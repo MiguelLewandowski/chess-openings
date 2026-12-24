@@ -157,7 +157,7 @@ function Words({ comment }: { comment: CoachLine }) {
   const style = useNotationStyle()
   const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, step: s.step, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const answered = useGameStore((s) => lastStudentMove(s.exerciseMoves, s.currentNodeId))
   // On a move as good as the book's, the coach's sentence is the verdict: the tick on screen
@@ -228,9 +228,9 @@ function LineText() {
   const style = useNotationStyle()
   const exerciseMoves = useGameStore((s) => s.exerciseMoves)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
-  const mode = useGameStore((s) => s.mode)
+  const step = useGameStore((s) => s.step)
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
-  const { moves, hidden } = lineMoves(line, currentNodeId, mode, courseLanguage)
+  const { moves, hidden } = lineMoves(line, currentNodeId, step, courseLanguage)
   if (moves.length === 0 && hidden === 0) return null
 
   return (

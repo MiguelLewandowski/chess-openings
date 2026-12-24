@@ -7,7 +7,7 @@ import { safeNextPath } from '@/lib/safe-next-path';
 import { loadArrival } from '@/lib/load-arrival';
 import { bookPreview } from '@/lib/arrival-text';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { ArrivalBookCard } from '@/components/auth/ArrivalBookCard';
+import { ArrivalBookCard, ArrivalBookPanel } from '@/components/auth/ArrivalBookCard';
 import { LoginForm } from './LoginForm';
 
 interface LoginPageProps {
@@ -32,7 +32,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const isGuest = Boolean(guestTokenOf(session));
   const book = arrival?.book;
   return (
-    <AuthScreen title={t.auth.login.title} lead={book ? undefined : t.auth.login.lead}>
+    <AuthScreen
+      title={t.auth.login.title}
+      other={{ question: t.auth.login.noAccount, label: t.auth.login.createOne, href: next ? `/register?next=${encodeURIComponent(next)}` : '/register' }}
+      book={book && <ArrivalBookPanel kind={arrival.kind} book={book} locale={locale} t={t} />}
+    >
       {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}
       <LoginForm
         next={next}

@@ -21,7 +21,6 @@ export const auth = defineMessages(
     },
     login: {
       title: 'Entrar',
-      lead: 'Suas lições, seus cartões e seus dias de estudo continuam onde você parou.',
       submit: 'Entrar',
       noAccount: 'Não tem uma conta?',
       createOne: 'Crie uma',
@@ -32,7 +31,6 @@ export const auth = defineMessages(
     },
     register: {
       title: 'Criar conta',
-      lead: 'Com uma conta, o progresso e os cartões ficam salvos em qualquer aparelho.',
       submit: 'Criar conta',
       hasAccount: 'Já tem uma conta?',
       login: 'Entrar',
@@ -101,7 +99,6 @@ export const auth = defineMessages(
       },
       login: {
         title: 'Log in',
-        lead: 'Your lessons, cards and study days pick up where you left off.',
         submit: 'Log in',
         noAccount: 'No account yet?',
         createOne: 'Create one',
@@ -112,9 +109,8 @@ export const auth = defineMessages(
       },
       register: {
         title: 'Create account',
-        lead: 'With an account, your progress and cards are saved on any device.',
         submit: 'Create account',
-        hasAccount: 'Already have an account?',
+        hasAccount: 'Have an account?',
         login: 'Log in',
         guestCarry: 'You are browsing as a guest. What you did so far comes along to the new account.',
       },
@@ -179,7 +175,6 @@ export const auth = defineMessages(
       },
       login: {
         title: 'Entrar',
-        lead: 'Tus lecciones, tarjetas y días de estudio siguen donde los dejaste.',
         submit: 'Entrar',
         noAccount: '¿No tienes cuenta?',
         createOne: 'Crea una',
@@ -190,7 +185,6 @@ export const auth = defineMessages(
       },
       register: {
         title: 'Crear cuenta',
-        lead: 'Con una cuenta, tu progreso y tus tarjetas quedan guardados en cualquier dispositivo.',
         submit: 'Crear cuenta',
         hasAccount: '¿Ya tienes cuenta?',
         login: 'Entrar',

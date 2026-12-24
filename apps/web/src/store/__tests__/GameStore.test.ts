@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { previousStop, useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { coachLine } from '@/lib/coach-message'
+import { previousStop } from '@/lib/lesson-steps'
 import { PRACTICE_DETAIL_MAX_MOVES } from '@chess-openings/domain'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -23,7 +24,7 @@ function reachNf3() {
 describe('setupExercise', () => {
   it('starts practice idle with the "your turn" prompt for a white line', () => {
     store().setupExercise(START, LINE)
-    expect(store().mode).toBe('practice')
+    expect(store().step).toBe('recall')
     expect(store().status).toBe('idle')
     expect(store().playerColor).toBe('white')
     expect(store().comment).toEqual(coachLine.copy('yourTurn'))
@@ -143,7 +144,7 @@ describe('requestHint', () => {
     store().requestHint()
     expect(store().pieceHints).toBe(0)
 
-    store().setupExercise(START, LINE, { mode: 'watch' })
+    store().setupExercise(START, LINE, { step: 'play' })
     store().requestHint()
     expect(store().pieceHints).toBe(0)
   })
@@ -187,7 +188,7 @@ describe('opponent reply', () => {
 // The line along the arrow: the student plays their moves, one half-move and one sentence at a time.
 describe('playing along', () => {
   const told: ExerciseMove[] = LINE.map((move) => ({ ...move, coachInsights: { comment: `sobre ${move.san}` } }))
-  const along = (moves: ExerciseMove[]) => store().setupExercise(START, moves, { mode: 'watch' })
+  const along = (moves: ExerciseMove[]) => store().setupExercise(START, moves, { step: 'play' })
 
   it('takes the line move and waits to be read before the reply', () => {
     along(told)
@@ -245,11 +246,12 @@ describe('playing along', () => {
   })
 
   it('never stops going back where the reply comes by itself, which would undo the step', () => {
-    expect(previousStop(LINE, 'm3')).toEqual({ nodeId: 'm2' })
-    expect(previousStop(LINE, 'm2')).toEqual({ nodeId: null })
-    expect(previousStop(LINE, null)).toBeNull()
+    const stop = (exerciseMoves: ExerciseMove[], nodeId: string | null) => previousStop({ exerciseMoves, startNodeId: null }, nodeId)
+    expect(stop(LINE, 'm3')).toEqual({ nodeId: 'm2' })
+    expect(stop(LINE, 'm2')).toEqual({ nodeId: null })
+    expect(stop(LINE, null)).toBeNull()
     const black = told.map((move) => ({ ...move, isOpponentResponse: !move.isOpponentResponse }))
-    expect(previousStop(black, 'm1')).toBeNull()
+    expect(stop(black, 'm1')).toBeNull()
   })
 })
 
@@ -349,7 +351,7 @@ describe('restoreFinishedRun', () => {
   })
 
   it('does nothing in the demonstration, which records nothing', () => {
-    store().setupExercise(START, LINE, { exerciseId: 'ex', mode: 'watch' })
+    store().setupExercise(START, LINE, { exerciseId: 'ex', step: 'play' })
     store().restoreFinishedRun({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
     expect(store().status).toBe('idle')
     expect(store().currentNodeId).toBeNull()
