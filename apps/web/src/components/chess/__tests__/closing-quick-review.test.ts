@@ -5,7 +5,7 @@ import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
 import type { DueReview } from '@/lib/api-client'
 import { useGameStore } from '@/store/GameStore'
-import LessonReader, { QuickReviewInterlude, type QuickReviewInvite } from '../LessonReader'
+import LessonReader, { type QuickReviewInvite } from '../LessonReader'
 
 vi.mock('@/store/GameStore', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/store/GameStore')>()
@@ -59,17 +59,7 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, quickReview }),
-    ),
-  )
-}
-
-function interlude(size: number) {
-  return renderToStaticMarkup(
-    createElement(
-      I18nProvider,
-      { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(QuickReviewInterlude, { invite: { userId: 'u1', dueToday: 5, first, back: '/lessons/next', size }, nextUrl: '/lessons/next', nextLabel: 'Próxima lição' }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, hasPawn: true, playHref: '/jogar', quickReview }),
     ),
   )
 }
@@ -81,27 +71,24 @@ describe('the quick review at the end of a lesson', () => {
     useGameStore.setState(initial, true)
   })
 
-  it('offers the due cards with "play" and "skip"', () => {
-    const html = interlude(3)
-    expect(html).toContain('data-quick-review')
-    expect(html).toContain('Revisar 3 cartões antes')
-    expect(html).toContain('href="/lessons/lesson-due?exercise=ex-due&amp;relampago=3&amp;volta=%2Flessons%2Fnext"')
-    expect(html).toContain('href="/lessons/next"')
-    expect(html).toContain('Ou pule: Próxima lição')
-  })
-
-  it('says one card in the singular', () => {
-    expect(interlude(1)).toContain('Revisar 1 cartão antes')
-  })
+  const offer = { userId: 'u1', dueToday: 5, first, back: '/lessons/next' }
 
   // Rendering only reads: the decision is written after the run is saved, in an effect.
   it('renders the end screen without deciding or writing anything', () => {
     const storage = memory()
     vi.stubGlobal('window', { localStorage: storage, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
-    const html = closing({ userId: 'u1', dueToday: 5, first, back: '/lessons/next' })
+    const html = closing(offer)
     expect(html).not.toContain('data-quick-review')
     expect(html).toContain('href="/lessons/next"')
     expect(storage.getItem('quick-review:u1')).toBeNull()
+  })
+
+  it('leaves one thing to press and one invitation at most', () => {
+    const html = closing(undefined)
+    expect(html.split('data-go=')).toHaveLength(2)
+    expect(html.split('data-invite=')).toHaveLength(2)
+    expect(html).toContain('data-invite="play"')
+    expect(html).toContain('href="/jogar"')
   })
 
   it('stays away when nothing is due: the next lesson as always', () => {

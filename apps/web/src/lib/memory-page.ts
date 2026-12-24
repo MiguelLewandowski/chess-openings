@@ -52,3 +52,17 @@ export function memoryRows(
   })
   return rows
 }
+
+const slipped = (row: PageRow) => row.white?.state === 'failed' || row.black?.state === 'failed'
+const own = (row: PageRow) => [row.white, row.black].some((cell) => cell && cell.state !== 'known')
+
+// The page as it stays at the end of the lesson, in as many rows as the pawn's file has squares: the
+// start the student already knew leaves first, then the oldest rows where nothing got away.
+export function closingRows(rows: PageRow[], max: number): PageRow[] {
+  const kept = rows.filter(own)
+  while (kept.length > max) {
+    const clean = kept.findIndex((row) => !slipped(row))
+    kept.splice(Math.max(clean, 0), 1)
+  }
+  return kept
+}

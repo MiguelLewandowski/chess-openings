@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseMove } from '@/store/GameStore'
 import { ChessWrapper } from '@/lib/chess'
-import { memoryRows, moveMark } from '@/lib/memory-page'
+import { closingRows, memoryRows, moveMark, type PageCell, type PageRow } from '@/lib/memory-page'
 
 function lineOf(sans: string[], opponent: 'white' | 'black'): ExerciseMove[] {
   let fen = ChessWrapper.STARTING_FEN
@@ -44,5 +44,21 @@ describe('moveMark', () => {
     expect(moveMark({ helped: [{ move: 1, help: 'piece' }] }, 1)).toBe('pencil')
     expect(moveMark({ helped: [{ move: 1, help: 'answer' }] }, 1)).toBe('failed')
     expect(moveMark({ missed: [{ move: 1, played: 'a3' }] }, 1)).toBe('failed')
+  })
+})
+
+describe('closingRows', () => {
+  const cell = (state: string) => ({ move: { id: 'm' }, state }) as unknown as PageCell
+  const row = (number: number, state: string): PageRow => ({ number, white: cell(state), black: cell(state === 'known' ? 'known' : 'theirs'), waiting: null, ahead: false })
+  const numbers = (rows: PageRow[]) => rows.map((r) => r.number)
+
+  it('leaves out the start the student already knew', () => {
+    expect(numbers(closingRows([row(1, 'known'), row(2, 'ink'), row(3, 'pencil')], 7))).toEqual([2, 3])
+  })
+
+  it('drops the oldest rows where nothing got away, and keeps the ones to look at', () => {
+    const rows = [row(1, 'ink'), row(2, 'failed'), row(3, 'ink'), row(4, 'ink'), row(5, 'ink')]
+    expect(numbers(closingRows(rows, 3))).toEqual([2, 4, 5])
+    expect(numbers(closingRows([1, 2, 3].map((n) => row(n, 'failed')), 2))).toEqual([2, 3])
   })
 })

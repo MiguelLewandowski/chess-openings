@@ -266,13 +266,10 @@ export default async function LessonPage({
                         hasPawn={hasPawn}
                         ideas={hasPawn ? ideas : undefined}
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
-                        closingNote={
-                            isGuest ? (
-                                <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
-                            ) : (await askReminder) ? (
-                                <ReminderQuestion t={interfaceT.reminders.question} />
-                            ) : undefined
-                        }
+                        invites={{
+                            account: isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />,
+                            email: (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
+                        }}
                         review={review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}

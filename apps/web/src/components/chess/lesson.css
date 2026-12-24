@@ -126,9 +126,33 @@
 /* On a phone only the last rows fit; side by side the whole page is ruled from the start. */
 .ls-sides, .ls-page :is([data-near=old], [data-near=ahead]) { display: none; }
 
-/* The pawn's file at the end. A height of its own: the drawing takes its width from it, and inside a
-   box that only grows with the page it would have none. */
-.ls-pawn { height: 170px; }
+/* ── What stays: the page written from memory and the pawn that walked with it ── */
+.ls-close { min-height: 100%; display: flex; flex-direction: column; }
+.ls-close .ls-title { margin-bottom: 4px; font-size: 32px; }
+.ls-close .ls-voice { font-size: 18px; line-height: 1.34; }
+/* The words' links are quiet here: the page has one thing to press. */
+.ls-close .ls-voice :is(.square-ref, button):not(:hover, :focus-visible) { text-decoration-color: transparent; border-color: transparent; }
+.ls-stays { --sq: 27px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; margin-top: 10px; }
+.ls-stays[data-alone] { grid-template-columns: minmax(0, 1fr); max-width: 300px; }
+.ls-stays .ls-page { --h: var(--sq); margin-top: 4px; font-size: 20px; border-top: 1px solid var(--hairline); }
+.ls-stays .ls-page li { display: grid; grid-template-columns: 27px minmax(0, 1fr) minmax(0, 1fr); }
+.ls-stays .ls-page[data-words] { font-size: 16px; }
+.ls-stays .ls-page .ls-number { font-size: 16px; }
+.ls-stays .ls-ring { left: -7px; width: 23px; height: 21px; margin-top: -11px; }
+/* The drawing takes its width from its height, so the height is said here (241 units for 7 squares of 33). */
+.ls-file { display: flex; gap: 8px; min-width: calc(var(--sq) * 1.303 + 56px); min-height: calc(var(--sq) * 7.303); }
+.ls-file svg { display: block; width: auto; height: calc(var(--sq) * 7.303); }
+.ls-file ol { display: grid; min-width: 48px; font-size: 16px; color: var(--color-ink-600); }
+.ls-file li { display: flex; align-items: center; white-space: nowrap; }
+.ls-file li[data-here] { font-weight: 600; color: var(--color-ink-900); }
+.ls-tidings { margin-top: 8px; font-size: 17px; line-height: 1.32; color: var(--color-ink-800); }
+.ls-tidings:empty { display: none; }
+.ls-tidings b { font-weight: 600; }
+.ls-second [data-end] { margin: 0 0 0 auto; }
+.ls-ask { flex: 1 0 100%; padding-top: 9px; margin-bottom: -5px; font-size: 17px; line-height: 1.3; color: var(--color-ink-800); }
+.ls-slips li { padding: 7px 0; border-bottom: 1px solid var(--hairline); }
+.ls-slips b { margin-right: 6px; font-style: italic; font-weight: 600; color: var(--color-margin-ink); }
+.ls-slips [data-mark=pencil] b { color: var(--color-ink-600); }
 
 /* ── Movement: the board first, then the words ── */
 .ls-body > * { transition: opacity 90ms linear; }
@@ -171,6 +195,12 @@
   .ls-book[data-step=open] .ls-foot { flex-wrap: nowrap; }
   .ls-book[data-step=open] .ls-second { flex: 0 0 auto; margin: 0; }
   .ls-book[data-step=open] .ls-second .ls-link { margin: 0; }
+  .ls-close .ls-title { font-size: 27px; }
+  .ls-close .ls-voice { font-size: 17px; line-height: 1.3; }
+  .ls-close .ls-voice[data-long] { font-size: 16px; line-height: 1.28; }
+  .ls-stays { --sq: 22px; margin-top: 6px; }
+  .ls-stays .ls-page { font-size: 18px; }
+  .ls-tidings { margin-top: 4px; font-size: 16px; }
   .ls-book[data-step=close] { grid-template-rows: minmax(130px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
   .ls-book[data-step=close] .ls-sheet { max-height: calc(100cqh - 135px); }
 }
@@ -203,13 +233,24 @@
   .ls-answer { margin-top: 12px; }
   .ls-memory .ls-voice { font-size: 23px; line-height: 1.36; }
   .ls-memory .ls-aside { margin-top: 10px; font-size: 18px; line-height: 1.38; }
-  .ls-pawn { height: clamp(170px, 30cqh, 320px); }
+  .ls-close .ls-title { margin-bottom: 6px; font-size: 38px; }
+  .ls-close .ls-voice { font-size: 20px; }
+  .ls-close .ls-voice[data-long] { font-size: 18px; }
+  .ls-stays .ls-page { font-size: 21px; }
+  .ls-tidings { font-size: 18px; }
 }
 /* A taller page: the same sentence, set larger. */
 @container ls (min-aspect-ratio: 11/10) and (min-height: 820px) {
   .ls-voice { font-size: 27px; }
   .ls-title { font-size: 42px; }
   .ls-memory .ls-voice { font-size: 25px; }
+  .ls-close .ls-title { margin-bottom: 10px; font-size: 42px; }
+  .ls-close .ls-voice { font-size: 23px; }
+  .ls-close .ls-voice[data-long] { font-size: 21px; }
+  .ls-stays { --sq: 36px; margin-top: 20px; }
+  .ls-stays .ls-page { font-size: 25px; }
+  .ls-file ol { font-size: 17px; }
+  .ls-tidings { margin-top: 16px; font-size: 20px; }
 }
 @container sheet (min-width: 470px) {
   .ls-voice { font-size: 30px; }
@@ -221,6 +262,15 @@
   .ls-page { font-size: min(30px, var(--h) * .78); }
   .ls-page[data-words] { font-size: 19px; }
   .ls-memory .ls-voice { font-size: 28px; }
+  .ls-close .ls-title { margin-bottom: 14px; font-size: 52px; }
+  .ls-close .ls-voice { font-size: 26px; }
+  .ls-close .ls-voice[data-long] { font-size: 24px; }
+  .ls-stays { --sq: 46px; gap: 34px; margin-top: 28px; }
+  .ls-stays[data-alone] { max-width: 420px; }
+  .ls-stays .ls-page { font-size: 29px; }
+  .ls-file { gap: 14px; }
+  .ls-file ol { min-width: 64px; font-size: 19px; }
+  .ls-tidings { margin-top: 22px; font-size: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

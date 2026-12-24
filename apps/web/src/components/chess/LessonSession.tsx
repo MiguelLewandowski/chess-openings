@@ -12,6 +12,7 @@ import { PlayAlong } from './PlayAlong'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
+import type { LessonEndProps } from './LessonEnd'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
 
@@ -40,7 +41,7 @@ export default function LessonSession({
   review,
   place,
   margin,
-  closingNote,
+  invites,
   playHref,
   trail,
   trailStep = null,
@@ -70,8 +71,8 @@ export default function LessonSession({
   ideas?: LessonIdeas
   // Set when this run is a review of the day's session (see review-session).
   review?: ReviewRun
-  // Shown on the end screen under the result (the guest's invitation to keep the progress).
-  closingNote?: ReactNode
+  // What the lesson's end may invite to (see LessonEnd).
+  invites?: LessonEndProps['invites']
   playHref?: string | null
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
@@ -164,7 +165,7 @@ export default function LessonSession({
         hasPawn={hasPawn}
         ideas={ideas}
         review={reviewWay?.review}
-        closingNote={closingNote}
+        invites={invites}
         playHref={playHref}
         trail={trail}
         trailStep={trailStep}

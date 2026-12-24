@@ -23,13 +23,13 @@ import { format } from '@/i18n/format'
 export function HeroLesson({
   nextUrl,
   nextLabel,
-  closingNote,
+  invite,
   className,
 }: {
   nextUrl: string
   nextLabel: string
-  // Under the closing's result: that nothing was kept, and the way to keep it.
-  closingNote?: ReactNode
+  // The closing's one invitation: nothing was kept, and the way to keep it.
+  invite?: ReactNode
   className?: string
 }) {
   const { t } = useI18n()
@@ -61,7 +61,7 @@ export function HeroLesson({
           nextLabel={nextLabel}
           tracker={<DemoCompletion lesson={lessonRef} />}
           hasPawn
-          closingNote={closingNote}
+          invites={{ account: invite }}
           // A visitor has no day's page to go back to (it would send them to the login).
           backToToday={false}
           demo

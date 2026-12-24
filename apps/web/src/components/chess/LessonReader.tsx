@@ -1,36 +1,28 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { isQueen, lessonVerdict, reviewQuality, studentMoveCount, type TrailProgress } from '@chess-openings/domain'
+import { lessonVerdict, reviewQuality, studentMoveCount, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH, trailEndAction } from '@/lib/trail'
 import { useShallow } from 'zustand/react/shallow'
 import { ChevronRight, RefreshCcw } from 'lucide-react'
 import { useGameStore, type ExerciseMove, type GameStatus } from '@/store/GameStore'
-import { Button, buttonClasses } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { useI18n } from '@/i18n/client'
-import { format, plural } from '@/i18n/format'
+import { format } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { ChessWrapper } from '@/lib/chess'
-import { coachLine, moveLabel, type CoachLine } from '@/lib/coach-message'
+import { moveLabel, type CoachLine } from '@/lib/coach-message'
 import { lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { coachWords, lastStudentMove, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
-import {
-  browserLocalStorage,
-  decideQuickReview,
-  quickReviewDecisionFor,
-  quickReviewSnapshot,
-  quickReviewStart,
-  subscribeQuickReview,
-} from '@/lib/quick-review'
-import { reviewMinutes } from '@/lib/today-plan'
 import type { DueReview } from '@/lib/api-client'
 import { moveToKeep, type LessonIdeas } from '@/lib/lesson-closing'
-import { pawnClosing, whenBack } from '@/lib/pawn'
-import { PawnWalk } from './PawnWalk'
+import { whenBack } from '@/lib/pawn'
+import { LessonEnd, type LessonEndProps } from './LessonEnd'
+import { useMoveLabel } from './PlayAlong'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
@@ -56,13 +48,13 @@ export interface ReviewRun {
   paths: { seen: number; total: number }
 }
 
-// The cards due today that a lesson's end may offer before the next lesson. Whether the interlude
+// The cards due today that a lesson's end may offer before the next lesson. Whether the invitation
 // shows is the domain's rule (QuickReview), decided once the run is saved.
 export interface QuickReviewInvite {
   userId: string
   dueToday: number
   first: DueReview
-  // Where the interlude returns: the lesson's own way on.
+  // Where the quick review returns: the lesson's own way on.
   back: string
 }
 
@@ -78,40 +70,52 @@ interface LessonReaderProps {
   // What the end screen can quote from the theory (see lesson-closing).
   ideas?: LessonIdeas
   review?: ReviewRun
-  // At the foot of the end screen (the guest's invitation to keep the progress).
-  closingNote?: ReactNode
+  invites?: LessonEndProps['invites']
   // Starts a game of the course's opening; absent for a course that has no opening to play.
   playHref?: string | null
   trail?: TrailProgress | null
   trailStep?: string | null
   quickReview?: QuickReviewInvite
   onRewatch?: () => void
-  // The end screen's way back to the day's page; off for the landing's visitor, who has none.
+  // The end screen's way back to the day's page (see LessonEnd).
   backToToday?: boolean
 }
 
-export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
+export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, invites, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
   const { comment, status, coached, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
   const { t } = useI18n()
 
   if (useLineEnded()) {
-    return (
-      <ChapterClosing
+    return coached || hasPawn ? (
+      <LessonEnd
         place={place}
-        comment={comment}
+        margin={margin}
         reviewable={reviewable}
         hasPawn={hasPawn}
         ideas={ideas}
         review={review}
-        nextLessonUrl={nextLessonUrl}
+        nextUrl={nextLessonUrl}
         nextLabel={nextLabel}
-        note={closingNote}
+        invites={invites}
         playHref={playHref}
         trail={trail}
         trailStep={trailStep}
         quickReview={quickReview}
         onRestart={restartExercise}
         onRewatch={onRewatch}
+        backToToday={backToToday}
+      />
+    ) : (
+      <CardClosing
+        place={place}
+        comment={comment}
+        reviewable={reviewable}
+        review={review}
+        nextLessonUrl={nextLessonUrl}
+        nextLabel={nextLabel}
+        trail={trail}
+        trailStep={trailStep}
+        onRestart={restartExercise}
         backToToday={backToToday}
       />
     )
@@ -293,67 +297,48 @@ function PracticeActions({ status, onContinue }: { status: GameStatus; onContinu
   )
 }
 
-// The end of a practice run, on one screen without scrolling: the verdict, the idea the lesson
-// leaves (or, after a run that failed, the move that was missing), the lesson's pawn on its file
-// and one way on. What ran out of the page: XP, goal, level, combo and stamps. They are still
-// recorded; none of them helps the student decide what to do now.
-function ChapterClosing({
+// The end of a card: the verdict, the move that was missing or the card's last words, the day it
+// comes back and one way on. A lesson ends in LessonEnd.
+function CardClosing({
   place,
   comment,
   reviewable,
-  hasPawn,
-  ideas,
   review,
   nextLessonUrl,
   nextLabel,
-  note,
-  playHref,
   trail,
   trailStep,
-  quickReview,
   onRestart,
-  onRewatch,
   backToToday,
 }: {
   place: LessonPlace
   comment: CoachLine
   reviewable: boolean
-  hasPawn: boolean
-  ideas?: LessonIdeas
   review?: ReviewRun
   nextLessonUrl: string
   nextLabel: string
-  note?: ReactNode
-  playHref?: string | null
   trail?: TrailProgress | null
   trailStep: string | null
-  quickReview?: QuickReviewInvite
   onRestart: () => void
-  onRewatch?: () => void
   backToToday: boolean
 }) {
-  // A step of the beginner trail: once the run is saved the trail is read again, and the way on
-  // is its next step (the lesson after this one, a puzzle block, a game), not the trail page.
   const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
   const completion = useGameStore((s) => s.completion)
   const completionStatus = useGameStore((s) => s.completionStatus)
-  const run = useGameStore(useShallow(({ mistakes, pieceHints, revealedMoves, missed, helped, exerciseMoves, playerColor }) => ({ mistakes, pieceHints, revealedMoves, missed, helped, exerciseMoves, playerColor })))
+  const run = useGameStore(useShallow(({ mistakes, pieceHints, revealedMoves, missed, helped, exerciseMoves }) => ({ mistakes, pieceHints, revealedMoves, missed, helped, exerciseMoves })))
   const { t, locale } = useI18n()
   const m = t.chess.result
+  const label = useMoveLabel()
   const moveComments = useGameStore((s) => s.moveComments)
   // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
   const lastWords = coachWords({ comment, moveComments }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
   // Known before the server answers, by the rule it will use, so the title never changes under the
-  // reader's eyes. A tutorial teaches the rules: how long its line is does not matter.
+  // reader's eyes.
   const quality = completion?.quality ?? reviewQuality(run, reviewable ? studentMoveCount(run.exerciseMoves) : undefined)
   const verdict = lessonVerdict({ quality, revealedMoves: run.revealedMoves }, { isTutorial: !reviewable })
   const toKeep = verdict === 'almost' ? moveToKeep(run.exerciseMoves, run) : null
-  const promoted = completion?.pawn ? isQueen(completion.pawn.to) && completion.pawn.from < completion.pawn.to : false
-  // The day's session ends with this review: the way on is the day's page, which tells what it moved.
-  const sessionDone = review !== undefined && review.left === 0
 
-  // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
-  // so the screen reader reads it and Tab goes on from here instead of from the top of the page.
+  // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict.
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (document.activeElement === document.body || document.activeElement === null) headingRef.current?.focus({ preventScroll: true })
@@ -370,66 +355,27 @@ function ChapterClosing({
     document.cookie = reviewedTodayCookie(document.cookie, review.userId, review.exerciseId, new Date())
   }, [review, saved])
 
-  // The quick review, decided once per saved run: the effect writes the decision (in this
-  // browser's storage) and the page reads it back as a snapshot, so rendering stays pure.
-  const attemptId = useGameStore((s) => s.attemptId)
-  const lessonId = useGameStore((s) => s.exerciseId)
-  const quickUser = quickReview?.userId ?? null
-  const stored = useSyncExternalStore(
-    subscribeQuickReview,
-    () => (quickUser ? quickReviewSnapshot(browserLocalStorage(), quickUser) : null),
-    () => null,
-  )
-  useEffect(() => {
-    if (!quickReview || !saved || !attemptId || !lessonId) return
-    decideQuickReview(browserLocalStorage(), quickReview.userId, { runId: attemptId, lessonId }, quickReview.dueToday)
-  }, [quickReview, saved, attemptId, lessonId])
-  const offer = quickReview ? quickReviewDecisionFor(stored, attemptId) : null
-  const interlude = quickReview && offer?.show ? { ...quickReview, size: offer.size } : null
-
   return (
     <LessonSheet
       place={place}
       page="closing"
       foot={
-        <div data-closing-actions className="w-full">
-          {sessionDone && <p className="mb-2 text-caption text-ink-700">{t.lesson.reader.reviewsDone}</p>}
-          <div>
-            {interlude ? (
-              <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
-            ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
-              <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
-            ) : onTrail ? (
-              <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-                {t.trail.seeTrail}
-                <ChevronRight className="w-5 h-5" aria-hidden />
-              </Link>
-            ) : (
-              <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-                {nextLabel}
-                <ChevronRight className="w-5 h-5" aria-hidden />
-              </Link>
-            )}
-          </div>
-          {/* A review session goes on to its next card, and the trail to its next step: no fork there. */}
-          {playHref && !onTrail && !review && completionStatus !== 'failed' && (
-            // A plain link: the address is a redirect made on the server, not a page of the app.
-            <a href={playHref} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-2 w-full' })}>
-              {t.chess.sparring.playOpening}
-            </a>
+        <div data-closing-actions className="contents">
+          {onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
+            <TrailNextButton read={trailRead} from={trailStep} className="ls-button h-auto! min-h-12 whitespace-normal!" />
+          ) : (
+            <Link href={onTrail ? TRAIL_PATH : nextLessonUrl} className="ls-button" data-go data-onward>
+              {onTrail ? t.trail.seeTrail : nextLabel}
+              <ChevronRight aria-hidden />
+            </Link>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 text-caption font-semibold text-ink-600">
-            {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 text-ink-600 hover:text-ink-900" />}
-            <button type="button" onClick={onRestart} className="py-1.5 hover:text-ink-900">
+          <div className="ls-second">
+            <button type="button" onClick={onRestart} className="ls-link" data-soft>
               {m.restart}
             </button>
-            {onRewatch && (
-              <button type="button" onClick={onRewatch} className="py-1.5 hover:text-ink-900">
-                {m.rewatch}
-              </button>
-            )}
+            {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="ls-link" />}
             {nextLessonUrl !== '/painel' && !onTrail && backToToday && (
-              <Link href="/painel" className="py-1.5 text-ink-600 hover:text-ink-900">
+              <Link href="/painel" className="ls-link" data-soft>
                 {t.lesson.reader.backToToday}
               </Link>
             )}
@@ -437,25 +383,16 @@ function ChapterClosing({
         </div>
       }
     >
-      <section className="ls-enter flex min-h-full flex-col" aria-labelledby="chapter-closing">
+      <section className="ls-close ls-enter" aria-labelledby="chapter-closing">
         <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="ls-title">
-          {promoted ? t.pawn.queen.title : m.verdict[verdict]}
+          {m.verdict[verdict]}
         </h2>
-
-        <div className="mt-1">
-          {promoted && completion ? (
-            <p className={IDEA_TEXT}>{pawnClosing(t.pawn, locale, completion)?.headline}</p>
-          ) : toKeep ? (
-            <MoveToKeep move={toKeep} reason={ideas?.reasons[toKeep.fen]} />
-          ) : ideas?.idea ? (
-            <SaidLine line={coachLine.text(ideas.idea)} className={IDEA_TEXT} />
-          ) : (
-            lastWords.length > 0 && <ClosingWords lines={lastWords} />
-          )}
-        </div>
-
+        {toKeep ? (
+          <p className="ls-voice">{format(m.missingMove, { move: label(toKeep) })}</p>
+        ) : (
+          lastWords.length > 0 && <ClosingWords lines={lastWords} />
+        )}
         <PhaseClosedNote read={trailRead} />
-
         {!completion && completionStatus === 'failed' ? (
           <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
             <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
@@ -465,62 +402,15 @@ function ChapterClosing({
               {m.saveAgain}
             </Button>
           </div>
-        ) : hasPawn ? (
-          <div className="mt-4 flex flex-col">
-            <PawnWalk completion={completion} side={run.playerColor} className="ls-pawn" />
-          </div>
         ) : (
-          // A card has no pawn: only the day it comes back.
-          completion?.nextReview && <p className="mt-3 text-body text-ink-700">{format(t.pawn.lineBack, { when: whenBack(t.pawn, locale, completion.nextReview) })}</p>
+          completion?.nextReview && <p className="ls-tidings">{format(t.pawn.lineBack, { when: whenBack(t.pawn, locale, completion.nextReview) })}</p>
         )}
-        {note}
       </section>
     </LessonSheet>
   )
 }
 
 const IDEA_TEXT = 'max-w-[60ch] font-display text-[18px] leading-[1.42] text-ink-800'
-
-// After a run that failed, the move that was missing takes the place of the lesson's idea: its
-// name, as the course writes it, and the reason the line plays it.
-function MoveToKeep({ move, reason }: { move: ExerciseMove; reason?: string }) {
-  const { t } = useI18n()
-  const courseLanguage = useCourseLanguage()
-  const style = useNotationStyle()
-  const name = formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage)
-  const [before, after] = t.chess.result.missingMove.split('{move}')
-  return (
-    <>
-      <p className={IDEA_TEXT}>
-        {before}
-        <strong className="moves font-semibold text-ink-900">{name}</strong>
-        {after}
-      </p>
-      {reason && <SaidLine line={coachLine.text(reason)} className={cn(IDEA_TEXT, 'mt-1 line-clamp-4')} />}
-    </>
-  )
-}
-
-// "Quick review": the cards due today, offered between two lessons as Duolingo does in its path.
-// It takes the place of the next lesson's button, which waits right under it.
-export function QuickReviewInterlude({ invite, nextUrl, nextLabel }: { invite: QuickReviewInvite & { size: number }; nextUrl: string; nextLabel: string }) {
-  const { t, locale } = useI18n()
-  const q = t.lesson.reader.quick
-  return (
-    <div data-quick-review>
-      <Link href={quickReviewStart(invite.first, invite.size, invite.back)} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-        {plural(locale, invite.size, q.play)}
-        <ChevronRight className="w-5 h-5" aria-hidden />
-      </Link>
-      <p className="mt-2 text-caption text-ink-600">
-        {format(q.detail, { minutes: reviewMinutes(invite.size) })}{' '}
-        <Link href={nextUrl} className="link-pen">
-          {format(q.skip, { next: nextLabel })}
-        </Link>
-      </p>
-    </div>
-  )
-}
 
 // The practice's closing words, four lines at most, so a long comment never pushes the next
 // lesson off the screen; "ver mais" opens the rest in place.

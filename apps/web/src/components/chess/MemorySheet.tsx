@@ -185,7 +185,8 @@ export function MemoryPage({
   )
 }
 
-const bare = (label: string) => label.replace(/^\d+\.+\s*/, '')
+// The move without its number, which the page's margin already gives.
+export const bareLabel = (label: string) => label.replace(/^\d+\.+\s*/, '')
 
 function WrittenMove({ cell: { move, state }, fresh }: { cell: PageCell; fresh: boolean }) {
   const { marks } = useI18n().t.play.recall
@@ -193,7 +194,7 @@ function WrittenMove({ cell: { move, state }, fresh }: { cell: PageCell; fresh: 
   const own = state === 'ink' || state === 'pencil' || state === 'failed'
   return (
     <span className="ls-written" data-state={state} data-fresh={(fresh && own) || undefined}>
-      <b>{bare(label(move))}</b>
+      <b>{bareLabel(label(move))}</b>
       {own && <span className="sr-only">, {marks[state]}</span>}
     </span>
   )
@@ -207,7 +208,7 @@ function Waiting({ missed }: { missed: string[] }) {
   return (
     <>
       {missed.slice(-2).map((san, index) => (
-        <s key={`${san}-${index}`}>{bare(label({ san, fen }))}</s>
+        <s key={`${san}-${index}`}>{bareLabel(label({ san, fen }))}</s>
       ))}
       <span className="ls-blank">
         <i>{yourTurnHere}</i>

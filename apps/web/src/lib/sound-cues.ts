@@ -160,7 +160,8 @@ export interface PracticeSound {
 // What the board says about the change from `prev` to `next`: a note per right move (higher with
 // the combo), a low one for a move off the line, and the end of a practised line. A demonstration
 // has nothing to answer: its moves are the ones the arrow shows. Nor does a lesson's memory: the
-// page says what each move was worth, and only the pieces and the end of the line sound.
+// page says what each move was worth, and its chord waits for the pawn (see LessonEnd). A mate sounds
+// as a mate everywhere.
 export function practiceSound(next: PracticeMoment, prev: PracticeMoment): PracticeSound | null {
   if (next.step !== 'recall' || next.exerciseId !== prev.exerciseId) return null
   if (next.mistakes > prev.mistakes) return next.coached ? null : { answer: 'wrong', combo: 0, finish: null }
@@ -173,7 +174,7 @@ export function practiceSound(next: PracticeMoment, prev: PracticeMoment): Pract
     answer: node.isOpponentResponse || next.coached ? null : 'correct',
     combo: Math.max(1, next.combo),
     // The student's own mate gets the stronger reward; any other end, the usual chord.
-    finish: next.status === 'completed' ? practiceFinishSound(node) : null,
+    finish: next.status !== 'completed' || (next.coached && practiceFinishSound(node) === 'complete') ? null : practiceFinishSound(node),
   }
 }
 

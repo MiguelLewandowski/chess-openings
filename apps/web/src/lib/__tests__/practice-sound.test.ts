@@ -44,14 +44,14 @@ describe('practiceSound', () => {
     ])
   })
 
-  it("leaves a lesson's memory to the pieces: no note for right or wrong, only the end of the line", () => {
+  it("leaves a lesson's memory to the pieces: no note for right or wrong, and the end chord waits for the pawn", () => {
     const heard = hear({ step: 'recall', coached: true }, () => {
       play('a2', 'a4')
       play('e2', 'e4')
       reply()
       play('g1', 'f3')
     })
-    expect(heard.filter((sound) => sound?.answer || sound?.finish)).toEqual([{ answer: null, combo: 2, finish: 'complete' }])
+    expect(heard.filter((sound) => sound?.answer || sound?.finish)).toEqual([])
   })
 
   it('keeps the line along the arrow silent: only the pieces sound', () => {

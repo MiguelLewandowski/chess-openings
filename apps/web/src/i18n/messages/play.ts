@@ -53,6 +53,20 @@ export const play = defineMessages(
       // Said after each move of the student to a screen reader, in place of its colour.
       marks: { ink: 'lembrou', pencil: 'com pista', failed: 'escapou' },
     },
+    // What stays at the end of the lesson.
+    close: {
+      slipped: 'O que escapou',
+      allInk: 'Nenhum erro, nenhuma pista.',
+      youPlayed: 'você jogou {moves}',
+      shown: 'você pediu o lance',
+      hinted: 'você pediu a peça',
+      plan: 'O plano',
+      details: 'Ver detalhes',
+      back: 'Voltar',
+      retry: 'Tentar de novo',
+      offline: 'Sem internet. O resultado está guardado neste aparelho.',
+      sheet: 'A linha que você jogou',
+    },
     // Said to a screen reader when the arrow is on the board.
     playThis: 'Sua vez: jogue {move}.',
     typed: {
@@ -109,6 +123,19 @@ export const play = defineMessages(
         paths: '{seen} of {total} paths',
         marks: { ink: 'remembered', pencil: 'with a hint', failed: 'got away' },
       },
+      close: {
+        slipped: 'What got away',
+        allInk: 'No mistakes, no hints.',
+        youPlayed: 'you played {moves}',
+        shown: 'you asked for the move',
+        hinted: 'you asked for the piece',
+        plan: 'The plan',
+        details: 'See details',
+        back: 'Back',
+        retry: 'Try again',
+        offline: 'No internet. The result is kept on this device.',
+        sheet: 'The line you played',
+      },
       playThis: 'Your move: play {move}.',
       typed: {
         label: 'Type the move',
@@ -162,6 +189,19 @@ export const play = defineMessages(
         yourTurnHere: 'tu turno',
         paths: '{seen} de {total} caminos',
         marks: { ink: 'recordada', pencil: 'con pista', failed: 'se escapó' },
+      },
+      close: {
+        slipped: 'Lo que se escapó',
+        allInk: 'Ningún error, ninguna pista.',
+        youPlayed: 'jugaste {moves}',
+        shown: 'pediste la jugada',
+        hinted: 'pediste la pieza',
+        plan: 'El plan',
+        details: 'Ver detalles',
+        back: 'Volver',
+        retry: 'Intentar de nuevo',
+        offline: 'Sin internet. El resultado está guardado en este dispositivo.',
+        sheet: 'La línea que jugaste',
       },
       playThis: 'Tu turno: juega {move}.',
       typed: {

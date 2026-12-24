@@ -47,7 +47,7 @@ export function TrailNextButton({ read, from = null, size = 'lg', className }: {
     // A long step name wraps to a second line instead of being cut (the size's height is a floor).
     // No prefetch: the follow address reads the trail on the click, after the work is saved; a
     // prefetch would read it before and lead to the step just done.
-    <Link href={href} prefetch={false} data-trail-next className={buttonClasses({ size, className: cn('h-auto! py-2 text-center leading-snug', size === 'lg' ? 'min-h-12' : 'min-h-11', className) })}>
+    <Link href={href} prefetch={false} data-trail-next data-go data-onward className={buttonClasses({ size, className: cn('h-auto! py-2 text-center leading-snug', size === 'lg' ? 'min-h-12' : 'min-h-11', className) })}>
       <span className="min-w-0 text-balance">{label}</span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </Link>
