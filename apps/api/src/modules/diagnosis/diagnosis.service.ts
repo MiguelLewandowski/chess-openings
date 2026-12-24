@@ -112,12 +112,13 @@ export class DiagnosisService {
         accessMode: true,
         freeLessonCount: true,
         lessons: {
+          where: { retiredAt: null },
           select: {
             id: true,
             order: true,
             title: true,
             exercises: {
-              where: { cardKind: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
+              where: { cardKind: null, retiredAt: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
               select: { moves: { select: { id: true, san: true, parentId: true, isOpponentResponse: true } } },
             },
           },

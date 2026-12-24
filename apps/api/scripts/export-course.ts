@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { writeCoursePgn } from '../src/infrastructure/course-pgn'
-import { loadStoredOpening } from '../src/infrastructure/repositories/content-in-place'
+import { loadStoredOpening, withoutRetired } from '../src/infrastructure/repositories/content-in-place'
 
 async function main(): Promise<void> {
   const [slug, out] = process.argv.slice(2)
@@ -22,7 +22,7 @@ async function main(): Promise<void> {
     const file = resolve(out)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, writeCoursePgn(stored), 'utf8')
-    console.log(`${stored.name}: ${stored.lessons.length} lições gravadas em ${file}`)
+    console.log(`${stored.name}: ${withoutRetired(stored).lessons.length} lições gravadas em ${file}`)
   } finally {
     await prisma.$disconnect()
   }

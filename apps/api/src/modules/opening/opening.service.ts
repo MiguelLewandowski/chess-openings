@@ -44,7 +44,7 @@ const OPENING_SELECT = {
   status: true,
   accessMode: true,
   freeLessonCount: true,
-  lessons: { select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
+  lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
 } as const
 
 interface OpeningRow {
@@ -131,12 +131,13 @@ export class OpeningService {
       select: {
         id: true,
         lessons: {
+          where: { retiredAt: null },
           orderBy: { order: 'asc' },
           take: 1,
           select: {
             branch: true,
             exercises: {
-              where: { type: 'THEORY', cardKind: null },
+              where: { type: 'THEORY', cardKind: null, retiredAt: null },
               take: 1,
               select: {
                 initialFen: true,
@@ -186,7 +187,7 @@ export class OpeningService {
     if (readable.length === 0) return []
     const moves = await this.prisma.move.findMany({
       where: {
-        exercise: { lessonId: { in: readable }, type: 'THEORY', cardKind: null },
+        exercise: { lessonId: { in: readable }, type: 'THEORY', cardKind: null, retiredAt: null },
         coachInsights: { path: ['comment'], string_contains: 'Plan' },
       },
       select: { fen: true, coachInsights: true, exercise: { select: { lessonId: true } } },

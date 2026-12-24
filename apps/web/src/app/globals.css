@@ -701,20 +701,14 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .bookshop .cloth-walnut { background-color: var(--cloth-walnut); }
 .bookshop .cloth-ochre { background-color: var(--cloth-ochre); }
 
-/* The landing's parts below the first screen (the demo and every section after it). The whole
-   page is parsed before the first paint, and laying out these parts too (their text, boards and
-   piece images) made that paint wait ~200 ms on a desktop. The browser now lays each one out as
-   it comes near the screen; 800px stands in for its height until then, and `auto` keeps the
-   real one afterwards. Paint containment clips what overflows the box: keep shadows inside. */
-.below-fold {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 800px;
-}
-
 /* The landing's lesson (components/landing/LandingHero). On a phone the lesson page sticks its
    actions to the bottom of the screen; here, under the title and the board, that bar would cover
    the comment of each move. It stays at the end of the page instead, under the comment. */
 #hero-licao [data-lesson-actions] { position: static; }
+/* Tighter there too, so "next move" fits the first screen under the board and the comment. */
+@container (width < 56rem) {
+  #hero-licao [data-lesson-actions] { margin-top: .5rem; }
+}
 
 .bookshop .plank {
   background: var(--wood-surface);

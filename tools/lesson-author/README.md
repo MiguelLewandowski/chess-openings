@@ -100,6 +100,7 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
   peças menores fora), a avaliação não é pior que -0,30, a resposta mais comum não é uma cilada e
   nenhuma resposta comum exige um lance único. Teto no lance 12. Uma punição vai até o material ganho
   resistir a dois lances do adversário. O motivo da parada fica escrito acima da linha.
+  Se ela para com o roque livre e rocar custa até 0,30 contra uma resposta comum, termina no roque.
 - **`--estilo tatico`:** entre os nossos lances a até 0,50 do melhor (`--tolerancia-cp`), escolhe
   o que mais faz os adversários da faixa errarem de verdade: para cada candidato, a perda média
   das respostas reais (frequência do explorer × quanto a engine pune cada uma), com um bônus
@@ -110,11 +111,13 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
   São os três caminhos que o aluno escolhe no app: posicional (`solido`), equilibrado e tático.
 - **Capítulos:** a árvore é dividida pelos desvios do adversário até chegar a `--licoes`; respostas
   que se resolvem em um ou dois lances ficam juntas numa lição. Nomes da base de aberturas da Lichess.
-- **Ordem:** vem primeiro o que mais ajuda (alcance da posição × o que os jogadores perdem nela). As
-  lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
+- **Lição 1:** mostra a cara da abertura. É a linha que joga mais lances do `--esquema` (entre iguais, a
+  mais comum) e segue até o roque; sem esquema, a linha mais comum. Nunca é uma armadilha.
+- **Ordem:** da lição 2 em diante, vem primeiro o que mais ajuda (alcance da posição × o que os
+  jogadores perdem nela). As lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
   `modulo: começo rápido`: no app, ficam abertas a todos.
-- No topo do arquivo sai a cobertura medida, quantas linhas acabam com o rei seguro e o que ficou sem
-  resposta. `pnpm lessons:coverage <arquivo.txt>` mostra as cinco faixas.
+- No topo do arquivo saem a cobertura nas cinco faixas, quantas linhas acabam com o roque e o que ficou
+  sem resposta. Mudou o arquivo? `pnpm lessons:coverage <arquivo.txt>` mede de novo.
 - Nenhuma IA escolhe lances; cada linha vem comentada (`//`) com frequência e avaliação para
   você revisar. Precisa de `LICHESS_TOKEN`; Stockfish local é muito recomendado.
 
@@ -215,21 +218,30 @@ A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preenc
 estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
 nenhuma marca não apaga as que o banco já tem.
 
-## Corrigir um curso publicado
+## Corrigir ou ampliar um curso publicado
 
-Reimportar apaga o progresso de quem estuda. Para corrigir um curso que já está no banco:
+Para mudar um curso que já tem alunos, atualize-o no lugar:
 
 ```bash
 pnpm lessons:export <slug> docs/conteudo/<slug>/<slug>.pgn          # só lê: o curso como está no banco
-# edite o PGN
+# edite o PGN: corrija, renomeie, reordene, acrescente ou tire lições e cartões
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug>            # mostra o que muda
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug> --apply    # grava, com backup antes
 ```
 
-Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório. Um cartão apagado do PGN sai do
-curso, e outro cartão herda os treinos dele. Se houver um cartão com a mesma posição, a revisão vai
-junto, com a data mais próxima. Uma armadilha sem outra igual no curso não pode sair: a revisão de
-quem a estuda sumiria.
+Ninguém perde progresso:
+
+- **A lição é reconhecida** pela chave (`[LessonKey]`, que o `lessons:export` escreve), pelo título ou,
+  se ela foi renomeada, pelos lances. Para mudar título e lances de uma vez, parta do PGN exportado.
+- **O cartão é a posição que ele pergunta**: pode mudar de título, de tipo e de lição.
+- **O que sai do curso não é apagado**: some das telas e das revisões, e volta com o progresso se
+  voltar ao PGN. Se outro cartão do mesmo tipo pergunta a mesma posição, a revisão continua nele, com a
+  data mais próxima. Tirar lições pede a confirmação `--aposentar <n>`.
+
+Cada `--apply` é uma publicação, guardada com o PGN. `--slug <slug> --versoes` lista todas, e
+`--slug <slug> --versao <n> --apply` volta a uma delas.
+
+Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório.
 
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 

@@ -9,7 +9,7 @@ const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // (same rule as findCompletedLessonIds).
 export async function findSparringStarts(db: Prisma.TransactionClient, userId: string): Promise<SparringCourse[]> {
   const done = await db.userProgress.findMany({
-    where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial: false } } } },
+    where: { userId, exercise: { cardKind: null, retiredAt: null, lesson: { opening: { isTutorial: false } } } },
     select: { exercise: { select: { lessonId: true } } },
   })
   const lessonIds = [...new Set(done.map((d) => d.exercise.lessonId))]
@@ -30,7 +30,7 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
             status: true,
             accessMode: true,
             freeLessonCount: true,
-            lessons: { select: { id: true, order: true } },
+            lessons: { where: { retiredAt: null }, select: { id: true, order: true } },
           },
         },
         // The main practice of the lesson: the first one written, as everywhere else.
