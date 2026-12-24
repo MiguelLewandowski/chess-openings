@@ -40,4 +40,24 @@ describe('judgePracticeMove', () => {
     expect(judgePracticeMove(LUCENA, 'a2', 'Kc7')).toEqual({ kind: 'line', node: LUCENA[2] })
     expect(judgePracticeMove(LUCENA, 'a2', 'Rd5')).toEqual({ kind: 'miss' })
   })
+
+  // The Berlin position of the Bishop's Opening: the lesson plays Qe2, castling is as good.
+  const BERLIN = [
+    { ...node('q1', null, 'Qe2'), alternatives: { also: [{ san: 'O-O', share: 0.4 }], miss: [{ san: 'Bxd5', share: 0.107, loss: 1.02, line: ['Qxd5', 'Nc3'] }] } },
+    node('q2', 'q1', 'Be7', true),
+  ]
+
+  it('should not call a mistake a move as good as the book, and keep asking for the book move', () => {
+    expect(judgePracticeMove(BERLIN, null, 'O-O')).toEqual({ kind: 'also', node: BERLIN[0], played: { san: 'O-O', share: 0.4 } })
+  })
+
+  it('should still miss a move that gives something away, with what it costs when it is a known mistake', () => {
+    expect(judgePracticeMove(BERLIN, null, 'a4')).toEqual({ kind: 'miss' })
+    expect(judgePracticeMove(BERLIN, null, 'Bxd5')).toEqual({ kind: 'miss', known: BERLIN[0].alternatives?.miss[0] })
+  })
+
+  it('should prefer what is written in the tree over the list of good moves', () => {
+    const moves = [...BERLIN, node('r1', null, 'O-O')]
+    expect(judgePracticeMove(moves, null, 'O-O')).toEqual({ kind: 'alternative', node: BERLIN[0], played: moves[2] })
+  })
 })

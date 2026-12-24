@@ -3,6 +3,7 @@ import type { LevelProgress } from '../entities/Level'
 import type { DailyGoalProgress } from '../entities/DailyGoal'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
+import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { LessonSummary } from './opening.read-model'
 
 export interface MoveSummary {
@@ -16,6 +17,8 @@ export interface MoveSummary {
   // Engine evaluation of the position after the move, in centipawns from White's point of
   // view. Null when the import had none (older openings, or a mate the cloud reported).
   absoluteCp?: number | null
+  // On the student's moves: the others that are as good and the popular mistakes.
+  alternatives?: MoveAlternatives | null
 }
 
 export interface ExerciseSummary {
