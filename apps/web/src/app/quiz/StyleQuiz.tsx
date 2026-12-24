@@ -471,14 +471,14 @@ function QuizResult({
         )}
 
         <p className="mt-6 font-display italic text-caption text-ink-600 max-w-[60ch]">{text.result.fun}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4" aria-live="polite">
+        <div className="mt-2 flex flex-col items-start sm:flex-row sm:items-center gap-x-4" aria-live="polite">
           <button type="button" onClick={onRestart} className={buttonClasses({ variant: 'ghost', size: 'sm', className: '-ml-3' })}>
             {text.result.retake}
           </button>
           {signedIn ? (
             saved && <p className="text-caption text-ink-600">{text.result.saved}</p>
           ) : (
-            <Link href="/register" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+            <Link href="/register" className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'max-sm:-ml-3' })}>
               {text.result.guestSave}
             </Link>
           )}

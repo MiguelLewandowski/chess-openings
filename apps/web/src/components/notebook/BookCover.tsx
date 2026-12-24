@@ -41,6 +41,9 @@ export function BookCover({
   small?: boolean
   className?: string
 }) {
+  const foot = badge ?? lessons
+  // On the 116 px cover "15 lecciones" needs the whole line: the words win over the mark.
+  const tight = foot.length > 10 && (small ? 'hidden' : 'max-sm:hidden')
   return (
     <div
       aria-hidden
@@ -57,10 +60,10 @@ export function BookCover({
           <div className="aspect-square w-full border-2 border-(--cover-gold)/40" />
         )}
         <div className="mt-1.5 sm:mt-2.5 flex items-center justify-between gap-1 font-body text-caption sm:text-caption font-medium text-(--cover-gold)">
-          <span className="[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5">
+          <span className={cn('[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5', tight)}>
             <BrandSymbol label="" small />
           </span>
-          <span className="truncate">{badge ?? lessons}</span>
+          <span className="truncate">{foot}</span>
         </div>
       </div>
     </div>

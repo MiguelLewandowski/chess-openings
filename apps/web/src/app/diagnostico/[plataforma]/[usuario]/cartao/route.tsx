@@ -128,17 +128,13 @@ function Who({ username, text, size }: { username: string; text: string; size: n
   )
 }
 
-/** A sentence with {played} and {course} set apart. */
-function Moves({ template, played, course }: { template: string; played: string; course: string }) {
-  return (
-    <>
-      {template.split(/(\{played\}|\{course\})/).map((piece, i) => {
-        if (piece === '{played}') return <span key={i} style={{ color: C.ink, fontWeight: 600 }}>{played}</span>
-        if (piece === '{course}') return <span key={i} style={{ color: C.green, fontWeight: 600 }}>{course}</span>
-        return <span key={i}>{keepEdges(piece)}</span>
-      })}
-    </>
-  )
+/** A sentence with {played} and {course} set apart, word by word: the renderer wraps whole boxes, not a <span>'s text. */
+function movesInText(template: string, played: string, course: string): ReactElement[] {
+  return template.split(' ').map((piece, i) => {
+    const [, mark, rest = ''] = /^(\{played\}|\{course\})?(.*)$/.exec(piece) ?? []
+    if (!mark) return <span key={i} style={{ marginRight: 6 }}>{piece}</span>
+    return <span key={i} style={{ marginRight: 6, fontWeight: 600, color: mark === '{played}' ? C.ink : C.green }}>{`${mark === '{played}' ? played : course}${rest}`}</span>
+  })
 }
 
 // Color is a claim: only a gap beyond luck gets one.
@@ -212,17 +208,18 @@ function Portrait({ logo, diagnosis, lead, diagram, board, username, platform, l
             {`${expectation(lead, t, locale)} ${verdictSentence(stat, diagnosis.minGames, t, locale)}`}
           </div>
         )}
+        {/* Two conditions, not a fragment: the renderer lays a fragment's children out in a row. */}
         {leaves && (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
-              <span style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{leaves.played.label}</span>
-              <span>{leaves.notePlayed}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2, marginTop: 34 }}>
-              <span style={{ fontSize: 34, fontWeight: 600, color: C.green }}>{leaves.course.label}</span>
-              <span>{leaves.noteCourse}</span>
-            </div>
-          </>
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
+            <span style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{leaves.played.label}</span>
+            <span>{leaves.notePlayed}</span>
+          </div>
+        )}
+        {leaves && (
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2, marginTop: 34 }}>
+            <span style={{ fontSize: 34, fontWeight: 600, color: C.green }}>{leaves.course.label}</span>
+            <span>{leaves.noteCourse}</span>
+          </div>
         )}
       </div>
 
@@ -291,7 +288,7 @@ function Landscape({ logo, lead, diagram, board, username, platform, t, locale }
         </div>
         <div style={{ display: 'flex', marginTop: 34, fontSize: 52, fontWeight: 500, lineHeight: 1.06, letterSpacing: -0.6 }}>{headline(lead, t, locale)}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: 18, fontSize: 24, lineHeight: 1.3, color: C.ink2 }}>
-          {leaves ? <Moves template={leaves.lede} played={leaves.played.label} course={leaves.course.label} /> : expectation(lead, t, locale)}
+          {leaves ? movesInText(leaves.lede, leaves.played.label, leaves.course.label) : expectation(lead, t, locale)}
         </div>
         <div style={{ display: 'flex', marginTop: 'auto' }}>
           <Ruler stat={lead.opening} width={526} compact t={t} locale={locale} />

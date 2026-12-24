@@ -32,12 +32,8 @@ export async function GET(request: Request, { params }: { params: Params }) {
     return previewImage({
       diagram: { fen: card.fen, orientation: card.orientation, course: card.arrow },
       title: card.title,
-      text: (
-        <>
-          <span>{`${text.card.playsLike} ${card.champion}`}</span>
-          {name && <span style={{ fontStyle: 'italic', marginTop: 10 }}>{name}</span>}
-        </>
-      ),
+      text: `${text.card.playsLike} ${card.champion}`,
+      note: name,
       link,
     })
   }
