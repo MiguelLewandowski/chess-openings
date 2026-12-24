@@ -1,0 +1,66 @@
+import type { ExerciseMove, GameStatus } from '@/store/GameStore'
+import { coachComment } from './coach-message'
+
+// The parts of a lesson, in the order the student meets them:
+//   open    the position the line ends in and what the lesson promises
+//   known   the start the student already practised in another lesson, which plays by itself
+//   play    the line along the arrow, one half-move and one sentence at a time
+//   recall  the same line from memory. Puzzles, cards and the student's own mistakes are only this
+export type LessonStep = 'open' | 'known' | 'play' | 'recall'
+
+// Where a run stands. `startNodeId`: the last move of the known start, null when the line is
+// played from its first move.
+export interface LessonPlaceInLine {
+  step: LessonStep
+  currentNodeId: string | null
+  status: GameStatus
+}
+interface LessonLineRun {
+  exerciseMoves: ExerciseMove[]
+  startNodeId: string | null
+}
+
+export const firstChild = (moves: ExerciseMove[], parentId: string | null) => moves.find((m) => m.parentId === parentId)
+
+export const findNode = (moves: ExerciseMove[], id: string | null) => moves.find((m) => m.id === id)
+
+// The run standing at a move, with the control back to whoever goes next. The other side answers by
+// itself; along the arrow, only once the student read what was said of the move on the board.
+export function arriveAt({ exerciseMoves, startNodeId }: LessonLineRun, step: LessonStep, nodeId: string | null): LessonPlaceInLine {
+  if (step === 'open') return { step, currentNodeId: null, status: 'waiting' }
+  if (step === 'known') {
+    return nodeId === startNodeId ? arriveAt({ exerciseMoves, startNodeId }, 'play', nodeId) : { step, currentNodeId: nodeId, status: 'thinking' }
+  }
+  const next = firstChild(exerciseMoves, nodeId)
+  const at = { step, currentNodeId: nodeId }
+  if (!next) return { ...at, status: 'completed' }
+  if (!next.isOpponentResponse) return { ...at, status: 'idle' }
+  // Nothing is said of the last known move: the page starts at the one after it.
+  const said = step === 'play' && nodeId !== startNodeId ? findNode(exerciseMoves, nodeId) : undefined
+  return { ...at, status: said && coachComment(said) ? 'waiting' : 'thinking' }
+}
+
+// The last move of a known start of this many half-moves.
+export function startOf(line: ExerciseMove[], knownMoves: number): string | null {
+  return line[knownMoves - 1]?.id ?? null
+}
+
+// Where "back" leads along the arrow, or null at its first stop. Where the reply comes by itself
+// there is nothing to read, so it is not a stop.
+export function previousStop(run: LessonLineRun, nodeId: string | null): { nodeId: string | null } | null {
+  let at = nodeId === run.startNodeId ? undefined : findNode(run.exerciseMoves, nodeId)
+  while (at) {
+    if (arriveAt(run, 'play', at.parentId).status !== 'thinking') return { nodeId: at.parentId }
+    at = at.parentId === run.startNodeId ? undefined : findNode(run.exerciseMoves, at.parentId)
+  }
+  return null
+}
+
+// How long the known start waits on each move: slow enough to follow, never a long wait.
+const KNOWN_MOVE_MS = 350
+const KNOWN_MOVE_MIN_MS = 200
+const KNOWN_START_MAX_MS = 2600
+
+export function knownMoveMs(knownMoves: number): number {
+  return Math.max(KNOWN_MOVE_MIN_MS, Math.min(KNOWN_MOVE_MS, KNOWN_START_MAX_MS / Math.max(1, knownMoves)))
+}

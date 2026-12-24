@@ -1,5 +1,7 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
+import { mainLine } from '@/lib/lesson-reader'
+import { arriveAt, findNode, firstChild, previousStop, startOf, type LessonStep } from '@/lib/lesson-steps'
 import { newAttemptId, type CompletionFailure } from '@/lib/pending-completion'
 import {
   judgePracticeMove,
@@ -23,10 +25,6 @@ export type GameStatus =
   | 'waiting' //Lance correto jogado; Esperando para revelar o lance do "bot"
   | 'completed' // exercício completo
 
-// watch: the student plays the line along the arrow, one half-move and one sentence at a time.
-// practice: the student plays their moves from memory, the opponent replies on its own.
-export type SessionMode = 'watch' | 'practice'
-
 // 0: no hint · 1: the piece to move is marked · 2: the whole move is shown.
 export type HintLevel = 0 | 1 | 2
 
@@ -34,38 +32,10 @@ export type HintLevel = 0 | 1 | 2
 // the board is already `completed` while the result is saving, saved or failed.
 export type CompletionStatus = 'idle' | 'saving' | 'saved' | 'failed'
 
-const firstChild = (moves: ExerciseMove[], parentId: string | null) =>
-  moves.find((m) => m.parentId === parentId)
-
-const findNode = (moves: ExerciseMove[], id: string | null) =>
-  moves.find((m) => m.id === id)
-
-// Status quando o tabuleiro chega em `nodeId` e o controle volta para o jogador. O adversário
-// responde sozinho; na demonstração, só depois que o aluno leu o que se disse do próprio lance.
-function nextStatus(moves: ExerciseMove[], nodeId: string | null, mode: SessionMode): GameStatus {
-  const next = firstChild(moves, nodeId)
-  if (!next) return 'completed'
-  if (!next.isOpponentResponse) return 'idle'
-  const landed = findNode(moves, nodeId)
-  return mode === 'watch' && landed && coachComment(landed) ? 'waiting' : 'thinking'
-}
-
-// Where "back" leads in the demonstration, or null at its first stop. Where the reply comes by
-// itself there is nothing to read, so it is not a stop.
-export function previousStop(moves: ExerciseMove[], nodeId: string | null): { nodeId: string | null } | null {
-  let at = findNode(moves, nodeId)
-  while (at) {
-    if (nextStatus(moves, at.parentId, 'watch') !== 'thinking') return { nodeId: at.parentId }
-    at = findNode(moves, at.parentId)
-  }
-  return null
-}
-
-// The demonstration standing at a node: nothing of what was tried or said before stays.
-const standing = (s: GameState, node: ExerciseMove | undefined) => ({
-  fen: node?.fen ?? s.initialFen,
-  currentNodeId: node?.id ?? null,
-  status: nextStatus(s.exerciseMoves, node?.id ?? null, 'watch'),
+// The lesson standing at a move of the line: nothing of what was tried or said before stays.
+const standing = (s: GameState, step: LessonStep, nodeId: string | null) => ({
+  ...arriveAt(s, step, nodeId),
+  fen: findNode(s.exerciseMoves, nodeId)?.fen ?? s.initialFen,
   comment: s.initialComment,
   moveComments: [],
 })
@@ -88,12 +58,17 @@ export interface SetupOptions {
   // The landing blunder demo: the opponent's (bad) first move plays before the student's turn.
   autoPlayFirst?: boolean
   intro?: string | null
-  mode?: SessionMode
+  step?: LessonStep
+  // Half-moves from the start the student already practised in another lesson.
+  knownMoves?: number
 }
 
 interface GameState {
   status: GameStatus
-  mode: SessionMode
+  // Which part of the lesson is on screen (see lesson-steps); everything but a lesson is `recall`.
+  step: LessonStep
+  // The last move of the start that plays by itself, or null: the line begins after it.
+  startNodeId: string | null
   fen: string
   // What the coach says; the screen turns it into text in the right language and notation.
   comment: CoachLine
@@ -144,7 +119,7 @@ interface GameState {
   requestHint: () => void
   playNextMove: () => void
   commitOpponentMove: () => void
-  // Demonstration only: back to the stop before, or to a move already played.
+  // Along the arrow only: back to the stop before, or to a move already played.
   playPreviousMove: () => void
   goBackTo: (nodeId: string) => void
   setCompletion: (completion: ExerciseCompletion) => void
@@ -159,7 +134,8 @@ interface GameState {
 
 export const useGameStore = create<GameState>((set, get) => ({
   status: 'idle',
-  mode: 'practice',
+  step: 'recall',
+  startNodeId: null,
   fen: ChessWrapper.STARTING_FEN,
   comment: coachLine.copy('yourTurn'),
   moveComments: [],
@@ -188,7 +164,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
-    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, mode = 'practice' } = options
+    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0 } = options
     const firstMove = firstChild(movesTree, null)
     // The side to move plays the first move: that is the student unless the first move is
     // flagged as the opponent's. Reading it from the FEN covers exercises that start
@@ -202,18 +178,23 @@ export const useGameStore = create<GameState>((set, get) => ({
         ? coachLine.text(intro)
         : coachLine.copy('yourTurn')
 
+    const line = mainLine(movesTree)
+    const startNodeId = startOf(line, knownMoves)
+    const place = arriveAt({ exerciseMoves: movesTree, startNodeId }, step, step === 'play' ? startNodeId : null)
+
     set({
-      fen: initialFen,
+      // The lesson opens by its end; the rest starts where the student does.
+      fen: (step === 'open' ? line[line.length - 1] : findNode(movesTree, place.currentNodeId))?.fen ?? initialFen,
       initialFen,
       initialComment,
       comment: initialComment,
       moveComments: [],
       exerciseMoves: movesTree,
-      currentNodeId: null,
       playerColor,
-      mode,
+      startNodeId,
+      ...place,
       // A line that opens with the opponent's move (a Black repertoire) starts with its reply.
-      status: autoPlayFirst ? 'waiting' : firstMove?.isOpponentResponse ? 'thinking' : 'idle',
+      status: autoPlayFirst ? 'waiting' : firstMove ? place.status : 'idle',
       exerciseId: exerciseId ?? null,
       autoPlayFirst,
       intro,
@@ -242,12 +223,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerColor: s.playerColor,
       autoPlayFirst: s.autoPlayFirst,
       intro: s.intro,
-      mode: s.mode,
+      step: s.step === 'recall' ? 'recall' : 'play',
+      knownMoves: mainLine(s.exerciseMoves).findIndex((move) => move.id === s.startNodeId) + 1,
     })
   },
 
   handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
+    if (s.step === 'open' || s.step === 'known') return false
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
       set({ status: 'error', comment: coachLine.copy('illegalMove'), moveComments: [] })
@@ -256,8 +239,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const san = result.moveDetails.san
     const judged = judgePracticeMove(s.exerciseMoves, s.currentNodeId, san)
-    if (s.mode === 'watch') {
-      if (judged.kind === 'line') set({ ...standing(s, judged.node), streak: 0 })
+    if (s.step === 'play') {
+      if (judged.kind === 'line') set({ ...standing(s, 'play', judged.node.id), streak: 0 })
       // The arrow is showing the move: another one is answered, never counted.
       else set({ comment: judged.kind === 'miss' ? coachLine.copy('followArrow') : coachLine.move('alsoFollow', san, result.newFen) })
       return judged.kind === 'line'
@@ -285,7 +268,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     // An alternative is a right move (no mistake, the combo grows), but the board goes on from
     // the book's move, the only one the lesson scripts the continuation for.
     const expected = judged.node
-    const status = nextStatus(s.exerciseMoves, expected.id, s.mode)
+    const { status } = arriveAt(s, s.step, expected.id)
     const done = coachLine.copy('lessonCompleted')
     // A move found with a hint is not the student's own: it neither grows nor restarts the combo.
     const combo = s.hintLevel === 0 ? s.combo + 1 : 0
@@ -310,7 +293,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   requestHint: () => {
     const s = get()
-    if (s.mode !== 'practice' || (s.status !== 'idle' && s.status !== 'error')) return
+    if (s.step !== 'recall' || (s.status !== 'idle' && s.status !== 'error')) return
 
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next || next.isOpponentResponse) return
@@ -335,13 +318,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   playNextMove: () => {
     const s = get()
     if (s.status === 'completed') return
+    if (s.step === 'open') return set(standing(s, s.startNodeId ? 'known' : 'play', null))
+    if (s.step === 'known') return set(standing(s, 'play', s.startNodeId))
 
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next) return
 
-    // Na demonstração, "próximo" não espera: traz a resposta que falta ou joga o lance da seta.
-    if (s.mode === 'watch') {
-      set({ ...standing(s, next), streak: next.isOpponentResponse ? s.streak : s.streak + 1 })
+    // Com a seta, "próximo" não espera: traz a resposta que falta ou joga o lance da seta.
+    if (s.step === 'play') {
+      set({ ...standing(s, 'play', next.id), streak: next.isOpponentResponse ? s.streak : s.streak + 1 })
       return
     }
 
@@ -358,12 +343,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next) return
 
-    if (s.mode === 'watch') {
-      set(standing(s, next))
+    if (s.step !== 'recall') {
+      set(standing(s, s.step, next.id))
       return
     }
 
-    const status = nextStatus(s.exerciseMoves, next.id, s.mode)
+    const { status } = arriveAt(s, s.step, next.id)
     set({
       fen: next.fen,
       currentNodeId: next.id,
@@ -375,15 +360,14 @@ export const useGameStore = create<GameState>((set, get) => ({
   playPreviousMove: () => {
     const s = get()
     // Going back mid-practice would let the student replay a move they got wrong for free.
-    if (s.mode !== 'watch') return
-    const stop = previousStop(s.exerciseMoves, s.currentNodeId)
-    if (stop) set({ ...standing(s, findNode(s.exerciseMoves, stop.nodeId)), streak: 0 })
+    if (s.step !== 'play') return
+    const stop = previousStop(s, s.currentNodeId)
+    if (stop) set({ ...standing(s, 'play', stop.nodeId), streak: 0 })
   },
 
   goBackTo: (nodeId) => {
     const s = get()
-    const node = findNode(s.exerciseMoves, nodeId)
-    if (s.mode === 'watch' && node) set({ ...standing(s, node), streak: 0 })
+    if (s.step === 'play' && findNode(s.exerciseMoves, nodeId)) set({ ...standing(s, 'play', nodeId), streak: 0 })
   },
 
   setCompletion: (completion) => set({ completion, completionStatus: 'saved', completionFailure: null }),
@@ -407,7 +391,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId }) => {
     const s = get()
-    if (s.mode !== 'practice') return
+    if (s.step !== 'recall') return
     let last: ExerciseMove | undefined
     for (let next = firstChild(s.exerciseMoves, null); next; next = firstChild(s.exerciseMoves, next.id)) last = next
     if (!last) return

@@ -30,7 +30,7 @@ afterEach(() => useGameStore.setState(initial, true))
 
 describe('practiceSound', () => {
   it('answers each move of the practice and closes the line', () => {
-    const heard = hear({ mode: 'practice' }, () => {
+    const heard = hear({ step: 'recall' }, () => {
       play('a2', 'a4')
       play('e2', 'e4')
       reply()
@@ -45,7 +45,7 @@ describe('practiceSound', () => {
   })
 
   it('keeps the line along the arrow silent: only the pieces sound', () => {
-    const heard = hear({ mode: 'watch' }, () => {
+    const heard = hear({ step: 'play' }, () => {
       play('a2', 'a4')
       play('e2', 'e4')
       reply()

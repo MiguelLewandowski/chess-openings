@@ -1,7 +1,8 @@
 import type { Language } from '@chess-openings/domain'
-import type { ExerciseMove, SessionMode } from '@/store/GameStore'
+import type { ExerciseMove } from '@/store/GameStore'
 import { moveLabel } from './coach-message'
 import type { Evaluation } from './eval-bar'
+import type { LessonStep } from './lesson-steps'
 
 // The lesson read as a page of a book: the line, where the student is in it, the caption of the
 // diagram and the engine's verdict in words.
@@ -37,11 +38,11 @@ export interface LineMove {
 export function lineMoves(
   line: ExerciseMove[],
   currentNodeId: string | null,
-  mode: SessionMode,
+  step: LessonStep,
   language: Language,
 ): { moves: LineMove[]; hidden: number } {
   const currentIndex = line.findIndex((m) => m.id === currentNodeId)
-  const shown = mode === 'practice' ? line.slice(0, currentIndex + 1) : line
+  const shown = step === 'recall' ? line.slice(0, currentIndex + 1) : line
   const moves = shown.map((m, index) => {
     const full = moveLabel(m.san, m.fen, language)
     // A Black move right after White's reads without its number, like in print.

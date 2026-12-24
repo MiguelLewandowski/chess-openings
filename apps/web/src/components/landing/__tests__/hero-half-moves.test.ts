@@ -13,7 +13,7 @@ const line = demoLine(messagesFor('pt').home.demo.comments)
 const store = () => useGameStore.getState()
 
 describe('the landing lesson, one half-move at a time', () => {
-  beforeEach(() => store().setupExercise(ChessWrapper.STARTING_FEN, line, { exerciseId: 'demo-watch', mode: 'watch' }))
+  beforeEach(() => store().setupExercise(ChessWrapper.STARTING_FEN, line, { exerciseId: 'demo-watch', step: 'play' }))
 
   it("shows White's move, and Black does not answer by itself", () => {
     expect(store().handlePlayerMove('e2', 'e4')).toBe(true)

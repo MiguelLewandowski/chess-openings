@@ -4,7 +4,15 @@ import { defineMessages } from '../define'
 // student reads moves ("2.Cf3" or "2. cavalo para f3").
 export const play = defineMessages(
   {
-    known: 'Já conheço a linha',
+    open: {
+      kicker: 'Você vai chegar aqui',
+      start: 'Começar',
+      known: 'Já conheço a linha',
+      again: 'Jogar de memória',
+      rewatch: 'Rever a linha',
+    },
+    // The start of the line already practised in another lesson, which plays by itself.
+    start: { said: 'Este começo você já sabe.', skip: 'Ir ao lance {n}' },
     along: {
       first: 'Comece por {move}. Siga a seta.',
       turn: 'Sua vez: siga a seta.',
@@ -31,7 +39,14 @@ export const play = defineMessages(
   },
   {
     en: {
-      known: 'I already know this line',
+      open: {
+        kicker: 'You will get here',
+        start: 'Start',
+        known: 'I already know this line',
+        again: 'Play from memory',
+        rewatch: 'Watch the line',
+      },
+      start: { said: 'You already know this start.', skip: 'Go to move {n}' },
       along: {
         first: 'Start with {move}. Follow the arrow.',
         turn: 'Your move: follow the arrow.',
@@ -55,7 +70,14 @@ export const play = defineMessages(
       },
     },
     es: {
-      known: 'Ya conozco la línea',
+      open: {
+        kicker: 'Vas a llegar aquí',
+        start: 'Empezar',
+        known: 'Ya conozco la línea',
+        again: 'Jugar de memoria',
+        rewatch: 'Repasar la línea',
+      },
+      start: { said: 'Este comienzo ya lo sabes.', skip: 'Ir a la jugada {n}' },
       along: {
         first: 'Empieza por {move}. Sigue la flecha.',
         turn: 'Tu turno: sigue la flecha.',
