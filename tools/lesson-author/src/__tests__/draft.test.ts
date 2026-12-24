@@ -218,7 +218,7 @@ describe('RepertoireBuilder: where a main line stops', () => {
 
   it('should only take a variation to the end of the exchange', async () => {
     const line = '1.e4 e5 2.Cf3 Cc6 3.Cxe5'
-    const engine = engineOf({ [line]: [['Nxe5', 300], ['d6', 500]], [`${line} Cxe5`]: [['d4', 300]] })
+    const engine = engineOf({ [line]: [['Nxe5', 300], ['d6', 310]], [`${line} Cxe5`]: [['d4', 300]] })
     const builder = builderOf(engine, explorerOf({ [line]: { Nxe5: 1 } }), { budget: 0 })
     const path = pathOf((await builder.build(playLine(line).sans))[0])
     await builder.settle(path)

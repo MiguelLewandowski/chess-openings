@@ -375,7 +375,7 @@ export class RepertoireBuilder {
         const pending = await pendingAnswer(last.fenAfter, this.student, this.engine, this.explorer)
         if (pending) {
           reply = { san: pending.reply, share: pending.share, games: pending.games }
-        } else if (castled && (errorRate ?? 0) < TRAP_ERROR_RATE && (await this.isQuiet(last.fenAfter))) {
+        } else if (castled && (errorRate ?? 0) < TRAP_ERROR_RATE && !recaptures(last, usual) && (await this.isQuiet(last.fenAfter))) {
           return end('ready', errorRate)
         }
       }
@@ -387,10 +387,11 @@ export class RepertoireBuilder {
   // A variation is shorter than a main line: it only must not stop with pieces hanging.
   async settle(line: DraftNode[]): Promise<void> {
     while (plyOf(line[line.length - 1].fenAfter) < this.options.maxPlies) {
-      const { fenAfter } = line[line.length - 1]
-      if (new Chess(fenAfter).isGameOver() || !(await this.exchangePending(fenAfter))) return
-      const reply = await this.usualReply(fenAfter)
-      if (!reply || !(await this.extend(line, reply))) return
+      const last = line[line.length - 1]
+      if (new Chess(last.fenAfter).isGameOver()) return
+      const reply = await this.usualReply(last.fenAfter)
+      if (!reply || !(recaptures(last, reply) || (await this.exchangePending(last.fenAfter)))) return
+      if (!(await this.extend(line, reply))) return
     }
   }
 
@@ -441,6 +442,13 @@ export class RepertoireBuilder {
     const calm = lines.find((l) => !isForcing(l.san[0])) ?? lines[lines.length - 1]
     return clampedCp(calm, this.student)! - clampedCp(lines[0], this.student)! >= PENDING_GAIN_CP
   }
+}
+
+// The usual reply takes back on the square of our capture. The engine may like something else as
+// much, but the student will see the exchange.
+function recaptures(ours: DraftNode, reply: Pick<Reply, 'san'>): boolean {
+  const square = /x([a-h][1-8])/.exec(ours.san)?.[1]
+  return square !== undefined && reply.san.includes(`x${square}`)
 }
 
 const movesSince = (line: DraftNode[], mistake: DraftNode, student: Color): number =>
