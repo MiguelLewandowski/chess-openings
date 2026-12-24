@@ -21,14 +21,14 @@ interface MaybeAuthenticatedRequest {
 export class EventsController {
   constructor(private readonly metrics: MetricsService) {}
 
-  // One visit per page load and one start per lesson opened: 10 a minute is plenty for a person.
+  // One visit per page load, one start per lesson opened, a demonstration, a diagnosis: 10 a minute is plenty for a person.
   @Post()
   @HttpCode(204)
   @UseGuards(OptionalJwtAuthGuard)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({
-    summary: 'Record a visit, a lesson start or a finished day, for the owner numbers',
-    description: 'A visit is counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start and a finished day need a session.',
+    summary: 'Record a visit, a finished demonstration, a diagnosis, a lesson start or a finished day, for the owner numbers',
+    description: 'The first three are counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start and a finished day need a session.',
   })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 400, description: 'Unknown type, or an event that needs a session or a lesson without it.' })
@@ -38,8 +38,9 @@ export class EventsController {
       type: dto.type,
       userId: req.user?.userId ?? null,
       lessonId: dto.lessonId ?? null,
-      ip: dto.type === 'visit' ? trackerFor(req, getClientIpSecret()) : null,
+      ip: dto.type === 'lesson_start' ? null : trackerFor(req, getClientIpSecret()),
       userAgent: dto.userAgent ?? null,
+      source: dto.source ?? null,
     })
   }
 }

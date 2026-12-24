@@ -1,4 +1,4 @@
-import type { DailyMetrics, FunnelStep, FunnelStepKey, LessonDropOff, CourseUsage, RetentionCohort } from '@chess-openings/domain'
+import type { ProductMetrics, DailyMetrics, FunnelStep, FunnelStepKey, LessonDropOff, CourseUsage, RetentionCohort } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { format, formatDate, formatNumber } from '@/i18n/format'
@@ -13,11 +13,10 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZo
 export const dayLabel = (locale: Locale, day: string) => formatDate(locale, `${day}T12:00:00Z`, DAY)
 const percent = (locale: Locale, rate: number) => formatNumber(locale, rate, { style: 'percent', maximumFractionDigits: 0 })
 
-const STEP_LABEL: Record<FunnelStepKey, keyof Text> = {
+const STEP_LABEL: Record<FunnelStepKey, Extract<keyof Text, `step${string}`>> = {
   visitors: 'stepVisitors',
   startedLesson: 'stepStartedLesson',
   completedLesson: 'stepCompletedLesson',
-  registered: 'stepRegistered',
   returnedDay1: 'stepReturnedDay1',
   returnedWeek1: 'stepReturnedWeek1',
 }
@@ -90,6 +89,8 @@ export function StatTile({ label, field, daily, total, locale }: { label: string
 export function DailyTable({ daily, text, locale }: { daily: DailyMetrics[]; text: Text; locale: Locale }) {
   const columns: [DailyField, string][] = [
     ['visitors', text.totalVisitors],
+    ['demosDone', text.totalDemos],
+    ['diagnoses', text.totalDiagnoses],
     ['guestAccounts', text.totalGuestAccounts],
     ['signups', text.totalSignups],
     ['lessonsCompleted', text.totalLessonsCompleted],
@@ -97,7 +98,7 @@ export function DailyTable({ daily, text, locale }: { daily: DailyMetrics[]; tex
   ]
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-left text-caption">
+      <table className="w-full min-w-[720px] text-left text-caption">
         <thead className="bg-surface-sunken text-caption text-ink-600">
           <tr>
             <th className="px-4 py-2.5 font-semibold" />
@@ -118,6 +119,32 @@ export function DailyTable({ daily, text, locale }: { daily: DailyMetrics[]; tex
         </tbody>
       </table>
     </div>
+  )
+}
+
+// Where the visitors came from: a list, with the share of the visits whose origin is known.
+export function SourcesTable({ sources, text, locale }: { sources: ProductMetrics['sources']; text: Text; locale: Locale }) {
+  if (sources.length === 0) return <p className="p-5 text-caption text-ink-600">{text.sourcesEmpty}</p>
+  const total = sources.reduce((sum, row) => sum + row.visitors, 0)
+  return (
+    <table className="w-full text-left text-caption">
+      <thead className="bg-surface-sunken text-ink-600">
+        <tr>
+          <th className="px-4 py-2.5 font-semibold">{text.source}</th>
+          <th className="px-3 py-2.5 text-right font-semibold">{text.totalVisitors}</th>
+          <th className="px-4 py-2.5 text-right font-semibold">%</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border-subtle">
+        {sources.map((row) => (
+          <tr key={row.source}>
+            <td className="px-4 py-2 text-ink-900">{text.sources[row.source]}</td>
+            <td className="px-3 py-2 text-right tabular-nums text-ink-900">{formatNumber(locale, row.visitors)}</td>
+            <td className="px-4 py-2 text-right tabular-nums text-ink-700">{percent(locale, row.visitors / total)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

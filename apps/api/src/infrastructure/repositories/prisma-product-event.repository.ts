@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common'
 import type { ProductEventType as PrismaProductEventType } from '@prisma/client'
-import type { IProductEventRepository, ProductEvent, ProductEventType } from '@chess-openings/domain'
+import type { IProductEventRepository, ProductEvent, ProductEventType, VisitorEventType } from '@chess-openings/domain'
 import { PrismaService } from '../prisma.service'
 
 const TYPE: Record<ProductEventType, PrismaProductEventType> = {
   visit: 'VISIT',
+  demo_done: 'DEMO_DONE',
+  diagnosis_ready: 'DIAGNOSIS_READY',
   lesson_start: 'LESSON_START',
   signup: 'SIGNUP',
   session_done: 'SESSION_DONE',
@@ -23,8 +25,8 @@ export class PrismaProductEventRepository implements IProductEventRepository {
     return count === 1
   }
 
-  countVisitors(day: string, address: string): Promise<number> {
-    return this.prisma.productEvent.count({ where: { type: 'VISIT', day, address } })
+  countVisitors(type: VisitorEventType, day: string, address: string): Promise<number> {
+    return this.prisma.productEvent.count({ where: { type: TYPE[type], day, address } })
   }
 
   async lessonExists(lessonId: string): Promise<boolean> {

@@ -4,6 +4,8 @@ import {
   InvalidProductEventError,
   metricsDay,
   metricsLookback,
+  addDays,
+  VISIT_SOURCES,
   RecordProductEvent,
   type ProductMetrics,
   type RecordProductEventInput,
@@ -59,7 +61,7 @@ export class MetricsService {
     const since = metricsLookback(now, days)
     const exercise = { select: { lessonId: true, cardKind: true } } as const
 
-    const [starts, practices, recentProgress, signups, visits, firsts, otherActivity] = await Promise.all([
+    const [starts, practices, recentProgress, signups, visitorEvents, sources, firsts, otherActivity] = await Promise.all([
       this.prisma.productEvent.findMany({
         where: { type: 'LESSON_START', createdAt: { gte: since } },
         select: { userId: true, lessonId: true, createdAt: true },
@@ -70,7 +72,16 @@ export class MetricsService {
       }),
       this.prisma.userProgress.findMany({ where: { updatedAt: { gte: since } }, distinct: ['userId'], select: { userId: true } }),
       this.prisma.productEvent.findMany({ where: { type: 'SIGNUP', createdAt: { gte: since } }, select: { userId: true, createdAt: true } }),
-      this.prisma.productEvent.groupBy({ by: ['day'], where: { type: 'VISIT', day: { gte: metricsDay(since) } }, _count: { _all: true } }),
+      this.prisma.productEvent.groupBy({
+        by: ['type', 'day'],
+        where: { type: { in: ['VISIT', 'DEMO_DONE', 'DIAGNOSIS_READY'] }, day: { gte: metricsDay(since) } },
+        _count: { _all: true },
+      }),
+      this.prisma.productEvent.groupBy({
+        by: ['source'],
+        where: { type: 'VISIT', source: { not: null }, day: { gte: addDays(today, -(days - 1)) } },
+        _count: { _all: true },
+      }),
       this.prisma.productEvent.groupBy({ by: ['type'], _min: { day: true } }),
       this.findOtherActivity(since),
     ])
@@ -102,13 +113,21 @@ export class MetricsService {
     const exerciseById = new Map(beforeExercises.map((row) => [row.id, row]))
 
     const registeredAt = new Map(signups.flatMap((s) => (s.userId ? [[s.userId, s.createdAt] as const] : [])))
+    const byDay = (type: 'VISIT' | 'DEMO_DONE' | 'DIAGNOSIS_READY') =>
+      visitorEvents.filter((row) => row.type === type).map((row) => ({ day: row.day, visitors: row._count._all }))
     const firstDay = (type: 'VISIT' | 'LESSON_START' | 'SIGNUP') => firsts.find((row) => row.type === type)?._min.day ?? null
 
     return computeProductMetrics({
       now,
       days,
       excludedEmails: getMetricsExcludedEmails(),
-      visitsByDay: visits.map((row) => ({ day: row.day, visitors: row._count._all })),
+      visitsByDay: byDay('VISIT'),
+      demosByDay: byDay('DEMO_DONE'),
+      diagnosesByDay: byDay('DIAGNOSIS_READY'),
+      sources: sources.flatMap((row) => {
+        const source = VISIT_SOURCES.find((each) => each === row.source)
+        return source ? [{ source, visitors: row._count._all }] : []
+      }),
       accounts: users.map((user) => ({ ...user, registeredAt: registeredAt.get(user.id) ?? null })),
       lessons: lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, order: lesson.order, course: lesson.opening.name })),
       lessonStarts: starts.flatMap((row) => (row.userId && row.lessonId ? [{ userId: row.userId, lessonId: row.lessonId, at: row.createdAt }] : [])),

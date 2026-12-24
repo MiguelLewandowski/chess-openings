@@ -23,6 +23,8 @@ import type {
   PuzzleSource,
   AccessMode,
   CourseRequestRanking,
+  VisitorEventType,
+  VisitSource,
   CourseOffer,
   CourseOfferInput,
   CourseStatus,
@@ -381,7 +383,7 @@ export const apiClient = {
   },
   events: {
     // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
-    record: (input: { type: 'visit' | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string }, token?: string) =>
+    record: (input: { type: VisitorEventType | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string; source?: VisitSource }, token?: string) =>
       // Server actions of one page run one after another: a slow API must not hold the rest.
       apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
   },

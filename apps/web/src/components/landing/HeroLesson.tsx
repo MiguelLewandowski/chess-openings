@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import Board from '@/components/chess/Board'
 import BoardFrame from '@/components/chess/BoardFrame'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
+import { recordVisitorEvent } from '@/app/actions/metrics.actions'
 import { demoLine, withoutComments } from '@/components/chess/demo-line'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { NotebookSheet } from '@/components/notebook'
@@ -132,6 +133,7 @@ function DemoCompletion({ lesson }: { lesson: RefObject<HTMLDivElement | null> }
   useEffect(() => {
     if (mode !== 'practice' || status !== 'completed' || completion) return
     const { mistakes, pieceHints, revealedMoves, bestCombo, exerciseMoves, setCompletion } = useGameStore.getState()
+    void recordVisitorEvent('demo_done')
     setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }, studentMoveCount(exerciseMoves)))
   }, [mode, status, completion])
 
