@@ -109,7 +109,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
           {said && <Voice line={coachLine.text(said)} />}
         </div>
       ) : (
-        next && turn && <p className="ls-voice ls-enter">{format(m.first, { move: label(next) })}</p>
+        next && turn && !hushed && <p className="ls-voice ls-enter">{format(m.first, { move: label(next) })}</p>
       )}
       {refused ? <Voice line={comment} aside /> : aside && <p className="ls-aside ls-enter">{aside}</p>}
 
