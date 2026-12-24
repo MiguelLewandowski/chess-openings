@@ -7,7 +7,6 @@ import type { SparringCourse } from '@chess-openings/domain'
 import { BoardSheet, BoardSheetDetail, BoardSheetTitle, TickedChoice } from '@/components/notebook'
 import { Button } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
-import { cn } from '@/lib/cn'
 import { pickColor, type ColorChoice } from '@/lib/game-panel'
 import { playHref, type PlayBackLink, type SparringColor } from '@/lib/sparring'
 import { BOT_LEVELS, botLevel, type BotLevelKey } from '@/lib/sparring-bot'
@@ -87,6 +86,44 @@ export function SparringLobby({
         </>
       }
       board={<MiniBoard fen={lessonStart?.fen ?? ChessWrapper.STARTING_FEN} orientation={shownColor} label={lessonStart?.lessonTitle ?? m.start.initial} className="w-full" />}
+      foot={
+        <>
+          {open && (
+            <div id={listId}>
+              {open === 'opponent' ? (
+                <TickedChoice
+                  label={m.game.changeOpponent}
+                  value={levelKey}
+                  onChoose={setLevelKey}
+                  className="grid w-fit grid-cols-2 gap-x-10 sm:grid-cols-4"
+                  options={BOT_LEVELS.map((bot) => ({ value: bot.key, label: <>{bot.name} <span className="font-normal tabular-nums text-ink-600">{bot.rating}</span></> }))}
+                />
+              ) : (
+                <select
+                  aria-label={m.start.title}
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  className="my-[13px] h-11 w-full max-w-[420px] rounded-[6px] bg-paper px-2.5 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
+                >
+                  <option value={FROM_START}>{m.start.initial}</option>
+                  {courses.map((course) => (
+                    <optgroup key={course.openingSlug} label={course.openingName}>
+                      {course.starts.map((st) => (
+                        <option key={st.lessonId} value={`${course.openingSlug}/${st.lessonId}`}>
+                          {st.order}. {st.lessonTitle}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+          <p className="w-fit text-body leading-9">
+            <Link href="/licencas" className="text-ink-600 underline underline-offset-4 hover:text-ink-900">{m.credits}</Link>
+          </p>
+        </>
+      }
     >
       {lessonStart ? (
         <p className="text-body leading-9 text-ink-700">{lessonStart.color === 'white' ? m.playingWhite : m.playingBlack}</p>
@@ -105,40 +142,6 @@ export function SparringLobby({
         {disclosure('opponent', m.game.changeOpponent)}
         {courses.length > 0 && disclosure('lesson', m.start.title)}
       </div>
-      {open && (
-        <div id={listId}>
-          {open === 'opponent' ? (
-            <TickedChoice
-              label={m.game.changeOpponent}
-              value={levelKey}
-              onChoose={setLevelKey}
-              className="grid w-fit grid-cols-2 gap-x-10"
-              options={BOT_LEVELS.map((bot) => ({ value: bot.key, label: <>{bot.name} <span className="font-normal tabular-nums text-ink-600">{bot.rating}</span></> }))}
-            />
-          ) : (
-            <select
-              aria-label={m.start.title}
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              className="my-[13px] h-11 w-full max-w-[420px] rounded-[6px] bg-paper px-2.5 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
-            >
-              <option value={FROM_START}>{m.start.initial}</option>
-              {courses.map((course) => (
-                <optgroup key={course.openingSlug} label={course.openingName}>
-                  {course.starts.map((st) => (
-                    <option key={st.lessonId} value={`${course.openingSlug}/${st.lessonId}`}>
-                      {st.order}. {st.lessonTitle}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
-      <p className={cn('w-fit text-body leading-9 sm:mt-9', open && 'sm:mt-0')}>
-        <Link href="/licencas" className="text-ink-600 underline underline-offset-4 hover:text-ink-900">{m.credits}</Link>
-      </p>
     </BoardSheet>
   )
 }
