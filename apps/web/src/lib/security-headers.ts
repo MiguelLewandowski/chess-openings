@@ -5,7 +5,7 @@
 // the student's games, under 20 KB; the API has the same limit (common/configure-app.ts).
 export const ACTION_BODY_LIMIT = '64kb'
 // What the proxy keeps of a body before the action sees it. Over it Next cuts the body short, so
-// it stays above ACTION_BODY_LIMIT: the refusal comes from the action, as a 413.
+// it stays above ACTION_BODY_LIMIT: the action refuses the body for its size, not for being cut.
 export const PROXY_BODY_LIMIT = '128kb'
 
 export const SECURITY_HEADERS = [
