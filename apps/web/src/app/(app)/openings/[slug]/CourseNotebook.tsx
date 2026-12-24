@@ -22,6 +22,8 @@ import { paywalledLessonIds, unlockSample } from '@/lib/course-access'
 import { courseName } from '@/lib/course-name'
 import { whenBack } from '@/lib/pawn'
 import { percent } from '@/lib/profile'
+import { openingGameHref } from '@/lib/sparring'
+import type { BotLevelKey } from '@/lib/sparring-bot'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -34,6 +36,7 @@ type T = Messages['openings']['course']
 export function CourseNotebook({
   opening,
   due,
+  opponent,
   canRedeem,
   interfaceLocale,
   locale,
@@ -43,6 +46,8 @@ export function CourseNotebook({
   opening: OpeningDetail
   // The student's due reviews (every course); empty for a visitor.
   due: DueReview[]
+  // Who the student would play this opening against; null when there is no game to offer yet.
+  opponent: BotLevelKey | null
   canRedeem: boolean
   interfaceLocale: Locale
   // The course's language: the whole screen speaks it.
@@ -72,6 +77,7 @@ export function CourseNotebook({
   const done = rows.filter((r) => r.state === 'done').length
   const started = done > 0 || (opening.notebook?.pawns.some((pawn) => pawn.rank > 2) ?? false)
   const action = courseAction(groups, due)
+  const playHref = openingGameHref(opening.slug)
   const startFen = opening.cover?.initialFen ?? null
   const cover = bookCover(opening, shelfCover(opening.cover, opening.language))
   const book = bookOffer({ ...opening, lessonCount: total, cover, startFen }, locale, messages)
@@ -134,6 +140,12 @@ export function CourseNotebook({
               locale={locale}
             >
               {outcomes ?? <Count notebook={opening.notebook} t={messages.pawn.count} locale={locale} />}
+              {playHref && opponent && (
+                // A plain link: the address picks the position at each click, so nothing may prefetch it.
+                <a href={playHref} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                  {format(messages.chess.sparring.playOpeningAgainst, { opponent: messages.chess.sparring.opponents[opponent] })}
+                </a>
+              )}
             </BookPawns>
           ) : (
             outcomes

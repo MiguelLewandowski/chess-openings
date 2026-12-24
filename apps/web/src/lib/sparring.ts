@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js'
+import { hasOpeningStart } from '@chess-openings/domain'
 import { ChessWrapper } from './chess'
 
 export type SparringColor = 'white' | 'black'
@@ -75,7 +76,7 @@ function isThreefold(history: string[]): boolean {
 export interface PlayBackLink {
   href: string
   // Which words the link shows; the page writes them in the interface language.
-  target: 'lesson' | 'trail' | 'openings'
+  target: 'lesson' | 'course' | 'trail' | 'openings'
 }
 
 export function lessonOfPath(path: string | undefined): string | null {
@@ -84,7 +85,26 @@ export function lessonOfPath(path: string | undefined): string | null {
 
 export function playBackLink(from: string | undefined): PlayBackLink {
   if (from === '/trilha') return { href: from, target: 'trail' }
+  if (from && /^\/openings\/[\w-]+$/.test(from)) return { href: from, target: 'course' }
   return from && lessonOfPath(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
+}
+
+// The position a line of moves leads to; null when one of them cannot be played.
+export function fenAfter(line: readonly string[]): string | null {
+  const chess = new Chess()
+  try {
+    for (const san of line) chess.move(san)
+  } catch {
+    return null
+  }
+  return chess.fen()
+}
+
+// The link that starts a game of the course's opening in one click: the server picks the position,
+// the side and the opponent, and leads to the game's own address. Null for a course that has none.
+export function openingGameHref(slug: string, lessonId?: string): string | null {
+  if (!hasOpeningStart(slug)) return null
+  return `/play/abertura/${slug}${lessonId ? `?licao=${encodeURIComponent(lessonId)}` : ''}`
 }
 
 // The address of a new game: from a position (the end of a lesson, or the start), with a side
