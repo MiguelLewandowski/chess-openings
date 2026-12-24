@@ -1,9 +1,10 @@
-import type { LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domain'
+import type { BranchReplies, LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import { lessonTitleParts } from './lesson-title'
 import { reviewHref } from './today-plan'
 
-// The course page as a notebook's index: the lessons numbered across the course, grouped by the
+// The course page as a notebook's index: the lessons under the number they have everywhere (the
+// board of pawns, the dashboard, the lesson itself), grouped by the
 // branch the API sends, each titled by what sets it apart from its neighbours; the one main
 // action; and the plans of the completed lessons, as the student's notes.
 
@@ -72,7 +73,6 @@ export type RowState = 'done' | 'current' | 'open' | 'locked' | 'paywalled'
 
 export interface IndexRow {
   id: string
-  // From 1 across the whole course, so "lição 5" means the same in the button and the index.
   number: number
   title: string
   // The title is a line of moves (rendered as notation), not a name.
@@ -80,19 +80,24 @@ export interface IndexRow {
   // The lesson named out of the index (the main button): the title, with what the index says
   // around it (the branch's name, or the whole line).
   label: string
-  // The lesson's moves under the title; null when the title already is them.
+  // Beside a title made of moves, the name it repeats with other lessons; null for the rest.
   moves: string | null
   trap: boolean
   state: RowState
+  // The lesson that opens this one, when it is locked, and whether it is the first such of its chapter.
+  opensAfter: number | null
+  firstLocked: boolean
+  // When a finished lesson comes back ("volta em 16 dias"); null when it does not.
+  back: string | null
 }
 
 export interface IndexGroup {
   // The opponent's reply that opens the branch ("2...Cf6"); null for a course without branches.
   branch: string | null
+  // How often it is played, in percent of the games; undefined when nobody measured it.
+  percent: number | undefined
   // A name every titled lesson of the branch would repeat ("Defesa Berlinense").
   name: string | null
-  // The moves all lessons of the branch share, when longer than the branch's own move.
-  line: string | null
   done: number
   total: number
   rows: IndexRow[]
@@ -104,6 +109,9 @@ export interface IndexInput {
   paywalled: Set<string>
   openingName: string
   tutorial: boolean
+  replies: BranchReplies
+  // The day a finished lesson comes back, in the words of the page.
+  back?: (lessonId: string) => string | null
 }
 
 function stateOf(lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>): RowState {
@@ -115,8 +123,7 @@ function stateOf(lesson: TrackLesson, nextLessonId: string | null, paywalled: Se
 
 const isMoves = (text: string) => parsePlies(text) !== null
 
-export function courseIndex({ branches, nextLessonId, paywalled, openingName, tutorial }: IndexInput): IndexGroup[] {
-  let number = 0
+export function courseIndex({ branches, nextLessonId, paywalled, openingName, tutorial, replies, back }: IndexInput): IndexGroup[] {
   return branches.map((branch) => {
     const lessons = branch.lessons.map((lesson) => {
       const parts = lessonTitleParts(lesson.title, openingName)
@@ -140,43 +147,37 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
       set.forEach((l, i) => titles.set(l.lesson.id, rest[i]))
     }
 
-    const withMoves = lessons.map((l) => l.line).filter((line): line is string => Boolean(line))
-    const shared = withMoves.length > 1 ? commonPlies(withMoves) : null
-    const branchPlies = branch.branch ? (parsePlies(branch.branch)?.length ?? 1) : 0
-
-    const rows = lessons.map(({ lesson, parts, nameIsMoves, line }): IndexRow => {
+    const firstLocked = branch.lessons.findIndex((lesson) => lesson.state === 'LOCKED' && !paywalled.has(lesson.id))
+    const rows = lessons.map(({ lesson, parts, nameIsMoves, line }, i): IndexRow => {
       const byMove = titles.get(lesson.id)
       const label = !byMove ? parts.name : nameIsMoves ? (line ?? byMove) : `${parts.name}, ${byMove}`
       // A repeated name other than the heading stays visible, under the moves.
       const otherName = byMove && !isMoves(parts.name) && parts.name !== heading ? parts.name : null
+      const state = stateOf(lesson, nextLessonId, paywalled)
       return {
         id: lesson.id,
-        number: ++number,
+        number: lesson.order,
         title: byMove ?? parts.name,
         titleIsMoves: Boolean(byMove),
         label,
-        moves: byMove ? otherName : parts.moves,
+        moves: otherName,
         trap: !tutorial && parts.kind === 'trap',
-        state: stateOf(lesson, nextLessonId, paywalled),
+        state,
+        opensAfter: state === 'locked' ? (branch.lessons[i - 1]?.order ?? null) : null,
+        firstLocked: i === firstLocked,
+        back: state === 'done' ? (back?.(lesson.id) ?? null) : null,
       }
     })
 
     return {
       branch: branch.branch,
+      percent: branch.branch ? replies[branch.branch] : undefined,
       name: heading,
-      line: shared && shared.length > branchPlies ? writePlies(shared) : null,
       done: branch.lessons.filter((l) => l.state === 'DONE').length,
       total: branch.lessons.length,
       rows,
     }
   })
-}
-
-function commonPlies(lines: string[]): Ply[] | null {
-  const parsed = lines.map(parsePlies)
-  if (parsed.some((p) => p === null)) return null
-  const plies = parsed as Ply[][]
-  return plies[0].slice(0, commonLength(plies))
 }
 
 // ─── Main action ─────────────────────────────────────────────────────────────

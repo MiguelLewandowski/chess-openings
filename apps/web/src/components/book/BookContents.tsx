@@ -1,73 +1,160 @@
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import type { Language } from '@chess-openings/domain'
 import { MoveText } from '@/components/chess/MoveText'
 import { NotebookSheet } from '@/components/notebook'
+import { cn } from '@/lib/cn'
+import { frequencyWords } from '@/lib/course-facts'
 import type { IndexGroup, IndexRow } from '@/lib/course-index'
 import { branchToLanguage } from '@/lib/notation-words'
-import { cn } from '@/lib/cn'
+import { format, plural } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
-/** The book's table of contents, as printed: every lesson by its name, grouped by the opponent's reply. */
-export function BookContents({ groups, language, t }: { groups: IndexGroup[]; language: Language; t: Messages['openings'] }) {
+/**
+ * The book's table of contents, with and without an account: a chapter for each reply of the
+ * opponent, how often it is played, and the lessons by name. Only the chapter one is in is open.
+ */
+export function BookContents({
+  groups,
+  language,
+  locale,
+  student = false,
+  t,
+  aside,
+}: {
+  groups: IndexGroup[]
+  language: Language
+  locale: Locale
+  // The lessons open from here, each with what the student did of it.
+  student?: boolean
+  t: Messages
+  // Beside the index (the student's notes).
+  aside?: ReactNode
+}) {
   const branched = !(groups.length === 1 && groups[0].branch === null)
   const closed = groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
+  const at = Math.max(groups.findIndex((group) => group.rows.some((row) => row.state === 'current')), 0)
+  const rows = (group: IndexGroup) => (
+    <ol>
+      {group.rows.map((row) => (
+        <Row key={row.id} row={row} language={language} locale={locale} student={student} t={t} />
+      ))}
+    </ol>
+  )
   return (
     // The top padding keeps the text on the ruling: the sheet's own, from sm:, drops it between the lines.
     <NotebookSheet as="section" className="sm:pt-7">
-      <h2 className="font-display text-title font-medium leading-[72px] text-ink-900">{t.course.index}</h2>
-      <div className={cn(branched && 'gap-x-14 lg:columns-2')}>
-        {groups.map((group) => (
-          <Branch key={group.branch ?? 'main'} group={group} branched={branched} language={language} t={t} />
-        ))}
+      <div className={cn('grid grid-cols-1 gap-x-12 gap-y-9', Boolean(aside) && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
+        <div className="min-w-0">
+          <h2 id="indice" className="scroll-mt-6 font-display text-title font-medium leading-[72px] text-ink-900">{t.openings.course.index}</h2>
+          {groups.map((group, i) =>
+            branched ? (
+              <details key={group.branch ?? 'main'} open={i === at} className="group/chapter">
+                <summary className="grid cursor-pointer list-none items-baseline grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 rounded-[4px] leading-9 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                  <ChevronRight aria-hidden className="ml-auto h-4 w-4 self-start mt-2.5 text-ink-500 transition-transform duration-150 group-open/chapter:rotate-90 motion-reduce:transition-none" />
+                  <Chapter group={group} language={language} t={t} />
+                  <span className="text-body text-ink-600">
+                    {student && group.done > 0
+                      ? format(t.openings.track.branchDoneOf, { done: group.done, total: group.total })
+                      : plural(locale, group.total, t.openings.track.lessons)}
+                  </span>
+                </summary>
+                <div className="pb-9">{rows(group)}</div>
+              </details>
+            ) : (
+              <div key="main">{rows(group)}</div>
+            ),
+          )}
+          {closed && <p className="mt-9 text-body leading-9 text-ink-600">{t.openings.course.paywalledNote}</p>}
+        </div>
+        {aside}
       </div>
-      {closed && <p className="mt-9 text-body text-ink-600">{t.course.paywalledNote}</p>}
     </NotebookSheet>
   )
 }
 
-function Branch({ group, branched, language, t }: { group: IndexGroup; branched: boolean; language: Language; t: Messages['openings'] }) {
+function Chapter({ group, language, t }: { group: IndexGroup; language: Language; t: Messages }) {
+  const often = frequencyWords(group.percent, t.book.frequency)
   return (
-    <div className={cn(branched && 'break-inside-avoid pb-9')}>
-      {branched && (
-        <h3 className="font-display text-sub font-semibold leading-9 text-ink-900">
-          {group.branch ? (
-            <>
-              {t.track.against}{' '}
-              <span className="moves">
-                <MoveText text={branchToLanguage(group.branch, language)} language={language} />
-              </span>
-            </>
-          ) : (
-            t.track.mainLine
-          )}
-          {group.name && (
-            <span lang={language} className="font-normal italic">
-              {', '}
-              {group.name}
+    <h3 className="min-w-0">
+      <span className="font-display text-sub font-semibold text-ink-900">
+        {group.branch ? (
+          <>
+            {t.openings.track.against}{' '}
+            <span className="moves">
+              <MoveText text={branchToLanguage(group.branch, language)} language={language} />
             </span>
-          )}
-        </h3>
+          </>
+        ) : (
+          t.openings.track.mainLine
+        )}
+      </span>
+      {group.name && (
+        <span lang={language} className="font-display text-sub italic text-ink-900">
+          {', '}
+          {group.name}
+        </span>
       )}
-      <ol>
-        {group.rows.map((row) => (
-          <Row key={row.id} row={row} language={language} trap={t.track.trap} />
-        ))}
-      </ol>
-    </div>
+      {often && <span className="ml-3 text-body font-normal text-ink-600 max-sm:ml-0 max-sm:block">{often}</span>}
+    </h3>
   )
 }
 
-function Row({ row, language, trap }: { row: IndexRow; language: Language; trap: string }) {
-  return (
-    <li className={cn('grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 text-body leading-9', row.state === 'paywalled' ? 'text-ink-500' : 'text-ink-900')}>
+function Row({ row, language, locale, student, t }: { row: IndexRow; language: Language; locale: Locale; student: boolean; t: Messages }) {
+  const shut = row.state === 'paywalled' || (student && row.state === 'locked')
+  const current = row.state === 'current'
+  const line = cn('grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 text-body leading-9', shut ? 'text-ink-500' : 'text-ink-900')
+  const body = (
+    <>
       <span aria-hidden className="text-right tabular-nums text-ink-500">
         {row.number}
       </span>
       <span lang={language} className="min-w-0">
-        <span className={cn('font-display', row.titleIsMoves && 'moves')}>
+        <span className={cn('font-display', row.titleIsMoves && 'moves', current && 'nb-highlight font-semibold', student && !shut && 'transition-colors group-hover:text-accent')}>
           <MoveText text={row.title} language={language} />
         </span>
-        {row.trap && <span className="ml-2 text-warning-strong">{trap}</span>}
+        {row.trap && <span className={cn('ml-2', !shut && 'text-warning-strong')}>{t.openings.track.trap}</span>}
+        {row.titleIsMoves && row.moves && <span className="ml-2 text-ink-600">{row.moves}</span>}
       </span>
+      {student && <State row={row} locale={locale} t={t} />}
+    </>
+  )
+  return (
+    <li>
+      {student && !shut ? (
+        <Link
+          href={`/lessons/${row.id}`}
+          prefetch={false}
+          aria-current={current ? 'step' : undefined}
+          className={cn(line, 'group rounded-[4px] focus-visible:shadow-focus focus-visible:outline-none')}
+        >
+          {body}
+        </Link>
+      ) : (
+        <div className={line}>{body}</div>
+      )}
     </li>
   )
+}
+
+// The end of a lesson's line: the day it comes back, or what opens it.
+function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages }) {
+  const { course, track } = t.openings
+  if (row.state === 'done') {
+    if (row.back) return <span className="font-display italic text-pen">{row.back}</span>
+    return (
+      <span className="font-display text-pen">
+        <span aria-hidden>✓</span>
+        <span className="sr-only">{course.doneLabel}</span>
+      </span>
+    )
+  }
+  if (row.state === 'current') return <span className="font-display italic text-margin-ink">{course.here}</span>
+  if (row.state === 'paywalled') return <span className="sr-only">{track.paywalled}</span>
+  if (row.state !== 'locked' || row.opensAfter === null) return null
+  // Said once a chapter: under it every lesson waits for the one before.
+  const why = format(course.opensAfter, { number: row.opensAfter.toLocaleString(locale) })
+  return <span className={row.firstLocked ? 'font-display italic' : 'sr-only'}>{why}</span>
 }
