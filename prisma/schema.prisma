@@ -448,6 +448,9 @@ model PracticeSubmission {
   // Os lances da lição por onde a prática passou, dos dois lados, em SAN: "e4 e5 Bc4 Nf6". Lances e
   // não ids, porque a árvore é refeita quando o texto muda. Nulo = a linha principal (deploy antigo).
   path         String?
+  // Os desvios vistos com seta depois da memória, cada um escrito como o `path`:
+  // ["e4 e5 Bc4 d6 Nf3"]. Só cresce: aceitar outro desvio soma aqui e não mexe em mais nada.
+  shown        Json?
 
   @@unique([userId, attemptId])
   @@index([exerciseId])

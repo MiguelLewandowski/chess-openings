@@ -169,7 +169,8 @@ describe('SparringController (e2e)', () => {
 
     await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
     const due = () => request(app.getHttpServer()).get('/api/progress/reviews/due').set('Authorization', auth)
-    expect((await due()).body[0].leftBook).toBe(true)
+    // Practised today: the 30 days of its interval did not go by, and a day is the least it tells.
+    expect((await due()).body[0]).toMatchObject({ leftBook: true, daysAway: 1 })
     await request(app.getHttpServer()).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
     expect(await ctx.prisma.userProgress.findFirstOrThrow()).toMatchObject({ leftBookAt: null })
   })

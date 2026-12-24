@@ -23,6 +23,7 @@ const initial = useGameStore.getState()
 const first: DueReview = {
   nextReview: '2026-12-01T00:00:00.000Z',
   easinessFactor: 2.5,
+  daysAway: 6,
   exercise: {
     id: 'ex-due',
     title: 'Linha',

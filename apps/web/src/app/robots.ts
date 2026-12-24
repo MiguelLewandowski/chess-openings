@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'
 
 // The student's screens, which only answer with the sign-in page. Lessons and codes stay out of
 // this list: a robot barred from them could not draw their link's preview.
-const STUDENT_SCREENS = ['/admin', '/ajustes', '/cartoes', '/painel', '/play', '/profile', '/treino', '/trilha']
+const STUDENT_SCREENS = ['/admin', '/ajustes', '/painel', '/play', '/profile', '/treino', '/trilha']
 
 export default function robots(): MetadataRoute.Robots {
   const base = siteUrl()

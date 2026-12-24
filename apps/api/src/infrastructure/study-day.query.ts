@@ -19,7 +19,8 @@ export async function findStudyDay(prisma: PrismaService, userId: string, scope:
       orderBy: { createdAt: 'desc' },
     }),
     prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }),
-    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, studyDayStart(now, 1)) }),
+    // Any hour of tomorrow: a line practised in the evening is due in the small hours, not at midnight.
+    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, new Date(studyDayStart(now, 2).getTime() - 1)) }),
   ])
   const today = [...new Map([...runs].reverse().map((run) => [run.exerciseId, run])).values()]
   const before = await prisma.practiceSubmission.findMany({

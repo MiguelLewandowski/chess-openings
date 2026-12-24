@@ -59,20 +59,16 @@ export interface ShellUser {
 type NavLabel = keyof Messages['common']['nav']
 
 // The chapters of the contents, numbered in this order. `counter` puts the cards due today
-// beside the chapter, in the ribbon's red: on "Cartões", where the number says what it counts.
-// The profile is no chapter: the drawer's name card (the avatar on the rail) opens it, so the
-// cards took its line and the menu kept its height.
+// beside the chapter, in the ribbon's red: on "Hoje", the page that starts them. The profile is no
+// chapter: the drawer's name card (the avatar on the rail) opens it.
 interface Chapter {
   href: string
   label: NavLabel
   counter?: 'reviews'
 }
 
-export const CARDS_PATH = '/cartoes'
-
 const CHAPTERS: Chapter[] = [
-  { href: '/painel', label: 'today' },
-  { href: CARDS_PATH, label: 'cards', counter: 'reviews' },
+  { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
   { href: '/treino', label: 'training' },
   { href: '/play', label: 'games' },
@@ -513,7 +509,7 @@ function TabBar({ pathname, cards }: { pathname: string; cards: CardsPromise }) 
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
     >
       {CHAPTERS.map((chapter, index) => {
         const active = isActive(pathname, chapter.href)
