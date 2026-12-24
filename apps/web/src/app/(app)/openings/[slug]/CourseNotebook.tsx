@@ -2,15 +2,16 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { type Language, type OpeningDetail } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
+import { BookAbout } from '@/components/book/BookAbout'
 import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
-import { BookOutcomes } from '@/components/book/BookOutcomes'
 import { BookPawns } from '@/components/book/BookPawns'
+import { BookRest, BookSale } from '@/components/book/BookSale'
 import { PawnCount } from '@/components/book/PawnCount'
+import { PlayLesson } from '@/components/book/PlayLesson'
 import { MarginLabel, PencilProgress, Taped } from '@/components/notebook'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
-import { BuyCourse } from '@/components/course/BuyCourse'
 import { CourseAuthor } from '@/components/course/CourseAuthor'
 import { CourseColophon } from '@/components/legal/CourseColophon'
 import { UnlockCourse } from '@/components/UnlockCourse'
@@ -83,11 +84,21 @@ export function CourseNotebook({
   const book = bookOffer({ ...opening, lessonCount: total, cover, startFen }, locale, messages)
   const aboutLines = isOpeningBook({ isTutorial: opening.isTutorial, startFen, side: cover?.player ?? null })
   const author = opening.offer?.author ?? null
-  // Who is choosing reads what the course gives; who is studying, only where they are.
-  const outcomes = started ? null : <BookOutcomes outcomes={opening.outcomes} language={opening.language} title={messages.book.outcomes} />
+  const free = total - paywalled.size
+  // Nothing left to play without buying. The draft opens whole for its author, who still has to see
+  // how it will be sold.
+  const shut = action.kind === 'unlock'
+  const sold = Boolean(opening.offer?.buyUrl) && (paywalled.size > 0 || opening.access.status === 'DRAFT')
   const openable = new Set(rows.filter((r) => r.state !== 'locked' && r.state !== 'paywalled').map((r) => r.id))
   const notes = notebookNotes(opening.notes ?? [], groups)
   const next = 'next' in action ? action.next : 'row' in action ? action.row : null
+
+  const playLink = aboutLines && opponent && (
+    // A plain link: the address picks the position at each click, so nothing may prefetch it.
+    <a href={openingGameHref(opening.slug)} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+      {format(messages.chess.sparring.playOpeningAgainst, { opponent: messages.chess.sparring.opponents[opponent] })}
+    </a>
+  )
 
   return (
     <div className="flex-1 px-4 py-3 sm:px-6 sm:py-6 lg:px-8 2xl:px-10">
@@ -107,6 +118,9 @@ export function CourseNotebook({
             promise={opening.description ?? messages.book.promise}
             moves={aboutLines ? (cover?.moves ?? null) : null}
             facts={started ? [] : courseFacts({ audience: opening.audience, minutesPerLesson: opening.minutesPerLesson, author: author?.name ?? null }, messages.book.facts)}
+            author={author}
+            by={messages.book.by}
+            sale={sold && <BookSale offer={opening.offer} lessons={total} lead={shut} locale={locale} title={messages.book.whole} t={messages.access.buy} />}
           >
             {total > 0 && (
               <>
@@ -118,7 +132,11 @@ export function CourseNotebook({
                     </span>
                   </div>
                 )}
-                <MainAction action={action} language={opening.language} locale={locale} messages={messages} />
+                {shut && sold ? (
+                  <p className="max-w-[36rem] text-body text-ink-700">{unlockSample(messages.access.unlock, free, total)}</p>
+                ) : (
+                  <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
+                )}
               </>
             )}
           </BookOpening>
@@ -131,27 +149,28 @@ export function CourseNotebook({
 
           {opening.paths.length > 1 && <PathBar opening={opening} t={messages.openings} />}
 
-          {opening.notebook && total > 0 ? (
+          {started && opening.notebook && total > 0 && (
             <BookPawns
               notebook={opening.notebook}
               current={next?.number}
-              href={started ? (pawn) => (openable.has(pawn.lessonId) ? `/lessons/${pawn.lessonId}` : '#indice') : undefined}
+              href={(pawn) => (openable.has(pawn.lessonId) ? `/lessons/${pawn.lessonId}` : '#indice')}
               t={messages}
               locale={locale}
             >
-              {outcomes ?? <PawnCount count={opening.notebook.count} t={messages.pawn.count} locale={locale} className="text-title leading-tight max-md:text-sub" />}
-              {aboutLines && opponent && (
-                // A plain link: the address picks the position at each click, so nothing may prefetch it.
-                <a href={openingGameHref(opening.slug)} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
-                  {format(messages.chess.sparring.playOpeningAgainst, { opponent: messages.chess.sparring.opponents[opponent] })}
-                </a>
-              )}
+              <PawnCount count={opening.notebook.count} t={messages.pawn.count} locale={locale} className="text-title leading-tight max-md:text-sub" />
+              {playLink}
             </BookPawns>
-          ) : (
-            outcomes
           )}
 
-          <CourseAuthor author={author} language={opening.language} t={messages.access.author} />
+          {/* Who is choosing reads what the course gives; who is studying, only where they are. */}
+          {started ? (
+            <CourseAuthor author={author} language={opening.language} t={messages.access.author} />
+          ) : (
+            <div className="empty:hidden">
+              <BookAbout outcomes={opening.outcomes} author={author} language={opening.language} t={messages} />
+              {playLink}
+            </div>
+          )}
 
           {total === 0 ? (
             <EmptyState title={track.emptyTitle} description={track.emptyDescription} />
@@ -162,24 +181,17 @@ export function CourseNotebook({
               locale={locale}
               student
               t={messages}
+              foot={sold && paywalled.size > 0 && <BookRest offer={opening.offer} free={free} total={total} t={messages.access} />}
               // Nothing until the first plan: an empty column says nothing to who has just arrived.
               aside={notes.shown.length > 0 && <Notes notes={notes} language={opening.language} orientation={cover?.player ?? 'white'} locale={locale} t={t} />}
             />
           )}
 
-          {paywalled.size > 0 ? (
+          {/* Sold only by code: no slip above, so the code goes here. */}
+          {paywalled.size > 0 && !sold && (
             <div id="desbloquear" className="scroll-mt-6">
-              <UnlockCourse
-                description={unlockSample(messages.access.unlock, total - paywalled.size, total)}
-                canRedeem={canRedeem}
-                offer={opening.offer}
-                place="curso"
-                includes={opening.offer?.buyUrl ? [plural(locale, total, messages.access.buy.lessons), messages.access.buy.reviews] : []}
-              />
+              <UnlockCourse description={unlockSample(messages.access.unlock, free, total)} canRedeem={canRedeem} place="curso" />
             </div>
-          ) : (
-            // The draft opens whole for the author, who still has to see how it will be sold.
-            opening.access.status === 'DRAFT' && <BuyCourse offer={opening.offer} place="curso" t={messages.access.buy} />
           )}
 
           <CourseColophon course={courseName(opening.name)} byHouse={!author} opening={aboutLines} t={messages.legal} />
@@ -189,8 +201,9 @@ export function CourseNotebook({
   )
 }
 
-function MainAction({ action, language, locale, messages }: { action: CourseAction; language: Language; locale: Locale; messages: Messages }) {
+function MainAction({ action, sample, language, locale, messages }: { action: CourseAction; sample: boolean; language: Language; locale: Locale; messages: Messages }) {
   const t = messages.openings.course
+  const { book } = messages
   if (action.kind === 'finished') return <p className="max-w-[520px] font-display text-sub italic leading-snug text-pen">{t.finished}</p>
 
   const line = 'flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center'
@@ -218,13 +231,13 @@ function MainAction({ action, language, locale, messages }: { action: CourseActi
   }
 
   const { row } = action
+  const words = action.kind === 'continue' ? book.goOn : sample ? book.playFree : book.playFirst
   return (
-    <div className={line}>
-      <Link href={`/lessons/${row.id}`} lang={language} className={buttonClasses({ size: 'name', className: 'w-full sm:w-auto' })}>
-        {format(action.kind === 'start' ? messages.book.start : messages.book.continue, { lesson: row.label })}
-      </Link>
-      <p className="text-center text-body text-ink-600 sm:text-left">{format(t.lesson, { number: formatNumber(locale, row.number) })}</p>
-    </div>
+    <Link href={`/lessons/${row.id}`} className={buttonClasses({ size: 'name', className: 'w-full sm:w-auto' })}>
+      <PlayLesson name={row.label} language={language}>
+        {format(words, { number: formatNumber(locale, row.number) })}
+      </PlayLesson>
+    </Link>
   )
 }
 
