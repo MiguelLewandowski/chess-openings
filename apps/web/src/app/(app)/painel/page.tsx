@@ -60,10 +60,12 @@ export default async function TodayPage() {
     now,
   })
   const words = todayWords(t.today, locale, page, { dueNow: due.length, backTomorrow: day.backTomorrow, nextReview: profile.reviews.nextReview }, now)
+  // A book already opened is an answer too: this student is not asked whether they know the moves.
+  const choseBook = page.kind === 'first' && page.lesson?.hasProgress === true
   const trailEntry = dashboardTrailEntry({
     // Answered "I already know how the pieces move": no question and no trail.
     knowsMoves: knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId),
-    firstVisit: page.kind === 'first',
+    firstVisit: page.kind === 'first' && !choseBook,
     trail,
   })
   const notebook = await deskNotebook(page.kind === 'first', notebooks, profile.continueLesson, session.apiToken)
@@ -76,7 +78,9 @@ export default async function TodayPage() {
         <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
           {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
         </p>
-        {onlyTrail ? (
+        {trailEntry === 'question' ? (
+          <TrailQuestion userId={session.userId} t={t.trail} />
+        ) : onlyTrail ? (
           <>
             <TrailToday trail={trail} locale={locale} t={t.trail} words={t.today.trail} />
             <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-9" />
@@ -84,13 +88,6 @@ export default async function TodayPage() {
         ) : (
           <>
             <Headline words={words} />
-            {page.kind === 'first' && (
-              <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-caption">
-                <Link href="/quiz" className="link-pen">{t.today.first.quiz}</Link>
-                <Link href="/diagnostico" className="link-pen">{t.today.first.diagnosis}</Link>
-              </p>
-            )}
-            {trailEntry === 'question' && <TrailQuestion userId={session.userId} t={t.trail} />}
             <div className="mt-9 flex flex-wrap items-start gap-x-8 gap-y-7">
               {page.kind === 'done' && day.walks.length > 0 ? (
                 <DoneForToday walks={day.walks} userId={session.userId} seen={sawDayDone(cookieStore.get(DAY_DONE_COOKIE)?.value, session.userId, now)} />
@@ -104,6 +101,13 @@ export default async function TodayPage() {
               {((page.kind === 'done' && day.walks.length > 0) || !notebook) && <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} />}
             </div>
           </>
+        )}
+        {/* Two other ways in, for who has not started: a line at the foot, never a task. */}
+        {page.kind === 'first' && !onlyTrail && (
+          <p className="mt-9 flex flex-wrap gap-x-6 gap-y-1 text-caption">
+            <Link href="/quiz" className="link-pen">{t.today.first.quiz}</Link>
+            <Link href="/diagnostico" className="link-pen">{t.today.first.diagnosis}</Link>
+          </p>
         )}
       </NotebookSheet>
     </div>

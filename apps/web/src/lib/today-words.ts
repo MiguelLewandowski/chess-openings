@@ -35,9 +35,13 @@ export function todayWords(t: T, locale: Locale, page: TodayPage, next: { dueNow
   switch (page.kind) {
     case 'first': {
       const { lesson } = page
+      // A lesson opened and left unfinished is the book this student chose.
+      const { title, label } = lesson?.hasProgress
+        ? { title: format(t.first.opened, { order: lesson.lessonOrder }), label: t.first.resume }
+        : { title: t.first.title, label: t.start }
       return lesson
-        ? { title: t.first.title, ...lessonLine(t, lesson), note: null, action: { label: t.start, href: lessonHref(lesson.lessonId) } }
-        : { title: t.first.title, detail: null, note: null, action: { label: t.free.action, href: '/openings' } }
+        ? { title, ...lessonLine(t, lesson), note: null, action: { label, href: lessonHref(lesson.lessonId) } }
+        : { title, detail: null, note: null, action: { label: t.free.action, href: '/openings' } }
     }
     case 'comeback': {
       const { lesson, first, reviews } = page

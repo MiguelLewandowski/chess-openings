@@ -38,6 +38,8 @@ export const today = defineMessages(
     },
     first: {
       title: 'Abra o primeiro livro.',
+      opened: 'O livro ficou aberto na lição {order}.',
+      resume: 'Voltar à lição',
       quiz: 'Descobrir seu estilo de jogo',
       diagnosis: 'Ver em que aberturas você perde pontos',
     },
@@ -104,6 +106,8 @@ export const today = defineMessages(
       },
       first: {
         title: 'Open your first book.',
+        opened: 'Your book is still open at lesson {order}.',
+        resume: 'Back to the lesson',
         quiz: 'Find out your playing style',
         diagnosis: 'See which openings cost you points',
       },
@@ -169,6 +173,8 @@ export const today = defineMessages(
       },
       first: {
         title: 'Abre el primer libro.',
+        opened: 'El libro quedó abierto en la lección {order}.',
+        resume: 'Volver a la lección',
         quiz: 'Descubrir tu estilo de juego',
         diagnosis: 'Ver en qué aperturas pierdes puntos',
       },

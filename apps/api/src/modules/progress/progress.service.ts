@@ -689,7 +689,7 @@ export class ProgressService {
       achievements,
       nextAchievement: nextAchievement(stats, unlockedKeys),
       upcomingAchievements: achievementsInProgress(stats, unlockedKeys, UPCOMING_ACHIEVEMENTS),
-      continueLesson: await this.pickContinueLesson([...openings].sort(byCatalogOrder), paths, progress, completedLessonIds, reader),
+      continueLesson: await this.pickContinueLesson(userId, [...openings].sort(byCatalogOrder), paths, progress, completedLessonIds, reader),
       openings: openingProgress,
     }
   }
@@ -698,19 +698,24 @@ export class ProgressService {
   // the library's desk (see deskBook), so the dashboard and the library always point to the same
   // one. Null when every book was read: the plan of the day sends the student to the library.
   private async pickContinueLesson(
+    userId: string,
     openings: ProfileOpening[],
     activePaths: PathKey[],
     progress: { updatedAt: Date; exercise: { lessonId: string } }[],
     completedLessonIds: Set<string>,
     { knowsMoves = false, locale }: ReaderOptions,
   ): Promise<ContinueLesson | null> {
+    // Nothing finished yet: a lesson opened and left is where this student was, so its book (and
+    // its path of the family) takes the desk instead of the suggested first book.
+    const openedId = progress.length === 0 ? await this.findLastOpenedLesson(userId) : null
+    const opened = openings.find((o) => o.lessons.some((l) => l.id === openedId)) ?? null
     // One book per family, as on the shelf.
     const onShelf = ({ family, slug }: ProfileOpening) => {
       if (!family) return true
-      const active = activePaths.find((p) => p.family === family)?.style ?? null
+      const active = activePaths.find((p) => p.family === family)?.style ?? (opened?.family === family ? opened.style : null)
       return shelfPath(openings.filter((o) => o.family === family), active)?.slug === slug
     }
-    const touched = new Set(progress.map((p) => p.exercise.lessonId))
+    const touched = new Set([...progress.map((p) => p.exercise.lessonId), ...(openedId ? [openedId] : [])])
     const shelf = openings.filter((o) => o.lessons.length > 0 && onShelf(o))
     // The board of a book is known by its first lesson; the moves of the others are never read.
     const firstLines = await this.findPracticeLines(shelf.map((o) => o.lessons[0].id))
@@ -733,7 +738,8 @@ export class ProgressService {
     // Reviews touch the progress too, so the last course touched only keeps the desk when its next
     // lesson was already opened and left halfway.
     const latest = progress.reduce<(typeof progress)[number] | null>((acc, p) => (!acc || p.updatedAt > acc.updatedAt ? p : acc), null)
-    const last = latest && books.find((b) => b.opening.lessons.some((l) => l.id === latest.exercise.lessonId))
+    const lastId = latest?.exercise.lessonId ?? openedId
+    const last = books.find((b) => b.opening.lessons.some((l) => l.id === lastId))
     const continueSlug = last?.next && touched.has(last.next.id) ? last.slug : null
 
     const book = deskBook(books, { continueSlug, knowsMoves, locale })
@@ -754,6 +760,16 @@ export class ProgressService {
       hasProgress: touched.has(lesson.id),
       remainingLessons: book.total - book.done,
     }
+  }
+
+  // The lesson page records its opening once a day (see ProductEvent); no lesson is a review here.
+  private async findLastOpenedLesson(userId: string): Promise<string | null> {
+    const event = await this.prisma.productEvent.findFirst({
+      where: { userId, type: 'LESSON_START', lessonId: { not: null } },
+      select: { lessonId: true },
+      orderBy: { createdAt: 'desc' },
+    })
+    return event?.lessonId ?? null
   }
 
   // The main practice of each lesson: the first one written, as everywhere else.

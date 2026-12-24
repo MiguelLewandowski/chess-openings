@@ -362,6 +362,18 @@ describe('ProgressController (e2e)', () => {
     const play = (id: string) => request(app.getHttpServer()).post(`/api/progress/${id}`).set('Authorization', `Bearer ${token}`).send(PERFECT_RUN).expect(201)
     const next = async (query = '') => (await request(app.getHttpServer()).get(`/api/progress/profile${query}`).set('Authorization', `Bearer ${token}`)).body.continueLesson
 
+    it('goes back to the book a new student opened and left, instead of the suggested first one', async () => {
+      await course('primeiros-passos-como-as-pecas-se-movem', 10)
+      await course('sistema-londres', 15)
+      const bishop = await course('abertura-do-bispo', 15)
+      expect((await next())?.openingSlug).not.toBe('abertura-do-bispo')
+
+      const { lessonId } = await ctx.prisma.exercise.findUniqueOrThrow({ where: { id: bishop[0] } })
+      await request(app.getHttpServer()).post('/api/events').set('Authorization', `Bearer ${token}`).send({ type: 'lesson_start', lessonId }).expect(204)
+
+      expect(await next()).toMatchObject({ openingSlug: 'abertura-do-bispo', lessonOrder: 1, hasProgress: true })
+    })
+
     it('passes a finished course, on to the one furthest along, and never offers a lesson already done', async () => {
       const bishop = await course('abertura-do-bispo', 15)
       const london = await course('sistema-londres', 15)

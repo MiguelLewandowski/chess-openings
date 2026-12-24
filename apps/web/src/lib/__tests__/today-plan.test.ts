@@ -117,6 +117,11 @@ describe('the day without reviews', () => {
     expect(words({ continueLesson: null })).toMatchObject({ title: 'Nada volta hoje.', action: { href: '/openings' } })
   })
 
+  it('goes back to the book a new student opened and left', () => {
+    const fresh = { streak: 0, bestStreak: 0, lastStudyDate: null, scheduledReviews: 0 }
+    expect(words({ ...fresh, continueLesson: { ...lesson, lessonOrder: 1, hasProgress: true } })).toMatchObject({ title: 'O livro ficou aberto na lição 1.', action: { label: 'Voltar à lição', href: '/lessons/l8' } })
+  })
+
   it('opens the first book for who never studied', () => {
     expect(words({ streak: 0, bestStreak: 0, lastStudyDate: null, scheduledReviews: 0 })).toMatchObject({ title: 'Abra o primeiro livro.', action: { label: 'Começar', href: '/lessons/l8' } })
   })

@@ -52,19 +52,19 @@ export function TrailToday({ trail, locale, t, words }: { trail: TrailProgress; 
   )
 }
 
-// The one question of a first visit: knows how to move the pieces or not. The trail is for the
+// The one question of a first visit, and the whole page then: knows how to move the pieces or not. The trail is for the
 // "not yet", the library for the "I do", which is remembered so the question is not asked again.
 export function TrailQuestion({ userId, t }: { userId: string; t: T }) {
   return (
-    <section aria-labelledby="sabe-mexer" className="mt-6 rounded-[10px] border border-border-default bg-surface-card px-4 py-4 sm:px-5">
-      <h2 id="sabe-mexer" className="font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">{t.ask.title}</h2>
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Link href={TRAIL_PATH} className="rounded-[8px] border border-border-default px-4 py-3 no-underline hover:border-accent hover:bg-accent-soft/50">
-          <span className="block font-semibold text-body text-ink-900">{t.ask.no}</span>
+    <section aria-labelledby="sabe-mexer">
+      <h1 id="sabe-mexer" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">{t.ask.title}</h1>
+      <div className="mt-6 grid max-w-[720px] grid-cols-1 gap-3 sm:grid-cols-2">
+        <Link href={TRAIL_PATH} className="rounded-[8px] border border-border-default bg-surface-card px-5 py-4 no-underline transition-transform duration-150 hover:border-accent hover:bg-accent-soft/50 active:scale-[.98]">
+          <span className="block font-display text-[21px] font-semibold leading-snug text-ink-900">{t.ask.no}</span>
           <span className="block text-caption text-ink-600">{t.ask.noDetail}</span>
         </Link>
-        <KnowsMovesLink userId={userId} className="rounded-[8px] border border-border-default px-4 py-3 no-underline hover:border-accent hover:bg-accent-soft/50">
-          <span className="block font-semibold text-body text-ink-900">{t.ask.yes}</span>
+        <KnowsMovesLink userId={userId} className="rounded-[8px] border border-border-default bg-surface-card px-5 py-4 no-underline transition-transform duration-150 hover:border-accent hover:bg-accent-soft/50 active:scale-[.98]">
+          <span className="block font-display text-[21px] font-semibold leading-snug text-ink-900">{t.ask.yes}</span>
           <span className="block text-caption text-ink-600">{t.ask.yesDetail}</span>
         </KnowsMovesLink>
       </div>
