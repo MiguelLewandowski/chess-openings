@@ -82,7 +82,7 @@ const TEXTS: Record<Language, Texts> = {
         : `Você tem ${n} revisões de ${course} para hoje. Levam poucos minutos e ajudam a não esquecer as linhas.`,
     action: 'Fazer as revisões',
     final: 'Parece que os lembretes não estão ajudando agora, então vamos pausar por aqui. Quando você voltar a estudar, eles voltam sozinhos.',
-    why: 'Você recebe este e-mail porque tem uma conta na Casa Philidor.',
+    why: 'Você recebe este e-mail porque os lembretes da sua conta na Casa Philidor estão ligados.',
     unsubscribe: 'Não quero mais receber lembretes',
   },
   en: {
@@ -94,7 +94,7 @@ const TEXTS: Record<Language, Texts> = {
         : `You have ${n} reviews of ${course} for today. They take a few minutes and keep the lines fresh.`,
     action: 'Do my reviews',
     final: "It looks like the reminders aren't helping right now, so we'll pause them here. They come back on their own when you study again.",
-    why: 'You get this e-mail because you have a Casa Philidor account.',
+    why: 'You get this e-mail because the reminders of your Casa Philidor account are on.',
     unsubscribe: "I don't want reminders anymore",
   },
   es: {
@@ -106,7 +106,7 @@ const TEXTS: Record<Language, Texts> = {
         : `Tienes ${n} repasos de ${course} para hoy. Llevan pocos minutos y ayudan a no olvidar las líneas.`,
     action: 'Hacer los repasos',
     final: 'Parece que los recordatorios no están ayudando ahora, así que los pausamos aquí. Vuelven solos cuando vuelvas a estudiar.',
-    why: 'Recibes este correo porque tienes una cuenta en Casa Philidor.',
+    why: 'Recibes este correo porque los recordatorios de tu cuenta en Casa Philidor están activados.',
     unsubscribe: 'No quiero recibir más recordatorios',
   },
 }
