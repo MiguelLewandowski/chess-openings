@@ -1,0 +1,78 @@
+import { Injectable } from '@nestjs/common'
+import { familyNameOf, type CourseSale, type ICourseSaleRepository, type Language, type SaleKey, type SalesPlatform } from '@chess-openings/domain'
+import { PrismaService } from '../prisma.service'
+import { courseWhere } from './prisma-course-access.repository'
+
+const COLUMNS = {
+  platform: true, orderId: true, productId: true, status: true, course: true, email: true, emailedAt: true, codeId: true,
+  code: { select: { code: true } },
+} as const
+
+const keyOf = ({ platform, orderId, productId }: SaleKey) => ({ platform_orderId_productId: { platform, orderId, productId } })
+
+@Injectable()
+export class PrismaCourseSaleRepository implements ICourseSaleRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findCourseOf(platform: SalesPlatform, productId: string): Promise<string | null> {
+    const product = await this.prisma.courseProduct.findUnique({ where: { platform_productId: { platform, productId } }, select: { course: true } })
+    return product?.course ?? null
+  }
+
+  async linkProduct(platform: SalesPlatform, productId: string, course: string): Promise<void> {
+    await this.prisma.courseProduct.upsert({
+      where: { platform_productId: { platform, productId } },
+      create: { platform, productId, course },
+      update: { course },
+    })
+  }
+
+  async find(key: SaleKey): Promise<CourseSale | null> {
+    const row = await this.prisma.courseSale.findUnique({ where: keyOf(key), select: COLUMNS })
+    return row && { ...row, code: row.code?.code ?? null }
+  }
+
+  findWithoutCode(platform: SalesPlatform, productId: string): Promise<SaleKey[]> {
+    return this.prisma.courseSale.findMany({
+      where: { platform, productId, status: 'APPROVED', codeId: null },
+      select: { platform: true, orderId: true, productId: true },
+    })
+  }
+
+  async change(key: SaleKey, decide: (current: CourseSale | null) => CourseSale): Promise<CourseSale> {
+    const { platform, orderId, productId } = key
+    return this.prisma.$transaction(async (tx) => {
+      // The first notice has no row to lock yet, so the lock is on the order's number.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${[platform, orderId, productId].join('/')}, 0))`
+      const row = await tx.courseSale.findUnique({ where: keyOf(key), select: COLUMNS })
+      const next = decide(row && { ...row, code: row.code?.code ?? null })
+
+      let codeId = row?.codeId ?? null
+      if (next.code && !codeId && next.course) {
+        const created = await tx.accessCode.create({ data: { code: next.code, course: next.course, maxUses: 1, note: `${platform} ${orderId}` } })
+        codeId = created.id
+      }
+      if (next.status === 'REVERSED' && codeId) {
+        // The code first: a redeem under way waits for this row, finds no use left and undoes itself.
+        await tx.accessCode.update({ where: { id: codeId }, data: { maxUses: 0, expiresAt: new Date() } })
+        await tx.courseAccess.deleteMany({ where: { codeId } })
+      }
+      const data = { status: next.status, course: next.course, email: next.email, codeId }
+      await tx.courseSale.upsert({ where: keyOf(key), create: { platform, orderId, productId, ...data }, update: data })
+      return next
+    })
+  }
+
+  async setDelivery(key: SaleKey, email: string, emailedAt: Date): Promise<void> {
+    // Not a sale reversed while the e-mail was on its way: its address was just forgotten.
+    await this.prisma.courseSale.updateMany({
+      where: { platform: key.platform, orderId: key.orderId, productId: key.productId, status: 'APPROVED' },
+      data: { email, emailedAt },
+    })
+  }
+
+  async courseTitle(course: string): Promise<{ name: string; language: Language } | null> {
+    const opening = await this.prisma.opening.findFirst({ where: courseWhere(course), select: { name: true, family: true, language: true } })
+    return opening && { name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language }
+  }
+}

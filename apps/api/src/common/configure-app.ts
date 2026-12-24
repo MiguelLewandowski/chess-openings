@@ -8,6 +8,9 @@ import { securityHeaders } from './security-headers.middleware'
 // 20 KB. The limit leaves room for that to grow and refuses anything far from it (413).
 export const BODY_LIMIT = '64kb'
 
+// The body of a sale notice is signed byte by byte: Nest keeps it as it arrived (req.rawBody).
+export const APP_OPTIONS = { rawBody: true }
+
 // Everything between the module and the open port. The e2e suite builds its app with this same
 // function, so what the tests assert is what production serves.
 export function configureApp(app: NestExpressApplication): void {

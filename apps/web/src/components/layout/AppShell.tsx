@@ -18,6 +18,7 @@ import {
   ChartColumn,
   ChevronRight,
   Download,
+  Receipt,
   KeyRound,
   ListOrdered,
   LogOut,
@@ -87,6 +88,7 @@ const ADMIN_NAV: AdminItem[] = [
   { href: '/admin/import', label: 'importStudy', icon: Download },
   { href: '/admin/cursos', label: 'courses', icon: BookMarked },
   { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
+  { href: '/admin/vendas', label: 'sales', icon: Receipt },
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
   { href: '/admin/numeros', label: 'metrics', icon: ChartColumn },
 ]
