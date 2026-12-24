@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
+import { parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
 
-// `also`, `miss`, `slip`, `why` and `share` are not standard commands: they are the course's own (see
-// writeAlternativeTags and writeShareTag in the domain).
+// `also`, `miss`, `slip`, `why`, `share` and `src` are not standard commands: they are the course's
+// own (see writeAlternativeTags, writeShareTag and writeSourceTag in the domain).
 interface PgnCommentDiag extends AlternativeTags {
   comment?: string
   colorArrows?: string[]
@@ -13,6 +13,7 @@ interface PgnCommentDiag extends AlternativeTags {
   cal?: string | string[]
   csl?: string | string[]
   share?: string
+  src?: string
 }
 
 interface PgnMove {
@@ -94,6 +95,7 @@ export class PgnParserService implements IPgnParser {
       visualMarkers,
       alternatives: alternatives && normalizeAlternatives(startFen, alternatives),
       share: readShareTag(moveObj.commentDiag?.share),
+      source: this.readSource(moveObj.commentDiag?.src, startFen, san),
       isMainLine: mainLineFlag,
       children: [],
       pieceMoved: playResult.moveDetails.piece,
@@ -114,6 +116,16 @@ export class PgnParserService implements IPgnParser {
     }
 
     return siblings
+  }
+
+  private readSource(tag: string | undefined, fenBefore: string, san: string): MoveSource | null {
+    try {
+      return readSourceTag(tag)
+    } catch (error) {
+      const [, side, , , , number] = fenBefore.split(' ')
+      const reason = error instanceof Error ? error.message : String(error)
+      throw new Error(`Marca [%src] ilegível no lance ${number}${side === 'w' ? '.' : '...'} ${san}: ${reason}. Veio "${tag}".`)
+    }
   }
 
   private extractMarkers(moveObj: PgnMove, fullComment: string): VisualMarkers | null {

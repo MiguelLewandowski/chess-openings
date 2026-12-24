@@ -98,7 +98,7 @@ export default async function LessonPage({
         const invite = opening && courseInvite(opening, 'licao', screen.locale, screen.t)
         return (
             <CourseScreenFrame screen={screen}>
-                <LockedLesson course={outcome.course} invite={invite} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
+                <LockedLesson course={outcome.course} invite={invite} t={screen.t.access} backLabel={screen.nav.access.lockedLesson.back} />
             </CourseScreenFrame>
         )
     }
@@ -305,7 +305,7 @@ export default async function LessonPage({
 }
 
 // `backLabel` names the header's way out in the interface language; the rest speaks the course's.
-function LockedLesson({ course, invite, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; invite: CourseInviteView | null; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
+function LockedLesson({ course, invite, t, backLabel }: { course: LockedCourse; invite: CourseInviteView | null; t: Messages['access']; backLabel: string }) {
     return (
         <div className="flex-1">
             <PageHeader sticky={false}>
@@ -323,18 +323,18 @@ function LockedLesson({ course, invite, canRedeem, t: lockedLesson, backLabel }:
             <PageBody className="mx-auto w-full max-w-2xl">
                 {invite ? (
                     <>
-                        <h2 className="font-display text-title font-medium leading-tight text-ink-900 text-pretty">{lockedLesson.title}</h2>
+                        <h2 className="font-display text-title font-medium leading-tight text-ink-900 text-pretty">{t.lockedLesson.title}</h2>
                         <CourseInvite invite={invite} className="mt-5 max-w-md" />
                     </>
                 ) : (
-                    <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
+                    <UnlockCourse description={t.lockedLesson.title + '.'} t={t} />
                 )}
                 <Link
                     href={`/openings/${course.slug}`}
                     className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4"
                 >
                     <ChevronLeft className="w-4 h-4" aria-hidden />
-                    {lockedLesson.back}
+                    {t.lockedLesson.back}
                 </Link>
             </PageBody>
         </div>

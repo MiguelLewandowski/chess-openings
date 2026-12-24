@@ -1,5 +1,5 @@
 import { ClientMessages } from '@/i18n/ClientMessages'
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <ClientMessages areas={['access']}>{children}</ClientMessages>
+  return <ClientMessages areas={['access', 'book']}>{children}</ClientMessages>
 }
