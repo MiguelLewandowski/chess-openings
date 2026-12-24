@@ -90,13 +90,13 @@ export default async function TodayPage() {
         ) : (
           <>
             <Headline words={words} />
-            <div className="board-room flex flex-wrap items-start gap-x-8 gap-y-7">
+            <div className="board-room @container flex flex-wrap items-start gap-x-8 gap-y-7 max-sm:gap-y-0">
               {page.kind === 'done' && day.walks.length > 0 ? (
                 <DoneForToday walks={day.walks} userId={session.userId} seen={sawDayDone(cookieStore.get(DAY_DONE_COOKIE)?.value, session.userId, now)} />
               ) : (
                 notebook && (
                   <DeskBoard notebook={notebook} due={due} current={profile.continueLesson} t={t} locale={locale}>
-                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-9" />
+                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="sm:mt-9" />
                   </DeskBoard>
                 )
               )}
@@ -164,15 +164,19 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         current={next?.lessonOrder}
         // A line that came back opens as a review; a lesson still locked leads to the index.
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
+        onRules
         className="nb-clear min-w-0"
       />
-      <div className="nb-clear min-w-[150px] max-w-[260px] flex-1 basis-[150px]">
+      {/* On a phone the board above takes whole lines, so these words are written on the rules. */}
+      <div className="nb-clear min-w-[150px] flex-1 basis-[150px] max-sm:basis-full max-sm:bg-transparent max-sm:shadow-none sm:max-w-[260px]">
         <h2 lang={notebook.language} className="font-display text-[20px] font-semibold leading-9 text-ink-900">
           <Link href={course} className="hover:text-accent">{courseName(notebook.name)}</Link>
         </h2>
-        {(counts.length > 0 ? counts : [plural(locale, notebook.pawns.length, t.today.board.lessons)]).map((line) => (
-          <p key={line} className="text-body leading-9 text-ink-700">{line}</p>
-        ))}
+        <div className="max-sm:flex max-sm:flex-wrap max-sm:gap-x-5">
+          {(counts.length > 0 ? counts : [plural(locale, notebook.pawns.length, t.today.board.lessons)]).map((line) => (
+            <p key={line} className="text-body leading-9 text-ink-700">{line}</p>
+          ))}
+        </div>
         {children}
       </div>
     </>
@@ -188,10 +192,10 @@ function StudyDays({ profile, now, locale, t, className }: { profile: UserProfil
   const off = daysOffBefore(streak, lastStudyDate, now)
   const label = plural(locale, streak, t.count)
   return (
-    <div className={cn('nb-clear w-fit', className)}>
+    <div className={cn('nb-clear w-fit max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:bg-transparent max-sm:shadow-none', className)}>
       <Tally count={streak} label={label} more={(hidden) => `+${formatNumber(locale, hidden)}`} />
       <p aria-hidden className="nb-ink text-[18px] leading-9">{label}</p>
-      {off > 0 && <p className="text-caption leading-9 text-ink-600">{plural(locale, off, t.off)}</p>}
+      {off > 0 && <p className="text-caption leading-9 text-ink-600 max-sm:w-full">{plural(locale, off, t.off)}</p>}
     </div>
   )
 }

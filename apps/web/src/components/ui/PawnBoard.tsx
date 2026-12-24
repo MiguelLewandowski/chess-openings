@@ -5,7 +5,7 @@ import type { Messages } from '@/i18n/messages'
 import { format } from '@/i18n/format'
 import { pawnFileLabel } from '@/lib/pawn'
 import { cn } from '@/lib/cn'
-import { FRAME, PrintedBoard } from './PrintedBoard'
+import { BOARD_RANKS, FRAME, PrintedBoard } from './PrintedBoard'
 
 // A notebook as the board of its pawns: one file per lesson, its number under it, the squares a
 // pawn can walk to today lit up. The data is a `Notebook` of the domain, as the API gives it
@@ -26,6 +26,7 @@ export function PawnBoard({
   numbers = true,
   current,
   href,
+  onRules = false,
   className,
 }: {
   notebook: Pick<Notebook, 'name' | 'side' | 'pawns' | 'count'>
@@ -36,6 +37,9 @@ export function PawnBoard({
   // The order of the lesson the student is on: its number prints in bold.
   current?: number
   href?: (pawn: Notebook['pawns'][number]) => string
+  // On the ruled sheet, inside an `@container` as wide as its place: takes whole lines of the
+  // ruling (36px), so what is written under it stands on the rules.
+  onRules?: boolean
   className?: string
 }) {
   const { pawns, side, count, name } = notebook
@@ -43,9 +47,12 @@ export function PawnBoard({
   const files = pawns.map((pawn) => ({ key: pawn.lessonId, rank: pawn.rank, lit: pawn.litSquare }))
   const summary = format(t.boardLabel, { course: name, queens: count.queens, onTheWay: count.onTheWay, canWalk: count.canWalk })
   const frame = `${(100 * FRAME) / width}%`
+  const maxWidth = `calc(${width}px * var(--board-scale, 1))`
+  const ratio = (BOARD_RANKS * square + 2 * FRAME) / width
+  const minHeight = onRules ? `round(up, min(100cqw, ${maxWidth}) * ${ratio.toFixed(4)} + ${numbers ? NUMBERS_HEIGHT : 0}px, 36px)` : undefined
 
   return (
-    <div className={cn('relative w-full', className)} style={{ maxWidth: `calc(${width}px * var(--board-scale, 1))` }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
+    <div className={cn('relative w-full', className)} style={{ maxWidth, minHeight }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
       <PrintedBoard files={files} side={side} square={square} className="block h-auto w-full" />
       {numbers && !href && (
         <div aria-hidden className="grid" style={{ gridTemplateColumns: `repeat(${pawns.length}, 1fr)`, paddingInline: frame }}>
@@ -79,6 +86,9 @@ export function PawnBoard({
     </div>
   )
 }
+
+// The line of the file numbers: `pt-1` and one line of `text-caption leading-tight`.
+const NUMBERS_HEIGHT = 24
 
 function FileNumber({ order, current }: { order: number; current: boolean }) {
   return (
