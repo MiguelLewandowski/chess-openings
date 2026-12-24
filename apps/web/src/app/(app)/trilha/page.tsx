@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { cookies } from 'next/headers'
-import { KNOWS_MOVES_COOKIE, TRAIL_PATH, TRAIL_PHASE_PARAM, knowsTheMoves, shownPhase, stepHref, trailNextHref, trailOptions } from '@/lib/trail'
+import { TRAIL_PATH, TRAIL_PHASE_PARAM, followsTrail, shownPhase, stepHref, trailAnswers, trailNextHref, trailOptions } from '@/lib/trail'
 import { SkipRulesButton } from '@/components/trail/SkipRulesButton'
 import { TrailFile } from '@/components/trail/TrailFile'
 import { cn } from '@/lib/cn'
@@ -38,9 +38,9 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
   const words = t.phases[phase.key as keyof T['phases']]
   const current = phase.key === trail.next?.phase
   const finished = trail.next === null
-  // Who answered "I already know how the pieces move" may skip the rules as a whole; inside the
-  // trail the way on never jumps.
-  const canSkipRules = current && phase.key === 'rules' && knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId)
+  // This student's day is elsewhere (an opening's notebook): the trail's button goes quiet, beside
+  // the way to today's page.
+  const follows = finished || followsTrail(trail, trailAnswers(cookieStore, session.userId))
 
   return (
     <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
@@ -51,9 +51,14 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
             <h1 className="font-display text-[34px] font-medium leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance sm:text-[46px]">{words.name}</h1>
             <p className="mt-1.5 max-w-[34ch] text-[19px] leading-snug text-ink-700 sm:max-w-[52ch] sm:text-[21px]">{finished ? t.finished : words.goal}</p>
             {(current || finished) && (
-              <Link href={finished ? '/play' : trailNextHref(trail)} className={buttonClasses({ size: 'lg', className: 'mt-5 w-full sm:w-auto sm:min-w-[260px]' })}>
-                {finished ? t.play : t.continue}
-              </Link>
+              <p className="mt-5 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
+                <Link href={finished ? '/play' : trailNextHref(trail)} className={buttonClasses({ size: 'lg', variant: follows ? 'primary' : 'secondary', className: cn('w-full sm:w-auto sm:min-w-[260px]', !follows && 'not-hover:bg-paper!') })}>
+                  {finished ? t.play : t.continue}
+                </Link>
+                {/* Asked once, and only here: past the rules nothing asks again. */}
+                {phase.key === 'rules' && current && <SkipRulesButton userId={session.userId} label={t.skipRules} />}
+                {!follows && <Link href="/painel" className="nb-clear link-pen w-fit text-body">{t.toToday}</Link>}
+              </p>
             )}
             <ul className="nb-clear mt-6 max-w-[620px]">
               {phase.steps.map((step) => (
@@ -64,12 +69,6 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
               <p className="nb-clear mt-4 w-fit">
                 <Link href={TRAIL_PATH} className="link-pen">{t.backToNow}</Link>
               </p>
-            )}
-            {canSkipRules && (
-              <div className="nb-clear mt-4 flex flex-col gap-x-4 gap-y-2 sm:flex-row sm:items-center">
-                <SkipRulesButton userId={session.userId} label={t.skipRules} />
-                <p className="text-body text-ink-600">{t.skipRulesDetail}</p>
-              </div>
             )}
           </div>
           <TrailFile trail={trail} shown={phase.key} locale={locale} t={messages} className="lg:h-[min(56dvh,460px)] lg:w-[300px]" />

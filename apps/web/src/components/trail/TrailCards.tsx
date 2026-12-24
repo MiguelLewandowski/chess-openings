@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { TrailProgress } from '@chess-openings/domain'
 import { cn } from '@/lib/cn'
-import { phaseNumber, stepHref, TRAIL_PATH } from '@/lib/trail'
+import { phaseNumber, stepHref, TRAIL_FOLLOW_PATH, TRAIL_PATH } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { KnowsMovesLink } from './KnowsMovesLink'
 import { TrailFile } from './TrailFile'
@@ -58,14 +58,14 @@ export function TrailToday({ trail, locale, messages }: { trail: TrailProgress; 
   )
 }
 
-// The one question of a first visit, and the whole page then: knows how to move the pieces or not. The trail is for the
-// "not yet", the library for the "I do", which is remembered so the question is not asked again.
+// The one question of a first visit, and the whole page then: knows how to move the pieces or not. The trail's first step is
+// for the "not yet", the library for the "I do", which is remembered so the question is not asked again.
 export function TrailQuestion({ userId, t }: { userId: string; t: T }) {
   return (
     <section aria-labelledby="sabe-mexer">
       <h1 id="sabe-mexer" className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">{t.ask.title}</h1>
       <div className="mt-6 grid max-w-[720px] grid-cols-1 gap-3 sm:grid-cols-2">
-        <Link href={TRAIL_PATH} className="rounded-[8px] border border-border-default bg-surface-card px-5 py-4 no-underline transition-transform duration-150 hover:border-accent hover:bg-accent-soft/50 active:scale-[.98]">
+        <Link href={TRAIL_FOLLOW_PATH} prefetch={false} className="rounded-[8px] border border-border-default bg-surface-card px-5 py-4 no-underline transition-transform duration-150 hover:border-accent hover:bg-accent-soft/50 active:scale-[.98]">
           <span className="block font-display text-[21px] font-semibold leading-snug text-ink-900">{t.ask.no}</span>
           <span className="block text-caption text-ink-600">{t.ask.noDetail}</span>
         </Link>

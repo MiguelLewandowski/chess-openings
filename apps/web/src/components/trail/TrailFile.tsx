@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { PAWN_QUEEN, type TrailPawnRank, type TrailProgress } from '@chess-openings/domain'
 import { PawnFile } from '@/components/ui'
 import { cn } from '@/lib/cn'
-import { pawnLabel } from '@/lib/pawn'
+import { trailPawnLabel } from '@/lib/pawn'
 import { trailPhasePath } from '@/lib/trail'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -13,7 +13,7 @@ export function TrailFile({ trail, shown, locale, t, className }: { trail: Trail
   const first = PAWN_QUEEN - trail.phases.length + 1
   return (
     <nav aria-label={t.trail.phasesLabel}>
-      <PawnFile rank={trail.pawn} side="white" label={pawnLabel(t.pawn, locale, trail.pawn)} className={cn('h-[280px]', className)}>
+      <PawnFile rank={trail.pawn} side="white" label={trailPawnLabel(t, locale, trail.pawn)} className={cn('h-[280px]', className)}>
         <ol className="grid min-w-0 flex-1 grid-rows-7">
           {trail.phases.map((phase, i) => {
             const rank = (first + i) as TrailPawnRank

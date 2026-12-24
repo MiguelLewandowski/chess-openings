@@ -52,4 +52,6 @@ export interface TrailProgress {
   totalSteps: number
   // Something already counts (a lesson, a puzzle, a game): the dashboard shows the trail card.
   started: boolean
+  // A lesson of an opening done: this student's day is in their notebooks, not on the trail.
+  studiesOpenings: boolean
 }

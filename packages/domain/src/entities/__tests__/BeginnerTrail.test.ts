@@ -312,6 +312,7 @@ describe('beginnerTrailProgress started (whether the dashboard shows the trail c
   it('starts for someone studying an opening course who also began the rules', () => {
     const trail = beginnerTrailProgress(facts({ openingLessonsDone: 2, lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) }))
     expect(trail.started).toBe(true)
+    expect(trail).toMatchObject({ studiesOpenings: true, next: { phase: 'rules' } })
   })
 })
 
@@ -320,6 +321,11 @@ describe('beginnerTrailProgress with the rules skipped ("I already know how the 
     const trail = beginnerTrailProgress(facts(), BEGINNER_TRAIL, { skipRules: true })
     expect(trail.next).toEqual({ phase: 'no-blunders', step: 'piece-values', to: { kind: 'lesson', lessonId: 'fu1' } })
     expect(trail.phases[0].steps[0]).toMatchObject({ done: false, to: { kind: 'lesson', lessonId: 'pp1' } })
+  })
+
+  it('never offers "The pawn" to someone who studies an opening and never touched the rules', () => {
+    const trail = beginnerTrailProgress(facts({ openingLessonsDone: 1 }))
+    expect(trail).toMatchObject({ studiesOpenings: true, pawn: 4, next: { phase: 'no-blunders' } })
   })
 
   it('still walks in order from there, never jumping inside the trail', () => {

@@ -235,6 +235,7 @@ function stepView(step: TrailStep, facts: TrailFacts): TrailStepView {
 
 export interface TrailOptions {
   // "I already know how the pieces move": the way on starts at phase 1. The rules stay open.
+  // Whoever studies an opening and never touched the rules answered it by doing.
   skipRules?: boolean
 }
 
@@ -247,9 +248,14 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
     return { phase, steps, doneSteps: steps.filter((s) => s.done).length }
   })
 
+  const touched = (key: TrailPhaseKey) => views.some((v) => v.phase.key === key && v.steps.some((s) => s.current > 0))
+  const studiesOpenings = facts.openingLessonsDone > 0
+  const playsAlready = studiesOpenings && !touched('rules')
+  const skipRules = (options.skipRules ?? false) || playsAlready
+
   let next: TrailProgress['next'] = null
   for (const { phase, steps } of views) {
-    if (options.skipRules && phase.key === 'rules') continue
+    if (skipRules && phase.key === 'rules') continue
     const step = steps.find((s) => !s.done)
     if (step) {
       next = { phase: phase.key, step: step.key, to: step.to }
@@ -267,10 +273,8 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   // counts (one lesson of a step of four), not only a whole step. Progress further on (a fork
   // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
   // with nothing of the rules done, even with a mate-in-one puzzle solved.
-  const progressIn = (phase: TrailPhaseView | undefined) => phase?.steps.some((s) => s.current > 0) ?? false
-  const [rules, noBlunders] = phases
-  const started = (progressIn(rules) || progressIn(noBlunders)) && !(facts.openingLessonsDone > 0 && !progressIn(rules))
-  return { phases, next, pawn: trailPawn(views.map((v) => v.phase), phases, options.skipRules ?? false), doneSteps, totalSteps, started }
+  const started = (touched('rules') || touched('no-blunders')) && !playsAlready
+  return { phases, next, pawn: trailPawn(views.map((v) => v.phase), phases, skipRules), doneSteps, totalSteps, started, studiesOpenings }
 }
 
 // The student as a pawn: at home until the first lesson, on the 4th rank once the rules are known,

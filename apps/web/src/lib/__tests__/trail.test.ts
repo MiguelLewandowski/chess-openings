@@ -10,6 +10,7 @@ import {
   shownPhase,
   trailPhasePath,
   dashboardTrailEntry,
+  followsTrail,
   stepHref,
   trailLessonPath,
   trailNextHref,
@@ -46,7 +47,7 @@ describe('trailNextHref', () => {
   it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
     const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
     expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
-    expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true })).toBe('/trilha')
+    expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true, studiesOpenings: false })).toBe('/trilha')
   })
 })
 
@@ -89,16 +90,47 @@ describe('dashboardTrailEntry', () => {
   const fresh = beginnerTrailProgress(emptyTrailFacts())
   const started = { ...fresh, started: true }
 
-  it('asks the one question on a first visit, and shows the card to someone on the trail', () => {
-    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: true, trail: fresh })).toBe('question')
-    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: started })).toBe('card')
+  const nobody = { knowsMoves: false, skippedRules: false }
+
+  it('asks the one question on a first visit, and shows the next step to someone on the trail', () => {
+    expect(dashboardTrailEntry({ ...nobody, firstVisit: true, trail: fresh })).toBe('question')
+    expect(dashboardTrailEntry({ ...nobody, firstVisit: false, trail: started })).toBe('card')
   })
 
-  it('leaves a discreet link for everyone else: "I already know", an opening student, no trail read', () => {
-    expect(dashboardTrailEntry({ knowsMoves: true, firstVisit: true, trail: started })).toBe('link')
-    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: fresh })).toBe('link')
-    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: null })).toBe('link')
-    expect(dashboardTrailEntry({ knowsMoves: false, firstVisit: false, trail: { ...started, next: null } })).toBe('link')
+  it('shows nothing to everyone else: "I already know", no trail read, trail finished', () => {
+    expect(dashboardTrailEntry({ ...nobody, knowsMoves: true, firstVisit: true, trail: started })).toBe('none')
+    expect(dashboardTrailEntry({ ...nobody, firstVisit: false, trail: fresh })).toBe('none')
+    expect(dashboardTrailEntry({ ...nobody, firstVisit: false, trail: null })).toBe('none')
+    expect(dashboardTrailEntry({ ...nobody, firstVisit: false, trail: { ...started, next: null } })).toBe('none')
+  })
+
+  it('does not ask again who gave the answer on the trail: their next step is there, past the rules', () => {
+    const past = beginnerTrailProgress(emptyTrailFacts(), undefined, { skipRules: true })
+    expect(dashboardTrailEntry({ knowsMoves: false, skippedRules: true, firstVisit: true, trail: past })).toBe('card')
+    expect(past.next?.phase).toBe('no-blunders')
+  })
+})
+
+describe('followsTrail (one next step for the whole account)', () => {
+  const beginner = beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1 })
+  const answers = { knowsMoves: false, skippedRules: false }
+
+  it('is the trail for a beginner, from the first visit until it is finished', () => {
+    expect(followsTrail(beginnerTrailProgress(emptyTrailFacts()), answers)).toBe(true)
+    expect(followsTrail(beginner, answers)).toBe(true)
+    expect(followsTrail({ ...beginner, next: null }, answers)).toBe(false)
+    expect(followsTrail(null, answers)).toBe(false)
+  })
+
+  it('is the notebook for whoever studies an opening, even with the rules begun', () => {
+    const opening = beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, openingLessonsDone: 1 })
+    expect(followsTrail(opening, answers)).toBe(false)
+    expect(followsTrail(opening, { ...answers, skippedRules: true })).toBe(false)
+  })
+
+  it('leaves the trail with "I already know" on the first visit, and keeps it when answered on the trail', () => {
+    expect(followsTrail(beginner, { ...answers, knowsMoves: true })).toBe(false)
+    expect(followsTrail(beginner, { knowsMoves: true, skippedRules: true })).toBe(true)
   })
 })
 
@@ -136,6 +168,10 @@ describe('skipping the rules ("Pular para a fase 1")', () => {
     expect(trailOptions(jar('u1'), 'u1')).toEqual({ skipRules: true })
     expect(trailOptions(jar('u1'), 'u2')).toEqual({ skipRules: false })
     expect(trailOptions(jar(), 'u1')).toEqual({ skipRules: false })
+  })
+
+  it('starts past the rules too for whoever answered on the first visit: the question is asked once', () => {
+    expect(trailOptions({ get: (name) => (name === KNOWS_MOVES_COOKIE ? { value: 'u1' } : undefined) }, 'u1')).toEqual({ skipRules: true })
   })
 })
 

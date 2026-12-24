@@ -17,7 +17,7 @@ import { MoveText } from '@/components/chess/MoveText'
 import { PawnBoard, buttonClasses } from '@/components/ui'
 import { NotebookSheet, Tally } from '@/components/notebook'
 import { TrailQuestion, TrailToday } from '@/components/trail/TrailCards'
-import { KNOWS_MOVES_COOKIE, dashboardTrailEntry, deskOptions, knowsTheMoves, trailOptions } from '@/lib/trail'
+import { dashboardTrailEntry, deskOptions, trailAnswers, trailOptions } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -64,8 +64,7 @@ export default async function TodayPage() {
   // A book already opened is an answer too: this student is not asked whether they know the moves.
   const choseBook = page.kind === 'first' && page.lesson?.hasProgress === true
   const trailEntry = dashboardTrailEntry({
-    // Answered "I already know how the pieces move": no question and no trail.
-    knowsMoves: knowsTheMoves(cookieStore.get(KNOWS_MOVES_COOKIE)?.value, session.userId),
+    ...trailAnswers(cookieStore, session.userId),
     firstVisit: page.kind === 'first' && !choseBook,
     trail,
   })

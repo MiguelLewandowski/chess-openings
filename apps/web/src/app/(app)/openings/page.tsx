@@ -19,7 +19,7 @@ import { bookCover, bookNote, clothFor, coverSide, shelfCover } from "@/lib/book
 import { courseReviews } from "@/lib/course-index";
 import { deskReason } from "@/lib/desk-reason";
 import { courseName } from "@/lib/course-name";
-import { deskOptions, TRAIL_PATH } from "@/lib/trail";
+import { deskOptions, followsTrail, TRAIL_FOLLOW_PATH, TRAIL_PATH, trailAnswers, trailOptions } from "@/lib/trail";
 import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
@@ -103,6 +103,11 @@ export default async function OpeningsCatalogPage() {
     const isAdmin = session?.role === "ADMIN";
     // "Peça um livro" closes the openings: after the last compartment of openings, else the last one.
     const openingsEnd = [...compartments].reverse().find((c) => c.subject === "white" || c.subject === "black" || c.subject === "other") ?? compartments.at(-1);
+    // A book of the rules is on the desk for the trail's sake: its button leads to the trail's next
+    // step, the same one of the dashboard, which is not always this book's next lesson.
+    const onTrail = session && desk?.isTutorial
+        ? followsTrail(await apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null), trailAnswers(cookieStore, session.userId))
+        : false;
     const notebook = desk && token && !desk.isTutorial ? await notebookOf(desk, continueLesson, token) : null;
 
     return (
@@ -115,7 +120,7 @@ export default async function OpeningsCatalogPage() {
                 </div>
             ) : (
                 <>
-                    {desk && <Desk book={desk} books={books} notebook={notebook} continueLesson={continueLesson} due={due} locale={locale} messages={messages} />}
+                    {desk && <Desk book={desk} books={books} onTrail={onTrail} notebook={notebook} continueLesson={continueLesson} due={due} locale={locale} messages={messages} />}
                     <section aria-labelledby="na-estante" className={`${COLUMN} py-6 sm:py-8`}>
                         <h2 id="na-estante" className="font-display text-title font-medium leading-tight text-ink-900">
                             {t.library.shelf}
@@ -169,6 +174,7 @@ async function notebookOf(book: Book, continueLesson: ContinueLesson | null, tok
 function Desk({
     book,
     books,
+    onTrail,
     notebook,
     continueLesson,
     due,
@@ -177,6 +183,7 @@ function Desk({
 }: {
     book: Book;
     books: Book[];
+    onTrail: boolean;
     notebook: Notebook | null;
     continueLesson: ContinueLesson | null;
     due: DueReview[];
@@ -186,7 +193,7 @@ function Desk({
     const t = messages.openings.library;
     const { opening } = book;
     const reviews = courseReviews(lessonIdsOf(book), due);
-    const href = reviews?.href ?? deskHref(book, continueLesson);
+    const href = onTrail ? TRAIL_FOLLOW_PATH : (reviews?.href ?? deskHref(book, continueLesson));
     const lesson = holdsLesson(book, continueLesson) ? continueLesson : null;
     const [name, subtitle] = courseName(opening.name).split(/:\s*/, 2);
     // Opened and left mid-lesson counts as being read, though no lesson is complete yet.
@@ -218,8 +225,10 @@ function Desk({
                         </p>
                     )}
                     <div className="mt-4 flex flex-col items-start gap-x-5 gap-y-2 sm:flex-row sm:items-center">
-                        <Link href={href} className={buttonClasses({ size: "name" })}>
-                            {reviews
+                        <Link href={href} prefetch={onTrail ? false : undefined} className={buttonClasses({ size: "name" })}>
+                            {onTrail
+                                ? messages.trail.continue
+                                : reviews
                                 ? plural(locale, reviews.count, messages.openings.course.review)
                                 : lesson
                                   ? format(goOn, { lesson: lesson.lessonTitle })

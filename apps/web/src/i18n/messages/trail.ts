@@ -81,8 +81,9 @@ export const trail = defineMessages(
     proofLost: 'Com ajuda, esta partida é treino. Para fechar o passo, vença uma sem ajuda.',
     wonWithHelp: 'Vitória com ajuda não fecha o passo. Agora tente sem dica.',
     gameNotCounted: 'Para contar na trilha, a partida começa do início e tem pelo menos 10 lances seus.',
-    skipRules: 'Pular as regras',
-    skipRulesDetail: 'Para quem já sabe mexer as peças. Elas continuam aqui.',
+    skipRules: 'Já sei mexer as peças',
+    toToday: 'Ver o que tem para hoje',
+    pawn: { home: 'Você é o peão, ainda em casa.', queen: 'Seu peão virou dama.' },
   },
   {
     en: {
@@ -163,8 +164,9 @@ export const trail = defineMessages(
       proofLost: 'With help, this game is practice. To finish the step, win one without it.',
       wonWithHelp: 'A win with help does not finish the step. Now try it without hints.',
       gameNotCounted: 'To count for the path, a game starts from the beginning and has at least 10 moves of yours.',
-      skipRules: 'Skip the rules',
-      skipRulesDetail: 'For those who already know how the pieces move. They stay here.',
+      skipRules: 'I already know how the pieces move',
+      toToday: 'See what today has',
+      pawn: { home: 'You are the pawn, still at home.', queen: 'Your pawn became a queen.' },
     },
     es: {
       meta: { title: 'De cero a 1000' },
@@ -244,8 +246,9 @@ export const trail = defineMessages(
       proofLost: 'Con ayuda, esta partida es práctica. Para cerrar el paso, gana una sin ayuda.',
       wonWithHelp: 'Una victoria con ayuda no cierra el paso. Ahora inténtalo sin pistas.',
       gameNotCounted: 'Para contar en el camino, la partida empieza desde el principio y tiene al menos 10 jugadas tuyas.',
-      skipRules: 'Saltar las reglas',
-      skipRulesDetail: 'Para quien ya sabe mover las piezas. Siguen aquí.',
+      skipRules: 'Ya sé mover las piezas',
+      toToday: 'Ver qué hay para hoy',
+      pawn: { home: 'Tú eres el peón, todavía en casa.', queen: 'Tu peón se convirtió en dama.' },
     },
   },
 )
