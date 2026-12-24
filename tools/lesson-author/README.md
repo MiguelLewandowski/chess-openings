@@ -205,6 +205,22 @@ A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preenc
 estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
 nenhuma marca não apaga as que o banco já tem.
 
+## Corrigir um curso publicado
+
+Reimportar apaga o progresso de quem estuda. Para corrigir um curso que já está no banco:
+
+```bash
+pnpm lessons:export <slug> docs/conteudo/<slug>/<slug>.pgn          # só lê: o curso como está no banco
+# edite o PGN
+pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug>            # mostra o que muda
+pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug> --apply    # grava, com backup antes
+```
+
+Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório. Um cartão apagado do PGN sai do
+curso, e outro cartão herda os treinos dele. Se houver um cartão com a mesma posição, a revisão vai
+junto, com a data mais próxima. Uma armadilha sem outra igual no curso não pode sair: a revisão de
+quem a estuda sumiria.
+
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 
 Os tutoriais não usam IA: estão escritos em
