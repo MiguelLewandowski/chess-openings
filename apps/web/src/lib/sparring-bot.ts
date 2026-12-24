@@ -31,6 +31,9 @@ export interface BotLevel {
 // 438, 606, 740, 930, 1178, 1421 and 1685, about ±40 each, on the scale of Stockfish's own
 // UCI_Elo (anchors 1320, 1500 and 1700). That scale comes from engine rating lists, not from
 // Lichess or Chess.com players: read "about 400" as a step on a ladder, not a promise.
+// With the network in the opening (24/12/2026, 60 games each, about ±90) the steps between
+// neighbours are 114, 134, 215, 338, 114 and 47. Against themselves without it, Bento gained some
+// 180 points and Clara 70 (their random moves used to begin on move one), Heitor lost 160.
 export const BOT_LEVELS: readonly BotLevel[] = [
   { key: 'l400', name: 'Bento', rating: 400, depth: 1, multiPv: 10, temperatureCp: 300, slipRate: 0.3 },
   { key: 'l600', name: 'Clara', rating: 600, depth: 1, multiPv: 8, temperatureCp: 250, slipRate: 0.27 },
@@ -38,7 +41,7 @@ export const BOT_LEVELS: readonly BotLevel[] = [
   { key: 'l1000', name: 'Elisa', rating: 1000, depth: 2, multiPv: 6, temperatureCp: 170, slipRate: 0.2 },
   { key: 'l1200', name: 'Fábio', rating: 1200, depth: 3, multiPv: 6, temperatureCp: 130, slipRate: 0.13 },
   { key: 'l1400', name: 'Gabi', rating: 1400, depth: 3, multiPv: 5, temperatureCp: 90, slipRate: 0.08, networkTemperature: 0.7 },
-  { key: 'l1600', name: 'Heitor', rating: 1600, depth: 4, multiPv: 5, temperatureCp: 70, slipRate: 0.04, networkTemperature: 0.5 },
+  { key: 'l1600', name: 'Heitor', rating: 1500, depth: 4, multiPv: 5, temperatureCp: 70, slipRate: 0.04, networkTemperature: 0.5 },
 ]
 
 export const DEFAULT_BOT_LEVEL: BotLevelKey = 'l600'
