@@ -18,6 +18,7 @@ export const ACCOUNT_DATA = {
   guestSeenAt: true,
   styleArchetype: true,
   studyReminders: true,
+  remindersAskedAt: true,
   xp: true,
   streak: true,
   bestStreak: true,
