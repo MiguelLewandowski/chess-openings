@@ -193,7 +193,8 @@ export default async function LessonPage({
         )
     }
 
-    const leftBook = requested ? due.find(r => r.exercise.id === requested.id)?.leftBook : null
+    const dueNow = requested && due.find(r => r.exercise.id === requested.id)
+    const leftBook = dueNow?.leftBook
     const toSession = (exercise: typeof selectedExercise) => ({
         id: exercise.id,
         initialFen: exercise.initialFen ?? ChessWrapper.STARTING_FEN,
@@ -272,7 +273,7 @@ export default async function LessonPage({
                                 <ReminderQuestion t={interfaceT.reminders.question} />
                             ) : undefined
                         }
-                        review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
+                        review={review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
                         quickReview={quickReview}

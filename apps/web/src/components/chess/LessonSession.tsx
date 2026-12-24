@@ -113,6 +113,7 @@ export default function LessonSession({
   const restored = useRef(false)
 
   const exercise = step !== 'recall' && watch ? watch : practice
+  const known = step === 'recall' && watch ? sharedStart(watch, practice, knownMoves) : knownMoves
 
   useEffect(() => {
     // Only (re)initialize when the exercise or the stage changes. Recording a completion runs
@@ -121,7 +122,7 @@ export default function LessonSession({
     const key = `${step}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: step === 'recall' ? 0 : knownMoves })
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: known, coached: watch !== null })
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
@@ -129,7 +130,7 @@ export default function LessonSession({
       restored.current = true
       restoreFinishedRun(report)
     }
-  }, [step, exercise, knownMoves, setupExercise, readPending, practice.id, restoreFinishedRun])
+  }, [step, exercise, known, watch, setupExercise, readPending, practice.id, restoreFinishedRun])
 
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
@@ -173,4 +174,13 @@ export default function LessonSession({
       />
     </>
   )
+}
+
+// How much of the known start the practice shares: an ending is practised from another position, and
+// a review may leave the line before the known start is over.
+function sharedStart(watch: SessionExercise, practice: SessionExercise, knownMoves: number): number {
+  if (watch.initialFen !== practice.initialFen) return 0
+  const line = mainLine(watch.moves)
+  const apart = mainLine(practice.moves).findIndex((move, index) => move.san !== line[index]?.san)
+  return apart < 0 ? knownMoves : Math.min(knownMoves, apart)
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
-import { isQueen, type TrailProgress } from '@chess-openings/domain'
+import { isQueen, lessonVerdict, reviewQuality, studentMoveCount, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH, trailEndAction } from '@/lib/trail'
 import { useShallow } from 'zustand/react/shallow'
@@ -28,15 +28,17 @@ import {
 } from '@/lib/quick-review'
 import { reviewMinutes } from '@/lib/today-plan'
 import type { DueReview } from '@/lib/api-client'
-import { closingVerdict, moveToKeep, type LessonIdeas } from '@/lib/lesson-closing'
+import { moveToKeep, type LessonIdeas } from '@/lib/lesson-closing'
 import { pawnClosing, whenBack } from '@/lib/pawn'
 import { PawnWalk } from './PawnWalk'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
+import { MemorySheet } from './MemorySheet'
 import { KeyboardMove } from './KeyboardMove'
 import { NotationToggle } from './NotationToggle'
+import { useLineEnded } from '@/hooks/useLineEnded'
 import { useNarration } from '@/hooks/useNarration'
 
 // The practice from memory, on the lesson's page: the move on the board, what the coach says of it
@@ -49,6 +51,9 @@ export interface ReviewRun {
   userId: string
   exerciseId: string
   left: number
+  // Days since the line was last played, and how many of its paths the student has already seen.
+  daysAway: number
+  paths: { seen: number; total: number }
 }
 
 // The cards due today that a lesson's end may offer before the next lesson. Whether the interlude
@@ -86,10 +91,10 @@ interface LessonReaderProps {
 }
 
 export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
-  const { comment, status, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
+  const { comment, status, coached, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
   const { t } = useI18n()
 
-  if (status === 'completed') {
+  if (useLineEnded()) {
     return (
       <ChapterClosing
         place={place}
@@ -111,6 +116,8 @@ export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, 
       />
     )
   }
+
+  if (coached) return <MemorySheet place={place} instructed={!reviewable} review={review} />
 
   return (
     <LessonSheet place={place} page={currentNodeId} foot={<PracticeActions status={status} onContinue={playNextMove} />}>
@@ -336,7 +343,10 @@ function ChapterClosing({
   const moveComments = useGameStore((s) => s.moveComments)
   // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
   const lastWords = coachWords({ comment, moveComments }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
-  const verdict = closingVerdict(completion, run, run.exerciseMoves, reviewable)
+  // Known before the server answers, by the rule it will use, so the title never changes under the
+  // reader's eyes. A tutorial teaches the rules: how long its line is does not matter.
+  const quality = completion?.quality ?? reviewQuality(run, reviewable ? studentMoveCount(run.exerciseMoves) : undefined)
+  const verdict = lessonVerdict({ quality, revealedMoves: run.revealedMoves }, { isTutorial: !reviewable })
   const toKeep = verdict === 'almost' ? moveToKeep(run.exerciseMoves, run) : null
   const promoted = completion?.pawn ? isQueen(completion.pawn.to) && completion.pawn.from < completion.pawn.to : false
   // The day's session ends with this review: the way on is the day's page, which tells what it moved.

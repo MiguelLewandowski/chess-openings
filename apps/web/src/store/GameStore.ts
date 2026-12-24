@@ -61,6 +61,9 @@ export interface SetupOptions {
   step?: LessonStep
   // Half-moves from the start the student already practised in another lesson.
   knownMoves?: number
+  // A lesson's own line: after two misses in a position its hint comes by itself, and so does the
+  // arrow after two moves as good as the book's. Neither is recorded.
+  coached?: boolean
 }
 
 interface GameState {
@@ -84,6 +87,9 @@ interface GameState {
   initialComment: CoachLine
   exerciseId: string | null
   autoPlayFirst: boolean
+  coached: boolean
+  // Moves as good as the book's tried in a row in this position.
+  alsoInRow: number
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
@@ -146,6 +152,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   initialComment: coachLine.copy('yourTurn'),
   exerciseId: null,
   autoPlayFirst: false,
+  coached: false,
+  alsoInRow: 0,
   intro: null,
   streak: 0,
   mistakes: 0,
@@ -164,7 +172,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
-    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0 } = options
+    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false } = options
     const firstMove = firstChild(movesTree, null)
     // The side to move plays the first move: that is the student unless the first move is
     // flagged as the opponent's. Reading it from the FEN covers exercises that start
@@ -180,7 +188,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const line = mainLine(movesTree)
     const startNodeId = startOf(line, knownMoves)
-    const place = arriveAt({ exerciseMoves: movesTree, startNodeId }, step, step === 'play' ? startNodeId : null)
+    const place = arriveAt({ exerciseMoves: movesTree, startNodeId }, step, step === 'play' || step === 'recall' ? startNodeId : null)
 
     set({
       // The lesson opens by its end; the rest starts where the student does.
@@ -197,6 +205,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       status: autoPlayFirst ? 'waiting' : firstMove ? place.status : 'idle',
       exerciseId: exerciseId ?? null,
       autoPlayFirst,
+      coached,
+      alsoInRow: 0,
       intro,
       streak: 0,
       mistakes: 0,
@@ -223,6 +233,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       playerColor: s.playerColor,
       autoPlayFirst: s.autoPlayFirst,
       intro: s.intro,
+      coached: s.coached,
       step: s.step === 'recall' ? 'recall' : 'play',
       knownMoves: mainLine(s.exerciseMoves).findIndex((move) => move.id === s.startNodeId) + 1,
     })
@@ -246,14 +257,18 @@ export const useGameStore = create<GameState>((set, get) => ({
       return judged.kind === 'line'
     }
 
+    const move = studentMoveNumber(s.exerciseMoves, s.currentNodeId)
     if (judged.kind === 'miss') {
+      const missedBefore = s.missed.some((m) => m.move === move)
       set({
         status: 'error',
         comment: coachLine.move('notTheory', san, result.newFen),
         moveComments: [],
         mistakes: s.mistakes + 1,
-        missed: noted(s.missed, { move: studentMoveNumber(s.exerciseMoves, s.currentNodeId), played: san }),
+        missed: noted(s.missed, { move, played: san }),
         combo: 0,
+        alsoInRow: 0,
+        hintLevel: s.coached && missedBefore && s.hintLevel === 0 ? 1 : s.hintLevel,
       })
       return false
     }
@@ -261,7 +276,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (judged.kind === 'also') {
       // As good as the book's move, so it costs nothing (the combo neither grows nor breaks),
       // but the student stays here until they find the one the course teaches.
-      set({ status: 'idle', comment: coachLine.move('alsoServes', san, result.newFen), moveComments: [] })
+      const alsoInRow = s.alsoInRow + 1
+      set({
+        status: 'idle',
+        comment: coachLine.move('alsoServes', san, result.newFen),
+        moveComments: [],
+        alsoInRow,
+        hintLevel: s.coached && alsoInRow > 1 ? 2 : s.hintLevel,
+      })
       return false
     }
 
@@ -270,8 +292,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const expected = judged.node
     const { status } = arriveAt(s, s.step, expected.id)
     const done = coachLine.copy('lessonCompleted')
-    // A move found with a hint is not the student's own: it neither grows nor restarts the combo.
-    const combo = s.hintLevel === 0 ? s.combo + 1 : 0
+    // A move found with a hint asked for is not the student's own: it neither grows nor restarts the combo.
+    const combo = s.helped.some((h) => h.move === move) ? 0 : s.combo + 1
     const said = landingComment(status, expected, coachLine.move('goodMove', san, result.newFen), done)
     // Only the course's own words (and the alternative's notice) outlive the reply; a generic
     // "good move" would only crowd the screen and the closing.
@@ -285,6 +307,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       combo,
       bestCombo: Math.max(s.bestCombo, combo),
       hintLevel: 0,
+      alsoInRow: 0,
       comment: notice && !coachComment(expected) ? notice : said,
       moveComments,
     })
@@ -303,12 +326,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ hintLevel: 1, pieceHints: s.pieceHints + 1, helped: noted(s.helped, { move, help: 'piece' }), combo: 0, status: 'idle', comment: coachLine.copy('hintPiece'), moveComments: [] })
     } else if (s.hintLevel === 1) {
       // Revealing the move replaces the piece hint that led to it, so it costs what a
-      // revealed move costs, not both.
+      // revealed move costs, not both. A hint that came by itself had cost nothing.
+      const asked = s.helped.some((h) => h.move === move)
       set({
         hintLevel: 2,
-        pieceHints: s.pieceHints - 1,
+        pieceHints: asked ? s.pieceHints - 1 : s.pieceHints,
         revealedMoves: s.revealedMoves + 1,
-        helped: s.helped.map((h) => (h.move === move ? { move, help: 'answer' } : h)),
+        helped: asked ? s.helped.map((h) => (h.move === move ? { move, help: 'answer' } : h)) : noted(s.helped, { move, help: 'answer' }),
+        combo: 0,
         status: 'idle',
         comment: coachLine.move('hintMove', next.san, next.fen),
       })
@@ -327,6 +352,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     // Com a seta, "próximo" não espera: traz a resposta que falta ou joga o lance da seta.
     if (s.step === 'play') {
       set({ ...standing(s, 'play', next.id), streak: next.isOpponentResponse ? s.streak : s.streak + 1 })
+      return
+    }
+
+    // The arrow is on the board and the student asked for the move to be played.
+    if (s.hintLevel === 2 && !next.isOpponentResponse) {
+      const move = ChessWrapper.playMove(s.fen, next.san)?.moveDetails
+      if (move) s.handlePlayerMove(move.from, move.to, move.promotion as 'q' | 'r' | 'b' | 'n' | undefined)
       return
     }
 

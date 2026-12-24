@@ -96,6 +96,36 @@
 .ls-note:empty { display: none; }
 :where(.ls) :is(button, a, input, [role=button]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* ── The page the student writes from memory ── */
+.ls-memory { display: flex; flex-direction: column; min-height: 100%; }
+.ls-page { --h: 32px; flex: none; font-size: 24px; font-variant-numeric: oldstyle-nums; }
+.ls-page li, .ls-sides { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.ls-page li { height: var(--h); border-bottom: 1px solid var(--hairline); }
+.ls-page li > span { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; height: 100%; white-space: nowrap; }
+.ls-sides { height: 24px; border-bottom: 1px solid var(--color-ink-500); font-size: 16px; color: var(--color-ink-600); }
+.ls-page .ls-number { font-size: 17px; color: var(--color-ink-600); font-variant-numeric: lining-nums; }
+.ls-written { display: inline-block; overflow: hidden; text-overflow: ellipsis; color: var(--color-ink-900); }
+.ls-written b { display: inline-block; font-weight: inherit; }
+.ls-written[data-state=known] { color: var(--color-ink-600); }
+.ls-written:is([data-state=ink], [data-state=pencil], [data-state=failed]) { padding-right: 4px; font-size: 1.05em; font-style: italic; }
+.ls-written[data-state=ink] { color: var(--color-pen); font-weight: 560; }
+.ls-written:is([data-state=pencil], [data-state=failed]) b { padding-right: 3px; color: transparent; background: repeating-linear-gradient(112deg, var(--pencil) 0 1.6px, var(--pencil-soft) 1.6px 2.3px) text; }
+.ls-page[data-words] { font-size: 17px; }
+.ls-page s { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--color-margin-ink); font-size: .78em; font-style: italic; text-decoration-thickness: 1.6px; }
+.ls-blank { position: relative; flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; min-width: 30px; max-width: 132px; overflow: hidden; }
+.ls-blank::before { content: ""; position: absolute; inset: 14% 0 11%; border-radius: 3px 9px 5px 10px / 9px 4px 10px 5px; background: var(--color-highlight); transform: rotate(-.7deg); }
+.ls-blank i { position: relative; padding-left: 10px; font-size: 16px; color: var(--color-ink-700); }
+.ls-page s + s ~ .ls-blank i { visibility: hidden; }
+.ls-ring { position: absolute; left: -8px; top: 50%; width: 27px; height: 24px; margin-top: -13px; overflow: visible; fill: none; stroke: var(--color-margin-ink); stroke-width: 1.7; stroke-linecap: round; }
+.ls-answer { margin-top: 10px; }
+.ls-memory .ls-voice { font-size: 19px; line-height: 1.32; }
+.ls-memory .ls-aside { margin-top: 6px; font-size: 17px; line-height: 1.3; }
+.ls-task { margin-bottom: 10px; }
+.ls-button[data-call] { color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent); }
+.ls-paths { flex: none; font-size: 16px; color: var(--color-ink-600); }
+/* On a phone only the last rows fit; side by side the whole page is ruled from the start. */
+.ls-sides, .ls-page :is([data-near=old], [data-near=ahead]) { display: none; }
+
 /* The pawn's file at the end. A height of its own: the drawing takes its width from it, and inside a
    box that only grows with the page it would have none. */
 .ls-pawn { height: 170px; }
@@ -107,6 +137,8 @@
 /* The pen uncovers the word from left to right: a strip of the same paper slides away. */
 .ls-move[data-fresh][data-mine] .ls-san { animation: ls-window 300ms var(--ease-paper) both; }
 .ls-move[data-fresh][data-mine] .ls-san > span { animation: ls-ink 300ms var(--ease-paper) both; }
+.ls-written[data-fresh] { animation: ls-window 260ms 40ms var(--ease-paper) both; }
+.ls-written[data-fresh] b { animation: ls-ink 260ms 40ms var(--ease-paper) both; }
 .ls-board .cg-shapes g > g { animation: ls-appear 260ms linear; }
 @keyframes ls-enter { from { opacity: 0; transform: translateY(5px); } }
 @keyframes ls-window { from { transform: translateX(-100%); } }
@@ -131,6 +163,11 @@
   .ls-tile { width: 30px; height: 30px; }
   .ls-more { margin-top: 0; }
   .ls-kicker + .ls-title { margin-bottom: 7px; }
+  .ls-page { --h: 28px; font-size: 21px; }
+  .ls-page [data-near=fourth] { display: none; }
+  .ls-answer { margin-top: 6px; }
+  .ls-memory .ls-voice { font-size: 18px; line-height: 1.28; }
+  .ls-memory .ls-aside { margin-top: 4px; font-size: 16px; line-height: 1.26; }
   .ls-book[data-step=open] .ls-foot { flex-wrap: nowrap; }
   .ls-book[data-step=open] .ls-second { flex: 0 0 auto; margin: 0; }
   .ls-book[data-step=open] .ls-second .ls-link { margin: 0; }
@@ -161,12 +198,18 @@
   .ls-kicker + .ls-title { margin-bottom: 14px; }
   .ls-move { margin-bottom: 12px; font-size: 34px; }
   .ls-tile { width: 42px; height: 42px; }
+  .ls-page { --h: clamp(28px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
+  .ls-sides, .ls-page :is([data-near=old], [data-near=fourth], [data-near=ahead]) { display: grid; }
+  .ls-answer { margin-top: 12px; }
+  .ls-memory .ls-voice { font-size: 23px; line-height: 1.36; }
+  .ls-memory .ls-aside { margin-top: 10px; font-size: 18px; line-height: 1.38; }
   .ls-pawn { height: clamp(170px, 30cqh, 320px); }
 }
 /* A taller page: the same sentence, set larger. */
 @container ls (min-aspect-ratio: 11/10) and (min-height: 820px) {
   .ls-voice { font-size: 27px; }
   .ls-title { font-size: 42px; }
+  .ls-memory .ls-voice { font-size: 25px; }
 }
 @container sheet (min-width: 470px) {
   .ls-voice { font-size: 30px; }
@@ -174,11 +217,18 @@
   .ls-tile { width: 52px; height: 52px; }
   .ls-title { font-size: 52px; }
   .ls-kicker { font-size: 22px; }
-  .ls-aside, .ls-fold { font-size: 20px; }
+  .ls-aside, .ls-fold, .ls-memory .ls-aside { font-size: 20px; }
+  .ls-page { font-size: min(30px, var(--h) * .78); }
+  .ls-page[data-words] { font-size: 19px; }
+  .ls-memory .ls-voice { font-size: 28px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ls-body > *, .ls-ribbon i { transition: none; }
-  .ls-enter, .ls-move[data-fresh] .ls-san, .ls-move[data-fresh] .ls-san > span, .ls-board .cg-shapes g > g { animation: none; }
+  .ls-enter, .ls-move[data-fresh] .ls-san, .ls-move[data-fresh] .ls-san > span, .ls-written[data-fresh], .ls-written[data-fresh] b, .ls-board .cg-shapes g > g { animation: none; }
 }
-@media (forced-colors: active) { .ls-ribbon i { background: Highlight; } }
+@media (forced-colors: active) {
+  .ls-ribbon i { background: Highlight; }
+  .ls-written b { color: CanvasText; }
+  .ls-blank::before { background: none; border-bottom: 2px solid Highlight; }
+}

@@ -1,4 +1,4 @@
-import { firstSentence, lessonPlanOf, lessonVerdict, reviewQuality, studentMoveCount, type ExerciseCompletion, type LessonVerdict, type MoveSummary, type PracticeAttempt } from '@chess-openings/domain'
+import { firstSentence, lessonPlanOf, type MoveSummary } from '@chess-openings/domain'
 import type { ExerciseMove } from '@/store/GameStore'
 import { coachComment } from './coach-message'
 import { mainLine } from './lesson-reader'
@@ -36,13 +36,4 @@ export function moveToKeep(
   const number = missed[0]?.move ?? helped.find((h) => h.help === 'answer')?.move
   if (number === undefined) return null
   return mainLine(moves).filter((move) => !move.isOpponentResponse)[number - 1] ?? null
-}
-
-export type Verdict = LessonVerdict
-
-// The verdict is ready before the server answers, by the very rule it will use, so the title
-// never changes under the reader's eyes. A tutorial teaches the rules: nothing to remember yet.
-export function closingVerdict(completion: ExerciseCompletion | null, attempt: PracticeAttempt, moves: ExerciseMove[], reviewable: boolean): Verdict {
-  const quality = completion?.quality ?? reviewQuality(attempt, reviewable ? studentMoveCount(moves) : undefined)
-  return lessonVerdict({ quality, revealedMoves: attempt.revealedMoves }, { isTutorial: !reviewable })
 }
