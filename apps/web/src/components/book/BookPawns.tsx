@@ -25,11 +25,13 @@ export function BookPawns({
   children: ReactNode
 }) {
   const started = notebook.pawns.some((pawn) => pawn.rank > 2)
+  // Smaller while there is nothing on it but the start: the words beside it matter more.
+  const square = started ? 37 : 26
+  const width = `calc(${notebook.pawns.length * square + 10}px * var(--board-scale, 1))`
   return (
     <div className="board-room flex flex-col gap-x-10 gap-y-5 md:flex-row md:items-start">
-      <div className="min-w-0 md:shrink">
-        {/* Smaller while there is nothing on it but the start: the words beside it matter more. */}
-        <PawnBoard notebook={{ ...notebook, name: courseName(notebook.name) }} t={t.pawn} locale={locale} square={started ? 37 : 26} current={current} href={href} />
+      <div className="max-w-full md:min-w-[218px]" style={{ width }}>
+        <PawnBoard notebook={{ ...notebook, name: courseName(notebook.name) }} t={t.pawn} locale={locale} square={square} current={current} href={href} />
         {!started && <p className="mt-1 font-display text-body italic text-pen">{t.book.pawnRule}</p>}
       </div>
       <div className="min-w-0 flex-1 md:min-w-[200px]">{children}</div>

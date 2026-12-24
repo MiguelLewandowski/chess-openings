@@ -92,12 +92,12 @@ function Chapter({ group, language, t }: { group: IndexGroup; language: Language
         )}
       </span>
       {group.name && (
-        <span lang={language} className="font-display text-sub italic text-ink-900">
+        <span lang={language} className="font-display text-sub font-normal italic text-ink-900">
           {', '}
           {group.name}
         </span>
       )}
-      {often && <span className="ml-3 text-body font-normal text-ink-600 max-sm:ml-0 max-sm:block">{often}</span>}
+      {often && <span className="ml-3 text-body font-normal leading-9 text-ink-600 max-sm:ml-0 max-sm:block">{often}</span>}
     </h3>
   )
 }
@@ -156,5 +156,5 @@ function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages 
   if (row.state !== 'locked' || row.opensAfter === null) return null
   // Said once a chapter: under it every lesson waits for the one before.
   const why = format(course.opensAfter, { number: row.opensAfter.toLocaleString(locale) })
-  return <span className={row.firstLocked ? 'font-display italic' : 'sr-only'}>{why}</span>
+  return <span className={row.firstLocked ? 'font-display italic max-sm:col-start-2' : 'sr-only'}>{why}</span>
 }

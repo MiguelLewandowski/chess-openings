@@ -24,7 +24,7 @@ const sizes: Record<ButtonSize, string> = {
   md: 'h-11 sm:h-[42px] px-5 text-caption',
   lg: 'h-12 px-6 text-body',
   // As tall as lg, and taller when the name of a lesson takes two lines on a phone.
-  name: 'min-h-12 px-6 py-2 text-body leading-tight text-balance',
+  name: 'min-h-12 px-6 py-2 text-body text-center leading-tight text-balance',
   icon: 'h-11 w-11 sm:h-10 sm:w-10 text-caption',
 }
 

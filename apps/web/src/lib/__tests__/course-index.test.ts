@@ -176,14 +176,10 @@ describe('courseAction', () => {
 describe('notebookNotes', () => {
   const note = (lessonId: string): LessonNote => ({ lessonId, plan: `plano de ${lessonId}`, fen: `fen-${lessonId}` })
 
-  it('shows the furthest lessons first, three in sight, the first two with their board', () => {
+  it('shows the furthest lesson, and keeps the others behind it, the first two with their board', () => {
     const { shown, more } = notebookNotes([note('l1'), note('l3'), note('l4'), note('l6')], index())
-    expect(shown.map((n) => [n.note.lessonId, n.row.number, n.board])).toEqual([
-      ['l6', 6, true],
-      ['l4', 4, true],
-      ['l3', 3, false],
-    ])
-    expect(more.map((n) => n.note.lessonId)).toEqual(['l1'])
+    expect(shown.map((n) => [n.note.lessonId, n.row.number, n.board])).toEqual([['l6', 6, true]])
+    expect(more.map((n) => [n.note.lessonId, n.board])).toEqual([['l4', true], ['l3', false], ['l1', false]])
   })
 
   it('drops a note whose lesson is not in the index', () => {

@@ -24,7 +24,7 @@ export function BookOpening({
   children: ReactNode
 }) {
   return (
-    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:gap-x-10">
+    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:grid-rows-[auto_1fr] sm:gap-x-10">
       <BookCover
         name={book.name}
         language={book.language}

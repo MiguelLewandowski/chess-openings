@@ -1,10 +1,10 @@
 import { defineMessages } from '../define'
 
-// The public page of a course (app/livro), for someone who has no session.
+// The page of a course, with and without an account (components/book).
 export const book = defineMessages(
   {
-    start: 'Começar: {lesson}',
-    continue: 'Continuar: {lesson}',
+    start: 'Começar com “{lesson}”',
+    continue: 'Continuar com “{lesson}”',
     promise: 'Você joga cada linha no tabuleiro, com os lances comentados. Depois ela volta no dia em que você ia esquecer.',
     shelf: 'Ver a estante',
     whole: 'O curso completo',
@@ -26,8 +26,8 @@ export const book = defineMessages(
   },
   {
     en: {
-      start: 'Start: {lesson}',
-      continue: 'Continue: {lesson}',
+      start: 'Start with “{lesson}”',
+      continue: 'Continue with “{lesson}”',
       promise: 'You play each line on the board, with the moves explained. Then it comes back on the day you were about to forget it.',
       shelf: 'See the shelf',
       whole: 'The full course',
@@ -48,8 +48,8 @@ export const book = defineMessages(
       },
     },
     es: {
-      start: 'Empezar: {lesson}',
-      continue: 'Seguir: {lesson}',
+      start: 'Empezar con «{lesson}»',
+      continue: 'Seguir con «{lesson}»',
       promise: 'Juegas cada línea en el tablero, con las jugadas comentadas. Después vuelve el día en que la ibas a olvidar.',
       shelf: 'Ver el estante',
       whole: 'El curso completo',

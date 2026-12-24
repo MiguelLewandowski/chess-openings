@@ -223,11 +223,11 @@ export interface NotebookNote {
   board: boolean
 }
 
-const IN_SIGHT = 3
+const IN_SIGHT = 1
 const BOARDS = 2
 
-// The furthest lessons first (the freshest in the student's head), three in sight and the rest
-// behind a "see all"; the first two carry their board.
+// The furthest lesson first (the freshest in the student's head), alone in sight beside the index;
+// the rest behind a "see all"; the first two carry their board.
 export function notebookNotes(notes: LessonNote[], groups: IndexGroup[]): { shown: NotebookNote[]; more: NotebookNote[] } {
   const rows = new Map(groups.flatMap((g) => g.rows).map((r) => [r.id, r]))
   const all = notes
