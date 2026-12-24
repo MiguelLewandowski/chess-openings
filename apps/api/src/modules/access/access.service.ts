@@ -18,14 +18,17 @@ import {
   InvalidAccessCodeBatchError,
   RedeemAccessCode,
   RevokeCourseAccess,
+  accessCodeStatus,
   familyNameOf,
   isGuestEmail,
+  normalizeAccessCode,
 } from '@chess-openings/domain'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaAccessCodeRepository } from '../../infrastructure/repositories/prisma-access-code.repository'
 import { PrismaCourseAccessRepository, courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
 import type {
   AccessCodeDto,
+  AccessCodePreviewDto,
   CourseAccessModeDto,
   GenerateAccessCodesDto,
   RedeemAccessCodeResponseDto,
@@ -68,6 +71,14 @@ export class AccessService {
     } catch (error) {
       throw toHttp(error)
     }
+  }
+
+  // What a code opens, for whoever holds it but has not signed in yet. Spends no use.
+  async preview(code: string): Promise<AccessCodePreviewDto> {
+    const normalized = normalizeAccessCode(code)
+    const found = normalized ? await this.prisma.accessCode.findUnique({ where: { code: normalized } }) : null
+    if (!found) throw toHttp(new AccessCodeInvalidError())
+    return { course: found.course, status: accessCodeStatus(found, new Date()) }
   }
 
   async generate(createdById: string, dto: GenerateAccessCodesDto): Promise<{ code: string }[]> {

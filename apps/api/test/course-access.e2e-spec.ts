@@ -151,6 +151,29 @@ describe('Course access (e2e)', () => {
     expect((await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount).toBe(0)
   })
 
+  it('tells whoever holds a code which course it opens, without an account and without spending it', async () => {
+    await createCourse('defesa-siciliana', 'PAID')
+    const admin = await tokenFor('admin@example.com', 'ADMIN')
+    const [{ code }] = (await generate(admin, { course: 'defesa-siciliana', count: 1, maxUses: 1, note: 'lote X' })).body
+    const preview = (value: string) => request(http()).post('/api/access/preview').send({ code: value })
+
+    const ready = await preview(code.toLowerCase())
+    expect(ready.status).toBe(200)
+    expect(ready.body).toEqual({ course: 'defesa-siciliana', status: 'ready' })
+    expect((await ctx.prisma.accessCode.findUniqueOrThrow({ where: { code } })).usedCount).toBe(0)
+
+    await redeem(code, await tokenFor('aluno@example.com'))
+    expect((await preview(code)).body).toEqual({ course: 'defesa-siciliana', status: 'used' })
+    await ctx.prisma.accessCode.update({ where: { code }, data: { expiresAt: new Date('2020-01-01') } })
+    expect((await preview(code)).body.status).toBe('expired')
+
+    for (const wrong of ['ZZZZ-ZZZZ-ZZZZ', 'nada']) {
+      const res = await preview(wrong)
+      expect(res.status).toBe(404)
+      expect(res.body.code).toBe('ACCESS_CODE_INVALID')
+    }
+  })
+
   it('requires an account to redeem', async () => {
     expect((await request(http()).post('/api/access/redeem').send({ code: 'ABCD-EFGH-JKMN' })).status).toBe(401)
   })

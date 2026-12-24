@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsDate, IsEmail, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator'
-import { ACCESS_MODES, MAX_ACCESS_CODE_BATCH, type AccessMode } from '@chess-openings/domain'
+import { ACCESS_MODES, MAX_ACCESS_CODE_BATCH, type AccessCodeStatus, type AccessMode } from '@chess-openings/domain'
 
 export class RedeemAccessCodeDto {
   @ApiProperty({ example: 'ABCD-EFGH-JKMN', description: 'As typed: case, spaces and hyphens do not matter.' })
@@ -16,6 +16,11 @@ export class RedeemAccessCodeResponseDto {
   @ApiProperty({ example: 'Defesa Siciliana' }) courseName: string
   @ApiProperty({ description: 'True when the student already had the course: no use of the code was spent.' })
   alreadyHadAccess: boolean
+}
+
+export class AccessCodePreviewDto {
+  @ApiProperty({ example: 'defesa-siciliana', description: 'The course: a family slug, or an opening slug.' }) course: string
+  @ApiProperty({ enum: ['ready', 'expired', 'used'] }) status: AccessCodeStatus
 }
 
 export class GenerateAccessCodesDto {
