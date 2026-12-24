@@ -84,3 +84,7 @@ export function getMetricsExcludedEmails(): string[] {
 // The evening study reminder (see RemindersScheduler). Off unless set to "true": development and
 // the test suite never mail anyone, and production turns it on deliberately.
 export const isStudyReminderSchedulerEnabled = (): boolean => process.env.STUDY_REMINDERS_ENABLED === 'true'
+
+// The daily cleanup the privacy page promises (see RetentionScheduler). It deletes for good, so it
+// is turned on deliberately too, apart from the reminder.
+export const isDataCleanupEnabled = (): boolean => process.env.DATA_CLEANUP_ENABLED === 'true'

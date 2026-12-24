@@ -40,6 +40,9 @@ model User {
   createdAt         DateTime       @default(now())
   // Sobe a cada senha redefinida; o JWT leva a versão e a API recusa os mais antigos.
   sessionVersion    Int            @default(0)
+  // Só do visitante: a última vez que a sessão dele nasceu ou foi renovada. Passados 30 dias
+  // ninguém mais entra nela, e a limpeza diária apaga a conta (DataRetention, no domínio).
+  guestSeenAt       DateTime?
   // Lembrete por e-mail de revisões vencidas. Ligado por padrão; o aluno desliga pelo link do
   // e-mail (sem login) ou no perfil.
   studyReminders    Boolean        @default(true)
@@ -172,8 +175,8 @@ model CourseRequest {
   platform  String   // 'lichess' | 'chesscom'
   language  String   // idioma da interface: 'pt' | 'en' | 'es'
   userId    String?  // logado: para avisar quando o curso sair
-  requester String   // "user:<id>" ou "visitor:<hash do IP>" (nunca o IP cru)
-  day       String   // YYYY-MM-DD em UTC
+  requester String   // "user:<id>" ou "visitor:<código do dia>": o segredo do código é apagado quando o dia acaba
+  day       String   // YYYY-MM-DD no horário de Brasília
   createdAt DateTime @default(now())
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
