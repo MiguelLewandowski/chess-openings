@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { getI18n } from "@/i18n/server";
 
 // The page title; the form state lives in the client component the page renders.
@@ -8,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ClientMessages areas={["access", "auth", "legal"]}>{children}</ClientMessages>;
 }

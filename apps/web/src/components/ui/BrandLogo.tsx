@@ -13,12 +13,20 @@ const TONE: Record<BrandTone, string> = {
   wood: 'fill-on-wood',
 }
 
+// The drawing of the name, once: the logos of a page share this element, so the page's data carries
+// the 7 KB of curves one time instead of one per logo.
+const LOCKUP = (
+  <>
+    <path fillRule="evenodd" d={SYMBOL_PATH} />
+    <path d={WORDMARK_PATH} />
+  </>
+)
+
 // Horizontal: header, login, footer. Below 32px tall, use BrandSymbol instead.
 export function BrandLogo({ className, tone = 'paper' }: { className?: string; tone?: BrandTone }) {
   return (
     <svg viewBox={`0 0 ${LOCKUP_WIDTH} 256`} role="img" aria-label="Casa Philidor" className={cn('h-9 w-auto shrink-0', TONE[tone], className)}>
-      <path fillRule="evenodd" d={SYMBOL_PATH} />
-      <path d={WORDMARK_PATH} />
+      {LOCKUP}
     </svg>
   )
 }
