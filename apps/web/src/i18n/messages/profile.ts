@@ -220,10 +220,10 @@ export const profile = defineMessages(
       },
       strength: {
         title: 'Fuerza',
-        puzzles: 'en los puzzles',
+        puzzles: 'en los problemas',
         monthAgo: 'Hace 30 días, {rating}.',
-        missing: { one: 'Falta 1 puzzle para que tu fuerza aparezca aquí.', other: 'Faltan {count} puzzles para que tu fuerza aparezca aquí.' },
-        done: '{done} de {total} puzzles',
+        missing: { one: 'Falta 1 problema para que tu fuerza aparezca aquí.', other: 'Faltan {count} problemas para que tu fuerza aparezca aquí.' },
+        done: '{done} de {total} problemas',
       },
       week: {
         title: 'Esta semana',
