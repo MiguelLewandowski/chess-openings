@@ -1,23 +1,76 @@
+import Link from 'next/link'
 import type { CourseOffer } from '@chess-openings/domain'
-import { BuyCourse } from '@/components/course/BuyCourse'
+import { buttonClasses } from '@/components/ui'
+import { format, plural } from '@/i18n/format'
+import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
+import { buyLink } from '@/lib/buy-link'
+import { unlockSample } from '@/lib/course-access'
 
-export const SALE_ID = 'curso-completo'
-
-/** The end of a paid course's public page: what the whole book brings, its price and where to buy it. */
-export function BookSale({ offer, title, includes, t }: { offer: CourseOffer | null; title: string; includes: readonly string[]; t: Messages['access']['buy'] }) {
+/**
+ * The slip of a paid course: what comes, the price, where to buy it and how it reaches the reader.
+ * Beside the cover on a wide page; on a phone, right after the free lesson. Nothing for a course
+ * without an address to buy at.
+ */
+export function BookSale({
+  offer,
+  lessons,
+  lead,
+  locale,
+  title,
+  t,
+}: {
+  offer: CourseOffer | null
+  lessons: number
+  // Buying is the page's main button: there is no free lesson left to play.
+  lead: boolean
+  locale: Locale
+  title: string
+  t: Messages['access']['buy']
+}) {
   if (!offer?.buyUrl) return null
+  const { how } = t
+  const steps = [offer.author ? format(how.pay, { author: offer.author.name }) : how.payElsewhere, how.code, how.open]
   return (
-    <section aria-labelledby={SALE_ID} className="border-t border-border-default pt-8">
-      <h2 id={SALE_ID} className="scroll-mt-6 font-display text-title font-medium text-ink-900">
+    <section aria-labelledby="curso-completo" className="printed-slip px-6 py-5">
+      <h2 id="curso-completo" className="font-display text-body font-semibold leading-tight text-ink-900">
         {title}
       </h2>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-body leading-relaxed text-ink-700">
-        {includes.map((line) => (
-          <li key={line}>{line}</li>
+      {offer.priceText && <p className="mt-1 font-display text-title font-semibold leading-tight text-ink-900">{offer.priceText}</p>}
+      <p className="mt-1.5 text-body leading-snug text-ink-700">
+        {plural(locale, lessons, t.lessons)}. {t.reviews}.
+      </p>
+      <a href={buyLink(offer.buyUrl, 'curso')} target="_blank" rel="noopener" className={buttonClasses({ size: 'lg', variant: lead ? 'primary' : 'secondary', className: 'mt-4 w-full' })}>
+        {t.action}
+      </a>
+      <ol aria-label={how.title} className="mt-4 space-y-1 text-body leading-snug text-ink-700">
+        {steps.map((step, i) => (
+          <li key={step} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
+            <span aria-hidden className="font-display font-semibold text-margin-ink">
+              {i + 1}
+            </span>
+            {step}
+          </li>
         ))}
-      </ul>
-      <BuyCourse offer={offer} place="curso" t={t} className="mt-6" />
+      </ol>
+      <Link href="/resgatar" className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+        {t.haveCode}
+      </Link>
     </section>
+  )
+}
+
+/** Under the last lesson of the index: what the closed ones need, for who read that far. */
+export function BookRest({ offer, free, total, t }: { offer: CourseOffer | null; free: number; total: number; t: Messages['access'] }) {
+  const { buy, unlock } = t
+  return (
+    <>
+      {unlockSample(unlock, free, total)}{' '}
+      {offer?.buyUrl && (
+        <a href={buyLink(offer.buyUrl, 'curso')} target="_blank" rel="noopener" className="link-pen">
+          {offer.priceText ? format(buy.actionFor, { price: offer.priceText }) : buy.action}
+        </a>
+      )}
+    </>
   )
 }

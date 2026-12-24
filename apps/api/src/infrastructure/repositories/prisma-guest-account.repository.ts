@@ -132,12 +132,11 @@ async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): P
 
   // The account's row for an exercise the guest studied later gives way to the guest's.
   await tx.userProgress.deleteMany({ where: { userId: accountId, exerciseId: { in: plan.progressFromGuest } } })
-  await tx.userProgress.updateMany({
-    where: { userId: guestId, exerciseId: { in: plan.progressFromGuest } },
-    data: { userId: accountId },
-  })
+  // Plain SQL here and below: a merge is not a practice, so `updatedAt` stays.
+  await tx.$executeRaw`
+    UPDATE "UserProgress" SET "userId" = ${accountId}
+    WHERE "userId" = ${guestId} AND "exerciseId" = ANY(${plan.progressFromGuest})`
   for (const { exerciseId, rank } of plan.pawns) {
-    // Plain SQL: a merge is not a practice, so `updatedAt` stays.
     await tx.$executeRaw`UPDATE "UserProgress" SET rank = ${rank} WHERE "userId" = ${accountId} AND "exerciseId" = ${exerciseId}`
   }
   await tx.userOpeningChoice.updateMany({

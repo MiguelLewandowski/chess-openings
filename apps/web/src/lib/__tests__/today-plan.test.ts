@@ -13,6 +13,7 @@ function review(id: string, slug: string, name: string, card = false): DueReview
   return {
     nextReview: daysAgo(1),
     easinessFactor: 2.5,
+    daysAway: 6,
     exercise: {
       id,
       title: `Exercise ${id}`,

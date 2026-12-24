@@ -9,7 +9,7 @@ import { getSession } from "@/lib/session"
 import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
 import { lessonOfPath, playBackLink } from "@/lib/sparring"
-import { DEFAULT_BOT_LEVEL, isBotLevelKey } from "@/lib/sparring-bot"
+import { DEFAULT_BOT_LEVEL, botLevel, isBotLevelKey, type BotLevelKey } from "@/lib/sparring-bot"
 import { cookies } from "next/headers"
 import { trailOptions } from "@/lib/trail"
 
@@ -32,15 +32,22 @@ async function loadStarts(session: Session): Promise<SparringCourse[]> {
     }
 }
 
-// No page header here: like on Lichess and Chess.com, the board takes the whole height, and the
+// The opponent for the student's strength (see the API's rule), the same the lessons play against.
+async function suggestedOpponent(session: Session): Promise<BotLevelKey> {
+    if (!session) return DEFAULT_BOT_LEVEL
+    return apiClient.sparring.opponent(session.apiToken).then((o) => botLevel(o.level).key, () => DEFAULT_BOT_LEVEL)
+}
+
+// The game has no page header: like on Lichess and Chess.com, the board takes the whole height, and the
 // way back sits in the panel beside it.
 export default async function PlayPage({
     searchParams,
 }: {
     // `fen` and `color` come from the lesson's "play from this position" button or from the
     // opponent picker; `from` is the lesson to go back to; `level` the opponent; `lesson` the
-    // title of the lesson whose end the game starts from and `licao` its id; `n` marks a game asked by the picker.
-    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; licao?: string; n?: string }>
+    // title of the lesson whose end the game starts from and `licao` its id; `n` marks a game asked by the picker;
+    // `trocar` opens the picker on its list of opponents.
+    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; licao?: string; n?: string; trocar?: string }>
 }) {
     const params = await searchParams
     const { fen, color, from, level, lesson, licao, n } = params
@@ -48,23 +55,23 @@ export default async function PlayPage({
     const guest = session ? isGuestEmail(session.email) : false
     const userName = session && !guest ? session.name?.trim() || null : null
     const player = color === "black" ? "black" : "white"
-    const initialLevel = isBotLevelKey(level) ? level : DEFAULT_BOT_LEVEL
     const back = playBackLink(from)
 
     if (isLobby(params)) {
-        const [{ t }, courses] = await Promise.all([getI18n(), loadStarts(session)])
+        const [courses, initialLevel] = await Promise.all([loadStarts(session), isBotLevelKey(level) ? level : suggestedOpponent(session)])
         return (
             <SparringLobby
                 courses={courses}
                 initialLevel={initialLevel}
                 initialColor={player}
+                choosing={params.trocar !== undefined}
                 back={back}
                 guest={guest}
-                userName={userName ?? t.chess.sparring.game.you}
             />
         )
     }
 
+    const initialLevel = isBotLevelKey(level) ? level : DEFAULT_BOT_LEVEL
     const startFen = fen && ChessWrapper.isValidFen(fen) ? fen : ChessWrapper.STARTING_FEN
     const lessonTitle = lesson && fen ? lesson.slice(0, 120) : null
     // A game opened from the trail: the trail as the game starts, so its end can name the next step.

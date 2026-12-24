@@ -1,18 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { BookAbout } from '@/components/book/BookAbout'
 import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
-import { BookOutcomes } from '@/components/book/BookOutcomes'
-import { BookPawns } from '@/components/book/BookPawns'
-import { BookSale, SALE_ID } from '@/components/book/BookSale'
+import { BookRest, BookSale } from '@/components/book/BookSale'
+import { PlayLesson } from '@/components/book/PlayLesson'
 import { GuestEntryButton } from '@/components/GuestButton'
 import { buttonClasses } from '@/components/ui'
-import { CourseAuthor } from '@/components/course/CourseAuthor'
 import { PublicHeader, publicHeaderLink } from '@/components/layout/PublicHeader'
 import { CourseColophon } from '@/components/legal/CourseColophon'
 import { LegalLinks } from '@/components/legal/LegalLinks'
-import { format, plural } from '@/i18n/format'
+import { format } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { apiClient } from '@/lib/api-client'
@@ -54,12 +53,11 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
   // itself, not with the shelf. Without them the page still opens the first lesson.
   const detail = await apiClient.openings.findBySlug((await params).slug).catch(() => null)
   const offer = detail?.offer ?? null
-  const { unlock, buy, author } = t.access
+  const sold = course.closed > 0 && Boolean(offer?.buyUrl)
   const signIn = { label: t.home.header.login, href: `/login?next=${encodeURIComponent(`/openings/${course.slug}`)}` }
 
-  const note = course.closed > 0 ? unlockSample(unlock, course.lessons - course.closed, course.lessons) : t.home.hero.free
+  const free = course.lessons - course.closed
   const aboutLines = isOpeningBook({ isTutorial: book.isTutorial, startFen: book.startFen, side: book.cover?.player ?? null })
-  const outcomes = detail && <BookOutcomes outcomes={detail.outcomes} language={course.language} title={t.book.outcomes} />
 
   return (
     <div className="min-h-dvh bg-surface-app font-body text-ink-900">
@@ -77,45 +75,46 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           promise={book.description ?? t.book.promise}
           moves={aboutLines ? (book.cover?.moves ?? null) : null}
           facts={courseFacts({ audience: detail?.audience ?? null, minutesPerLesson: detail?.minutesPerLesson ?? null, author: offer?.author?.name ?? null }, t.book.facts)}
+          author={offer?.author ?? null}
+          by={t.book.by}
+          sale={sold && <BookSale offer={offer} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t.access.buy} />}
         >
-          {course.firstLesson && course.firstLabel ? (
+          {course.firstLesson && course.first ? (
             <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
               <GuestEntryButton
-                label={format(t.book.start, { lesson: course.firstLabel })}
+                label={
+                  <PlayLesson name={course.first.label} language={course.language}>
+                    {format(course.closed > 0 ? t.book.playFree : t.book.playFirst, { number: course.first.number })}
+                  </PlayLesson>
+                }
                 variant="primary"
                 size="name"
                 next={course.firstLesson}
                 className="md:shrink-0"
                 buttonClassName="w-full sm:w-auto"
               />
-              <p className="text-center text-body text-ink-600 sm:text-left">
-                {course.closed > 0 && offer?.buyUrl ? (
-                  <a href={`#${SALE_ID}`} className="underline decoration-border-default underline-offset-4 hover:text-ink-900">
-                    {note}
-                  </a>
-                ) : (
-                  note
-                )}
-              </p>
+              {!sold && (
+                <p className="text-center text-body text-ink-600 sm:text-left">
+                  {course.closed > 0 ? unlockSample(t.access.unlock, free, course.lessons) : t.home.hero.free}
+                </p>
+              )}
             </div>
           ) : (
-            <Link href={signIn.href} className={buttonClasses({ size: 'lg' })}>
-              {signIn.label}
-            </Link>
+            !sold && (
+              <Link href={signIn.href} className={buttonClasses({ size: 'lg' })}>
+                {signIn.label}
+              </Link>
+            )
           )}
         </BookOpening>
-        {detail?.notebook ? (
-          <BookPawns notebook={detail.notebook} t={t} locale={locale}>
-            {outcomes}
-          </BookPawns>
-        ) : (
-          outcomes
-        )}
-        <CourseAuthor author={offer?.author ?? null} language={course.language} t={author} />
-        <BookContents groups={course.index} language={course.language} locale={locale} t={t} />
-        {course.closed > 0 && (
-          <BookSale offer={offer} title={t.book.whole} includes={[plural(locale, course.lessons, buy.lessons), buy.reviews]} t={buy} />
-        )}
+        <BookAbout outcomes={detail?.outcomes ?? []} author={offer?.author ?? null} language={course.language} t={t} />
+        <BookContents
+          groups={course.index}
+          language={course.language}
+          locale={locale}
+          t={t}
+          foot={sold && <BookRest offer={offer} free={free} total={course.lessons} t={t.access} />}
+        />
         <p className="text-center">
           <Link href="/#estante" className="inline-block py-2 font-display text-body font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
             {t.book.shelf}

@@ -21,13 +21,11 @@ interface UnlockCourseProps {
   // Where the author sells the course. Without an address there is only the code.
   offer?: SaleOffer | null
   place: BuyPlace
-  // What the course brings, one line each.
-  includes?: readonly string[]
   className?: string
 }
 
 // The block a paid course shows to whoever does not have it: the way to buy it, then the code.
-export function UnlockCourse({ description, canRedeem, offer = null, place, includes = [], className }: UnlockCourseProps) {
+export function UnlockCourse({ description, canRedeem, offer = null, place, className }: UnlockCourseProps) {
   const { unlock, buy } = useI18n().t.access
   // One main button: buying, when the course is on sale.
   const codeButton = offer?.buyUrl ? 'secondary' : 'primary'
@@ -60,13 +58,6 @@ export function UnlockCourse({ description, canRedeem, offer = null, place, incl
         {unlock.title}
       </h2>
       <p className="mt-2 max-w-[62ch] text-body leading-relaxed text-ink-700">{description}</p>
-      {includes.length > 0 && (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-body leading-relaxed text-ink-700">
-          {includes.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
 
       {!done && <BuyCourse offer={offer} place={place} t={buy} className="mt-6" />}
 

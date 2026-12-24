@@ -33,7 +33,7 @@ describe('publicCourse', () => {
   it('lists every lesson by its branch and opens the first one', () => {
     const course = publicCourse([london], 'sistema-londres')
     expect(course?.index.map((group) => [group.branch, group.rows.length])).toEqual([['1...d5', 2], ['1...Cf6', 1]])
-    expect(course).toMatchObject({ firstLesson: '/lessons/l1', firstLabel: 'Lição l1' })
+    expect(course).toMatchObject({ firstLesson: '/lessons/l1', first: { number: 1, label: 'Lição l1' } })
   })
 
   it("sends a path to its family's address, with the path's own lessons", () => {

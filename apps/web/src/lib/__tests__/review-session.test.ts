@@ -14,6 +14,7 @@ function review(id: string): DueReview {
   return {
     nextReview: new Date(2026, 11, 1).toISOString(),
     easinessFactor: 2.5,
+    daysAway: 6,
     exercise: {
       id,
       title: `Exercise ${id}`,

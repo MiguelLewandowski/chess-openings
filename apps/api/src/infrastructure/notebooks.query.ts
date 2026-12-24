@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { countPawns, familyNameOf, pawnState, toPawnRank, PAWN_HOME, type LessonPawn, type Notebook } from '@chess-openings/domain'
+import { countPawns, daysAway, familyNameOf, pawnState, toPawnRank, PAWN_HOME, type LessonPawn, type Notebook } from '@chess-openings/domain'
 import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import type { PrismaService } from './prisma.service'
 
@@ -56,7 +56,7 @@ export async function findNotebooks(
   const lineIds = openings.flatMap((o) => o.lessons.flatMap((l) => l.exercises.map((e) => e.id)))
   const [rows, dueRows] = userId
     ? await Promise.all([
-        prisma.userProgress.findMany({ where: { userId, exerciseId: { in: lineIds } }, select: { exerciseId: true, rank: true, interval: true, nextReview: true } }),
+        prisma.userProgress.findMany({ where: { userId, exerciseId: { in: lineIds } }, select: { exerciseId: true, rank: true, interval: true, nextReview: true, updatedAt: true, leftBookAt: true } }),
         prisma.userProgress.findMany({ where: { AND: [dueReviewsWhere(userId, scope, now), { exerciseId: { in: lineIds } }] }, select: { exerciseId: true } }),
       ])
     : [[], []]
@@ -72,7 +72,7 @@ export async function findNotebooks(
         title: lesson.title,
         order: lesson.order,
         nextReview: row?.nextReview.toISOString() ?? null,
-        ...pawnState(row ? toPawnRank(row.rank) : PAWN_HOME, { interval: row?.interval ?? 0 }, exerciseId ? due.has(exerciseId) : false),
+        ...pawnState(row ? toPawnRank(row.rank) : PAWN_HOME, row ? daysAway({ interval: row.interval, practicedAt: row.updatedAt, leftBookAt: row.leftBookAt }, now) : 0, exerciseId ? due.has(exerciseId) : false),
       }
     })
     return { openingId: id, slug, name: familyNameOf(name), language, side: sideOf(lessons[0]?.exercises[0]), pawns, count: countPawns(pawns) }

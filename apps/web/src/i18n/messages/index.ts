@@ -21,7 +21,6 @@ import { safety } from './safety'
 import { coordinates } from './coordinates'
 import { trail } from './trail'
 import { licenses } from './licenses'
-import { cards } from './cards'
 import { courses } from './courses'
 import { pawn } from './pawn'
 import { sales } from './sales'
@@ -53,7 +52,6 @@ const AREAS = {
   coordinates,
   trail,
   licenses,
-  cards,
   courses,
   pawn,
   sales,
