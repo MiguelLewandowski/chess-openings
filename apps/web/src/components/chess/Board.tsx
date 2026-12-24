@@ -97,7 +97,7 @@ export default function Board() {
   }, [sources, focused, circled])
 
   return (
-    <div className="flex flex-col items-center w-full h-full bg-surface-card">
+    <div className="flex flex-col items-center w-full h-full">
       <div ref={boardRef} className="w-full h-full mx-auto" />
     </div>
   )
