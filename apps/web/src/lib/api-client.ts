@@ -37,6 +37,7 @@ import type {
   OpeningDiagnosis,
   OpeningChoice,
   OpeningDetail,
+  OpeningStart,
   OpeningStyle,
   OpeningCover,
   OpeningSummary,
@@ -301,6 +302,9 @@ export const apiClient = {
     findBySlug: (slug: string, token?: string) =>
       // With a token, the trail carries the student's progress and the chosen path.
       apiFetchNullable<OpeningDetail>(`/openings/${encodeURIComponent(slug)}`, { token }),
+    // Where a game of the course begins; null for one that has nowhere (an endgame book).
+    gameStart: (slug: string, lessonId: string | undefined, token?: string) =>
+      apiFetchNullable<OpeningStart>(`/openings/${encodeURIComponent(slug)}/game-start${lessonId ? `?lesson=${encodeURIComponent(lessonId)}` : ''}`, { token }),
     choosePath: (family: string, style: OpeningStyle, token: string) =>
       apiFetch<OpeningChoice>(`/openings/${encodeURIComponent(family)}/choice`, {
         method: 'PUT',
