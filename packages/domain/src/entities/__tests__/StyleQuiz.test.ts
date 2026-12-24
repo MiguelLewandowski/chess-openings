@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  ARCHETYPE_PATH,
   ARCHETYPE_TRAITS,
   STYLE_ARCHETYPES,
   STYLE_CARD_POSITIONS,
@@ -108,12 +107,6 @@ describe('scoreStyleQuiz', () => {
     expect(result.picks).toEqual(['Aggressive', 'Solid'])
   })
 
-  it('recommends the path of the archetype', () => {
-    for (const style of STYLE_ARCHETYPES) {
-      expect(scoreStyleQuiz({ [boards[0].id]: optionOf(boards[0], style) }).path).toBe(ARCHETYPE_PATH[style])
-    }
-  })
-
   it('breaks a tie of points by the number of answers, then by a fixed order', () => {
     const [a, b] = boards
     // Same points (2 each) and one answer each: the fixed order puts Universal first.
@@ -158,10 +151,6 @@ describe('quizMoveLabel', () => {
 })
 
 describe('archetype data', () => {
-  it('maps the archetypes to the three paths', () => {
-    expect(ARCHETYPE_PATH).toEqual({ Aggressive: 'TACTICAL', Positional: 'POSITIONAL', Solid: 'POSITIONAL', Universal: 'BALANCED' })
-  })
-
   it('fills four traits from 1 to 5 for each archetype', () => {
     for (const style of STYLE_ARCHETYPES) {
       const traits = Object.values(ARCHETYPE_TRAITS[style])

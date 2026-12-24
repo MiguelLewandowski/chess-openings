@@ -159,11 +159,9 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: GameMistakeAt
   const detail = card.kind === 'inaccuracy' ? m.otherDetail : review.details[card.kind]
   const explanation = format(detail, { best, piece: card.piece ? review.pieces[card.piece] : '' })
 
-  let lines: { text: string; tone?: 'good' | 'bad' | 'gain' | 'tip' }[]
+  let lines: { text: string; tone?: 'good' | 'bad' | 'tip' }[]
   if (phase === 'done' && outcome) {
     lines = [{ text: m.result[outcome.result], tone: outcome.result === 'failed' ? 'bad' : 'good' }, { text: explanation }]
-    if (outcome.xpEarned > 0) lines.push({ text: format(m.xp, { xp: outcome.xpEarned }), tone: 'gain' })
-    else if (outcome.dailyCapReached) lines.push({ text: t.puzzle.rushPlay.dailyCap })
     lines.push({ text: plural(locale, outcome.intervalDays, m.comesBack) })
     lines.push({ text: `${m.tip}: ${t.mistakes.tips[card.kind]}`, tone: 'tip' })
   } else if (phase === 'unsaved') {
@@ -188,7 +186,6 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: GameMistakeAt
             i === 0 ? 'font-display text-[22px] @4xl:text-[24px] leading-snug' : 'mt-2 text-[17px] leading-relaxed',
             line.tone === 'good' && 'text-accent',
             line.tone === 'bad' && 'text-margin-ink',
-            line.tone === 'gain' && 'font-semibold text-brass-ink',
             line.tone === 'tip' && 'border-l-2 border-accent pl-3 text-ink-800',
             !line.tone && 'text-ink-900',
           )}

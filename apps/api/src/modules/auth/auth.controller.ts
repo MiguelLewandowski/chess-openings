@@ -89,6 +89,18 @@ export class AuthController {
     return this.authService.createGuest()
   }
 
+  // The web calls it once a day while the student keeps coming back, so a session in use never dies.
+  @Post('renew')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Trade a valid token for a fresh one' })
+  @ApiResponse({ status: 200, description: 'Returns a new JWT token and the user.', type: AuthResponseDto })
+  @ApiResponse({ status: 401, description: 'Expired or revoked token, or the account is gone.' })
+  renew(@Request() req: AuthenticatedRequest) {
+    return this.authService.renew(req.user.userId)
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

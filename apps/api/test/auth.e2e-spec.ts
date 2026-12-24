@@ -105,6 +105,48 @@ describe('AuthController (e2e)', () => {
     })
   })
 
+  describe('POST /api/auth/renew', () => {
+    const lifeInDays = (token: string) => {
+      const { iat, exp } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as { iat: number; exp: number }
+      return (exp - iat) / 86_400
+    }
+    const renew = (token: string) =>
+      request(app.getHttpServer()).post('/api/auth/renew').set('Authorization', `Bearer ${token}`)
+
+    it('gives the same guest a fresh token, good for 30 days', async () => {
+      const guest = await request(app.getHttpServer()).post('/api/auth/guest')
+      const res = await renew(guest.body.token)
+
+      expect(res.status).toBe(200)
+      expect(res.body.user.id).toBe(guest.body.user.id)
+      expect(lifeInDays(res.body.token)).toBe(30)
+      const me = await request(app.getHttpServer()).get('/api/auth/me').set('Authorization', `Bearer ${res.body.token}`)
+      expect(me.status).toBe(200)
+    })
+
+    it('an account gets 7 days', async () => {
+      const account = await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({ email: 'renova@chess.dev', password: 'secret123', name: 'Renova' })
+      const res = await renew(account.body.token)
+
+      expect(res.status).toBe(200)
+      expect(lifeInDays(res.body.token)).toBe(7)
+    })
+
+    it('refuses a session ended by a password reset, a deleted account and no token', async () => {
+      const reset = await request(app.getHttpServer()).post('/api/auth/guest')
+      await ctx.prisma.user.update({ where: { id: reset.body.user.id }, data: { sessionVersion: { increment: 1 } } })
+      expect((await renew(reset.body.token)).status).toBe(401)
+
+      const gone = await request(app.getHttpServer()).post('/api/auth/guest')
+      await ctx.prisma.user.delete({ where: { id: gone.body.user.id } })
+      expect((await renew(gone.body.token)).status).toBe(401)
+
+      expect((await request(app.getHttpServer()).post('/api/auth/renew')).status).toBe(401)
+    })
+  })
+
   it('refuses the token of an account that was deleted, instead of failing on the first write', async () => {
     const { body } = await request(app.getHttpServer()).post('/api/auth/guest')
     await ctx.prisma.user.delete({ where: { id: body.user.id } })

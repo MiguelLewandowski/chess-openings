@@ -239,7 +239,6 @@ function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string
           <p className="font-display italic text-caption text-ink-600">
             {t.card.playsLike} {card.champion.split(' ').slice(-1)[0]}
           </p>
-          <p className="mt-2 text-caption font-semibold text-accent">{card.path}</p>
           <Link href="/quiz" className="mt-2 inline-block text-caption text-ink-600 underline underline-offset-4 hover:text-ink-900">
             {t.profile.retake}
           </Link>

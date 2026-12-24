@@ -45,7 +45,6 @@ export const safety = defineMessages(
     pinned: '{blocker} de {from} ataca, mas não pode capturar: está cravado.',
     kingBlocked: 'Só o rei ataca, e ele não pode capturar uma peça defendida.',
     defendedBy: '{defender} de {from} defende: a troca não compensa.',
-    xp: '+{xp} XP',
     comesBack: { one: 'Esta posição volta amanhã.', other: 'Esta posição volta em {count} dias.' },
     tip: 'Hábito',
     tips: {
@@ -109,7 +108,6 @@ export const safety = defineMessages(
       pinned: '{blocker} on {from} attacks it but cannot take: it is pinned.',
       kingBlocked: 'Only the king attacks it, and the king cannot take a defended piece.',
       defendedBy: '{defender} on {from} defends it: the trade does not pay.',
-      xp: '+{xp} XP',
       comesBack: { one: 'This position comes back tomorrow.', other: 'This position comes back in {count} days.' },
       tip: 'Habit',
       tips: {
@@ -172,7 +170,6 @@ export const safety = defineMessages(
       pinned: '{blocker} de {from} la ataca, pero no puede capturar: está clavado.',
       kingBlocked: 'Solo el rey la ataca, y el rey no puede capturar una pieza defendida.',
       defendedBy: '{defender} de {from} la defiende: el cambio no compensa.',
-      xp: '+{xp} XP',
       comesBack: { one: 'Esta posición vuelve mañana.', other: 'Esta posición vuelve en {count} días.' },
       tip: 'Hábito',
       tips: {
