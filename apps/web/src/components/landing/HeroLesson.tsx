@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { studentMoveCount } from '@chess-openings/domain'
+import { ChevronRight } from 'lucide-react'
 import Board from '@/components/chess/Board'
 import BoardFrame from '@/components/chess/BoardFrame'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
 import { demoLine, withoutComments } from '@/components/chess/demo-line'
+import { MiniBoard } from '@/components/chess/MiniBoard'
 import { NotebookSheet } from '@/components/notebook'
+import { Button } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { demoCompletion } from '@/lib/demo-completion'
@@ -44,6 +47,8 @@ export function HeroLesson({
     [line],
   )
 
+  const live = useGameStore((s) => s.exerciseId === watch.id || s.exerciseId === practice.id)
+
   const heading = (
     <div>
       <h2 className="font-display font-semibold text-sub leading-tight text-ink-900">{t.home.heroLesson.course}</h2>
@@ -52,16 +57,23 @@ export function HeroLesson({
 
   return (
     <div id="hero-licao" className={cn('@container', className)} style={{ '--hero-board': board } as CSSProperties}>
-      <div className="grid grid-cols-1 gap-3 sm:gap-5 @4xl:grid-cols-[var(--hero-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:h-(--hero-board) @4xl:justify-center">
-        <figure className="m-0 min-w-0">
+      <div className="grid grid-cols-1 gap-2 sm:gap-5 @4xl:grid-cols-[var(--hero-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:h-(--hero-board) @4xl:justify-center">
+        {/* On a phone the board gives way to the comment and "Próximo lance" on a short screen (the
+            browser's bars count: svh). 24.25rem is all that is not board on that first screen. */}
+        <figure className="m-0 min-w-0 w-full mx-auto max-w-[max(15rem,calc(100svh-24.25rem))] @4xl:max-w-none">
           <BoardFrame inked className="w-full aspect-square">
+            {/* The starting position as plain HTML: on a slow phone it is there seconds before the
+                script that makes the board playable, which then takes its place. */}
+            {!live && (
+              <MiniBoard fen={ChessWrapper.STARTING_FEN} label={t.lesson.reader.start} className="absolute inset-0 rounded-none border-0 shadow-none" />
+            )}
             <Board />
           </BoardFrame>
         </figure>
         <NotebookSheet
           ruled={false}
           as="section"
-          className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:flex-col @4xl:min-h-0 @4xl:overflow-hidden @4xl:px-6 @4xl:pt-5 @4xl:pb-5"
+          className="min-w-0 px-5 pt-3 pb-2 sm:px-8 sm:pt-4 @4xl:flex @4xl:flex-col @4xl:min-h-0 @4xl:overflow-hidden @4xl:px-6 @4xl:pt-5 @4xl:pb-5"
         >
           <LessonSession
             heading={heading}
@@ -78,8 +90,30 @@ export function HeroLesson({
             backToToday={false}
             // On a phone, "Próximo lance" right under the comment: the title above names the lesson.
             compactPhone
+            loading={<Opening heading={heading} />}
           />
         </NotebookSheet>
+      </div>
+    </div>
+  )
+}
+
+// The lesson's first words and its button where the reader will put them, so the page the server
+// sends already reads as the lesson and nothing moves when the script arrives.
+function Opening({ heading }: { heading: ReactNode }) {
+  const { t } = useI18n()
+  return (
+    <div aria-busy className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
+      <div className="hidden @4xl:block @4xl:shrink-0">{heading}</div>
+      <div className="pb-2 @4xl:pb-0 @4xl:flex-1 @4xl:-mx-6 @4xl:px-6 @4xl:mt-3 @4xl:border-t @4xl:border-paper-edge">
+        <p className="mt-0.5 @4xl:mt-3 font-display font-semibold text-[22px] leading-tight text-ink-700">{t.lesson.reader.start}</p>
+        <p className="mt-3 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[18px] @4xl:leading-[1.5] text-ink-900">{t.chess.narration.guidedStepStart}</p>
+      </div>
+      <div data-lesson-actions className="mt-6 -mx-5 border-t border-paper-edge px-5 pt-2 pb-2 sm:-mx-8 sm:px-8 @4xl:mx-0 @4xl:mt-0 @4xl:px-0 @4xl:pt-3 @4xl:pb-8">
+        <Button size="lg" disabled className="w-full">
+          {t.chess.coach.nextMove}
+          <ChevronRight className="w-5 h-5" aria-hidden />
+        </Button>
       </div>
     </div>
   )

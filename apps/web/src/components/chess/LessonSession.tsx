@@ -36,6 +36,7 @@ export default function LessonSession({
   tracker = <ProgressTracker />,
   backToToday = true,
   compactPhone = false,
+  loading,
 }: {
   // The page's heading and margin notes, drawn by the server around the reader.
   heading: ReactNode
@@ -68,6 +69,8 @@ export default function LessonSession({
   backToToday?: boolean
   // On a phone the page stops at the comment (see LessonReader); on the landing.
   compactPhone?: boolean
+  // What the server draws in the reader's place, until the script opens the exercise.
+  loading?: ReactNode
 }) {
   // A practice run finished on this tab whose result never reached the server (a deploy came
   // in mid-lesson, the network dropped): the page opens at its end and records it again. The
@@ -119,6 +122,7 @@ export default function LessonSession({
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && s.mode === mode)
+  if (!ready && loading) return loading
   if (!ready) {
     return (
       <div aria-busy className="flex flex-col">
