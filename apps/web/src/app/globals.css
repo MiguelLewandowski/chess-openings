@@ -6,6 +6,20 @@
 @import "chessground/assets/chessground.brown.css";
 @import "chessground/assets/chessground.cburnett.css";
 
+/* The device's serif at EB Garamond's width and line height: what the text is set in while the font
+   travels, so no line breaks elsewhere when it lands. Times is on iPhone, Mac and Windows, Noto
+   Serif on Android (a face whose src is missing is skipped, and the next name tried). size-adjust =
+   mean advance of our own texts in Garamond over the same mean in the device's face, at 400 and at
+   600; the overrides are Garamond's 1007/298 divided by it. */
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman"), local("TimesNewRomanPSMT"); font-weight: 400 500; font-style: normal; size-adjust: 93.96%; ascent-override: 107.17%; descent-override: 31.71%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"); font-weight: 600 800; font-style: normal; size-adjust: 94.15%; ascent-override: 106.96%; descent-override: 31.65%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"); font-weight: 400 500; font-style: italic; size-adjust: 90.61%; ascent-override: 111.14%; descent-override: 32.89%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"); font-weight: 600 800; font-style: italic; size-adjust: 97.33%; ascent-override: 103.47%; descent-override: 30.62%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif"), local("NotoSerif-Regular"), local("Noto Serif Regular"); font-weight: 400 500; font-style: normal; size-adjust: 79.36%; ascent-override: 126.89%; descent-override: 37.55%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Bold"), local("NotoSerif-Bold"); font-weight: 600 800; font-style: normal; size-adjust: 79.55%; ascent-override: 126.59%; descent-override: 37.46%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Italic"), local("NotoSerif-Italic"); font-weight: 400 500; font-style: italic; size-adjust: 78.86%; ascent-override: 127.69%; descent-override: 37.79%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Bold Italic"), local("NotoSerif-BoldItalic"); font-weight: 600 800; font-style: italic; size-adjust: 78.78%; ascent-override: 127.83%; descent-override: 37.83%; line-gap-override: 0%; }
+
 /* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
 @custom-variant short (@media (max-height: 759px));
 
@@ -557,12 +571,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .orientation-black .files :nth-child(odd) { color: var(--board-frame); --halo: var(--board-light); }
 .cg-wrap coords coord { text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
 
-/* A phone on its side, or a page zoomed to 200%: a board that stays on screen would leave two
-   lines for the comment, which is what teaches. There the board scrolls away with the page. */
-@media (max-height: 480px) {
-  [data-lesson-board] { position: static; }
-}
-
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {
   0%   { opacity: 0; }
@@ -700,15 +708,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .bookshop .cloth-slate { background-color: var(--cloth-slate); }
 .bookshop .cloth-walnut { background-color: var(--cloth-walnut); }
 .bookshop .cloth-ochre { background-color: var(--cloth-ochre); }
-
-/* The landing's lesson (components/landing/LandingHero). On a phone the lesson page sticks its
-   actions to the bottom of the screen; here, under the title and the board, that bar would cover
-   the comment of each move. It stays at the end of the page instead, under the comment. */
-#hero-licao [data-lesson-actions] { position: static; }
-/* Tighter there too, so "next move" fits the first screen under the board and the comment. */
-@container (width < 56rem) {
-  #hero-licao [data-lesson-actions] { margin-top: .5rem; }
-}
 
 .bookshop .plank {
   background: var(--wood-surface);
@@ -1245,15 +1244,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   }
 }
 
-/* The lesson on a phone: the board sticks under the top bar (see the lesson page). Whatever is
-   scrolled into view (keyboard focus, a link target) stops below the board, not under it. The
-   size repeats the board's own: the column width or the screen height minus 26rem. */
-@media (max-width: 1023.98px) {
-  [data-lesson-sheet] :is(a, button, input, select, textarea, [tabindex]) {
-    scroll-margin-top: calc(3.5rem + min(100vw - 2rem, max(13rem, 100dvh - 26rem)) + 4rem);
-  }
-}
-
 /* ─── The shell (identity 6) ────────────────────────────────────────────
    The menu is the book's table of contents in walnut: chapters with a numeral, a dotted leader
    and a count, the red ribbon on the current page, and the drawer "Na mesa hoje" at its foot. On
@@ -1346,6 +1336,12 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
    here". No wood and no texture inside the pages. Every colour comes from the tokens above. */
 @layer components {
   .sheet { background: var(--color-surface-card); border-radius: 2px; box-shadow: var(--shadow-paper); }
+  /* A printed slip (what a course costs): paper inside the double rule of the printed boards. */
+  .printed-slip {
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink-900);
+    box-shadow: inset 0 0 0 3px var(--color-paper), inset 0 0 0 4px var(--color-ink-900);
+  }
   .sheet-live { background: var(--color-paper-live); border-radius: 3px; box-shadow: var(--shadow-paper); }
 
   /* The ruler: one tick per lesson (--n), the part done filled in ink; `data-gain` in brass. */

@@ -4,8 +4,7 @@ import { useId, useState, useSyncExternalStore, useTransition, type ReactNode } 
 import { usePathname } from 'next/navigation'
 import { setStudyRemindersAction } from '@/app/actions/reminders.actions'
 import { startPomodoro } from '@/components/habit/Pomodoro'
-import { CheckBox } from '@/components/notebook'
-import { cn } from '@/lib/cn'
+import { TickedChoice, type TickedOption } from '@/components/notebook'
 import { setNotationStyle, useNotationStyle, type NotationStyle } from '@/lib/notation-preference'
 import { POMODORO_PRESETS, savePomodoroSettings, usePomodoroSettings, usePomodoroState } from '@/lib/pomodoro-store'
 import { setSoundOn, sounds, useSoundOn } from '@/lib/sound'
@@ -14,12 +13,6 @@ import { useI18n } from '@/i18n/client'
 import { format, formatNumber, plural } from '@/i18n/format'
 import { LOCALES, LOCALE_NAME, type Locale } from '@/i18n/locales'
 import { switchLocalePath } from '@/i18n/negotiate'
-
-interface Option<V extends string> {
-  value: V
-  label: ReactNode
-  lang?: string
-}
 
 // One setting as a line of a form filled in by hand: the name, its choices with the tick on the
 // one that holds, and a note under them when there is something to know.
@@ -32,7 +25,7 @@ function Setting<V extends string>({
   children,
 }: {
   name: string
-  options: Option<V>[]
+  options: TickedOption<V>[]
   value: V
   onChoose: (value: V) => void
   disabled?: boolean
@@ -43,21 +36,7 @@ function Setting<V extends string>({
     <div className="grid gap-x-8 sm:grid-cols-[132px_minmax(0,1fr)]">
       <p id={id} className="font-display text-[20px] font-semibold leading-9 text-ink-900">{name}</p>
       <div className="min-w-0">
-        <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-x-7">
-          {options.map((option) => {
-            const chosen = option.value === value
-            return (
-              <label
-                key={option.value}
-                className="flex cursor-pointer items-center gap-2.5 rounded-[4px] text-body leading-9 text-ink-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)"
-              >
-                <input type="radio" name={id} value={option.value} checked={chosen} disabled={disabled} onChange={() => onChoose(option.value)} className="sr-only" />
-                <CheckBox done={chosen} />
-                <span lang={option.lang} className={cn(chosen && 'font-semibold')}>{option.label}</span>
-              </label>
-            )
-          })}
-        </div>
+        <TickedChoice options={options} value={value} onChoose={onChoose} disabled={disabled} labelledBy={id} />
         {children}
       </div>
     </div>

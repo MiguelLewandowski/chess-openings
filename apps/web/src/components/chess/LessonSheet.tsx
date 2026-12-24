@@ -1,0 +1,98 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { ChevronLeft } from 'lucide-react'
+import { SoundToggle } from '@/components/habit/SoundToggle'
+import { isTypingTarget } from '@/lib/lesson-reader'
+
+// What heads the page: the lesson's name and the way out. The landing's lesson leads nowhere.
+export interface LessonPlace {
+  title: string
+  back?: { href: string; label: string }
+  // A card's or a trap's kind, after the name.
+  stamp?: string | null
+}
+
+// One page of the lesson: the name, what is said (the only part that may scroll) and one row of
+// actions. The buttons carry the keys: `data-onward` answers →, `data-back` ←, `data-hint` "?"
+// and `data-go`, the green one, Enter and the space bar.
+export function LessonSheet({
+  place,
+  foot,
+  children,
+  hushed = false,
+  page,
+  onType,
+}: {
+  place: LessonPlace
+  foot: ReactNode
+  children: ReactNode
+  // While a piece moves the page is silent.
+  hushed?: boolean
+  // What the page is about: a new one is read from its top.
+  page: string | null
+  // On the student's turn: a letter or "/" starts writing the move.
+  onType?: (first: string) => void
+}) {
+  const body = useRef<HTMLDivElement>(null)
+  const Name = place.back ? 'h1' : 'h2'
+
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = 0
+  }, [page])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      const target = event.target as HTMLElement
+      if (isTypingTarget(target)) return
+      const sheet = body.current?.closest<HTMLElement>('.ls-sheet')
+      if (!sheet) return
+      const press = (selector: string) => {
+        const button = sheet.querySelector<HTMLElement>(`${selector}:not(:disabled)`)
+        if (!button) return
+        event.preventDefault()
+        button.click()
+        // From the first key on, the focus lives in the page.
+        if (document.activeElement === document.body) sheet.focus({ preventScroll: true })
+      }
+      if (event.key === 'ArrowRight') return press('[data-onward]')
+      if (event.key === 'ArrowLeft') return press('[data-back]')
+      // On the landing the other keys belong to the page, unless the student is in the lesson.
+      if (sheet.closest('[data-embedded]') && !sheet.contains(target)) return
+      if (event.key === 'Enter' || event.key === ' ') {
+        if (!target.closest('button, a, summary, [role=button], [role=slider]')) press('[data-go]')
+      } else if (event.key === '?') press('[data-hint]')
+      else if (onType && !event.repeat && /^[/a-hA-Z0]$/.test(event.key)) {
+        event.preventDefault()
+        onType(event.key === '/' ? '' : event.key)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onType])
+
+  return (
+    <>
+      <header className="ls-head">
+        {place.back ? (
+          <Link href={place.back.href} aria-label={place.back.label}>
+            <ChevronLeft aria-hidden />
+          </Link>
+        ) : (
+          <span className="w-3" />
+        )}
+        <Name className="ls-name">{place.title}</Name>
+        {place.stamp && <span className="nb-stamp ml-2 shrink-0">{place.stamp}</span>}
+        <SoundToggle />
+      </header>
+      <div ref={body} className="ls-body" data-lesson-text data-hush={hushed || undefined}>
+        {children}
+      </div>
+      <div className="ls-foot" data-lesson-actions>
+        {foot}
+      </div>
+    </>
+  )
+}

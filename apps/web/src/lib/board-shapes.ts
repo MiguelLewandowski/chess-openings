@@ -42,11 +42,6 @@ export function withoutPlayableArrows(shapes: DrawShape[], fen: string): DrawSha
   return shapes.filter(({ orig, dest }) => !dest || !legal.get(orig)?.includes(dest))
 }
 
-// The squares the author circled ([%csl Rh7] → "h7"): a comment citing them adds no second mark.
-export function circledSquares(markers: MoveSummary['visualMarkers']): string[] {
-  return (markers?.circles ?? []).map((circle) => circle.slice(-2))
-}
-
 // Practice hint: level 1 marks the piece that moves, level 2 draws the whole move. Yellow keeps
 // it apart from the lesson's own (green/red/blue) annotations.
 export function hintShapes(fen: string, san: string | undefined, level: 0 | 1 | 2): DrawShape[] {
@@ -55,4 +50,21 @@ export function hintShapes(fen: string, san: string | undefined, level: 0 | 1 | 
   if (!move) return []
   const from = move.from as Key
   return level === 1 ? [{ orig: from, brush: 'yellow' }] : [{ orig: from, dest: move.to as Key, brush: 'yellow' }]
+}
+
+// The arrow of a move to play, in the green of "go".
+export function moveArrow(fen: string, san: string): DrawShape[] {
+  return hintShapes(fen, san, 2).map((shape) => ({ ...shape, brush: 'green' }))
+}
+
+// The author's drawings the sentence on the page is about: a square it names, an arrow to a square
+// it names, along a file it names or, when it speaks of a diagonal, across one.
+export function citedShapes(markers: MoveSummary['visualMarkers'], sentence: string): DrawShape[] {
+  const file = (letter: string) => new RegExp(`\\b(?:coluna|columna) ${letter}\\b|\\b${letter}-file\\b`, 'i').test(sentence)
+  return toBoardShapes(markers).filter(({ orig, dest }) => {
+    if (!dest) return sentence.includes(orig)
+    if (sentence.includes(dest)) return true
+    if (orig[0] === dest[0]) return file(orig[0])
+    return orig[1] !== dest[1] && /diagonal/i.test(sentence)
+  })
 }

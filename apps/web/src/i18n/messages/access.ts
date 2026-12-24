@@ -18,12 +18,21 @@ export const access = defineMessages(
     },
     buy: {
       action: 'Comprar o curso',
+      actionFor: 'Comprar por {price}',
+      haveCode: 'Já tenho o código',
+      how: {
+        title: 'Como o curso chega',
+        pay: 'Você paga no site de {author}.',
+        payElsewhere: 'Você paga no site de quem vende o curso.',
+        code: 'O código chega por e-mail.',
+        open: 'Você abre o curso aqui.',
+      },
       after: 'A compra abre no site do autor. Depois de pagar, você recebe um código para abrir o curso aqui.',
       lessons: { one: '{count} lição para jogar no tabuleiro', other: '{count} lições para jogar no tabuleiro' },
       reviews: 'As linhas voltam para você treinar antes de esquecer',
     },
     author: {
-      label: 'Escrito por',
+      about: 'Sobre {author}',
       video: 'Ver o vídeo do autor',
     },
     lockedLesson: {
@@ -96,12 +105,21 @@ export const access = defineMessages(
       },
       buy: {
         action: 'Buy the course',
+        actionFor: 'Buy for {price}',
+        haveCode: 'I have the code',
+        how: {
+          title: 'How the course reaches you',
+          pay: 'You pay on the site of {author}.',
+          payElsewhere: 'You pay on the site that sells the course.',
+          code: 'The code comes by e-mail.',
+          open: 'You open the course here.',
+        },
         after: "You buy it on the author's site. After paying, you get a code to open the course here.",
         lessons: { one: '{count} lesson to play on the board', other: '{count} lessons to play on the board' },
         reviews: 'The lines come back for you to practise before you forget them',
       },
       author: {
-        label: 'Written by',
+        about: 'About {author}',
         video: "Watch the author's video",
       },
       lockedLesson: {
@@ -173,12 +191,21 @@ export const access = defineMessages(
       },
       buy: {
         action: 'Comprar el curso',
+        actionFor: 'Comprar por {price}',
+        haveCode: 'Ya tengo el código',
+        how: {
+          title: 'Cómo llega el curso',
+          pay: 'Pagas en el sitio de {author}.',
+          payElsewhere: 'Pagas en el sitio de quien vende el curso.',
+          code: 'El código llega por correo.',
+          open: 'Abres el curso aquí.',
+        },
         after: 'La compra se hace en el sitio del autor. Después de pagar, recibes un código para abrir el curso aquí.',
         lessons: { one: '{count} lección para jugar en el tablero', other: '{count} lecciones para jugar en el tablero' },
         reviews: 'Las líneas vuelven para que las practiques antes de olvidarlas',
       },
       author: {
-        label: 'Escrito por',
+        about: 'Sobre {author}',
         video: 'Ver el video del autor',
       },
       lockedLesson: {

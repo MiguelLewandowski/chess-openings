@@ -1,12 +1,12 @@
 'use client'
 
 import { useGameStore } from '@/store/GameStore'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { Chessground } from 'chessground'
 import { Api } from 'chessground/api'
 import { ChessWrapper } from '@/lib/chess'
-import { circledSquares, hintShapes, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
+import { hintShapes } from '@/lib/board-shapes'
 import { commentHighlights } from '@/lib/comment-squares'
 import { lastMoveSquares } from '@/lib/last-move'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -15,7 +15,8 @@ import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 
 export default function Board() {
-  const { fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
+  const { fen, status, mode, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
+  const drawing = useCommentSquares((s) => s.drawing)
   const boardRef = useRef<HTMLDivElement>(null)
 
   const cgRef = useRef<Api | null>(null)
@@ -61,13 +62,8 @@ export default function Board() {
 
     const isWhiteTurn = fen.split(' ')[1] === 'w'
     const color = isWhiteTurn ? 'white' : 'black'
-    // In the demonstration the student only watches and the pieces move through the controls,
-    // unless it is guided: then the student plays the line's move, drawn as an arrow.
-    const canMove = (mode === 'practice' || guided) && color === playerColor && (status === 'idle' || status === 'error')
-    const currentMove = exerciseMoves.find((m) => m.id === currentNodeId)
+    const canMove = color === playerColor && (status === 'idle' || status === 'error')
     const nextMove = exerciseMoves.find((m) => m.parentId === currentNodeId)
-    const followsArrow = mode === 'watch' && guided && canMove && !nextMove?.isOpponentResponse
-    const markers = toBoardShapes(currentMove?.visualMarkers)
 
     cgRef.current.set({
       fen,
@@ -85,25 +81,22 @@ export default function Board() {
       drawable: {
         enabled: true,
         visible: true,
-        autoShapes: followsArrow
-          ? [...withoutPlayableArrows(markers, fen), ...hintShapes(fen, nextMove?.san, 2)]
-          : [...markers, ...hintShapes(fen, nextMove?.san, hintLevel)],
+        // From memory the board gives nothing away: only the hint the student asked for.
+        autoShapes: mode === 'watch' ? (drawing ?? []) : hintShapes(fen, nextMove?.san, hintLevel),
       },
     })
-  }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel])
+  }, [fen, status, mode, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel, drawing])
 
   // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
-  // The author's circles ([%csl]) already mark theirs.
+  // A circle drawn for the sentence already marks its square.
   const sources = useCommentSquares((s) => s.sources)
   const focused = useCommentSquares((s) => s.focused?.squares ?? null)
-  const circled = useMemo(
-    () => circledSquares(exerciseMoves.find((m) => m.id === currentNodeId)?.visualMarkers),
-    [exerciseMoves, currentNodeId],
-  )
+  const quiet = mode === 'watch' && drawing === null
   useEffect(() => {
-    const custom = commentHighlights({ mentions: allMentions(sources), circled, focused }) as Map<Key, string>
+    const circled = (drawing ?? []).filter((shape) => !shape.dest).map((shape) => shape.orig)
+    const custom = quiet ? new Map<Key, string>() : (commentHighlights({ mentions: allMentions(sources), circled, focused }) as Map<Key, string>)
     cgRef.current?.set({ highlight: { custom } })
-  }, [sources, focused, circled])
+  }, [sources, focused, drawing, quiet])
 
   return (
     <div className="flex flex-col items-center w-full h-full">

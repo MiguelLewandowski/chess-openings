@@ -372,7 +372,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setOverlayClosed(true)
   }
 
-  const changeOpponentHref = back.target === 'openings' ? '/play' : `/play?from=${encodeURIComponent(back.href)}`
+  const changeOpponentHref = `/play?trocar&level=${level.key}${back.target === 'openings' ? '' : `&from=${encodeURIComponent(back.href)}`}`
   const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   let outcomeTitle: string | null = null
   if (outcome) {
