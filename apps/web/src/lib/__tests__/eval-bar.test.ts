@@ -95,18 +95,18 @@ describe('parseUciInfo', () => {
 
 describe('showsEvalBar', () => {
   it('shows the evaluation throughout the demonstration', () => {
-    expect(showsEvalBar('watch', 'idle')).toBe(true)
-    expect(showsEvalBar('watch', 'completed')).toBe(true)
+    expect(showsEvalBar('play', 'idle')).toBe(true)
+    expect(showsEvalBar('play', 'completed')).toBe(true)
   })
 
   it('hides it while the student practices: the bar would be a hint', () => {
-    expect(showsEvalBar('practice', 'idle')).toBe(false)
-    expect(showsEvalBar('practice', 'thinking')).toBe(false)
-    expect(showsEvalBar('practice', 'waiting')).toBe(false)
-    expect(showsEvalBar('practice', 'error')).toBe(false)
+    expect(showsEvalBar('recall', 'idle')).toBe(false)
+    expect(showsEvalBar('recall', 'thinking')).toBe(false)
+    expect(showsEvalBar('recall', 'waiting')).toBe(false)
+    expect(showsEvalBar('recall', 'error')).toBe(false)
   })
 
   it('shows it again once the line is complete', () => {
-    expect(showsEvalBar('practice', 'completed')).toBe(true)
+    expect(showsEvalBar('recall', 'completed')).toBe(true)
   })
 })

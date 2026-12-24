@@ -31,7 +31,7 @@ export function KeyboardMove() {
   const style = useNotationStyle()
   const fen = useGameStore((s) => s.fen)
   const status = useGameStore((s) => s.status)
-  const mode = useGameStore((s) => s.mode)
+  const step = useGameStore((s) => s.step)
   const playerColor = useGameStore((s) => s.playerColor)
   const exerciseMoves = useGameStore((s) => s.exerciseMoves)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
@@ -48,7 +48,7 @@ export function KeyboardMove() {
   const open = useKeyboardMoveOpen()
 
   const sideToMove = fen.split(' ')[1] === 'b' ? 'black' : 'white'
-  const myTurn = mode === 'practice' && sideToMove === playerColor && (status === 'idle' || status === 'error')
+  const myTurn = step === 'recall' && sideToMove === playerColor && (status === 'idle' || status === 'error')
 
   // "/" jumps to the field from anywhere on the page, but not while typing elsewhere.
   useEffect(() => {

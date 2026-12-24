@@ -65,7 +65,7 @@ export function retryRecording() {
 // screen. Watching the demonstration records nothing.
 export default function ProgressTracker() {
     const status = useGameStore(state => state.status);
-    const mode = useGameStore(state => state.mode);
+    const step = useGameStore(state => state.step);
     const exerciseId = useGameStore(state => state.exerciseId);
     const hasTracked = useRef(false);
 
@@ -76,10 +76,10 @@ export default function ProgressTracker() {
             return;
         }
 
-        if (mode !== 'practice' || !exerciseId || hasTracked.current) return;
+        if (step !== 'recall' || !exerciseId || hasTracked.current) return;
         hasTracked.current = true;
         void recordPracticeRun(exerciseId);
-    }, [status, mode, exerciseId]);
+    }, [status, step, exerciseId]);
 
     return null;
 }

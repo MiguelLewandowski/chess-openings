@@ -10,7 +10,7 @@ import { BoardResizeHandle } from './BoardResizeHandle'
 import './lesson.css'
 
 // Where the ribbon starts and ends in each part of the lesson, in percent of the board's height.
-const RIBBON = { play: [4, 58], recall: [64, 98] } as const
+const RIBBON = { open: [0, 0], known: [0, 0], play: [4, 58], recall: [64, 98], close: [100, 100] } as const
 const RIBBON_ALONE = [6, 94] as const
 
 // The lesson's screen: the board, the ribbon that tells how far the line goes and the page
@@ -20,11 +20,12 @@ const RIBBON_ALONE = [6, 94] as const
 // `embedded`: inside another page (the landing), which gives it its height and keeps its own keys.
 export function LessonFrame({ children, first, notice = false, recallOnly = false, embedded = false, className }: { children: ReactNode; first?: ReactNode; notice?: boolean; recallOnly?: boolean; embedded?: boolean; className?: string }) {
   const sheet = useRef<HTMLElement>(null)
-  const watching = useGameStore((s) => s.mode === 'watch')
+  const part = useGameStore((s) => s.step)
   const status = useGameStore((s) => s.status)
-  const step = watching ? 'play' : status === 'completed' ? 'close' : 'recall'
+  const step = part === 'recall' && status === 'completed' ? 'close' : part
+  const watching = part !== 'recall'
   // The hand is already on the board: while the page waits, a tap there is the green button.
-  const waits = watching && (status === 'waiting' || status === 'completed')
+  const waits = watching && (status === 'waiting' || status === 'completed' || part === 'known')
   const still = watching && status !== 'idle' && status !== 'error'
 
   // A part of the lesson ends with a button that leaves the page: the focus stays in the sheet.
@@ -61,12 +62,12 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
   )
 }
 
-function Ribbon({ step, recallOnly }: { step: 'play' | 'recall' | 'close'; recallOnly: boolean }) {
+function Ribbon({ step, recallOnly }: { step: keyof typeof RIBBON; recallOnly: boolean }) {
   const share = useGameStore((s) => {
     const { current, total } = linePosition(mainLine(s.exerciseMoves), s.currentNodeId)
     return total ? current / total : 0
   })
-  const [from, to] = step === 'close' ? [100, 100] : step === 'recall' && recallOnly ? RIBBON_ALONE : RIBBON[step]
+  const [from, to] = step === 'recall' && recallOnly ? RIBBON_ALONE : RIBBON[step]
   return (
     <div className="ls-ribbon" aria-hidden>
       <i style={{ '--p': Math.round(from + (to - from) * share) } as CSSProperties} />
