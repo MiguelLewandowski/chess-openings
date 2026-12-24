@@ -38,6 +38,7 @@ type UserRecord = {
   xp: number
   streak: number
   lastStudyDate: Date | null
+  streakFreezes: number
   sessionVersion: number
 }
 
@@ -114,8 +115,9 @@ export class AuthService {
     if (!valid) throw new UnauthorizedException('Invalid credentials.')
 
     if (currentUserId) {
-      const { merged } = await this.mergeGuest.execute({ guestUserId: currentUserId, accountUserId: user.id })
-      if (merged) return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
+      await this.mergeGuest.execute({ guestUserId: currentUserId, accountUserId: user.id })
+      // Read again even when nothing merged here: another tab may have merged the guest just now.
+      return this.buildAuthResponse(await this.prisma.user.findUniqueOrThrow({ where: { id: user.id } }))
     }
 
     return this.buildAuthResponse(user)
@@ -181,7 +183,7 @@ export class AuthService {
       styleArchetype: user.styleArchetype,
       xp: user.xp,
       // The stored value goes stale after a missed day; expose the one the user actually has.
-      streak: currentStreak(user.lastStudyDate, user.streak),
+      streak: currentStreak(user.lastStudyDate, user.streak, user.streakFreezes),
     }
   }
 }

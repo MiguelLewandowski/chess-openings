@@ -8,6 +8,7 @@ import {
   OPENING_STYLES,
   OpeningFamilyNotFoundError,
   OpeningStyleNotAvailableError,
+  canOpenLesson,
   courseKeyOf,
   familyNameOf,
   lessonTrack,
@@ -141,16 +142,27 @@ export class OpeningService {
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
     const completed = userId ? await this.progressService.findCompletedLessonIds(userId, summary.id) : []
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(summary.lessons, completed) }
+    // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
+    const open = summary.lessons.filter((lesson) =>
+      canOpenLesson({
+        accessMode: summary.access.mode,
+        freeLessonCount: summary.access.freeLessonCount,
+        lessons: summary.lessons,
+        lessonId: lesson.id,
+        hasAccess: summary.access.granted,
+      }),
+    )
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed) }
   }
 
   // The plan closing the theory of each completed lesson (only those: the plan of a lesson the
   // student has not reached, or cannot open, is not served).
   private async findNotes(lessons: LessonSummary[], completed: string[]): Promise<LessonNote[]> {
-    if (completed.length === 0) return []
+    const readable = lessons.map((lesson) => lesson.id).filter((id) => completed.includes(id))
+    if (readable.length === 0) return []
     const moves = await this.prisma.move.findMany({
       where: {
-        exercise: { lessonId: { in: completed }, type: 'THEORY', cardKind: null },
+        exercise: { lessonId: { in: readable }, type: 'THEORY', cardKind: null },
         coachInsights: { path: ['comment'], string_contains: 'Plan' },
       },
       select: { fen: true, coachInsights: true, exercise: { select: { lessonId: true } } },

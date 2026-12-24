@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { isPuzzleTheme, type PuzzleCard, type PuzzleSource } from '@chess-openings/domain'
+import { SoundToggle } from '@/components/habit/SoundToggle'
 import { PageBody } from '@/components/layout/Page'
 import { PuzzleTrainer } from '@/components/puzzle/PuzzleTrainer'
 import { apiClient } from '@/lib/api-client'
@@ -51,10 +52,13 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
   return (
     <div className="flex-1">
       <PageBody compact className="w-full">
-        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 sm:mb-4 lg:mb-2 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors">
-          <ChevronLeft className="w-4 h-4" aria-hidden />
-          {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
-        </Link>
+        <div className="mb-1 sm:mb-4 lg:mb-2 flex items-center justify-between gap-3">
+          <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+            <ChevronLeft className="w-4 h-4" aria-hidden />
+            {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
+          </Link>
+          <SoundToggle className="-my-0.5" />
+        </div>
         <h1 className="sr-only">{t.puzzle.meta.play}</h1>
         <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} trail={trail} />
       </PageBody>

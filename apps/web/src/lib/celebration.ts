@@ -49,12 +49,15 @@ export function xpRule() {
 export type ClosingProgress =
   | { kind: 'levelUp'; level: number }
   | { kind: 'goal'; xp: number; goal: number; ratio: number; reached: boolean }
+  | null
 
 // The one line of progress the end screen has room for: a new level when the run earned one,
-// otherwise where the day's goal stands. The rest waits behind "see details".
+// otherwise where the day's goal stands. The run that reaches the goal says so; the ones after it
+// say nothing, since the day was already celebrated. The rest waits behind "see details".
 export function closingProgress(c: CompletionCelebration): ClosingProgress {
   if (c.levelAfter.level > c.levelBefore.level) return { kind: 'levelUp', level: c.levelAfter.level }
-  const { xp, goal, ratio, reached } = c.dailyGoal
+  const { xp, goal, ratio, reached, reachedNow } = c.dailyGoal
+  if (reached && !reachedNow) return null
   return { kind: 'goal', xp, goal, ratio, reached }
 }
 

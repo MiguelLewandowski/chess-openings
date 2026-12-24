@@ -62,7 +62,8 @@ export function EarnedXp({ xp, className }: { xp: number; className?: string }) 
 }
 
 // Under the result, only what changed now and matters: one line of progress (a new level, or
-// the day's goal) and a milestone unlocked by this very run. The rest is in the details.
+// the day's goal until the run that reaches it) and a milestone unlocked by this very run. The
+// rest is in the details.
 export function CelebrationSummary({ celebration }: { celebration: CompletionCelebration }) {
   const { t, locale } = useI18n()
   const h = t.habit.result
@@ -80,12 +81,13 @@ export function CelebrationSummary({ celebration }: { celebration: CompletionCel
 
   return (
     <>
-      {progress.kind === 'levelUp' ? (
+      {progress?.kind === 'levelUp' && (
         <p className="mt-4 flex items-center gap-2 text-body font-semibold text-reward-strong">
           <Sparkles className="h-5 w-5 shrink-0" aria-hidden />
           {format(h.levelUp, { level: n(progress.level) })}
         </p>
-      ) : (
+      )}
+      {progress?.kind === 'goal' && (
         <p className="mt-4 flex items-center gap-2.5 text-body text-ink-700">
           <GoalRing ratio={progress.ratio} size={28} stroke={3} label={format(t.habit.goal.ring, { xp: n(progress.xp), goal: n(progress.goal) })}>
             {progress.reached && <span className="text-caption font-bold text-reward-strong" aria-hidden>✓</span>}

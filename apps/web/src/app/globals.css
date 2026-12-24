@@ -512,19 +512,36 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .mini-piece { position: absolute; inset: 0; }
 .mini-piece piece { width: 100%; height: 100%; }
 
-.cg-wrap coords { font-family: var(--font-body); font-weight: 700; font-size: clamp(9px, 1.6cqi, 12px); }
-.cg-wrap coords.files coord { text-transform: lowercase; }
+/* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
+   the walnut frame evenly around it instead of a light strip on two sides. */
+.cg-wrap cg-container { inset: 0; margin: auto; container-type: inline-size; }
+/* The coordinates, inside their own square at any board size: each letter and number gets a box of
+   exactly one square (chessground's own rules push them by fixed pixels, which on a phone put the
+   "a" under the b-file). They are drawn over the pieces, sized by the board. */
+.cg-wrap coords { opacity: 1; z-index: 2; font-family: var(--font-body); font-weight: 700; font-size: clamp(11px, 2.3cqi, 14px); line-height: 1; }
+.cg-wrap coords.ranks { left: 0; top: 0; }
+.cg-wrap coords.files { left: 0; bottom: 0; height: auto; text-align: right; text-transform: lowercase; }
+.cg-wrap coords coord { flex: 0 0 12.5%; }
+.cg-wrap coords.ranks coord { padding: .15em 0 0 .2em; transform: none; }
+.cg-wrap coords.files coord { padding: 0 .2em .15em 0; }
 /* Ranks sit on the a-file (h-file for Black); file letters sit at the right edge of their own
-   square. So a1 (dark) takes the light ink and b1 (light) the frame brown. */
-.cg-wrap coords { opacity: 1; }
+   square. So a1 (dark) takes the light ink and b1 (light) the frame brown, each with a thin halo
+   of its square's color, which keeps it readable over the foot of a piece on a small board. */
 .orientation-white .ranks :nth-child(odd),
 .orientation-white .files :nth-child(odd),
 .orientation-black .ranks :nth-child(even),
-.orientation-black .files :nth-child(even) { color: var(--piece-white); }
+.orientation-black .files :nth-child(even) { color: var(--piece-white); --halo: var(--board-dark); }
 .orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(even),
 .orientation-black .ranks :nth-child(odd),
-.orientation-black .files :nth-child(odd) { color: var(--board-frame); }
+.orientation-black .files :nth-child(odd) { color: var(--board-frame); --halo: var(--board-light); }
+.cg-wrap coords coord { text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
+
+/* A phone on its side, or a page zoomed to 200%: a board that stays on screen would leave two
+   lines for the comment, which is what teaches. There the board scrolls away with the page. */
+@media (max-height: 480px) {
+  [data-lesson-board] { position: static; }
+}
 
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {
@@ -533,6 +550,10 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   100% { opacity: 0; }
 }
 .board-flash { animation: board-flash 900ms var(--ease-out) both; }
+@keyframes board-flash-still {
+  0%, 99% { opacity: 1; }
+  100%    { opacity: 0; }
+}
 
 /* The result card arrives instead of popping in. */
 @keyframes rise-in {
@@ -551,7 +572,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 @media (prefers-reduced-motion: reduce) {
   .rise-in { animation: none; }
   .glossary-tip:not([hidden]) { animation: none; }
-  .board-flash { animation-duration: 1ms; animation-delay: 0s; opacity: 0; }
+  /* The ring is the board's answer, not a movement: it stands still for a moment and goes. */
+  .board-flash { animation: board-flash-still 420ms both; }
   .animate-pulse, .animate-spin { animation-duration: 2s; }
 }
 

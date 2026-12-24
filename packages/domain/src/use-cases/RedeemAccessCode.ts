@@ -1,4 +1,4 @@
-import { normalizeAccessCode } from '../entities/AccessCode'
+import { accessCodeStatus, normalizeAccessCode } from '../entities/AccessCode'
 import type { IAccessCodeRepository } from '../repositories/IAccessCodeRepository'
 import type { ICourseAccessRepository } from '../repositories/ICourseAccessRepository'
 
@@ -57,8 +57,9 @@ export class RedeemAccessCode {
     // the code has since expired or run out (a second click, a reloaded page).
     if (await this.access.hasAccess(userId, found.course)) return { course: found.course, alreadyHadAccess: true }
 
-    if (found.expiresAt && found.expiresAt.getTime() <= this.now().getTime()) throw new AccessCodeExpiredError()
-    if (found.usedCount >= found.maxUses) throw new AccessCodeExhaustedError()
+    const status = accessCodeStatus(found, this.now())
+    if (status === 'expired') throw new AccessCodeExpiredError()
+    if (status === 'used') throw new AccessCodeExhaustedError()
     if (!(await this.codes.consumeAndGrant(found.id, userId))) throw new AccessCodeExhaustedError()
 
     return { course: found.course, alreadyHadAccess: false }

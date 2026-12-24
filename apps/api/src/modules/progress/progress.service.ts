@@ -628,7 +628,7 @@ function todaySummary(user: HabitRow, now: Date, pomodorosToday: number): TodayS
   return {
     dailyGoal: dailyGoalProgress(xpEarnedToday(user, now), effectiveDailyGoal(user.dailyGoal)),
     goalChosen: user.dailyGoal !== null,
-    streak: currentStreak(user.lastStudyDate, user.streak, now, user.streakFreezes),
+    streak: currentStreak(user.lastStudyDate, user.streak, user.streakFreezes, now),
     streakFreezes: user.streakFreezes,
     pomodorosToday,
   }

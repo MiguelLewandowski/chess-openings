@@ -5,6 +5,7 @@ import BoardFrame from "@/components/chess/BoardFrame"
 import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
 import LessonSession from "@/components/chess/LessonSession"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
+import { SoundToggle } from "@/components/habit/SoundToggle"
 import { NotebookSheet } from "@/components/notebook"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
@@ -238,15 +239,20 @@ export default async function LessonPage({
                             aria-label={backLabel}
                             className="inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
                         >
-                            <ChevronLeft className="w-4 h-4" aria-hidden />
-                            {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
+                            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden />
+                            {/* Beside the guest's note and the sound switch a long name takes two lines at
+                                most, so the board stays where it was. */}
+                            <span className="line-clamp-2">{fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}</span>
                         </Link>
-                        {isGuest && (
-                            <p lang={interfaceLocale} className="text-caption text-ink-600">
-                                {interfaceT.common.guest.name} ·{' '}
-                                <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
-                            </p>
-                        )}
+                        <div className="flex shrink-0 items-center gap-2">
+                            {isGuest && (
+                                <p lang={interfaceLocale} className="text-caption text-ink-600">
+                                    {interfaceT.common.guest.name} ·{' '}
+                                    <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
+                                </p>
+                            )}
+                            <SoundToggle className="-my-1 -mr-2" />
+                        </div>
                     </div>
 
                     {/* From the two-column layout the lesson fits the screen without scrolling, as on

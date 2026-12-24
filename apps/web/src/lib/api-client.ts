@@ -1,4 +1,5 @@
 import type {
+  AccessCodeStatus,
   TrailProgress,
   CoordinateOverview,
   CoordinateRoundInput,
@@ -323,6 +324,9 @@ export const apiClient = {
   },
   access: {
     redeem: redeemCode,
+    // Which course a code opens, before there is an account; null for a code that does not exist.
+    preview: (code: string) =>
+      apiFetchNullable<{ course: string; status: AccessCodeStatus }>('/access/preview', { method: 'POST', body: JSON.stringify({ code }) }),
   },
   courseRequests: {
     // A signed-in player's token keeps their account on the request, to tell them when it is out.
