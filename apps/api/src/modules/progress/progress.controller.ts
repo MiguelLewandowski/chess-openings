@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
-import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
+import { DueReviewDto } from './dto/due-review.dto'
 import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
 import { NotebookDto, StudyDayReportDto } from './dto/notebook.dto'
 import { StudentRecordDto } from './dto/student-record.dto'
@@ -96,17 +96,6 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   dueReviews(@Request() req: AuthenticatedRequest) {
     return this.progressService.findDueReviews(req.user.userId)
-  }
-
-  @Get('reviews/deck')
-  @ApiOperation({
-    summary: "The student's whole review deck",
-    description: 'Every PRACTICE exercise that comes back for review (lines and lesson cards), due or not, grouped by course and kind.',
-  })
-  @ApiResponse({ status: 200, description: 'Review deck.', type: ReviewDeckDto })
-  @ApiResponse({ status: 401, description: 'Unauthorized.' })
-  reviewDeck(@Request() req: AuthenticatedRequest) {
-    return this.progressService.findReviewDeck(req.user.userId)
   }
 
   @Get('notebooks')

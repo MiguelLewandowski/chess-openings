@@ -11,7 +11,6 @@ export const common = defineMessages(
     nav: {
       main: 'Navegação principal',
       today: 'Hoje',
-      cards: 'Cartões',
       training: 'Treino',
       profile: 'Perfil',
       settings: 'Ajustes',
@@ -33,7 +32,7 @@ export const common = defineMessages(
       expandMenu: 'Expandir menu',
       trail: 'Do zero aos 1000',
     },
-    // The menu's one number: the cards of today, beside their chapter.
+    // The menu's one number: the cards of today, beside "Hoje".
     desk: {
       pending: { one: '{count} cartão para hoje', other: '{count} cartões para hoje' },
     },
@@ -73,7 +72,6 @@ export const common = defineMessages(
       nav: {
         main: 'Main navigation',
         today: 'Today',
-        cards: 'Cards',
         training: 'Tactics',
         profile: 'Profile',
         settings: 'Settings',
@@ -130,7 +128,6 @@ export const common = defineMessages(
       nav: {
         main: 'Navegación principal',
         today: 'Hoy',
-        cards: 'Tarjetas',
         training: 'Táctica',
         profile: 'Perfil',
         settings: 'Ajustes',
