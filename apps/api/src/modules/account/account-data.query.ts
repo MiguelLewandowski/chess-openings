@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client'
 
-const lesson = { select: { title: true, opening: { select: { name: true, slug: true } } } } as const
+const lesson = { select: { id: true, title: true, opening: { select: { name: true, slug: true } } } } as const
 const exercise = { select: { title: true, cardKind: true, lesson } } as const
 const puzzle = { select: { lichessId: true } } as const
 const oldestFirst = { createdAt: 'asc' } as const
