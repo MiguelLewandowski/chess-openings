@@ -11,7 +11,7 @@ export function CourseScreenFrame({ screen, children }: { screen: CourseScreen; 
   // In the interface's own language the layouts already sent these texts.
   const sameLanguage = screen.locale === screen.interfaceLocale
   return (
-    <ClientMessages locale={screen.locale} areas={sameLanguage ? [] : ['access', 'chess', 'common', 'habit', 'legal', 'lesson', 'pawn', 'trail']}>
+    <ClientMessages locale={screen.locale} areas={sameLanguage ? [] : ['access', 'chess', 'common', 'habit', 'legal', 'lesson', 'pawn', 'play', 'trail']}>
       <CourseLanguageProvider language={screen.locale}>
         <div lang={screen.locale} className="flex-1 flex flex-col">
           {screen.notice && (
