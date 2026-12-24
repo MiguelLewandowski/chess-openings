@@ -31,7 +31,7 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
 
 ## Pré-requisitos
 
-- Node.js 18+ · pnpm · Docker
+- Node.js 24 (`.nvmrc`) · pnpm · Docker
 
 ## Como rodar
 

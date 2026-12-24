@@ -2,7 +2,7 @@
 #   docker build -f apps/web/Dockerfile -t chess-openings-web .
 # Runtime variables: API_URL, SESSION_SECRET (see apps/web/.env.example). Nothing about the
 # API address is baked in at build time, so one image serves any environment.
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 # The root postinstall runs `prisma generate`, which looks for OpenSSL even though the web
 # app never talks to the database.
 RUN apk add --no-cache openssl
@@ -24,7 +24,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @chess-openings/domain build
 RUN pnpm --filter @chess-openings/web build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /repo
 ENV NODE_ENV=production
 # `output: standalone` produces a minimal server plus the traced dependencies; static/ is
