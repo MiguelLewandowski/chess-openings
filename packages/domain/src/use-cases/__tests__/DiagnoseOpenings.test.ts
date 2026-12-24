@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { DiagnoseOpenings, expectedScore } from '../DiagnoseOpenings'
 import type { GamePlatform, GameResult, IGameHistorySource, PieceColor, PlayedGame } from '../../services/IGameHistorySource'
+import type { Language } from '../../entities/Language'
 import type { CatalogCourse } from '../../read-models/diagnosis.read-model'
 
 const SICILIAN = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6']
@@ -39,7 +40,11 @@ function source(games: PlayedGame[]): IGameHistorySource {
   return { recentGames: async ({ maxGames }) => ({ games: games.slice(0, maxGames), complete: true }) }
 }
 
-function diagnose(games: PlayedGame[], catalog: CatalogCourse[] = [], platform: GamePlatform = 'lichess') {
+function diagnose(
+  games: PlayedGame[],
+  catalog: CatalogCourse[] = [],
+  { platform = 'lichess', language }: { platform?: GamePlatform; language?: Language } = {},
+) {
   const sources = { lichess: source(games), chesscom: source(games) }
   return new DiagnoseOpenings(sources).execute({
     platform,
@@ -47,10 +52,16 @@ function diagnose(games: PlayedGame[], catalog: CatalogCourse[] = [], platform: 
     maxGames: 200,
     speeds: ['blitz', 'rapid', 'classical'],
     catalog,
+    language,
   })
 }
 
-const freeCourse = (course: Omit<CatalogCourse, 'openLines'>): CatalogCourse => ({ ...course, openLines: course.lines })
+// A free course with one lesson per line: l1, l2...
+const freeCourse = ({ lines, ...course }: Omit<CatalogCourse, 'lessons' | 'language'> & { lines: string[][]; language?: Language }): CatalogCourse => ({
+  language: 'pt',
+  ...course,
+  lessons: lines.map((line, i) => ({ id: `${course.slug}-l${i + 1}`, title: `Lição ${i + 1}`, lines: [line], open: true })),
+})
 
 const sicilianCourse = freeCourse({
   slug: 'defesa-siciliana-equilibrado',
@@ -96,7 +107,7 @@ describe('DiagnoseOpenings', () => {
     expect(weak.score).toBeCloseTo(0.15, 6)
     expect(weak.expectedScore).toBeCloseTo(0.5, 6)
     expect(weak.pointsDiff).toBeCloseTo(-7, 6)
-    expect(weak.confidence).toBe('high')
+    expect(weak.verdict).toBe('below')
     expect(weak.course).toBeNull()
   })
 
@@ -139,7 +150,7 @@ describe('DiagnoseOpenings', () => {
     const result = await diagnose(games)
 
     expect(result.weaknesses).toEqual([])
-    expect(result.openings[0].confidence).toBe('low')
+    expect(result.openings[0].verdict).toBe('chance')
     expect(result.openings[0].marginOfError).toBeGreaterThan(0.2)
   })
 
@@ -171,7 +182,7 @@ describe('DiagnoseOpenings', () => {
       ...times(wins, () => game(family, 'white', 'win', [family])),
       ...times(losses, () => game(family, 'white', 'loss', [family])),
     ]
-    const games = [...lose('A', 2, 10), ...lose('B', 1, 19), ...lose('C', 2, 14), ...lose('D', 1, 11)]
+    const games = [...lose('A', 0, 10), ...lose('B', 1, 19), ...lose('C', 1, 15), ...lose('D', 0, 12)]
 
     const result = await diagnose(games)
 
@@ -195,7 +206,40 @@ describe('DiagnoseOpenings', () => {
       played: 'Nc6',
       courseMoves: ['Nf6'],
       games: 12,
+      lesson: { id: 'defesa-siciliana-equilibrado-l1', title: 'Lição 1' },
     })
+  })
+
+  it('does not name a move played once or twice, nor in under a quarter of the games', async () => {
+    const leaves = [...SICILIAN.slice(0, 7), 'Nc6', 'Nc3', 'Nf6']
+    const withLeaving = (odd: number, inBook: number) => [
+      ...times(odd, () => game('Sicilian Defense', 'black', 'loss', leaves)),
+      ...times(inBook, () => game('Sicilian Defense', 'black', 'loss', SICILIAN)),
+    ]
+    const deviationOf = async (odd: number, inBook: number) =>
+      (await diagnose(withLeaving(odd, inBook), [sicilianCourse])).lead?.opening.course?.deviation?.games ?? null
+
+    expect(await deviationOf(2, 5)).toBeNull()
+    expect(await deviationOf(3, 9)).toBe(3)
+    expect(await deviationOf(3, 10)).toBeNull()
+  })
+
+  it('does not take another move order for leaving the course', async () => {
+    // 2...Nc6 3.d4 cxd4 4.Nxd4 d6 5.Nc3 Nf6 reaches a position of this course by another road.
+    const course = freeCourse({
+      ...sicilianCourse,
+      lines: [
+        ['e4', 'c5', 'c3', 'Nf6'],
+        ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'Nc6', 'Bg5', 'e6'],
+      ],
+    })
+    const otherOrder = ['e4', 'c5', 'Nf3', 'Nc6', 'd4', 'cxd4', 'Nxd4', 'd6', 'Nc3', 'Nf6', 'Bg5']
+    const deviationOf = async (moves: string[]) =>
+      (await diagnose(times(8, () => game('Sicilian Defense', 'black', 'loss', moves)), [course])).lead?.opening.course?.deviation
+
+    expect(await deviationOf([...otherOrder, 'e6'])).toBeNull()
+    // Back in the course, then out of it for real: that is the place it names.
+    expect(await deviationOf([...otherOrder, 'Bd7'])).toMatchObject({ line: otherOrder, played: 'Bd7', courseMoves: ['e6'] })
   })
 
   it('does not tell the move of a lesson the visitor cannot open, but still recommends the paid course', async () => {
@@ -205,7 +249,8 @@ describe('DiagnoseOpenings', () => {
     expect(free.course?.deviation?.courseMoves).toEqual(['Nf6'])
 
     // Only the 2.c3 lesson is a free sample; the games leave the course inside a locked one.
-    const paid: CatalogCourse = { ...sicilianCourse, openLines: [sicilianCourse.lines[1]] }
+    const [open, sample] = sicilianCourse.lessons
+    const paid: CatalogCourse = { ...sicilianCourse, lessons: [{ ...open, open: false }, sample] }
     const [weak] = (await diagnose(games, [paid])).weaknesses
 
     expect(weak.course).toMatchObject({ slug: sicilianCourse.slug, coveredGames: 16, deviation: null })
@@ -243,7 +288,7 @@ describe('DiagnoseOpenings', () => {
       ...times(13, () => game('Sicilian Defense', 'black', 'loss', other)),
     ]
     // Only the open Sicilian (3 of 16 games) starts like this course.
-    const openOnly: CatalogCourse = { ...sicilianCourse, lines: [sicilianCourse.lines[0]] }
+    const openOnly: CatalogCourse = { ...sicilianCourse, lessons: [sicilianCourse.lessons[0]] }
 
     const [weak] = (await diagnose(games, [openOnly])).weaknesses
 
@@ -337,7 +382,7 @@ describe('DiagnoseOpenings', () => {
   it('returns an empty diagnosis for a player without games', async () => {
     const result = await diagnose([])
 
-    expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], strengths: [], firstGameAt: null, lastGameAt: null })
+    expect(result).toMatchObject({ gamesAnalyzed: 0, openings: [], weaknesses: [], strengths: [], lead: null, nextStep: null, firstGameAt: null, lastGameAt: null })
   })
 })
 
@@ -382,6 +427,7 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
       name: 'Caro-Kann, Variante das Trocas',
       family: 'caro-kann-trocas',
       style: 'BALANCED',
+      language: 'pt',
       kinship: 'reversed-carlsbad',
     })
   })
@@ -389,7 +435,7 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
   it('reads the family as Chess.com writes it too ("Queens Gambit")', async () => {
     const games = times(16, () => game('Queens Gambit', 'black', 'loss', QGD_EXCHANGE))
 
-    const [weak] = (await diagnose(games, [caroKannExchange], 'chesscom')).weaknesses
+    const [weak] = (await diagnose(games, [caroKannExchange], { platform: 'chesscom' })).weaknesses
 
     expect(weak.relatedCourse?.kinship).toBe('reversed-carlsbad')
   })
@@ -450,5 +496,158 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
 
     expect(weak.course).not.toBeNull()
     expect(weak.relatedCourse).toBeNull()
+  })
+})
+
+describe('DiagnoseOpenings — players without any weakness (simulated)', () => {
+  // Openings of a typical 200-game sample: how many of each, with White and with Black.
+  const PLAYER: [string, PieceColor, number][] = [
+    ['A', 'white', 46],
+    ['B', 'black', 38],
+    ['C', 'black', 27],
+    ['D', 'white', 22],
+    ['E', 'white', 15],
+    ['F', 'black', 11],
+    ['G', 'white', 8],
+    ['H', 'black', 5],
+  ]
+  const PLAYERS = 1000
+
+  // How many players hear a claim when their true strength is `form` points off the rating and
+  // White is worth `whiteEdge` points the ratings do not know about.
+  async function claims({ form = 0, whiteEdge = 0 }) {
+    let state = 20261224
+    const random = () => (state = (state * 1664525 + 1013904223) >>> 0) / 2 ** 32
+    let accused = 0
+    let praised = 0
+    for (let player = 0; player < PLAYERS; player++) {
+      const games = PLAYER.flatMap(([family, color, n]) =>
+        times(n, () => {
+          const opponent = 1500 + Math.round((random() - 0.5) * 200)
+          const truth = expectedScore(1500 + form + (color === 'white' ? whiteEdge : -whiteEdge), opponent)
+          const draws = 0.1 * Math.min(truth, 1 - truth)
+          const roll = random()
+          return game(family, color, roll < truth - draws / 2 ? 'win' : roll < truth + draws / 2 ? 'draw' : 'loss', [family], { opponent })
+        }),
+      )
+      const { weaknesses, strengths } = await diagnose(games)
+      if (weaknesses.length > 0) accused++
+      if (strengths.length > 0) praised++
+    }
+    return { accused: accused / PLAYERS, praised: praised / PLAYERS }
+  }
+
+  it('accuses or praises at most 5% of them', async () => {
+    const { accused, praised } = await claims({})
+
+    expect(accused + praised).toBeLessThanOrEqual(0.05)
+  }, 60_000)
+
+  it('still accuses at most 5% when they are a bit out of form and White has its usual edge', async () => {
+    const { accused } = await claims({ form: -30, whiteEdge: 15 })
+
+    expect(accused).toBeLessThanOrEqual(0.05)
+  }, 60_000)
+})
+
+describe('DiagnoseOpenings — what it opens with and the next step', () => {
+  const FRENCH_EXCHANGE = ['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5']
+  const FRENCH_ADVANCE = ['e4', 'e6', 'd4', 'd5', 'e5', 'c5', 'c3', 'Nc6']
+  const frenchCourse = freeCourse({
+    slug: 'defesa-francesa-equilibrado',
+    name: 'Defesa Francesa — Equilibrado',
+    family: 'defesa-francesa',
+    style: 'BALANCED',
+    studentColor: 'black',
+    lines: [FRENCH_EXCHANGE, FRENCH_ADVANCE],
+  })
+  const londonCourse = freeCourse({
+    slug: 'sistema-londres',
+    name: 'Sistema Londres',
+    family: null,
+    style: null,
+    studentColor: 'white',
+    lines: [['d4', 'd5', 'Bf4', 'e6', 'e3']],
+  })
+  const LONDON = ['d4', 'd5', 'Bf4', 'e6', 'e3']
+  const atPar = (n: number, family: string, color: PieceColor, moves: string[]) => [
+    ...times(Math.floor(n / 2), () => game(family, color, 'win', moves)),
+    ...times(Math.ceil(n / 2), () => game(family, color, 'loss', moves)),
+  ]
+
+  it('without a proven weakness or strength, opens with the fact of the most played opening', async () => {
+    const { lead, weaknesses } = await diagnose([
+      ...atPar(53, 'French Defense', 'black', FRENCH_ADVANCE),
+      ...atPar(20, 'Italian Game', 'white', ITALIAN),
+    ])
+
+    expect(weaknesses).toEqual([])
+    expect(lead).toMatchObject({ kind: 'fact', opening: { family: 'French Defense', color: 'black', games: 53 } })
+  })
+
+  it('does not open with the games of unknown opening when there is another', async () => {
+    const { lead } = await diagnose([...atPar(12, 'Unknown', 'white', ['a4']), ...atPar(4, 'French Defense', 'black', FRENCH)])
+
+    expect(lead?.opening.family).toBe('French Defense')
+  })
+
+  it('opens the lesson of the position where the player leaves the course, not the first one', async () => {
+    const games = atPar(12, 'French Defense', 'black', ['e4', 'e6', 'd4', 'd5', 'e5', 'Bd7'])
+
+    const { lead, nextStep } = await diagnose(games, [londonCourse, frenchCourse])
+
+    expect(lead?.kind).toBe('fact')
+    expect(nextStep).toEqual({
+      course: { slug: frenchCourse.slug, name: frenchCourse.name, family: 'defesa-francesa', style: 'BALANCED', language: 'pt' },
+      lesson: { id: 'defesa-francesa-equilibrado-l2', title: 'Lição 2' },
+      reason: { kind: 'deviation' },
+    })
+  })
+
+  it('opens the first lesson of the opening\'s own course when there is no habit to fix', async () => {
+    const { nextStep } = await diagnose(atPar(12, 'French Defense', 'black', FRENCH_ADVANCE), [londonCourse, frenchCourse])
+
+    expect(nextStep).toMatchObject({ lesson: { id: 'defesa-francesa-equilibrado-l1' }, reason: { kind: 'same-opening', games: 12, of: 12 } })
+  })
+
+  it('else goes to another opening the player has, then to the first move they make or face', async () => {
+    const sicilians = atPar(20, 'Sicilian Defense', 'black', SICILIAN)
+    const catalog = [londonCourse, frenchCourse]
+
+    const alsoPlayed = await diagnose([...sicilians, ...atPar(6, 'London System', 'white', LONDON)], catalog)
+    expect(alsoPlayed.nextStep).toMatchObject({
+      course: { slug: 'sistema-londres' },
+      lesson: { id: 'sistema-londres-l1' },
+      reason: { kind: 'also-played', family: 'London System', color: 'white', games: 6 },
+    })
+
+    // A Sicilian player faces 1.e4, and the French course answers 1.e4.
+    const firstMove = await diagnose([...sicilians, ...atPar(4, 'English Opening', 'white', ['c4', 'e5'])], catalog)
+    expect(firstMove.nextStep).toMatchObject({
+      course: { slug: frenchCourse.slug },
+      reason: { kind: 'first-move', move: 'e4', color: 'black', games: 20, of: 20 },
+    })
+
+    const nothingAlike = await diagnose(atPar(10, 'English Opening', 'white', ['c4', 'e5']), catalog)
+    expect(nothingAlike.nextStep).toMatchObject({ course: { slug: 'sistema-londres' }, reason: { kind: 'catalog' } })
+  })
+
+  it('prefers the course in the language of the visitor when two fit the same', async () => {
+    const english = { ...frenchCourse, slug: 'french-defence', language: 'en' as const }
+    const games = atPar(12, 'French Defense', 'black', FRENCH_ADVANCE)
+
+    const inEnglish = await diagnose(games, [frenchCourse, english], { language: 'en' })
+    const inSpanish = await diagnose(games, [frenchCourse, english], { language: 'es' })
+
+    expect(inEnglish.nextStep?.course).toMatchObject({ slug: 'french-defence', language: 'en' })
+    expect(inSpanish.nextStep?.course).toMatchObject({ slug: frenchCourse.slug, language: 'pt' })
+  })
+
+  it('never sends to a locked lesson: the course page is the door when none is open', async () => {
+    const locked: CatalogCourse = { ...frenchCourse, lessons: frenchCourse.lessons.map((lesson) => ({ ...lesson, open: false })) }
+
+    const { nextStep } = await diagnose(atPar(12, 'French Defense', 'black', ['e4', 'e6', 'd4', 'd5', 'e5', 'Bd7']), [locked])
+
+    expect(nextStep).toMatchObject({ course: { slug: frenchCourse.slug }, lesson: null, reason: { kind: 'same-opening' } })
   })
 })
