@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
 import { Languages } from 'lucide-react'
-import { I18nProvider } from '@/i18n/client'
+import { ClientMessages } from '@/i18n/ClientMessages'
 import type { CourseScreen } from '@/lib/course-language'
 import { CourseLanguageProvider } from './CourseLanguage'
 
 // Everything inside speaks the course language: the Client Components below read it from
-// this provider instead of the root one, so buttons, counters, the coach and the notation
+// here instead of the layouts, so buttons, counters, the coach and the notation
 // toggle follow the course. The menu around it (AppShell) stays in the interface language.
 export function CourseScreenFrame({ screen, children }: { screen: CourseScreen; children: ReactNode }) {
+  // In the interface's own language the layouts already sent these texts.
+  const sameLanguage = screen.locale === screen.interfaceLocale
   return (
-    <I18nProvider locale={screen.locale} messages={screen.t}>
+    <ClientMessages locale={screen.locale} areas={sameLanguage ? [] : ['access', 'chess', 'common', 'habit', 'legal', 'lesson', 'pawn', 'trail']}>
       <CourseLanguageProvider language={screen.locale}>
         <div lang={screen.locale} className="flex-1 flex flex-col">
           {screen.notice && (
@@ -25,6 +27,6 @@ export function CourseScreenFrame({ screen, children }: { screen: CourseScreen; 
           {children}
         </div>
       </CourseLanguageProvider>
-    </I18nProvider>
+    </ClientMessages>
   )
 }
