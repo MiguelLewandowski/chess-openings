@@ -27,11 +27,13 @@ export function LoginForm({
   next,
   isGuest,
   passwordReset,
+  accountDeleted,
   arrival,
 }: {
   next: string;
   isGuest: boolean;
   passwordReset: boolean;
+  accountDeleted: boolean;
   arrival: Omit<ArrivalEntryProps, 'next'>;
 }) {
   // Coming to redeem a paid course: a guest account would lose it, so no guest button here.
@@ -71,6 +73,7 @@ export function LoginForm({
     <>
       <FormError message={error} />
       {passwordReset && <FormNote>{t.auth.login.passwordReset}</FormNote>}
+      {accountDeleted && <FormNote>{t.auth.login.accountDeleted}</FormNote>}
       {isGuest && !redeeming && <FormNote>{t.auth.login.guestCarry}</FormNote>}
 
       <ArrivalEntry {...arrival} next={next} />

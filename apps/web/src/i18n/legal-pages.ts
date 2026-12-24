@@ -11,7 +11,7 @@ export const LEGAL_UPDATED = '2026-12-24'
 
 export interface LegalSection {
   title: string
-  // {contact}, {privacy} and {licenses} become links.
+  // {contact}, {privacy}, {licenses} and {profile} become links.
   text: string[]
   items?: { name: string; text: string }[]
 }
@@ -52,12 +52,12 @@ const pt: LegalPages = {
         title: 'O que guardamos e por quê',
         text: [],
         items: [
-          { name: 'Conta', text: 'nome, e-mail e senha embaralhada, para você entrar. Não conseguimos ler a sua senha. Quem entra como visitante não informa nada disso.' },
+          { name: 'Conta', text: 'nome, e-mail e senha embaralhada, para você entrar. Não conseguimos ler a sua senha. Quem entra como visitante não informa nada disso, e guardamos só a data da última visita.' },
           { name: 'Estudo', text: 'lições, lances que escaparam, revisões, puzzles, partidas contra o computador, tempo de prática e o resultado do quiz de estilo. É com isso que o site sabe o que você deve rever e quando.' },
           { name: 'Suas partidas de outros sites', text: 'só quando você informa o seu usuário da Lichess ou do Chess.com. Lemos partidas públicas, que ficam alguns minutos na memória do servidor. Se você treinar os seus erros, guardamos de cada um a posição, o lance que você jogou, o lance certo e o link da partida. O usuário consultado aparece no endereço da página do diagnóstico.' },
           { name: 'Uso do site, sem ligação com a conta', text: 'contamos por dia as visitas, de onde elas vieram (busca, YouTube, link direto e outros), quem jogou a lição da página inicial até o fim e quem viu um diagnóstico. No lugar do seu endereço de internet fica um código, e o segredo que o gerou é apagado depois que o dia acaba.' },
           { name: 'Uso do site, ligado à conta', text: 'o dia do cadastro, as lições que você abriu e os dias em que terminou o que tinha para estudar. Serve para saber quais lições funcionam.' },
-          { name: 'Pedidos e códigos de curso', text: 'a abertura que você pediu, com a cor e o idioma, e os cursos que você liberou com um código. No pedido fica a sua conta ou, sem conta, um código feito do seu endereço de internet, para não contar duas vezes.' },
+          { name: 'Pedidos e códigos de curso', text: 'a abertura que você pediu, com a cor e o idioma, e os cursos que você liberou com um código. No pedido fica a sua conta ou, sem conta, um código do dia, feito como o das visitas, para não contar duas vezes.' },
           { name: 'Compra de curso', text: 'quando você compra um curso na loja do autor, a loja nos manda o número do pedido, o produto e o seu e-mail, para entregarmos o código. O pagamento e os dados do cartão ficam na loja. Se a compra for devolvida, apagamos o e-mail do pedido.' },
           { name: 'Segurança', text: 'a empresa que hospeda o site registra o endereço de internet e as páginas abertas. Quando algo quebra, o nosso registro de erros guarda a página e o número interno da conta.' },
         ],
@@ -73,7 +73,8 @@ const pt: LegalPages = {
       prazo: {
         title: 'Por quanto tempo',
         text: [
-          'O que está ligado à sua conta fica enquanto ela existir. A conta de visitante abre só neste navegador, até 30 dias depois da sua última visita. Passado esse prazo ninguém mais entra nela, e os dados ficam guardados até você pedir para apagar.',
+          'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra fica só o número do pedido. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
+          'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90.',
           'As contagens de visita não têm prazo, porque já não levam a uma pessoa. Antes de mudanças grandes copiamos o banco de dados, e o que for apagado pode continuar nessas cópias por algum tempo.',
         ],
       },
@@ -88,12 +89,12 @@ const pt: LegalPages = {
         title: 'Cookies',
         text: [
           'Usamos só os nossos, para o site funcionar. Se você apagar, ele volta ao padrão e pede que você entre de novo.',
-          'O navegador também guarda no seu aparelho algumas escolhas: som, notação, relógio de foco, estilo do quiz e o último usuário de xadrez que você consultou.',
+          'O navegador também guarda no seu aparelho algumas escolhas, como som e notação, a partida em andamento, o relógio de foco, o estilo do quiz e o último usuário de xadrez que você consultou.',
         ],
       },
       direitos: {
         title: 'Seus direitos',
-        text: ['Você pode ver, corrigir, baixar e apagar os seus dados, se opor a um uso e pedir explicação. Escreva para {contact} com o e-mail da sua conta. Respondemos em até 15 dias. Se não resolver, você pode procurar a ANPD, o órgão que fiscaliza a lei de dados no Brasil.'],
+        text: ['No {profile} você baixa os seus dados e apaga a sua conta na hora. Para corrigir um dado, se opor a um uso ou pedir explicação, escreva para {contact} com o e-mail da sua conta. Respondemos em até 15 dias. Se não resolver, você pode procurar a ANPD, o órgão que fiscaliza a lei de dados no Brasil.'],
       },
       menores: {
         title: 'Crianças e adolescentes',
@@ -138,7 +139,7 @@ const pt: LegalPages = {
         title: 'Sua conta',
         text: [
           'Use um e-mail seu e cuide da sua senha. O que guardamos está em {privacy}.',
-          'A conta de visitante serve para experimentar. Ela abre só no navegador em que nasceu, até 30 dias depois da última visita. Quem cria uma conta leva junto o que fez como visitante.',
+          'A conta de visitante serve para experimentar. Ela abre só no navegador em que nasceu, e é apagada 30 dias depois da última visita. Quem cria uma conta leva junto o que fez como visitante.',
         ],
       },
       preco: {
@@ -186,12 +187,12 @@ const en: LegalPages = {
         title: 'What we keep and why',
         text: [],
         items: [
-          { name: 'Account', text: 'name, e-mail and a scrambled password, so you can log in. We cannot read your password. A guest gives none of this.' },
+          { name: 'Account', text: 'name, e-mail and a scrambled password, so you can log in. We cannot read your password. A guest gives none of this, and we keep only the date of their last visit.' },
           { name: 'Study', text: 'lessons, moves you missed, reviews, puzzles, games against the computer, practice time and the result of the style quiz. This is how the site knows what you should review and when.' },
           { name: 'Your games on other sites', text: 'only when you give us your Lichess or Chess.com username. We read public games, which stay in the server memory for a few minutes. If you train your mistakes, we keep for each one the position, the move you played, the right move and the link to the game. The username you look up shows in the address of the diagnosis page.' },
           { name: 'Site use, not linked to an account', text: 'each day we count visits, where they came from (search, YouTube, direct link and others), who played the home page lesson to the end and who saw a diagnosis. Instead of your internet address we keep a code, and the secret that made it is deleted once the day is over.' },
           { name: 'Site use, linked to your account', text: 'the day you signed up, the lessons you opened and the days you finished what you had to study. It tells us which lessons work.' },
-          { name: 'Course requests and codes', text: 'the opening you asked for, with the colour and the language, and the courses you unlocked with a code. A request keeps your account or, without one, a code made from your internet address, so it is not counted twice.' },
+          { name: 'Course requests and codes', text: 'the opening you asked for, with the colour and the language, and the courses you unlocked with a code. A request keeps your account or, without one, a code of the day, made like the one for visits, so it is not counted twice.' },
           { name: 'Course purchase', text: 'when you buy a course in the author\'s shop, the shop sends us the order number, the product and your e-mail, so we can deliver the code. The payment and the card details stay with the shop. If the purchase is refunded, we delete the e-mail from the order.' },
           { name: 'Security', text: 'the company that hosts the site logs the internet address and the pages opened. When something breaks, our error log keeps the page and the internal number of the account.' },
         ],
@@ -207,7 +208,8 @@ const en: LegalPages = {
       prazo: {
         title: 'For how long',
         text: [
-          'What is linked to your account stays while the account exists. A guest account opens only in this browser, up to 30 days after your last visit. After that nobody can enter it, and its data stays stored until you ask us to delete it.',
+          'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the order number stays. A guest account is deleted, with all it had, 30 days after your last visit.',
+          'A request for a new password stays 7 days, and the record that we sent a reminder, 90.',
           'Visit counts have no time limit, because they no longer lead to a person. Before big changes we copy the database, and what is deleted may remain in those copies for some time.',
         ],
       },
@@ -222,12 +224,12 @@ const en: LegalPages = {
         title: 'Cookies',
         text: [
           'We only use our own, to make the site work. If you delete them, it goes back to its defaults and asks you to log in again.',
-          'The browser also keeps some choices on your device: sound, notation, focus timer, quiz style and the last chess username you looked up.',
+          'The browser also keeps some choices on your device, such as sound and notation, the game under way, the focus timer, the quiz style and the last chess username you looked up.',
         ],
       },
       direitos: {
         title: 'Your rights',
-        text: ['You can see, correct, download and delete your data, object to a use and ask for an explanation. Write to {contact} from the e-mail of your account. We answer within 15 days. If that does not solve it, you can go to the ANPD, the Brazilian data protection authority.'],
+        text: ['In your {profile} you can download your data and delete your account at once. To correct something, object to a use or ask for an explanation, write to {contact} from the e-mail of your account. We answer within 15 days. If that does not solve it, you can go to the ANPD, the Brazilian data protection authority.'],
       },
       menores: {
         title: 'Children and teenagers',
@@ -272,7 +274,7 @@ const en: LegalPages = {
         title: 'Your account',
         text: [
           'Use an e-mail of your own and look after your password. What we keep is explained in {privacy}.',
-          'A guest account is for trying the site. It opens only in the browser where it began, up to 30 days after the last visit. Whoever creates an account brings along what they did as a guest.',
+          'A guest account is for trying the site. It opens only in the browser where it began, and is deleted 30 days after the last visit. Whoever creates an account brings along what they did as a guest.',
         ],
       },
       preco: {
@@ -320,12 +322,12 @@ const es: LegalPages = {
         title: 'Qué guardamos y por qué',
         text: [],
         items: [
-          { name: 'Cuenta', text: 'nombre, correo y contraseña cifrada, para que puedas entrar. No podemos leer tu contraseña. Quien entra como invitado no da nada de esto.' },
+          { name: 'Cuenta', text: 'nombre, correo y contraseña cifrada, para que puedas entrar. No podemos leer tu contraseña. Quien entra como invitado no da nada de esto, y guardamos solo la fecha de su última visita.' },
           { name: 'Estudio', text: 'lecciones, jugadas que se te escaparon, repasos, puzzles, partidas contra el ordenador, tiempo de práctica y el resultado del quiz de estilo. Así el sitio sabe qué debes repasar y cuándo.' },
           { name: 'Tus partidas de otros sitios', text: 'solo cuando nos das tu usuario de Lichess o de Chess.com. Leemos partidas públicas, que quedan unos minutos en la memoria del servidor. Si entrenas tus errores, guardamos de cada uno la posición, la jugada que hiciste, la jugada correcta y el enlace de la partida. El usuario consultado aparece en la dirección de la página del diagnóstico.' },
           { name: 'Uso del sitio, sin relación con la cuenta', text: 'contamos por día las visitas, de dónde vinieron (buscador, YouTube, enlace directo y otros), quién jugó hasta el final la lección de la página de inicio y quién vio un diagnóstico. En lugar de tu dirección de internet queda un código, y el secreto que lo generó se borra cuando termina el día.' },
           { name: 'Uso del sitio, unido a la cuenta', text: 'el día del registro, las lecciones que abriste y los días en que terminaste lo que tenías para estudiar. Sirve para saber qué lecciones funcionan.' },
-          { name: 'Pedidos y códigos de curso', text: 'la apertura que pediste, con el color y el idioma, y los cursos que desbloqueaste con un código. En el pedido queda tu cuenta o, sin cuenta, un código hecho con tu dirección de internet, para no contar dos veces.' },
+          { name: 'Pedidos y códigos de curso', text: 'la apertura que pediste, con el color y el idioma, y los cursos que desbloqueaste con un código. En el pedido queda tu cuenta o, sin cuenta, un código del día, hecho como el de las visitas, para no contar dos veces.' },
           { name: 'Compra de curso', text: 'cuando compras un curso en la tienda del autor, la tienda nos envía el número del pedido, el producto y tu correo, para entregarte el código. El pago y los datos de la tarjeta quedan en la tienda. Si la compra se devuelve, borramos el correo del pedido.' },
           { name: 'Seguridad', text: 'la empresa que aloja el sitio registra la dirección de internet y las páginas abiertas. Cuando algo falla, nuestro registro de errores guarda la página y el número interno de la cuenta.' },
         ],
@@ -341,7 +343,8 @@ const es: LegalPages = {
       prazo: {
         title: 'Por cuánto tiempo',
         text: [
-          'Lo que está unido a tu cuenta queda mientras la cuenta exista. La cuenta de invitado se abre solo en este navegador, hasta 30 días después de tu última visita. Pasado ese plazo nadie más entra en ella, y los datos quedan guardados hasta que pidas borrarlos.',
+          'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra queda solo el número del pedido. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
+          'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90.',
           'Los conteos de visitas no tienen plazo, porque ya no llevan a una persona. Antes de cambios grandes copiamos la base de datos, y lo que se borre puede seguir en esas copias por algún tiempo.',
         ],
       },
@@ -356,12 +359,12 @@ const es: LegalPages = {
         title: 'Cookies',
         text: [
           'Usamos solo las nuestras, para que el sitio funcione. Si las borras, vuelve a lo predeterminado y te pide entrar de nuevo.',
-          'El navegador también guarda en tu dispositivo algunas elecciones: sonido, notación, reloj de concentración, estilo del quiz y el último usuario de ajedrez que consultaste.',
+          'El navegador también guarda en tu dispositivo algunas elecciones, como sonido y notación, la partida en curso, el reloj de concentración, el estilo del quiz y el último usuario de ajedrez que consultaste.',
         ],
       },
       direitos: {
         title: 'Tus derechos',
-        text: ['Puedes ver, corregir, descargar y borrar tus datos, oponerte a un uso y pedir una explicación. Escribe a {contact} desde el correo de tu cuenta. Respondemos en un máximo de 15 días. Si no se resuelve, puedes acudir a la ANPD, la autoridad de protección de datos de Brasil.'],
+        text: ['En tu {profile} descargas tus datos y borras tu cuenta al momento. Para corregir un dato, oponerte a un uso o pedir una explicación, escribe a {contact} desde el correo de tu cuenta. Respondemos en un máximo de 15 días. Si no se resuelve, puedes acudir a la ANPD, la autoridad de protección de datos de Brasil.'],
       },
       menores: {
         title: 'Niños y adolescentes',
@@ -406,7 +409,7 @@ const es: LegalPages = {
         title: 'Tu cuenta',
         text: [
           'Usa un correo tuyo y cuida tu contraseña. Lo que guardamos está en {privacy}.',
-          'La cuenta de invitado sirve para probar. Se abre solo en el navegador donde nació, hasta 30 días después de la última visita. Quien crea una cuenta se lleva lo que hizo como invitado.',
+          'La cuenta de invitado sirve para probar. Se abre solo en el navegador donde nació, y se borra 30 días después de la última visita. Quien crea una cuenta se lleva lo que hizo como invitado.',
         ],
       },
       preco: {

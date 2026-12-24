@@ -317,9 +317,10 @@ export const apiClient = {
   },
   puzzles: {
     overview: (token: string) => apiFetch<PuzzleOverview>('/puzzles/overview', { token }),
-    next: (source: PuzzleSource, theme: string | undefined, token: string) => {
+    next: (source: PuzzleSource, theme: string | undefined, token: string, after?: string) => {
       const params = new URLSearchParams({ source })
       if (theme) params.set('theme', theme)
+      if (after) params.set('after', after)
       return apiFetch<PuzzleNext>(`/puzzles/next?${params.toString()}`, { token })
     },
     daily: (token: string) => apiFetch<PuzzleDaily | null>('/puzzles/daily', { token }),
@@ -481,6 +482,12 @@ export const apiClient = {
     preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
+  },
+  account: {
+    // Handed over as it comes: only the student reads it.
+    data: (token: string) => apiFetch<unknown>('/account/data', { token }),
+    delete: (password: string, token: string) =>
+      apiFetch<void>('/account/delete', { method: 'POST', body: JSON.stringify({ password }), token }),
   },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>
