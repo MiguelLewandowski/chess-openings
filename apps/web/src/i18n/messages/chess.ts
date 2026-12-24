@@ -21,6 +21,8 @@ export const chess = defineMessages(
       goodMove: 'Bom lance: {move}',
       // A move the lesson also accepts, off the book's line: the practice goes on from the book's move.
       alsoGood: 'Também serve! O caminho do livro é {move}, e seguimos por ele.',
+      // As good as the book's move, which the student still has to find.
+      alsoServes: '{move} também serve! O livro joga outro lance aqui. Qual?',
       lineMove: 'Jogamos {move}.',
       opponentMove: 'O adversário responde {move}.',
       opponentPlayed: 'Adversário jogou {move}. Sua vez!',
@@ -271,6 +273,7 @@ export const chess = defineMessages(
         hintMove: 'The move is {move}. Play it on the board.',
         goodMove: 'Good move: {move}',
         alsoGood: "That works too! The book's way is {move}, and we go on from there.",
+        alsoServes: '{move} works too! The book plays another move here. Which one?',
         lineMove: 'We play {move}.',
         opponentMove: 'The opponent answers {move}.',
         opponentPlayed: 'Opponent played {move}. Your turn!',
@@ -520,6 +523,7 @@ export const chess = defineMessages(
         hintMove: 'La jugada es {move}. Juégala en el tablero.',
         goodMove: 'Buena jugada: {move}',
         alsoGood: '¡También sirve! El camino del libro es {move}, y seguimos por él.',
+        alsoServes: '¡{move} también sirve! El libro juega otra jugada aquí. ¿Cuál?',
         lineMove: 'Jugamos {move}.',
         opponentMove: 'El rival responde {move}.',
         opponentPlayed: 'El rival jugó {move}. ¡Tu turno!',
