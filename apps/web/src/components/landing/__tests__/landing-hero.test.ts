@@ -24,7 +24,8 @@ describe('LandingHero', () => {
     const html = render()
     expect(html).toContain('id="hero-licao"')
     expect(html).toContain('bg-(--board-frame)')
-    expect(html).toContain('nb-plain')
+    expect(html).toContain('data-lesson-sheet')
+    expect(html).toContain('Comece por 1.e4. Siga a seta.')
   })
 
   it('has one title, says it is free, and leaves the green button to the lesson', () => {

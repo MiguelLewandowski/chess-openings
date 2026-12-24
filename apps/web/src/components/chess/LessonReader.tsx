@@ -1,21 +1,20 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { isQueen, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH, trailEndAction } from '@/lib/trail'
 import { useShallow } from 'zustand/react/shallow'
-import { ChevronLeft, ChevronRight, Lightbulb, RefreshCcw } from 'lucide-react'
+import { ChevronRight, RefreshCcw } from 'lucide-react'
 import { useGameStore, type ExerciseMove, type GameStatus } from '@/store/GameStore'
 import { Button, buttonClasses } from '@/components/ui'
-import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { ChessWrapper } from '@/lib/chess'
 import { coachLine, moveLabel, type CoachLine } from '@/lib/coach-message'
-import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-reader'
+import { lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { coachWords, lastStudentMove, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
@@ -31,29 +30,18 @@ import { reviewMinutes } from '@/lib/today-plan'
 import type { DueReview } from '@/lib/api-client'
 import { closingVerdict, moveToKeep, type LessonIdeas } from '@/lib/lesson-closing'
 import { pawnClosing, whenBack } from '@/lib/pawn'
-import DiagramCaption from './DiagramCaption'
 import { PawnWalk } from './PawnWalk'
-import { PlayFromHere } from './PlayFromHere'
 import { retryRecording } from './ProgressTracker'
 import { useCourseLanguage } from './CourseLanguage'
 import { GlossaryText } from './GlossaryText'
+import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { KeyboardMove } from './KeyboardMove'
 import { NotationToggle } from './NotationToggle'
-import { SoundToggle } from '@/components/habit/SoundToggle'
 import { useNarration } from '@/hooks/useNarration'
-import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 
-// The lesson's page in the notebook: the move on the board written large, its comment set like
-// a book's text, the line with the current move highlighted and the one thing to do next. On a
-// phone the actions sit at the end of the page and stick to the bottom of the screen while the
-// page is in view, so the thumb always finds them and they never cover the page's last lines.
-// Only presentation: the session's state machine and scoring live in the store and the domain.
-
-// Below the two-column layout the actions become the sticky footer, kept short (one button row)
-// so the board, the move and its comment fit above it.
-const ACTION_BAR =
-  'order-last sticky bottom-0 z-10 -mx-5 sm:-mx-8 px-5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-paper/95 backdrop-blur-sm border-t border-paper-edge ' +
-  '@4xl:order-none @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pt-0 @4xl:pb-0 @4xl:bg-transparent @4xl:backdrop-blur-none @4xl:border-0'
+// The practice from memory, on the lesson's page: the move on the board, what the coach says of it
+// and the hint; at the end of the line, what the run left. The line played along the arrow is
+// PlayAlong's. Only presentation: the state machine and the scoring live in the store and the domain.
 
 // A review of the day's session: the run is counted in today's tally when it ends, and the end
 // screen says how many are left (`left`, see review-session).
@@ -74,8 +62,7 @@ export interface QuickReviewInvite {
 }
 
 interface LessonReaderProps {
-  // The page's heading (course, lesson), drawn by the server.
-  heading: ReactNode
+  place: LessonPlace
   // What goes in the margin under the text: the lesson's cards.
   margin?: ReactNode
   nextLessonUrl: string
@@ -93,161 +80,58 @@ interface LessonReaderProps {
   trail?: TrailProgress | null
   trailStep?: string | null
   quickReview?: QuickReviewInvite
-  onStartPractice?: () => void
   onRewatch?: () => void
   // The end screen's way back to the day's page; off for the landing's visitor, who has none.
   backToToday?: boolean
-  // On a phone, the page stops at the comment: no lesson name and notation row (the landing has
-  // its own title), no line and no "play from here", so the actions come right after the comment.
-  compactPhone?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, playHref, trail, trailStep = null, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
-  const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
+  const { comment, status, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
   const { t } = useI18n()
-  const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
-  const position = linePosition(line, currentNodeId)
 
-  useOpponentReveal()
-  usePracticeSounds()
-
-  // ← → turn the page, but never while typing, with a modifier (browser shortcuts) or when
-  // something else already handled the key.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      if (isTypingTarget(event.target as HTMLElement | null)) return
-      if (event.key === 'ArrowRight') playNextMove()
-      else if (event.key === 'ArrowLeft') playPreviousMove()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [playNextMove, playPreviousMove])
-
-  const watching = mode === 'watch'
-
-  // The lesson's name heads the page from the two-column layout, with the sound switch at its
-  // right; on a phone the page opens on the move and its comment, and the name comes after them
-  // (the sound switch sits above the board there, see the lesson's page).
-  const top = (
-    <div className="hidden @4xl:flex @4xl:shrink-0 items-start justify-between gap-4">
-      <div className="min-w-0">{heading}</div>
-      <SoundToggle className="-m-1.5" />
-    </div>
-  )
-  const bottom = <div className="mt-6 border-t border-paper-edge pt-4 @4xl:hidden">{heading}</div>
-  // "lance 3 de 13" from the first move: before it, "lance 0" says nothing.
-  const moveOf = position.current > 0 ? format(t.lesson.reader.moveOf, { current: position.current, total: position.total }) : null
-
-  // A new move starts its comment from the top of the page's scrolling text.
-  const scrollRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    scrollRef.current?.scrollTo?.({ top: 0 })
-  }, [currentNodeId, mode])
-
-  if (mode === 'practice' && status === 'completed') {
+  if (status === 'completed') {
     return (
-      <div className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
-        <div className="hidden @4xl:block @4xl:shrink-0">{heading}</div>
-        <ChapterClosing
-          comment={comment}
-          reviewable={reviewable}
-          hasPawn={hasPawn}
-          ideas={ideas}
-          review={review}
-          nextLessonUrl={nextLessonUrl}
-          nextLabel={nextLabel}
-          note={closingNote}
-          playHref={playHref}
-          trail={trail}
-          trailStep={trailStep}
-          quickReview={quickReview}
-          onRestart={restartExercise}
-          onRewatch={onRewatch}
-          backToToday={backToToday}
-        />
-      </div>
+      <ChapterClosing
+        place={place}
+        comment={comment}
+        reviewable={reviewable}
+        hasPawn={hasPawn}
+        ideas={ideas}
+        review={review}
+        nextLessonUrl={nextLessonUrl}
+        nextLabel={nextLabel}
+        note={closingNote}
+        playHref={playHref}
+        trail={trail}
+        trailStep={trailStep}
+        quickReview={quickReview}
+        onRestart={restartExercise}
+        onRewatch={onRewatch}
+        backToToday={backToToday}
+      />
     )
   }
 
-  const current = line.find((m) => m.id === currentNodeId)
-  const skip = watching && onStartPractice && status !== 'completed' && (
-    <button
-      type="button"
-      onClick={onStartPractice}
-      className="self-start rounded-[6px] text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      {t.chess.coach.skipToPractice}
-    </button>
-  )
-
-  // Beside the board the page is three parts, as on Lichess and Chessable: the header, the text
-  // (the only part that scrolls when a comment is long) and the actions, always in view at the
-  // foot. During the lesson the text is the move, its comment and what to do now; the rest (the
-  // line, the engine's verdict, the notation, a game from here, the cards) waits folded under
-  // "Ver mais". On a phone the two wrappers below are `contents`: the page flows under the board,
-  // with the actions stuck to the bottom of the screen.
   return (
-    <div className="flex flex-col @4xl:flex-1 @4xl:min-h-0">
-      {top}
-
-      <div
-        ref={scrollRef}
-        data-lesson-text
-        className="contents @4xl:flex @4xl:flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:-mx-6 @4xl:px-6 @4xl:pb-3 @4xl:mt-3 @4xl:border-t @4xl:border-paper-edge"
-      >
-        <div className="mt-0.5 @4xl:mt-3 flex items-baseline justify-between gap-3">
-          <CurrentMove
-            move={current ?? null}
-            startLabel={initialFen === ChessWrapper.STARTING_FEN ? t.lesson.reader.start : t.lesson.reader.startCard}
-          />
-          {moveOf && <span className="shrink-0 text-caption text-ink-500 tabular-nums">{moveOf}</span>}
+    <LessonSheet place={place} page={currentNodeId} foot={<PracticeActions status={status} onContinue={playNextMove} />}>
+      <CurrentMove
+        move={exerciseMoves.find((m) => m.id === currentNodeId) ?? null}
+        startLabel={initialFen === ChessWrapper.STARTING_FEN ? t.lesson.reader.start : t.lesson.reader.startCard}
+      />
+      <Words comment={comment} />
+      <KeyboardMove />
+      <details data-lesson-more className="group mt-2">
+        <summary className="ls-more cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="group-open:rotate-90" aria-hidden />
+          {t.lesson.reader.more}
+        </summary>
+        <div className="ls-fold flex flex-col gap-3">
+          <LineText />
+          <NotationToggle className="self-start" />
+          {margin}
         </div>
-
-        <Words comment={comment} watching={watching} />
-
-        {skip && !compactPhone && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
-        {/* The landing's demonstration (compactPhone) leaves it for the practice. */}
-        {(!watching || !compactPhone) && <KeyboardMove />}
-
-        {/* The landing's phone page stops at the comment (compactPhone): no skip, no fold, no name row. */}
-        <details data-lesson-more className={cn('group mt-5 border-t border-paper-edge pt-3', compactPhone && 'hidden @4xl:block')}>
-          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-[6px] text-caption font-semibold text-ink-600 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />
-            {t.lesson.reader.more}
-          </summary>
-          <div className="mt-2 flex flex-col gap-3">
-            <DiagramCaption />
-            <LineText />
-            <NotationToggle className="self-start" />
-            {/* Not during practice: a free game from the current position would reveal the line. */}
-            {watching && <PlayFromHere className="self-start" />}
-            {margin}
-          </div>
-        </details>
-
-        {!compactPhone && bottom}
-
-        {/* Keeps the comment readable above the sticky footer on a phone. */}
-        <span aria-hidden className="h-2 @4xl:hidden" />
-      </div>
-
-      <div className="contents @4xl:block @4xl:shrink-0 @4xl:border-t @4xl:border-paper-edge @4xl:pt-3">
-        {watching ? (
-          <WatchActions
-            status={status}
-            canGoBack={Boolean(currentNodeId)}
-            onPrevious={playPreviousMove}
-            onNext={playNextMove}
-            onReplay={restartExercise}
-            onStartPractice={onStartPractice}
-          />
-        ) : (
-          <PracticeActions status={status} onContinue={playNextMove} />
-        )}
-        {skip && <div className="mt-2 hidden @4xl:flex">{skip}</div>}
-      </div>
-    </div>
+      </details>
+    </LessonSheet>
   )
 }
 
@@ -258,7 +142,7 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
   const style = useNotationStyle()
   const text = move ? formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage) : startLabel
   return (
-    <p className={cn('min-w-0 font-display font-semibold leading-tight', move ? 'moves text-[26px] text-ink-900' : 'text-[22px] text-ink-700')}>
+    <p className={cn('font-semibold leading-tight', move ? 'moves text-[26px] text-ink-900' : 'text-[22px] text-ink-700')}>
       {text}
     </p>
   )
@@ -267,20 +151,19 @@ function CurrentMove({ move, startLabel }: { move: { san: string; fen: string } 
 // The verdict on the last practice move (green ink, or the move struck through in the margin's
 // ink) and the coach's words, set as a book's text: first what the coach said about the student's
 // move, then the opponent's reply (the next instruction). One live region, read once per change.
-function Words({ comment, watching }: { comment: CoachLine; watching: boolean }) {
+function Words({ comment }: { comment: CoachLine }) {
   const { t } = useI18n()
   const courseLanguage = useCourseLanguage()
   const style = useNotationStyle()
   const moveComments = useGameStore((s) => s.moveComments)
   const feedback = useGameStore((s) =>
-    practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, pausedReplies: s.pausedReplies, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
+    practiceFeedback({ status: s.status, mode: s.mode, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const answered = useGameStore((s) => lastStudentMove(s.exerciseMoves, s.currentNodeId))
   // On a move as good as the book's, the coach's sentence is the verdict: the tick on screen
   // would be about the move before it.
   const alsoServes = comment.kind === 'move' && comment.key === 'alsoServes'
-  // Along the arrow there is nothing to judge: off it, the coach only points back to it.
-  const verdict = watching || alsoServes ? null : feedback
+  const verdict = alsoServes ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
@@ -290,11 +173,8 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   // Said again on every miss, even when the words are the same.
   const mistakes = useGameStore((s) => s.mistakes)
 
-  const ref = useRef<HTMLDivElement>(null)
-  useKeepInView(ref, `${JSON.stringify(lines)}|${verdict ?? ''}`)
-
   return (
-    <div ref={ref} aria-live="polite" className="mt-2">
+    <div aria-live="polite" className="mt-2">
       {verdict === 'correct' && (
         // A new key per right move replays the warm flash behind the tick, once: the opponent's
         // reply keeps the key, since the verdict is still about the same move.
@@ -327,7 +207,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   )
 }
 
-const WORDS_TEXT = 'mt-1 max-w-[60ch] font-display text-[17px] leading-[1.55] @4xl:text-[18px] @4xl:leading-[1.5] text-ink-900'
+const WORDS_TEXT = 'mt-1 max-w-[60ch] text-[18px] leading-[1.45] text-ink-900'
 
 // One thing the coach says, in the language and notation the student reads; the squares it
 // cites are shown on the board beside it.
@@ -338,21 +218,6 @@ function SaidLine({ line, className }: { line: CoachLine; className: string }) {
       <GlossaryText text={said.text} language={said.language} onBoard />
     </p>
   )
-}
-
-// On a phone the board sticks under the top bar. When a new comment or verdict lands while the
-// page is scrolled down, its top could sit under the board: scroll just enough to show it.
-function useKeepInView(ref: RefObject<HTMLElement | null>, key: string) {
-  useEffect(() => {
-    const element = ref.current
-    const board = document.querySelector<HTMLElement>('[data-lesson-board]')
-    if (!element || !board || getComputedStyle(board).position !== 'sticky') return
-    const hidden = board.getBoundingClientRect().bottom - element.getBoundingClientRect().top
-    if (hidden > 0) {
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      window.scrollBy({ top: -hidden - 8, behavior: smooth ? 'smooth' : 'auto' })
-    }
-  }, [ref, key])
 }
 
 // The line as a book prints it, the move on the board under the highlighter. In practice the
@@ -399,60 +264,6 @@ function LineText() {
   )
 }
 
-function WatchActions({
-  status,
-  canGoBack,
-  onPrevious,
-  onNext,
-  onReplay,
-  onStartPractice,
-}: {
-  status: GameStatus
-  canGoBack: boolean
-  onPrevious: () => void
-  onNext: () => void
-  onReplay: () => void
-  onStartPractice?: () => void
-}) {
-  const { t } = useI18n()
-  if (status === 'completed') {
-    return (
-      <div data-lesson-actions className={cn(ACTION_BAR, 'mt-6 @4xl:mt-0 flex gap-2')}>
-        {/* On a phone only the icon, so the main action keeps a single line. */}
-        <Button variant="secondary" size="lg" onClick={onReplay} className="px-3!" title={t.chess.coach.replay}>
-          <RefreshCcw className="w-4 h-4" aria-hidden />
-          <span className="max-sm:sr-only">{t.chess.coach.replay}</span>
-        </Button>
-        {onStartPractice && (
-          <Button size="lg" onClick={onStartPractice} className="flex-1 px-3! whitespace-nowrap">
-            {t.chess.coach.yourTurn}
-          </Button>
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div data-lesson-actions className={cn(ACTION_BAR, 'mt-6 @4xl:mt-0 flex items-center gap-2')}>
-      <Button
-        variant="secondary"
-        size="lg"
-        onClick={onPrevious}
-        disabled={!canGoBack}
-        className="w-12 shrink-0 px-0!"
-        title={t.chess.coach.previousMoveTitle}
-        aria-label={t.chess.coach.previousMove}
-      >
-        <ChevronLeft className="w-5 h-5" aria-hidden />
-      </Button>
-      <Button size="lg" onClick={onNext} className="flex-1" title={t.chess.coach.nextMoveTitle}>
-        {t.chess.coach.nextMove}
-        <ChevronRight className="w-5 h-5" aria-hidden />
-      </Button>
-    </div>
-  )
-}
-
 function PracticeActions({ status, onContinue }: { status: GameStatus; onContinue: () => void }) {
   const hintLevel = useGameStore((s) => s.hintLevel)
   const requestHint = useGameStore((s) => s.requestHint)
@@ -461,22 +272,17 @@ function PracticeActions({ status, onContinue }: { status: GameStatus; onContinu
   // Only the landing's blunder demo pauses on the opponent's move; lessons reply on their own.
   if (status === 'waiting') {
     return (
-      <div data-lesson-actions className={cn(ACTION_BAR, 'mt-6 @4xl:mt-0')}>
-        <Button size="lg" onClick={onContinue} className="w-full">
-          {t.chess.coach.continue}
-        </Button>
-      </div>
+      <button type="button" className="ls-button" data-onward data-go onClick={onContinue}>
+        {t.chess.coach.continue}
+      </button>
     )
   }
 
   const label = hintLevel === 0 ? t.chess.coach.hintPiece : hintLevel === 1 ? t.chess.coach.hintMove : t.chess.coach.hintShown
   return (
-    <div data-lesson-actions className={cn(ACTION_BAR, 'mt-6 @4xl:mt-0')}>
-      <Button variant="secondary" size="lg" onClick={requestHint} disabled={hintLevel === 2 || status === 'thinking'} className="w-full">
-        <Lightbulb className="w-4 h-4 text-reward-strong" aria-hidden />
-        {label}
-      </Button>
-    </div>
+    <button type="button" className="ls-button" data-hint onClick={requestHint} disabled={hintLevel === 2 || status === 'thinking'}>
+      {label}
+    </button>
   )
 }
 
@@ -485,6 +291,7 @@ function PracticeActions({ status, onContinue }: { status: GameStatus; onContinu
 // and one way on. What ran out of the page: XP, goal, level, combo and stamps. They are still
 // recorded; none of them helps the student decide what to do now.
 function ChapterClosing({
+  place,
   comment,
   reviewable,
   hasPawn,
@@ -501,6 +308,7 @@ function ChapterClosing({
   onRewatch,
   backToToday,
 }: {
+  place: LessonPlace
   comment: CoachLine
   reviewable: boolean
   hasPawn: boolean
@@ -569,16 +377,58 @@ function ChapterClosing({
   const offer = quickReview ? quickReviewDecisionFor(stored, attemptId) : null
   const interlude = quickReview && offer?.show ? { ...quickReview, size: offer.size } : null
 
-  // Beside the board the card is two parts, as the practice page: what the run left (the only part
-  // that scrolls, should it be long) and, at the foot, the way on, always in view. On a phone the
-  // page scrolls as a whole.
   return (
-    <section
-      className="rise-in flex flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:mt-3 @4xl:border-t @4xl:border-paper-edge @4xl:pt-3"
-      aria-labelledby="chapter-closing"
+    <LessonSheet
+      place={place}
+      page="closing"
+      foot={
+        <div data-closing-actions className="w-full">
+          {sessionDone && <p className="mb-2 text-caption text-ink-700">{t.lesson.reader.reviewsDone}</p>}
+          <div>
+            {interlude ? (
+              <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
+            ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
+              <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
+            ) : onTrail ? (
+              <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+                {t.trail.seeTrail}
+                <ChevronRight className="w-5 h-5" aria-hidden />
+              </Link>
+            ) : (
+              <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+                {nextLabel}
+                <ChevronRight className="w-5 h-5" aria-hidden />
+              </Link>
+            )}
+          </div>
+          {/* A review session goes on to its next card, and the trail to its next step: no fork there. */}
+          {playHref && !onTrail && !review && completionStatus !== 'failed' && (
+            // A plain link: the address is a redirect made on the server, not a page of the app.
+            <a href={playHref} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-2 w-full' })}>
+              {t.chess.sparring.playOpening}
+            </a>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 text-caption font-semibold text-ink-600">
+            {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 text-ink-600 hover:text-ink-900" />}
+            <button type="button" onClick={onRestart} className="py-1.5 hover:text-ink-900">
+              {m.restart}
+            </button>
+            {onRewatch && (
+              <button type="button" onClick={onRewatch} className="py-1.5 hover:text-ink-900">
+                {m.rewatch}
+              </button>
+            )}
+            {nextLessonUrl !== '/painel' && !onTrail && backToToday && (
+              <Link href="/painel" className="py-1.5 text-ink-600 hover:text-ink-900">
+                {t.lesson.reader.backToToday}
+              </Link>
+            )}
+          </div>
+        </div>
+      }
     >
-      <div data-closing-body className="contents @4xl:flex @4xl:flex-col @4xl:flex-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain">
-        <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="outline-none! font-display font-semibold text-[34px] @4xl:text-[38px] leading-tight text-ink-900">
+      <section className="ls-enter flex min-h-full flex-col" aria-labelledby="chapter-closing">
+        <h2 id="chapter-closing" ref={headingRef} tabIndex={-1} className="ls-title">
           {promoted ? t.pawn.queen.title : m.verdict[verdict]}
         </h2>
 
@@ -606,62 +456,16 @@ function ChapterClosing({
             </Button>
           </div>
         ) : hasPawn ? (
-          <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[170px] @4xl:flex-1">
-            <PawnWalk completion={completion} side={run.playerColor} className="h-[clamp(190px,calc(100dvh-625px),241px)] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
+          <div className="mt-4 flex min-h-[170px] flex-1 flex-col">
+            <PawnWalk completion={completion} side={run.playerColor} className="max-h-[320px] min-h-[170px] flex-1" />
           </div>
         ) : (
           // A card has no pawn: only the day it comes back.
           completion?.nextReview && <p className="mt-3 text-body text-ink-700">{format(t.pawn.lineBack, { when: whenBack(t.pawn, locale, completion.nextReview) })}</p>
         )}
-      </div>
-
-      {/* The foot never scrolls: the way on stays in view however long the card above it is. On a
-          phone only the button does, held at the bottom of the screen until the page reaches it. */}
-      <div data-closing-actions className="contents @4xl:mt-4 @4xl:block @4xl:shrink-0">
-        {sessionDone && <p className="mt-4 text-caption text-ink-700 @4xl:mb-2 @4xl:mt-0">{t.lesson.reader.reviewsDone}</p>}
-        <div className={cn('mt-2 py-2 @4xl:mt-0 @4xl:py-0', !interlude && 'sticky bottom-0 z-[6] bg-paper @4xl:static')}>
-          {interlude ? (
-            <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
-          ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
-            <TrailNextButton read={trailRead} from={trailStep} className="w-full" />
-          ) : onTrail ? (
-            <Link href={TRAIL_PATH} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-              {t.trail.seeTrail}
-              <ChevronRight className="w-5 h-5" aria-hidden />
-            </Link>
-          ) : (
-            <Link href={nextLessonUrl} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-              {nextLabel}
-              <ChevronRight className="w-5 h-5" aria-hidden />
-            </Link>
-          )}
-        </div>
-        {/* A review session goes on to its next card, and the trail to its next step: no fork there. */}
-        {playHref && !onTrail && !review && completionStatus !== 'failed' && (
-          // A plain link: the address is a redirect made on the server, not a page of the app.
-          <a href={playHref} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-2 w-full' })}>
-            {t.chess.sparring.playOpening}
-          </a>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 text-caption font-semibold text-ink-600">
-          {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 text-ink-600 hover:text-ink-900" />}
-          <button type="button" onClick={onRestart} className="py-1.5 hover:text-ink-900">
-            {m.restart}
-          </button>
-          {onRewatch && (
-            <button type="button" onClick={onRewatch} className="py-1.5 hover:text-ink-900">
-              {m.rewatch}
-            </button>
-          )}
-          {nextLessonUrl !== '/painel' && !onTrail && backToToday && (
-            <Link href="/painel" className="py-1.5 text-ink-600 hover:text-ink-900">
-              {t.lesson.reader.backToToday}
-            </Link>
-          )}
-        </div>
         {note}
-      </div>
-    </section>
+      </section>
+    </LessonSheet>
   )
 }
 
