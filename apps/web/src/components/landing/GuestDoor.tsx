@@ -13,7 +13,8 @@ export function GuestDoor({
   children,
 }: {
   href: string
-  door: { next: string; guided: boolean } | null
+  // The lesson the link enters; none, and the link stays an ordinary one.
+  door: string | null
   children: ReactNode
 }) {
   const [error, setError] = useState('')
@@ -28,7 +29,7 @@ export function GuestDoor({
     if (isPending) return
     setError('')
     startTransition(async () => {
-      const result = await guestAction(door.next, { guided: door.guided })
+      const result = await guestAction(door)
       if (result?.error) setError(result.error)
     })
   }

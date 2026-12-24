@@ -16,7 +16,6 @@ export function GuestEntryButton({
   size,
   variant = 'secondary',
   next,
-  guided = false,
   trail = false,
   archetype,
   className,
@@ -28,8 +27,6 @@ export function GuestEntryButton({
   variant?: ButtonVariant;
   // Where to land after entering; the catalog when absent.
   next?: string;
-  // Opens `next` (a lesson) guided, as the first lesson of a first visit (see first-visit).
-  guided?: boolean;
   // Opens `next` (the first lesson) as the first step of the beginner trail (see lib/trail).
   trail?: boolean;
   // The style quiz's result, kept in the new guest's profile.
@@ -45,7 +42,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction(next, { guided, trail, archetype });
+      const result = await guestAction(next, { trail, archetype });
       if (result?.error) setError(result.error);
     });
   };

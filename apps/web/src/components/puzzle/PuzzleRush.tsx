@@ -193,7 +193,7 @@ export function PuzzleRush() {
           </p>
           <p className="mt-1 font-display font-semibold text-[30px] leading-tight text-ink-900">{plural(locale, score.score, r.result)}</p>
           {outcome?.newBest && <p className="habit-pop mt-2 font-semibold text-[19px] text-brass-ink">{r.newBest}</p>}
-          <div className="mt-5 flex flex-col gap-3">
+          <div className="mt-3 flex flex-col gap-2 sm:mt-5 sm:gap-3">
             {missed.length > 0 && (
               <button ref={mainButton} type="button" onClick={() => setPhase('review')} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
                 {plural(locale, missed.length, r.review)}

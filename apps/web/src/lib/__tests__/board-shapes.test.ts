@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { circledSquares, hintShapes, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
 
 describe('toBoardShapes', () => {
   it('returns no shapes when there are no markers', () => {
@@ -51,5 +51,20 @@ describe('circledSquares', () => {
   it("lists the squares of the author's circles, with or without a color", () => {
     expect(circledSquares({ circles: ['Rh7', 'e5'], arrows: ['Gd3h7'] })).toEqual(['h7', 'e5'])
     expect(circledSquares(null)).toEqual([])
+  })
+})
+
+describe('withoutPlayableArrows', () => {
+  // French, Advance, after 5...Bd7 6.Bb5: ...Nxe5 is possible, ...Bxb5 only once the
+  // knight on c6 leaves.
+  const fen = 'r2qkbnr/pp1b1ppp/2n1p3/1BppP3/3P4/2P2N2/PP3PPP/RNBQK2R b KQkq - 4 6'
+
+  it('drops an arrow the student could play instead of the one to follow', () => {
+    expect(withoutPlayableArrows(toBoardShapes({ arrows: ['Gc6e5', 'Gd7b5'] }), fen)).toEqual(toBoardShapes({ arrows: ['Gd7b5'] }))
+  })
+
+  it('keeps threats, plans that are not a move yet, and circles', () => {
+    const shapes = toBoardShapes({ arrows: ['Rb5c6'], circles: ['Yd7'] })
+    expect(withoutPlayableArrows(shapes, fen)).toEqual(shapes)
   })
 })

@@ -9,7 +9,6 @@ import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
 import { guestTokenOf } from '@/lib/account';
 import { sessionOf } from '@/lib/session-of';
-import { guidedPath } from '@/lib/first-visit';
 import { trailLessonPath } from '@/lib/trail';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 
@@ -19,9 +18,7 @@ async function startSession(auth: AuthResponse) {
 
 // How a guest's first page opens, and what they bring from before the session.
 export interface GuestEntry {
-  // Opens a lesson guided, as the first lesson of a first visit (see first-visit).
-  guided?: boolean;
-  // The landing's "start from zero": the lesson opens guided and as a trail step.
+  // The landing's "start from zero": the lesson opens as a trail step.
   trail?: boolean;
   // The style quiz's result, taken without a session, kept in the new guest's profile.
   archetype?: string;
@@ -79,7 +76,7 @@ export async function loginAction(formData: FormData) {
 
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
 // diagnosis) instead of the catalog.
-export async function guestAction(next?: string, { guided = false, trail = false, archetype }: GuestEntry = {}) {
+export async function guestAction(next?: string, { trail = false, archetype }: GuestEntry = {}) {
   const { t } = await getI18n();
   try {
     const auth = await apiClient.auth.guest();
@@ -99,7 +96,7 @@ export async function guestAction(next?: string, { guided = false, trail = false
   }
 
   const destination = safeNextPath(next, '/painel');
-  redirect(trail ? trailLessonPath(destination) : guided ? guidedPath(destination) : destination);
+  redirect(trail ? trailLessonPath(destination) : destination);
 }
 
 // Same answer whatever the e-mail: the page never says whether an account exists.

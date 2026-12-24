@@ -34,7 +34,6 @@ import type { DueReview } from "@/lib/api-client"
 import { reviewHref } from "@/lib/today-plan"
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/lib/review-session"
 import { plural } from "@/i18n/format"
-import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
 import { ReportMistake } from "@/components/chess/ReportMistake"
@@ -75,11 +74,10 @@ export default async function LessonPage({
 }: {
     params: Promise<{ lessonId: string }>
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
-    // `primeira` marks the first lesson of a first visit, which starts guided (see first-visit).
     // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
     // `seguir` marks a card opened from the lesson's end: its own end goes on to the next lesson.
     // `relampago` and `volta` carry a quick review between lessons (see quick-review).
-    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string; relampago?: string; volta?: string; seguir?: string }>
+    searchParams: Promise<{ exercise?: string; trilha?: string; relampago?: string; volta?: string; seguir?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -333,7 +331,6 @@ export default async function LessonPage({
                                 reviewable={!lesson.opening.isTutorial}
                                 hasPawn={hasPawn}
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
-                                guided={isGuidedVisit(resolvedSearch)}
                                 playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                                 closingNote={
                                     isGuest ? (
