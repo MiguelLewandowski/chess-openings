@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { parseMoveAlternatives, positionKey, type IngestExerciseData, type IngestMoveNode, type IngestStudyData, type MoveAlternatives } from '@chess-openings/domain'
+import { parseMoveAlternatives, positionKey, type IngestExerciseData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { collectMoves, orderedIds } from './prisma-content.repository'
 
@@ -47,6 +47,7 @@ export interface StoredOpening {
   name: string
   slug: string
   isTutorial: boolean
+  language: Language
   lessons: StoredLesson[]
 }
 
@@ -69,8 +70,19 @@ export interface LessonBranchChange {
   after: string | null
 }
 
+// A card the revised PGN no longer has. Its practices go to `heir`, so nobody loses history.
+export interface CardRemoval {
+  exerciseId: string
+  label: string
+  heir: { exerciseId: string; label: string }
+  // The heir asks the same position: the student's review goes with it, the closest date wins.
+  // Without it the card is Critical, which has no review of its own to lose.
+  samePosition: boolean
+}
+
 export interface InPlacePlan {
   openingId: string
+  removals: CardRemoval[]
   exercises: ExerciseChange[]
   branches: LessonBranchChange[]
   unchanged: number
@@ -85,15 +97,18 @@ export class StructureMismatchError extends Error {
 // Pairs each lesson and exercise in the database with the one in the same position of the
 // revised study and lists what changed. Any difference in shape (number, order or title of
 // lessons and exercises, exercise type or card kind) aborts: the update is only safe when the
-// students' progress still points to the same lesson.
+// students' progress still points to the same lesson. The one exception is a card left out of
+// the PGN, which leaves the course (see planRemovals).
 export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyData): InPlacePlan {
   const next = withStoredAlternatives(stored, revised)
-  assertSameStructure(stored, next)
+  const { kept, removed } = withoutRemovedCards(stored, next)
+  assertSameStructure(kept, next)
+  const removals = planRemovals(kept, removed)
 
   const exercises: ExerciseChange[] = []
   const branches: LessonBranchChange[] = []
   let unchanged = 0
-  stored.lessons.forEach((lesson, i) => {
+  kept.lessons.forEach((lesson, i) => {
     const nextLesson = next.lessons[i]
     if (lesson.branch !== nextLesson.branch) {
       branches.push({ lessonId: lesson.id, title: lesson.title, before: lesson.branch, after: nextLesson.branch })
@@ -104,7 +119,64 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
       else unchanged++
     })
   })
-  return { openingId: stored.id, exercises, branches, unchanged }
+  return { openingId: stored.id, removals, exercises, branches, unchanged }
+}
+
+interface RemovedCard {
+  exercise: StoredExercise
+  lesson: StoredLesson
+}
+
+// In a lesson with fewer cards in the PGN, the cards pair by kind and position instead of by
+// order; the ones left over are the removed ones. A lesson that does not pair this way stays
+// whole, and assertSameStructure reports it.
+function withoutRemovedCards(stored: StoredOpening, next: IngestStudyData): { kept: StoredOpening; removed: RemovedCard[] } {
+  const removed: RemovedCard[] = []
+  const keyOf = (e: { type: string; cardKind: string | null; initialFen: string | null }) =>
+    e.cardKind ? `${e.cardKind}|${positionKey(e.initialFen ?? '')}` : e.type
+  const lessons = stored.lessons.map((lesson, i) => {
+    const wanted = next.lessons[i]?.exercises.map(keyOf) ?? []
+    if (wanted.length >= lesson.exercises.length) return lesson
+    const left = [...lesson.exercises]
+    const paired = wanted.flatMap((key) => {
+      const at = left.findIndex((e) => keyOf(e) === key)
+      return at < 0 ? [] : left.splice(at, 1)
+    })
+    if (paired.length !== wanted.length || left.some((e) => e.cardKind === null)) return lesson
+    removed.push(...left.map((exercise) => ({ exercise, lesson })))
+    return { ...lesson, exercises: paired }
+  })
+  return { kept: { ...stored, lessons }, removed }
+}
+
+// Every removed card needs an heir: the first card of the course with the same kind and
+// position or, for a Critical card with none, the closest lesson's card. A Trap without an equal
+// is refused: its review would vanish from the student's deck.
+function planRemovals(kept: StoredOpening, removed: RemovedCard[]): CardRemoval[] {
+  const cards = kept.lessons.flatMap((lesson) => lesson.exercises.filter((e) => e.cardKind).map((exercise) => ({ exercise, lesson })))
+  const labelOf = ({ exercise, lesson }: RemovedCard) => `${lesson.title} › ${exercise.title}`
+  const problems: string[] = []
+  const removals = removed.flatMap((card): CardRemoval[] => {
+    const equal = cards.find(
+      ({ exercise: e }) => e.cardKind === card.exercise.cardKind && positionKey(e.initialFen ?? '') === positionKey(card.exercise.initialFen ?? ''),
+    )
+    const distance = (other: RemovedCard) => Math.abs(other.lesson.order - card.lesson.order)
+    const heir = equal ?? (card.exercise.cardKind === 'CRITICAL' ? [...cards].sort((a, b) => distance(a) - distance(b))[0] : undefined)
+    if (!heir) {
+      problems.push(`${labelOf(card)}: saiu do PGN e não há outro cartão que herde a revisão dele`)
+      return []
+    }
+    return [
+      {
+        exerciseId: card.exercise.id,
+        label: labelOf(card),
+        heir: { exerciseId: heir.exercise.id, label: labelOf(heir) },
+        samePosition: equal !== undefined,
+      },
+    ]
+  })
+  if (problems.length > 0) throw new StructureMismatchError(problems)
+  return removals
 }
 
 // A PGN written before the alternatives existed has none, and applying it must not erase the
@@ -442,6 +514,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
       name: true,
       slug: true,
       isTutorial: true,
+      language: true,
       lessons: {
         orderBy: { order: 'asc' },
         select: {
@@ -473,9 +546,10 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
 // One transaction: an exercise is never left without its moves. The new moves get ids from
 // the same generator as the import, so the main line still sorts first among siblings.
 export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePlan): Promise<void> {
-  if (plan.exercises.length === 0 && plan.branches.length === 0) return
+  if (plan.removals.length === 0 && plan.exercises.length === 0 && plan.branches.length === 0) return
   await prisma.$transaction(
     async (tx) => {
+      await removeCards(tx, plan.removals)
       const nextId = orderedIds()
       const moves: Prisma.MoveCreateManyInput[] = []
       for (const change of plan.exercises) {
@@ -491,4 +565,31 @@ export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePla
     },
     { timeout: 120_000 },
   )
+}
+
+async function removeCards(tx: Prisma.TransactionClient, removals: CardRemoval[]): Promise<void> {
+  const copies = new Map<string, string[]>()
+  for (const { exerciseId, heir, samePosition } of removals) {
+    await tx.practiceSubmission.updateMany({ where: { exerciseId }, data: { exerciseId: heir.exerciseId } })
+    if (samePosition) copies.set(heir.exerciseId, [...(copies.get(heir.exerciseId) ?? []), exerciseId])
+  }
+  for (const [heirId, ids] of copies) await mergeProgress(tx, heirId, ids)
+  await tx.exercise.deleteMany({ where: { id: { in: removals.map((r) => r.exerciseId) } } })
+}
+
+// Of the copies a student has a review for, the one that comes back first stays whole (date,
+// interval and ease belong together) and moves to the heir.
+async function mergeProgress(tx: Prisma.TransactionClient, heirId: string, copyIds: string[]): Promise<void> {
+  const rows = await tx.userProgress.findMany({
+    where: { exerciseId: { in: [heirId, ...copyIds] } },
+    select: { id: true, userId: true, exerciseId: true, nextReview: true, updatedAt: true },
+    orderBy: [{ nextReview: 'asc' }, { id: 'asc' }],
+  })
+  const byUser = new Map<string, typeof rows>()
+  for (const row of rows) byUser.set(row.userId, [...(byUser.get(row.userId) ?? []), row])
+  for (const [closest, ...others] of byUser.values()) {
+    await tx.userProgress.deleteMany({ where: { id: { in: others.map((r) => r.id) } } })
+    const updatedAt = new Date(Math.max(closest.updatedAt.getTime(), ...others.map((r) => r.updatedAt.getTime())))
+    await tx.userProgress.update({ where: { id: closest.id }, data: { exerciseId: heirId, updatedAt } })
+  }
 }

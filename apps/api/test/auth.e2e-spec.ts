@@ -93,11 +93,11 @@ describe('AuthController (e2e)', () => {
       expect(await ctx.prisma.user.count()).toBe(2)
     })
 
-    it('stores a hashed random password, so nobody can log in as the guest', async () => {
+    it('stores no password, so nobody can log in as the guest', async () => {
       const res = await request(app.getHttpServer()).post('/api/auth/guest')
       const stored = await ctx.prisma.user.findUniqueOrThrow({ where: { id: res.body.user.id } })
 
-      expect(stored.password).toMatch(/^\$2[aby]\$/)
+      expect(stored.password).toBeNull()
       const login = await request(app.getHttpServer())
         .post('/api/auth/login')
         .send({ email: res.body.user.email, password: '' })

@@ -1,7 +1,7 @@
 import { cookies, headers } from 'next/headers'
 import localFont from 'next/font/local'
 import { notFound, redirect, unstable_rethrow } from 'next/navigation'
-import { isGuestEmail } from '@chess-openings/domain'
+import { isGuestEmail, type ShellSummary } from '@chess-openings/domain'
 import { getSession } from '@/lib/session'
 import { apiClient } from '@/lib/api-client'
 import AppShell from '@/components/layout/AppShell'
@@ -29,24 +29,12 @@ const cormorantSc = localFont({
   preload: false,
 })
 
-type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>
-
-// The drawer of the menu ("Na mesa hoje") and the count of pending reviews. Not awaited: the shell
-// draws at once and these stream in. Without the API the drawer simply shows less.
-async function loadDesk(session: Session): Promise<DeskSummary | null> {
-  try {
-    const [profile, cookieStore] = await Promise.all([apiClient.progress.profile(session.apiToken), cookies()])
-    const reviewed = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
-    return deskSummary({
-      dueCount: profile.reviews.due,
-      reviewedToday: reviewed.length,
-      streak: profile.streak,
-      xp: profile.xp,
-      level: profile.level,
-    })
-  } catch {
-    return null
-  }
+// The drawer of the menu ("Na mesa hoje") and the count of pending reviews, from the same small
+// answer as the day's badge. Without the API the drawer simply shows less.
+async function loadDesk(today: ShellSummary | null, userId: string): Promise<DeskSummary | null> {
+  if (!today) return null
+  const reviewed = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, userId)
+  return deskSummary({ dueCount: today.due, reviewedToday: reviewed.length, streak: today.streak, xp: today.xp, level: today.level })
 }
 
 // A course or lesson that does not exist is a 404 for everyone, not a sign-in page. The language
@@ -73,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sidebarCollapsed = parseSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value) ?? false
   // Same for the board size the student chose with the handle at the board's corner.
   const boardSize = parseBoardSize(cookieStore.get(BOARD_SIZE_COOKIE)?.value)
-  // One small row from the API; the shell works without it if the API stumbles.
+  // One small answer from the API, never the profile; the shell works without it if the API stumbles.
   const today = await apiClient.progress.today(session.apiToken).catch((error: unknown) => {
     unstable_rethrow(error)
     return null
@@ -87,7 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
       today={today}
       initialCollapsed={sidebarCollapsed}
-      desk={loadDesk(session)}
+      desk={loadDesk(today, session.userId)}
     >
       {children}
     </AppShell>
