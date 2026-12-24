@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import {
+  FROZEN_DAYS_KEPT,
   FinishCoordinateRound,
   InvalidCoordinateRoundError,
   WARMUP_XP,
@@ -17,18 +18,8 @@ import { PrismaCoordinateRoundRepository } from '../../infrastructure/repositori
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { ProgressService } from '../progress/progress.service'
 
-// Days saved by a streak freeze kept on the user (as ProgressService does).
-const FROZEN_DAYS_KEPT = 14
 // The last rounds shown beside the drill, so the student sees the progress.
 const RECENT_ROUNDS = 5
-
-interface StoredRound {
-  kind: string
-  correct: number
-  total: number
-  bestCombo: number
-  xpEarned: number
-}
 
 @Injectable()
 export class CoordinatesService {
@@ -58,14 +49,15 @@ export class CoordinatesService {
 
   // A round closes once: a resend of the same roundId answers what was recorded, without paying again.
   async finish(userId: string, roundId: string, round: CoordinateRoundInput): Promise<CoordinateRoundOutcome> {
-    const recorded = await this.prisma.coordinateRound.findUnique({ where: { userId_roundId: { userId, roundId } } })
-    if (recorded) return this.outcome(userId, recorded)
+    const recorded = await this.findRound(userId, roundId)
+    if (recorded) return recorded
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const outcome = await this.prisma.$transaction(async (tx) => {
         // Under the student's lock, two sends of the same round queue here.
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
-        const again = await tx.coordinateRound.findUnique({ where: { userId_roundId: { userId, roundId } } })
-        if (again) return this.outcome(userId, again)
+        // Null: the other send got here first. It is answered after this transaction: reading the
+        // day in here takes a second connection while holding the lock.
+        if (await tx.coordinateRound.findUnique({ where: { userId_roundId: { userId, roundId } }, select: { id: true } })) return null
         const result = await new FinishCoordinateRound(new PrismaCoordinateRoundRepository(tx), new PrismaUserRepository(tx)).execute({ userId, round })
         await tx.coordinateRound.create({
           data: {
@@ -104,17 +96,24 @@ export class CoordinatesService {
           streak: result.streak.streak,
         }
       })
+      return outcome ?? (await this.findRecorded(userId, roundId))
     } catch (error) {
       if (error instanceof InvalidCoordinateRoundError) throw new BadRequestException(error.message)
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const again = await this.prisma.coordinateRound.findUnique({ where: { userId_roundId: { userId, roundId } } })
-        if (again) return this.outcome(userId, again)
-      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return this.findRecorded(userId, roundId)
       throw error
     }
   }
 
-  private async outcome(userId: string, row: StoredRound): Promise<CoordinateRoundOutcome> {
+  // The answer of a send that lost the race to another one with the same roundId.
+  private async findRecorded(userId: string, roundId: string): Promise<CoordinateRoundOutcome> {
+    const recorded = await this.findRound(userId, roundId)
+    if (!recorded) throw new ConflictException('This round could not be recorded.')
+    return recorded
+  }
+
+  private async findRound(userId: string, roundId: string): Promise<CoordinateRoundOutcome | null> {
+    const row = await this.prisma.coordinateRound.findUnique({ where: { userId_roundId: { userId, roundId } } })
+    if (!row) return null
     const today = await this.progress.findToday(userId)
     return {
       kind: row.kind as CoordinateRoundKind,
