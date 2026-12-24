@@ -221,6 +221,19 @@ model UserOpeningChoice {
   @@id([userId, family])
 }
 
+// O autor e a venda de um curso. A chave é a do curso (slug da família ou da abertura, como em
+// CourseAccess), sem FK: reimportar o curso não mexe aqui. Curso da casa não tem linha.
+model CourseOffer {
+  course      String   @id
+  authorName  String?
+  authorPhoto String? // imagem pequena em data:, para a página não carregar nada de outro site
+  authorBio   String?
+  authorLinks String[] @default([])
+  buyUrl      String?
+  priceText   String? // o preço como o autor quer que apareça; o app não cobra
+  updatedAt   DateTime @updatedAt
+}
+
 model Lesson {
   id        String     @id @default(cuid())
   title     String
@@ -228,6 +241,7 @@ model Lesson {
   // Ramo da trilha: o lance do adversário que sai do tronco comum das lições (ex.: "2...Cf6").
   // Null = um ramo só, a trilha em sequência como antes.
   branch    String?
+  videoUrl  String?    // Vídeo do autor sobre esta lição, em outro site (abre em aba nova)
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]
