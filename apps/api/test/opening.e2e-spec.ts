@@ -90,7 +90,7 @@ describe('OpeningController (e2e)', () => {
     it('gives the line of the sheet instead, played out, even for a tutorial or a closed course', async () => {
       const course = await openingWithLine('kings-pawn', { accessMode: 'PAID', freeLessonCount: 0 })
       const tutorial = await ctx.prisma.opening.create({ data: { name: 'tutorial', slug: 'tutorial', isTutorial: true } })
-      const sheet = { promise: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'], cover: '1.e4 e5 2.Bc4' }
+      const sheet = { promise: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'], cover: '1.e4 e5 2.Bc4', replies: { '1...e5': 54 } }
       await writeCourseSheet(ctx.prisma as unknown as PrismaService, course.id, sheet)
       await writeCourseSheet(ctx.prisma as unknown as PrismaService, tutorial.id, sheet)
 
@@ -105,7 +105,17 @@ describe('OpeningController (e2e)', () => {
         ])
       }
       const list = await request(app.getHttpServer()).get('/api/openings').expect(200)
-      expect(list.body[0]).toMatchObject({ description: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'] })
+      expect(list.body[0]).toMatchObject({ description: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'], replies: { '1...e5': 54 } })
+    })
+
+    it('says how long a lesson takes from what is in it, and leaves the variations out', async () => {
+      await openingWithLine('kings-pawn')
+      const comment = Array.from({ length: 400 }, () => 'palavra').join(' ')
+      await ctx.prisma.move.updateMany({ where: { san: { in: ['e4', 'c5'] } }, data: { coachInsights: { comment } } })
+
+      const { body } = await request(app.getHttpServer()).get('/api/openings/kings-pawn').expect(200)
+      // Two lessons, 400 words and 2 moves on the main line: 1 + (2 + 0.2) / 2 minutes, rounded up.
+      expect(body).toMatchObject({ minutesPerLesson: 3, replies: {} })
     })
 
     it('leaves out a paid course with no free lesson', async () => {

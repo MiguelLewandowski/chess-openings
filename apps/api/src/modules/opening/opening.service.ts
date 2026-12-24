@@ -21,6 +21,8 @@ import {
   lessonPlanOf,
   shelfPath,
   studentSide,
+  isReplies,
+  minutesPerLesson,
   type LessonNote,
   type AccessMode,
   type CourseStatus,
@@ -42,6 +44,7 @@ const OPENING_SELECT = {
   description: true,
   audience: true,
   outcomes: true,
+  replies: true,
   styleTags: true,
   isTutorial: true,
   language: true,
@@ -60,6 +63,7 @@ interface OpeningRow {
   description: string | null
   audience: string | null
   outcomes: string[]
+  replies: Prisma.JsonValue
   styleTags: string[]
   isTutorial: boolean
   language: Language
@@ -180,11 +184,12 @@ export class OpeningService {
   // with the trail of the opening it describes, and the student's progress on it.
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
-    const [completed, notebook, cover, offer] = await Promise.all([
+    const [completed, notebook, cover, offer, minutes] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
       this.findCover(summary),
       findCourseOffer(this.prisma, courseKeyOf(summary)),
+      this.findMinutes(summary),
     ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
     const open = summary.lessons.filter((lesson) =>
@@ -197,7 +202,34 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, minutesPerLesson: minutes }
+  }
+
+  private async findMinutes({ id, access }: OpeningSummary): Promise<number | null> {
+    const minutes = await (access.status === 'DRAFT' ? this.readMinutes({ id }) : this.catalog.remember('minutes', () => this.readMinutes()))
+    return minutes.get(id) ?? null
+  }
+
+  // The theory's main line (its variations are read on demand), the practice and the cards of
+  // every lesson. The words are counted in the database: the comments are most of its content.
+  private async readMinutes(where: Prisma.OpeningWhereInput = PUBLISHED): Promise<Map<string, number | null>> {
+    const openings = await this.prisma.opening.findMany({
+      where,
+      select: { id: true, lessons: { where: { retiredAt: null }, select: { exercises: { where: { retiredAt: null }, select: { id: true } } } } },
+    })
+    const exercises = openings.flatMap((o) => o.lessons.flatMap((l) => l.exercises.map((e) => e.id)))
+    const rows = await this.prisma.$queryRaw<{ id: string; parentId: string | null; exerciseId: string; words: number }[]>`
+      SELECT "id", "parentId", "exerciseId",
+             COALESCE(array_length(regexp_split_to_array(NULLIF(trim("coachInsights"->>'comment'), ''), '\\s+'), 1), 0)::int AS "words"
+      FROM "Move" WHERE "exerciseId" = ANY(${exercises})`
+    const byExercise = new Map<string, typeof rows>()
+    for (const row of rows) byExercise.set(row.exerciseId, [...(byExercise.get(row.exerciseId) ?? []), row])
+    return new Map(
+      openings.map(({ id, lessons }) => {
+        const played = lessons.flatMap((l) => l.exercises.flatMap((e) => mainLine(byExercise.get(e.id) ?? [])))
+        return [id, minutesPerLesson({ words: played.reduce((sum, move) => sum + move.words, 0), moves: played.length, lessons: lessons.length })]
+      }),
+    )
   }
 
   // The plan closing the theory of each completed lesson (only those: the plan of a lesson the
@@ -272,9 +304,10 @@ export class OpeningService {
   }
 }
 
-function plainSummary({ status, accessMode, freeLessonCount, ...opening }: OpeningRow, owned: Owned): OpeningSummary {
+function plainSummary({ status, accessMode, freeLessonCount, replies, ...opening }: OpeningRow, owned: Owned): OpeningSummary {
   return {
     ...opening,
+    replies: isReplies(replies) ? replies : {},
     paths: [],
     chosenStyle: null,
     access: { status, mode: accessMode, freeLessonCount, granted: owned.has(courseKeyOf(opening)) },
@@ -308,11 +341,11 @@ function commentOf(insights: unknown): string | null {
 
 // The first reply at every node, read the same way the lesson screen reads its tree (in the
 // order the database returns the moves), so the cover is the line the lesson plays.
-function mainLine(moves: CoverMoveSummary[]): CoverMoveSummary[] {
-  const line: CoverMoveSummary[] = []
+function mainLine<M extends { id: string; parentId: string | null }>(moves: M[]): M[] {
+  const line: M[] = []
   let parent: string | null = null
   for (;;) {
-    const next = moves.find((move) => move.parentId === parent)
+    const next: M | undefined = moves.find((move) => move.parentId === parent)
     if (!next) return line
     line.push(next)
     parent = next.id

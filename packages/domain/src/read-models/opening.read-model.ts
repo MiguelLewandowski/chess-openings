@@ -1,3 +1,4 @@
+import type { BranchReplies } from '../entities/CourseSheet'
 // Read models (query side / CQRS-lite): shapes returned by read endpoints.
 // Reads query the database directly; only commands go through use cases + repositories.
 
@@ -48,6 +49,8 @@ export interface OpeningSummary {
   description: string | null
   audience: string | null
   outcomes: string[]
+  // How often each branch's reply is played, by branch label; empty when nobody measured it.
+  replies: BranchReplies
   styleTags: string[]
   // Shown in the catalog like an opening, but its lessons stay out of the reviews.
   isTutorial: boolean
@@ -114,6 +117,8 @@ export interface OpeningDetail extends OpeningSummary {
   // The same line GET /openings/covers gives, and the only way to a draft's.
   cover: OpeningCover | null
   offer: CourseOffer | null
+  // How long one of its lessons takes, on average (see minutesPerLesson).
+  minutesPerLesson: number | null
 }
 
 // A completed lesson's plan (see lessonPlanOf) and the position where it applies: the end of the

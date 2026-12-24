@@ -70,7 +70,12 @@ export class OpeningResponseDto {
   @ApiProperty() id: string
   @ApiProperty() name: string
   @ApiProperty() slug: string
-  @ApiProperty({ nullable: true }) description: string | null
+  @ApiProperty({ nullable: true, description: 'What the course promises, in one sentence.' }) description: string | null
+  @ApiProperty({ nullable: true, description: 'Whom the course is for.' }) audience: string | null
+  @ApiProperty({ type: [String], description: 'What the student takes from it: three lines, or none.' }) outcomes: string[]
+  @ApiProperty({ example: { '1...d5': 53 }, description: "How often each branch's reply is played, in percent of the games; empty when nobody measured it." })
+  replies: Record<string, number>
+
   @ApiProperty({ type: [String] }) styleTags: string[]
   @ApiProperty({ description: 'Tutorial: listed like an opening, but its lessons are never reviewed.' }) isTutorial: boolean
   @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in; its content is never translated.' })
@@ -111,6 +116,8 @@ export class OpeningCoverDto {
   @ApiProperty({ nullable: true, description: 'Position before the first move; null = the starting position.' })
   initialFen: string | null
 
+  @ApiProperty({ description: "The line comes from the course's sheet: its last position is the cover." }) chosen: boolean
+
   @ApiProperty({ nullable: true, example: '2...Cf6', description: "The first lesson's branch: the cover stops right before it." })
   branch: string | null
 
@@ -146,4 +153,7 @@ export class OpeningDetailDto extends OpeningResponseDto {
 
   @ApiProperty({ type: CourseOfferDto, nullable: true, description: 'Who wrote the course and where it is sold; null for a house course.' })
   offer: CourseOfferDto | null
+
+  @ApiProperty({ type: Number, nullable: true, description: 'How long one of its lessons takes, on average; an estimate from what is in them.' })
+  minutesPerLesson: number | null
 }
