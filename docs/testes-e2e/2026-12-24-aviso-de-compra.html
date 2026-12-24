@@ -68,6 +68,18 @@
    "verificadoPeloAgente": "Navegador, 1280x720: ligado e listado."
   },
   {
+   "nome": "O endereço do aviso é público",
+   "tipo": "principal",
+   "quem": "Administrador",
+   "preCondicao": "Em produção, ou na API local com RAILWAY_PUBLIC_DOMAIN=api.example.com.",
+   "passos": [
+    "Abra Administração, Vendas",
+    "Desça até Aviso de compra"
+   ],
+   "esperado": "O endereço começa com https:// e o domínio público da API. Nunca tem a palavra internal. Em produção sem domínio, a tela diz que falta configurar.",
+   "verificadoPeloAgente": "Teste da API e navegador, com domínio de exemplo."
+  },
+  {
    "nome": "A compra vira código e e-mail",
    "tipo": "principal",
    "quem": "Administrador",

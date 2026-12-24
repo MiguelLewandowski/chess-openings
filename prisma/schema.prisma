@@ -311,6 +311,7 @@ model Lesson {
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]
+  sparringGames SparringGame[]
 
   @@unique([openingId, sourceKey])
   @@index([openingId])
@@ -477,11 +478,20 @@ model SparringGame {
   xpEarned     Int
   reviewedAt   DateTime?
   reviewXp     Int       @default(0)
+  // A ajuda que o aluno pediu: dicas, lances desfeitos e se a barra de avaliação esteve ligada.
+  // Nulo nas partidas de antes de 24/12/2026, quando isso não era guardado.
+  hints        Int?
+  undos        Int?
+  evalShown    Boolean?
+  // A lição de onde a partida saiu, quando saiu de uma.
+  lessonId     String?
   createdAt    DateTime  @default(now())
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson       Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
 
   @@unique([userId, gameId])
   @@index([userId, createdAt])
+  @@index([lessonId])
 }
 
 // --- PUZZLES (treino tático) ---

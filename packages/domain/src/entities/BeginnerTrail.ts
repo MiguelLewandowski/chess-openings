@@ -8,7 +8,7 @@
 
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import type { PuzzleTheme } from './PuzzleTheme'
-import { isFullGame, isStartingPosition, sparringOutcome, type SparringEnding } from './SparringGame'
+import { isFullGame, isStartingPosition, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
 import type { TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
@@ -29,7 +29,7 @@ export type TrailCheck =
   | { kind: 'safety'; target: number }
   // Finished games against this bot or a stronger one, any result.
   | { kind: 'bot-game'; level: string; target: number }
-  // Games won against this bot or a stronger one.
+  // Games won, without help, against this bot or a stronger one.
   | { kind: 'bot-win'; level: string; target: number }
   // Lessons done in opening courses (not the tutorials).
   | { kind: 'opening-lessons'; target: number }
@@ -153,7 +153,7 @@ export function emptyTrailFacts(): TrailFacts {
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.
-export interface RecordedBotGame {
+export interface RecordedBotGame extends GameHelp {
   startFen: string
   moveCount: number
   player: string
@@ -165,11 +165,12 @@ export interface RecordedBotGame {
 // What the trail counts of a game: only a full game (played to the end, enough moves of the
 // student) from the starting position. A game from a set-up position ("Play from here" on a
 // lesson, "Redo from this move", /play?fen=...) can start a move from mate, and a resign on
-// move 0 is no game: neither beats a bot. Null when the game does not count.
+// move 0 is no game: neither beats a bot. Null when the game does not count. A win with help (a
+// hint, the evaluation bar, more than one undo) is a game played, not a bot beaten.
 export function trailBotGame(game: RecordedBotGame): TrailFacts['botGames'][number] | null {
   if (!isStartingPosition(game.startFen) || !isFullGame(game)) return null
   const outcome = sparringOutcome(game)
-  return outcome ? { level: game.level, won: outcome === 'win' } : null
+  return outcome ? { level: game.level, won: outcome === 'win' && isUnaidedGame(game) } : null
 }
 
 // "l600" -> 600; anything else (an older game without level, an engine key) -> null.
