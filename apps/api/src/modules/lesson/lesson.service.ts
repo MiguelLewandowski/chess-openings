@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
+import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { canOpenLesson, courseKeyOf, type CourseStatus, type LessonDetail } from '@chess-openings/domain'
 
 export interface LessonReader {
@@ -82,6 +83,6 @@ export class LessonService {
 
     // Saying it is locked would tell that the draft exists.
     if (opening.status === 'DRAFT') throw new NotFoundException(`Lesson '${lessonId}' not found.`)
-    throw courseLocked(opening)
+    throw courseLocked(opening, await findCourseOffer(this.prisma, course))
   }
 }

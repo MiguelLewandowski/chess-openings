@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, UseGuards } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { RolesGuard } from '../auth/roles.guard'
 import { Roles } from '../auth/roles.decorator'
 import { CourseService } from './course.service'
-import { AdminCourseDto, CourseDraftStateDto, CourseStatusDto } from './dto/course.dto'
+import { CourseOfferDto } from '../opening/dto/opening-response.dto'
+import { AdminCourseDto, CourseContentDto, CourseDraftStateDto, CourseStatusDto, EditOfferDto, LessonVideoDto } from './dto/course.dto'
 
 @ApiTags('admin: courses')
 @ApiBearerAuth()
@@ -32,6 +33,30 @@ export class AdminCourseController {
   @ApiResponse({ status: 404, description: 'COURSE_NOT_FOUND.' })
   setStatus(@Param('course') course: string, @Body() dto: CourseStatusDto) {
     return this.courses.setStatus(course, dto.status)
+  }
+
+  @Get(':course/offer')
+  @ApiOperation({ summary: 'The author, the sale and the videos of a course, to edit (ADMIN only)' })
+  @ApiResponse({ status: 200, type: CourseContentDto })
+  offer(@Param('course') course: string) {
+    return this.courses.content(course)
+  }
+
+  @Put(':course/offer')
+  @ApiOperation({ summary: 'Set the author and where the course is sold (ADMIN only)', description: 'Replaces all of it: a field left out is cleared.' })
+  @ApiResponse({ status: 200, type: CourseOfferDto })
+  @ApiResponse({ status: 400, description: 'OFFER_INCOMPLETE: something that would not show (a price without an address).' })
+  @ApiResponse({ status: 404, description: 'COURSE_NOT_FOUND.' })
+  editOffer(@Param('course') course: string, @Body() dto: EditOfferDto) {
+    return this.courses.editOffer(course, dto)
+  }
+
+  @Put('lessons/:lessonId/video')
+  @HttpCode(204)
+  @ApiOperation({ summary: "Set the author's video of a lesson (ADMIN only)" })
+  @ApiResponse({ status: 204 })
+  setVideo(@Param('lessonId') lessonId: string, @Body() dto: LessonVideoDto) {
+    return this.courses.setVideo(lessonId, dto.videoUrl)
   }
 
   @Post(':course/preview-link')

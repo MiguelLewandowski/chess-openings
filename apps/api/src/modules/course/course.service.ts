@@ -1,25 +1,34 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   CourseNotFoundError,
+  EditCourseOffer,
+  OfferWithoutNameError,
   OpenCoursePreview,
   PreviewLinkInvalidError,
+  PriceWithoutAddressError,
   RenewPreviewLink,
   SetCourseStatus,
   courseKeyOf,
   familyNameOf,
   type CourseDraftState,
+  type CourseOffer,
+  type CourseOfferInput,
   type CourseStatus,
 } from '@chess-openings/domain'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCourseAccessRepository, courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
 import { PrismaCourseDraftRepository } from '../../infrastructure/repositories/prisma-course-draft.repository'
+import { PrismaCourseOfferRepository, findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
-import type { AdminCourseDto, CoursePreviewDto } from './dto/course.dto'
+import type { AdminCourseDto, CourseContentDto, CoursePreviewDto } from './dto/course.dto'
 
 function toHttp(error: unknown): unknown {
   if (error instanceof CourseNotFoundError) return new NotFoundException({ code: 'COURSE_NOT_FOUND', message: error.message })
   if (error instanceof PreviewLinkInvalidError) return new NotFoundException({ code: 'PREVIEW_LINK_INVALID', message: error.message })
+  if (error instanceof OfferWithoutNameError || error instanceof PriceWithoutAddressError) {
+    return new BadRequestException({ code: 'OFFER_INCOMPLETE', message: error.message })
+  }
   return error
 }
 
@@ -31,17 +40,20 @@ export class CourseService {
   private readonly setCourseStatus: SetCourseStatus
   private readonly renewPreviewLink: RenewPreviewLink
   private readonly openCoursePreview: OpenCoursePreview
+  private readonly editCourseOffer: EditCourseOffer
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalog: CatalogCache,
     private readonly drafts: PrismaCourseDraftRepository,
+    private readonly offers: PrismaCourseOfferRepository,
     access: PrismaCourseAccessRepository,
     secrets: SecretTokensService,
   ) {
     this.setCourseStatus = new SetCourseStatus(drafts, secrets)
     this.renewPreviewLink = new RenewPreviewLink(drafts, secrets)
     this.openCoursePreview = new OpenCoursePreview(drafts, access)
+    this.editCourseOffer = new EditCourseOffer(offers)
   }
 
   // Every course, drafts included: the one list where they show. The paths of a family are one course.
@@ -79,6 +91,27 @@ export class CourseService {
     return this.change(() => this.renewPreviewLink.execute(course))
   }
 
+  async content(course: string): Promise<CourseContentDto> {
+    const [offer, lessons] = await Promise.all([
+      findCourseOffer(this.prisma, course),
+      this.prisma.lesson.findMany({
+        where: { opening: courseWhere(course) },
+        orderBy: [{ opening: { name: 'asc' } }, { order: 'asc' }],
+        select: { id: true, title: true, videoUrl: true },
+      }),
+    ])
+    if (lessons.length === 0 && !(await this.offers.courseExists(course))) throw toHttp(new CourseNotFoundError(course))
+    return { offer, lessons }
+  }
+
+  async editOffer(course: string, input: CourseOfferInput): Promise<CourseOffer> {
+    return this.change(() => this.editCourseOffer.execute(course, input))
+  }
+
+  async setVideo(lessonId: string, videoUrl: string): Promise<void> {
+    if (!(await this.offers.setLessonVideo(lessonId, videoUrl.trim() || null))) throw new NotFoundException(`Lesson '${lessonId}' not found.`)
+  }
+
   // What the link opens, for its page: no account yet, nothing granted.
   async preview(key: string): Promise<CoursePreviewDto> {
     const draft = await this.drafts.findByPreviewKey(key)
@@ -99,7 +132,7 @@ export class CourseService {
     }
   }
 
-  private async change(run: () => Promise<CourseDraftState>): Promise<CourseDraftState> {
+  private async change<T>(run: () => Promise<T>): Promise<T> {
     try {
       return await run()
     } catch (error) {

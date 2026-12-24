@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
-import { canOpenLesson, courseKeyOf, familyNameOf, type CourseStatus } from '@chess-openings/domain'
+import { canOpenLesson, courseKeyOf, familyNameOf, type CourseOffer, type CourseStatus } from '@chess-openings/domain'
 
 // The lessons this student cannot open now: of a paid course (bought and lost, or never bought) and
 // of a draft. Almost always empty, so every read that must respect the access can afford it: with
@@ -31,11 +31,20 @@ export function holdsCourse(
   return owned.has(courseKeyOf(opening)) || (role === 'ADMIN' && opening.status === 'PUBLISHED')
 }
 
-// The 403 names the course, so the page can offer to unlock it, in the course's own language.
-export function courseLocked(opening: { name: string; slug: string; family: string | null; language: string }): ForbiddenException {
+// The 403 names the course, so the page can offer to unlock it, in the course's own language, and
+// says where it is sold when the caller knows.
+export function courseLocked(
+  opening: { name: string; slug: string; family: string | null; language: string },
+  offer: CourseOffer | null = null,
+): ForbiddenException {
   return new ForbiddenException({
     code: 'COURSE_LOCKED',
     message: 'Esta lição faz parte do curso completo.',
-    course: { slug: courseKeyOf(opening), name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language },
+    course: {
+      slug: courseKeyOf(opening),
+      name: opening.family ? familyNameOf(opening.name) : opening.name,
+      language: opening.language,
+      offer: offer && { buyUrl: offer.buyUrl, priceText: offer.priceText },
+    },
   })
 }

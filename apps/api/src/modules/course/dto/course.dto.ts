@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { IsIn, IsString, MaxLength, MinLength } from 'class-validator'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator'
+import { CourseOfferDto } from '../../opening/dto/opening-response.dto'
 import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, type AccessMode, type CourseStatus, type Language } from '@chess-openings/domain'
 
 export class CourseStatusDto {
@@ -30,6 +31,48 @@ export class PreviewKeyDto {
   @MinLength(1)
   @MaxLength(100)
   key: string
+}
+
+// Only https: the address becomes a link of the page. A blank field clears it.
+const HTTPS = { protocols: ['https'], require_protocol: true }
+const filled = (_: object, value: unknown) => value !== undefined && value !== ''
+
+export class EditOfferDto {
+  @ApiPropertyOptional({ example: 'Professor Exemplo' }) @IsOptional() @IsString() @MaxLength(80) authorName?: string
+
+  @ApiPropertyOptional({ description: 'A small picture as a data: address (the admin page shrinks it).' })
+  @ValidateIf(filled)
+  @MaxLength(40_000)
+  @Matches(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/)
+  authorPhoto?: string
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(400) authorBio?: string
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsUrl(HTTPS, { each: true })
+  @MaxLength(300, { each: true })
+  authorLinks?: string[]
+
+  @ApiPropertyOptional({ example: 'https://loja.exemplo.com/curso' }) @ValidateIf(filled) @IsUrl(HTTPS) @MaxLength(500) buyUrl?: string
+  @ApiPropertyOptional({ example: 'R$ 10' }) @IsOptional() @IsString() @MaxLength(40) priceText?: string
+}
+
+export class LessonVideoDto {
+  @ApiProperty({ description: 'Address of the video; blank removes it.' }) @ValidateIf(filled) @IsUrl(HTTPS) @MaxLength(500) videoUrl: string
+}
+
+export class LessonWithVideoDto {
+  @ApiProperty() id: string
+  @ApiProperty() title: string
+  @ApiProperty({ type: String, nullable: true }) videoUrl: string | null
+}
+
+export class CourseContentDto {
+  @ApiProperty({ type: CourseOfferDto, nullable: true }) offer: CourseOfferDto | null
+  @ApiProperty({ type: [LessonWithVideoDto] }) lessons: LessonWithVideoDto[]
 }
 
 export class CoursePreviewDto extends CourseStatusDto {

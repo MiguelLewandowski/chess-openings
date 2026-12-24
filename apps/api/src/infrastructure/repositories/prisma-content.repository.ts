@@ -51,6 +51,9 @@ export class PrismaContentRepository implements IContentRepository {
         // Re-importing an opening (e.g. after reviewing it on Lichess) replaces its lessons
         // instead of appending a second copy. Cascades remove their exercises, moves and the
         // students' progress on them.
+        // The videos are not in the PGN: they follow the lessons by title.
+        const withVideo = await tx.lesson.findMany({ where: { openingId: opening.id, videoUrl: { not: null } }, select: { title: true, videoUrl: true } })
+        const videos = new Map(withVideo.map((lesson) => [lesson.title, lesson.videoUrl]))
         await tx.lesson.deleteMany({ where: { openingId: opening.id } })
 
         // Ids are made here so the whole study goes in three bulk inserts. One insert per move
@@ -62,7 +65,7 @@ export class PrismaContentRepository implements IContentRepository {
         const moves: Prisma.MoveCreateManyInput[] = []
         for (const lessonData of data.lessons) {
           const lessonId = nextId()
-          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, openingId: opening.id })
+          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, videoUrl: videos.get(lessonData.title), openingId: opening.id })
           for (const ex of lessonData.exercises) {
             const exerciseId = nextId()
             exercises.push({
