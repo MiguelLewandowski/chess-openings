@@ -108,7 +108,7 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
   }
 
   return (
-    <PuzzleStage>
+    <PuzzleStage credit={false}>
       <p className="text-[17px] font-semibold text-ink-600">
         {m.source}
         <span className="font-normal text-ink-500"> · {format(m.moveOf, { number: card.moveNumber, platform: PLATFORM_LABEL[card.platform] })}</span>

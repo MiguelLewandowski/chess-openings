@@ -119,11 +119,11 @@ describe('the board screens honor the saved size', () => {
     expect(screensIgnoringSize({ lesson: '<div className="[--lesson-board:min(calc(100dvh-3rem),calc(100cqw-24rem))]">' })).toEqual(['lesson'])
   })
 
-  it('reads the saved size on the lesson, the puzzles and the game', () => {
+  it('reads the saved size on the lesson, the drills and the game', () => {
     expect(
       screensIgnoringSize({
         lesson: read('app/(app)/lessons/[lessonId]/page.tsx'),
-        puzzles: read('components/puzzle/PuzzleStage.tsx'),
+        drills: read('components/drill/DrillStage.tsx'),
         play: read('components/chess/GameScreen.tsx'),
       }),
     ).toEqual([])

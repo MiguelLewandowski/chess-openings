@@ -1,0 +1,47 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { BoardResizeHandle } from '@/components/chess/BoardResizeHandle'
+import { NotebookSheet } from '@/components/notebook'
+import { cn } from '@/lib/cn'
+
+// The board beside a sheet of paper, as in a lesson: the board grows with the space but never
+// past the visible height, and the sheet is as tall as the board. On a phone the board sticks under
+// the top bar while the sheet scrolls, with a margin narrow enough to keep each square a full
+// finger wide (44 px at 390).
+// From the two-column layout the student can make it smaller with the handle at its corner.
+// `--drill-board` is the board's side beside the sheet, as in the lesson: the height left under the
+// way back (36px + 8px) and the page's padding (2rem; below lg the phone bar and the wider padding),
+// or the width left beside the sheet's minimum (22rem) and the 20px gap, whichever is smaller.
+export function DrillStage({ board, children, foot, boardOnPhone = true }: {
+  board: ReactNode
+  children: ReactNode
+  // The small print, at the bottom of the sheet.
+  foot?: ReactNode
+  // False once the board has nothing more to say: on a phone the way on comes first.
+  boardOnPhone?: boolean
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:gap-6 [--drill-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-4.75rem),calc(100cqw-22rem-1.25rem))] max-lg:[--drill-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-9.75rem),calc(100cqw-22rem-1.25rem))] @4xl:grid-cols-[var(--drill-board)_minmax(22rem,28.75rem)] @4xl:justify-center @4xl:gap-5 @4xl:items-start">
+      <figure
+        className={cn(
+          'm-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-2 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent',
+          !boardOnPhone && '@max-4xl:hidden',
+        )}
+      >
+        <div className="relative w-full max-w-[max(13rem,calc(100dvh-24rem))] lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
+          {board}
+          <BoardResizeHandle className="hidden @4xl:flex" />
+        </div>
+      </figure>
+      <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:min-h-full @4xl:flex-col @4xl:self-stretch @4xl:pt-8 @4xl:pb-6">
+        {children}
+        {foot && (
+          <div className="pt-8 @4xl:mt-auto">
+            <div className="border-t border-paper-edge pt-3 text-[16px] text-ink-600">{foot}</div>
+          </div>
+        )}
+      </NotebookSheet>
+    </div>
+  )
+}

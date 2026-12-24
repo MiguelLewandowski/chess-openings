@@ -7,7 +7,8 @@ import { answerSafetyAction, nextSafetyAction } from '@/app/actions/safety.actio
 import type { TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { buttonClasses } from '@/components/ui'
-import { NotebookSheet } from '@/components/notebook'
+import { DrillStage } from '@/components/drill/DrillStage'
+import { LichessCredit } from '@/components/puzzle/PuzzleStage'
 import { SafetyBoard, type SquareMark } from './SafetyBoard'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
@@ -130,24 +131,21 @@ export function SafetyTrainer({
   const question = card.kind === 'threat' && card.lastMove ? format(s.questions.threat, { move: sanToLanguage(card.lastMove.san, locale) }) : s.questions[card.kind]
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] @4xl:gap-10 @4xl:items-start">
-      {/* As in a puzzle, the board sticks under the top bar on a phone while the sheet scrolls; a
-          narrower margin there keeps each square a full finger wide (44 px at 390). */}
-      <figure className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-2 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent">
-        <div className="w-full max-w-[max(13rem,calc(100dvh-24rem))] @4xl:max-w-[calc(100dvh-13rem)] lg:max-w-[calc(100dvh-10rem)]">
-          <SafetyBoard
-            fen={card.fen}
-            orientation={card.playerColor}
-            selected={selected}
-            onToggle={toggle}
-            disabled={phase !== 'choosing'}
-            lastMove={card.lastMove}
-            marks={marks}
-            arrows={arrows}
-          />
-        </div>
-      </figure>
-      <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:pt-8 @4xl:pb-8">
+    <DrillStage
+      board={
+        <SafetyBoard
+          fen={card.fen}
+          orientation={card.playerColor}
+          selected={selected}
+          onToggle={toggle}
+          disabled={phase !== 'choosing'}
+          lastMove={card.lastMove}
+          marks={marks}
+          arrows={arrows}
+        />
+      }
+      foot={<LichessCredit>{s.credit}</LichessCredit>}
+    >
         <p className="text-[17px] font-semibold text-ink-600">
           {s.kinds[card.kind]}
           <span className="font-normal text-ink-500"> · {s.playAs[card.playerColor]}</span>
@@ -194,14 +192,7 @@ export function SafetyTrainer({
             {phase === 'checking' ? s.checking : phase === 'unsaved' ? s.retry : s.check}
           </button>
         )}
-
-        <p className="mt-8 border-t border-paper-edge pt-3 text-caption text-ink-500">
-          <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer" className="hover:text-ink-700 underline-offset-4 hover:underline">
-            {s.credit}
-          </a>
-        </p>
-      </NotebookSheet>
-    </div>
+    </DrillStage>
   )
 }
 

@@ -40,7 +40,7 @@ function roomViolations({ page, reader, body, puzzle }: Sources): string[] {
   // The engine's verdict lives in the page (folded under "Ver mais"), never in a row under the board.
   if (!/<DiagramCaption\b/.test(reader) || /<DiagramCaption\b/.test(page)) broken.push('the diagram caption still takes a row under the board')
   if (!/compact \? '[^']*lg:px-4[^']*lg:py-4/.test(body)) broken.push('the board screens keep the wide page padding')
-  if (!/--puzzle-board:min\([^\]]*100dvh[^\]]*100cqw/.test(puzzle)) broken.push('the puzzle board is not sized by min(height, width left)')
+  if (!/--drill-board:min\([^\]]*100dvh[^\]]*100cqw/.test(puzzle)) broken.push('the puzzle board is not sized by min(height, width left)')
   if (number(puzzle.match(/minmax\(([\d.]+)rem,/)) > 22) broken.push('the puzzle panel asks for more than 22rem')
   return broken
 }
@@ -63,8 +63,12 @@ describe('the board takes the room around it', () => {
       page: read('app/(app)/lessons/[lessonId]/page.tsx'),
       reader: read('components/chess/LessonReader.tsx'),
       body: read('components/layout/Page.tsx'),
-      puzzle: read('components/puzzle/PuzzleStage.tsx'),
+      puzzle: read('components/drill/DrillStage.tsx'),
     }
     expect(roomViolations(sources)).toEqual([])
+  })
+
+  it.each(['puzzle/PuzzleStage', 'safety/SafetyTrainer', 'coordinates/CoordinateDrill', 'coordinates/ReadTheBoard'])('gives %s the same stage', (file) => {
+    expect(read(`components/${file}.tsx`)).toContain('<DrillStage')
   })
 })

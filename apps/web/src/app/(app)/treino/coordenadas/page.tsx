@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { ChevronLeft } from 'lucide-react'
-import { PageBody } from '@/components/layout/Page'
+import { DrillPage } from '@/components/drill/DrillPage'
 import { ReadTheBoard } from '@/components/coordinates/ReadTheBoard'
 import { CoordinateDrill } from '@/components/coordinates/CoordinateDrill'
 import { apiClient } from '@/lib/api-client'
@@ -33,15 +31,8 @@ export default async function CoordinatesPage({ searchParams }: { searchParams: 
   ])
 
   return (
-    <div className="flex-1">
-      <PageBody compact className="w-full">
-        <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="mb-1 sm:mb-4 lg:mb-2 inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 hover:text-ink-900 transition-colors">
-          <ChevronLeft className="w-4 h-4" aria-hidden />
-          {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
-        </Link>
-        <h1 className="sr-only">{t.coordinates.heading}</h1>
-        {guided ? <ReadTheBoard trail={fromTrail ? (trail ?? null) : null} /> : <CoordinateDrill overview={overview} />}
-      </PageBody>
-    </div>
+    <DrillPage back={fromTrail ? { href: TRAIL_PATH, label: t.trail.backToTrail } : { href: '/treino', label: t.common.nav.training }} heading={t.coordinates.heading}>
+      {guided ? <ReadTheBoard trail={fromTrail ? (trail ?? null) : null} /> : <CoordinateDrill overview={overview} />}
+    </DrillPage>
   )
 }
