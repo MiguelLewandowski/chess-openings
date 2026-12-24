@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
+import type { LessonIdeas } from '@/lib/lesson-closing'
 import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
@@ -24,6 +25,8 @@ export default function LessonSession({
   nextUrl,
   nextLabel,
   reviewable = true,
+  hasPawn = false,
+  ideas,
   review,
   heading,
   margin,
@@ -46,6 +49,9 @@ export default function LessonSession({
   nextLabel: string
   // False for a tutorial lesson, which never comes back as a review.
   reviewable?: boolean
+  // See LessonReader.
+  hasPawn?: boolean
+  ideas?: LessonIdeas
   // Set when this run is a review of the day's session (see review-session).
   review?: ReviewRun
   // The first lesson of a first visit: the demonstration is played on the board (see GameStore).
@@ -137,6 +143,8 @@ export default function LessonSession({
         nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
         nextLabel={reviewWay?.nextLabel ?? nextLabel}
         reviewable={reviewable}
+        hasPawn={hasPawn}
+        ideas={ideas}
         review={reviewWay?.review}
         closingNote={closingNote}
         trail={trail}

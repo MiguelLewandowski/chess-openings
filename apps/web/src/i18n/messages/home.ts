@@ -36,7 +36,7 @@ export const home = defineMessages(
       // The beginner's way in on a phone, short enough for one line beside hero.beginner.
       beginnerLink: 'Comece do zero',
       // Under the closing's result: the visitor played without an account, so nothing was kept.
-      saveBody: 'Sem conta, este resultado não fica guardado. A conta é grátis, e a lição volta no dia da revisão.',
+      saveBody: 'Sem conta, este resultado não fica guardado.',
     },
     // How it works, under the shelf: three numbered steps.
     shelf: {
@@ -130,7 +130,7 @@ export const home = defineMessages(
         course: 'Bishop’s Opening',
         next: 'Continue the course',
         beginnerLink: 'Start from zero',
-        saveBody: 'Without an account, this result is not kept. The account is free, and the lesson comes back on the day of the review.',
+        saveBody: 'Without an account, this result is not kept.',
       },
       shelf: {
         label: 'The shelf: the courses',
@@ -221,7 +221,7 @@ export const home = defineMessages(
         course: 'Apertura de Alfil',
         next: 'Seguir con el curso',
         beginnerLink: 'Empieza de cero',
-        saveBody: 'Sin cuenta, este resultado no se guarda. La cuenta es gratis, y la lección vuelve el día del repaso.',
+        saveBody: 'Sin cuenta, este resultado no se guarda.',
       },
       shelf: {
         label: 'La estantería: los cursos',

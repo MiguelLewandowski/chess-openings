@@ -20,6 +20,7 @@ import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail, nextLessonAfter, trailStepOfLesson } from "@chess-openings/domain"
+import { lessonIdeas } from "@/lib/lesson-closing"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
 import { getI18n } from "@/i18n/server"
@@ -86,8 +87,9 @@ export default async function LessonPage({
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
     // `primeira` marks the first lesson of a first visit, which starts guided (see first-visit).
     // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
+    // `seguir` marks a card opened from the lesson's end: its own end goes on to the next lesson.
     // `relampago` and `volta` carry a quick review between lessons (see quick-review).
-    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string; relampago?: string; volta?: string }>
+    searchParams: Promise<{ exercise?: string; primeira?: string; trilha?: string; relampago?: string; volta?: string; seguir?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -125,6 +127,10 @@ export default async function LessonPage({
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
     const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
+    // The end of the lesson's line leads to its critical position, while it was never played: the
+    // moment the line prepares. The card's end then goes on to the next lesson.
+    const critical = !requested && !isTrailVisit(resolvedSearch) ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
+    const leadsOn = isCard && resolvedSearch.seguir === '1'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
@@ -155,7 +161,9 @@ export default async function LessonPage({
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
             : await afterReviews(session, interfaceLocale, t)
-        : isCard
+        : critical
+        ? { url: `/lessons/${lesson.id}?exercise=${critical.id}&seguir=1`, label: t.lesson.critical }
+        : isCard && !leadsOn
         ? nextCard
             ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
             : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
@@ -190,13 +198,15 @@ export default async function LessonPage({
     })
 
     const isGuest = isGuestEmail(session.email)
+    const hasPawn = !lesson.opening.isTutorial && selectedExercise.type === 'PRACTICE' && !isCard
     // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
     // never the lesson just played (the list was read before its run is saved). A guest is not
     // offered one: their end screen invites them to keep the progress.
-    const quickReview = lessonQuickReview({
+    // Nor before the lesson's critical position: it waits for the end of that card.
+    const quickReview = critical ? undefined : lessonQuickReview({
         userId: session.userId,
         isGuest,
-        requested: Boolean(requested),
+        requested: Boolean(requested) && !leadsOn,
         fromTrail,
         due,
         reviewedToday,
@@ -315,8 +325,10 @@ export default async function LessonPage({
                                 nextUrl={next.url}
                                 nextLabel={next.label}
                                 reviewable={!lesson.opening.isTutorial}
+                                hasPawn={hasPawn}
+                                ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
-                                closingNote={isGuestEmail(session.email) ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
+                                closingNote={isGuest ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, nextCourse: next.course } : undefined}
                                 trail={trail}
                                 trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}

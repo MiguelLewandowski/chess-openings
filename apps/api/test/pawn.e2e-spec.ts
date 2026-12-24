@@ -107,6 +107,15 @@ describe("The lesson's pawn (e2e)", () => {
     expect((await get('/api/openings/rules')).body.notebook).toBeNull()
   })
 
+  it('tells the lesson which of its exercises this student has already played', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    await play(italian.trap(1))
+    const lesson = await prisma.lesson.findFirstOrThrow({ where: { openingId: italian.id, order: 1 } })
+    const { body } = await get(`/api/lessons/${lesson.id}`).expect(200)
+    const played = Object.fromEntries(body.exercises.map((e: { title: string; played: boolean }) => [e.title, e.played]))
+    expect(played).toEqual({ Theory: false, Line: false, Trap: true })
+  })
+
   it('draws the course as a board: the square, the day of the return and what can walk today', async () => {
     const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
     await play(italian.line(1))

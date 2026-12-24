@@ -68,7 +68,7 @@ function interlude(size: number) {
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(QuickReviewInterlude, { invite: { userId: 'u1', dueToday: 5, first, back: '/lessons/next', size }, onSkip: () => {} }),
+      createElement(QuickReviewInterlude, { invite: { userId: 'u1', dueToday: 5, first, back: '/lessons/next', size }, nextUrl: '/lessons/next', nextLabel: 'Próxima lição' }),
     ),
   )
 }
@@ -83,14 +83,14 @@ describe('the quick review at the end of a lesson', () => {
   it('offers the due cards with "play" and "skip"', () => {
     const html = interlude(3)
     expect(html).toContain('data-quick-review')
-    expect(html).toContain(t.lesson.reader.quick.label)
-    expect(html).toContain('3 cartões venceram hoje')
+    expect(html).toContain('Revisar 3 cartões antes')
     expect(html).toContain('href="/lessons/lesson-due?exercise=ex-due&amp;relampago=3&amp;volta=%2Flessons%2Fnext"')
-    expect(html).toContain(t.lesson.reader.quick.skip)
+    expect(html).toContain('href="/lessons/next"')
+    expect(html).toContain('Ou pule: Próxima lição')
   })
 
   it('says one card in the singular', () => {
-    expect(interlude(1)).toContain('1 cartão venceu hoje')
+    expect(interlude(1)).toContain('Revisar 1 cartão antes')
   })
 
   // Rendering only reads: the decision is written after the run is saved, in an effect.
