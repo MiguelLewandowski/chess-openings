@@ -1,6 +1,7 @@
 import { positionKey } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
+import { STARTING_FEN } from '../chess/types'
 import { bookOf, repertoireCourse } from '../course'
 import { coverageOf } from '../coverage'
 import { readBase } from '../draft/base'
@@ -327,6 +328,47 @@ describe('planChapters + renderRepertoire', () => {
     const trap = chapters.find((c) => c.mistake)!
     expect(trap.lines[0].punishment).toBe(true)
     expect(trap.lines[0].note).toBe('2...Dh4? — 10,0% dos jogadores de 1200–1399 jogam; depois dele, +2.50 para nós')
+  })
+
+  describe('with move orders that lead to the same positions', () => {
+    // 1...Cf6 2.Bf4 d5 and 1...d5 2.Bf4 Cf6 meet; after them Black plays c5 or e6, and 1...e6
+    // only adds its first two moves.
+    const games = {
+      '1.d4': { d5: 0.5, Nf6: 0.35, e6: 0.15 },
+      '1.d4 d5 2.Bf4': { Nf6: 0.6, c5: 0.4 },
+      '1.d4 Cf6 2.Bf4': { d5: 0.7, g6: 0.3 },
+      '1.d4 e6 2.Bf4': { d5: 1 },
+      '1.d4 e6 2.Bf4 d5 3.e3': { Nf6: 1 },
+      '1.d4 d5 2.Bf4 Cf6 3.e3': { c5: 0.5, e6: 0.5 },
+      '1.d4 d5 2.Bf4 Cf6 3.e3 e6 4.Cf3': { c5: 0.5, Bd6: 0.5 },
+      '1.d4 d5 2.Bf4 Cf6 3.e3 c5 4.c3': { Nc6: 0.6, Qb6: 0.4 },
+      '1.d4 d5 2.Bf4 c5 3.e3': { Nc6: 0.6, cxd4: 0.4 },
+      '1.d4 Cf6 2.Bf4 g6 3.e3': { Bg7: 1 },
+    }
+    const scheme = ['Bf4', 'e3', 'c3', 'Nf3', 'exd4', 'Bg3', 'Nbd2', 'Qb3']
+    const draft = async (lessons: number) => {
+      const explorer = explorerOf(games)
+      const builder = builderOf(engineOf({}), explorer, { system: scheme })
+      const roots = await builder.build(['d4'])
+      const chapters = await planChapters(roots, 1, { lessons, student: 'w', names, players: '', finish: async () => DONE, stats: (fen) => explorer.query(fen, 'amateurs') })
+      return { chapters, book: builder.book }
+    }
+
+    it('should not give two lessons the same main line, nor one with almost nothing new', async () => {
+      for (const lessons of [2, 4, 8]) {
+        const { chapters, book } = await draft(lessons)
+        const mains = chapters.map((c) => c.lines[0].sans.join(' '))
+        expect(new Set(mains).size).toBe(mains.length)
+        expect(chapters.filter((c) => !c.quickStart && c.decisions < 3).map((c) => c.title)).toEqual([])
+
+        // Nothing is lost on the way: every answer is still in some lesson.
+        const text = renderRepertoire({ name: 'x', student: 'w', ratings: '1200-1400', chapters, settings: [] })
+        const written = bookOf(repertoireCourse(readRepertoireText(text)), 'written')
+        written.delete(positionKey(STARTING_FEN)) // 1.d4 is the opening itself
+        expect(written).toEqual(book)
+        expect(chapters.reduce((total, c) => total + c.decisions, 0)).toBe(book.size)
+      }
+    })
   })
 
   it('should write a .txt the generator reads back, with the quick start marked', async () => {

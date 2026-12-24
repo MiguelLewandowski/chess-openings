@@ -7,8 +7,9 @@ import { labelOf, type DraftNode, type LineEnd } from './build'
 import type { OpeningNames } from './names'
 
 // Turns a repertoire tree into chapters (future lessons): splits it at the opponent's choices,
-// takes each main line to where the student can play alone, and puts the lessons in the order
-// that helps most.
+// puts the lessons in the order that helps most, and takes each main line to where the student
+// can play alone. What a lesson teaches depends on the ones before it: many move orders lead to
+// the same positions, and none of them is worth teaching twice.
 
 export interface DraftLine {
   sans: string[]
@@ -51,13 +52,16 @@ interface Decision {
 }
 
 interface Lesson extends Group {
-  main: DraftNode[]
+  lines: DraftNode[][] // from the first move of the game; the main one first
   end: LineEnd
-  decisions: Decision[]
+  decisions: number // answers no lesson before it teaches
+  quickStart: boolean
 }
 
 // Replies answered in a move or two are not a lesson each: they are taught together.
 const SMALL_DECISIONS = 3
+// Fewer new answers than this do not make a lesson.
+const MIN_DECISIONS = 3
 const MAX_TOGETHER = 10
 const MIN_TRAP_REACH = 0.005
 const QUICK_START_COVERAGE = 0.8
@@ -67,31 +71,90 @@ const QUICK_START_SHARE_OF_COURSE = 0.9
 export async function planChapters(roots: DraftNode[], startLength: number, plan: ChapterPlan): Promise<DraftChapter[]> {
   const start = chainFromRoot(roots, startLength)
   let groups: Group[] = [{ path: start, replies: start[start.length - 1].children }]
-  while (groups.length < plan.lessons) {
-    const splits = groups
+  let lessons: Lesson[] = []
+  // A split may only produce a lesson with nothing new, so the count that matters is the taught one.
+  for (;;) {
+    if (groups.length >= plan.lessons) lessons = await teach(groups, start, plan)
+    if (lessons.length >= plan.lessons) break
+    const [biggest] = groups
       .map((group) => ({ group, parts: divide(group) }))
       .filter(({ parts }) => parts.length > 1)
       .sort((a, b) => size(b.group.replies) - size(a.group.replies))
-    if (splits.length === 0) break
-    const [{ group, parts }] = splits
-    groups = groups.flatMap((g) => (g === group ? parts : [g]))
+    if (!biggest) {
+      lessons = await teach(groups, start, plan)
+      break
+    }
+    groups = groups.flatMap((g) => (g === biggest.group ? biggest.parts : [g]))
   }
-
-  const lessons: Lesson[] = []
-  for (const group of groups) {
-    const main = [...group.path, ...mainPath(group.replies)]
-    const end = await plan.finish(main)
-    lessons.push({ ...group, main, end, decisions: decisionsOf(group) })
-  }
-
-  const { ordered, quick } = await inOrder(lessons, start, plan)
-  const taught = new Set<string>()
-  return ordered.map((lesson, i) => {
-    const fresh = lesson.decisions.filter((d) => !taught.has(d.key))
-    fresh.forEach((d) => taught.add(d.key))
-    return toChapter(lesson, { decisions: fresh.length, quickStart: i < quick, lessons: ordered, startLength, plan })
-  })
+  return lessons.map((lesson) => toChapter(lesson, lessons, startLength, plan))
 }
+
+// Goes through the lessons in order. The main line of each is the one with most to teach that
+// the student has not seen; a lesson left with almost nothing new gives its lines to the lessons
+// that reach the same positions.
+async function teach(groups: Group[], start: DraftNode[], plan: ChapterPlan): Promise<Lesson[]> {
+  const { ordered, quick } = await inOrder(groups, start, plan)
+  const taught = new Set<string>()
+  const lessons: Lesson[] = []
+  for (const [i, group] of ordered.entries()) {
+    const news = (line: DraftNode[]) => line.filter((n) => n.origin && !taught.has(keyOf(n)))
+    const [first, ...others] = linesOf(group).sort((a, b) => sum(news(b), (n) => n.reach) - sum(news(a), (n) => n.reach) || last(b).games - last(a).games)
+    const { line: main, end } = await finished(first, plan)
+    const lines = [main]
+    for (const line of others) {
+      const whole = !last(line).joins && line.some((n) => n.mistake) ? (await finished(line, plan)).line : line
+      if (!lines.some((other) => startsWith(other, whole))) lines.push(whole)
+    }
+
+    const fresh = new Set(lines.flatMap((line) => news(line).map(keyOf)))
+    const small = i >= quick && fresh.size < MIN_DECISIONS && !isTrap(group)
+    if (!small || !handOver(lines.filter((line) => news(line).length > 0), taught, lessons)) {
+      lessons.push({ ...group, lines, end, decisions: fresh.size, quickStart: i < quick })
+    }
+    fresh.forEach((key) => taught.add(key))
+  }
+  return lessons
+}
+
+// Moves each line to a lesson that reaches the position where it brings something new. Does
+// nothing when one of them has nowhere to go.
+function handOver(lines: DraftNode[][], taught: ReadonlySet<string>, lessons: Lesson[]): boolean {
+  const moves: { lesson: Lesson; line: DraftNode[] }[] = []
+  for (const line of lines) {
+    const news = line.findIndex((n) => n.origin && !taught.has(keyOf(n)))
+    const from = positionKey(line[news - 1].fenBefore)
+    const found = lessons.flatMap((lesson) =>
+      lesson.lines.flatMap((host) => {
+        const at = host.findIndex((n, i) => i >= lesson.path.length - 1 && positionKey(n.fenAfter) === from)
+        return at < 0 ? [] : [{ lesson, line: [...host.slice(0, at + 1), ...line.slice(news - 1)] }]
+      }),
+    )
+    if (found.length === 0) return false
+    moves.push(found[0])
+  }
+  for (const { lesson, line } of moves) {
+    lesson.lines = [...lesson.lines.filter((other, i) => i === 0 || !startsWith(line, other)), line]
+    lesson.decisions += line.filter((n) => n.origin && !taught.has(keyOf(n))).length
+  }
+  return true
+}
+
+// Extends a copy: the same line may be tried in several plans.
+async function finished(line: DraftNode[], plan: ChapterPlan): Promise<{ line: DraftNode[]; end: LineEnd }> {
+  const copy = [...line.slice(0, -1), { ...last(line) }]
+  const end = await plan.finish(copy)
+  return { line: copy, end }
+}
+
+const linesOf = ({ path, replies }: Group): DraftNode[][] => replies.flatMap(leafPaths).map((rest) => [...path, ...rest])
+
+const keyOf = (n: DraftNode): string => positionKey(n.fenBefore)
+
+const isTrap = ({ replies }: Group): boolean => replies.length === 1 && replies[0].mistake !== null && replies[0].reach >= MIN_TRAP_REACH
+
+const startsWith = (line: DraftNode[], start: DraftNode[]): boolean => start.every((n, i) => line[i]?.san === n.san)
+
+const sum = <T,>(items: T[], value: (item: T) => number): number => items.reduce((total, item) => total + value(item), 0)
 
 // Splits at the first point where the opponent has several replies.
 function divide({ path, replies }: Group): Group[] {
@@ -101,7 +164,7 @@ function divide({ path, replies }: Group): Group[] {
     const ours = reply.children[0]
     return ours ? divide({ path: [...path, reply, ours], replies: ours.children }) : []
   }
-  const alone = replies.filter((r) => size([r]) > SMALL_DECISIONS || (r.mistake !== null && r.reach >= MIN_TRAP_REACH))
+  const alone = replies.filter((r) => size([r]) > SMALL_DECISIONS || isTrap({ path, replies: [r] }))
   const packs: DraftNode[][] = []
   for (const reply of replies.filter((r) => !alone.includes(r))) {
     const last = packs[packs.length - 1]
@@ -111,89 +174,74 @@ function divide({ path, replies }: Group): Group[] {
   return [...alone.map((r) => [r]), ...packs].map((together) => ({ path, replies: together }))
 }
 
-// Our answers under these moves.
+// Our answers under these moves, as the student sees them: a line that ends by joining another
+// counts too.
 function size(nodes: DraftNode[]): number {
-  return nodes.reduce((sum, n) => sum + (n.origin && !n.joins ? 1 : 0) + size(n.children), 0)
+  return sum(nodes, (n) => (n.origin ? 1 : 0) + size(n.children))
 }
 
-function decisionsOf({ path, replies }: Group): Decision[] {
-  const found = new Map<string, Decision>()
-  const add = (n: DraftNode) => {
-    if (n.origin) found.set(positionKey(n.fenBefore), { key: positionKey(n.fenBefore), san: n.san, value: n.reach * n.lossCp })
-  }
-  const visit = (n: DraftNode) => {
-    add(n)
-    n.children.forEach(visit)
-  }
-  // The path is a single line; under the replies, everything is the lesson's.
-  path.forEach(add)
-  replies.forEach(visit)
-  return [...found.values()]
+function decisionsOf(group: Group): Decision[] {
+  const ours = linesOf(group).flatMap((line) => line.filter((n) => n.origin))
+  return [...new Map(ours.map((n) => [keyOf(n), { key: keyOf(n), san: n.san, value: n.reach * n.lossCp }])).values()]
 }
 
 // First the quick start: the fewest lessons that carry the student through the opening's second
 // decision in most games. Then the rest. In both, always the lesson that adds most to the ones
 // before it.
-async function inOrder(lessons: Lesson[], start: DraftNode[], { student, stats }: ChapterPlan): Promise<{ ordered: Lesson[]; quick: number }> {
-  const startFen = start[start.length - 1].fenAfter
+async function inOrder(groups: Group[], start: DraftNode[], { student, stats }: ChapterPlan): Promise<{ ordered: Group[]; quick: number }> {
+  const startFen = last(start).fenAfter
   const move = moveNumberOf(startFen) + (student === 'w' && sideToMove(startFen) === 'b' ? 2 : 1)
-  const covered = async (some: Lesson[]) => {
-    const book = new Map(some.flatMap((l) => l.decisions.map((d) => [d.key, d.san] as const)))
+  const decisions = new Map(groups.map((g) => [g, decisionsOf(g)]))
+  const covered = async (some: Group[]) => {
+    const book = new Map(some.flatMap((g) => decisions.get(g)!.map((d) => [d.key, d.san] as const)))
     return (await coverageOf(book, startFen, student, stats)).atMove.get(move) ?? 0
   }
-  const goal = Math.min(QUICK_START_COVERAGE, QUICK_START_SHARE_OF_COURSE * (await covered(lessons)))
-
-  const quick: Lesson[] = []
-  let now = 0
-  while (now < goal && quick.length < lessons.length) {
-    let best: { lesson: Lesson; covered: number } | null = null
-    for (const lesson of lessons.filter((l) => !quick.includes(l))) {
-      const after = await covered([...quick, lesson])
-      if (!best || after > best.covered || (after === best.covered && added(lesson, quick) > added(best.lesson, quick))) best = { lesson, covered: after }
+  const added = (group: Group, before: Group[]) => {
+    const known = new Set(before.flatMap((g) => decisions.get(g)!.map((d) => d.key)))
+    return sum(decisions.get(group)!, (d) => (known.has(d.key) ? 0 : d.value))
+  }
+  const byValue = (some: Group[], before: Group[]) => {
+    const left = [...some]
+    const ordered: Group[] = []
+    while (left.length > 0) {
+      const values = left.map((g) => added(g, [...before, ...ordered]))
+      ordered.push(...left.splice(values.indexOf(Math.max(...values)), 1))
     }
-    quick.push(best!.lesson)
+    return ordered
+  }
+
+  const goal = Math.min(QUICK_START_COVERAGE, QUICK_START_SHARE_OF_COURSE * (await covered(groups)))
+  const quick: Group[] = []
+  let now = 0
+  while (now < goal && quick.length < groups.length) {
+    let best: { group: Group; covered: number } | null = null
+    for (const group of groups.filter((g) => !quick.includes(g))) {
+      const after = await covered([...quick, group])
+      if (!best || after > best.covered || (after === best.covered && added(group, quick) > added(best.group, quick))) best = { group, covered: after }
+    }
+    quick.push(best!.group)
     now = best!.covered
   }
   const first = byValue(quick, [])
-  return { ordered: [...first, ...byValue(lessons.filter((l) => !quick.includes(l)), first)], quick: quick.length }
+  return { ordered: [...first, ...byValue(groups.filter((g) => !quick.includes(g)), first)], quick: quick.length }
 }
 
-function added(lesson: Lesson, before: Lesson[]): number {
-  const taught = new Set(before.flatMap((l) => l.decisions.map((d) => d.key)))
-  return lesson.decisions.reduce((sum, d) => sum + (taught.has(d.key) ? 0 : d.value), 0)
-}
-
-function byValue(lessons: Lesson[], before: Lesson[]): Lesson[] {
-  const left = [...lessons]
-  const ordered: Lesson[] = []
-  while (left.length > 0) {
-    const values = left.map((l) => added(l, [...before, ...ordered]))
-    ordered.push(...left.splice(values.indexOf(Math.max(...values)), 1))
-  }
-  return ordered
-}
-
-function toChapter(
-  lesson: Lesson,
-  { decisions, quickStart, lessons, startLength, plan }: { decisions: number; quickStart: boolean; lessons: Lesson[]; startLength: number; plan: ChapterPlan },
-): DraftChapter {
-  const { path, replies, main, end } = lesson
+function toChapter(lesson: Lesson, lessons: Lesson[], startLength: number, plan: ChapterPlan): DraftChapter {
+  const { path, replies, end, decisions, quickStart } = lesson
+  const [main, ...others] = lesson.lines
   // Where a position met by another move order is taught.
-  const homeOf = (key: string): string => {
-    const at = lessons.findIndex((l) => l.replies.some((r) => teaches(r, key)) || l.main.some((n) => !n.joins && n.origin && positionKey(n.fenBefore) === key))
-    return at === lessons.indexOf(lesson) ? 'daqui segue como em outra linha desta lição' : `daqui segue como na lição ${at + 1}`
+  const homeOf = (key: string): string | null => {
+    const at = lessons.findIndex((l) => l.lines.some((line) => line.some((n) => n.origin && !n.joins && keyOf(n) === key)))
+    if (at < 0) return null
+    return lessons[at] === lesson ? 'daqui segue como em outra linha desta lição' : `daqui segue como na lição ${at + 1}`
   }
-  const isMain = (line: DraftNode[]) => line.length === main.length && line.every((n, i) => n === main[i])
-  const lines = replies
-    .flatMap((reply) => leafPaths(reply))
-    .map((rest) => [...path, ...rest])
-    .sort((a, b) => Number(isMain(b)) - Number(isMain(a)) || last(b).reach - last(a).reach)
-    .map((line): DraftLine => ({
-      sans: line.map((n) => n.san),
-      note: noteFor(line, plan.players, homeOf),
-      punishment: line.some((n) => n.mistake !== null),
-      end: isMain(line) ? end : null,
-    }))
+  const lines = [main, ...others.sort((a, b) => last(b).reach - last(a).reach)].map((line, i): DraftLine => ({
+    sans: line.map((n) => n.san),
+    // The mistake every line answers is explained once.
+    note: noteFor(i === 0 || !isTrap(lesson) ? line : line.slice(path.length + 1), last(line), plan.players, homeOf),
+    punishment: line.some((n) => n.mistake !== null),
+    end: i === 0 ? end : null,
+  }))
 
   const mistake = replies.length === 1 && replies[0].mistake !== null
   const defining = path.slice(startLength)
@@ -219,12 +267,10 @@ function toChapter(
 
 const listOf = (items: string[]): string => `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
 
-const teaches = (n: DraftNode, key: string): boolean => (n.origin !== null && !n.joins && positionKey(n.fenBefore) === key) || n.children.some((c) => teaches(c, key))
-
 // Tactical choices below this are noise (a tenth of a pawn on average), not a reason.
 const TACTICAL_NOTE_MIN_CP = 30
 
-function noteFor(line: DraftNode[], players: string, homeOf: (key: string) => string): string | null {
+function noteFor(line: DraftNode[], { joins }: DraftNode, players: string, homeOf: (key: string) => string | null): string | null {
   const parts: string[] = []
   const mistake = line.find((n) => n.mistake)
   if (mistake?.mistake) {
@@ -234,8 +280,8 @@ function noteFor(line: DraftNode[], players: string, homeOf: (key: string) => st
   if (tactical.length > 0) {
     parts.push(`escolha tática: ${tactical.map((n) => `${labelOf(n)} (o adversário entrega ${formatCp(n.trapCp!).replace('+', '')} em média)`).join(', ')}`)
   }
-  const { joins } = last(line)
-  if (joins) parts.push(homeOf(joins))
+  const home = joins ? homeOf(joins) : null
+  if (home) parts.push(home)
   return parts.length > 0 ? parts.join(' | ') : null
 }
 
@@ -254,12 +300,4 @@ function chainFromRoot(roots: DraftNode[], length: number): DraftNode[] {
 function leafPaths(node: DraftNode): DraftNode[][] {
   if (node.children.length === 0) return [[node]]
   return node.children.flatMap(leafPaths).map((path) => [node, ...path])
-}
-
-// The most played continuation: at each opponent choice, the reply with the most games.
-function mainPath(replies: DraftNode[]): DraftNode[] {
-  if (replies.length === 0) return []
-  const reply = [...replies].sort((a, b) => b.games - a.games)[0]
-  const ours = reply.children[0]
-  return ours ? [reply, ours, ...mainPath(ours.children)] : [reply]
 }

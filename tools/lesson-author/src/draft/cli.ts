@@ -145,7 +145,7 @@ async function main(): Promise<void> {
       : style === 'balanced'
         ? `estilo equilibrado: nosso lance é o dos mestres, trocado pelo tático quando rende ${options.minTacticalGainCp} centésimos a mais de erro do adversário (até ${options.toleranceCp} pior que o melhor)`
         : `estilo sólido: nosso lance é o mais jogado por mestres, até ${options.toleranceCp} centésimos pior que o melhor`,
-    base.size > 0 ? `base: ${values.base} (${base.size} posições com lance nosso definido)` : 'sem repertório base',
+    base.size > 0 ? `base: ${path.basename(values.base!)} (${base.size} posições com lance nosso definido)` : 'sem repertório base',
     options.system.length > 0 ? `esquema: ${values.esquema} (até ${options.systemToleranceCp} centésimos pior que o melhor)` : 'sem esquema',
     `gerado em ${new Date().toISOString().slice(0, 10)}`,
   ]
