@@ -1,7 +1,7 @@
 import { defineMessages } from '../define'
 
-// The profile: who the student is and how they study (level, reviews, streak, style) plus the
-// settings (notation and language). The plan for today and the notebooks live on the dashboard.
+// The profile: who the student is and how they study (level, reviews, streak, style). The settings
+// have a page of their own (settings.ts). The plan for today and the notebooks live on the dashboard.
 export const profile = defineMessages(
   {
     meta: {
@@ -35,30 +35,8 @@ export const profile = defineMessages(
       masteredHint: 'Intervalo de revisão de 21 dias ou mais',
       masteredOf: '{mastered} de {scheduled}',
     },
-    preferences: {
-      title: 'Configurações',
-      notation: 'Notação',
-      notationLead: 'Lances em notação',
-      notationSample: 'Cf3',
-      notationOr: 'ou por extenso',
-      notationWords: 'cavalo para f3',
-      languageHint: 'Idioma das telas. Cada curso continua no idioma em que foi escrito.',
-    },
     account: {
       summary: '{done} de {total} lições feitas. Estuda aqui desde {since}.',
-    },
-    data: {
-      title: 'Seus dados',
-      download: 'Baixar meus dados',
-      downloadFailed: 'Não foi possível montar o arquivo agora. Tente de novo em alguns minutos.',
-      remove: 'Apagar minha conta',
-      warning: 'A conta some agora, com as lições, as revisões, as partidas e os cursos liberados por código. Não dá para desfazer.',
-      password: 'Sua senha',
-      confirm: 'Apagar para sempre',
-      cancel: 'Cancelar',
-      wrongPassword: 'Senha errada. A conta continua como estava.',
-      tooMany: 'Muitos pedidos seguidos. Tente de novo em um minuto.',
-      failed: 'Não foi possível apagar a conta agora. Ela continua como estava.',
     },
     levels: {
       beginner: 'Iniciante',
@@ -113,30 +91,8 @@ export const profile = defineMessages(
         masteredHint: 'Review interval of 21 days or more',
         masteredOf: '{mastered} of {scheduled}',
       },
-      preferences: {
-        title: 'Settings',
-        notation: 'Notation',
-        notationLead: 'Moves in notation',
-        notationSample: 'Nf3',
-        notationOr: 'or spelled out',
-        notationWords: 'knight to f3',
-        languageHint: 'Language of the screens. Each course stays in the language it was written in.',
-      },
       account: {
         summary: '{done} of {total} lessons done. Studying here since {since}.',
-      },
-      data: {
-        title: 'Your data',
-        download: 'Download my data',
-        downloadFailed: 'The file could not be prepared now. Try again in a few minutes.',
-        remove: 'Delete my account',
-        warning: 'The account goes away now, with its lessons, reviews, games and the courses unlocked with a code. This cannot be undone.',
-        password: 'Your password',
-        confirm: 'Delete for good',
-        cancel: 'Cancel',
-        wrongPassword: 'Wrong password. The account is still as it was.',
-        tooMany: 'Too many requests in a row. Try again in a minute.',
-        failed: 'The account could not be deleted now. It is still as it was.',
       },
       levels: {
         beginner: 'Beginner',
@@ -190,30 +146,8 @@ export const profile = defineMessages(
         masteredHint: 'Intervalo de repaso de 21 días o más',
         masteredOf: '{mastered} de {scheduled}',
       },
-      preferences: {
-        title: 'Configuración',
-        notation: 'Notación',
-        notationLead: 'Jugadas en notación',
-        notationSample: 'Cf3',
-        notationOr: 'o escritas con palabras',
-        notationWords: 'caballo a f3',
-        languageHint: 'Idioma de las pantallas. Cada curso sigue en el idioma en que fue escrito.',
-      },
       account: {
         summary: '{done} de {total} lecciones hechas. Estudias aquí desde {since}.',
-      },
-      data: {
-        title: 'Tus datos',
-        download: 'Descargar mis datos',
-        downloadFailed: 'No se pudo preparar el archivo ahora. Inténtalo de nuevo en unos minutos.',
-        remove: 'Borrar mi cuenta',
-        warning: 'La cuenta desaparece ahora, con las lecciones, los repasos, las partidas y los cursos desbloqueados con un código. No se puede deshacer.',
-        password: 'Tu contraseña',
-        confirm: 'Borrar para siempre',
-        cancel: 'Cancelar',
-        wrongPassword: 'Contraseña incorrecta. La cuenta sigue como estaba.',
-        tooMany: 'Demasiados pedidos seguidos. Inténtalo de nuevo en un minuto.',
-        failed: 'No se pudo borrar la cuenta ahora. Sigue como estaba.',
       },
       levels: {
         beginner: 'Principiante',

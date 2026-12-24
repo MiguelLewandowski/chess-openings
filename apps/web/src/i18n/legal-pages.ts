@@ -11,7 +11,7 @@ export const LEGAL_UPDATED = '2026-12-24'
 
 export interface LegalSection {
   title: string
-  // {contact}, {privacy}, {licenses} and {profile} become links.
+  // {contact}, {privacy}, {licenses} and {settings} become links.
   text: string[]
   items?: { name: string; text: string }[]
 }
@@ -94,7 +94,7 @@ const pt: LegalPages = {
       },
       direitos: {
         title: 'Seus direitos',
-        text: ['No {profile} você baixa os seus dados e apaga a sua conta na hora. Para corrigir um dado, se opor a um uso ou pedir explicação, escreva para {contact} com o e-mail da sua conta. Respondemos em até 15 dias. Se não resolver, você pode procurar a ANPD, o órgão que fiscaliza a lei de dados no Brasil.'],
+        text: ['Nos {settings} você baixa os seus dados e apaga a sua conta na hora. Para corrigir um dado, se opor a um uso ou pedir explicação, escreva para {contact} com o e-mail da sua conta. Respondemos em até 15 dias. Se não resolver, você pode procurar a ANPD, o órgão que fiscaliza a lei de dados no Brasil.'],
       },
       menores: {
         title: 'Crianças e adolescentes',
@@ -229,7 +229,7 @@ const en: LegalPages = {
       },
       direitos: {
         title: 'Your rights',
-        text: ['In your {profile} you can download your data and delete your account at once. To correct something, object to a use or ask for an explanation, write to {contact} from the e-mail of your account. We answer within 15 days. If that does not solve it, you can go to the ANPD, the Brazilian data protection authority.'],
+        text: ['In your {settings} you can download your data and delete your account at once. To correct something, object to a use or ask for an explanation, write to {contact} from the e-mail of your account. We answer within 15 days. If that does not solve it, you can go to the ANPD, the Brazilian data protection authority.'],
       },
       menores: {
         title: 'Children and teenagers',
@@ -364,7 +364,7 @@ const es: LegalPages = {
       },
       direitos: {
         title: 'Tus derechos',
-        text: ['En tu {profile} descargas tus datos y borras tu cuenta al momento. Para corregir un dato, oponerte a un uso o pedir una explicación, escribe a {contact} desde el correo de tu cuenta. Respondemos en un máximo de 15 días. Si no se resuelve, puedes acudir a la ANPD, la autoridad de protección de datos de Brasil.'],
+        text: ['En tus {settings} descargas tus datos y borras tu cuenta al momento. Para corregir un dato, oponerte a un uso o pedir una explicación, escribe a {contact} desde el correo de tu cuenta. Respondemos en un máximo de 15 días. Si no se resuelve, puedes acudir a la ANPD, la autoridad de protección de datos de Brasil.'],
       },
       menores: {
         title: 'Niños y adolescentes',

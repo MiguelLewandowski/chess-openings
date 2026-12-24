@@ -1,5 +1,6 @@
 import { isEarlyPractice, isReviewDue, type SM2Result, type SM2State } from './UserProgress'
 import { studyDaysBetween } from './StudyDay'
+import { lessonVerdict, type GradedRun } from './LessonVerdict'
 
 // Each opening lesson is a pawn of the student. It walks one square when its line is remembered
 // on its day and becomes a queen when it was remembered about two weeks apart. It never goes
@@ -35,17 +36,14 @@ export function toPawnRank(value: number): PawnRank {
   return value < 4 ? PAWN_HOME : 4
 }
 
-export interface PawnRun {
-  // SM-2 grade of the run, 0 to 5.
-  quality: number
-  revealedMoves: number
+export interface PawnRun extends GradedRun {
   // The line's state before the run; null when it was never played.
   before: SM2Result | null
 }
 
 export function walkPawn(rank: PawnRank, { quality, revealedMoves, before }: PawnRun, now: Date = new Date()): PawnRank {
   const out = rank === PAWN_HOME ? 4 : rank
-  if (quality < 3 || revealedMoves > 0) return out
+  if (lessonVerdict({ quality, revealedMoves }) === 'almost') return out
   if (out === 4) return 5
   if (out === PAWN_QUEEN || before === null || isEarlyPractice(before, now)) return out
   return squareAfter(out, before.interval)

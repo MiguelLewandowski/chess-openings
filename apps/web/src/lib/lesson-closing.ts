@@ -1,4 +1,4 @@
-import { firstSentence, lessonPlanOf, reviewQuality, studentMoveCount, type ExerciseCompletion, type MoveSummary, type PracticeAttempt } from '@chess-openings/domain'
+import { firstSentence, lessonPlanOf, lessonVerdict, reviewQuality, studentMoveCount, type ExerciseCompletion, type LessonVerdict, type MoveSummary, type PracticeAttempt } from '@chess-openings/domain'
 import type { ExerciseMove } from '@/store/GameStore'
 import { coachComment } from './coach-message'
 import { mainLine } from './lesson-reader'
@@ -38,13 +38,11 @@ export function moveToKeep(
   return mainLine(moves).filter((move) => !move.isOpponentResponse)[number - 1] ?? null
 }
 
-export type Verdict = 'fromMemory' | 'remembered' | 'almost' | 'lessonDone'
+export type Verdict = LessonVerdict
 
 // The verdict is ready before the server answers, by the very rule it will use, so the title
 // never changes under the reader's eyes. A tutorial teaches the rules: nothing to remember yet.
 export function closingVerdict(completion: ExerciseCompletion | null, attempt: PracticeAttempt, moves: ExerciseMove[], reviewable: boolean): Verdict {
   const quality = completion?.quality ?? reviewQuality(attempt, reviewable ? studentMoveCount(moves) : undefined)
-  if (quality < 3) return 'almost'
-  if (!reviewable) return 'lessonDone'
-  return quality === 5 ? 'fromMemory' : 'remembered'
+  return lessonVerdict({ quality, revealedMoves: attempt.revealedMoves }, { isTutorial: !reviewable })
 }

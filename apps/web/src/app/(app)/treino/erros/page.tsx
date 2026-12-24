@@ -42,6 +42,15 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
         <p className="max-w-[62ch] text-[18px] leading-relaxed text-ink-700">{t.mistakes.intro}</p>
         <Summary overview={overview} locale={locale} t={t} />
         <MistakeImporter />
+        {fromTrail && (
+          <div className="mt-10 max-w-[640px] text-[18px] leading-relaxed text-ink-700">
+            <h2 className="font-display font-medium text-[28px] leading-tight text-ink-900">{t.mistakes.noAccount.title}</h2>
+            <p className="mt-2">{t.mistakes.noAccount.text}</p>
+            <Link href={`/play?from=${encodeURIComponent(TRAIL_PATH)}`} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-4' })}>
+              {t.mistakes.noAccount.play}
+            </Link>
+          </div>
+        )}
       </PageBody>
     </div>
   )

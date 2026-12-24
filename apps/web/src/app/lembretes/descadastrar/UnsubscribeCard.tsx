@@ -10,7 +10,7 @@ import type { ReminderLinkOutcome } from '@/lib/study-reminders'
 
 type Status = ReminderLinkOutcome | 'idle' | 'working'
 
-const profileLinkClasses = 'mt-3 block text-center text-caption font-semibold text-accent hover:underline underline-offset-4'
+const settingsLinkClasses = 'mt-3 block text-center text-caption font-semibold text-accent hover:underline underline-offset-4'
 
 export function UnsubscribeCard({ token }: { token: string }) {
   const { t: messages } = useI18n()
@@ -26,8 +26,8 @@ export function UnsubscribeCard({ token }: { token: string }) {
     return (
       <>
         <FormError message={t.invalid} />
-        <Link href="/profile" className={submitClasses}>
-          {t.openProfile}
+        <Link href="/ajustes" className={submitClasses}>
+          {t.openSettings}
         </Link>
       </>
     )
@@ -38,8 +38,8 @@ export function UnsubscribeCard({ token }: { token: string }) {
       <div role="status">
         <FormNote>{t.off}</FormNote>
         <p className="text-ink-600 text-caption">{t.backOn}</p>
-        <Link href="/profile" className={profileLinkClasses}>
-          {t.openProfile}
+        <Link href="/ajustes" className={settingsLinkClasses}>
+          {t.openSettings}
         </Link>
       </div>
     )
