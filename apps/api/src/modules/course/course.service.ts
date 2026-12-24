@@ -1,0 +1,144 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  CourseNotFoundError,
+  EditCourseOffer,
+  OfferWithoutNameError,
+  OpenCoursePreview,
+  PreviewLinkInvalidError,
+  PriceWithoutAddressError,
+  RenewPreviewLink,
+  SetCourseStatus,
+  courseKeyOf,
+  familyNameOf,
+  type CourseDraftState,
+  type CourseOffer,
+  type CourseOfferInput,
+  type CourseStatus,
+} from '@chess-openings/domain'
+import { CatalogCache } from '../../infrastructure/catalog.cache'
+import { PrismaService } from '../../infrastructure/prisma.service'
+import { PrismaCourseAccessRepository, courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
+import { PrismaCourseDraftRepository } from '../../infrastructure/repositories/prisma-course-draft.repository'
+import { PrismaCourseOfferRepository, findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
+import type { AdminCourseDto, CourseContentDto, CoursePreviewDto } from './dto/course.dto'
+
+function toHttp(error: unknown): unknown {
+  if (error instanceof CourseNotFoundError) return new NotFoundException({ code: 'COURSE_NOT_FOUND', message: error.message })
+  if (error instanceof PreviewLinkInvalidError) return new NotFoundException({ code: 'PREVIEW_LINK_INVALID', message: error.message })
+  if (error instanceof OfferWithoutNameError || error instanceof PriceWithoutAddressError) {
+    return new BadRequestException({ code: 'OFFER_INCOMPLETE', message: error.message })
+  }
+  return error
+}
+
+const nameOf = (opening: { name: string; family: string | null }) => (opening.family ? familyNameOf(opening.name) : opening.name)
+
+// Composition root of the draft use cases, plus the admin's list of courses (CQRS-lite).
+@Injectable()
+export class CourseService {
+  private readonly setCourseStatus: SetCourseStatus
+  private readonly renewPreviewLink: RenewPreviewLink
+  private readonly openCoursePreview: OpenCoursePreview
+  private readonly editCourseOffer: EditCourseOffer
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: CatalogCache,
+    private readonly drafts: PrismaCourseDraftRepository,
+    private readonly offers: PrismaCourseOfferRepository,
+    access: PrismaCourseAccessRepository,
+    secrets: SecretTokensService,
+  ) {
+    this.setCourseStatus = new SetCourseStatus(drafts, secrets)
+    this.renewPreviewLink = new RenewPreviewLink(drafts, secrets)
+    this.openCoursePreview = new OpenCoursePreview(drafts, access)
+    this.editCourseOffer = new EditCourseOffer(offers)
+  }
+
+  // Every course, drafts included: the one list where they show. The paths of a family are one course.
+  async list(): Promise<AdminCourseDto[]> {
+    const [openings, holders] = await Promise.all([
+      this.prisma.opening.findMany({
+        orderBy: { name: 'asc' },
+        select: {
+          name: true, slug: true, family: true, language: true, isTutorial: true, status: true, previewKey: true,
+          accessMode: true, freeLessonCount: true, _count: { select: { lessons: { where: { retiredAt: null } } } },
+        },
+      }),
+      this.prisma.courseAccess.groupBy({ by: ['course'], where: { source: { not: 'PREVIEW' } }, _count: { _all: true } }),
+    ])
+    const held = new Map(holders.map((row) => [row.course, row._count._all]))
+    const courses = new Map<string, AdminCourseDto>()
+    for (const opening of openings) {
+      const course = courseKeyOf(opening)
+      if (courses.has(course)) continue
+      const { language, isTutorial, status, previewKey, accessMode: mode, freeLessonCount, _count } = opening
+      courses.set(course, {
+        course, name: nameOf(opening), language, isTutorial, status, previewKey, mode, freeLessonCount,
+        lessonCount: _count.lessons,
+        holders: held.get(course) ?? 0,
+      })
+    }
+    return [...courses.values()]
+  }
+
+  async setStatus(course: string, status: CourseStatus): Promise<CourseDraftState> {
+    return this.change(() => this.setCourseStatus.execute({ course, status }))
+  }
+
+  async renewLink(course: string): Promise<CourseDraftState> {
+    return this.change(() => this.renewPreviewLink.execute(course))
+  }
+
+  async content(course: string): Promise<CourseContentDto> {
+    const [offer, lessons] = await Promise.all([
+      findCourseOffer(this.prisma, course),
+      this.prisma.lesson.findMany({
+        where: { retiredAt: null, opening: courseWhere(course) },
+        orderBy: [{ opening: { name: 'asc' } }, { order: 'asc' }],
+        select: { id: true, title: true, videoUrl: true },
+      }),
+    ])
+    if (lessons.length === 0 && !(await this.offers.courseExists(course))) throw toHttp(new CourseNotFoundError(course))
+    return { offer, lessons }
+  }
+
+  async editOffer(course: string, input: CourseOfferInput): Promise<CourseOffer> {
+    return this.change(() => this.editCourseOffer.execute(course, input))
+  }
+
+  async setVideo(lessonId: string, videoUrl: string): Promise<void> {
+    if (!(await this.offers.setLessonVideo(lessonId, videoUrl.trim() || null))) throw new NotFoundException(`Lesson '${lessonId}' not found.`)
+  }
+
+  // What the link opens, for its page: no account yet, nothing granted.
+  async preview(key: string): Promise<CoursePreviewDto> {
+    const draft = await this.drafts.findByPreviewKey(key)
+    if (!draft) throw toHttp(new PreviewLinkInvalidError())
+    const opening = await this.prisma.opening.findFirstOrThrow({
+      where: courseWhere(draft.course),
+      orderBy: { name: 'asc' },
+      select: { name: true, family: true, language: true, _count: { select: { lessons: { where: { retiredAt: null } } } } },
+    })
+    return { course: draft.course, status: draft.status, name: nameOf(opening), language: opening.language, lessonCount: opening._count.lessons }
+  }
+
+  async openPreview(userId: string, previewKey: string): Promise<{ course: string }> {
+    try {
+      return await this.openCoursePreview.execute({ userId, previewKey })
+    } catch (error) {
+      throw toHttp(error)
+    }
+  }
+
+  private async change<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run()
+    } catch (error) {
+      throw toHttp(error)
+    } finally {
+      this.catalog.clear()
+    }
+  }
+}

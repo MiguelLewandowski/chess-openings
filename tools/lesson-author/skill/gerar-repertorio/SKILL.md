@@ -31,9 +31,10 @@ e entregar um arquivo limpo.
 | Abertura (`--inicio`) | Os lances que a definem, ex.: `1.e4 e5 2.Bc4` | — (pergunte se não der para inferir) |
 | Cor do aluno (`--cor`) | Quem joga o último lance de `--inicio` | inferida |
 | Nome (`--nome`) | Nome em português, ex.: "Abertura do Bispo" | — |
-| Lições (`--licoes`) | O número pedido | 15 |
-| Rating dos adversários (`--rating`) | "Pegar iniciantes" / armadilhas: `1000-1600`. Repertório para alunos mais fortes: `1600-2200` | `1000-1600` |
-| Profundidade (`--ate-lance`) | Até que lance da partida | 10 |
+| Lições (`--licoes`) | O número pedido | 14 |
+| Rating dos adversários (`--rating`) | "Pegar iniciantes" / armadilhas: `1000-1600`. Repertório para alunos mais fortes: `1600-2200` | `1200-1400` |
+| Decisões (`--orcamento`) | Quantos lances o aluno vai aprender; umas 6 por lição | 84 |
+| Esquema (`--esquema`) | Aberturas de sistema (Londres, Bispo com d3): os lances em ordem de preferência, ex.: `"Bf4 e3 Cf3 Bd3 Cbd2 c3 O-O"` | — |
 | Estilo (`--estilo`) | `tatico` quando o pedido for por linhas táticas, forçantes ou "para pegar o adversário": nosso lance passa a ser o que mais faz os adversários da faixa errarem (dados do explorer + engine), até 0,50 do melhor. `equilibrado` para o meio do caminho (o dos mestres, trocado pelo tático só quando rende ≥ 0,40 a mais; ajuste com `--ganho-minimo-cp`). `solido` para um repertório posicional | `solido` |
 | Base (`--base`) | Se já existe um `.txt` aprovado dessa abertura em `tools/lesson-author/repertorios/`, use-o: os nossos lances dele têm prioridade e mantêm o sistema escolhido | — |
 
@@ -46,21 +47,22 @@ e entregar um arquivo limpo.
 ## 3. Gerar o rascunho
 
 ```bash
-pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 15 \
-  --rating 1000-1600 --base tools/lesson-author/repertorios/abertura-do-bispo.txt \
+pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 14 \
+  --rating 1200-1400 --base tools/lesson-author/repertorios/abertura-do-bispo.txt \
   --out tools/lesson-author/repertorios/abertura-do-bispo-completo.txt
 ```
 
 Leva de alguns minutos a ~20 (centenas de consultas ao explorer e à engine; tudo fica em
 cache, então rodar de novo é rápido). Rode em segundo plano e acompanhe a saída.
 
-Se vierem **menos capítulos** que o pedido: baixe `--min-freq` (ex.: `0.03`) ou aumente
-`--ate-lance`. Se vierem **linhas demais** num capítulo: aumente `--min-freq` ou baixe
-`--max-respostas`.
+No topo do arquivo saem a cobertura por faixa de rating, quantas linhas acabam com o roque e as
+respostas em 1% ou mais das partidas que ficaram sem lance. Se faltar cobertura, aumente
+`--orcamento`; não baixe outros números. Um buraco que fica de propósito vai para
+`<curso>.dispensas.txt`, com o motivo.
 
 Linhas de punição aparecem com um comentário `// X? — N% dos jogadores ... jogam`. Se vierem
-**poucas**: baixe `--erro-cp` (ex.: `80`) ou `--min-alcance` (ex.: `0.002`). Se vierem
-punições fracas (vantagem pequena no fim): suba `--erro-cp` (ex.: `150`).
+**poucas**: baixe `--erro-cp` (ex.: `80`). Se vierem punições fracas (vantagem pequena no fim):
+suba `--erro-cp` (ex.: `150`).
 
 No estilo tático, as linhas dizem por que o lance foi escolhido (`// escolha tática: 3.Cf3
 (o adversário entrega 0.80 em média)`). Desconfie de escolhas táticas que quebram o sistema:
@@ -87,7 +89,8 @@ Leia o `.txt` inteiro. Cada linha vem com comentários `//` (frequência, avalia
    "2...d6" vira "Defesa Philidor: as pretas fecham o centro"; o lance pode vir junto
    ("2.d4 d5 3.Cc3 — Variante Winawer"), nunca sozinho. Nome que existe em outra abertura ganha
    contexto: "Defesa Berlinense (na Abertura do Bispo)". O verificador reprova título que é só lance.
-5. **Ordem.** Linhas mais comuns primeiro; cada armadilha perto do capítulo do qual ela sai.
+5. **Ordem.** A lição 1 mostra o esquema da abertura e nunca é uma armadilha; o resto vem por valor. Mantenha os capítulos com `modulo: começo rápido` no início.
+   Se mudar a ordem ou tirar linhas, rode `pnpm lessons:coverage <arquivo.txt>` de novo.
 
 ## 5. Validar e apresentar
 

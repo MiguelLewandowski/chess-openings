@@ -203,10 +203,10 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
 
         <Words comment={comment} watching={watching} />
 
-        {skip && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
+        {skip && !compactPhone && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
         {!watching && <KeyboardMove />}
 
-        {/* The landing's phone page stops at the comment (compactPhone): no fold, no name row. */}
+        {/* The landing's phone page stops at the comment (compactPhone): no skip, no fold, no name row. */}
         <details data-lesson-more className={cn('group mt-5 border-t border-paper-edge pt-3', compactPhone && 'hidden @4xl:block')}>
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-[6px] text-caption font-semibold text-ink-600 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <ChevronRight className="w-4 h-4 transition-transform group-open:rotate-90" aria-hidden />

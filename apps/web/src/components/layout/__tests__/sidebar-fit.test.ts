@@ -11,7 +11,7 @@ const admin: ShellUser = { name: 'Admin Demo', email: 'admin@chess.dev', isAdmin
 
 const CARDS_TODAY = 3
 
-const ADMIN_HREFS = ['/admin/import', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
+const ADMIN_HREFS = ['/admin/import', '/admin/cursos', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
 
 // Waits for the cards (the count suspends on the promise) so the badge is in the markup.
 async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Promise<string> {

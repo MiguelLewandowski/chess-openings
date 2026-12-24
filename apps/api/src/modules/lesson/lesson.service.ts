@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { courseLocked } from '../../infrastructure/lesson-access.query'
-import { canOpenLesson, courseKeyOf, type LessonDetail } from '@chess-openings/domain'
+import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
+import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { canOpenLesson, courseKeyOf, type CourseStatus, type LessonDetail } from '@chess-openings/domain'
 
 export interface LessonReader {
   userId: string
@@ -16,14 +17,17 @@ export class LessonService {
   // from calling the API.
   async findById(id: string, reader: LessonReader): Promise<LessonDetail> {
     const lesson = await this.prisma.lesson.findUnique({
-      where: { id },
+      where: { id, retiredAt: null },
       include: {
         opening: {
+          // The secret of the preview link never leaves by a public route.
+          omit: { previewKey: true },
           include: {
-            lessons: { select: { id: true, title: true, order: true, branch: true }, orderBy: { order: 'asc' } },
+            lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
           },
         },
         exercises: {
+          where: { retiredAt: null },
           // Scalars (including cardKind and description) come with include; cards sort after
           // the lesson's theory and main practice.
           include: {
@@ -54,14 +58,14 @@ export class LessonService {
       slug: string
       family: string | null
       language: string
+      status: CourseStatus
       accessMode: 'FREE' | 'PAID'
       freeLessonCount: number
       lessons: { id: string; order: number }[]
     },
     reader: LessonReader,
   ): Promise<void> {
-    // An admin reviews paid courses without buying them.
-    if (opening.accessMode === 'FREE' || reader.role === 'ADMIN') return
+    if (opening.accessMode === 'FREE' && opening.status === 'PUBLISHED') return
 
     const course = courseKeyOf(opening)
     const access = await this.prisma.courseAccess.findUnique({
@@ -69,14 +73,17 @@ export class LessonService {
       select: { id: true },
     })
     const allowed = canOpenLesson({
+      status: opening.status,
       accessMode: opening.accessMode,
       freeLessonCount: opening.freeLessonCount,
       lessons: opening.lessons,
       lessonId,
-      hasAccess: access !== null,
+      hasAccess: holdsCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening),
     })
     if (allowed) return
 
-    throw courseLocked(opening)
+    // Saying it is locked would tell that the draft exists.
+    if (opening.status === 'DRAFT') throw new NotFoundException(`Lesson '${lessonId}' not found.`)
+    throw courseLocked(opening, await findCourseOffer(this.prisma, course))
   }
 }

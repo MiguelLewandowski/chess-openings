@@ -27,18 +27,21 @@ describe('LandingHero', () => {
     expect(html).toContain('nb-plain')
   })
 
-  it('has one title and one main button', () => {
+  it('has one title, says it is free, and leaves the green button to the lesson', () => {
     const html = render()
     expect(count(html, '<h1')).toBe(1)
     expect(html).toContain(`<em class="text-(--title-em)">${t.home.hero.play}</em>`)
-    expect(count(html, t.home.hero.open)).toBe(1)
+    expect(html).toContain(t.home.hero.free)
+    const [enter] = html.match(new RegExp(`<button[^>]*>${t.home.hero.enter}<`)) ?? []
+    expect(enter).toBeDefined()
+    expect(enter).not.toContain('bg-act')
   })
 
-  it('keeps the beginner\'s way in, short on a phone and whole from sm up', () => {
+  // The line sits beside the title on a computer and under the lesson elsewhere: one of each.
+  it('keeps the way in for someone who never played', () => {
     const html = render()
-    expect(html).toContain(t.home.hero.beginner)
-    expect(html).toMatch(new RegExp(`class="flex flex-col sm:hidden"><button[^>]*>${t.home.heroLesson.beginnerLink}<`))
-    expect(html).toMatch(new RegExp(`class="flex flex-col max-sm:hidden"><button[^>]*>${t.home.hero.beginnerLink}<`))
+    expect(html).toMatch(new RegExp(`class="[^"]*hidden lg:flex"><span>${t.home.hero.beginner.replace('?', '\\?')}`))
+    expect(html).toMatch(new RegExp(`class="[^"]*lg:hidden"><span>${t.home.hero.beginner.replace('?', '\\?')}`))
   })
 
   it('leaves the beginner\'s line out when there is no tutorial', () => {

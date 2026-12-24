@@ -1,17 +1,17 @@
 import { STARTING_FEN, parseMoveAlternatives, writeAlternativeTags, type Language, type VisualMarkers } from '@chess-openings/domain'
-import { canonical, type StoredExercise, type StoredMove, type StoredOpening } from './repositories/content-in-place'
+import { canonical, withoutRetired, type StoredExercise, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
 // comments, arrows and alternatives. It is how a published course is corrected when its PGN is
 // lost or older than what is live: export, edit, `lessons:update-in-place`.
 export function writeCoursePgn(opening: StoredOpening): string {
-  const games = opening.lessons.flatMap((lesson) => {
+  const games = withoutRetired(opening).lessons.flatMap((lesson) => {
     const theory = lesson.exercises.find((e) => e.type === 'THEORY')
     if (!theory) throw new Error(`A lição "${lesson.title}" não tem demonstração.`)
     const orientation = studentSide(theory.moves)
     const header = { study: opening.name, language: opening.language, orientation }
     return lesson.exercises.flatMap((exercise) => {
-      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title }, exercise)]
+      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart }, exercise)]
       if (exercise.cardKind) return [writeGame({ ...header, chapter: `${lesson.title} | ${exercise.title}` }, exercise)]
       // A practice that only replays the line is made by the import, not written.
       if (isDefaultPractice(theory, exercise)) return []
@@ -27,7 +27,7 @@ function studentSide(moves: StoredMove[]): 'white' | 'black' {
   return own?.fen.split(' ')[1] === 'w' ? 'black' : 'white'
 }
 
-function writeGame(tags: { study: string; language: Language; orientation: string; chapter: string }, exercise: StoredExercise): string {
+function writeGame(tags: { study: string; language: Language; orientation: string; chapter: string; key?: string; quickStart?: boolean }, exercise: StoredExercise): string {
   const fen = exercise.initialFen ?? STARTING_FEN
   const [, side, , , , number] = fen.split(' ')
   const lines = [
@@ -36,6 +36,8 @@ function writeGame(tags: { study: string; language: Language; orientation: strin
     `[ChapterName "${tag(tags.chapter)}"]`,
     `[Orientation "${tags.orientation}"]`,
     `[Language "${tags.language}"]`,
+    ...(tags.key ? [`[LessonKey "${tag(tags.key)}"]`] : []),
+    ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),
     '[Result "*"]',
   ]

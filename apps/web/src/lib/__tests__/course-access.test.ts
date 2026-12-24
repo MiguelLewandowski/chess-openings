@@ -8,28 +8,33 @@ const course = (access: CourseAccessView) => ({ access, lessons })
 
 describe('paywalledLessonIds', () => {
   it('locks nothing in a free course', () => {
-    expect(paywalledLessonIds(course({ mode: 'FREE', freeLessonCount: 2, granted: false })).size).toBe(0)
+    expect(paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'FREE', freeLessonCount: 2, granted: false })).size).toBe(0)
   })
 
   it('locks the lessons past the free sample of a paid course', () => {
-    expect([...paywalledLessonIds(course({ mode: 'PAID', freeLessonCount: 2, granted: false }))]).toEqual(['l3', 'l4'])
+    expect([...paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: false }))]).toEqual(['l3', 'l4'])
   })
 
   it('locks nothing once the student has the course', () => {
-    expect(paywalledLessonIds(course({ mode: 'PAID', freeLessonCount: 2, granted: true })).size).toBe(0)
+    expect(paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: true })).size).toBe(0)
   })
 })
 
 describe('lockedCourseFrom', () => {
   it('reads the course from the API refusal', () => {
     const body = { statusCode: 403, code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana', name: 'Defesa Siciliana' } }
-    expect(lockedCourseFrom(body)).toEqual({ slug: 'defesa-siciliana', name: 'Defesa Siciliana', language: null })
+    expect(lockedCourseFrom(body)).toEqual({ slug: 'defesa-siciliana', name: 'Defesa Siciliana', language: null, offer: null })
   })
 
   it('reads the course language, so the locked screen speaks it', () => {
     const body = { code: 'COURSE_LOCKED', course: { slug: 'caro-kann', name: 'Caro-Kann', language: 'en' } }
-    expect(lockedCourseFrom(body)).toEqual({ slug: 'caro-kann', name: 'Caro-Kann', language: 'en' })
+    expect(lockedCourseFrom(body)).toEqual({ slug: 'caro-kann', name: 'Caro-Kann', language: 'en', offer: null })
     expect(lockedCourseFrom({ ...body, course: { ...body.course, language: 'klingon' } })?.language).toBeNull()
+  })
+
+  it('reads where the course is sold', () => {
+    const offer = { buyUrl: 'https://loja.exemplo.com/curso', priceText: 'R$ 10' }
+    expect(lockedCourseFrom({ code: 'COURSE_LOCKED', course: { slug: 'caro-kann', name: 'Caro-Kann', offer } })?.offer).toEqual(offer)
   })
 
   it('ignores any other 403 (e.g. an admin route)', () => {

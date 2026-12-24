@@ -24,6 +24,8 @@ export interface PositionMeasure {
   // Share of the players whose move loses MISTAKE_CP or more to the best one. Null without
   // enough games.
   errorRate: number | null
+  // What those players give away here on average, in centipawns.
+  meanLossCp: number | null
 }
 
 const ENGINE_LINES = 4
@@ -33,6 +35,8 @@ const MIN_GAMES = 30
 export const MISTAKE_CP = 80
 // Beyond this a position is won either way: +15 against +11 is not a mistake.
 const WON_CP = 1000
+// A lost queen should not outweigh a position where many players lose a pawn.
+const MAX_LOSS_CP = 500
 
 export const clampedCp = (line: EngineLine | undefined, student: Color): number | null => {
   const cp = studentCp(line, student)
@@ -63,7 +67,9 @@ export async function measurePosition(fen: string, student: Color, engine: Engin
   const played = sorted.filter((m) => popular.some((p) => p.san === m.san))
   const total = played.reduce((sum, m) => sum + m.share, 0)
   const wrong = played.filter((m) => sorted[0].cp - m.cp >= MISTAKE_CP).reduce((sum, m) => sum + m.share, 0)
-  return { moves: sorted, errorRate: stats && stats.total >= MIN_GAMES && total > 0 ? wrong / total : null }
+  const given = played.reduce((sum, m) => sum + m.share * Math.min(sorted[0].cp - m.cp, MAX_LOSS_CP), 0)
+  const enough = stats !== null && stats.total >= MIN_GAMES && total > 0
+  return { moves: sorted, errorRate: enough ? wrong / total : null, meanLossCp: enough ? given / total : null }
 }
 
 async function measureReply(fen: string, san: string, student: Color, engine: Engine): Promise<Omit<MeasuredReply, 'share'> | null> {
@@ -117,6 +123,7 @@ const ONLY_MOVE_GAP_CP = 150
 export interface PendingAnswer {
   reply: string
   share: number
+  games: number
   answer: string
   gapCp: number
 }
@@ -133,7 +140,7 @@ export async function pendingAnswer(fen: string, student: Color, engine: Engine,
     const lines = (await engine.analyse(chess.fen(), ENGINE_LINES))?.lines ?? []
     const [best, second] = [clampedCp(lines[0], student), clampedCp(lines[1], student)]
     if (best !== null && second !== null && best - second >= ONLY_MOVE_GAP_CP) {
-      return { reply: reply.san, share: reply.share, answer: lines[0].san[0], gapCp: best - second }
+      return { reply: reply.san, share: reply.share, games: reply.games, answer: lines[0].san[0], gapCp: best - second }
     }
   }
   return null

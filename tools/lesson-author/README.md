@@ -23,7 +23,7 @@ o tabuleiro. Aqui a IA é só a **redatora**. A verdade vem de fontes que não a
 | **Você** | O repertório e as ideias | O estudo da Lichess |
 | **chess.js** | Fatos do tabuleiro: casas que cada peça controla, peças penduradas, estrutura | Calculado |
 | **Engine** | Avaliação, melhores linhas, refutações | Stockfish local e/ou avaliação em nuvem da Lichess |
-| **Explorer da Lichess** | O que mestres e jogadores do nível do curso jogam (a `faixa:` do repertório, padrão 1000-1600), com aproveitamento | API com token |
+| **Explorer da Lichess** | O que mestres e jogadores do nível do curso jogam (a `faixa:` do repertório, padrão 1200-1400), com aproveitamento | API com token |
 
 Tudo isso vira um **dossiê** por capítulo. O Claude escreve o capítulo inteiro de uma vez
 (coerência de plano entre os lances), com saída estruturada. Cada afirmação sobre o tabuleiro
@@ -85,16 +85,22 @@ Exemplo pronto: [`repertorios/abertura-do-bispo.txt`](repertorios/abertura-do-bi
 Em vez de escrever as linhas de cabeça, o `lessons:draft` monta o `.txt` a partir de dados:
 
 ```powershell
-pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 15 --rating 1000-1600 --base tools\lesson-author\repertorios\abertura-do-bispo.txt
+pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 14 --rating 1200-1400 --base tools\lesson-author\repertorios\abertura-do-bispo.txt
 ```
 
-- **Respostas do adversário:** o que os jogadores da faixa `--rating` jogam de verdade
-  (explorer da Lichess), a partir de 5% das partidas, até 4 por posição.
-- **Lances ruins que pegam iniciantes:** uma resposta que a engine pune em 1,5 peão ou mais
-  vira uma linha de punição (capítulo "Armadilha: ..."), seguida até a vantagem ficar clara.
-- **Nossos lances:** os do `--base` quando a posição aparece nele (mantém o sistema que você
-  escolheu); fora dele, o melhor da engine, preferindo o mais jogado por mestres entre os que
-  estão a até 0,30 do melhor.
+- **Orçamento, não cortes:** você diz quantas decisões o aluno vai aprender (`--orcamento`, padrão
+  84). O programa responde sempre à posição que mais aparece nas partidas da faixa `--rating`
+  (explorer da Lichess), somando as ordens de lances que chegam nela. É o que mais rende em lances
+  de livro por partida para aquele número de decisões.
+- **Nossos lances:** primeiro os do `--base` (uma base que responde de dois jeitos à mesma posição é
+  erro); depois o `--esquema` ("Bf4 e3 Cf3 Bd3"), enquanto custar até 0,75 e não nos deixar pior;
+  depois o melhor da engine, preferindo o mais jogado por mestres entre os que estão a até 0,30.
+  Com vantagem de 1,20 ou mais, sempre o melhor da engine.
+- **Onde a linha principal para:** quando não há troca pendente, o rei rocou (ou pode rocar, com três
+  peças menores fora), a avaliação não é pior que -0,30, a resposta mais comum não é uma cilada e
+  nenhuma resposta comum exige um lance único. Teto no lance 12. Uma punição vai até o material ganho
+  resistir a dois lances do adversário. O motivo da parada fica escrito acima da linha.
+  Se ela para com o roque livre e rocar custa até 0,30 contra uma resposta comum, termina no roque.
 - **`--estilo tatico`:** entre os nossos lances a até 0,50 do melhor (`--tolerancia-cp`), escolhe
   o que mais faz os adversários da faixa errarem de verdade: para cada candidato, a perda média
   das respostas reais (frequência do explorer × quanto a engine pune cada uma), com um bônus
@@ -103,8 +109,15 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
 - **`--estilo equilibrado`:** o lance dos mestres, como no sólido, trocado pelo tático só quando
   ele rende pelo menos `--ganho-minimo-cp` (padrão 40) a mais de perda média do adversário.
   São os três caminhos que o aluno escolhe no app: posicional (`solido`), equilibrado e tático.
-- **Capítulos:** a árvore é dividida pelos desvios do adversário até chegar a `--licoes`,
-  com nomes da base de aberturas da Lichess.
+- **Capítulos:** a árvore é dividida pelos desvios do adversário até chegar a `--licoes`; respostas
+  que se resolvem em um ou dois lances ficam juntas numa lição. Nomes da base de aberturas da Lichess.
+- **Lição 1:** mostra a cara da abertura. É a linha que joga mais lances do `--esquema` (entre iguais, a
+  mais comum) e segue até o roque; sem esquema, a linha mais comum. Nunca é uma armadilha.
+- **Ordem:** da lição 2 em diante, vem primeiro o que mais ajuda (alcance da posição × o que os
+  jogadores perdem nela). As lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
+  `modulo: começo rápido`: no app, ficam abertas a todos.
+- No topo do arquivo saem a cobertura nas cinco faixas, quantas linhas acabam com o roque e o que ficou
+  sem resposta. Mudou o arquivo? `pnpm lessons:coverage <arquivo.txt>` mede de novo.
 - Nenhuma IA escolhe lances; cada linha vem comentada (`//`) com frequência e avaliação para
   você revisar. Precisa de `LICHESS_TOKEN`; Stockfish local é muito recomendado.
 
@@ -205,21 +218,30 @@ A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preenc
 estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
 nenhuma marca não apaga as que o banco já tem.
 
-## Corrigir um curso publicado
+## Corrigir ou ampliar um curso publicado
 
-Reimportar apaga o progresso de quem estuda. Para corrigir um curso que já está no banco:
+Para mudar um curso que já tem alunos, atualize-o no lugar:
 
 ```bash
 pnpm lessons:export <slug> docs/conteudo/<slug>/<slug>.pgn          # só lê: o curso como está no banco
-# edite o PGN
+# edite o PGN: corrija, renomeie, reordene, acrescente ou tire lições e cartões
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug>            # mostra o que muda
 pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug> --apply    # grava, com backup antes
 ```
 
-Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório. Um cartão apagado do PGN sai do
-curso, e outro cartão herda os treinos dele. Se houver um cartão com a mesma posição, a revisão vai
-junto, com a data mais próxima. Uma armadilha sem outra igual no curso não pode sair: a revisão de
-quem a estuda sumiria.
+Ninguém perde progresso:
+
+- **A lição é reconhecida** pela chave (`[LessonKey]`, que o `lessons:export` escreve), pelo título ou,
+  se ela foi renomeada, pelos lances. Para mudar título e lances de uma vez, parta do PGN exportado.
+- **O cartão é a posição que ele pergunta**: pode mudar de título, de tipo e de lição.
+- **O que sai do curso não é apagado**: some das telas e das revisões, e volta com o progresso se
+  voltar ao PGN. Se outro cartão do mesmo tipo pergunta a mesma posição, a revisão continua nele, com a
+  data mais próxima. Tirar lições pede a confirmação `--aposentar <n>`.
+
+Cada `--apply` é uma publicação, guardada com o PGN. `--slug <slug> --versoes` lista todas, e
+`--slug <slug> --versao <n> --apply` volta a uma delas.
+
+Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório.
 
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 
@@ -339,8 +361,10 @@ Use `lessons:update-in-place`; o erro mostra o comando.
 
 | Tipo | Como é escolhido | O que o aluno faz |
 |---|---|---|
-| **Posição crítica** | Lances do repertório que menos de 50% dos jogadores da faixa do curso acertam | Acha o lance (e a continuação curta) a partir daquela posição |
-| **Armadilha** | Resposta do adversário jogada por ≥ 5% dos amadores (≥ 100 partidas) que a engine pune em ≥ 1,5 peão | Pune o erro seguindo a linha da engine |
+| **Posição crítica** | Posição da lição (variante inclusive) em 0,5% ou mais das partidas em que 25% ou mais dos jogadores da faixa perdem 0,80 ou mais; com resposta única (a segunda a mais de 0,30), bastam 10% | Acha o lance (e a continuação curta) a partir daquela posição |
+| **Armadilha** | A mesma regra, quando o adversário acabou de errar (1,5 peão ou mais), mesmo que a lição não tenha a linha | Pune o erro |
+
+Cada posição vira cartão uma vez no curso, na primeira lição em que aparece.
 
 No PGN, um cartão é um capítulo chamado `<título da lição> | Crítica: ...` ou
 `<título da lição> | Armadilha: ...`, começando da posição (FEN) com a pergunta antes do

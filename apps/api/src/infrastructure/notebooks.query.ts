@@ -4,7 +4,7 @@ import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import type { PrismaService } from './prisma.service'
 
 // The line of a lesson: what has a pawn.
-export const LINE = { type: 'PRACTICE', cardKind: null } as const
+export const LINE = { type: 'PRACTICE', cardKind: null, retiredAt: null } as const
 
 // Who opens a line says which side the student plays (sideOf).
 export const SIDE = {
@@ -32,6 +32,7 @@ export async function findNotebooks(
       name: true,
       language: true,
       lessons: {
+        where: { retiredAt: null },
         select: {
           id: true,
           title: true,

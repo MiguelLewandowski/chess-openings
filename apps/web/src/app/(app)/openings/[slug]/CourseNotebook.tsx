@@ -5,6 +5,8 @@ import type { DueReview } from '@/lib/api-client'
 import { BookCover, MarginLabel, NotebookSheet, PencilProgress, Taped } from '@/components/notebook'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
+import { BuyCourse } from '@/components/course/BuyCourse'
+import { CourseAuthor } from '@/components/course/CourseAuthor'
 import { UnlockCourse } from '@/components/UnlockCourse'
 import { EmptyState, buttonClasses } from '@/components/ui'
 import { clothFor } from '@/lib/bookshelf'
@@ -124,17 +126,34 @@ export function CourseNotebook({
           )}
         </header>
 
+        {opening.access.status === 'DRAFT' && (
+          <p lang={interfaceLocale} className="mt-5 border-l-2 border-accent px-4 py-1 text-body text-ink-700">
+            {nav.courses.notice}
+          </p>
+        )}
+
         {opening.paths.length > 1 && (
           <div className="mt-6">
             <PathBar opening={opening} t={messages.openings} />
           </div>
         )}
 
-        {paywalled.size > 0 && (
+        {paywalled.size > 0 ? (
           <div id="desbloquear" className="mt-6 scroll-mt-6">
-            <UnlockCourse description={unlockSample(messages.access.unlock, total - paywalled.size, total)} canRedeem={canRedeem} />
+            <UnlockCourse
+              description={unlockSample(messages.access.unlock, total - paywalled.size, total)}
+              canRedeem={canRedeem}
+              offer={opening.offer}
+              place="curso"
+              includes={opening.offer?.buyUrl ? [plural(locale, total, messages.access.buy.lessons), messages.access.buy.reviews] : []}
+            />
           </div>
+        ) : (
+          // The draft opens whole for the author, who still has to see how it will be sold.
+          opening.access.status === 'DRAFT' && <BuyCourse offer={opening.offer} place="curso" t={messages.access.buy} className="mt-6" />
         )}
+
+        <CourseAuthor author={opening.offer?.author ?? null} language={opening.language} t={messages.access.author} className="mt-8 px-2 sm:px-0" />
 
         {total === 0 ? (
           <EmptyState className="mt-8" title={track.emptyTitle} description={track.emptyDescription} />

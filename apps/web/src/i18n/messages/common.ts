@@ -6,7 +6,7 @@ export const common = defineMessages(
     meta: {
       title: 'Aberturas de xadrez que ficam na memória',
       description:
-        'Veja cada linha comentada, jogue de memória e revise no dia certo: a repetição espaçada (SM-2) agenda cada linha pelo seu desempenho.',
+        'Você joga a linha no tabuleiro, lance a lance, e ela volta no dia em que ia ser esquecida. Grátis e sem cadastro.',
     },
     nav: {
       main: 'Navegação principal',
@@ -18,6 +18,7 @@ export const common = defineMessages(
       games: 'Partidas',
       admin: 'Administração',
       importStudy: 'Importar estudo',
+      courses: 'Cursos',
       accessCodes: 'Códigos de acesso',
       courseRequests: 'Pedidos de curso',
       metrics: 'Números',
@@ -66,7 +67,7 @@ export const common = defineMessages(
       meta: {
         title: 'Chess openings that stick',
         description:
-          'See each line explained, play it from memory and review it on the right day: spaced repetition (SM-2) schedules every line by how well you did.',
+          'You play the line on the board, move by move, and it comes back on the day you were about to forget it. Free, no sign-up.',
       },
       nav: {
         main: 'Main navigation',
@@ -78,6 +79,7 @@ export const common = defineMessages(
         games: 'Games',
         admin: 'Admin',
         importStudy: 'Import study',
+        courses: 'Courses',
         accessCodes: 'Access codes',
         courseRequests: 'Course requests',
         metrics: 'Numbers',
@@ -121,7 +123,7 @@ export const common = defineMessages(
       meta: {
         title: 'Aperturas de ajedrez que no se olvidan',
         description:
-          'Mira cada línea comentada, juégala de memoria y repásala el día justo: la repetición espaciada (SM-2) programa cada línea según cómo te fue.',
+          'Juegas la línea en el tablero, jugada a jugada, y vuelve el día en que la ibas a olvidar. Gratis y sin registro.',
       },
       nav: {
         main: 'Navegación principal',
@@ -133,6 +135,7 @@ export const common = defineMessages(
         games: 'Partidas',
         admin: 'Administración',
         importStudy: 'Importar estudio',
+        courses: 'Cursos',
         accessCodes: 'Códigos de acceso',
         courseRequests: 'Solicitudes de curso',
         metrics: 'Números',

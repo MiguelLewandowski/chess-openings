@@ -140,6 +140,10 @@ function CoverLettering({
   footer,
 }: Pick<ShelfBookProps, 'name' | 'language' | 'cover' | 'side' | 'badge' | 'boardLabel' | 'footer'>) {
   const long = name.length > 18
+  // Three lines on the cover: a size down, so the foot stays above the shelf's edge.
+  const veryLong = name.length > 32
+  // On a phone's small cover the board makes room for the lines of the name.
+  const boardWidth = name.length > 26 ? 'w-3/4' : 'w-[90%]'
   return (
     <>
       {(side || badge) && (
@@ -156,7 +160,7 @@ function CoverLettering({
         lang={language}
         className={cn(
           'mt-1 sm:mt-2.5 font-display font-medium leading-[1.04] text-(--cover-ink)',
-          long ? 'text-caption sm:text-sub' : 'text-body sm:text-title',
+          veryLong ? 'text-caption sm:text-body' : long ? 'text-caption sm:text-sub' : 'text-body sm:text-title',
         )}
       >
         {name}
@@ -167,10 +171,10 @@ function CoverLettering({
             fen={cover.fen}
             orientation={cover.player}
             label={boardLabel}
-            className="w-full rounded-none border-black/35 border-2 sm:border-[3px] shadow-none"
+            className={cn('mx-auto sm:w-full rounded-none border-black/35 border-2 sm:border-[3px] shadow-none', boardWidth)}
           />
         ) : (
-          <span aria-hidden className="block aspect-square w-full border-2 border-(--gold)/40" />
+          <span aria-hidden className={cn('mx-auto block aspect-square sm:w-full border-2 border-(--gold)/40', boardWidth)} />
         )}
         <span className="mt-2 sm:mt-2.5 flex items-center justify-between font-body text-caption sm:text-caption font-medium text-(--gold)">
           <span aria-hidden className="[&_path]:fill-(--gold) [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4">

@@ -14,6 +14,7 @@ import {
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  BookMarked,
   ChartColumn,
   ChevronRight,
   Download,
@@ -84,6 +85,7 @@ interface AdminItem {
 
 const ADMIN_NAV: AdminItem[] = [
   { href: '/admin/import', label: 'importStudy', icon: Download },
+  { href: '/admin/cursos', label: 'courses', icon: BookMarked },
   { href: '/admin/codigos', label: 'accessCodes', icon: KeyRound },
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
   { href: '/admin/numeros', label: 'metrics', icon: ChartColumn },
@@ -216,7 +218,7 @@ function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, cards }:
   )
 }
 
-// The four admin pages behind one control, so the menu keeps its height. The list opens as a
+// The admin pages behind one control, so the menu keeps its height. The list opens as a
 // popover beside the button: it lives in the top layer, so the sidebar never clips or scrolls it.
 function AdminMenu({ pathname, onNavigate, collapsed, iconOnly = false }: { pathname: string; onNavigate: () => void; collapsed: boolean; iconOnly?: boolean }) {
   const { t } = useI18n()

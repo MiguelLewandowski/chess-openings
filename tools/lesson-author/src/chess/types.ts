@@ -32,4 +32,6 @@ export interface Chapter {
   studentColor: Color
   initialFen: string
   roots: LineNode[]
+  // One of the lessons every student may open from the start.
+  quickStart?: boolean
 }

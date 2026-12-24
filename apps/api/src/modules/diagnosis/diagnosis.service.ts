@@ -11,6 +11,7 @@ import {
   type OpeningStyle,
   type PieceColor,
 } from '@chess-openings/domain'
+import { PUBLISHED } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
 import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
@@ -100,22 +101,24 @@ export class DiagnosisService {
   // position. Training cards and set-up positions (the tutorial) are left out.
   private async catalog(): Promise<CatalogCourse[]> {
     const openings = await this.prisma.opening.findMany({
-      where: { isTutorial: false },
+      where: { ...PUBLISHED, isTutorial: false },
       select: {
         slug: true,
         name: true,
         family: true,
         style: true,
         language: true,
+        status: true,
         accessMode: true,
         freeLessonCount: true,
         lessons: {
+          where: { retiredAt: null },
           select: {
             id: true,
             order: true,
             title: true,
             exercises: {
-              where: { cardKind: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
+              where: { cardKind: null, retiredAt: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
               select: { moves: { select: { id: true, san: true, parentId: true, isOpponentResponse: true } } },
             },
           },

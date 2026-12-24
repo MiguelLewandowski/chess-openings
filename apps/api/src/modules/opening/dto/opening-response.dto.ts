@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { NotebookDto } from '../../progress/dto/notebook.dto'
-import { ACCESS_MODES, LANGUAGES, OPENING_STYLES, type AccessMode, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
+import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, OPENING_STYLES, type AccessMode, type CourseStatus, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
   @ApiProperty() id: string
@@ -53,6 +53,9 @@ export class OpeningPathDto {
 }
 
 export class CourseAccessDto {
+  @ApiProperty({ enum: COURSE_STATUSES, description: 'DRAFT: only who opened its secret link (or holds the course) gets it at all.' })
+  status: CourseStatus
+
   @ApiProperty({ enum: ACCESS_MODES, description: 'FREE: every lesson open · PAID: only the free sample without the course.' })
   mode: AccessMode
 
@@ -95,17 +98,6 @@ export class LessonNoteDto {
   @ApiProperty({ description: 'The position where the plan applies: the end of the line.' }) fen: string
 }
 
-export class OpeningDetailDto extends OpeningResponseDto {
-  @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
-  track: LessonTrackDto
-
-  @ApiProperty({ type: [LessonNoteDto], description: 'Plans of the lessons the logged-in student completed, in lesson order; empty without a token.' })
-  notes: LessonNoteDto[]
-
-  @ApiProperty({ type: NotebookDto, nullable: true, description: 'The board of pawns of the course, one per lesson, all at home without a token; null for a tutorial.' })
-  notebook: NotebookDto | null
-}
-
 export class CoverMoveDto {
   @ApiProperty() id: string
   @ApiProperty({ example: 'Bc4' }) san: string
@@ -124,4 +116,34 @@ export class OpeningCoverDto {
 
   @ApiProperty({ type: [CoverMoveDto], description: "Main line of the first lesson's theory (first reply at every node)." })
   moves: CoverMoveDto[]
+}
+
+export class CourseAuthorDto {
+  @ApiProperty() name: string
+  @ApiProperty({ type: String, nullable: true, description: 'A small picture as a data: address.' }) photo: string | null
+  @ApiProperty({ type: String, nullable: true }) bio: string | null
+  @ApiProperty({ type: [String] }) links: string[]
+}
+
+export class CourseOfferDto {
+  @ApiProperty({ type: CourseAuthorDto, nullable: true }) author: CourseAuthorDto | null
+  @ApiProperty({ type: String, nullable: true, description: 'Where the course is sold, outside the app.' }) buyUrl: string | null
+  @ApiProperty({ type: String, nullable: true, example: 'R$ 10' }) priceText: string | null
+}
+
+export class OpeningDetailDto extends OpeningResponseDto {
+  @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
+  track: LessonTrackDto
+
+  @ApiProperty({ type: [LessonNoteDto], description: 'Plans of the lessons the logged-in student completed, in lesson order; empty without a token.' })
+  notes: LessonNoteDto[]
+
+  @ApiProperty({ type: NotebookDto, nullable: true, description: 'The board of pawns of the course, one per lesson, all at home without a token; null for a tutorial.' })
+  notebook: NotebookDto | null
+
+  @ApiProperty({ type: OpeningCoverDto, nullable: true, description: 'The line its cover shows; null for a tutorial or a paid course without a free sample.' })
+  cover: OpeningCoverDto | null
+
+  @ApiProperty({ type: CourseOfferDto, nullable: true, description: 'Who wrote the course and where it is sold; null for a house course.' })
+  offer: CourseOfferDto | null
 }
