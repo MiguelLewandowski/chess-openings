@@ -6,6 +6,7 @@ import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodor
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
 import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
 import { NotebookDto, StudyDayReportDto } from './dto/notebook.dto'
+import { StudentRecordDto } from './dto/student-record.dto'
 import { ProfileQueryDto } from './dto/profile-query.dto'
 import { MissedMoveEntryDto, MissedMovesQueryDto } from './dto/missed-move.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -125,6 +126,17 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   day(@Request() req: AuthenticatedRequest) {
     return this.progressService.findStudyDay(req.user.userId)
+  }
+
+  @Get('record')
+  @ApiOperation({
+    summary: 'The strength and the marks of the profile',
+    description: 'The puzzle rating now and 30 days ago, and three firsts with their position: the first line that became a queen, the first own mistake answered right and the first mate on a bot without help.',
+  })
+  @ApiResponse({ status: 200, description: 'The record.', type: StudentRecordDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  record(@Request() req: AuthenticatedRequest) {
+    return this.progressService.findStudentRecord(req.user.userId)
   }
 
   @Get('profile')
