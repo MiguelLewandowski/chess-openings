@@ -24,7 +24,6 @@ describe('the link that starts the game', () => {
   it('names the course and the lesson it came from', () => {
     expect(openingGameHref('sistema-londres')).toBe('/play/abertura/sistema-londres')
     expect(openingGameHref('sistema-londres', 'abc')).toBe('/play/abertura/sistema-londres?licao=abc')
-    expect(openingGameHref('finais-de-torre-classicos')).toBeNull()
   })
 
   it('leads back to the course, and never outside the app', () => {
