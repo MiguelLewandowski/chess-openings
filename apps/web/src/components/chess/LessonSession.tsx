@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove, type SessionMode, type SetupOptions } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
@@ -17,8 +17,15 @@ export interface SessionExercise {
   intro?: string | null
 }
 
-// One lesson run: the line is shown first (watch), then the student plays it from memory
-// (practice). `watch` is absent for reviews and cards, which go straight to recall.
+// How every line opens: the demonstration is played along the arrow, one half-move and one comment
+// at a time. The store ignores both marks in the practice, which is from memory.
+export function sessionSetup(exercise: SessionExercise, mode: SessionMode): SetupOptions {
+  return { exerciseId: exercise.id, intro: exercise.intro, mode, guided: true, pausedReplies: true }
+}
+
+// One lesson run: the student first plays the line along the arrow (watch), then from
+// memory (practice).
+// `watch` is absent for reviews and cards, which go straight to recall.
 export default function LessonSession({
   watch,
   practice,
@@ -30,8 +37,6 @@ export default function LessonSession({
   review,
   heading,
   margin,
-  guided = false,
-  pausedReplies = false,
   closingNote,
   playHref,
   trail,
@@ -56,10 +61,6 @@ export default function LessonSession({
   ideas?: LessonIdeas
   // Set when this run is a review of the day's session (see review-session).
   review?: ReviewRun
-  // The first lesson of a first visit: the demonstration is played on the board (see GameStore).
-  guided?: boolean
-  // With `guided`: the other side's replies wait for "next" (see SetupOptions.pausedReplies).
-  pausedReplies?: boolean
   // Shown on the end screen under the result (the guest's invitation to keep the progress).
   closingNote?: ReactNode
   playHref?: string | null
@@ -106,7 +107,7 @@ export default function LessonSession({
     const key = `${mode}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode, guided, pausedReplies })
+    setupExercise(exercise.initialFen, exercise.moves, sessionSetup(exercise, mode))
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
@@ -114,7 +115,7 @@ export default function LessonSession({
       restored.current = true
       restoreFinishedRun(report)
     }
-  }, [mode, exercise, setupExercise, readPending, practice.id, restoreFinishedRun, guided, pausedReplies])
+  }, [mode, exercise, setupExercise, readPending, practice.id, restoreFinishedRun])
 
   // Changing stage happens from buttons below the board. On a phone the board is then scrolled
   // out of view, and the student would play blind: bring the page back to the top, where the

@@ -18,16 +18,16 @@ const BOARD = 'max(300px, min(calc(100dvh - 13.5rem), calc(100cqw - 23.25rem), 6
 // from, when it exists in the visitor's language; otherwise the main button's own lesson, under
 // its own words. `door` is the lesson the button enters as a guest (see GuestDoor); `url` is the
 // same way through the login page, for a click the browser handles by itself (a new tab).
-export function landingClosing(home: HomeText, demoNext: string | undefined, firstLesson: string | undefined): { url: string; label: string; door: { next: string; guided: boolean } | null } {
-  if (demoNext) return { url: loginPathFor(demoNext), label: home.heroLesson.next, door: { next: demoNext, guided: false } }
-  if (firstLesson) return { url: loginPathFor(firstLesson), label: home.hero.open, door: { next: firstLesson, guided: true } }
+export function landingClosing(home: HomeText, demoNext: string | undefined, firstLesson: string | undefined): { url: string; label: string; door: string | null } {
+  if (demoNext) return { url: loginPathFor(demoNext), label: home.heroLesson.next, door: demoNext }
+  if (firstLesson) return { url: loginPathFor(firstLesson), label: home.hero.open, door: firstLesson }
   return { url: '/register', label: home.hero.open, door: null }
 }
 
 const TEXT_LINK =
   'min-h-11 px-1! text-body! font-semibold text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!'
 
-// For someone who never played: the first lesson of the beginner trail, guided, with no sign-up.
+// For someone who never played: the first lesson of the beginner trail, with no sign-up.
 function BeginnerLine({ home, firstSteps, className }: { home: HomeText; firstSteps: string; className: string }) {
   return (
     <div className={cn('flex-wrap items-center gap-x-1.5 text-body text-ink-700', className)}>
@@ -70,7 +70,7 @@ export function LandingHero({
           {/* A link, not a button: the one green button of the first screen is the lesson's own. */}
           <div className="-my-2 flex flex-wrap items-center gap-x-1.5 text-body text-ink-700 lg:my-0">
             <span>{home.hero.free}</span>
-            <GuestEntryButton label={home.hero.enter} variant="ghost" size="sm" next={firstLesson} guided buttonClassName={TEXT_LINK} />
+            <GuestEntryButton label={home.hero.enter} variant="ghost" size="sm" next={firstLesson} buttonClassName={TEXT_LINK} />
           </div>
           {firstSteps && <BeginnerLine home={home} firstSteps={firstSteps} className="hidden lg:flex" />}
         </div>

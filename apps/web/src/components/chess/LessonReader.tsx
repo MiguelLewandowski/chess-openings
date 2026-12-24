@@ -207,7 +207,8 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
         <Words comment={comment} watching={watching} />
 
         {skip && !compactPhone && <div className="mt-3 flex @4xl:hidden">{skip}</div>}
-        {!watching && <KeyboardMove />}
+        {/* The landing's demonstration (compactPhone) leaves it for the practice. */}
+        {(!watching || !compactPhone) && <KeyboardMove />}
 
         {/* The landing's phone page stops at the comment (compactPhone): no skip, no fold, no name row. */}
         <details data-lesson-more className={cn('group mt-5 border-t border-paper-edge pt-3', compactPhone && 'hidden @4xl:block')}>
@@ -274,17 +275,20 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   const feedback = useGameStore((s) =>
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, pausedReplies: s.pausedReplies, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
-  const guided = useGameStore((s) => s.guided)
   const answered = useGameStore((s) => lastStudentMove(s.exerciseMoves, s.currentNodeId))
   // On a move as good as the book's, the coach's sentence is the verdict: the tick on screen
   // would be about the move before it.
   const alsoServes = comment.kind === 'move' && comment.key === 'alsoServes'
-  const verdict = (watching && !guided) || alsoServes ? null : feedback
+  // Along the arrow there is nothing to judge: off it, the coach only points back to it.
+  const verdict = watching || alsoServes ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null
 
   const lines = coachWords({ comment, moveComments: verdict ? moveComments : [] })
+
+  // Said again on every miss, even when the words are the same.
+  const mistakes = useGameStore((s) => s.mistakes)
 
   const ref = useRef<HTMLDivElement>(null)
   useKeepInView(ref, `${JSON.stringify(lines)}|${verdict ?? ''}`)
@@ -317,7 +321,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
           <GlossaryText text={t.lesson.reader.tryAgain} language={courseLanguage} />
         </p>
       ) : (
-        lines.map((line, index) => <SaidLine key={index} line={line} className={cn(WORDS_TEXT, index > 0 && 'mt-2')} />)
+        lines.map((line, index) => <SaidLine key={`${index}-${mistakes}`} line={line} className={cn(WORDS_TEXT, index > 0 && 'mt-2')} />)
       )}
     </div>
   )

@@ -81,7 +81,7 @@ describe('the landing lesson, one half-move at a time', () => {
   })
 })
 
-describe('a guided first lesson, as before', () => {
+describe('a guided line whose replies do not wait', () => {
   it('still lets the opponent answer by itself', () => {
     store().setupExercise(ChessWrapper.STARTING_FEN, line, { mode: 'watch', guided: true })
     expect(store().pausedReplies).toBe(false)

@@ -2,7 +2,6 @@
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
 import { trailNextFrom, type TrailOptions, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
-import { FIRST_LESSON_PARAM } from './first-visit'
 
 export const TRAIL_PATH = '/trilha'
 // On a lesson: its end screen offers "back to the trail" instead of the next lesson.
@@ -64,10 +63,9 @@ export function dashboardTrailEntry({ knowsMoves, firstVisit, trail }: { knowsMo
   return trail?.started && trail.next ? 'card' : 'link'
 }
 
-// The landing's "start from zero": the first lesson, guided as a first visit and marked as a
-// trail step. Added after safeNextPath, which accepts no query by design.
+// The landing's "start from zero": the first lesson, marked as a trail step. Added after safeNextPath, which accepts no query by design.
 export function trailLessonPath(path: string): string {
-  return path.startsWith('/lessons/') ? `${path}?${FIRST_LESSON_PARAM}=1&${TRAIL_PARAM}=1` : path
+  return path.startsWith('/lessons/') ? `${path}?${TRAIL_PARAM}=1` : path
 }
 
 // A requested exercise is a review: it keeps its own way on.

@@ -85,7 +85,6 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
                 variant="primary"
                 size="name"
                 next={course.firstLesson}
-                guided
                 className="lg:shrink-0"
                 buttonClassName="w-full sm:w-auto"
               />
