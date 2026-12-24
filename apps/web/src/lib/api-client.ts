@@ -25,6 +25,7 @@ import type {
   CourseRequestRanking,
   VisitorEventType,
   VisitSource,
+  CourseMonth,
   CourseOffer,
   CourseOfferInput,
   CourseStatus,
@@ -408,6 +409,12 @@ export const apiClient = {
       apiFetch<CourseOffer>(`/admin/courses/${encodeURIComponent(course)}/offer`, { method: 'PUT', body: JSON.stringify(offer), token }),
     setLessonVideo: (lessonId: string, videoUrl: string, token: string) =>
       apiFetch<void>(`/admin/courses/lessons/${encodeURIComponent(lessonId)}/video`, { method: 'PUT', body: JSON.stringify({ videoUrl }), token }),
+    courseMonth: (course: string, month: string, token: string) =>
+      apiFetch<CourseMonth & { name: string; files: { slug: string; name: string }[] }>(
+        `/admin/courses/${encodeURIComponent(course)}/report?${new URLSearchParams({ month }).toString()}`,
+        { token },
+      ),
+    coursePgn: (slug: string, token: string) => apiFetch<{ pgn: string }>(`/admin/courses/pgn/${encodeURIComponent(slug)}`, { token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
     sales: (token: string) => apiFetch<SalesPage>('/admin/sales', { token }),
