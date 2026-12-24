@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { COURSE_STATUSES, type CourseStatus } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
-import { getSession } from '@/lib/session'
-import { startSession } from '@/lib/start-session'
+import { createSession, getSession } from '@/lib/session'
+import { sessionOf } from '@/lib/session-of'
 import { getI18n } from '@/i18n/server'
 
 type Result = { ok: boolean; text: string }
@@ -45,7 +45,7 @@ export async function openPreviewAction(key: string): Promise<{ error: string }>
     let token = (await getSession())?.apiToken
     if (!token) {
       const guest = await apiClient.auth.guest()
-      await startSession(guest)
+      await createSession(sessionOf(guest))
       token = guest.token
     }
     course = (await apiClient.previews.open(key, token)).course

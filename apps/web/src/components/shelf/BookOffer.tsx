@@ -20,6 +20,7 @@ export function BookOffer({
   free,
   guided,
   signedIn,
+  archetype,
   children,
   className,
 }: {
@@ -34,6 +35,8 @@ export function BookOffer({
   free: string
   guided: boolean
   signedIn: boolean
+  // The style quiz's result, which a visitor entering here keeps.
+  archetype?: string
   children?: ReactNode
   className?: string
 }) {
@@ -70,7 +73,7 @@ export function BookOffer({
             </Link>
           ) : (
             <>
-              <GuestEntryButton label={action} variant="primary" size="lg" next={href} guided={guided} />
+              <GuestEntryButton label={action} variant="primary" size="lg" next={href} guided={guided} archetype={archetype} />
               <p className="text-caption text-ink-600">{free}</p>
             </>
           )}

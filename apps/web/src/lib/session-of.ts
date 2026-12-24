@@ -1,13 +1,14 @@
 import type { AuthResponse } from './api-client'
-import { createSession } from './session'
+import type { SessionPayload } from './session'
 
-export async function startSession({ token, user }: AuthResponse): Promise<void> {
-  await createSession({
+// What the web keeps of the API's answer to a sign-in.
+export function sessionOf({ token, user }: AuthResponse): SessionPayload {
+  return {
     userId: user.id,
     email: user.email,
     name: user.name,
     role: user.role,
     styleArchetype: user.styleArchetype,
     apiToken: token,
-  })
+  }
 }

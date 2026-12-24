@@ -31,10 +31,10 @@ describe('protections in next.config', () => {
 })
 
 describe('content policy in report mode', () => {
-  const policyOf = (path: string) => proxy(new NextRequest(`https://example.com${path}`)).headers.get('content-security-policy-report-only')
+  const policyOf = async (path: string) => (await proxy(new NextRequest(`https://example.com${path}`))).headers.get('content-security-policy-report-only')
 
-  it('goes on every page, in every language, with a nonce of its own', () => {
-    const policies = ['/', '/login', '/en/login'].map(policyOf)
+  it('goes on every page, in every language, with a nonce of its own', async () => {
+    const policies = await Promise.all(['/', '/login', '/en/login'].map(policyOf))
     for (const policy of policies) {
       expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{20,}'/)
       expect(policy).not.toContain('unsafe-eval')
@@ -42,8 +42,8 @@ describe('content policy in report mode', () => {
     expect(new Set(policies).size).toBe(policies.length)
   })
 
-  it('hands the same policy to the page, where Next takes the nonce from', () => {
-    const { headers } = proxy(new NextRequest('https://example.com/login'))
+  it('hands the same policy to the page, where Next takes the nonce from', async () => {
+    const { headers } = await proxy(new NextRequest('https://example.com/login'))
     expect(headers.get('x-middleware-request-content-security-policy-report-only')).toBe(headers.get('content-security-policy-report-only'))
   })
 })
