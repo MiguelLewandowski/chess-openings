@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/api-client'
 import AppShell from '@/components/layout/AppShell'
 import { loginPathFor } from '@/lib/safe-next-path'
 import { loadArrival } from '@/lib/load-arrival'
+import { ClientMessages } from '@/i18n/ClientMessages'
 import { getLocale } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { PATHNAME_HEADER } from '@/lib/request-path'
@@ -70,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     // `contents`: the wrapper only carries the font variable and the board size; the shell keeps
     // the body's layout.
+    <ClientMessages areas={['access', 'habit']}>
     <BoardSizeScope initial={boardSize} className={cormorantSc.variable}>
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
@@ -79,5 +81,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {children}
     </AppShell>
     </BoardSizeScope>
+    </ClientMessages>
   )
 }
