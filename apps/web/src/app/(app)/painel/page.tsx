@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { DAILY_GOAL_OPTIONS, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
+import { DAILY_GOAL_OPTIONS, REMINDER_TIME_ZONE, practiceXp, type OpeningProgress, type UserProfile } from '@chess-openings/domain'
 import { setDailyGoalAction } from '@/app/actions/progress.actions'
 import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroCard } from '@/components/habit/Pomodoro'
@@ -78,7 +78,7 @@ export default async function TodayPage() {
         <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr]">
           <section aria-labelledby="plano-de-hoje" className="min-w-0 lg:col-start-1 lg:row-start-1">
             <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
-              {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long' })}
+              {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
             </p>
             <h1 id="plano-de-hoje" className="font-display font-medium text-[40px] sm:text-[54px] leading-[1.1] tracking-[-0.02em] text-ink-900">
               {t.heading}

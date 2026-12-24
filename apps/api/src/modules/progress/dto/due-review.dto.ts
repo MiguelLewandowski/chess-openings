@@ -17,6 +17,7 @@ class ReviewExerciseDto {
   @ApiProperty() title: string
   @ApiProperty({ enum: ['CRITICAL', 'TRAP'], nullable: true, description: 'Set for the short drills attached to a lesson.' })
   cardKind: 'CRITICAL' | 'TRAP' | null
+  @ApiProperty({ description: 'Moves the student plays from memory.' }) studentMoves: number
   @ApiProperty({ type: ReviewLessonDto }) lesson: ReviewLessonDto
 }
 
@@ -34,7 +35,6 @@ class ReviewKindCountDto {
 
 class ReviewKindsDto {
   @ApiProperty({ type: ReviewKindCountDto, description: "A lesson's main line." }) LINE: ReviewKindCountDto
-  @ApiProperty({ type: ReviewKindCountDto }) CRITICAL: ReviewKindCountDto
   @ApiProperty({ type: ReviewKindCountDto }) TRAP: ReviewKindCountDto
 }
 

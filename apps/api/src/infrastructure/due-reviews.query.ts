@@ -30,12 +30,15 @@ export function dueReviewsWhere(userId: string, paths: readonly PathKey[], now: 
   return { ...reviewDeckWhere(userId, paths), nextReview: { lte: now } }
 }
 
-// Every card that comes back for review, due or not: the student's deck.
+// Every card that comes back for review, due or not: the student's deck. The kinds are those of
+// comesBackForReview, listed one by one: `not: 'CRITICAL'` would drop the lines too, whose kind
+// is null.
 export function reviewDeckWhere(userId: string, paths: readonly PathKey[]): Prisma.UserProgressWhereInput {
   return {
     userId,
     exercise: {
       type: 'PRACTICE',
+      OR: [{ cardKind: null }, { cardKind: 'TRAP' }],
       lesson: {
         opening: {
           isTutorial: false,

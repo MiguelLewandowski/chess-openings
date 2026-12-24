@@ -36,7 +36,7 @@ import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
-import { lessonQuickReview, parseQuickRun, quickRunNext } from "@/lib/quick-review"
+import { lessonQuickReview, parseQuickRun, quickRunNext, shortestFirst } from "@/lib/quick-review"
 
 // The tab title and the page need the same lesson: cache() makes it one request.
 const findLesson = cache((id: string, token: string) => apiClient.lessons.open(id, token))
@@ -116,10 +116,10 @@ export default async function LessonPage({
     // Without the list (API hiccup) the page still works, as a plain card or lesson.
     const due = requested || !fromTrail ? await apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : []
     const reviewedToday = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
-    const review = requested && due.some(r => r.exercise.id === requested.id)
-        ? reviewQueueAfter(due, requested.id, [...reviewedToday, requested.id])
-        : null
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
+    const review = requested && due.some(r => r.exercise.id === requested.id)
+        ? reviewQueueAfter(quickRun ? shortestFirst(due) : due, requested.id, [...reviewedToday, requested.id])
+        : null
     const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
     // The trail as the lesson opens: its end compares with it to name the next step and a phase
     // this lesson closes. Without it (API hiccup) the end still leads to the trail.

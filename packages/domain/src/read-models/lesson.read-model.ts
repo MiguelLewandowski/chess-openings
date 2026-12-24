@@ -50,7 +50,7 @@ export interface LessonDetail {
 
 // Returned when a practice run is recorded, so the completion screen can show what it earned.
 // `nextReview` is an ISO string because this shape crosses HTTP; it and `intervalDays` are null
-// for a tutorial, which is never brought back for review.
+// for what never comes back for review: a tutorial and a Critical card (see comesBackForReview).
 // What the result screen celebrates, beyond the XP: where the points came from, the level, the
 // daily goal, the streak, milestones reached and how far the course is.
 export interface CompletionCelebration {

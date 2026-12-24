@@ -9,6 +9,9 @@ import { sparringCounts } from '../../infrastructure/sparring.queries'
 import {
   ACHIEVEMENTS,
   buildReviewDeck,
+  comesBackForReview,
+  isReviewDue,
+  studentMoveCount,
   type ReviewDeck,
   CompleteExercise,
   CompletePomodoro,
@@ -199,24 +202,31 @@ export class ProgressService {
       if (recorded) return recorded
     }
 
-    const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
-    const result = await completeExercise.execute({ userId, exerciseId, attempt })
     const exercise = await tx.exercise.findUnique({
       where: { id: exerciseId },
       select: {
         cardKind: true,
         lessonId: true,
+        moves: { select: { id: true, parentId: true, isOpponentResponse: true } },
         lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
       },
+    })
+    const isTutorial = exercise?.lesson.opening.isTutorial ?? false
+    const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
+    const result = await completeExercise.execute({
+      userId,
+      exerciseId,
+      attempt,
+      studentMoves: exercise && !isTutorial ? studentMoveCount(exercise.moves) : undefined,
     })
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
     const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })
     const sparring = await sparringCounts(tx, userId)
     const { quality, xpEarned, sm2Result, newStreak } = result
-    // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial just
-    // never comes back as a review (see findDueReviews), so there is no date to show.
-    const reviewable = !exercise?.lesson.opening.isTutorial
+    // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial and a
+    // Critical card just never come back as a review (see findDueReviews): no date to show.
+    const reviewable = !isTutorial && comesBackForReview(exercise?.cardKind ?? null)
 
     // The lessons done once this run is recorded: a card does not complete its lesson.
     const completedLessons = await this.completedLessonSet(tx, userId)
@@ -329,7 +339,7 @@ export class ProgressService {
 
   async findDueReviews(userId: string) {
     const paths = await this.findActivePaths(userId)
-    return this.prisma.userProgress.findMany({
+    const rows = await this.prisma.userProgress.findMany({
       where: dueReviewsWhere(userId, paths, new Date()),
       select: {
         nextReview: true,
@@ -339,6 +349,7 @@ export class ProgressService {
             id: true,
             title: true,
             cardKind: true,
+            moves: { select: { id: true, parentId: true, isOpponentResponse: true } },
             lesson: {
               select: {
                 id: true,
@@ -350,8 +361,10 @@ export class ProgressService {
           },
         },
       },
-      orderBy: { nextReview: 'asc' },
+      // Everything of one day is due from the same instant: the one practised longest ago first.
+      orderBy: [{ nextReview: 'asc' }, { updatedAt: 'asc' }],
     })
+    return rows.map(({ exercise: { moves, ...exercise }, ...row }) => ({ ...row, exercise: { ...exercise, studentMoves: studentMoveCount(moves) } }))
   }
 
   // The whole deck by course and kind (a read: Prisma straight into the read-model).
@@ -446,17 +459,18 @@ export class ProgressService {
       progress.filter((p) => p.exercise.cardKind === null).map((p) => p.exercise.lessonId),
     )
 
-    // Only PRACTICE exercises outside a tutorial, on the active path of their family, are
-    // brought back for review (see findDueReviews), so the review stats count those alone.
+    // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family, are
+    // brought back for review (see reviewDeckWhere), so the review stats count those alone.
     const now = new Date()
     const isActivePath = ({ family, style }: { family: string | null; style: string | null }) =>
       family === null || paths.some((p) => p.family === family && p.style === style)
     const practice = progress.filter(
-      (p) => p.exercise.type === 'PRACTICE' && !p.exercise.lesson.opening.isTutorial && isActivePath(p.exercise.lesson.opening),
+      ({ exercise: { type, cardKind, lesson } }) =>
+        type === 'PRACTICE' && comesBackForReview(cardKind) && !lesson.opening.isTutorial && isActivePath(lesson.opening),
     )
     const upcoming = practice
       .map((p) => p.nextReview)
-      .filter((date) => date > now)
+      .filter((date) => !isReviewDue(date, now))
       .sort((a, b) => a.getTime() - b.getTime())
 
     // The latest progress per lesson, for "studied 5 days ago" on a course.
@@ -521,7 +535,7 @@ export class ProgressService {
       lessonsCompleted,
       totalLessons: openingProgress.reduce((sum, o) => sum + o.totalLessons, 0),
       reviews: {
-        due: practice.filter((p) => p.nextReview <= now).length,
+        due: practice.filter((p) => isReviewDue(p.nextReview, now)).length,
         scheduled: practice.length,
         mastered: practice.filter((p) => p.interval >= MATURE_INTERVAL_DAYS).length,
         nextReview: upcoming[0]?.toISOString() ?? null,

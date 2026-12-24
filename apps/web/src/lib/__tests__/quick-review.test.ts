@@ -10,10 +10,11 @@ import {
   quickReviewQueue,
   quickReviewStart,
   quickRunNext,
+  shortestFirst,
   readQuickReviewState,
 } from '../quick-review'
 
-function review(id: string): DueReview {
+function review(id: string, studentMoves = 2): DueReview {
   return {
     nextReview: new Date(2026, 11, 1).toISOString(),
     easinessFactor: 2.5,
@@ -21,6 +22,7 @@ function review(id: string): DueReview {
       id,
       title: `Exercise ${id}`,
       cardKind: null,
+      studentMoves,
       lesson: { id: `lesson-${id}`, title: `Lesson ${id}`, order: 1, opening: { name: 'Caro-Kann', slug: 'caro-kann', language: 'pt' } },
     },
   }
@@ -58,6 +60,14 @@ describe('quickReviewQueue', () => {
 
   it("is empty when the page's own line was the only one due", () => {
     expect(quickReviewQueue([review('ex-L1')], [], 'ex-L1')).toEqual({ dueToday: 0, first: null })
+  })
+
+  it('plays the short cards before the long lines, and never a line too long for an interlude', () => {
+    const due = [review('long', 13), review('line', 6), review('trap', 2)]
+    expect(quickReviewQueue(due, [])).toMatchObject({ dueToday: 2, first: { exercise: { id: 'trap' } } })
+    // The run goes on in the same order.
+    expect(shortestFirst(due).map((r) => r.exercise.id)).toEqual(['trap', 'line', 'long'])
+    expect(quickReviewQueue([review('long', 13)], [])).toEqual({ dueToday: 0, first: null })
   })
 
   it('is empty without cards due', () => {

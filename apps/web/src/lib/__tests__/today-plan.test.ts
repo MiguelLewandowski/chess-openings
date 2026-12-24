@@ -14,6 +14,7 @@ function review(id: string, slug: string, name: string, overrides: Partial<{ nex
       id,
       title: `Exercise ${id}`,
       cardKind: null,
+      studentMoves: 6,
       lesson: { id: `lesson-${id}`, title: `Lesson ${id}`, order: 1, opening: { name, slug, language: 'pt' } },
     },
   }
