@@ -73,13 +73,19 @@ Depois rode o passo 2 de novo:
   Do 2º ciclo em diante, só erros voltam.
 - `pronto` sem avisos, ou no 2º ciclo → acabou.
 
-## 5. Validar o formato com o app
+## 5. Conferir o xadrez e o formato
 
 ```bash
+pnpm lessons:audit out/lesson-author/<slug>-agente/<slug>.pgn
 pnpm lessons:import out/lesson-author/<slug>-agente/<slug>.pgn --check
 ```
 
-Usa o importador de verdade (`IngestStudy` com o parser da API), sem banco e sem rede: lista
+O `lessons:audit` confere cada lance do aluno, cartão e afirmação com o Stockfish e com as
+partidas da faixa, e grava `<slug>.conferencia.json` ao lado do PGN; sem ele em dia, o importador
+recusa o curso. Bloqueio de texto volta ao `autor-licoes`; bloqueio de lance, cartão ou buraco é do
+repertório. Mudou o PGN, confira de novo.
+
+O `--check` usa o importador de verdade (`IngestStudy` com o parser da API), sem banco e sem rede: lista
 lições, lances e cartões, e reprova se houver `[REVISAR`, cartão solto (título sem lição de
 mesmo nome), lição ou cartão sem lances, ou cartão sem pergunta. Com `[REVISAR` restante, o
 `--check` reprova de propósito: liste os trechos para o usuário.
@@ -89,7 +95,7 @@ mesmo nome), lição ou cartão sem lances, ou cartão sem pergunta. Com `[REVIS
 Mostre ao usuário:
 
 - tabela por capítulo: título, estado, nº de lances, cartões, rodadas, avisos da revisão;
-- resultado do `--check`;
+- resultado do `lessons:audit` (bloqueios e avisos) e do `--check`;
 - o que ficou marcado `[REVISAR` (trecho e motivo);
 - o comando de importação, **sem rodar**: gravar no banco é com o usuário.
 
