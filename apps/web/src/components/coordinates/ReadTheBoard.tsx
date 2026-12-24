@@ -202,9 +202,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
             <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{c.warmup.doneBody}</p>
             <p className="mt-2 text-[17px] text-ink-700">
               {plural(locale, stage.outcome.correct, c.warmup.firstTry)}
-              {stage.outcome.xpEarned > 0 && <span className="ml-2 font-semibold text-brass-ink">{format(c.xp, { xp: stage.outcome.xpEarned })}</span>}
             </p>
-            {stage.outcome.dailyCapReached && <p className="mt-1 text-[17px] text-ink-600">{c.dailyCap}</p>}
             <div className="mt-5 flex flex-col gap-3">
               {onTrail && (
                 <>

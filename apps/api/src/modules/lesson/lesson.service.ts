@@ -29,6 +29,7 @@ export class LessonService {
           // Scalars (including cardKind and description) come with include; cards sort after
           // the lesson's theory and main practice.
           include: {
+            progress: { where: { userId: reader.userId }, select: { id: true } },
             moves: {
               select: {
                 id: true, san: true, fen: true, parentId: true,
@@ -44,7 +45,8 @@ export class LessonService {
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
     await this.assertCanOpen(lesson.id, lesson.opening, reader)
-    return lesson as unknown as LessonDetail
+    const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, played: progress.length > 0 }))
+    return { ...lesson, exercises } as unknown as LessonDetail
   }
 
   private async assertCanOpen(

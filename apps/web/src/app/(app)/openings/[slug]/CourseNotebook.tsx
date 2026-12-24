@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { practiceXp, type Language, type OpeningDetail } from '@chess-openings/domain'
+import { type Language, type OpeningDetail } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import { BookCover, MarginLabel, NotebookSheet, PencilProgress, Taped } from '@/components/notebook'
 import { MiniBoard } from '@/components/chess/MiniBoard'
@@ -19,9 +19,6 @@ import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { PathBar } from './PathChoice'
-
-// The most a lesson can pay: a perfect practice run.
-const MAX_XP_PER_LESSON = practiceXp(5)
 
 // The tutorial's cover: the pieces where they start.
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -197,7 +194,7 @@ function MainAction({ action, language, locale, t }: { action: CourseAction; lan
       </Link>
       {action.kind !== 'unlock' && (
         <p lang={language} className="text-caption text-ink-600 text-center sm:text-left">
-          <MoveText text={format(t.nextDetail, { lesson: row.label, xp: formatNumber(locale, MAX_XP_PER_LESSON) })} language={language} />
+          <MoveText text={row.label} language={language} />
         </p>
       )}
     </div>
