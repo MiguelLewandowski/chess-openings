@@ -100,9 +100,9 @@ export default async function CourseReportPage({ searchParams }: { searchParams:
                         <td colSpan={3} className="py-2 text-right text-ink-600">{text.few}</td>
                       ) : (
                         <>
-                          <td className="px-1.5 py-2 text-right oldstyle-nums text-ink-900 sm:px-3">{shown(lesson.started)}</td>
-                          <td className="px-1.5 py-2 text-right oldstyle-nums text-ink-900 sm:px-3">{shown(lesson.completed)}</td>
-                          <td className="py-2 pl-1.5 text-right oldstyle-nums text-ink-900 sm:pl-3">{shown(stopped(lesson))}</td>
+                          <td className="px-1.5 py-2 text-right lining-nums tabular-nums text-ink-900 sm:px-3">{shown(lesson.started)}</td>
+                          <td className="px-1.5 py-2 text-right lining-nums tabular-nums text-ink-900 sm:px-3">{shown(lesson.completed)}</td>
+                          <td className="py-2 pl-1.5 text-right lining-nums tabular-nums text-ink-900 sm:pl-3">{shown(stopped(lesson))}</td>
                         </>
                       )}
                     </tr>
