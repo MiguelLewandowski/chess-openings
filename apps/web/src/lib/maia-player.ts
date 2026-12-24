@@ -7,6 +7,12 @@ export const MAIA_PATIENCE_MS = 3000
 
 type Answer = { type: 'ready' } | { type: 'policy'; id: number; logits: Float32Array } | { type: 'failed' }
 
+// Not in every browser, nor in TypeScript's own types.
+function savesData(): boolean {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } }
+  return connection?.saveData === true
+}
+
 // The network in its own worker. It is never needed: whenever it is late or broken `move` answers
 // null, and the caller plays with the engine it already has.
 export class MaiaPlayer {
@@ -21,6 +27,11 @@ export class MaiaPlayer {
   }
 
   private start(): Worker | null {
+    // Some 6 MB the first time: not for who asked the browser to spare their data.
+    if (savesData()) {
+      this.state = 'failed'
+      return null
+    }
     try {
       const worker = new Worker(WORKER_URL, { type: 'module' })
       worker.addEventListener('error', () => this.fail())

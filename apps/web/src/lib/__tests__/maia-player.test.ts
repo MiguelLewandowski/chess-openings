@@ -72,6 +72,14 @@ describe('MaiaPlayer', () => {
     expect(await ask(player)).toBeNull()
   })
 
+  it('does not download anything for who asked to save data', async () => {
+    vi.stubGlobal('navigator', { connection: { saveData: true } })
+    const started = vi.fn()
+    vi.stubGlobal('Worker', started)
+    expect(await ask(new MaiaPlayer())).toBeNull()
+    expect(started).not.toHaveBeenCalled()
+  })
+
   it('works without workers at all, and stops with the game', async () => {
     const player = new MaiaPlayer()
     const turn = ask(player)
