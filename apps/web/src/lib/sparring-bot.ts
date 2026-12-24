@@ -20,8 +20,11 @@ export interface BotLevel {
   multiPv: number
   // Centipawns: a candidate this much worse than the best is e^-1 as likely to be picked.
   temperatureCp: number
-  // Chance of a move picked from all legal moves at random.
+  // Chance of a move picked from all legal moves at random. Never in the opening.
   slipRate: number
+  // Set for the levels the Maia network plays to the end of the game: how freely it draws among
+  // the moves people play (see moveChances). The others only have it in the opening.
+  networkTemperature?: number
 }
 
 // Measured with scripts/calibrate-sparring.ts (16/12/2026, 510 games, the same lite engine):
@@ -34,8 +37,8 @@ export const BOT_LEVELS: readonly BotLevel[] = [
   { key: 'l800', name: 'Davi', rating: 800, depth: 2, multiPv: 8, temperatureCp: 230, slipRate: 0.26 },
   { key: 'l1000', name: 'Elisa', rating: 1000, depth: 2, multiPv: 6, temperatureCp: 170, slipRate: 0.2 },
   { key: 'l1200', name: 'Fábio', rating: 1200, depth: 3, multiPv: 6, temperatureCp: 130, slipRate: 0.13 },
-  { key: 'l1400', name: 'Gabi', rating: 1400, depth: 3, multiPv: 5, temperatureCp: 90, slipRate: 0.08 },
-  { key: 'l1600', name: 'Heitor', rating: 1600, depth: 4, multiPv: 5, temperatureCp: 70, slipRate: 0.04 },
+  { key: 'l1400', name: 'Gabi', rating: 1400, depth: 3, multiPv: 5, temperatureCp: 90, slipRate: 0.08, networkTemperature: 0.7 },
+  { key: 'l1600', name: 'Heitor', rating: 1600, depth: 4, multiPv: 5, temperatureCp: 70, slipRate: 0.04, networkTemperature: 0.5 },
 ]
 
 export const DEFAULT_BOT_LEVEL: BotLevelKey = 'l600'
@@ -46,6 +49,26 @@ export function botLevel(key: string | undefined): BotLevel {
 
 export function isBotLevelKey(value: string | null | undefined): value is BotLevelKey {
   return BOT_LEVELS.some((l) => l.key === value)
+}
+
+// The first ten moves of a game with the pieces still on the board; an endgame position from a
+// lesson also counts its moves from 1.
+const OPENING_MOVES = 10
+const OPENING_PIECES = 20
+
+export function isOpeningPhase(fen: string): boolean {
+  const [board, , , , , moveNumber] = fen.split(' ')
+  return Number(moveNumber) <= OPENING_MOVES && board.replace(/[^a-z]/gi, '').length >= OPENING_PIECES
+}
+
+// In the opening every level answers as people do, so that a student gets to use the lines they
+// studied; what sets the levels apart is the play after it. Null when the network has no say.
+export function networkTemperature(fen: string, level: Pick<BotLevel, 'networkTemperature'>): number | null {
+  return isOpeningPhase(fen) ? 1 : (level.networkTemperature ?? null)
+}
+
+export function slipRateAt(fen: string, level: Pick<BotLevel, 'slipRate'>): number {
+  return isOpeningPhase(fen) ? 0 : level.slipRate
 }
 
 // A candidate move and its score for the side to move: centipawns, or a mate turned into a big

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { BOT_LEVELS, botLevel, chooseBotMove, collectCandidates, parseCandidateLine, scoreFromUci, seededRandom, type Candidate } from '../sparring-bot'
+import { BOT_LEVELS, botLevel, chooseBotMove, collectCandidates, networkTemperature, parseCandidateLine, scoreFromUci, seededRandom, slipRateAt, type Candidate } from '../sparring-bot'
 
 const candidates: Candidate[] = [
   { move: 'e2e4', score: 30 },
@@ -91,5 +91,27 @@ describe('reading the engine', () => {
       { move: 'd2d4', score: 35 },
       { move: 'e2e4', score: 22 },
     ])
+  })
+})
+
+describe('who plays the turn', () => {
+  const early = 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2'
+  const late = 'r1bq1rk1/ppp2ppp/2n2n2/3p4/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - - 1 11'
+
+  it('gives the opening of every level to the network, with no random move', () => {
+    for (const level of BOT_LEVELS) {
+      expect(networkTemperature(early, level)).toBe(1)
+      expect(slipRateAt(early, level)).toBe(0)
+    }
+  })
+
+  it('leaves the rest to the engine below Gabi', () => {
+    const network = BOT_LEVELS.filter((level) => networkTemperature(late, level) !== null).map((level) => level.name)
+    expect(network).toEqual(['Gabi', 'Heitor'])
+    expect(slipRateAt(late, botLevel('l600'))).toBe(botLevel('l600').slipRate)
+  })
+
+  it('does not take an endgame from a lesson for an opening', () => {
+    expect(networkTemperature('8/5k2/8/4P3/4K3/8/8/8 w - - 0 1', botLevel('l400'))).toBeNull()
   })
 })

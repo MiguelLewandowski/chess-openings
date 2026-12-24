@@ -49,3 +49,5 @@ CLAUDE.local.md
 
 # In-browser Stockfish, copied from node_modules by apps/web/scripts/copy-stockfish.mjs
 apps/web/public/stockfish/
+# The runtime of the Maia network, copied from node_modules by apps/web/scripts/copy-maia-runtime.mjs
+apps/web/public/maia/ort/

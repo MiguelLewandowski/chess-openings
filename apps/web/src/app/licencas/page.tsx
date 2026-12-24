@@ -8,9 +8,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.licenses.title }
 }
 
-// The licence notice of the free software delivered to the browser. Stockfish and Chessground
-// are GPL: whoever receives them is owed the notice, the licence text and the way to the source
-// of the exact version shipped. Static: nothing here is fetched.
+// The licence notice of the free software delivered to the browser. Stockfish, Maia and Chessground
+// are GPL: whoever receives them is owed the notice, the licence text and the way to the source of
+// the exact version shipped. Static: nothing here is fetched.
 export default async function LicensesPage() {
   const { t } = await getI18n()
   const l = t.licenses
@@ -32,6 +32,17 @@ export default async function LicensesPage() {
           <ul className="flex flex-col gap-1 list-disc pl-6">
             <li><a className={link} href="https://github.com/nmrugg/stockfish.js/tree/v19.0.0">{l.stockfish.sourceBuild}</a></li>
             <li><a className={link} href="https://github.com/official-stockfish/Stockfish/tree/sf_19">{l.stockfish.sourceEngine}</a></li>
+            <li><a className={link} href="/licencas/gpl-3.0.txt">{l.gplText}</a></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="lic-maia" className="flex flex-col gap-2">
+          <h2 id="lic-maia" className="font-display font-semibold text-[24px] text-ink-900">{l.maia.title}</h2>
+          <p>{l.maia.what}</p>
+          <p>{l.maia.license}</p>
+          <ul className="flex flex-col gap-1 list-disc pl-6">
+            <li><a className={link} href="https://github.com/CSSLab/maia-chess/tree/1303068186418e38e2e1f93f058e8efd9efccefd">{l.maia.source}</a></li>
+            <li><a className={link} href="https://github.com/LeelaChessZero/lc0">{l.maia.sourceFormat}</a></li>
             <li><a className={link} href="/licencas/gpl-3.0.txt">{l.gplText}</a></li>
           </ul>
         </section>
