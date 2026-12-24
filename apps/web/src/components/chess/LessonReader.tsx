@@ -16,7 +16,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { moveLabel, type CoachLine } from '@/lib/coach-message'
 import { isTypingTarget, linePosition, lineMoves, mainLine } from '@/lib/lesson-reader'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
-import { coachWords, comboOnScreen, practiceFeedback } from '@/lib/practice-feedback'
+import { coachWords, comboOnScreen, lastStudentMove, practiceFeedback } from '@/lib/practice-feedback'
 import { reviewedTodayCookie } from '@/lib/review-session'
 import {
   browserLocalStorage,
@@ -263,7 +263,7 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
     practiceFeedback({ status: s.status, mode: s.mode, guided: s.guided, pausedReplies: s.pausedReplies, hintLevel: s.hintLevel, currentNodeId: s.currentNodeId, moves: s.exerciseMoves }),
   )
   const guided = useGameStore((s) => s.guided)
-  const currentNodeId = useGameStore((s) => s.currentNodeId)
+  const answered = useGameStore((s) => lastStudentMove(s.exerciseMoves, s.currentNodeId))
   const verdict = watching && !guided ? null : feedback
   const streak = useGameStore((s) => s.combo)
   const combo = comboOnScreen(verdict, streak)
@@ -279,9 +279,10 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   return (
     <div ref={ref} aria-live="polite" className="mt-2">
       {verdict === 'correct' && (
-        // A new key per right move replays the pop and the warm flash behind the tick.
-        <p key={currentNodeId ?? 'start'} className="nb-ink text-[18px] text-accent!">
-          <span className="habit-pop habit-glow inline-block rounded-[6px] px-1.5 -mx-1.5">
+        // A new key per right move replays the warm flash behind the tick, once: the opponent's
+        // reply keeps the key, since the verdict is still about the same move.
+        <p key={answered ?? 'start'} className="nb-ink text-[18px] text-accent!">
+          <span className="habit-glow inline-block rounded-[6px] px-1.5 -mx-1.5">
             <span aria-hidden>✓ </span>
             {t.chess.coach.correct}
           </span>

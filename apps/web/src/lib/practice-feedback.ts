@@ -34,6 +34,14 @@ export function practiceFeedback({ status, mode, guided = false, pausedReplies =
   return previous && !previous.isOpponentResponse ? 'correct' : 'turn'
 }
 
+// The student's move the verdict on screen is about: the one on the board, or the one the other
+// side has just answered.
+export function lastStudentMove(moves: FeedbackInput['moves'], currentNodeId: string | null): string | null {
+  const current = moves.find((m) => m.id === currentNodeId)
+  if (!current) return null
+  return current.isOpponentResponse ? current.parentId : current.id
+}
+
 // What the coach says, in reading order: the words on the student's last move first, then the
 // current line (the opponent's reply and the next instruction). Said once while the current line
 // is one of them, and the generic end line gives way to the practice's own closing words.
