@@ -5,9 +5,11 @@ import {
   EmailTakenError,
   type AccountIdentity,
   type AccountSnapshot,
+  type CardMergePlan,
   type GuestConversion,
   type GuestMergePlan,
   type IGuestAccountRepository,
+  type PlanMerge,
 } from '@chess-openings/domain'
 
 @Injectable()
@@ -32,65 +34,145 @@ export class PrismaGuestAccountRepository implements IGuestAccountRepository {
     }
   }
 
-  async loadSnapshot(userId: string): Promise<AccountSnapshot | null> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        xp: true,
-        streak: true,
-        lastStudyDate: true,
-        styleArchetype: true,
-        progress: { select: { exerciseId: true, updatedAt: true } },
-        practiceSubmissions: { select: { attemptId: true } },
-        openingChoices: { select: { family: true } },
-        courseAccesses: { select: { course: true } },
+  async merge(guestId: string, accountId: string, planMerge: PlanMerge): Promise<boolean> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        // The lock every study write takes too: what a tab still open is earning lands before the
+        // snapshot or waits for the merge. Always in id order, so two merges never wait on each other.
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${guestId}, ${accountId}) ORDER BY id FOR UPDATE`
+        const guest = await loadSnapshot(tx, guestId)
+        const account = await loadSnapshot(tx, accountId)
+        const plan = guest && account && planMerge(guest, account)
+        if (!plan) return false
+        await applyMerge(tx, plan)
+        return true
       },
-    })
-    if (!user) return null
-    return {
-      userId: user.id,
-      xp: user.xp,
-      streak: user.streak,
-      lastStudyDate: user.lastStudyDate,
-      styleArchetype: user.styleArchetype,
-      progress: user.progress,
-      submissionAttemptIds: user.practiceSubmissions.map((s) => s.attemptId),
-      choiceFamilies: user.openingChoices.map((c) => c.family),
-      courses: user.courseAccesses.map((a) => a.course),
-    }
+      { timeout: 15_000 },
+    )
   }
+}
 
-  async applyMerge(plan: GuestMergePlan): Promise<void> {
-    const { guestId, accountId } = plan
-    await this.prisma.$transaction(async (tx) => {
-      // The account's row for an exercise the guest studied later gives way to the guest's.
-      await tx.userProgress.deleteMany({ where: { userId: accountId, exerciseId: { in: plan.progressFromGuest } } })
-      await tx.userProgress.updateMany({
-        where: { userId: guestId, exerciseId: { in: plan.progressFromGuest } },
-        data: { userId: accountId },
-      })
-      await tx.practiceSubmission.updateMany({
-        where: { userId: guestId, attemptId: { in: plan.submissionsFromGuest } },
-        data: { userId: accountId },
-      })
-      await tx.userOpeningChoice.updateMany({
-        where: { userId: guestId, family: { in: plan.choicesFromGuest } },
-        data: { userId: accountId },
-      })
-      await tx.courseAccess.updateMany({
-        where: { userId: guestId, course: { in: plan.coursesFromGuest } },
-        data: { userId: accountId },
-      })
-      await tx.courseRequest.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
-      // The coordinate rounds tick the trail's "reading the squares": the account keeps them.
-      // Their ids come from the browser (random UUIDs), so they never clash with the account's.
-      await tx.coordinateRound.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
-      // The guest's lesson starts are the account's now (their dedupe key keeps the guest's id: harmless).
-      await tx.productEvent.updateMany({ where: { userId: guestId, type: 'LESSON_START' }, data: { userId: accountId } })
-      await tx.user.update({ where: { id: accountId }, data: plan.user })
-      // Whatever was not moved (older SM-2 rows, duplicates) goes with the guest.
-      await tx.user.delete({ where: { id: guestId } })
+async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promise<AccountSnapshot | null> {
+  const lastAnswer = { select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 } as const
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      xp: true,
+      streak: true,
+      lastStudyDate: true,
+      streakFreezes: true,
+      frozenDays: true,
+      dailyXp: true,
+      dailyXpDate: true,
+      dailyGoal: true,
+      styleArchetype: true,
+      puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
+      progress: { select: { exerciseId: true, updatedAt: true } },
+      gameMistakes: { select: { id: true, platform: true, gameId: true, ply: true, attempts: lastAnswer } },
+      safetyCards: { select: { id: true, puzzleId: true, kind: true, attempts: lastAnswer } },
+      openingChoices: { select: { family: true } },
+      courseAccesses: { select: { course: true } },
+    },
+  })
+  if (!user) return null
+  return {
+    userId: user.id,
+    email: user.email,
+    xp: user.xp,
+    streak: user.streak,
+    lastStudyDate: user.lastStudyDate,
+    freezes: user.streakFreezes,
+    frozenDays: user.frozenDays,
+    dailyXp: user.dailyXp,
+    dailyXpDate: user.dailyXpDate,
+    dailyGoal: user.dailyGoal,
+    styleArchetype: user.styleArchetype,
+    puzzleProfile: user.puzzleProfile,
+    progress: user.progress,
+    mistakeCards: user.gameMistakes.map((c) => ({
+      id: c.id,
+      key: `${c.platform}/${c.gameId}/${c.ply}`,
+      answeredAt: c.attempts[0]?.createdAt ?? null,
+    })),
+    safetyCards: user.safetyCards.map((c) => ({ id: c.id, key: `${c.puzzleId}/${c.kind}`, answeredAt: c.attempts[0]?.createdAt ?? null })),
+    choiceFamilies: user.openingChoices.map((c) => c.family),
+    courses: user.courseAccesses.map((a) => a.course),
+  }
+}
+
+// History that moves as it is, with the column that is unique per user. A row the account already
+// has (the same send, repeated after signing in) stays behind and goes with the guest.
+const HISTORY = [
+  ['PracticeSubmission', 'attemptId'],
+  ['PuzzleAttempt', 'attemptId'],
+  ['PuzzleServe', 'puzzleId'],
+  ['PuzzleRushRun', 'id'],
+  ['SparringGame', 'gameId'],
+  ['CoordinateRound', 'roundId'],
+  ['PomodoroSession', 'startedAt'],
+  ['UserAchievement', 'key'],
+  ['GameMistakeAttempt', 'attemptId'],
+  ['SafetyAttempt', 'attemptId'],
+] as const
+
+async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): Promise<void> {
+  const { guestId, accountId } = plan
+  for (const [table, key] of HISTORY) {
+    const [t, k] = [Prisma.raw(`"${table}"`), Prisma.raw(`"${key}"`)]
+    await tx.$executeRaw`
+      UPDATE ${t} AS g SET "userId" = ${accountId}
+      WHERE g."userId" = ${guestId}
+        AND NOT EXISTS (SELECT 1 FROM ${t} a WHERE a."userId" = ${accountId} AND a.${k} = g.${k})`
+  }
+  await moveCards(tx, plan, plan.mistakeCards, { cards: 'GameMistake', answers: 'GameMistakeAttempt', cardId: 'mistakeId' })
+  await moveCards(tx, plan, plan.safetyCards, { cards: 'SafetyCard', answers: 'SafetyAttempt', cardId: 'cardId' })
+
+  // The account's row for an exercise the guest studied later gives way to the guest's.
+  await tx.userProgress.deleteMany({ where: { userId: accountId, exerciseId: { in: plan.progressFromGuest } } })
+  await tx.userProgress.updateMany({
+    where: { userId: guestId, exerciseId: { in: plan.progressFromGuest } },
+    data: { userId: accountId },
+  })
+  await tx.userOpeningChoice.updateMany({
+    where: { userId: guestId, family: { in: plan.choicesFromGuest } },
+    data: { userId: accountId },
+  })
+  await tx.courseAccess.updateMany({
+    where: { userId: guestId, course: { in: plan.coursesFromGuest } },
+    data: { userId: accountId },
+  })
+  await tx.courseRequest.updateMany({ where: { userId: guestId }, data: { userId: accountId } })
+  // The guest's lesson starts are the account's now (their dedupe key keeps the guest's id: harmless).
+  await tx.productEvent.updateMany({ where: { userId: guestId, type: 'LESSON_START' }, data: { userId: accountId } })
+  if (plan.puzzleProfile) {
+    await tx.puzzleProfile.upsert({
+      where: { userId: accountId },
+      create: { userId: accountId, ...plan.puzzleProfile },
+      update: plan.puzzleProfile,
     })
+  }
+  const { freezes, ...user } = plan.user
+  await tx.user.update({ where: { id: accountId }, data: { ...user, streakFreezes: freezes } })
+  // Whatever was not moved (older SM-2 rows, duplicates) goes with the guest.
+  await tx.user.delete({ where: { id: guestId } })
+}
+
+async function moveCards(
+  tx: Prisma.TransactionClient,
+  { accountId }: GuestMergePlan,
+  { move, fold }: CardMergePlan,
+  names: { cards: string; answers: string; cardId: string },
+): Promise<void> {
+  const [cards, answers, cardId] = [names.cards, names.answers, names.cardId].map((name) => Prisma.raw(`"${name}"`))
+  await tx.$executeRaw`UPDATE ${cards} SET "userId" = ${accountId} WHERE id = ANY(${move}::text[])`
+  for (const { guestCardId, accountCardId, takeSchedule } of fold) {
+    await tx.$executeRaw`UPDATE ${answers} SET ${cardId} = ${accountCardId} WHERE ${cardId} = ${guestCardId}`
+    if (!takeSchedule) continue
+    await tx.$executeRaw`
+      UPDATE ${cards} AS a
+      SET "easinessFactor" = g."easinessFactor", "interval" = g."interval", "repetitions" = g."repetitions", "nextReview" = g."nextReview"
+      FROM ${cards} AS g WHERE a.id = ${accountCardId} AND g.id = ${guestCardId}`
   }
 }
