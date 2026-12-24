@@ -359,8 +359,12 @@ model Move {
   // Dados Pedagógicos (Estruturados como JSON para flexibilidade)
   coachInsights      Json?    // Armazena { comment: "...", theme: "..." }
   // Só nos lances do aluno (MoveAlternatives, no domínio): os que valem o mesmo e os erros comuns.
-  // { also: [{ san, share }], miss: [{ san, share, loss, line: ["fxe5", "Qh5+"] }] }
+  // { also: [{ san, share }], miss: [{ san, share, loss, line: ["fxe5", "Qh5+"], why? }], slip?: [como miss] }
+  // Nulo: posição sem medida. Listas vazias: medida, e sem nada a dizer.
   alternatives       Json?
+  // De cada partida do nível do curso que chega à posição, a parte que joga este lance (0 a 1).
+  // No lance do adversário, quão comum é a resposta; no do aluno, quantos já acham. Nulo: sem medida.
+  share              Float?
   
   absoluteCp         Int?     // Avaliação da engine (opcional para análise interna)
   complexity         String?  // Baixa, Média, Alta

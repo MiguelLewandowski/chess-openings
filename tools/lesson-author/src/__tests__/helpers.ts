@@ -26,6 +26,7 @@ export function dossierFor(node: LineNode, overrides: Partial<NodeDossier> = {})
     players: '1000–1599',
     alternatives: [],
     otherMoves: null,
+    share: null,
     opponentOptions: [],
     continuation: continuationOf(node),
     ...overrides,

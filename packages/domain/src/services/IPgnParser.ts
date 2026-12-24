@@ -15,6 +15,8 @@ export interface ParsedNode {
   visualMarkers: VisualMarkers | null
   // The other moves of the position, when the study carries them.
   alternatives?: MoveAlternatives | null
+  // How often the move is played in its position, when the study says it (see MoveShare).
+  share?: number | null
   children: ParsedNode[]
   isMainLine: boolean
   pieceMoved: string
