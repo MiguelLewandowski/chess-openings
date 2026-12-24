@@ -27,7 +27,7 @@ export const today = defineMessages(
     comeback: {
       title: 'O caderno ficou aberto na lição {order}.',
       titlePlain: 'Seu caderno ficou aberto.',
-      reviews: { one: 'Uma revisão de 1 minuto basta para hoje.', other: 'Uma revisão de {count} minutos basta para hoje.' },
+      reviews: { one: 'Um minuto de cartões basta para hoje.', other: '{count} minutos de cartões bastam para hoje.' },
       lesson: 'Comece por ela, sem pressa.',
     },
     lesson: {
@@ -96,7 +96,7 @@ export const today = defineMessages(
       comeback: {
         title: 'Your notebook is still open at lesson {order}.',
         titlePlain: 'Your notebook is still open.',
-        reviews: { one: 'One minute of review is enough for today.', other: '{count} minutes of review are enough for today.' },
+        reviews: { one: 'One minute of cards is enough for today.', other: '{count} minutes of cards are enough for today.' },
         lesson: 'Start there, no hurry.',
       },
       lesson: {
@@ -164,7 +164,7 @@ export const today = defineMessages(
       comeback: {
         title: 'El cuaderno quedó abierto en la lección {order}.',
         titlePlain: 'Tu cuaderno quedó abierto.',
-        reviews: { one: 'Un repaso de 1 minuto basta para hoy.', other: 'Un repaso de {count} minutos basta para hoy.' },
+        reviews: { one: 'Un minuto de tarjetas basta para hoy.', other: '{count} minutos de tarjetas bastan para hoy.' },
         lesson: 'Empieza por ella, sin prisa.',
       },
       lesson: {

@@ -64,7 +64,7 @@ describe('Study reminders (e2e)', () => {
     expect(second).toEqual({ sent: 0, failed: 0 })
     expect(mailer.outbox).toHaveLength(1)
     const [mail] = mailer.outbox
-    expect(mail).toMatchObject({ to: 'ana@example.com', subject: '1 revisão esperando por você' })
+    expect(mail).toMatchObject({ to: 'ana@example.com', subject: '1 cartão esperando por você' })
     expect(mail.text).toContain('Abertura Italiana')
     expect(mail.html).toContain('/painel')
     expect(mail.headers?.['List-Unsubscribe']).toMatch(/^<http:\/\/localhost:3000\/lembretes\/descadastrar\/one-click\?token=.+>$/)
@@ -78,7 +78,7 @@ describe('Study reminders (e2e)', () => {
     await ctx.prisma.userProgress.create({ data: { userId, exerciseId: critical.id, nextReview: new Date(Date.now() - 60_000) } })
 
     await reminders.sendDue()
-    expect(mailer.outbox.map((mail) => mail.subject)).toEqual(['1 revisão esperando por você'])
+    expect(mailer.outbox.map((mail) => mail.subject)).toEqual(['1 cartão esperando por você'])
 
     await ctx.prisma.studyReminderSent.deleteMany()
     await ctx.prisma.userProgress.deleteMany({ where: { exerciseId } })

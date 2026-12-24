@@ -5,7 +5,8 @@ import { isQueen, type PawnWalkedToday } from '@chess-openings/domain'
 import { recordSessionDone } from '@/app/actions/metrics.actions'
 import { PrintedBoard, landingTimes } from '@/components/ui/PrintedBoard'
 import { useI18n } from '@/i18n/client'
-import { format, formatDate, plural } from '@/i18n/format'
+import { format, plural } from '@/i18n/format'
+import { formatStudyDate } from '@/lib/study-date'
 import { cn } from '@/lib/cn'
 import { courseName } from '@/lib/course-name'
 import { dayDoneCookie } from '@/lib/day-done'
@@ -42,7 +43,7 @@ export function DoneForToday({ walks, userId, seen }: { walks: PawnWalkedToday[]
   // On a phone the date falls in the room beside the board, so it is seen without scrolling.
   const stamp = (className: string) => (
     <p className={cn(seen ? '' : 'stamp-down', className)} style={seen ? undefined : { animationDelay: `${stampAt}ms` }}>
-      <span className="nb-stamp text-center text-[17px] leading-tight sm:text-[21px]">{formatDate(locale, new Date(), { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}</span>
+      <span className="nb-stamp text-center text-[17px] leading-tight sm:text-[21px]">{formatStudyDate(locale, new Date(), { day: 'numeric', month: 'long' })}</span>
     </p>
   )
   return (

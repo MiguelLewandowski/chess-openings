@@ -1,6 +1,7 @@
-import { REMINDER_TIME_ZONE, brasiliaDay, studyDayStart, studyDaysBetween } from '@chess-openings/domain'
+import { brasiliaDay, studyDayStart, studyDaysBetween } from '@chess-openings/domain'
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 import { formatDate } from '@/i18n/format'
+import { formatStudyDate } from './study-date'
 
 export function percent(done: number, total: number): number {
   return total === 0 ? 0 : Math.round((done / total) * 100)
@@ -96,5 +97,5 @@ export function formatNextReview(date: string, locale: Locale = 'pt', now: Date 
 // "setembro de 2026", "September 2026", "septiembre de 2026": month and year as each language
 // writes them mid-sentence.
 export function formatMemberSince(date: string, locale: Locale): string {
-  return formatDate(locale, date, { month: 'long', year: 'numeric', timeZone: REMINDER_TIME_ZONE })
+  return formatStudyDate(locale, date, { month: 'long', year: 'numeric' })
 }

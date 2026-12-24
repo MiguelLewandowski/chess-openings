@@ -74,37 +74,37 @@ interface Texts {
 
 const TEXTS: Record<Language, Texts> = {
   pt: {
-    subject: (n) => (n === 1 ? '1 revisão esperando por você' : `${n} revisões esperando por você`),
+    subject: (n) => (n === 1 ? '1 cartão esperando por você' : `${n} cartões esperando por você`),
     hello: 'Olá',
     waiting: (n, course) =>
       n === 1
-        ? `Você tem 1 revisão de ${course} para hoje. Leva poucos minutos e ajuda a não esquecer a linha.`
-        : `Você tem ${n} revisões de ${course} para hoje. Levam poucos minutos e ajudam a não esquecer as linhas.`,
-    action: 'Fazer as revisões',
+        ? `Você tem 1 cartão de ${course} para hoje. Leva poucos minutos e ajuda a não esquecer a linha.`
+        : `Você tem ${n} cartões de ${course} para hoje. Levam poucos minutos e ajudam a não esquecer as linhas.`,
+    action: 'Abrir os cartões',
     final: 'Parece que os lembretes não estão ajudando agora, então vamos pausar por aqui. Quando você voltar a estudar, eles voltam sozinhos.',
     why: 'Você recebe este e-mail porque os lembretes da sua conta na Casa Philidor estão ligados.',
     unsubscribe: 'Não quero mais receber lembretes',
   },
   en: {
-    subject: (n) => (n === 1 ? '1 review waiting for you' : `${n} reviews waiting for you`),
+    subject: (n) => (n === 1 ? '1 card waiting for you' : `${n} cards waiting for you`),
     hello: 'Hi',
     waiting: (n, course) =>
       n === 1
-        ? `You have 1 review of ${course} for today. It takes a few minutes and keeps the line fresh.`
-        : `You have ${n} reviews of ${course} for today. They take a few minutes and keep the lines fresh.`,
-    action: 'Do my reviews',
+        ? `You have 1 card from ${course} for today. It takes a few minutes and keeps the line fresh.`
+        : `You have ${n} cards from ${course} for today. They take a few minutes and keep the lines fresh.`,
+    action: 'Open my cards',
     final: "It looks like the reminders aren't helping right now, so we'll pause them here. They come back on their own when you study again.",
     why: 'You get this e-mail because the reminders of your Casa Philidor account are on.',
     unsubscribe: "I don't want reminders anymore",
   },
   es: {
-    subject: (n) => (n === 1 ? '1 repaso te está esperando' : `${n} repasos te están esperando`),
+    subject: (n) => (n === 1 ? '1 tarjeta te está esperando' : `${n} tarjetas te están esperando`),
     hello: 'Hola',
     waiting: (n, course) =>
       n === 1
-        ? `Tienes 1 repaso de ${course} para hoy. Lleva pocos minutos y ayuda a no olvidar la línea.`
-        : `Tienes ${n} repasos de ${course} para hoy. Llevan pocos minutos y ayudan a no olvidar las líneas.`,
-    action: 'Hacer los repasos',
+        ? `Tienes 1 tarjeta de ${course} para hoy. Lleva pocos minutos y ayuda a no olvidar la línea.`
+        : `Tienes ${n} tarjetas de ${course} para hoy. Llevan pocos minutos y ayudan a no olvidar las líneas.`,
+    action: 'Abrir las tarjetas',
     final: 'Parece que los recordatorios no están ayudando ahora, así que los pausamos aquí. Vuelven solos cuando vuelvas a estudiar.',
     why: 'Recibes este correo porque los recordatorios de tu cuenta en Casa Philidor están activados.',
     unsubscribe: 'No quiero recibir más recordatorios',

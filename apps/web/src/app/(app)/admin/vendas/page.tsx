@@ -4,7 +4,7 @@ import { apiClient } from '@/lib/api-client'
 import { PLATFORM_NAMES, saleState } from '@/lib/sale-state'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
-import { format, formatDate } from '@/i18n/format'
+import { format, formatDate, type DateOptions } from '@/i18n/format'
 import { ProductLinks, SendCode } from './SaleActions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.sales.title }
 }
 
-const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }
+const DATE: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }
 const cardClass = 'rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm'
 const headingClass = 'font-display font-semibold text-sub text-ink-900'
 
