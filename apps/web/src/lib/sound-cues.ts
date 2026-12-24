@@ -1,3 +1,4 @@
+import type { ExerciseMove, GameStatus, SessionMode } from '@/store/GameStore'
 import type { SparringOutcome } from './sparring'
 
 // When the page-turn and the mate sounds play. Pure, so the rules are tested without a browser;
@@ -135,6 +136,49 @@ export function riffleVariation(preset: RifflePreset, random: () => number = Mat
 // mates. A line that ends with the other side mating the student keeps the usual chord.
 export function practiceFinishSound(lastMove: { san: string; isOpponentResponse: boolean }): 'mate' | 'complete' {
   return lastMove.san.includes('#') && !lastMove.isOpponentResponse ? 'mate' : 'complete'
+}
+
+interface PracticeMoment {
+  mode: SessionMode
+  guided: boolean
+  pausedReplies: boolean
+  status: GameStatus
+  exerciseId: string | null
+  exerciseMoves: ExerciseMove[]
+  currentNodeId: string | null
+  mistakes: number
+  combo: number
+}
+
+export interface PracticeSound {
+  // What the student's move earned; null when the change is the other side's reply.
+  answer: 'correct' | 'wrong' | null
+  combo: number
+  finish: 'mate' | 'complete' | null
+}
+
+// What the board says about the change from `prev` to `next`: a note per right move (higher with
+// the combo), a low one for a move off the line, and the end of a practised line. A demonstration
+// is silent, except the guided one of the first lesson, where the student plays the moves: it
+// answers each of them, but its end is not one yet (the practice comes next).
+export function practiceSound(next: PracticeMoment, prev: PracticeMoment): PracticeSound | null {
+  const guided = next.mode === 'watch' && next.guided && !next.pausedReplies
+  if ((next.mode !== 'practice' && !guided) || next.exerciseId !== prev.exerciseId) return null
+  if (next.mistakes > prev.mistakes) return { answer: 'wrong', combo: 0, finish: null }
+  // The guided line also advances by the "next" button, which is not an answer: only a move
+  // played on the board grows the combo.
+  if (guided) return next.combo > prev.combo ? { answer: 'correct', combo: next.combo, finish: null } : null
+  if (next.currentNodeId === prev.currentNodeId || next.currentNodeId === null) return null
+  const node = next.exerciseMoves.find((m) => m.id === next.currentNodeId)
+  // One step down the line from where the board was: a move just played, not a restored run
+  // jumping to its end.
+  if (!node || node.parentId !== prev.currentNodeId) return null
+  return {
+    answer: node.isOpponentResponse ? null : 'correct',
+    combo: Math.max(1, next.combo),
+    // The student's own mate gets the stronger reward; any other end, the usual chord.
+    finish: next.status === 'completed' ? practiceFinishSound(node) : null,
+  }
 }
 
 export function sparringEndSound(outcome: SparringOutcome): 'mate' | 'game-end' {

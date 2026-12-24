@@ -7,8 +7,8 @@ export class PrismaPasswordResetRepository implements IPasswordResetRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findUserByEmail(email: string): Promise<PasswordResetUser | null> {
-    return this.prisma.user.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
+    return this.prisma.user.findUnique({
+      where: { email },
       select: { id: true, email: true, name: true },
     })
   }

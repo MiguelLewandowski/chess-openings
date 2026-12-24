@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ACCESS_CODE_ALPHABET, generateAccessCode, normalizeAccessCode } from '../AccessCode'
+import { ACCESS_CODE_ALPHABET, accessCodeStatus, generateAccessCode, normalizeAccessCode } from '../AccessCode'
 
 // Deterministic "random" source: returns the bytes it was given, in order.
 function bytesFrom(values: number[]) {
@@ -41,5 +41,20 @@ describe('normalizeAccessCode', () => {
     expect(normalizeAccessCode('abc')).toBeNull()
     expect(normalizeAccessCode('ABCD-EFGH-JKM!')).toBeNull()
     expect(normalizeAccessCode('')).toBeNull()
+  })
+})
+
+describe('accessCodeStatus', () => {
+  const now = new Date('2026-12-24T12:00:00Z')
+  const code = { usedCount: 0, maxUses: 1, expiresAt: null }
+
+  it('is ready while there is a use left and it has not expired', () => {
+    expect(accessCodeStatus(code, now)).toBe('ready')
+    expect(accessCodeStatus({ ...code, expiresAt: new Date('2026-12-24T12:00:01Z') }, now)).toBe('ready')
+  })
+
+  it('is used once every use was spent, and expired from its last moment on', () => {
+    expect(accessCodeStatus({ ...code, usedCount: 1 }, now)).toBe('used')
+    expect(accessCodeStatus({ ...code, expiresAt: now }, now)).toBe('expired')
   })
 })

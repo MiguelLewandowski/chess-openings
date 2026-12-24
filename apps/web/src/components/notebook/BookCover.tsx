@@ -25,6 +25,7 @@ export function BookCover({
   badge,
   board,
   lessons,
+  small = false,
   className,
 }: {
   name: string
@@ -36,18 +37,20 @@ export function BookCover({
   badge: string | null
   board: { fen: string; orientation: 'white' | 'black'; label: string } | null
   lessons: string
+  // The phone's size on every screen (the sign-in page).
+  small?: boolean
   className?: string
 }) {
   return (
     <div
       aria-hidden
-      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-2.5 pb-2.5 pl-[16px] sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
+      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-2.5 pb-2.5 pl-[16px]', !small && 'sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
     >
       {side && <span className="font-body text-caption sm:text-caption font-semibold uppercase tracking-[0.04em] text-(--cover-gold)">{side}</span>}
-      <span lang={language} className="mt-1 sm:mt-2 font-display font-medium leading-[1.05] text-caption sm:text-sub text-(--cover-ink) [overflow-wrap:anywhere]">
+      <span lang={language} className={cn('mt-1 font-display font-medium leading-[1.05] text-caption text-(--cover-ink) [overflow-wrap:anywhere]', !small && 'sm:mt-2 sm:text-sub')}>
         {name}
       </span>
-      <div className="mt-2.5 sm:mt-4">
+      <div className={cn('mt-2.5', !small && 'sm:mt-4')}>
         {board ? (
           <MiniBoard fen={board.fen} orientation={board.orientation} label={board.label} className="w-full rounded-none border-black/35 border-2 shadow-none" />
         ) : (

@@ -5,7 +5,8 @@ import { useI18n } from '@/i18n/client'
 import { cn } from '@/lib/cn'
 import { setSoundOn, sounds, useSoundOn } from '@/lib/sound'
 
-// Turns the move sounds on and off. The choice is kept in the browser for every lesson.
+// Turns the move sounds on and off. The choice is kept in the browser for every screen. A finger's
+// 40 px everywhere; a tight row takes the extra back with a negative margin.
 export function SoundToggle({ className }: { className?: string }) {
   const on = useSoundOn()
   const { t } = useI18n()
@@ -24,7 +25,7 @@ export function SoundToggle({ className }: { className?: string }) {
         if (!on) sounds.correct(1)
       }}
       className={cn(
-        'inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] text-ink-500 hover:text-ink-900 hover:bg-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         className,
       )}
     >

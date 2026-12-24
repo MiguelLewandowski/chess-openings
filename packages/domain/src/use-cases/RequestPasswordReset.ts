@@ -1,3 +1,4 @@
+import { normalizeEmail } from '../entities/Email'
 import { isGuestEmail } from '../entities/GuestAccount'
 import type { Language } from '../entities/Language'
 import {
@@ -28,7 +29,7 @@ export class RequestPasswordReset {
   ) {}
 
   async execute({ email, language, resetUrlBase }: RequestPasswordResetInput): Promise<void> {
-    const user = await this.resets.findUserByEmail(email.trim())
+    const user = await this.resets.findUserByEmail(normalizeEmail(email))
     if (!user || isGuestEmail(user.email)) return
 
     const now = this.now()

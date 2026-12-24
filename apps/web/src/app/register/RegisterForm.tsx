@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { registerAction } from '@/app/actions/auth.actions';
 import GuestButton from '@/components/GuestButton';
+import { ArrivalEntry, type ArrivalEntryProps } from '@/components/auth/ArrivalEntry';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts';
+import { FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
 import type { Messages } from '@/i18n/messages';
 
@@ -21,7 +22,15 @@ function validate(field: Field, value: string, v: Validation) {
 }
 
 // `next` (e.g. /resgatar/CODE) is where to go once signed in.
-export function RegisterForm({ next, isGuest }: { next: string; isGuest: boolean }) {
+export function RegisterForm({
+  next,
+  isGuest,
+  arrival,
+}: {
+  next: string;
+  isGuest: boolean;
+  arrival: Omit<ArrivalEntryProps, 'next'>;
+}) {
   // Coming to redeem a paid course: a guest account would lose it, so no guest button here.
   const redeeming = next.startsWith('/resgatar');
   const { t } = useI18n();
@@ -60,8 +69,9 @@ export function RegisterForm({ next, isGuest }: { next: string; isGuest: boolean
   return (
     <>
       <FormError message={error} />
-      {redeeming && <FormNote>{t.access.redeem.registerHint}</FormNote>}
       {isGuest && <FormNote>{t.auth.register.guestCarry}</FormNote>}
+
+      <ArrivalEntry {...arrival} next={next} />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {next && <input type="hidden" name="next" value={next} />}
@@ -100,13 +110,13 @@ export function RegisterForm({ next, isGuest }: { next: string; isGuest: boolean
           placeholder="••••••••"
         />
 
-        <button type="submit" disabled={isLoading} className={submitClasses}>
+        <button type="submit" disabled={isLoading} className={arrival.startNow ? quietSubmitClasses : submitClasses}>
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-label={t.errors.loading.label} /> : t.auth.register.submit}
         </button>
       </form>
 
       {/* A guest entering as another guest would leave the first one's progress behind. */}
-      {!redeeming && !isGuest && <GuestButton />}
+      {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} />}
 
       <p className="text-center mt-6 text-ink-600 text-caption">
         {t.auth.register.hasAccount}{' '}

@@ -6,6 +6,8 @@ import { studyDaysBetween, studyDaysMissed } from './StudyDay'
 // day is missed. A protected day pays nothing; it only keeps the count alive.
 export const STREAK_FREEZE_EVERY_DAYS = 7
 export const MAX_STREAK_FREEZES = 2
+// Days saved by a freeze kept on the student: enough for the week the profile draws.
+export const FROZEN_DAYS_KEPT = 14
 
 export interface StreakState {
   lastStudyDate: Date | null
