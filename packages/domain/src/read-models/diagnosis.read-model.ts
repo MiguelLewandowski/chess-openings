@@ -17,6 +17,8 @@ export interface CourseRef {
 
 export interface LessonRef {
   id: string
+  // Its place in the course, from 1.
+  number: number
   title: string
 }
 

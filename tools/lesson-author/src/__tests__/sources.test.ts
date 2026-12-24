@@ -4,7 +4,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { formatCp, parseUciInfo, studentCp } from '../sources/engine'
 import { DiskCache } from '../sources/cache'
-import { LichessExplorer, normalizeExplorer } from '../sources/explorer'
+import { LichessExplorer, normalizeExplorer, ratingBuckets } from '../sources/explorer'
 import { STARTING_FEN } from '../chess/types'
 
 describe('parseUciInfo', () => {
@@ -59,13 +59,33 @@ describe('normalizeExplorer', () => {
 })
 
 describe('LichessExplorer', () => {
+  it('should ask for the games of the course band, and call it by its name', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'explorer-'))
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url).searchParams.get('ratings') ?? '')
+      return new Response(JSON.stringify({ white: 1, draws: 0, black: 0, moves: [], opening: null }), { status: 200 })
+    })
+    try {
+      const explorer = new LichessExplorer('token', new DiskCache(dir), ratingBuckets('1000-1600'))
+      await explorer.query(STARTING_FEN, 'amateurs')
+      // The same position by another move order is the same question.
+      await explorer.query(STARTING_FEN.replace('0 1', '4 9'), 'amateurs')
+      expect(asked).toEqual(['1000,1200,1400'])
+      expect(explorer.ratings).toBe('1000–1599')
+    } finally {
+      vi.unstubAllGlobals()
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   it('should not cache a failed request, so the next run asks again', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'explorer-'))
     const ok = { white: 6, draws: 2, black: 2, moves: [{ san: 'd4', white: 6, draws: 2, black: 2 }], opening: null }
     const responses = [new Response('', { status: 503 }), new Response(JSON.stringify(ok), { status: 200 })]
     vi.stubGlobal('fetch', async () => responses.shift())
     try {
-      const explorer = new LichessExplorer('token', new DiskCache(dir))
+      const explorer = new LichessExplorer('token', new DiskCache(dir), [1000, 1200, 1400])
       expect(await explorer.query(STARTING_FEN, 'masters')).toBeNull()
       expect((await explorer.query(STARTING_FEN, 'masters'))?.total).toBe(10)
       // ...and a success is cached: no third request.
@@ -84,7 +104,7 @@ describe('LichessExplorer', () => {
       throw new TypeError('fetch failed')
     })
     try {
-      const explorer = new LichessExplorer('token', new DiskCache(dir))
+      const explorer = new LichessExplorer('token', new DiskCache(dir), [1000, 1200, 1400])
       expect(await explorer.query(STARTING_FEN, 'masters')).toBeNull()
       const callsAfterFirst = calls
       const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'

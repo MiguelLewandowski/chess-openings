@@ -112,6 +112,8 @@ pnpm db:migrate           # aplica as migrations (prisma migrate deploy)
 pnpm db:seed              # recria as contas de demonstração
 pnpm db:seed:reviews      # gera revisões SM-2 vencidas para o aluno demo
 pnpm lessons:generate --source <estudo-lichess> --dry-run   # rascunho de lições com IA
+pnpm lessons:audit <arquivo.pgn>                           # confere o xadrez do curso; o import exige
+pnpm lessons:coverage <arquivo.pgn>                        # até onde o curso acompanha o aluno, por faixa
 pnpm lessons:import <arquivo.pgn>... [--tutorial]           # importa PGNs revisados no banco do DATABASE_URL
 pnpm puzzles:import <lichess_db_puzzle.csv.zst> [--check]  # recorte para iniciantes do banco de puzzles da Lichess (CC0)
 pnpm --filter @chess-openings/lesson-author tutorial         # gera content/primeiros-passos.pgn e content/fundamentos.pgn

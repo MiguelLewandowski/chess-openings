@@ -23,6 +23,7 @@ export function dossierFor(node: LineNode, overrides: Partial<NodeDossier> = {})
     engineAfter: null,
     evalStudentCp: null,
     explorerBefore: { masters: null, amateurs: null },
+    players: '1000–1599',
     alternatives: [],
     opponentOptions: [],
     continuation: continuationOf(node),

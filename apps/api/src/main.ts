@@ -16,6 +16,9 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule)
 
   configureApp(app)
+  // A deploy stops this process with SIGTERM: finish what is being answered, then let go of the
+  // database connections instead of leaving them open until it notices.
+  app.enableShutdownHooks()
 
   const config = new DocumentBuilder()
     .setTitle('Chess Openings API')

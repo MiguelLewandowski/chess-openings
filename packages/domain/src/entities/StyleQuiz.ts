@@ -1,7 +1,5 @@
-import type { OpeningStyle } from './OpeningStyle'
-
 // The style quiz: twelve questions, four of them on the board from real games. Each answer adds
-// weights per archetype; the archetype with most points is the result and recommends a path.
+// weights per archetype; the archetype with most points is the result.
 // The texts (questions, notes, names of the archetypes) live in the web dictionaries, keyed by
 // the ids below; this file holds only what decides the result and what must be checked as chess.
 
@@ -236,13 +234,6 @@ export function optionOrder<T extends QuizMoveOption | PreferenceOption>(questio
   return order
 }
 
-export const ARCHETYPE_PATH: Record<StyleArchetype, OpeningStyle> = {
-  Aggressive: 'TACTICAL',
-  Positional: 'POSITIONAL',
-  Solid: 'POSITIONAL',
-  Universal: 'BALANCED',
-}
-
 // The world champion each archetype is compared with.
 export const ARCHETYPE_CHAMPION: Record<StyleArchetype, string> = {
   Aggressive: 'Mikhail Tal',
@@ -305,7 +296,6 @@ export interface StyleQuizResult {
   scores: Record<StyleArchetype, number>
   // The main style of each answer, in quiz order.
   picks: StyleArchetype[]
-  path: OpeningStyle
 }
 
 /** Answers map a question id to the chosen option id; an unanswered (skipped) question counts for nothing. */
@@ -330,7 +320,7 @@ export function scoreStyleQuiz(answers: Readonly<Record<string, string>>, questi
   }
 
   const archetype = [...TIE_ORDER].sort((a, b) => scores[b] - scores[a] || counts[b] - counts[a] || TIE_ORDER.indexOf(a) - TIE_ORDER.indexOf(b))[0]
-  return { archetype, scores, picks, path: ARCHETYPE_PATH[archetype] }
+  return { archetype, scores, picks }
 }
 
 export interface QuizReveal {

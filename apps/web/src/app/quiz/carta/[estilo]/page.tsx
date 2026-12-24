@@ -4,11 +4,10 @@ import { notFound } from 'next/navigation'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 import { format } from '@/i18n/format'
-import { localizedPath } from '@/i18n/negotiate'
-import { OG_LOCALE } from '@/i18n/locales'
+import { previewMetadata } from '@/lib/site-metadata'
 import { buttonClasses } from '@/components/ui'
 import { StyleCard } from '@/components/chess/StyleCard'
-import { cleanCardName, parseCardStyle, styleCard, styleCardImagePath } from '@/lib/style-card'
+import { cleanCardName, parseCardStyle, styleCard, styleCardPreviewPath } from '@/lib/style-card'
 import { DiagnosisHeader } from '../../../diagnostico/DiagnosisHeader'
 
 type Params = Promise<{ estilo: string }>
@@ -25,13 +24,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!style) return { title: t.quiz.meta.title }
   const card = styleCard(style, t.quiz, locale)
   const title = name ? format(t.quiz.shared.title, { name, champion: card.champion }) : format(t.quiz.shared.titleNoName, { name: card.title })
-  const image = localizedPath(styleCardImagePath(style, name), locale)
-  return {
-    title,
-    description: t.quiz.shared.lead,
-    openGraph: { title, description: t.quiz.shared.lead, locale: OG_LOCALE[locale], images: [{ url: image, width: 1080, height: 1350, alt: title }] },
-    twitter: { card: 'summary_large_image', title, description: t.quiz.shared.lead, images: [image] },
-  }
+  return previewMetadata({ title, description: t.quiz.shared.lead, image: styleCardPreviewPath(style, name), locale })
 }
 
 // The page a shared card links to: the card and the invitation to take the quiz.
@@ -43,8 +36,8 @@ export default async function SharedStyleCard({ params, searchParams }: { params
 
   return (
     <div className="diag-a min-h-screen bg-surface-app text-ink-900 font-body">
-      <DiagnosisHeader signedIn={session !== null} text={t.diagnosis.page} />
-      <main className="max-w-[1040px] mx-auto px-5 sm:px-6 pt-8 sm:pt-12 pb-20 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_400px] gap-10 md:gap-16 items-start">
+      <DiagnosisHeader signedIn={session !== null} />
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-20 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_400px] gap-10 md:gap-16 items-start">
         <div>
           <h1 className="font-display font-medium text-display sm:text-hero leading-[1.04] tracking-[-0.015em] text-balance">{title}</h1>
           <p className="mt-5 font-display text-body sm:text-sub leading-[1.5] text-ink-700 max-w-[44ch]">{t.quiz.archetypes[style].text}</p>

@@ -5,6 +5,8 @@ import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { diagnosisPath } from '@/lib/diagnosis-visual'
 import { otherFindings } from '@/lib/diagnosis-reading'
+import { bookOffer, type BookOfferView } from '@/lib/book-offer'
+import { loadBook } from '@/lib/load-arrival'
 import { PointsChart } from './PointsChart'
 import { DiagnosisHero } from './DiagnosisHero'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
@@ -19,7 +21,7 @@ export async function DiagnosisPending({ platform }: { platform: GamePlatform })
   const { t } = await getI18n()
   const text = t.diagnosis.pending
   return (
-    <section className="mt-12 flex items-center gap-4 rounded-[14px] border border-border-subtle bg-surface-card p-6" aria-live="polite">
+    <section className="mt-12 flex items-center gap-4 sheet p-6" aria-live="polite">
       <div className="w-8 h-8 shrink-0 rounded-full border-[3px] border-border-default border-t-accent animate-spin" role="status" aria-label={text.loading} />
       <div>
         <p className="font-medium text-ink-900">{format(text.fetching, { platform: PLATFORM_LABEL[platform] })}</p>
@@ -62,7 +64,7 @@ export default async function DiagnosisResult({
   if (!outcome.ok) {
     const text = t.diagnosis.failure
     return (
-      <section className="mt-12 rounded-[14px] border border-border-default bg-surface-card p-6" role="alert">
+      <section className="mt-12 sheet p-6" role="alert">
         <p className="font-display font-semibold text-sub text-ink-900">
           {outcome.status === 404 ? text.notFoundTitle : text.failedTitle}
         </p>
@@ -71,7 +73,10 @@ export default async function DiagnosisResult({
     )
   }
 
-  return <Diagnosis diagnosis={outcome.diagnosis} signedIn={signedIn} notices={t.common.courseLanguage.notice} t={t.diagnosis} locale={locale} />
+  const { diagnosis } = outcome
+  // The cover is a courtesy: without the catalog the reading still stands.
+  const book = diagnosis.nextStep && (await loadBook(diagnosis.nextStep.course.slug).catch(() => null))
+  return <Diagnosis diagnosis={diagnosis} book={book && bookOffer(book, locale, t)} signedIn={signedIn} t={t.diagnosis} locale={locale} />
 }
 
 interface TextProps {
@@ -81,18 +86,18 @@ interface TextProps {
 
 function Diagnosis({
   diagnosis,
+  book,
   signedIn,
-  notices,
   t,
   locale,
-}: { diagnosis: OpeningDiagnosis; signedIn: boolean; notices: Messages['common']['courseLanguage']['notice'] } & TextProps) {
+}: { diagnosis: OpeningDiagnosis; book: BookOfferView | null; signedIn: boolean } & TextProps) {
   const { lead, firstGameAt, lastGameAt } = diagnosis
   const r = t.result
   const partial = partialSentence(diagnosis, t.sentences, locale)
 
   if (!lead) {
     return (
-      <section className="mt-12 rounded-[14px] border border-border-default bg-surface-card p-6">
+      <section className="mt-12 sheet p-6">
         <p className="font-display font-semibold text-sub text-ink-900">{r.noGamesTitle}</p>
         <p className="mt-2 text-caption text-ink-500 leading-relaxed">
           {format(r.noGames, { username: diagnosis.username, platform: PLATFORM_LABEL[diagnosis.platform] })}
@@ -107,18 +112,18 @@ function Diagnosis({
   return (
     <section className="mt-4 sm:mt-6" aria-labelledby="resultado">
       {partial && (
-        <p className="mt-4 max-w-2xl rounded-[10px] border border-border-default bg-surface-sunken px-4 py-3 text-caption text-ink-700 leading-relaxed">
+        <p className="mb-5 max-w-3xl rounded-[2px] border-l-2 border-border-strong bg-surface-sunken px-4 py-3 text-caption text-ink-700 leading-relaxed">
           {partial}
         </p>
       )}
-      <div className="pt-6">
+      <div>
         <DiagnosisHero
           diagnosis={diagnosis}
           lead={lead}
+          book={book}
           signedIn={signedIn}
           sharePath={localizedPath(path, locale)}
           imageHref={`${localizedPath(`${path}/cartao`, locale)}?formato=retrato`}
-          notices={notices}
           t={t}
           locale={locale}
         />
@@ -129,12 +134,12 @@ function Diagnosis({
 
       <PointsChart openings={diagnosis.openings} t={t} locale={locale} />
 
-      <details className="mt-12 rounded-[14px] border border-border-default bg-surface-card">
+      <details className="mt-12 sheet">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.allNumbers}</summary>
         <OpeningsTable openings={diagnosis.openings} t={t} locale={locale} />
       </details>
 
-      <details className="mt-4 rounded-[14px] border border-border-default bg-surface-card">
+      <details className="mt-4 sheet">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.howTitle}</summary>
         <div className="px-5 pb-5 space-y-3 text-caption text-ink-600 leading-relaxed max-w-3xl">
           {firstGameAt && lastGameAt && (
