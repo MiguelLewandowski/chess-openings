@@ -1,9 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useGameStore, type ExerciseMove, type SessionMode, type SetupOptions } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove, type SessionMode } from '@/store/GameStore'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
+import { LessonSheet, type LessonPlace } from './LessonSheet'
+import { PlayAlong } from './PlayAlong'
+import { useOpponentReveal } from '@/hooks/useOpponentReveal'
+import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 import LessonReader, { type QuickReviewInvite, type ReviewRun } from './LessonReader'
 import ProgressTracker from './ProgressTracker'
 import type { TrailProgress } from '@chess-openings/domain'
@@ -17,12 +21,6 @@ export interface SessionExercise {
   intro?: string | null
 }
 
-// How every line opens: the demonstration is played along the arrow, one half-move and one comment
-// at a time. The store ignores both marks in the practice, which is from memory.
-export function sessionSetup(exercise: SessionExercise, mode: SessionMode): SetupOptions {
-  return { exerciseId: exercise.id, intro: exercise.intro, mode, guided: true, pausedReplies: true }
-}
-
 // One lesson run: the student first plays the line along the arrow (watch), then from memory
 // (practice). `watch` is absent for reviews and cards, which go straight to recall.
 export default function LessonSession({
@@ -34,7 +32,7 @@ export default function LessonSession({
   hasPawn = false,
   ideas,
   review,
-  heading,
+  place,
   margin,
   closingNote,
   playHref,
@@ -43,11 +41,11 @@ export default function LessonSession({
   quickReview,
   tracker = <ProgressTracker />,
   backToToday = true,
-  compactPhone = false,
+  demo = false,
   loading,
 }: {
-  // The page's heading and margin notes, drawn by the server around the reader.
-  heading: ReactNode
+  // The page's heading, and the notes drawn by the server for its margin.
+  place: LessonPlace
   margin?: ReactNode
   watch: SessionExercise | null
   practice: SessionExercise
@@ -75,8 +73,8 @@ export default function LessonSession({
   tracker?: ReactNode
   // The end screen's way back to the day's page (see LessonReader); off on the landing.
   backToToday?: boolean
-  // On a phone the page stops at the comment (see LessonReader); on the landing.
-  compactPhone?: boolean
+  // On the landing, whose visitor has no game to open from here (see PlayAlong).
+  demo?: boolean
   // What the server draws in the reader's place, until the script opens the exercise.
   loading?: ReactNode
 }) {
@@ -94,6 +92,8 @@ export default function LessonSession({
   const mode: SessionMode = chosenMode ?? (watch && !pending ? 'watch' : 'practice')
   const setupExercise = useGameStore((s) => s.setupExercise)
   const restoreFinishedRun = useGameStore((s) => s.restoreFinishedRun)
+  useOpponentReveal()
+  usePracticeSounds()
   const initializedFor = useRef<string | null>(null)
   const restored = useRef(false)
 
@@ -106,7 +106,7 @@ export default function LessonSession({
     const key = `${mode}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, sessionSetup(exercise, mode))
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode })
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
@@ -116,35 +116,25 @@ export default function LessonSession({
     }
   }, [mode, exercise, setupExercise, readPending, practice.id, restoreFinishedRun])
 
-  // Changing stage happens from buttons below the board. On a phone the board is then scrolled
-  // out of view, and the student would play blind: bring the page back to the top, where the
-  // board and the coach's first lines fit on one screen.
-  const goTo = (next: SessionMode) => {
-    setMode(next)
-    if (window.scrollY > 0) {
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
-    }
-  }
-
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && s.mode === mode)
   if (!ready && loading) return loading
   if (!ready) {
     return (
-      <div aria-busy className="flex flex-col">
-        {heading}
-        <div className="mt-6 h-64 rounded-[6px] bg-paper-edge/50 animate-pulse" />
-      </div>
+      <LessonSheet place={place} page={null} foot={null}>
+        <div aria-busy className="mt-2 h-32 animate-pulse rounded-[6px] bg-paper-edge/50" />
+      </LessonSheet>
     )
   }
+
+  if (mode === 'watch') return <PlayAlong place={place} margin={margin} demo={demo} onRecall={() => setMode('practice')} />
 
   return (
     <>
       {tracker}
       <LessonReader
-        heading={heading}
+        place={place}
         margin={margin}
         nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
         nextLabel={reviewWay?.nextLabel ?? nextLabel}
@@ -157,10 +147,8 @@ export default function LessonSession({
         trail={trail}
         trailStep={trailStep}
         quickReview={quickReview}
-        onStartPractice={watch ? () => goTo('practice') : undefined}
-        onRewatch={watch ? () => goTo('watch') : undefined}
+        onRewatch={watch ? () => setMode('watch') : undefined}
         backToToday={backToToday}
-        compactPhone={compactPhone}
       />
     </>
   )
