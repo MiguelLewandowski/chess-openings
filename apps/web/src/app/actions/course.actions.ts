@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { COURSE_STATUSES, type CourseStatus } from '@chess-openings/domain'
+import { COURSE_STATUSES, type CourseOfferInput, type CourseStatus } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { createSession, getSession } from '@/lib/session'
 import { sessionOf } from '@/lib/session-of'
@@ -34,6 +34,17 @@ export async function setCourseStatus(course: string, status: CourseStatus): Pro
 
 export async function renewPreviewLink(course: string): Promise<Result> {
   return asAdmin('renewed', (token) => apiClient.admin.renewPreviewLink(course, token))
+}
+
+export async function saveCourseOffer(course: string, offer: CourseOfferInput): Promise<Result> {
+  const result = await asAdmin('saved', (token) => apiClient.admin.saveOffer(course, offer, token))
+  return result.ok ? result : { ok: false, text: (await getI18n()).t.courses.offer.failed }
+}
+
+export async function saveLessonVideos(videos: readonly { id: string; videoUrl: string }[]): Promise<Result> {
+  return asAdmin('saved', async (token) => {
+    for (const { id, videoUrl } of videos) await apiClient.admin.setLessonVideo(id, videoUrl, token)
+  })
 }
 
 // The button of the secret link: whoever has no session enters as a guest, so the teacher plays

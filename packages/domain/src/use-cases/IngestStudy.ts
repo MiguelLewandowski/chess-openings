@@ -226,13 +226,28 @@ function buildStudyData(
   options: IngestOptions,
 ): IngestStudyData {
   const branches = branchOf(groups.map((g) => lessonLine(g.lesson)))
+  const keys = lessonKeys(groups)
   return {
     ...studyIdentity(groups, options),
     styleTags: options.styleTags ?? [],
     isTutorial: options.tutorial ?? false,
     authored: options.authored ?? false,
-    lessons: groups.map((group, i) => buildLesson(group, i, branches[i], evaluations, insights)),
+    lessons: groups.map((group, i) => buildLesson(group, i, { sourceKey: keys[i], branch: branches[i] }, evaluations, insights)),
   }
+}
+
+// The key the PGN gives or, for a new lesson, its title. A given key wins a clash: it names a
+// lesson students may already have.
+function lessonKeys(groups: LessonChapters[]): string[] {
+  const used = new Set(groups.flatMap((g) => g.lesson.sourceKey ?? []))
+  return groups.map(({ lesson }) => {
+    if (lesson.sourceKey) return lesson.sourceKey
+    const base = slugify(lesson.title) || 'licao'
+    let key = base
+    for (let n = 2; used.has(key); n++) key = `${base}-${n}`
+    used.add(key)
+    return key
+  })
 }
 
 // Follows the moves marked as main line; variations inside a lesson never make branches.
@@ -249,15 +264,17 @@ function lessonLine(chapter: ParsedChapter): LessonLine {
 function buildLesson(
   group: LessonChapters,
   index: number,
-  branch: string | null,
+  { sourceKey, branch }: Pick<IngestLessonData, 'sourceKey' | 'branch'>,
   evaluations: Record<string, EngineEvaluation | null>,
   insights: Record<string, CoachInsight>,
 ): IngestLessonData {
   const { lesson } = group
   return {
+    sourceKey,
     title: lesson.title,
     order: index + 1,
     branch,
+    quickStart: lesson.quickStart ?? false,
     initialFen: lesson.initialFen,
     exercises: [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),

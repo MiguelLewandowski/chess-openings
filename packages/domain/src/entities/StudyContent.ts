@@ -30,11 +30,15 @@ export interface IngestExerciseData {
 }
 
 export interface IngestLessonData {
+  // Names the lesson from one version of the course to the next, whatever its title and order.
+  sourceKey: string
   title: string
   order: number
   // The opponent move that opens the lesson's branch of the trail (see branchOf); null when
   // the lessons form a single branch.
   branch: string | null
+  // One of the first lessons of the course, open to every student from the start.
+  quickStart: boolean
   initialFen: string
   exercises: IngestExerciseData[]
 }

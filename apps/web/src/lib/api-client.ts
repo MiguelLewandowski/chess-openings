@@ -25,6 +25,8 @@ import type {
   CourseRequestRanking,
   VisitorEventType,
   VisitSource,
+  CourseOffer,
+  CourseOfferInput,
   CourseStatus,
   ExerciseCompletion,
   GamePlatform,
@@ -394,6 +396,15 @@ export const apiClient = {
     courses: (token: string) => apiFetch<AdminCourse[]>('/admin/courses', { token }),
     setCourseStatus: (course: string, status: CourseStatus, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/status`, { method: 'PATCH', body: JSON.stringify({ status }), token }),
+    courseContent: (course: string, token: string) =>
+      apiFetch<{ offer: CourseOffer | null; lessons: { id: string; title: string; videoUrl: string | null }[] }>(
+        `/admin/courses/${encodeURIComponent(course)}/offer`,
+        { token },
+      ),
+    saveOffer: (course: string, offer: CourseOfferInput, token: string) =>
+      apiFetch<CourseOffer>(`/admin/courses/${encodeURIComponent(course)}/offer`, { method: 'PUT', body: JSON.stringify(offer), token }),
+    setLessonVideo: (lessonId: string, videoUrl: string, token: string) =>
+      apiFetch<void>(`/admin/courses/lessons/${encodeURIComponent(lessonId)}/video`, { method: 'PUT', body: JSON.stringify({ videoUrl }), token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),

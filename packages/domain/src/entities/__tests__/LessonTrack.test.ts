@@ -13,6 +13,9 @@ const BISHOP = [
   lesson('cc6-b', 6, '2...Cc6'),
 ]
 
+// The same course with its first four lessons as the quick start.
+const QUICK = BISHOP.map((l) => ({ ...l, quickStart: l.order <= 4 }))
+
 const shape = (track: ReturnType<typeof lessonTrack>) =>
   track.branches.map((b) => [b.branch, b.lessons.map((l) => `${l.id}:${l.state}`)])
 
@@ -54,6 +57,14 @@ describe('lessonTrack', () => {
     expect(shape(track)[1]).toEqual(['2...Cf6', ['cf6-a:OPEN', 'cf6-b:DONE', 'cf6-trap:OPEN']])
   })
 
+  it('should open the whole quick start, and suggest it in the course order', () => {
+    const track = lessonTrack(QUICK, [])
+    expect(shape(track)[1]).toEqual(['2...Cf6', ['cf6-a:OPEN', 'cf6-b:OPEN', 'cf6-trap:LOCKED']])
+    expect(shape(track)[2]).toEqual(['2...Cc6', ['cc6-a:OPEN', 'cc6-b:LOCKED']])
+    expect(lessonTrack(QUICK, ['bc5', 'cf6-a']).nextLessonId).toBe('cc6-a')
+    expect(lessonTrack(QUICK, ['bc5', 'cf6-a', 'cc6-a', 'cf6-b']).nextLessonId).toBe('cf6-trap')
+  })
+
   it('should make a single sequential branch of lessons without a branch, as the trail was before', () => {
     const track = lessonTrack([lesson('b', 2, null), lesson('a', 1, null), lesson('c', 3, null)], ['a'])
     expect(shape(track)).toEqual([[null, ['a:DONE', 'b:OPEN', 'c:LOCKED']]])
@@ -66,6 +77,11 @@ describe('lessonTrack', () => {
 })
 
 describe('nextLessonAfter (the end of a lesson leads to the one after it, never back)', () => {
+  it('goes through the quick start before following a branch', () => {
+    expect(nextLessonAfter(QUICK, 'cf6-a')?.id).toBe('cc6-a')
+    expect(nextLessonAfter(QUICK, 'cf6-b')?.id).toBe('cf6-trap')
+  })
+
   const lessons = [
     lesson('a1', 1, '2...Cf6'),
     lesson('b1', 2, '2...Bc5'),

@@ -123,6 +123,7 @@ model Opening {
   // O segredo do link de prévia; nulo no curso que nunca foi rascunho.
   previewKey      String?
   lessons     Lesson[]
+  releases    CourseRelease[]
 
   @@unique([family, style])
 }
@@ -221,6 +222,31 @@ model UserOpeningChoice {
   @@id([userId, family])
 }
 
+// O autor e a venda de um curso. A chave é a do curso (slug da família ou da abertura, como em
+// CourseAccess), sem FK: reimportar o curso não mexe aqui. Curso da casa não tem linha.
+model CourseOffer {
+  course      String   @id
+  authorName  String?
+  authorPhoto String? // imagem pequena em data:, para a página não carregar nada de outro site
+  authorBio   String?
+  authorLinks String[] @default([])
+  buyUrl      String?
+  priceText   String? // o preço como o autor quer que apareça; o app não cobra
+  updatedAt   DateTime @updatedAt
+}
+
+// Uma publicação do curso: o PGN inteiro, para poder voltar a ela.
+model CourseRelease {
+  id        String   @id @default(cuid())
+  openingId String
+  opening   Opening  @relation(fields: [openingId], references: [id], onDelete: Cascade)
+  number    Int      // 1, 2, 3... dentro do curso
+  pgn       String
+  createdAt DateTime @default(now())
+
+  @@unique([openingId, number])
+}
+
 model Lesson {
   id        String     @id @default(cuid())
   title     String
@@ -228,10 +254,18 @@ model Lesson {
   // Ramo da trilha: o lance do adversário que sai do tronco comum das lições (ex.: "2...Cf6").
   // Null = um ramo só, a trilha em sequência como antes.
   branch    String?
+  videoUrl  String?    // Vídeo do autor sobre esta lição, em outro site (abre em aba nova)
+  // Começo rápido: as primeiras lições do curso, abertas a todos sem esperar a anterior.
+  quickStart Boolean   @default(false)
+  // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
+  sourceKey String     @default(cuid())
+  // Saiu do curso: some das telas e das revisões, mas o progresso dos alunos fica guardado.
+  retiredAt DateTime?
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]
 
+  @@unique([openingId, sourceKey])
   @@index([openingId])
 }
 
@@ -256,6 +290,8 @@ model Exercise {
   initialFen  String?      // FEN da posição inicial (antes do primeiro lance)
   lessonId    String
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  // Saiu do curso, sozinho ou com a lição (ver Lesson.retiredAt).
+  retiredAt   DateTime?
   moves       Move[]
   progress    UserProgress[]
   practiceSubmissions PracticeSubmission[]

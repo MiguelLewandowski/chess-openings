@@ -16,6 +16,16 @@ export const access = defineMessages(
       guestCta: 'Criar conta e usar o código',
       done: 'Pronto: {course} está liberado.',
     },
+    buy: {
+      action: 'Comprar o curso',
+      after: 'A compra abre no site do autor. Depois de pagar, você recebe um código para abrir o curso aqui.',
+      lessons: { one: '{count} lição para jogar no tabuleiro', other: '{count} lições para jogar no tabuleiro' },
+      reviews: 'As linhas voltam para você treinar antes de esquecer',
+    },
+    author: {
+      label: 'Escrito por',
+      video: 'Ver o vídeo do autor',
+    },
     lockedLesson: {
       title: 'Esta lição faz parte do curso completo',
       back: 'Voltar à trilha',
@@ -84,6 +94,16 @@ export const access = defineMessages(
         guestCta: 'Create an account and use the code',
         done: 'Done: {course} is unlocked.',
       },
+      buy: {
+        action: 'Buy the course',
+        after: "You buy it on the author's site. After paying, you get a code to open the course here.",
+        lessons: { one: '{count} lesson to play on the board', other: '{count} lessons to play on the board' },
+        reviews: 'The lines come back for you to practise before you forget them',
+      },
+      author: {
+        label: 'Written by',
+        video: "Watch the author's video",
+      },
       lockedLesson: {
         title: 'This lesson is part of the full course',
         back: 'Back to the track',
@@ -150,6 +170,16 @@ export const access = defineMessages(
         guestHint: 'Para usar un código, crea una cuenta: así el curso queda guardado contigo.',
         guestCta: 'Crear cuenta y usar el código',
         done: 'Listo: {course} está desbloqueado.',
+      },
+      buy: {
+        action: 'Comprar el curso',
+        after: 'La compra se hace en el sitio del autor. Después de pagar, recibes un código para abrir el curso aquí.',
+        lessons: { one: '{count} lección para jugar en el tablero', other: '{count} lecciones para jugar en el tablero' },
+        reviews: 'Las líneas vuelven para que las practiques antes de olvidarlas',
+      },
+      author: {
+        label: 'Escrito por',
+        video: 'Ver el video del autor',
       },
       lockedLesson: {
         title: 'Esta lección es parte del curso completo',

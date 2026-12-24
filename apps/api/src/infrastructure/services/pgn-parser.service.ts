@@ -43,6 +43,8 @@ export class PgnParserService implements IPgnParser {
         studyName: tags.StudyName || undefined,
         // Not a standard PGN tag: the lesson-author writes it, and so can a person by hand.
         language: tags.Language ? (parseLanguage(tags.Language) ?? undefined) : undefined,
+        sourceKey: tags.LessonKey?.trim() || undefined,
+        quickStart: tags.Module === 'quick-start',
         studentColor: this.studentColor(tags.Orientation, initialFen),
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,

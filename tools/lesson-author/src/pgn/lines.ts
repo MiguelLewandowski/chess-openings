@@ -8,11 +8,12 @@ import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/
 //   # Abertura do Bispo              <- study (opening) name
 //   cor: brancas                     <- side the student plays
 //   nivel: 1                         <- optional: complexity level 1-5 (author/teaching.ts)
-//   faixa: 1000-1600               <- optional: rating of the players the statistics come from
+//   faixa: 1200-1400                 <- optional: rating of the players the statistics come from
 //   idioma: pt                       <- optional: language of the comments (pt, en, es)
 //   temas: defesa-francesa           <- optional: typical ideas, tools/lesson-author/temas/<slug>.md
 //
 //   ## Berlinense: 3...c6            <- a chapter (becomes a lesson)
+//   modulo: começo rápido            <- optional: one of the lessons open to every student
 //   1.e4 e5 2.Bc4 Cf6 3.d3 c6 4.Cf3 d5 5.Bb3 {comentário opcional}
 //   1.e4 e5 2.Bc4 Cf6 3.d3 c6 4.Cf3 Bd6      <- shares a prefix: becomes a variation
 //
@@ -38,14 +39,14 @@ export function readRepertoireText(text: string): Repertoire {
   let ratings: string | undefined
   let language: Language = 'pt'
   let themes: string | undefined
-  const chapters: { title: string; lines: { number: number; text: string }[] }[] = []
+  const chapters: { title: string; quickStart: boolean; lines: { number: number; text: string }[] }[] = []
 
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim()
     const number = i + 1
     if (!line || line.startsWith('//')) return
     if (line.startsWith('## ')) {
-      chapters.push({ title: line.slice(3).trim(), lines: [] })
+      chapters.push({ title: line.slice(3).trim(), quickStart: false, lines: [] })
     } else if (line.startsWith('# ')) {
       studyName = line.slice(2).trim()
     } else if (/^(cor|color)\s*:/i.test(line)) {
@@ -56,6 +57,9 @@ export function readRepertoireText(text: string): Repertoire {
       ratings = parseRatings(line.split(':')[1], number)
     } else if (/^(idioma|language)\s*:/i.test(line)) {
       language = parseLanguage(line.split(':')[1], number)
+    } else if (/^(modulo|módulo|module)\s*:/i.test(line)) {
+      if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: módulo antes do primeiro capítulo (## título)`)
+      chapters[chapters.length - 1].quickStart = parseModule(line.split(':')[1], number)
     } else if (/^(temas|themes)\s*:/i.test(line)) {
       themes = line.split(':')[1].trim() || undefined
     } else {
@@ -67,7 +71,7 @@ export function readRepertoireText(text: string): Repertoire {
   if (chapters.length === 0) throw new RepertoireSyntaxError('nenhum capítulo (## título) encontrado')
   return {
     studyName,
-    chapters: chapters.map((c, index) => buildChapter(c.title, c.lines, color, index, studyName)),
+    chapters: chapters.map((c, index) => ({ ...buildChapter(c.title, c.lines, color, index, studyName), quickStart: c.quickStart })),
     level,
     ratings,
     language,
@@ -94,6 +98,12 @@ function parseLanguage(value: string, lineNumber: number): Language {
   const v = value.trim().toLowerCase()
   if ((LANGUAGES as readonly string[]).includes(v)) return v as Language
   throw new RepertoireSyntaxError(`linha ${lineNumber}: idioma "${value.trim()}" inválido (use ${LANGUAGES.join(', ')})`)
+}
+
+// Only the quick start changes anything in the app; any other name is a typo.
+function parseModule(value: string, lineNumber: number): boolean {
+  if (/^come[cç]o r[aá]pido$/i.test(value.trim())) return true
+  throw new RepertoireSyntaxError(`linha ${lineNumber}: módulo "${value.trim()}" inválido (use começo rápido)`)
 }
 
 function parseColor(value: string, lineNumber: number): Color {

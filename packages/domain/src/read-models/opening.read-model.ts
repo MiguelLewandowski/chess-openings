@@ -13,10 +13,12 @@ export interface LessonSummary {
   // The opponent move that opens the lesson's branch of the trail ("2...Cf6"); null when the
   // opening's lessons form a single branch (and in openings imported before branches).
   branch: string | null
+  // Part of the course's quick start: open from the start, whatever its branch.
+  quickStart?: boolean
 }
 
-// DONE: completed · OPEN: can be studied (first of its branch, or the lesson before it in the
-// branch is done) · LOCKED: the lesson before it in the branch is not done yet.
+// DONE: completed · OPEN: can be studied (quick start, first of its branch, or the lesson before
+// it in the branch is done) · LOCKED: the lesson before it in the branch is not done yet.
 export type LessonState = 'DONE' | 'OPEN' | 'LOCKED'
 
 export interface TrackLesson extends LessonSummary {
@@ -62,6 +64,21 @@ export interface OpeningSummary {
 // Who can open the course's lessons (see canOpenLesson): a FREE course opens everything; a
 // PAID one opens its free sample, and the rest only when `granted` (the logged-in student has
 // the course: bought, redeemed a code or got it from an admin).
+export interface CourseAuthor {
+  name: string
+  // A small picture, as a data: address: the page loads nothing from another site.
+  photo: string | null
+  bio: string | null
+  links: string[]
+}
+
+// Who wrote a course and where it is sold: outside the app, for now. A house course has none.
+export interface CourseOffer {
+  author: CourseAuthor | null
+  buyUrl: string | null
+  priceText: string | null
+}
+
 export interface CourseAccessView {
   // A DRAFT only reaches who holds an access to it (see visibleTo in the API).
   status: CourseStatus
@@ -92,6 +109,7 @@ export interface OpeningDetail extends OpeningSummary {
   notebook: Notebook | null
   // The same line GET /openings/covers gives, and the only way to a draft's.
   cover: OpeningCover | null
+  offer: CourseOffer | null
 }
 
 // A completed lesson's plan (see lessonPlanOf) and the position where it applies: the end of the

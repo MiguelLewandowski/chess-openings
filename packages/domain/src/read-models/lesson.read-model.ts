@@ -40,6 +40,8 @@ export interface LessonDetail {
   id: string
   title: string
   order: number
+  // The author's video of this lesson, on another site.
+  videoUrl: string | null
   opening: {
     id: string
     name: string

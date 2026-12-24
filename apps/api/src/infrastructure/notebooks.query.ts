@@ -4,7 +4,7 @@ import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import type { PrismaService } from './prisma.service'
 
 // The line of a lesson: what has a pawn.
-const LINE = { type: 'PRACTICE', cardKind: null } as const
+const LINE = { type: 'PRACTICE', cardKind: null, retiredAt: null } as const
 
 // The courses with a line this student has played.
 export const playedBy = (userId: string): Prisma.OpeningWhereInput => ({
@@ -26,6 +26,7 @@ export async function findNotebooks(
       name: true,
       language: true,
       lessons: {
+        where: { retiredAt: null },
         select: {
           id: true,
           title: true,
