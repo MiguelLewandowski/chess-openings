@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messagesFor } from '@/i18n/messages'
-import { courseCover, coursePromise, numberMoves, pliesBeforeBranch, type CoverMove } from '../course-cover'
+import { courseCover, numberMoves, pliesBeforeBranch, type CoverMove } from '../course-cover'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -87,63 +86,5 @@ describe('courseCover', () => {
   it('has no cover for a line the student never plays', () => {
     const watchOnly = FRENCH.map((move) => ({ ...move, isOpponentResponse: true }))
     expect(courseCover({ initialFen: START, moves: watchOnly }, 'pt', { branch: '2.d4' })).toBeNull()
-  })
-})
-
-describe('coursePromise', () => {
-  it('names the side, the replies and the variations of the lessons', () => {
-    const lessons = [
-      { name: 'Variante da Troca', branch: '2.d4' },
-      { name: 'Variante do Avanço', branch: '2.d4' },
-      { name: 'Variante do Avanço, Sistema Nimzowitsch', branch: '2.d4' },
-      { name: '2.Cf3 d5 3.exd5 exd5 4.Cc3', branch: '2.Cf3' },
-      { name: 'Variante Winawer', branch: '2.d4' },
-      { name: 'Ataque Steinitz', branch: '2.e5' },
-    ]
-    expect(coursePromise(lessons, 'black', 'pt', messagesFor('pt').openings.cover)).toBe(
-      'Com as pretas, contra 2.d4, 2.Cf3 e 2.e5. Variante da Troca, Variante do Avanço, Variante Winawer e mais 1.',
-    )
-  })
-
-  it('writes the frame in the interface language and keeps the lesson names as they are', () => {
-    const lessons = [
-      { name: 'Exchange Variation', branch: '2.d4' },
-      { name: 'Advance Variation', branch: '2.Nf3' },
-    ]
-    expect(coursePromise(lessons, 'white', 'en', messagesFor('en').openings.cover)).toBe(
-      'As White, against 2.d4 and 2.Nf3. Exchange Variation and Advance Variation.',
-    )
-    expect(coursePromise(lessons, 'black', 'es', messagesFor('es').openings.cover)).toBe(
-      'Con las negras, contra 2.d4 y 2.Nf3. Exchange Variation y Advance Variation.',
-    )
-  })
-
-  // Audit 14/12, U8: "Variante Boi, Defesa Berlinense e O sacrifício em f7".
-  it('lowers the article of a name that goes in the middle of the sentence, not proper names', () => {
-    const lessons = [
-      { name: 'A estrutura Carlsbad', branch: null },
-      { name: 'Variante Boi', branch: null },
-      { name: 'O sacrifício em f7', branch: null },
-    ]
-    expect(coursePromise(lessons, null, 'pt', messagesFor('pt').openings.cover)).toBe(
-      'A estrutura Carlsbad, Variante Boi e o sacrifício em f7.',
-    )
-    const english = [
-      { name: 'The Carlsbad structure', branch: null },
-      { name: 'The queen trade', branch: null },
-      { name: 'An early h3', branch: null },
-    ]
-    expect(coursePromise(english, null, 'en', messagesFor('en').openings.cover)).toBe(
-      'The Carlsbad structure, the queen trade, and an early h3.',
-    )
-    const spanish = [
-      { name: 'Ataque Fegatello', branch: null },
-      { name: 'La trampa de Légal', branch: null },
-    ]
-    expect(coursePromise(spanish, null, 'es', messagesFor('es').openings.cover)).toBe('Ataque Fegatello y la trampa de Légal.')
-  })
-
-  it('says nothing when the lessons have neither names nor branches', () => {
-    expect(coursePromise([{ name: '1.e4 e5', branch: null }], null, 'pt', messagesFor('pt').openings.cover)).toBeNull()
   })
 })

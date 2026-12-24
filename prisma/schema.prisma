@@ -108,6 +108,8 @@ model Opening {
   audience    String?
   outcomes    String[] @default([])
   coverLine   String?
+  // { "1...d5": 53 }: a frequência de cada resposta que abre um capítulo, em % das partidas.
+  replies     Json?
   styleTags   String[] // Tags para o sistema de recomendação
   // Tutorial (ex.: como as peças se movem): aparece no catálogo, mas fica fora das revisões
   isTutorial  Boolean  @default(false)
