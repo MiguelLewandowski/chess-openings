@@ -5,10 +5,10 @@ import type { Messages } from '@/i18n/messages'
 // The lessons of a paid course the student cannot open yet. The API refuses them anyway (403);
 // the page only draws the padlock with the same domain rule.
 export function paywalledLessonIds(opening: Pick<OpeningSummary, 'access' | 'lessons'>): Set<string> {
-  const { mode, freeLessonCount, granted } = opening.access
+  const { status, mode, freeLessonCount, granted } = opening.access
   return new Set(
     opening.lessons
-      .filter((lesson) => !canOpenLesson({ accessMode: mode, freeLessonCount, lessons: opening.lessons, lessonId: lesson.id, hasAccess: granted }))
+      .filter((lesson) => !canOpenLesson({ status, accessMode: mode, freeLessonCount, lessons: opening.lessons, lessonId: lesson.id, hasAccess: granted }))
       .map((lesson) => lesson.id),
   )
 }

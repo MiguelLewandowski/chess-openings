@@ -48,18 +48,14 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
     );
   }
 
-  // The cover is the shelf's (public); the due reviews pick the main action. Neither is worth
-  // failing the page for.
-  const [covers, due] = await Promise.all([
-    apiClient.openings.covers().catch(() => []),
-    session ? apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : Promise.resolve<DueReview[]>([]),
-  ]);
+  // The due reviews pick the main action: not worth failing the page for.
+  const due: DueReview[] = session ? await apiClient.progress.dueReviews(session.apiToken).catch(() => []) : [];
 
   return (
     <CourseScreenFrame screen={screen}>
       <CourseNotebook
         opening={opening}
-        cover={opening.isTutorial ? null : shelfCover(covers.find((c) => c.openingId === opening.id))}
+        cover={opening.isTutorial ? null : shelfCover(opening.cover ?? undefined)}
         due={due}
         canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")}
         interfaceLocale={screen.interfaceLocale}

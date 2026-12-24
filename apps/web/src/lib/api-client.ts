@@ -23,6 +23,7 @@ import type {
   PuzzleSource,
   AccessMode,
   CourseRequestRanking,
+  CourseStatus,
   ExerciseCompletion,
   GamePlatform,
   Language,
@@ -66,6 +67,28 @@ export interface ApiUser {
 export interface AuthResponse {
   token: string
   user: ApiUser
+}
+
+// A course in the admin's list, drafts included.
+export interface AdminCourse {
+  course: string
+  name: string
+  language: Language
+  isTutorial: boolean
+  status: CourseStatus
+  previewKey: string | null
+  lessonCount: number
+  mode: AccessMode
+  freeLessonCount: number
+  holders: number
+}
+
+export interface CoursePreview {
+  course: string
+  name: string
+  language: Language
+  status: CourseStatus
+  lessonCount: number
 }
 
 export interface DueReview {
@@ -372,7 +395,18 @@ export const apiClient = {
       // Server actions of one page run one after another: a slow API must not hold the rest.
       apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
   },
+  previews: {
+    // Which draft a secret link opens; null for a link that no longer works.
+    look: (key: string) => apiFetchNullable<CoursePreview>('/course-previews/look', { method: 'POST', body: JSON.stringify({ key }) }),
+    open: (key: string, token: string) =>
+      apiFetch<{ course: string }>('/course-previews/open', { method: 'POST', body: JSON.stringify({ key }), token }),
+  },
   admin: {
+    courses: (token: string) => apiFetch<AdminCourse[]>('/admin/courses', { token }),
+    setCourseStatus: (course: string, status: CourseStatus, token: string) =>
+      apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/status`, { method: 'PATCH', body: JSON.stringify({ status }), token }),
+    renewPreviewLink: (course: string, token: string) =>
+      apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
@@ -479,6 +513,7 @@ export interface IngestStudyInput {
   chapterLimit?: number
   specificChapter?: number
   useAuthorComments?: boolean
+  authored?: boolean
   styleTags?: string[]
 }
 

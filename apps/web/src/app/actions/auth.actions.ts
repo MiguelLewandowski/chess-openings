@@ -3,7 +3,8 @@
 import { isStyleArchetype } from '@chess-openings/domain';
 
 import { createSession, getSession, logout } from '@/lib/session';
-import { apiClient, type AuthResponse } from '@/lib/api-client';
+import { startSession } from '@/lib/start-session';
+import { apiClient } from '@/lib/api-client';
 import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
@@ -11,17 +12,6 @@ import { guestTokenOf } from '@/lib/account';
 import { guidedPath } from '@/lib/first-visit';
 import { trailLessonPath } from '@/lib/trail';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
-
-async function startSession({ token, user }: AuthResponse) {
-  await createSession({
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    styleArchetype: user.styleArchetype,
-    apiToken: token,
-  });
-}
 
 export async function registerAction(formData: FormData) {
   const name = formData.get('name') as string;

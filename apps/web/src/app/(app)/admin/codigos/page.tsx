@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
+import { CourseTabs } from '@/components/admin/CourseTabs'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
-import { cn } from '@/lib/cn'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate } from '@/i18n/format'
 import { AccessModeForm, CodesCsvButton, CourseAccessForm, GenerateCodesForm } from './AccessAdmin'
@@ -19,10 +18,10 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
   const { admin } = t.access
   const token = session?.apiToken ?? ''
 
-  // The catalog shows a family as one entry whose slug is the family: exactly the course key.
-  const courses = (await apiClient.openings.findAll(token)).filter((opening) => !opening.isTutorial)
-  const selected = courses.find((course) => course.slug === curso) ?? courses[0]
-  const codes = selected ? await apiClient.admin.listCodes(selected.slug, token) : []
+  // Drafts included: the codes of a course are generated before it is out.
+  const courses = (await apiClient.admin.courses(token)).filter((course) => !course.isTutorial)
+  const selected = courses.find((course) => course.course === curso) ?? courses[0]
+  const codes = selected ? await apiClient.admin.listCodes(selected.course, token) : []
 
   return (
     <div className="flex-1">
@@ -33,46 +32,34 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
       <PageBody className="mx-auto w-full max-w-3xl space-y-8">
         <p className="text-caption text-ink-700 leading-relaxed">{admin.intro}</p>
 
-        <nav aria-label={admin.course} className="flex flex-wrap gap-2">
-          {courses.map((course) => (
-            <Link
-              key={course.slug}
-              href={`/admin/codigos?curso=${encodeURIComponent(course.slug)}`}
-              aria-current={course.slug === selected?.slug ? 'page' : undefined}
-              className={cn(
-                'inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-caption font-semibold transition-colors',
-                course.slug === selected?.slug
-                  ? 'border-accent bg-accent-soft text-accent'
-                  : 'border-border-default bg-surface-card text-ink-700 hover:border-border-strong',
-              )}
-            >
-              {course.name}
-              <span className="font-normal text-ink-500">{course.access.mode === 'PAID' ? admin.paid : admin.free}</span>
-            </Link>
-          ))}
-        </nav>
+        <CourseTabs
+          label={admin.course}
+          basePath="/admin/codigos"
+          selected={selected?.course}
+          courses={courses.map(({ course, name, mode }) => ({ course, name, note: mode === 'PAID' ? admin.paid : admin.free }))}
+        />
 
         {selected && (
           <>
             <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
               <h2 className="font-display font-semibold text-sub text-ink-900">{selected.name}</h2>
               <AccessModeForm
-                key={selected.slug}
-                course={selected.slug}
-                mode={selected.access.mode}
-                freeLessonCount={selected.access.freeLessonCount}
+                key={selected.course}
+                course={selected.course}
+                mode={selected.mode}
+                freeLessonCount={selected.freeLessonCount}
               />
             </section>
 
             <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
               <h2 className="font-display font-semibold text-sub text-ink-900">{admin.generateTitle}</h2>
-              <GenerateCodesForm key={selected.slug} course={selected.slug} />
+              <GenerateCodesForm key={selected.course} course={selected.course} />
             </section>
 
             <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="font-display font-semibold text-sub text-ink-900">{admin.listTitle}</h2>
-                {codes.length > 0 && <CodesCsvButton codes={codes} fileName={`codigos-${selected.slug}.csv`} />}
+                {codes.length > 0 && <CodesCsvButton codes={codes} fileName={`codigos-${selected.course}.csv`} />}
               </div>
               {codes.length === 0 ? (
                 <p className="mt-3 text-caption text-ink-600">{admin.empty}</p>
@@ -107,7 +94,7 @@ export default async function AccessCodesPage({ searchParams }: { searchParams: 
 
             <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
               <h2 className="font-display font-semibold text-sub text-ink-900">{admin.grantTitle}</h2>
-              <CourseAccessForm key={selected.slug} course={selected.slug} />
+              <CourseAccessForm key={selected.course} course={selected.course} />
             </section>
           </>
         )}

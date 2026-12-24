@@ -127,6 +127,12 @@ export function CourseNotebook({
           )}
         </header>
 
+        {opening.access.status === 'DRAFT' && (
+          <p lang={interfaceLocale} className="mt-5 border-l-2 border-accent px-4 py-1 text-body text-ink-700">
+            {nav.courses.notice}
+          </p>
+        )}
+
         {opening.paths.length > 1 && (
           <div className="mt-6">
             <PathBar opening={opening} t={messages.openings} />

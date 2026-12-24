@@ -29,6 +29,7 @@ export default function ImportPage() {
   const [styleTag, setStyleTag] = useState('');
   // On by default: the reviewed-study flow. Off, the AI coach rewrites every comment.
   const [useAuthorComments, setUseAuthorComments] = useState(true);
+  const [authored, setAuthored] = useState(false);
   const [loading, setLoading] = useState(false);
   const [urlError, setUrlError] = useState('');
   const [result, setResult] = useState<{ success?: boolean; message?: string; error?: string } | null>(null);
@@ -56,6 +57,7 @@ export default function ImportPage() {
         chapterLimit: chapterLimit ? Number(chapterLimit) : undefined,
         styleTags: styleTag ? [styleTag] : [],
         useAuthorComments,
+        authored,
       });
 
       if (!data.success) {
@@ -197,6 +199,14 @@ export default function ImportPage() {
                 <span className="block text-caption text-ink-500 mt-0.5 leading-relaxed">
                   {t.authorCommentsBefore} <code className="font-mono">[REVISAR</code> {t.authorCommentsAfter}
                 </span>
+              </span>
+            </label>
+
+            <label className="col-span-full flex items-start gap-3 rounded-[10px] border border-border-default bg-surface-app p-4 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent" checked={authored} onChange={e => setAuthored(e.target.checked)} />
+              <span>
+                <span className="block text-caption font-semibold text-ink-900">{t.authored}</span>
+                <span className="block text-caption text-ink-500 mt-0.5 leading-relaxed">{t.authoredNote}</span>
               </span>
             </label>
 

@@ -20,7 +20,7 @@ function opening(overrides: Partial<OpeningSummary> = {}): OpeningSummary {
     lessons: [],
     paths: [path('POSITIONAL'), path('BALANCED'), path('TACTICAL')],
     chosenStyle: null,
-    access: { mode: 'FREE', freeLessonCount: 2, granted: false },
+    access: { status: 'PUBLISHED', mode: 'FREE', freeLessonCount: 2, granted: false },
     language: 'pt',
     ...overrides,
   }
