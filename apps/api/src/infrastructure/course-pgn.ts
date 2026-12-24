@@ -1,8 +1,8 @@
-import { STARTING_FEN, parseMoveAlternatives, writeAlternativeTags, writeShareTag, type Language, type VisualMarkers } from '@chess-openings/domain'
+import { STARTING_FEN, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeShareTag, writeSourceTag, type Language, type VisualMarkers } from '@chess-openings/domain'
 import { canonical, withoutRetired, type StoredExercise, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
-// comments, arrows and alternatives. It is how a published course is corrected when its PGN is
+// comments, arrows, alternatives and videos. It is how a published course is corrected when its PGN is
 // lost or older than what is live: export, edit, `lessons:update-in-place`.
 export function writeCoursePgn(opening: StoredOpening): string {
   const games = withoutRetired(opening).lessons.flatMap((lesson) => {
@@ -74,7 +74,8 @@ function writeMoves(children: Children, parentId: string | null, turn: Turn, res
 }
 
 function commentOf(move: StoredMove): string {
-  const insights = move.coachInsights as { comment?: string } | null
+  const insights = move.coachInsights as { comment?: string; source?: unknown } | null
+  const source = parseMoveSource(insights?.source)
   const markers = move.visualMarkers as VisualMarkers | null
   const alternatives = parseMoveAlternatives(move.alternatives)
   return [
@@ -83,6 +84,7 @@ function commentOf(move: StoredMove): string {
     markers?.circles.length ? `[%csl ${markers.circles.join(',')}]` : '',
     alternatives ? writeAlternativeTags(alternatives) : '',
     move.share === null ? '' : writeShareTag(move.share),
+    source ? writeSourceTag(source) : '',
   ]
     .filter(Boolean)
     .join(' ')
