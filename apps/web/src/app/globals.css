@@ -549,6 +549,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
 }
 .mini-pieces piece { position: static; width: 100%; height: 100%; will-change: auto; }
+/* SafetyBoard: one chessground piece inside each square, which is a button. */
+.square-piece { position: absolute; inset: 0; touch-action: auto; }
+.square-piece piece { width: 100%; height: 100%; }
 
 /* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
    the walnut frame evenly around it instead of a light strip on two sides. */
