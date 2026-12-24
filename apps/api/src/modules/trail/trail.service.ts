@@ -10,6 +10,7 @@ import {
   type TrailOptions,
   type TrailProgress,
 } from '@chess-openings/domain'
+import { PUBLISHED } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 
 // A read (CQRS-lite): gathers what the student already did and lets the domain lay the trail.
@@ -24,7 +25,7 @@ export class TrailService {
   private async facts(userId: string): Promise<TrailFacts> {
     const [trailLessons, doneLessonRows, solvedPuzzles, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
       this.prisma.lesson.findMany({
-        where: { opening: { slug: { in: [...TRAIL_COURSES] } } },
+        where: { opening: { ...PUBLISHED, slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, opening: { select: { slug: true } } },
       }),
       // A lesson is done once its main exercise has progress (the rule of findCompletedLessonIds).

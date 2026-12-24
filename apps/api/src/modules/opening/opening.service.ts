@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import type { Prisma } from '@prisma/client'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
+import { PUBLISHED, visibleTo } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
@@ -17,6 +19,7 @@ import {
   shelfPath,
   type LessonNote,
   type AccessMode,
+  type CourseStatus,
   type LessonSummary,
   type OpeningChoice,
   type OpeningCover,
@@ -38,6 +41,7 @@ const OPENING_SELECT = {
   language: true,
   family: true,
   style: true,
+  status: true,
   accessMode: true,
   freeLessonCount: true,
   lessons: { select: { id: true, title: true, order: true, branch: true }, orderBy: { order: 'asc' } },
@@ -53,6 +57,7 @@ interface OpeningRow {
   language: Language
   family: string | null
   style: OpeningStyle | null
+  status: CourseStatus
   accessMode: AccessMode
   freeLessonCount: number
   lessons: LessonSummary[]
@@ -101,7 +106,7 @@ export class OpeningService {
   private async readOpenings(): Promise<OpeningRow[]> {
     // The tutorials (how the pieces move, then the fundamentals) are where a beginner starts, so
     // they lead the catalog. The database sorts by name; they go in the order a beginner takes them.
-    const openings = await this.prisma.opening.findMany({ select: OPENING_SELECT, orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }] })
+    const openings = await this.prisma.opening.findMany({ where: PUBLISHED, select: OPENING_SELECT, orderBy: [{ isTutorial: 'desc' }, { name: 'asc' }] })
     return openings.sort(byCatalogOrder)
   }
 
@@ -111,9 +116,17 @@ export class OpeningService {
     return this.catalog.remember('covers', () => this.readCovers())
   }
 
-  private async readCovers(): Promise<OpeningCover[]> {
+  // A draft's cover is only for who opened the draft, so it never goes through the catalog's memory.
+  private async findCover({ id, access }: OpeningSummary): Promise<OpeningCover | null> {
+    const covers = await (access.status === 'DRAFT' ? this.readCovers({ id }) : this.findCovers())
+    return covers.find((cover) => cover.openingId === id) ?? null
+  }
+
+  private async readCovers(
+    where: Prisma.OpeningWhereInput = { ...PUBLISHED, NOT: { accessMode: 'PAID', freeLessonCount: { lte: 0 } } },
+  ): Promise<OpeningCover[]> {
     const openings = await this.prisma.opening.findMany({
-      where: { isTutorial: false, NOT: { accessMode: 'PAID', freeLessonCount: { lte: 0 } } },
+      where: { ...where, isTutorial: false },
       orderBy: { slug: 'asc' },
       select: {
         id: true,
@@ -147,13 +160,15 @@ export class OpeningService {
   // with the trail of the opening it describes, and the student's progress on it.
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
-    const [completed, notebook] = await Promise.all([
+    const [completed, notebook, cover] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
+      this.findCover(summary),
     ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
     const open = summary.lessons.filter((lesson) =>
       canOpenLesson({
+        status: summary.access.status,
         accessMode: summary.access.mode,
         freeLessonCount: summary.access.freeLessonCount,
         lessons: summary.lessons,
@@ -161,7 +176,7 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover }
   }
 
   // The plan closing the theory of each completed lesson (only those: the plan of a lesson the
@@ -186,22 +201,27 @@ export class OpeningService {
   }
 
   private async findSummaryBySlug(slug: string, userId?: string): Promise<OpeningSummary> {
+    const visible = await visibleTo(this.prisma, userId)
     const [paths, choices, owned] = await Promise.all([
-      this.prisma.opening.findMany({ where: { family: slug }, select: OPENING_SELECT }),
+      this.prisma.opening.findMany({ where: { AND: [visible, { family: slug }] }, select: OPENING_SELECT }),
       this.findChoices(userId),
       this.findOwned(userId),
     ])
     if (paths.length > 0) return familySummary(slug, paths, choices.get(slug) ?? null, owned)
 
-    const opening = await this.prisma.opening.findUnique({ where: { slug }, select: OPENING_SELECT })
+    const opening = await this.prisma.opening.findFirst({ where: { AND: [visible, { slug }] }, select: OPENING_SELECT })
     if (!opening) throw new NotFoundException(`Opening '${slug}' not found.`)
     if (!opening.family) return plainSummary(opening, owned)
 
-    const sisters = await this.prisma.opening.findMany({ where: { family: opening.family }, select: OPENING_SELECT })
+    const sisters = await this.prisma.opening.findMany({ where: { AND: [visible, { family: opening.family }] }, select: OPENING_SELECT })
     return { ...plainSummary(opening, owned), paths: toPaths(sisters), chosenStyle: choices.get(opening.family) ?? null }
   }
 
   async choose(userId: string, family: string, style: OpeningStyle): Promise<OpeningChoice> {
+    const visible = await visibleTo(this.prisma, userId)
+    if ((await this.prisma.opening.count({ where: { AND: [visible, { family }] } })) === 0) {
+      throw new NotFoundException(new OpeningFamilyNotFoundError(family).message)
+    }
     try {
       return await this.chooseOpeningStyle.execute({ userId, family, style })
     } catch (error) {
@@ -231,12 +251,12 @@ export class OpeningService {
   }
 }
 
-function plainSummary({ accessMode, freeLessonCount, ...opening }: OpeningRow, owned: Owned): OpeningSummary {
+function plainSummary({ status, accessMode, freeLessonCount, ...opening }: OpeningRow, owned: Owned): OpeningSummary {
   return {
     ...opening,
     paths: [],
     chosenStyle: null,
-    access: { mode: accessMode, freeLessonCount, granted: owned.has(courseKeyOf(opening)) },
+    access: { status, mode: accessMode, freeLessonCount, granted: owned.has(courseKeyOf(opening)) },
   }
 }
 
