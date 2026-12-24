@@ -55,7 +55,6 @@ import type {
   PomodoroOutcome,
   SparringCourse,
   SparringReward,
-  ReviewDeck,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
 import { cache } from 'react'
@@ -465,7 +464,6 @@ export const apiClient = {
         token,
       }),
     dueReviews: (token: string) => apiFetch<DueReview[]>('/progress/reviews/due', { token }),
-    deck: (token: string) => apiFetch<ReviewDeck>('/progress/reviews/deck', { token }),
     completedLessons: (openingId: string, token: string) =>
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
     // The options only matter to who reads `continueLesson` (see deskOptions).

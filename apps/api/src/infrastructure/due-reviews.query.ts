@@ -35,19 +35,15 @@ async function findActivePaths(prisma: Prisma.TransactionClient, userId: string)
   )
 }
 
-export function dueReviewsWhere(userId: string, scope: ReviewScope, now: Date): Prisma.UserProgressWhereInput {
+// The kinds are those of comesBackForReview, listed one by one: `not: 'CRITICAL'` would drop the
+// lines too, whose kind is null.
+export function dueReviewsWhere(userId: string, { paths, lockedLessonIds }: ReviewScope, now: Date): Prisma.UserProgressWhereInput {
   // No repetitions filter: a lapsed card (SM-2 resets repetitions to 0 on
   // a failure) must still resurface once its 1-day interval elapses. Rows
   // only exist after a real attempt, so there are no untouched cards to leak.
-  return { ...reviewDeckWhere(userId, scope), nextReview: { lte: now } }
-}
-
-// Every card that comes back for review, due or not: the student's deck. The kinds are those of
-// comesBackForReview, listed one by one: `not: 'CRITICAL'` would drop the lines too, whose kind
-// is null.
-export function reviewDeckWhere(userId: string, { paths, lockedLessonIds }: ReviewScope): Prisma.UserProgressWhereInput {
   return {
     userId,
+    nextReview: { lte: now },
     exercise: {
       retiredAt: null,
       type: 'PRACTICE',

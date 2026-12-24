@@ -118,9 +118,8 @@ export const chess = defineMessages(
       size: '{size} pixels',
     },
     sparring: {
-      strength: 'Adversário',
-      ladder: 'Uma escada de força, com números aproximados.',
-      levelRating: 'cerca de {rating}',
+      strength: 'Força: cerca de {rating}',
+      against: 'Jogue contra {opponent}.',
       levels: {
         l400: 'Acabou de aprender as regras. Deixa peças sem defesa com frequência.',
         l600: 'Já sabe o básico, mas ainda pendura peças e perde ameaças simples.',
@@ -219,7 +218,7 @@ export const chess = defineMessages(
         },
       },
       start: {
-        title: 'Começar de',
+        title: 'Começar de uma lição',
         initial: 'Posição inicial',
         lesson: 'Fim de uma lição',
         color: 'Sua cor',
@@ -232,8 +231,7 @@ export const chess = defineMessages(
         fromLesson: 'A partir da lição: {lesson}',
       },
       game: {
-        lobbyTitle: 'Escolha o adversário',
-        random: 'Aleatória',
+        random: 'Sorteio',
         play: 'Jogar',
         you: 'Você',
         thinking: 'pensando…',
@@ -243,7 +241,7 @@ export const chess = defineMessages(
         next: 'Próximo lance',
         last: 'Último lance',
         newGame: 'Nova partida',
-        changeOpponent: 'Mudar adversário',
+        changeOpponent: 'Trocar de adversário',
         review: 'Revisar',
         close: 'Fechar',
         short: { hintMove: 'Mostrar', newGame: 'Nova', changeOpponent: 'Adversário' },
@@ -253,8 +251,7 @@ export const chess = defineMessages(
         back: 'Voltar',
         marked: 'Os lances marcados em vermelho foram os que mais custaram. Toque num deles.',
       },
-      engine: 'O adversário usa a rede Maia-1 e o Stockfish 19, programas livres (licença GPL-3.0).',
-      licenses: 'Licenças e código-fonte',
+      credits: 'Créditos e licenças',
     },
   },
   {
@@ -362,9 +359,8 @@ export const chess = defineMessages(
         size: '{size} px wide',
       },
       sparring: {
-        strength: 'Opponent',
-        ladder: 'A ladder of strength, with approximate numbers.',
-        levelRating: 'about {rating}',
+        strength: 'Strength: about {rating}',
+        against: 'Play against {opponent}.',
         levels: {
           l400: 'Has just learned the rules. Often leaves pieces undefended.',
           l600: 'Knows the basics, but still hangs pieces and misses simple threats.',
@@ -463,7 +459,7 @@ export const chess = defineMessages(
           },
         },
         start: {
-          title: 'Start from',
+          title: 'Start from a lesson',
           initial: 'Starting position',
           lesson: 'End of a lesson',
           color: 'Your colour',
@@ -476,8 +472,7 @@ export const chess = defineMessages(
           fromLesson: 'From the lesson: {lesson}',
         },
         game: {
-          lobbyTitle: 'Choose your opponent',
-          random: 'Random',
+          random: 'Draw lots',
           play: 'Play',
           you: 'You',
           thinking: 'thinking…',
@@ -497,8 +492,7 @@ export const chess = defineMessages(
           back: 'Back',
           marked: 'The moves marked in red cost you the most. Tap one of them.',
         },
-        engine: 'The opponent uses the Maia-1 network and Stockfish 19, free software (GPL-3.0 licence).',
-        licenses: 'Licences and source code',
+        credits: 'Credits and licences',
       },
     },
     es: {
@@ -605,9 +599,8 @@ export const chess = defineMessages(
         size: '{size} píxeles',
       },
       sparring: {
-        strength: 'Rival',
-        ladder: 'Una escalera de fuerza, con números aproximados.',
-        levelRating: 'cerca de {rating}',
+        strength: 'Fuerza: unos {rating}',
+        against: 'Juega contra {opponent}.',
         levels: {
           l400: 'Acaba de aprender las reglas. Deja piezas sin defensa a menudo.',
           l600: 'Sabe lo básico, pero todavía cuelga piezas y no ve amenazas simples.',
@@ -706,7 +699,7 @@ export const chess = defineMessages(
           },
         },
         start: {
-          title: 'Empezar desde',
+          title: 'Empezar desde una lección',
           initial: 'Posición inicial',
           lesson: 'Final de una lección',
           color: 'Tu color',
@@ -719,7 +712,6 @@ export const chess = defineMessages(
           fromLesson: 'Desde la lección: {lesson}',
         },
         game: {
-          lobbyTitle: 'Elige a tu rival',
           random: 'Al azar',
           play: 'Jugar',
           you: 'Tú',
@@ -740,8 +732,7 @@ export const chess = defineMessages(
           back: 'Volver',
           marked: 'Las jugadas marcadas en rojo fueron las que más costaron. Toca una de ellas.',
         },
-        engine: 'El rival usa la red Maia-1 y Stockfish 19, programas libres (licencia GPL-3.0).',
-        licenses: 'Licencias y código fuente',
+        credits: 'Créditos y licencias',
       },
     },
   },

@@ -23,11 +23,10 @@ describe('frequencyWords', () => {
 })
 
 describe('courseFacts', () => {
-  it('answers for whom, how long and by whom', () => {
+  it('answers for whom and how long; the teacher is already under the title', () => {
     expect(courseFacts({ audience: 'Quem nunca jogou xadrez', minutesPerLesson: 3, author: 'Professor Exemplo' }, t.facts).map((f) => [f.label, f.value])).toEqual([
       ['Para quem', 'Quem nunca jogou xadrez'],
       ['Tempo', 'cerca de 3 min por lição'],
-      ['Quem fez', 'Professor Exemplo'],
     ])
   })
 

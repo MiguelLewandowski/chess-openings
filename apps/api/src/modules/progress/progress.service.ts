@@ -4,7 +4,7 @@ import { visibleTo } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
-import { dueReviewsWhere, findReviewScope, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
+import { dueReviewsWhere, findReviewScope } from '../../infrastructure/due-reviews.query'
 import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
@@ -14,11 +14,9 @@ import { findStudyDay } from '../../infrastructure/study-day.query'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
-  buildReviewDeck,
   comesBackForReview,
   isReviewDue,
   studentMoveCount,
-  type ReviewDeck,
   CompleteExercise,
   CompletePomodoro,
   InvalidDailyGoalError,
@@ -575,22 +573,6 @@ export class ProgressService {
     }))
   }
 
-  // The whole deck by course and kind (a read: Prisma straight into the read-model).
-  async findReviewDeck(userId: string, now: Date = new Date()): Promise<ReviewDeck> {
-    const scope = await findReviewScope(this.prisma, userId)
-    const rows = await this.prisma.userProgress.findMany({
-      where: reviewDeckWhere(userId, scope),
-      select: {
-        nextReview: true,
-        exercise: { select: { cardKind: true, lesson: { select: { opening: { select: { slug: true, name: true, language: true } } } } } },
-      },
-    })
-    return buildReviewDeck(
-      rows.map((row) => ({ nextReview: row.nextReview, cardKind: row.exercise.cardKind, opening: row.exercise.lesson.opening })),
-      now,
-    )
-  }
-
   // The courses the student has played a line of, as boards of pawns: one per family, like on the shelf.
   async findNotebooks(userId: string): Promise<Notebook[]> {
     const [scope, visible] = await Promise.all([findReviewScope(this.prisma, userId), visibleTo(this.prisma, userId)])
@@ -690,7 +672,7 @@ export class ProgressService {
     )
 
     // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family and in a
-    // course still open to the student, are brought back for review (see reviewDeckWhere), so the
+    // course still open to the student, are brought back for review (see dueReviewsWhere), so the
     // review stats count those alone.
     const now = new Date()
     const isActivePath = ({ family, style }: { family: string | null; style: string | null }) =>
