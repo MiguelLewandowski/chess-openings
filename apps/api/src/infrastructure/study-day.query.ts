@@ -4,12 +4,13 @@ import { LINE, SIDE, sideOf } from './notebooks.query'
 import type { PrismaService } from './prisma.service'
 
 // What the student's day moved, from the practices of today. Each one keeps the square the pawn
-// was left on, so the day goes from the last practice before it to the last one in it.
+// was left on, so the day goes from the last practice before it to the last one in it. A lesson
+// the student can no longer open (a withdrawn draft, a paid course lost) is not told.
 export async function findStudyDay(prisma: PrismaService, userId: string, scope: ReviewScope, now: Date = new Date()): Promise<StudyDayReport> {
   const start = studyDayStart(now)
   const [runs, dueNow, dueTomorrow] = await Promise.all([
     prisma.practiceSubmission.findMany({
-      where: { userId, createdAt: { gte: start, lte: now }, rank: { not: null }, exercise: LINE },
+      where: { userId, createdAt: { gte: start, lte: now }, rank: { not: null }, exercise: { ...LINE, lessonId: { notIn: [...scope.lockedLessonIds] } } },
       select: {
         exerciseId: true,
         rank: true,

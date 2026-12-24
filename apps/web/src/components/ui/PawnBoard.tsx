@@ -45,7 +45,7 @@ export function PawnBoard({
   const frame = `${(100 * FRAME) / width}%`
 
   return (
-    <div className={cn('relative w-full', className)} style={{ maxWidth: width }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
+    <div className={cn('relative w-full', className)} style={{ maxWidth: `calc(${width}px * var(--board-scale, 1))` }} {...(href ? {} : { role: 'img', 'aria-label': summary })}>
       <PrintedBoard files={files} side={side} square={square} className="block h-auto w-full" />
       {numbers && !href && (
         <div aria-hidden className="grid" style={{ gridTemplateColumns: `repeat(${pawns.length}, 1fr)`, paddingInline: frame }}>

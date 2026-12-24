@@ -1215,9 +1215,13 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
     border: 1px solid rgba(217,184,108,.55);
     pointer-events: none;
   }
-  /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
   /* Print on ruled paper: the lines fade out around the text instead of crossing it. */
   .nb-clear { background: var(--color-paper); box-shadow: 0 0 10px 10px var(--color-paper); }
+  /* On a screen with room to spare the printed boards inside grow with it. */
+  @media (min-width: 1400px) and (min-height: 820px) {
+    .board-room { --board-scale: 1.3; }
+  }
+  /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
   .nb-stamp {
     display: inline-block;
     font: 700 16px/1 var(--font-body);

@@ -74,7 +74,8 @@ export default async function TodayPage() {
   const onlyTrail = trailEntry === 'card' && trail && notebooks.length === 0 && due.length === 0
 
   return (
-    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    // Clipped sideways: on a phone the date stamp lands larger than its place and would widen the page.
+    <div className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className="mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]">
         <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
           {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
@@ -89,7 +90,7 @@ export default async function TodayPage() {
         ) : (
           <>
             <Headline words={words} />
-            <div className="mt-9 flex flex-wrap items-start gap-x-8 gap-y-7">
+            <div className="board-room mt-7 flex flex-wrap items-start gap-x-8 gap-y-7">
               {page.kind === 'done' && day.walks.length > 0 ? (
                 <DoneForToday walks={day.walks} userId={session.userId} seen={sawDayDone(cookieStore.get(DAY_DONE_COOKIE)?.value, session.userId, now)} />
               ) : (
@@ -165,7 +166,7 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
         className="min-w-0"
       />
-      <div className="min-w-[150px] flex-1 basis-[150px] nb-clear">
+      <div className="nb-clear min-w-[150px] max-w-[260px] flex-1 basis-[150px]">
         <h2 lang={notebook.language} className="font-display text-[21px] font-semibold leading-snug text-ink-900">
           <Link href={course} className="hover:text-accent">{courseName(notebook.name)}</Link>
         </h2>

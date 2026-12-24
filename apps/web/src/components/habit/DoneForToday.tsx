@@ -55,7 +55,7 @@ export function DoneForToday({ walks, userId, seen }: { walks: PawnWalkedToday[]
             files={shown.map((w) => ({ key: w.lessonId, side: w.side, rank: w.to, lit: null, from: seen ? undefined : w.from }))}
             path
             className="block h-auto max-w-full"
-            style={{ width: shown.length * SQUARE + 10 }}
+            style={{ width: `calc(${shown.length * SQUARE + 10}px * var(--board-scale, 1))` }}
           />
         </div>
         {stamp('min-w-[112px] flex-1 text-center sm:hidden')}
