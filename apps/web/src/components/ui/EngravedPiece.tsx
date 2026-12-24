@@ -87,7 +87,14 @@ export function PieceDrawing({ kind, side, size }: { kind: EngravedKind; side: E
       >
         <Shape kind={kind} />
       </g>
-      <g clipPath={`url(#${clip})`} stroke={white ? 'var(--engrave-white-edge)' : 'var(--engrave-black-light)'} opacity={0.85}>
+      {/* On dark paper a white piece is all light, its outline included, and only the seams between
+          its parts are cut. On white paper the seams are the outline itself. */}
+      {white && (
+        <g fill="none" stroke="var(--engrave-white-line)" strokeWidth={Math.min(1.3, OUTLINE[cut])}>
+          {SHAPES[kind].paths.map((d) => <path key={d} d={d} />)}
+        </g>
+      )}
+      <g clipPath={`url(#${clip})`} stroke={white ? 'var(--engrave-white-line)' : 'var(--engrave-black-light)'} opacity={0.85}>
         {SHADE[side][cut].map((x, i) => (
           <path key={x} d={`M${x} 3V46`} strokeWidth={cut === 'big' ? SHADE_WIDTH.big * (0.75 + i * 0.07) : SHADE_WIDTH[cut]} />
         ))}

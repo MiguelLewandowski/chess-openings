@@ -63,6 +63,7 @@
   --engrave-lit: rgba(240,205,90,.62);
   --engrave-white: #FFFCF4;
   --engrave-white-edge: #1F1A14;
+  --engrave-white-line: #1F1A14;
   --engrave-black: #1F1A14;
   --engrave-black-edge: #1F1A14;
   --engrave-black-light: #FFFCF4;
@@ -287,7 +288,8 @@
     --engrave-hatch: #6E604B;
     --engrave-lit: rgba(221,184,106,.34);
     --engrave-white: #EFE5D2;
-    --engrave-white-edge: #0E0A07;
+    --engrave-white-edge: #EFE5D2;
+    --engrave-white-line: #2B231A;
     --engrave-black: #0E0A07;
     --engrave-black-edge: #D9CCB4;
     --engrave-black-light: #8F8069;
