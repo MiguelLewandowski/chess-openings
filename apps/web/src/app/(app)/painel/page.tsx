@@ -165,7 +165,7 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         // A line that came back opens as a review; a lesson still locked leads to the index.
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
         onRules
-        className="nb-clear min-w-0"
+        className="nb-clear min-w-0 max-sm:shadow-none"
       />
       {/* On a phone the board above takes whole lines, so these words are written on the rules. */}
       <div className="nb-clear min-w-[150px] flex-1 basis-[150px] max-sm:basis-full max-sm:bg-transparent max-sm:shadow-none sm:max-w-[260px]">
