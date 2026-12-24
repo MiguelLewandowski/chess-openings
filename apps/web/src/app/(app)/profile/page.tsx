@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { isGuestEmail, type UserProfile } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
@@ -22,18 +23,19 @@ import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { getI18n } from '@/i18n/server'
-import { format, formatNumber, plural } from '@/i18n/format'
+import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { cleanCardName, styleCard } from '@/lib/style-card'
+import { PomodoroCard } from '@/components/habit/Pomodoro'
 import { StudyRemindersSwitch } from './StudyRemindersSwitch'
 
 type T = Messages['profile']
 
 const STREAK_HINT: Record<StreakStatus, { text: 'hintNone' | 'hintBroken' | 'hintAtRisk' | 'hintActive'; className: string }> = {
   none: { text: 'hintNone', className: 'text-ink-500' },
-  broken: { text: 'hintBroken', className: 'text-danger' },
+  broken: { text: 'hintBroken', className: 'text-ink-600' },
   'at-risk': { text: 'hintAtRisk', className: 'text-warning-strong' },
   active: { text: 'hintActive', className: 'text-success' },
 }
@@ -69,11 +71,12 @@ export default async function ProfilePage() {
       <PageBody className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 flex flex-col gap-6">
           <StudyPanel profile={profile} locale={locale} t={t} />
-          <Preferences t={t} languageLabel={messages.common.language.label} themeT={messages.common.theme} reminders={reminders} remindersT={messages.reminders.profile} />
+          <Preferences t={t} languageLabel={messages.common.language.label} themeT={messages.common.theme} reminders={reminders} remindersT={messages.reminders.profile} focusT={messages.habit.pomodoro} pomodorosToday={profile.today.pomodorosToday} />
         </div>
 
         <aside className="flex flex-col gap-6">
           <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
+          <Marks profile={profile} locale={locale} t={messages.habit.achievements} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
         </aside>
       </PageBody>
@@ -168,12 +171,16 @@ function Preferences({
   themeT,
   reminders,
   remindersT,
+  focusT,
+  pomodorosToday,
 }: {
   t: T
   languageLabel: string
   themeT: Messages['common']['theme']
   reminders: { enabled: boolean } | null
   remindersT: Messages['reminders']['profile']
+  focusT: Messages['habit']['pomodoro']
+  pomodorosToday: number
 }) {
   return (
     <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
@@ -200,6 +207,11 @@ function Preferences({
           <ThemeSwitcher withLabel className="border border-border-default" />
         </div>
         <p className="mt-1.5 text-caption text-ink-500 leading-snug">{themeT.hint}</p>
+      </section>
+
+      <section aria-label={focusT.title}>
+        <p className="mb-2 text-caption font-semibold text-ink-900">{focusT.title}</p>
+        <PomodoroCard pomodorosToday={pomodorosToday} />
       </section>
 
       {reminders && (
@@ -245,6 +257,28 @@ function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string
         </div>
       </div>
     </Card>
+  )
+}
+
+// The milestones reached, each with its day, folded: a record to come back to, not a shelf.
+function Marks({ profile, locale, t }: { profile: UserProfile; locale: Locale; t: Messages['habit']['achievements'] }) {
+  const { achievements } = profile
+  if (achievements.length === 0) return null
+  return (
+    <details className="group/marks px-1">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-body font-semibold text-ink-900">
+        {t.title} <span className="oldstyle-nums font-normal text-ink-600">{formatNumber(locale, achievements.length)}</span>
+        <ChevronDown aria-hidden className="h-4 w-4 text-ink-500 transition-transform group-open/marks:rotate-180" />
+      </summary>
+      <ul className="mt-2">
+        {achievements.map(({ key, unlockedAt }) => (
+          <li key={key} title={t.items[key].detail} className="flex items-baseline justify-between gap-3 py-1 text-caption">
+            <span className="text-ink-900">{t.items[key].name}</span>
+            <span className="text-ink-600">{formatDate(locale, unlockedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

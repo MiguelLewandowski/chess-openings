@@ -178,9 +178,9 @@ export class ProgressService {
 
   // What the shell around every page shows. The profile answers it too, but reading the catalog.
   async findShell(userId: string, now: Date = new Date()): Promise<ShellSummary> {
-    const [{ xp, today }, scope] = await Promise.all([this.readDay(userId, now), findReviewScope(this.prisma, userId)])
+    const [{ xp, lastStudyDate, today }, scope] = await Promise.all([this.readDay(userId, now), findReviewScope(this.prisma, userId)])
     const due = await this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) })
-    return { ...today, xp, level: levelFromXp(xp), due }
+    return { ...today, xp, level: levelFromXp(xp), due, lastStudyDate: lastStudyDate?.toISOString() ?? null }
   }
 
   async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {
@@ -188,7 +188,7 @@ export class ProgressService {
   }
 
   // The day at a glance: one row, no joins.
-  private async readDay(userId: string, now: Date): Promise<{ xp: number; today: TodaySummary }> {
+  private async readDay(userId: string, now: Date): Promise<{ xp: number; lastStudyDate: Date | null; today: TodaySummary }> {
     const [user, pomodorosToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -197,7 +197,7 @@ export class ProgressService {
       this.countPomodorosToday(userId, now),
     ])
     if (!user) throw new UnauthorizedException('User not found.')
-    return { xp: user.xp, today: todaySummary(user, now, pomodorosToday) }
+    return { xp: user.xp, lastStudyDate: user.lastStudyDate, today: todaySummary(user, now, pomodorosToday) }
   }
 
   // Counted on the Brasília calendar, like the rest of the day (see StudyDay).

@@ -33,14 +33,12 @@ import { cn } from '@/lib/cn'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
-import { GoalRing } from '@/components/habit/GoalRing'
 import { PomodoroChip, PomodoroEngine } from '@/components/habit/Pomodoro'
-import type { TodaySummary } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
-import { format, formatNumber, plural } from '@/i18n/format'
+import { formatNumber, plural } from '@/i18n/format'
 import { splitLocalePrefix } from '@/i18n/negotiate'
 import type { Messages } from '@/i18n/messages'
-import { toRoman, type DeskSummary } from '@/lib/shell-desk'
+import { toRoman } from '@/lib/roman'
 import { TRAIL_PATH } from '@/lib/trail'
 import {
   isSidebarShortcut,
@@ -131,25 +129,13 @@ function GuestNotice() {
   )
 }
 
-type DeskPromise = Promise<DeskSummary | null>
+// The cards of today's session, still loading: the menu draws at once and fills the number in.
+type CardsPromise = Promise<number>
 
-// The day's goal as a brass ring on walnut, a link to the dashboard (where the goal is changed).
-function WoodGoalRing({ today, size = 34 }: { today: TodaySummary; size?: number }) {
+// The count beside a chapter. It waits for the number without holding the menu back.
+function ChapterCount({ cards, variant }: { cards: CardsPromise; variant: 'toc' | 'rail' | 'tab' }) {
   const { t, locale } = useI18n()
-  const { dailyGoal } = today
-  const label = format(t.habit.goal.ring, { xp: formatNumber(locale, dailyGoal.xp), goal: formatNumber(locale, dailyGoal.goal) })
-  return (
-    <GoalRing ratio={dailyGoal.ratio} size={size} stroke={3.5} label={label} trackClassName="stroke-white/15">
-      {dailyGoal.reached && <span className="text-caption font-bold text-brass-light">✓</span>}
-    </GoalRing>
-  )
-}
-
-// The count beside a chapter. It waits for the desk data without holding the menu back.
-function ChapterCount({ desk, variant }: { desk: DeskPromise; variant: 'toc' | 'rail' | 'tab' }) {
-  const { t, locale } = useI18n()
-  const summary = use(desk)
-  const count = summary?.pendingReviews ?? 0
+  const count = use(cards)
   if (count === 0) return null
   return (
     <>
@@ -175,17 +161,17 @@ interface ChapterLinkProps {
   pathname: string
   onNavigate: () => void
   collapsed: boolean
-  desk: DeskPromise
+  cards: CardsPromise
 }
 
-function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, desk }: ChapterLinkProps) {
+function ChapterLink({ chapter, index, pathname, onNavigate, collapsed, cards }: ChapterLinkProps) {
   const { t } = useI18n()
   const active = isActive(pathname, chapter.href)
   const label = t.common.nav[chapter.label]
   const numeral = toRoman(index + 1).toLowerCase()
   const count = chapter.counter ? (
     <Suspense fallback={null}>
-      <ChapterCount desk={desk} variant={collapsed ? 'rail' : 'toc'} />
+      <ChapterCount cards={cards} variant={collapsed ? 'rail' : 'toc'} />
     </Suspense>
   ) : null
 
@@ -353,101 +339,40 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   )
 }
 
-// "Na mesa hoje": the day's goal, the streak and the level, from the data the app already
-// has. `extra` is the place kept for what comes next (the study timer); nothing is drawn for it
-// until it exists.
-function DeskDrawer({
-  desk,
-  today,
-  user,
-  onNavigate,
-  extra,
-}: {
-  desk: DeskPromise
-  today: TodaySummary | null
-  user: ShellUser
-  onNavigate: () => void
-  extra?: ReactNode
-}) {
-  const { t, locale } = useI18n()
-  const summary = use(desk)
-  const text = t.common.desk
+// The student's name, the way to the profile, and the focus timer over it, quiet. The day itself is
+// told on the dashboard; the menu keeps one number, the cards.
+function NameCard({ user, onNavigate }: { user: ShellUser; onNavigate: () => void }) {
+  const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
-
   return (
-    <section aria-label={text.title} className="desk-drawer grid gap-2.5 rounded-[6px] px-3 pt-5 pb-2.5">
-      <p className="smallcaps text-center text-[20px] text-brass-light">{text.title}</p>
-      {today && (
-        <Link href="/painel" onClick={onNavigate} className="flex items-center gap-3 rounded-[4px] no-underline hover:bg-white/[.05]">
-          <WoodGoalRing today={today} />
-          <span className="grid gap-0.5 leading-tight">
-            <span className="text-[16px] text-on-wood-muted">{t.habit.goal.title}</span>
-            <span className="text-[16px] font-semibold tabular-nums text-on-wood">
-              {format(t.habit.goal.progress, { xp: formatNumber(locale, today.dailyGoal.xp), goal: formatNumber(locale, today.dailyGoal.goal) })}
-            </span>
-          </span>
-        </Link>
-      )}
-      {/* The day's cards are counted beside "Cartões" (the red badge) and listed on that page:
-          the drawer does not count them again. On a short screen the streak and the timer give
-          way; the dashboard shows both. */}
-      {(today || summary) && (
-        <div className="grid gap-0.5 short:hidden">
-          <p className="flex items-baseline justify-between gap-2 text-[16px] text-on-wood-muted">
-            <span>{text.streak}</span>
-            <b className="font-semibold tabular-nums text-on-wood">{plural(locale, today?.streak ?? summary?.streak ?? 0, text.days)}</b>
-          </p>
-        </div>
-      )}
-      <div className="short:hidden">{extra ?? <PomodoroChip tone="wood" />}</div>
+    <div className="grid gap-2">
+      <PomodoroChip tone="wood" className="short:hidden" />
       <Link
         href="/profile"
         onClick={onNavigate}
         aria-label={`${t.common.nav.viewProfile}: ${displayName}`}
-        className="group flex items-center gap-2.5 rounded-[4px] bg-white/[.05] p-2 no-underline ring-1 ring-inset ring-brass/30 transition-colors hover:bg-white/[.09]"
+        className="flex items-center gap-3 rounded-[6px] p-2 no-underline transition-colors hover:bg-white/[.07]"
       >
         <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
           {displayName.charAt(0).toUpperCase()}
         </span>
-        <span className="grid min-w-0 flex-1 gap-1">
-          <span className="truncate text-[16px] font-semibold leading-tight text-on-wood">{displayName}</span>
-          {summary && (
-            <>
-              <span className="flex justify-between gap-2 text-caption leading-none text-on-wood-muted">
-                <span>{format(text.level, { level: formatNumber(locale, summary.level) })}</span>
-                <span className="tabular-nums text-brass-light">{format(text.xp, { xp: formatNumber(locale, summary.xp) })}</span>
-              </span>
-              <span
-                className="brass-track"
-                role="progressbar"
-                aria-label={format(text.toNext, { xp: formatNumber(locale, summary.xpToNext), level: formatNumber(locale, summary.level + 1) })}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={summary.levelPercent}
-              >
-                <span style={{ width: `${summary.levelPercent}%` }} />
-              </span>
-            </>
-          )}
-        </span>
+        <span className="min-w-0 truncate text-[17px] font-semibold leading-tight text-on-wood">{displayName}</span>
       </Link>
-    </section>
+    </div>
   )
 }
 
 interface SidebarContentProps {
   user: ShellUser
-  today: TodaySummary | null
   pathname: string
   onNavigate: () => void
-  desk: DeskPromise
-  deskExtra?: ReactNode
+  cards: CardsPromise
   // Only the desktop sidebar collapses; the phone drawer always shows the full menu.
   collapsed?: boolean
   onToggle?: () => void
 }
 
-export function SidebarContent({ user, today, pathname, onNavigate, desk, deskExtra, collapsed = false, onToggle }: SidebarContentProps) {
+export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
@@ -467,7 +392,7 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
           <ol className="flex flex-col items-center gap-0.5">
             {CHAPTERS.map((chapter, index) => (
               <li key={chapter.href}>
-                <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed desk={desk} />
+                <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed cards={cards} />
               </li>
             ))}
           </ol>
@@ -478,13 +403,8 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
           </div>
         </nav>
 
-        {/* The goal and the timer give way on a short screen; both are on the dashboard. */}
-        {today && (
-          <Link href="/painel" onClick={onNavigate} className="group relative mt-3 flex h-11 w-11 short:hidden items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
-            <WoodGoalRing today={today} size={32} />
-          </Link>
-        )}
-        <PomodoroChip compact tone="wood" className="mt-1 short:hidden" />
+        {/* The timer gives way on a short screen. */}
+        <PomodoroChip compact tone="wood" className="mt-3 short:hidden" />
 
         <div className="flex-1" />
 
@@ -548,7 +468,7 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
         <ol className="grid gap-0.5 pl-1">
           {CHAPTERS.map((chapter, index) => (
             <li key={chapter.href}>
-              <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed={false} desk={desk} />
+              <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed={false} cards={cards} />
             </li>
           ))}
         </ol>
@@ -562,9 +482,7 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
 
       <div className="min-h-4 flex-1" />
 
-      <Suspense fallback={null}>
-        <DeskDrawer desk={desk} today={today} user={user} onNavigate={onNavigate} extra={deskExtra} />
-      </Suspense>
+      <NameCard user={user} onNavigate={onNavigate} />
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <div role="group" aria-label={t.common.theme.group} className="flex items-center gap-1">
@@ -586,7 +504,7 @@ export function SidebarContent({ user, today, pathname, onNavigate, desk, deskEx
 }
 
 // The phone's dictionary tabs: the same chapters, the current one raised as paper with the ribbon.
-function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
+function TabBar({ pathname, cards }: { pathname: string; cards: CardsPromise }) {
   const { t } = useI18n()
   return (
     <nav
@@ -608,7 +526,7 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
             <span className={cn('text-caption leading-tight', active && 'font-semibold')}>{t.common.nav[chapter.label]}</span>
             {chapter.counter && (
               <Suspense fallback={null}>
-                <ChapterCount desk={desk} variant="tab" />
+                <ChapterCount cards={cards} variant="tab" />
               </Suspense>
             )}
           </Link>
@@ -620,20 +538,15 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
 
 interface AppShellProps {
   user: ShellUser
-  // The day's goal and streak; null when the API could not answer.
-  today: TodaySummary | null
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean
-  // Today's reviews, streak and level, still loading: the shell draws at once and fills them in.
-  desk: DeskPromise
-  // What the drawer "Na mesa hoje" shows under the streak; the focus timer when absent.
-  deskExtra?: ReactNode
+  cards: CardsPromise
   children: ReactNode
 }
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
-export default function AppShell({ user, today, initialCollapsed, desk, deskExtra, children }: AppShellProps) {
+export default function AppShell({ user, initialCollapsed, cards, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -687,11 +600,9 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
         <div className={cn('h-full', collapsed ? 'w-18' : 'w-(--sidebar-width)')}>
           <SidebarContent
             user={user}
-            today={today}
             pathname={pathname}
             onNavigate={closeDrawer}
-            desk={desk}
-            deskExtra={deskExtra}
+            cards={cards}
             collapsed={collapsed}
             onToggle={toggleSidebar}
           />
@@ -710,7 +621,7 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
             >
               <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
-            <SidebarContent user={user} today={today} pathname={pathname} onNavigate={closeDrawer} desk={desk} deskExtra={deskExtra} />
+            <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} cards={cards} />
           </aside>
         </div>
       )}
@@ -725,11 +636,6 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
             {current ? t.common.nav[current] : null}
           </p>
           <PomodoroChip compact tone="wood" />
-          {today && (
-            <Link href="/painel" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10">
-              <WoodGoalRing today={today} size={30} />
-            </Link>
-          )}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -751,7 +657,7 @@ export default function AppShell({ user, today, initialCollapsed, desk, deskExtr
           <>
             {/* Room for the fixed tabs, so the end of the page is not hidden under them. */}
             <div aria-hidden className="lg:hidden h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] shrink-0" />
-            <TabBar pathname={pathname} desk={desk} />
+            <TabBar pathname={pathname} cards={cards} />
           </>
         )}
       </div>

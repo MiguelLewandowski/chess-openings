@@ -41,6 +41,14 @@ export const reviewHref = (review: DueReview) => `/lessons/${review.exercise.les
 export const AWAY_DAYS = 7
 export const COMEBACK_REVIEWS = 6
 
+const awayLong = (lastStudyDate: string | null, now: Date): boolean => lastStudyDate !== null && studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS
+
+// The cards of today: what the menu counts and what the dashboard's button starts.
+export function reviewsToday(dueCount: number, reviewedToday: number, lastStudyDate: string | null, now: Date = new Date()): number {
+  if (awayLong(lastStudyDate, now)) return Math.min(COMEBACK_REVIEWS, dueCount)
+  return reviewSession(dueCount, reviewedToday).size
+}
+
 export type TodayPage =
   // Nothing was ever studied.
   | { kind: 'first'; lesson: ContinueLesson | null }
@@ -72,9 +80,14 @@ export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews,
   if (lastStudyDate === null && scheduledReviews === 0) return { kind: 'first', lesson }
 
   const session = reviewSession(due.length, reviewedToday)
-  if (lastStudyDate !== null && studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS && (lesson || due.length > 0)) {
-    return { kind: 'comeback', lesson, reviews: Math.min(COMEBACK_REVIEWS, due.length), first: due[0] ?? null }
+  if (awayLong(lastStudyDate, now) && (lesson || due.length > 0)) {
+    return { kind: 'comeback', lesson, reviews: reviewsToday(due.length, reviewedToday, lastStudyDate, now), first: due[0] ?? null }
   }
+
+  const studiedToday = streakStatus(streak, lastStudyDate, now) === 'active'
+  // The run began again today, after a break: the short session was promised to be enough.
+  const cameBack = studiedToday && streak === 1 && bestStreak > 1 && reviewedToday >= COMEBACK_REVIEWS
+  if (cameBack) return { kind: 'done', lesson }
 
   if (session.size > 0) {
     // The session takes the most overdue lines: the API sends them oldest first.
@@ -86,7 +99,6 @@ export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews,
 
   // The day is done once its reviews are, or once it had a lesson. Not on the very first day of
   // study: one lesson in, the next one is still the best thing to offer.
-  const studiedToday = streakStatus(streak, lastStudyDate, now) === 'active'
   if (studiedToday && (reviewedToday > 0 || bestStreak > 1)) return { kind: 'done', lesson }
   return lesson ? { kind: 'lesson', lesson } : { kind: 'free' }
 }

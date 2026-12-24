@@ -28,6 +28,8 @@ export interface TodaySummary {
 // What the shell around every page shows: the day, the level and how many cards are due now (the
 // same count as ReviewStats.due), without loading the profile and its catalog.
 export interface ShellSummary extends TodaySummary {
+  // ISO; null before the first study day.
+  lastStudyDate: string | null
   due: number
   xp: number
   level: LevelProgress

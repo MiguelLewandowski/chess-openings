@@ -1,28 +1,34 @@
 import { describe, it, expect } from 'vitest'
-import type { ContinueLesson, OpeningProgress } from '@chess-openings/domain'
+import type { ContinueLesson, LessonPawn, Notebook } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
-import { buildTodayPlan, hardestReview, notebooksInProgress, reviewMinutes, reviewsByCourse, tallyGroups, type PlanInput } from '../today-plan'
+import { messagesFor } from '@/i18n/messages'
+import type { Locale } from '@/i18n/locales'
+import { daysOffBefore, reviewMinutes, reviewsByCourse, reviewsToday, tallyGroups, todayPage, type TodayInput } from '../today-plan'
+import { todayWords } from '../today-words'
 
-const now = new Date(2026, 11, 14, 10, 0)
-const iso = (day: number, hour = 12) => new Date(2026, 11, day, hour).toISOString()
+const now = new Date('2026-12-14T13:00:00Z')
+const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString()
 
-function review(id: string, slug: string, name: string, overrides: Partial<{ nextReview: string; easinessFactor: number }> = {}): DueReview {
+function review(id: string, slug: string, name: string, card = false): DueReview {
   return {
-    nextReview: overrides.nextReview ?? iso(13),
-    easinessFactor: overrides.easinessFactor ?? 2.5,
+    nextReview: daysAgo(1),
+    easinessFactor: 2.5,
     exercise: {
       id,
       title: `Exercise ${id}`,
-      cardKind: null,
+      cardKind: card ? 'CRITICAL' : null,
       studentMoves: 6,
       lesson: { id: `lesson-${id}`, title: `Lesson ${id}`, order: 1, opening: { name, slug, language: 'pt' } },
     },
-  }
+  } as DueReview
 }
+const bispo = (id: string, card = false) => review(id, 'bispo', 'Abertura do Bispo', card)
+const londres = (id: string, card = false) => review(id, 'londres', 'Sistema Londres', card)
 
 const lesson: ContinueLesson = {
-  lessonId: 'l5',
+  lessonId: 'l8',
   lessonTitle: 'O golpe 7.b4',
+  lessonOrder: 8,
   openingName: 'Caro-Kann',
   openingSlug: 'caro-kann',
   openingLanguage: 'pt',
@@ -31,181 +37,160 @@ const lesson: ContinueLesson = {
   remainingLessons: 11,
 }
 
-function input(overrides: Partial<PlanInput> = {}): PlanInput {
-  return {
-    streak: 3,
-    lastStudyDate: iso(13),
-    scheduledReviews: 12,
-    styleArchetype: 'attacker',
-    continueLesson: lesson,
-    due: [],
-    now,
-    ...overrides,
-  }
-}
+// A notebook where the lines of these reviews have a pawn that can walk.
+const boards = (...reviews: DueReview[]): Pick<Notebook, 'pawns'>[] => [
+  { pawns: reviews.map((r) => ({ lessonId: r.exercise.lesson.id, canWalk: true }) as LessonPawn) },
+]
 
-function opening(slug: string, completed: number, total: number, isTutorial = false): OpeningProgress {
-  return { id: slug, name: slug, slug, styleTags: [], language: 'pt', isTutorial, completedLessons: completed, totalLessons: total, lastStudiedAt: null }
+const input = (overrides: Partial<TodayInput> = {}): TodayInput => ({
+  streak: 3,
+  bestStreak: 5,
+  lastStudyDate: daysAgo(1),
+  scheduledReviews: 12,
+  continueLesson: lesson,
+  notebooks: [],
+  due: [],
+  now,
+  ...overrides,
+})
+
+const words = (overrides: Partial<TodayInput> = {}, { locale = 'pt' as Locale, backTomorrow = 0, nextReview = null as string | null } = {}) => {
+  const data = input(overrides)
+  return todayWords(messagesFor(locale).today, locale, todayPage(data), { dueNow: data.due.length, backTomorrow, nextReview }, now)
 }
 
 describe('reviewMinutes', () => {
-  it('should never promise less than one minute', () => {
-    expect(reviewMinutes(1)).toBe(1)
-  })
-
-  it('should round up at 45 seconds per review', () => {
-    expect(reviewMinutes(7)).toBe(6)
-    expect(reviewMinutes(4)).toBe(3)
-  })
-
-  it('should be zero with nothing to review', () => {
-    expect(reviewMinutes(0)).toBe(0)
+  it('should never promise less than one minute, and round up at 45 seconds per review', () => {
+    expect([0, 1, 4, 7].map(reviewMinutes)).toEqual([0, 1, 3, 6])
   })
 })
 
 describe('reviewsByCourse', () => {
-  it('should count the reviews of each course, the biggest first', () => {
-    const due = [review('a', 'bispo', 'Abertura do Bispo'), review('b', 'caro', 'Caro-Kann'), review('c', 'caro', 'Caro-Kann')]
-    expect(reviewsByCourse(due).map(({ slug, count }) => [slug, count])).toEqual([
-      ['caro', 2],
-      ['bispo', 1],
-    ])
-  })
-
-  it('should break a tie by name, so the order does not move between visits', () => {
-    const due = [review('a', 'zeta', 'Zeta'), review('b', 'alfa', 'Alfa')]
-    expect(reviewsByCourse(due).map((c) => c.slug)).toEqual(['alfa', 'zeta'])
+  it('should count the reviews of each course, the biggest first, ties by name', () => {
+    expect(reviewsByCourse([bispo('a'), londres('b'), londres('c')]).map(({ slug, count }) => [slug, count])).toEqual([['londres', 2], ['bispo', 1]])
+    expect(reviewsByCourse([londres('b'), bispo('a')]).map((c) => c.slug)).toEqual(['bispo', 'londres'])
   })
 })
 
-describe('buildTodayPlan', () => {
-  it('should put the reviews first, as the main action, when some are due', () => {
-    const plan = buildTodayPlan(input({ due: [review('a', 'caro', 'Caro-Kann'), review('b', 'caro', 'Caro-Kann')] }))
-    expect(plan.stage).toBe('reviews')
-    expect(plan.items.map((i) => i.kind)).toEqual(['review', 'lesson'])
-    const first = plan.items[0]
-    expect(first.kind === 'review' && first.href).toBe('/lessons/lesson-a?exercise=a')
-    expect(first.kind === 'review' && first.minutes).toBe(2)
+describe('the day with reviews', () => {
+  it('says how many pawns can walk, where, and what else there is', () => {
+    const pawns = [bispo('a'), bispo('b'), londres('c')]
+    const due = [...pawns, ...['d', 'e', 'f', 'g', 'h', 'i'].map((id) => bispo(id, true))]
+    expect(words({ due, notebooks: boards(...pawns) })).toEqual({
+      title: 'Três peões podem andar hoje.',
+      detail: 'Dois em Abertura do Bispo e um em Sistema Londres. Mais seis cartões e, se der tempo, a lição 8.',
+      note: 'uns 7 min',
+      action: { label: 'Começar', href: '/lessons/lesson-a?exercise=a' },
+    })
+    expect(words({ due, notebooks: boards(...pawns) }, { locale: 'en' }).title).toBe('Three pawns can move today.')
+    expect(words({ due, notebooks: boards(...pawns) }, { locale: 'es' }).detail).toBe('Dos en Abertura do Bispo y uno en Sistema Londres. Y seis tarjetas más. Si hay tiempo, la lección 8.')
   })
 
-  it('should cap a big backlog at the daily session, priced at the session size', () => {
-    const due = Array.from({ length: 176 }, (_, i) => review(`r${i}`, i < 100 ? 'caro' : 'bispo', i < 100 ? 'Caro-Kann' : 'Abertura do Bispo'))
-    const first = buildTodayPlan(input({ due })).items[0]
-    expect(first.kind).toBe('review')
-    if (first.kind !== 'review') return
-    expect([first.count, first.total, first.later, first.minutes]).toEqual([20, 176, 156, 15])
-    // The session starts with the most overdue line (the API sends them oldest first).
-    expect(first.href).toBe('/lessons/lesson-r0?exercise=r0')
-    expect(first.courses.map(({ slug, count }) => [slug, count])).toEqual([['caro', 20]])
+  it('writes one pawn in the singular and names its course', () => {
+    expect(words({ due: [bispo('a')], notebooks: boards(bispo('a')) })).toMatchObject({ title: 'Um peão pode andar hoje.', detail: 'Em Abertura do Bispo. Se der tempo, a lição 8.' })
   })
 
-  it('should count down what was already reviewed today', () => {
-    const due = Array.from({ length: 50 }, (_, i) => review(`r${i}`, 'caro', 'Caro-Kann'))
-    const first = buildTodayPlan(input({ due, reviewedToday: 8 })).items[0]
-    expect(first.kind === 'review' && [first.count, first.total]).toEqual([12, 50])
+  it('names two courses and counts the pawns of the others', () => {
+    const due = [bispo('a'), bispo('b'), londres('c'), review('d', 'caro', 'Caro-Kann'), review('e', 'zeta', 'Zeta')]
+    expect(words({ due, notebooks: boards(...due), continueLesson: null }).detail).toBe('Dois em Abertura do Bispo, um em Caro-Kann e dois em outros cadernos.')
   })
 
-  it('should strike the day\'s reviews once the session is done, saying how many wait for later', () => {
-    const due = Array.from({ length: 30 }, (_, i) => review(`r${i}`, 'caro', 'Caro-Kann'))
-    const plan = buildTodayPlan(input({ due, reviewedToday: 20 }))
-    expect(plan.stage).toBe('lesson')
-    expect(plan.items.map((i) => i.kind)).toEqual(['lesson', 'reviews-done'])
-    expect(plan.items.find((i) => i.kind === 'reviews-done')).toEqual({ kind: 'reviews-done', later: 30, done: true })
+  it('speaks of cards when no pawn can walk', () => {
+    expect(words({ due: [bispo('a', true)], continueLesson: null })).toMatchObject({ title: 'Um cartão volta hoje.', detail: null })
+    expect(words({ due: [bispo('a', true), bispo('b')] })).toMatchObject({ title: 'Dois cartões voltam hoje.', detail: 'Se der tempo, a lição 8.' })
   })
 
-  it('should make the next lesson the main action when the reviews are done, and strike the reviews', () => {
-    const plan = buildTodayPlan(input())
-    expect(plan.stage).toBe('lesson')
-    expect(plan.items.map((i) => [i.kind, i.done])).toEqual([
-      ['lesson', false],
-      ['reviews-done', true],
-    ])
-    expect(plan.items[1]).toEqual({ kind: 'reviews-done', later: 0, done: true })
-  })
-
-  it('should not claim the reviews are done when none was ever scheduled', () => {
-    const plan = buildTodayPlan(input({ scheduledReviews: 0 }))
-    expect(plan.items.map((i) => i.kind)).toEqual(['lesson'])
-  })
-
-  it('should strike "the day counts" at the end once the student studied today', () => {
-    const plan = buildTodayPlan(input({ lastStudyDate: iso(14, 8) }))
-    expect(plan.items.at(-1)).toEqual({ kind: 'studied-today', done: true })
-  })
-
-  it('should invite a new student to open the first book, then the quiz and the diagnosis', () => {
-    const plan = buildTodayPlan(input({ streak: 0, lastStudyDate: null, scheduledReviews: 0, styleArchetype: null, continueLesson: { ...lesson, lessonTitle: 'O peão' } }))
-    expect(plan.stage).toBe('first-visit')
-    expect(plan.items.map((i) => i.kind)).toEqual(['lesson', 'quiz', 'diagnosis'])
-  })
-
-  it('should leave the quiz out for a new student who already took it', () => {
-    const plan = buildTodayPlan(input({ streak: 0, lastStudyDate: null, scheduledReviews: 0 }))
-    expect(plan.items.map((i) => i.kind)).toEqual(['lesson', 'diagnosis'])
-  })
-
-  it('should fall back to the library when there is no lesson to suggest', () => {
-    const plan = buildTodayPlan(input({ continueLesson: null }))
-    expect(plan.stage).toBe('free')
-    expect(plan.items[0]).toEqual({ kind: 'library', href: '/openings', done: false })
-  })
-
-  it('should keep the pending items before the struck ones', () => {
-    const plan = buildTodayPlan(input({ lastStudyDate: iso(14, 8), due: [review('a', 'caro', 'Caro-Kann')] }))
-    const firstDone = plan.items.findIndex((i) => i.done)
-    expect(plan.items.slice(firstDone).every((i) => i.done)).toBe(true)
+  it("keeps to the day's session: the rest waits, without a number and without a lesson on top", () => {
+    const due = Array.from({ length: 30 }, (_, i) => bispo(`r${i}`, true))
+    expect(words({ due })).toMatchObject({ title: '20 cartões voltam hoje.', detail: 'O resto fica para os próximos dias.' })
+    expect(words({ due, reviewedToday: 15 }).title).toBe('Cinco cartões voltam hoje.')
   })
 })
 
-describe('hardestReview', () => {
-  it('should pick the due review with the lowest easiness factor', () => {
-    const due = [review('a', 'x', 'X', { easinessFactor: 2.2 }), review('b', 'x', 'X', { easinessFactor: 1.7 })]
-    expect(hardestReview(due)?.exercise.id).toBe('b')
+describe('the day without reviews', () => {
+  it('opens the next lesson, or the one left halfway', () => {
+    expect(words()).toMatchObject({ title: 'Hoje tem lição nova.', detail: 'Lição 8 de Caro-Kann: O golpe 7.b4', detailLanguage: 'pt', action: { label: 'Abrir a lição', href: '/lessons/l8' } })
+    expect(words({ continueLesson: { ...lesson, hasProgress: true } }).title).toBe('A lição 8 ficou pela metade.')
   })
 
-  it('should ignore reviews never missed (easiness still at the start)', () => {
-    expect(hardestReview([review('a', 'x', 'X', { easinessFactor: 2.5 })])).toBeNull()
+  it('leads to the library when every lesson was read', () => {
+    expect(words({ continueLesson: null })).toMatchObject({ title: 'Nada volta hoje.', action: { href: '/openings' } })
   })
 
-  it('should break a tie by the most overdue', () => {
-    const due = [
-      review('a', 'x', 'X', { easinessFactor: 2.0, nextReview: iso(12) }),
-      review('b', 'x', 'X', { easinessFactor: 2.0, nextReview: iso(9) }),
-    ]
-    expect(hardestReview(due)?.exercise.id).toBe('b')
+  it('opens the first book for who never studied', () => {
+    expect(words({ streak: 0, bestStreak: 0, lastStudyDate: null, scheduledReviews: 0 })).toMatchObject({ title: 'Abra o primeiro livro.', action: { label: 'Começar', href: '/lessons/l8' } })
+  })
+})
+
+describe('done for today', () => {
+  const today = { lastStudyDate: daysAgo(0) }
+
+  it('comes when the reviews of the day end, and says what comes back tomorrow', () => {
+    expect(words({ ...today, reviewedToday: 4 }, { backTomorrow: 3 })).toMatchObject({
+      title: 'Por hoje está feito.',
+      detail: 'Amanhã voltam três cartões.',
+      action: { label: 'Ler a lição 8', href: '/lessons/l8', quiet: true },
+    })
   })
 
-  it('should be null without reviews', () => {
-    expect(hardestReview([])).toBeNull()
+  it('counts for tomorrow what waits from today, up to a session', () => {
+    const due = Array.from({ length: 30 }, (_, i) => bispo(`r${i}`, true))
+    expect(words({ ...today, reviewedToday: 20, due }, { backTomorrow: 2 }).detail).toBe('Amanhã voltam 20 cartões.')
+  })
+
+  it('names the next day something comes back, when it is not tomorrow', () => {
+    expect(words({ ...today, reviewedToday: 1 }, { nextReview: daysAgo(-4) }).detail).toBe('O próximo cartão volta em 4 dias.')
+    expect(words({ ...today, reviewedToday: 1 }).detail).toBe('Nada volta amanhã.')
+  })
+
+  it('comes after a lesson too, but on the very first day the next lesson is still the way', () => {
+    expect(todayPage(input(today)).kind).toBe('done')
+    expect(todayPage(input({ ...today, streak: 1, bestStreak: 1 })).kind).toBe('lesson')
+  })
+})
+
+describe('back after a week or more', () => {
+  const due = Array.from({ length: 14 }, (_, i) => bispo(`r${i}`))
+  const away = { streak: 0, lastStudyDate: daysAgo(10), due }
+
+  it('opens where the notebook was left, with a short session and no overdue number', () => {
+    const page = words(away)
+    expect(page).toMatchObject({ title: 'O caderno ficou aberto na lição 8.', detail: 'Uma revisão de 5 minutos basta para hoje.' })
+    expect(page.action?.href).toContain('/lessons/lesson-r0?exercise=r0')
+    expect(JSON.stringify(page)).not.toContain('14')
+    expect(reviewsToday(14, 0, away.lastStudyDate, now)).toBe(6)
+  })
+
+  it('is enough for the day, as promised', () => {
+    const after = { ...away, streak: 1, lastStudyDate: daysAgo(0), due: due.slice(6), reviewedToday: 6 }
+    expect(todayPage(input(after)).kind).toBe('done')
+    expect(todayPage(input({ ...after, reviewedToday: 5 })).kind).toBe('reviews')
+  })
+
+  it('leads to the lesson when nothing is due', () => {
+    expect(words({ ...away, due: [] })).toMatchObject({ detail: 'Comece por ela, sem pressa.', action: { href: '/lessons/l8' } })
+  })
+
+  it('is a normal day at six days away', () => {
+    expect(todayPage(input({ ...away, lastStudyDate: daysAgo(6) })).kind).toBe('reviews')
+  })
+})
+
+describe('daysOffBefore', () => {
+  it('counts the days off right before today while the run holds', () => {
+    expect([0, 1, 2, 3].map((d) => daysOffBefore(4, daysAgo(d), now))).toEqual([0, 0, 1, 2])
+    expect(daysOffBefore(0, daysAgo(3), now)).toBe(0)
+    expect(daysOffBefore(0, null, now)).toBe(0)
   })
 })
 
 describe('tallyGroups', () => {
   it('should bundle the days in fives, like marks on paper', () => {
     expect(tallyGroups(13)).toEqual({ groups: [5, 5, 3], hidden: 0 })
-  })
-
-  it('should draw nothing for no days', () => {
     expect(tallyGroups(0)).toEqual({ groups: [], hidden: 0 })
   })
 
   it('should stop drawing at the limit and count the rest', () => {
     expect(tallyGroups(47, 30)).toEqual({ groups: [5, 5, 5, 5, 5, 5], hidden: 17 })
-  })
-})
-
-describe('notebooksInProgress', () => {
-  it('should list only the courses already started, plus the one of the next lesson', () => {
-    const list = notebooksInProgress([opening('a', 0, 10), opening('b', 3, 10), opening('caro-kann', 0, 15)], 'caro-kann')
-    expect(list.map((o) => o.slug)).toEqual(['caro-kann', 'b'])
-  })
-
-  it('should put the next lesson course first and the finished ones last', () => {
-    const list = notebooksInProgress([opening('done', 10, 10, true), opening('half', 5, 10), opening('little', 1, 10), opening('next', 2, 10)], 'next')
-    expect(list.map((o) => o.slug)).toEqual(['next', 'half', 'little', 'done'])
-  })
-
-  it('should be empty for a student who has not started', () => {
-    expect(notebooksInProgress([opening('a', 0, 10)], null)).toEqual([])
   })
 })

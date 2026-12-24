@@ -1,49 +1,54 @@
 import Link from 'next/link'
 import type { TrailProgress } from '@chess-openings/domain'
-import { percent } from '@/lib/profile'
+import { cn } from '@/lib/cn'
 import { phaseNumber, stepHref, TRAIL_PATH } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { KnowsMovesLink } from './KnowsMovesLink'
-import { PencilProgress } from '@/components/notebook'
+import { CheckBox } from '@/components/notebook'
 import { format, formatNumber } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
 type T = Messages['trail']
 
-// On the dashboard, for someone on the trail: the phase they are in, how far along, and the next
-// step with its button. The trail page holds the rest.
-export function TrailTodayCard({ trail, locale, t }: { trail: TrailProgress; locale: Locale; t: T }) {
-  if (!trail.next) return null
+// The dashboard of someone who is only on the trail: the next step and its button, and under them
+// the phase they are in, step by step. The trail page holds the other phases.
+export function TrailToday({ trail, locale, t, words }: { trail: TrailProgress; locale: Locale; t: T; words: Messages['today']['trail'] }) {
   const phase = trail.phases.find((p) => p.key === trail.next?.phase)
-  const step = phase?.steps.find((s) => s.key === trail.next?.step)
-  if (!phase || !step) return null
-  const number = phaseNumber(trail, phase.key)
+  const next = phase?.steps.find((s) => s.key === trail.next?.step)
+  if (!phase || !next) return null
+  const step = t.steps[next.key as keyof T['steps']]
   return (
-    <section aria-labelledby="sua-trilha" className="mt-6 rounded-[10px] border border-border-default bg-surface-card px-4 py-4 sm:px-5">
-      <h2 id="sua-trilha" className="font-display font-medium text-[22px] sm:text-[24px] leading-tight text-ink-900">
-        <Link href={TRAIL_PATH} className="hover:text-accent">
-          {format(t.today.title, { number: formatNumber(locale, number), phase: t.phases[phase.key as keyof T['phases']].name })}
-        </Link>
-      </h2>
-      <div className="mt-2 flex items-center gap-3">
-        <PencilProgress value={percent(phase.doneSteps, phase.totalSteps)} label={format(t.stepsDone, { done: phase.doneSteps, total: phase.totalSteps })} className="flex-1 max-w-[260px]" />
-        <span className="text-caption font-semibold text-ink-600 tabular-nums">
-          {format(t.stepsDone, { done: formatNumber(locale, phase.doneSteps), total: formatNumber(locale, phase.totalSteps) })}
-        </span>
-      </div>
-      <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
-        <p className="min-w-0 flex-1 text-body text-ink-700">
-          {format(t.today.detail, {
-            step: t.steps[step.key as keyof T['steps']].title,
-            minutes: format(t.minutes, { minutes: formatNumber(locale, step.minutes) }),
-          })}
-        </p>
-        <Link href={stepHref(step.to)} className={buttonClasses({ variant: 'secondary', size: 'md', className: 'w-full sm:w-auto' })}>
+    <>
+      <h1 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">
+        {format(words.next, { step: step.title })}
+      </h1>
+      <p className="mt-1.5 max-w-[62ch] text-[19px] sm:text-[21px] leading-snug text-ink-700">{step.why}</p>
+      <p className="mt-5 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
+        <Link href={stepHref(next.to)} className={buttonClasses({ size: 'lg', className: 'w-full sm:w-auto sm:min-w-[260px]' })}>
           {t.continue}
         </Link>
-      </div>
-    </section>
+        <span className="text-center text-body text-ink-600">{format(t.minutes, { minutes: formatNumber(locale, next.minutes) })}</span>
+      </p>
+      <section aria-labelledby="fase-de-agora" className="mt-9">
+        <h2 id="fase-de-agora" className="font-display text-[21px] font-semibold leading-snug text-ink-900">
+          <Link href={TRAIL_PATH} className="hover:text-accent">
+            {format(t.today.title, { number: formatNumber(locale, phaseNumber(trail, phase.key)), phase: t.phases[phase.key as keyof T['phases']].name })}
+          </Link>
+        </h2>
+        <ul aria-label={words.steps} className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:max-w-[720px]">
+          {phase.steps.map((s) => (
+            <li key={s.key} aria-current={s.key === next.key ? 'step' : undefined} className="flex items-center gap-3 py-1.5">
+              <CheckBox done={s.done} />
+              <span className={cn('text-[19px] leading-snug', s.done ? 'text-ink-600' : s.key === next.key ? 'font-semibold text-ink-900' : 'text-ink-700')}>
+                {t.steps[s.key as keyof T['steps']].title}
+                {s.done && <span className="sr-only"> ({words.done})</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }
 

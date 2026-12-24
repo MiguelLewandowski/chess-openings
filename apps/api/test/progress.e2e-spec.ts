@@ -293,10 +293,10 @@ describe('ProgressController (e2e)', () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`
     const shell = async () => (await request(http).get('/api/progress/today').set('Authorization', auth)).body
-    expect(await shell()).toMatchObject({ due: 0, xp: 0, level: { level: 1, xpIntoLevel: 0, xpForNextLevel: 100 }, streak: 0 })
+    expect(await shell()).toMatchObject({ due: 0, xp: 0, level: { level: 1, xpIntoLevel: 0, xpForNextLevel: 100 }, streak: 0, lastStudyDate: null })
 
     await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
-    expect(await shell()).toMatchObject({ due: 0, xp: 15, level: { xpIntoLevel: 15 }, streak: 1, dailyGoal: { xp: 15 } })
+    expect(await shell()).toMatchObject({ due: 0, xp: 15, level: { xpIntoLevel: 15 }, streak: 1, lastStudyDate: expect.any(String), dailyGoal: { xp: 15 } })
 
     await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
     const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)

@@ -14,7 +14,7 @@ import { SIDEBAR_COOKIE, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 import { BOARD_SIZE_COOKIE, parseBoardSize } from '@/lib/board-size'
 import { BoardSizeScope } from '@/components/chess/BoardSizeScope'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
-import { deskSummary, type DeskSummary } from '@/lib/shell-desk'
+import { reviewsToday } from '@/lib/today-plan'
 
 // Small capitals of the shell (chapter numerals, the drawer's labels), identity 6. Only the logged-in
 // screens load it: the public pages use EB Garamond's own small capitals, so the landing never
@@ -29,12 +29,12 @@ const cormorantSc = localFont({
   preload: false,
 })
 
-// The drawer of the menu ("Na mesa hoje") and the count of pending reviews, from the same small
-// answer as the day's badge. Without the API the drawer simply shows less.
-async function loadDesk(today: ShellSummary | null, userId: string): Promise<DeskSummary | null> {
-  if (!today) return null
+// The one number of the menu: the cards of today's session, counted like the dashboard counts them.
+// Without the API there is simply no number.
+async function loadCards(today: ShellSummary | null, userId: string): Promise<number> {
+  if (!today) return 0
   const reviewed = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, userId)
-  return deskSummary({ dueCount: today.due, reviewedToday: reviewed.length, streak: today.streak, xp: today.xp, level: today.level })
+  return reviewsToday(today.due, reviewed.length, today.lastStudyDate)
 }
 
 // A course or lesson that does not exist is a 404 for everyone, not a sign-in page. The language
@@ -73,9 +73,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <BoardSizeScope initial={boardSize} className={cormorantSc.variable}>
     <AppShell
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
-      today={today}
       initialCollapsed={sidebarCollapsed}
-      desk={loadDesk(today, session.userId)}
+      cards={loadCards(today, session.userId)}
     >
       {children}
     </AppShell>
