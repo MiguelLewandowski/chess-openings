@@ -53,6 +53,8 @@ export function Funnel({ funnel, worst, text, locale }: { funnel: FunnelStep[]; 
             </div>
             {step.rateFromPrevious !== null ? (
               <span className="text-caption text-ink-600">{format(text.ofPrevious, { rate: percent(locale, step.rateFromPrevious) })}</span>
+            ) : index > 0 && step.count > funnel[index - 1].count ? (
+              <span className="text-caption text-ink-600">{text.moreThanVisits}</span>
             ) : null}
           </li>
         )

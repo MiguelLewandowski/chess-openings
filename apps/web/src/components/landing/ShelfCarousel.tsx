@@ -309,7 +309,7 @@ export function ShelfCarousel({
       glideTo(base + direction, 620)
     }
 
-    // ── Opening a book with a tap: the first tap opens it, the second goes in. ──
+    // ── A tap goes into the book, whose cover opens while its page arrives. ──
     const closeBook = () => {
       if (!openBook) return
       openBook.removeAttribute('data-open')
@@ -399,13 +399,7 @@ export function ShelfCarousel({
         return
       }
       const li = link.closest<HTMLElement>('.shelf-book')
-      // A keyboard "click" (Enter) has no detail: it goes straight in.
-      if (li && lastPointer === 'touch' && e.detail > 0 && !li.hasAttribute('data-open')) {
-        e.preventDefault()
-        e.stopPropagation()
-        openOn(li)
-        return
-      }
+      if (li && lastPointer === 'touch' && e.detail > 0) openOn(li)
       lastPointer = ''
       // A copy is plain markup without Next's link behavior: navigate the way the real one would.
       if (link.closest('[data-clone]')) {
@@ -579,12 +573,12 @@ export function ShelfCarousel({
         <ArrowButton label={next} direction={1} onClick={() => engine.current?.go(1)} />
       </div>
       <div ref={viewportRef} role="region" aria-roledescription={carousel} aria-label={label} className="shelf-viewport relative z-[2] pt-6 sm:pt-8">
-        <div ref={trackRef} className="shelf-track flex w-max items-end gap-3 sm:gap-4">
-          <div ref={beforeRef} aria-hidden className="shelf-copies absolute right-full bottom-0 flex items-end gap-3 sm:gap-4 pr-3 sm:pr-4" />
+        <div ref={trackRef} className="shelf-track flex w-max items-start gap-3 sm:gap-4">
+          <div ref={beforeRef} aria-hidden className="shelf-copies absolute right-full top-0 flex items-start gap-3 sm:gap-4 pr-3 sm:pr-4" />
           <ul ref={realRef} role="list" aria-label={label} className="contents">
             {children}
           </ul>
-          <div ref={afterRef} aria-hidden className="shelf-copies absolute left-full bottom-0 flex items-end gap-3 sm:gap-4 pl-3 sm:pl-4" />
+          <div ref={afterRef} aria-hidden className="shelf-copies absolute left-full top-0 flex items-start gap-3 sm:gap-4 pl-3 sm:pl-4" />
         </div>
       </div>
     </>

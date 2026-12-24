@@ -6,6 +6,7 @@ import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
 import { BookOutcomes } from '@/components/book/BookOutcomes'
 import { BookPawns } from '@/components/book/BookPawns'
+import { PawnCount } from '@/components/book/PawnCount'
 import { MarginLabel, PencilProgress, Taped } from '@/components/notebook'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
@@ -138,7 +139,7 @@ export function CourseNotebook({
               t={messages}
               locale={locale}
             >
-              {outcomes ?? <Count notebook={opening.notebook} t={messages.pawn.count} locale={locale} />}
+              {outcomes ?? <PawnCount count={opening.notebook.count} t={messages.pawn.count} locale={locale} className="text-title leading-tight max-md:text-sub" />}
               {aboutLines && opponent && (
                 // A plain link: the address picks the position at each click, so nothing may prefetch it.
                 <a href={openingGameHref(opening.slug)} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
@@ -185,16 +186,6 @@ export function CourseNotebook({
         </div>
       </div>
     </div>
-  )
-}
-
-function Count({ notebook, t, locale }: { notebook: NonNullable<OpeningDetail['notebook']>; t: Messages['pawn']['count']; locale: Locale }) {
-  const { queens, onTheWay } = notebook.count
-  return (
-    <p className="font-display text-title leading-tight text-ink-900 max-md:flex max-md:gap-x-4 max-md:text-sub">
-      {queens > 0 && <span className="block">{plural(locale, queens, t.queens)}</span>}
-      {onTheWay > 0 && <span className="block">{format(t.onTheWay, { count: formatNumber(locale, onTheWay) })}</span>}
-    </p>
   )
 }
 

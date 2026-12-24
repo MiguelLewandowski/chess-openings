@@ -97,8 +97,6 @@ describe('legible type across apps/web', () => {
     const offenders: string[] = []
     for (const file of sources(SRC)) {
       const rel = posix(file)
-      // The covers on the shelf keep their gilt lettering at 16 px (the cover is the design).
-      if (rel === 'components/shelf/ShelfBook.tsx') continue
       for (const hit of smallSmallCaps(readFileSync(file, 'utf8'))) offenders.push(`${rel}: ${hit}`)
     }
     expect(offenders).toEqual([])
