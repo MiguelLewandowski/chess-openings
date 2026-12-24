@@ -13,10 +13,10 @@ export interface CourseRequest {
   language: Language
   // Set when the player was signed in, so they can be told when the course comes out.
   userId: string | null
-  // Who asked: "user:<id>" or "visitor:<opaque id>". One request per requester, opening,
+  // Who asked: "user:<id>" or "visitor:<code that only lasts the day>". One request per requester, opening,
   // color and day.
   requester: string
-  // Day of the request in UTC (YYYY-MM-DD).
+  // Day of the request in Brasília (YYYY-MM-DD), the day the visitor's code belongs to.
   day: string
 }
 
