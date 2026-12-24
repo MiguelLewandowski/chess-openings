@@ -15,7 +15,7 @@ import {
 import { finishCoordinateRoundAction } from '@/app/actions/coordinates.actions'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { buttonClasses } from '@/components/ui'
-import { NotebookSheet } from '@/components/notebook'
+import { DrillStage } from '@/components/drill/DrillStage'
 import { CoordinateBoard, type CoordinateMark } from './CoordinateBoard'
 import { INTRO_SCREENS } from '@/lib/coordinates'
 import { COORDINATES_PATH } from '@/lib/trail'
@@ -146,14 +146,13 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
   const lit = stage.kind === 'intro' && stage.solved ? intro?.question : null
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(340px,440px)] @4xl:gap-10 @4xl:items-start">
-      {/* Once the round is over the board has nothing more to say: on a phone the way on comes first. */}
-      <figure className={cn('m-0 flex justify-center min-w-0', stage.kind === 'done' && '@max-4xl:hidden')}>
-        <div className="w-full max-w-[max(15rem,calc(100dvh-25rem))] @4xl:max-w-[calc(100dvh-12rem)]">
-          <CoordinateBoard orientation={orientation} onSquare={onSquare} lit={lit} blink={hint} marks={marks} disabled={stage.kind !== 'intro' && stage.kind !== 'warmup'} />
-        </div>
-      </figure>
-      <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-5 sm:px-8 @4xl:pt-7 @4xl:pb-7">
+    <DrillStage
+      board={
+        <CoordinateBoard orientation={orientation} onSquare={onSquare} lit={lit} blink={hint} marks={marks} disabled={stage.kind !== 'intro' && stage.kind !== 'warmup'} />
+      }
+      // Once the round is over the board has nothing more to say.
+      boardOnPhone={stage.kind !== 'done'}
+    >
         {intro && stage.kind === 'intro' && (
           <>
             <p className="text-[17px] font-semibold text-ink-600">{format(c.intro.label, { step: stage.index + 1, total: INTRO_SCREENS.length })}</p>
@@ -198,7 +197,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
 
         {stage.kind === 'done' && (
           <div className="rise-in">
-            <h2 className="font-display font-semibold text-[28px] @4xl:text-[32px] leading-tight text-reward-strong">{c.warmup.doneTitle}</h2>
+            <h2 className="font-display font-semibold text-[28px] @4xl:text-[32px] leading-tight text-accent">{c.warmup.doneTitle}</h2>
             <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{c.warmup.doneBody}</p>
             <p className="mt-2 text-[17px] text-ink-700">
               {plural(locale, stage.outcome.correct, c.warmup.firstTry)}
@@ -217,8 +216,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
             </div>
           </div>
         )}
-      </NotebookSheet>
-    </div>
+    </DrillStage>
   )
 }
 

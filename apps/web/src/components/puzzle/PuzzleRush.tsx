@@ -15,7 +15,7 @@ import { AUTO_ADVANCE_MS } from '@/lib/timing'
 import { sounds } from '@/lib/sound'
 import { INITIAL_RUSH, rushAnswer, watchRushAnswer, type RushState } from '@/lib/rush-run'
 import { cn } from '@/lib/cn'
-import { PuzzleCredit, PuzzleStage } from './PuzzleStage'
+import { PuzzleStage } from './PuzzleStage'
 import { RushReview } from './RushReview'
 
 type Phase = 'ready' | 'loading' | 'playing' | 'over' | 'review'
@@ -146,29 +146,36 @@ export function PuzzleRush() {
   if (phase === 'review') return <RushReview cards={missed} onEnd={() => setPhase('over')} />
 
   const counters = (
-    <dl className="grid grid-cols-3 gap-2 text-center">
-      {[
-        { label: r.time, value: clock(left), urgent: phase === 'playing' && left < 30_000 },
-        { label: r.score, value: String(score.score), gain: true },
-        { label: r.strikes, value: `${score.strikes}/${RUSH_MAX_MISTAKES}`, urgent: score.strikes > 0 },
-      ].map((c) => (
-        <div key={c.label} className="rounded-[6px] bg-surface-sunken px-2 py-2">
-          <dt className="text-caption text-ink-600">{c.label}</dt>
-          <dd className={cn('font-display font-semibold text-[28px] tabular-nums leading-tight', c.urgent ? 'text-margin-ink' : c.gain ? 'text-brass-ink' : 'text-ink-900')}>
-            {c.value}
-          </dd>
-        </div>
-      ))}
+    <dl className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[17px] text-ink-700">
+      <div>
+        <dt className="sr-only">{r.time}</dt>
+        <dd className={cn('font-display text-[40px] font-semibold leading-none tabular-nums @4xl:text-[52px]', left < 30_000 ? 'text-margin-ink' : 'text-ink-900')}>{clock(left)}</dd>
+      </div>
+      <div className="flex items-baseline gap-2">
+        <dt>{r.score}</dt>
+        <dd className="font-display text-[28px] font-semibold leading-none tabular-nums text-ink-900">{score.score}</dd>
+      </div>
+      <div className="flex items-center gap-2">
+        <dt>{r.strikes}</dt>
+        <dd className="flex gap-1.5">
+          <span className="sr-only">{`${score.strikes}/${RUSH_MAX_MISTAKES}`}</span>
+          {Array.from({ length: RUSH_MAX_MISTAKES }, (_, i) => (
+            <span key={i} aria-hidden className="grid h-6 w-6 place-items-center rounded-[3px] border-2 border-pen text-[24px] font-bold leading-none text-margin-ink">
+              {i < score.strikes ? '×' : ''}
+            </span>
+          ))}
+        </dd>
+      </div>
     </dl>
   )
 
   return (
     <PuzzleStage>
-      {/* At the end the sentence below says it all: the room goes to the buttons. */}
-      {phase !== 'over' && counters}
+      {/* Before the clock runs and after it stops, the sentence says it all. */}
+      {phase === 'playing' && counters}
       {(phase === 'ready' || phase === 'loading') && (
-        <div className="mt-6">
-          <p className="font-display text-[22px] leading-snug text-ink-900">{r.ready}</p>
+        <div>
+          <p className="font-display text-[26px] leading-snug text-ink-900 @4xl:text-[30px]">{r.ready}</p>
           {failed && <p className="mt-2 text-[17px] text-margin-ink">{r.startFailed}</p>}
           <button type="button" onClick={() => void start()} disabled={phase === 'loading'} className={buttonClasses({ size: 'lg', className: 'mt-6 w-full' })}>
             {phase === 'loading' ? r.loading : r.start}
@@ -214,7 +221,6 @@ export function PuzzleRush() {
           </div>
         </div>
       )}
-      <PuzzleCredit />
     </PuzzleStage>
   )
 }
