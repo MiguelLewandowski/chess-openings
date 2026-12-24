@@ -73,6 +73,8 @@ export interface ReviewStats {
 export interface ContinueLesson {
   lessonId: string
   lessonTitle: string
+  // Its number in the course ("lesson 8").
+  lessonOrder: number
   openingName: string
   openingSlug: string
   openingLanguage: Language

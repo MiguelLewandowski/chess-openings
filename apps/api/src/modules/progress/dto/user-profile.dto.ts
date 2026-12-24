@@ -29,6 +29,7 @@ class LevelProgressDto implements LevelProgress {
 class ContinueLessonDto implements ContinueLesson {
   @ApiProperty() lessonId: string
   @ApiProperty() lessonTitle: string
+  @ApiProperty({ description: 'Its number in the course.' }) lessonOrder: number
   @ApiProperty() openingName: string
   @ApiProperty() openingSlug: string
   @ApiProperty({ enum: LANGUAGES }) openingLanguage: Language

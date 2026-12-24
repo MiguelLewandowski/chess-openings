@@ -363,7 +363,7 @@ describe('ProgressController (e2e)', () => {
       const endgames = await course('finais-de-bispo-e-cavalo', 5, ROOK_ENDING)
       for (const id of [bishop[0], london[0], london[1], ...endgames]) await play(id)
 
-      expect(await next()).toMatchObject({ openingSlug: 'sistema-londres', lessonTitle: 'sistema-londres 3', hasProgress: false, remainingLessons: 13 })
+      expect(await next()).toMatchObject({ openingSlug: 'sistema-londres', lessonTitle: 'sistema-londres 3', lessonOrder: 3, hasProgress: false, remainingLessons: 13 })
     })
 
     it('does not change the course because an old line was reviewed', async () => {

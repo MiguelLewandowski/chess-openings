@@ -745,6 +745,7 @@ export class ProgressService {
     return {
       lessonId: lesson.id,
       lessonTitle: lesson.title,
+      lessonOrder: lesson.order,
       openingName: opening.name,
       openingSlug: opening.slug,
       openingLanguage: opening.language,
