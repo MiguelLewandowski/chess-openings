@@ -6,6 +6,7 @@ import { getI18n, getLocale, getPathname } from "@/i18n/server";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import { LOCALE_TAG } from "@/i18n/locales";
 import { VisitBeacon } from "@/components/metrics/VisitBeacon";
+import { SharedParts } from "@/components/layout/SharedParts";
 import { ThemeProvider } from "@/components/ThemeSwitcher";
 import { THEME_COOKIE, parseTheme, themeAttribute } from "@/lib/theme-preference";
 import "./globals.css";
@@ -94,6 +95,7 @@ export default async function RootLayout({
           <ThemeProvider initial={theme}>{children}</ThemeProvider>
         </ClientMessages>
         <VisitBeacon />
+        <SharedParts />
       </body>
     </html>
   );
