@@ -58,17 +58,17 @@ const pt: LegalPages = {
           { name: 'Uso do site, sem ligação com a conta', text: 'contamos por dia as visitas, de onde elas vieram (busca, YouTube, link direto e outros), quem jogou a lição da página inicial até o fim e quem viu um diagnóstico. No lugar do seu endereço de internet fica um código, e o segredo que o gerou é apagado depois que o dia acaba.' },
           { name: 'Uso do site, ligado à conta', text: 'o dia do cadastro, as lições que você abriu e os dias em que terminou o que tinha para estudar. Serve para saber quais lições funcionam.' },
           { name: 'Pedidos e códigos de curso', text: 'a abertura que você pediu, com a cor e o idioma, e os cursos que você liberou com um código. No pedido fica a sua conta ou, sem conta, um código do dia, feito como o das visitas, para não contar duas vezes.' },
-          { name: 'Compras', text: 'quando você compra um curso na loja do autor, a plataforma de venda nos avisa. Guardamos o número do pedido e o seu e-mail, para mandar o código que abre o curso. O resto do aviso não é guardado. Se a compra for devolvida, o e-mail é apagado.' },
+          { name: 'Compra de curso', text: 'quando você compra um curso na loja do autor, a loja nos manda o número do pedido, o produto e o seu e-mail, para entregarmos o código. O pagamento e os dados do cartão ficam na loja. Se a compra for devolvida, apagamos o e-mail do pedido.' },
           { name: 'Segurança', text: 'a empresa que hospeda o site registra o endereço de internet e as páginas abertas. Quando algo quebra, o nosso registro de erros guarda a página e o número interno da conta.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede, o código do curso que você comprou e o lembrete de revisão, no máximo um por dia. O lembrete vem ligado na conta. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
+        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede; o código do curso, quando você compra um; e o lembrete de revisão, no máximo um por dia. O lembrete vem ligado na conta. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
       },
       base: {
         title: 'Por que a lei permite',
-        text: ['Conta, estudo e compras: para prestar o serviço que você pediu. Contagem de uso, pedidos de curso, segurança e lembretes: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
+        text: ['Conta, estudo e entrega do curso comprado: para prestar o serviço que você pediu. Contagem de uso, pedidos de curso, segurança e lembretes: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
       },
       prazo: {
         title: 'Por quanto tempo',
@@ -81,7 +81,7 @@ const pt: LegalPages = {
       terceiros: {
         title: 'Quem mais recebe',
         text: [
-          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial.',
+          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantos códigos foram usados e quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial.',
           'O contrato da Railway diz que o processamento principal é nos Estados Unidos. Por isso os seus dados podem ficar fora do Brasil.',
         ],
       },
@@ -144,7 +144,7 @@ const pt: LegalPages = {
       },
       preco: {
         title: 'Quanto custa',
-        text: ['Os cursos livres não custam nada. Se um curso for pago, a página dele mostra quem vende, e a compra acontece no site do vendedor, com as regras dele. O curso liberado com um código fica na sua conta.'],
+        text: ['Os cursos livres não custam nada. Se um curso for pago, a página dele mostra quem vende, e a compra acontece no site do vendedor, com as regras dele. O curso liberado com um código fica na sua conta. Se a compra for devolvida, ele sai dela.'],
       },
       licoes: {
         title: 'Como as lições são feitas',
@@ -193,17 +193,17 @@ const en: LegalPages = {
           { name: 'Site use, not linked to an account', text: 'each day we count visits, where they came from (search, YouTube, direct link and others), who played the home page lesson to the end and who saw a diagnosis. Instead of your internet address we keep a code, and the secret that made it is deleted once the day is over.' },
           { name: 'Site use, linked to your account', text: 'the day you signed up, the lessons you opened and the days you finished what you had to study. It tells us which lessons work.' },
           { name: 'Course requests and codes', text: 'the opening you asked for, with the colour and the language, and the courses you unlocked with a code. A request keeps your account or, without one, a code of the day, made like the one for visits, so it is not counted twice.' },
-          { name: 'Purchases', text: 'when you buy a course in the shop of its author, the sales platform tells us. We keep the order number and your e-mail, to send the code that opens the course. The rest of the notice is not kept. If the purchase is refunded, the e-mail is deleted.' },
+          { name: 'Course purchase', text: 'when you buy a course in the author\'s shop, the shop sends us the order number, the product and your e-mail, so we can deliver the code. The payment and the card details stay with the shop. If the purchase is refunded, we delete the e-mail from the order.' },
           { name: 'Security', text: 'the company that hosts the site logs the internet address and the pages opened. When something breaks, our error log keeps the page and the internal number of the account.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['We send three kinds: the link to change your password, when you ask for it, the code of the course you bought and the review reminder, one a day at most. The reminder comes switched on with the account. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
+        text: ['We send three kinds: the link to change your password, when you ask for it; the course code, when you buy one; and the review reminder, one a day at most. The reminder comes switched on with the account. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
       },
       base: {
         title: 'Why the law allows it',
-        text: ['Account, study and purchases: to provide the service you asked for. Usage counts, course requests, security and reminders: legitimate interest, with as little data as possible. You may object to these uses.'],
+        text: ['Account, study and delivery of a purchased course: to provide the service you asked for. Usage counts, course requests, security and reminders: legitimate interest, with as little data as possible. You may object to these uses.'],
       },
       prazo: {
         title: 'For how long',
@@ -216,7 +216,7 @@ const en: LegalPages = {
       terceiros: {
         title: 'Who else receives it',
         text: [
-          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence.',
+          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many codes were used and how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence.',
           'The Railway contract says its main processing is in the United States, so your data may be stored outside Brazil.',
         ],
       },
@@ -279,7 +279,7 @@ const en: LegalPages = {
       },
       preco: {
         title: 'What it costs',
-        text: ['Free courses cost nothing. If a course is paid, its page shows who sells it, and the purchase happens on the seller\'s site, under their rules. A course unlocked with a code stays in your account.'],
+        text: ['Free courses cost nothing. If a course is paid, its page shows who sells it, and the purchase happens on the seller\'s site, under their rules. A course unlocked with a code stays in your account. If the purchase is refunded, it leaves it.'],
       },
       licoes: {
         title: 'How the lessons are made',
@@ -328,17 +328,17 @@ const es: LegalPages = {
           { name: 'Uso del sitio, sin relación con la cuenta', text: 'contamos por día las visitas, de dónde vinieron (buscador, YouTube, enlace directo y otros), quién jugó hasta el final la lección de la página de inicio y quién vio un diagnóstico. En lugar de tu dirección de internet queda un código, y el secreto que lo generó se borra cuando termina el día.' },
           { name: 'Uso del sitio, unido a la cuenta', text: 'el día del registro, las lecciones que abriste y los días en que terminaste lo que tenías para estudiar. Sirve para saber qué lecciones funcionan.' },
           { name: 'Pedidos y códigos de curso', text: 'la apertura que pediste, con el color y el idioma, y los cursos que desbloqueaste con un código. En el pedido queda tu cuenta o, sin cuenta, un código del día, hecho como el de las visitas, para no contar dos veces.' },
-          { name: 'Compras', text: 'cuando compras un curso en la tienda del autor, la plataforma de venta nos avisa. Guardamos el número del pedido y tu correo, para enviar el código que abre el curso. El resto del aviso no se guarda. Si la compra se devuelve, el correo se borra.' },
+          { name: 'Compra de curso', text: 'cuando compras un curso en la tienda del autor, la tienda nos envía el número del pedido, el producto y tu correo, para entregarte el código. El pago y los datos de la tarjeta quedan en la tienda. Si la compra se devuelve, borramos el correo del pedido.' },
           { name: 'Seguridad', text: 'la empresa que aloja el sitio registra la dirección de internet y las páginas abiertas. Cuando algo falla, nuestro registro de errores guarda la página y el número interno de la cuenta.' },
         ],
       },
       emails: {
         title: 'Correos',
-        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides, el código del curso que compraste y el recordatorio de repaso, como máximo uno al día. El recordatorio viene activado en la cuenta. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
+        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides; el código del curso, cuando compras uno; y el recordatorio de repaso, como máximo uno al día. El recordatorio viene activado en la cuenta. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
       },
       base: {
         title: 'Por qué la ley lo permite',
-        text: ['Cuenta, estudio y compras: para prestar el servicio que pediste. Conteo de uso, pedidos de curso, seguridad y recordatorios: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
+        text: ['Cuenta, estudio y entrega del curso comprado: para prestar el servicio que pediste. Conteo de uso, pedidos de curso, seguridad y recordatorios: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
       },
       prazo: {
         title: 'Por cuánto tiempo',
@@ -351,7 +351,7 @@ const es: LegalPages = {
       terceiros: {
         title: 'Quién más los recibe',
         text: [
-          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial.',
+          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántos códigos se usaron y cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial.',
           'El contrato de Railway dice que el procesamiento principal es en Estados Unidos. Por eso tus datos pueden quedar fuera de Brasil.',
         ],
       },
@@ -414,7 +414,7 @@ const es: LegalPages = {
       },
       preco: {
         title: 'Cuánto cuesta',
-        text: ['Los cursos libres no cuestan nada. Si un curso es de pago, su página muestra quién lo vende, y la compra ocurre en el sitio del vendedor, con sus reglas. El curso desbloqueado con un código queda en tu cuenta.'],
+        text: ['Los cursos libres no cuestan nada. Si un curso es de pago, su página muestra quién lo vende, y la compra ocurre en el sitio del vendedor, con sus reglas. El curso desbloqueado con un código queda en tu cuenta. Si la compra se devuelve, sale de ella.'],
       },
       licoes: {
         title: 'Cómo se hacen las lecciones',

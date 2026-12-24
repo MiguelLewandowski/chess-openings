@@ -1,9 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { RolesGuard } from '../auth/roles.guard'
 import { Roles } from '../auth/roles.decorator'
+import { CourseReportService } from './course-report.service'
 import { CourseService } from './course.service'
+import { CourseMonthDto, CoursePgnDto, MonthQueryDto } from './dto/course-report.dto'
 import { CourseOfferDto } from '../opening/dto/opening-response.dto'
 import { AdminCourseDto, CourseContentDto, CourseDraftStateDto, CourseStatusDto, EditOfferDto, LessonVideoDto } from './dto/course.dto'
 
@@ -14,7 +16,10 @@ import { AdminCourseDto, CourseContentDto, CourseDraftStateDto, CourseStatusDto,
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('ADMIN')
 export class AdminCourseController {
-  constructor(private readonly courses: CourseService) {}
+  constructor(
+    private readonly courses: CourseService,
+    private readonly reports: CourseReportService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'List every course, drafts included (ADMIN only)' })
@@ -57,6 +62,23 @@ export class AdminCourseController {
   @ApiResponse({ status: 204 })
   setVideo(@Param('lessonId') lessonId: string, @Body() dto: LessonVideoDto) {
     return this.courses.setVideo(lessonId, dto.videoUrl)
+  }
+
+  @Get(':course/report')
+  @ApiOperation({ summary: 'The month of a course, for its author (ADMIN only)', description: 'Only how many, never who. Groups under five people come as null.' })
+  @ApiResponse({ status: 200, type: CourseMonthDto })
+  @ApiResponse({ status: 404, description: 'COURSE_NOT_FOUND.' })
+  report(@Param('course') course: string, @Query() { month }: MonthQueryDto) {
+    return this.reports.month(course, month)
+  }
+
+  @Get('pgn/:slug')
+  @ApiOperation({ summary: 'A course as a PGN that imports back the same (ADMIN only)' })
+  @ApiParam({ name: 'slug', description: 'The opening: a course with paths has one file for each.' })
+  @ApiResponse({ status: 200, type: CoursePgnDto })
+  @ApiResponse({ status: 404, description: 'COURSE_NOT_FOUND.' })
+  pgn(@Param('slug') slug: string) {
+    return this.reports.pgn(slug)
   }
 
   @Post(':course/preview-link')
