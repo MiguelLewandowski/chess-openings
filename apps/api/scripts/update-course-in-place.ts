@@ -4,6 +4,8 @@
 //
 //   (default) tree:  rewrites the exercises whose content changed (fields + move tree). For a
 //                    fix that changes positions or moves, e.g. the "Primeiros passos" tutorial.
+//                    A card left out of the PGN leaves the course; its practices, and the
+//                    review when another card asks the same position, go to a card that stays.
 //   --texto          text only: updates comments and arrows of the moves (and the title and
 //                    description of the exercises) in place, keeping even the Move ids. Aborts
 //                    if any move differs; then the fix needs the tree mode.
@@ -17,7 +19,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { IngestStudy, type IContentRepository, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
+import { IngestStudy, type IContentRepository, type EngineEvaluation, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { EngineService } from '../src/infrastructure/services/engine.service'
@@ -28,6 +30,7 @@ import {
   loadStoredOpening,
   planInPlaceUpdate,
   planTextUpdate,
+  type CardRemoval,
   type InPlacePlan,
   type StoredOpening,
   type TextPlan,
@@ -61,14 +64,14 @@ async function main(): Promise<void> {
   console.log(`Banco: ${target ? `${target.hostname}:${target.port}${target.pathname}` : '(DATABASE_URL do .env)'}`)
   console.log(`PGN: ${file}  Modo: ${texto ? 'texto' : 'árvore'}, ${apply ? 'APPLY (grava)' : 'dry-run (não grava)'}\n`)
 
+  const prisma = new PrismaService()
+  await prisma.$connect()
   // The engine only fills absoluteCp of the moves the tree mode rewrites, so the dry run and
   // the text mode skip it.
-  const engine: IEngineService = apply && !texto ? new EngineService() : { getEvaluationsBatch: async () => ({}) }
+  const engine: IEngineService = apply && !texto ? storedEvaluations(prisma) : { getEvaluationsBatch: async () => ({}) }
   const next = await parseStudy(readFileSync(resolve(file), 'utf8').trim(), engine)
   const slug = values.slug ?? next.openingSlug
 
-  const prisma = new PrismaService()
-  await prisma.$connect()
   try {
     const stored = await loadStoredOpening(prisma, slug)
     if (!stored) throw new Error(`Nenhum curso com slug "${slug}" no banco. Confira o --slug.`)
@@ -94,8 +97,10 @@ async function main(): Promise<void> {
     const after = (await loadStoredOpening(prisma, slug)) as StoredOpening
     const leftover = texto ? planTextUpdate(after, next) : planInPlaceUpdate(after, next)
     const progressAfter = await progressSnapshot(prisma, stored.id)
-    const sameProgress = progressAfter.ids === progressBefore.ids && progressAfter.submissions === progressBefore.submissions
-    console.log(`\nGravado. Depois: ${progressAfter.count} UserProgress, ${progressAfter.submissions} PracticeSubmission (${sameProgress ? 'iguais a antes' : 'DIFERENTES de antes'})`)
+    const removals = texto ? [] : (plan as InPlacePlan).removals
+    const sameProgress = keptProgress(progressBefore, progressAfter, removals)
+    const verdict = !sameProgress ? 'DIFERENTES do esperado' : removals.length > 0 ? 'como esperado: ninguém perdeu revisão' : 'iguais a antes'
+    console.log(`\nGravado. Depois: ${progressAfter.count} UserProgress, ${progressAfter.submissions} PracticeSubmission (${verdict})`)
     console.log(`Conferência: ${isEmpty(leftover) ? 'o banco já bate com o PGN' : 'AINDA HÁ DIFERENÇAS'}`)
     if (!sameProgress || !isEmpty(leftover)) process.exit(1)
   } catch (error) {
@@ -110,7 +115,29 @@ async function main(): Promise<void> {
 }
 
 const isEmpty = (plan: InPlacePlan | TextPlan): boolean =>
-  'moves' in plan ? plan.moves.length === 0 && plan.exercises.length === 0 : plan.exercises.length === 0 && plan.branches.length === 0
+  'moves' in plan
+    ? plan.moves.length === 0 && plan.exercises.length === 0
+    : plan.removals.length === 0 && plan.exercises.length === 0 && plan.branches.length === 0
+
+// A rewritten move keeps the evaluation it had; the cloud is asked only about positions the
+// database does not know yet.
+function storedEvaluations(prisma: PrismaService): IEngineService {
+  return {
+    getEvaluationsBatch: async (fens, batchSize) => {
+      const rows = await prisma.move.findMany({
+        where: { fen: { in: fens } },
+        select: { fen: true, absoluteCp: true, complexity: true },
+      })
+      const known: Record<string, EngineEvaluation | null> = {}
+      for (const { fen, absoluteCp, complexity } of rows) {
+        if (complexity) known[fen] = { cp: absoluteCp, mate: null, complexity: complexity as EngineEvaluation['complexity'] }
+        else known[fen] ??= null
+      }
+      const unknown = fens.filter((fen) => !(fen in known))
+      return { ...known, ...(unknown.length > 0 ? await new EngineService().getEvaluationsBatch(unknown, batchSize) : {}) }
+    },
+  }
+}
 
 // The real IngestStudy (same parser, grouping and move mapping as the import), with a
 // repository that captures the result instead of saving it.
@@ -127,15 +154,44 @@ async function parseStudy(pgn: string, engine: IEngineService): Promise<IngestSt
   return captured[0]
 }
 
-async function progressSnapshot(prisma: PrismaService, openingId: string): Promise<{ count: number; ids: string; submissions: number }> {
+interface ProgressSnapshot {
+  count: number
+  // The date each student's review of each exercise comes back, by "user:exercise".
+  reviews: Map<string, number>
+  submissions: number
+}
+
+async function progressSnapshot(prisma: PrismaService, openingId: string): Promise<ProgressSnapshot> {
   const where = { exercise: { lesson: { openingId } } }
-  const rows = await prisma.userProgress.findMany({ where, select: { id: true, exerciseId: true }, orderBy: { id: 'asc' } })
+  const rows = await prisma.userProgress.findMany({ where, select: { userId: true, exerciseId: true, nextReview: true } })
   const submissions = await prisma.practiceSubmission.count({ where })
-  return { count: rows.length, ids: rows.map((r) => `${r.id}:${r.exerciseId}`).join(','), submissions }
+  return { count: rows.length, reviews: new Map(rows.map((r) => [`${r.userId}:${r.exerciseId}`, r.nextReview.getTime()])), submissions }
+}
+
+// Same rows and dates, except that the copies of a card become one with the earliest date.
+function keptProgress(before: ProgressSnapshot, after: ProgressSnapshot, removals: CardRemoval[]): boolean {
+  const removed = new Map(removals.map((r) => [r.exerciseId, r]))
+  const expected = new Map<string, number>()
+  for (const [key, date] of before.reviews) {
+    const [userId, exerciseId] = key.split(':')
+    const removal = removed.get(exerciseId)
+    if (removal && !removal.samePosition) continue
+    const target = `${userId}:${removal?.heir.exerciseId ?? exerciseId}`
+    expected.set(target, Math.min(date, expected.get(target) ?? Infinity))
+  }
+  return (
+    before.submissions === after.submissions &&
+    expected.size === after.reviews.size &&
+    [...expected].every(([key, date]) => after.reviews.get(key) === date)
+  )
 }
 
 function printTreePlan(plan: InPlacePlan): void {
-  console.log(`${plan.exercises.length} exercício(s) a atualizar, ${plan.unchanged} sem mudança`)
+  console.log(`${plan.exercises.length} exercício(s) a atualizar, ${plan.removals.length} cartão(ões) a tirar, ${plan.unchanged} sem mudança`)
+  for (const { label, exerciseId, heir, samePosition } of plan.removals) {
+    console.log(`\n• sai ${label}  [${exerciseId}]`)
+    console.log(samePosition ? `    revisão e treinos vão para o cartão igual: ${heir.label}` : `    cartão sem revisão própria; os treinos vão para: ${heir.label}`)
+  }
   for (const change of plan.exercises) {
     const { before, after } = change
     console.log(`\n• ${change.label}  [${change.exerciseId}]`)
