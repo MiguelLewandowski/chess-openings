@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./glossary/*": {
+      "types": "./dist/glossary/*.d.ts",
+      "default": "./dist/glossary/*.js"
     }
   },
   "scripts": {

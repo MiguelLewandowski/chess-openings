@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
+import { glossarySegments, glossaryTerm, hasGlossary, loadGlossary, onGlossary, placeTip, plain } from '@/lib/glossary'
 import type { Language } from '@chess-openings/domain'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { findSquareMentions } from '@/lib/comment-squares'
@@ -13,13 +13,19 @@ import { SquareText, useShowOnBoard } from './SquareText'
 // focusing it with the keyboard shows a small card with the definition; on a phone a tap opens
 // it and a tap elsewhere (or Esc) closes it. Only the first time a concept appears in a comment
 // is marked, so the text stays readable. The glossary is the one of the text's language: by
-// default the course's on screen (its comments), or the interface's outside a course.
+// default the course's on screen (its comments), or the interface's outside a course. The comment
+// does not wait for it: the words are there from the first paint, and the marks come when the
+// glossary does, without moving a letter.
 // `onBoard`: the comment of the board beside it, whose cited squares ("e4", "Cf3", "a coluna h")
 // are marked in the text and shown on the board.
 export function GlossaryText({ text, language, onBoard = false }: { text: string; language?: Language; onBoard?: boolean }) {
   const courseLanguage = useCourseLanguage()
   const textLanguage = language ?? courseLanguage
-  const segments = useMemo(() => glossarySegments(text, textLanguage), [text, textLanguage])
+  const ready = useSyncExternalStore(onGlossary, () => hasGlossary(textLanguage), () => false)
+  useEffect(() => {
+    void loadGlossary(textLanguage)
+  }, [textLanguage])
+  const segments = useMemo(() => (ready ? glossarySegments(text, textLanguage) : [plain(text)]), [ready, text, textLanguage])
   const mentions = useMemo(
     () => (onBoard ? segments.flatMap((segment) => (segment.kind === 'term' ? [] : findSquareMentions(segment.text))) : []),
     [onBoard, segments],
@@ -54,7 +60,7 @@ function GlossaryTerm({ termId, language, children }: { termId: string; language
   const term = glossaryTerm(termId, language)
   const notation = useNotationStyle()
   const tipId = useId()
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const buttonRef = useRef<HTMLSpanElement>(null)
   const tipRef = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastPointer = useRef<string>('mouse')
@@ -140,9 +146,12 @@ function GlossaryTerm({ termId, language, children }: { termId: string; language
 
   return (
     <>
-      <button
+      {/* Not a <button>: a browser lays one out as a block of its own, so a term of two words could
+          not break across lines like the words around it, and marking it would move them. */}
+      <span
         ref={buttonRef}
-        type="button"
+        role="button"
+        tabIndex={0}
         aria-describedby={tipId}
         aria-expanded={open}
         onPointerDown={(event) => {
@@ -156,15 +165,20 @@ function GlossaryTerm({ termId, language, children }: { termId: string; language
           else close()
           lastPointer.current = 'mouse'
         }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          show()
+        }}
         onFocus={(event) => {
           // Keyboard focus only; a tap also focuses, and the click above handles it.
           if (event.currentTarget.matches(':focus-visible')) show()
         }}
         onBlur={close}
-        className="relative inline cursor-help rounded-[3px] p-0 m-0 bg-transparent border-0 font-[inherit] text-[length:inherit] leading-[inherit] text-inherit text-left underline decoration-dotted decoration-accent/55 decoration-[1.5px] underline-offset-[3px] transition-[background-color,text-decoration-color] duration-150 hover:decoration-accent hover:bg-accent-subtle aria-expanded:decoration-accent aria-expanded:bg-accent-subtle pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-['']"
+        className="relative cursor-help rounded-[3px] underline decoration-dotted decoration-accent/55 decoration-[1.5px] underline-offset-[3px] transition-[background-color,text-decoration-color] duration-150 hover:decoration-accent hover:bg-accent-subtle aria-expanded:decoration-accent aria-expanded:bg-accent-subtle pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-['']"
       >
         {children}
-      </button>
+      </span>
       {inBrowser &&
         createPortal(
           <span
