@@ -17,7 +17,7 @@ const SPINES = [
 // top, then a split screen. On the left, from 900px up, the shop's welcome on walnut with a row
 // of books; on the right, the form on a sheet of paper. On a phone only the form shows, so the
 // fields are on the first screen.
-export async function AuthScreen({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
+export async function AuthScreen({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
   const { t } = await getI18n();
   const hero = t.home.hero;
   const [before, after] = hero.title.split('{play}');
@@ -61,7 +61,7 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
             <div className="mb-5 border-b border-ribbon pb-3">
               <h1 className="font-display text-title font-semibold leading-[1.05] text-ink-900">{title}</h1>
             </div>
-            <p className="mb-6 text-body leading-snug text-ink-600">{lead}</p>
+            {lead && <p className="mb-6 text-body leading-snug text-ink-600">{lead}</p>}
             {children}
           </main>
         </div>

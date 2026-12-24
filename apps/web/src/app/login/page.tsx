@@ -1,17 +1,42 @@
+import type { Metadata } from 'next';
 import { getI18n } from '@/i18n/server';
 import { getSession } from '@/lib/session';
 import { guestTokenOf } from '@/lib/account';
 import { safeNextPath } from '@/lib/safe-next-path';
+import { loadArrival } from '@/lib/load-arrival';
+import { bookPreview } from '@/lib/arrival-text';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { ArrivalBookCard } from '@/components/auth/ArrivalBookCard';
 import { LoginForm } from './LoginForm';
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; senha?: string }> }) {
+interface LoginPageProps {
+  searchParams: Promise<{ next?: string; senha?: string }>;
+}
+
+// A course link lands here without a session, so this page answers with the course's preview.
+export async function generateMetadata({ searchParams }: LoginPageProps): Promise<Metadata> {
+  const next = safeNextPath((await searchParams).next, '');
+  const { t, locale } = await getI18n();
+  const arrival = await loadArrival(next);
+  if (!arrival?.book || arrival.kind === 'code') return { title: t.auth.login.title };
+  return bookPreview({ book: arrival.book, next, locale, t });
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const { t } = await getI18n();
-  const isGuest = Boolean(guestTokenOf(await getSession()));
+  const next = safeNextPath(params.next, '');
+  const [{ t, locale }, session, arrival] = await Promise.all([getI18n(), getSession(), loadArrival(next)]);
+  const isGuest = Boolean(guestTokenOf(session));
+  const book = arrival?.book;
   return (
-    <AuthScreen title={t.auth.login.title} lead={t.auth.login.lead}>
-      <LoginForm next={safeNextPath(params.next, '')} isGuest={isGuest} passwordReset={params.senha === 'redefinida'} />
+    <AuthScreen title={t.auth.login.title} lead={book ? undefined : t.auth.login.lead}>
+      {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}
+      <LoginForm
+        next={next}
+        isGuest={isGuest}
+        passwordReset={params.senha === 'redefinida'}
+        arrival={{ startNow: Boolean(book) && arrival?.kind !== 'code' && !isGuest, codeStatus: arrival?.code ?? null }}
+      />
     </AuthScreen>
   );
 }

@@ -49,6 +49,16 @@ describe('Rate limit per visitor (e2e)', () => {
     expect((await diagnose({ [CLIENT_IP_HEADER]: '198.51.100.99' })).status).toBe(429)
   })
 
+  it('asking which course a code opens has the limit of redeeming one: 5 a minute', async () => {
+    const preview = () => {
+      const req = request(app.getHttpServer()).post('/api/access/preview').send({ code: 'ZZZZ-ZZZZ-ZZZZ' })
+      for (const [name, value] of Object.entries(fromVisitor('203.0.113.9'))) req.set(name, value)
+      return req
+    }
+    for (let i = 0; i < 5; i++) expect((await preview()).status).toBe(404)
+    expect((await preview()).status).toBe(429)
+  })
+
   // The share card and the link preview read the diagnosis already computed: they must not
   // spend the visitor's 5 diagnoses a minute, nor call the platforms.
   const cached = (headers: Record<string, string> = {}, username = 'aluno') => {

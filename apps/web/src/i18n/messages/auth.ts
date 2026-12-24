@@ -42,6 +42,16 @@ export const auth = defineMessages(
       or: 'ou',
       note: 'Entra na hora, sem e-mail. O progresso fica só neste navegador.',
     },
+    // Arriving by the link of a course, a lesson or an access code: the page names the course.
+    arrival: {
+      course: 'Você abriu o curso',
+      lesson: 'Você abriu uma lição de',
+      code: 'Seu código libera',
+      start: 'Começar agora sem conta',
+      previewText: '{lessons}. Cada lance comentado, treino no tabuleiro e revisão na hora certa.',
+      codeUsed: 'Este código já foi usado. Se foi você, entre na sua conta: o curso está nela.',
+      codeExpired: 'Este código venceu. Se você já o usou, entre na sua conta: o curso está nela. Se não, fale com quem vendeu o curso.',
+    },
     forgot: {
       title: 'Esqueci minha senha',
       lead: 'Informe o e-mail da sua conta. Mandamos um link para você escolher uma senha nova.',
@@ -111,6 +121,15 @@ export const auth = defineMessages(
         or: 'or',
         note: 'You are in right away, no e-mail. Your progress stays in this browser only.',
       },
+      arrival: {
+        course: 'You opened the course',
+        lesson: 'You opened a lesson from',
+        code: 'Your code unlocks',
+        start: 'Start now without an account',
+        previewText: '{lessons}. Every move explained, practice on the board and reviews at the right time.',
+        codeUsed: 'This code was already used. If that was you, log in to your account: the course is there.',
+        codeExpired: 'This code has expired. If you already used it, log in to your account: the course is there. If not, contact whoever sold you the course.',
+      },
       forgot: {
         title: 'Forgot my password',
         lead: 'Enter the e-mail of your account. We will send you a link to choose a new password.',
@@ -178,6 +197,15 @@ export const auth = defineMessages(
         enter: 'Entrar como invitado',
         or: 'o',
         note: 'Entras al instante, sin correo. Tu progreso queda solo en este navegador.',
+      },
+      arrival: {
+        course: 'Abriste el curso',
+        lesson: 'Abriste una lección de',
+        code: 'Tu código desbloquea',
+        start: 'Empezar ahora sin cuenta',
+        previewText: '{lessons}. Cada jugada comentada, práctica en el tablero y repaso en el momento justo.',
+        codeUsed: 'Este código ya se usó. Si fuiste tú, entra en tu cuenta: el curso está ahí.',
+        codeExpired: 'Este código venció. Si ya lo usaste, entra en tu cuenta: el curso está ahí. Si no, habla con quien te vendió el curso.',
       },
       forgot: {
         title: 'Olvidé mi contraseña',
