@@ -1,5 +1,5 @@
 // The share card's footer: the brand line and the link. A production address is long
-// ("app-production-4d47.up.railway.app/diagnostico/lichess/EricRosen"), so the two texts may
+// ("app-production-4d47.up.railway.app/diagnostico/lichess/<usuario>"), so the two texts may
 // not fit on one line. The image renderer does not measure text for us: estimate the width.
 
 // Average advance of EB Garamond italic, in ems: measured ~0.38 on the rendered card; 0.42 leaves a margin.

@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client'
-import { countPawns, familyNameOf, pawnState, toPawnRank, PAWN_HOME, type LessonPawn, type Notebook, type PathKey } from '@chess-openings/domain'
-import { dueReviewsWhere } from './due-reviews.query'
+import { countPawns, familyNameOf, pawnState, toPawnRank, PAWN_HOME, type LessonPawn, type Notebook } from '@chess-openings/domain'
+import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import type { PrismaService } from './prisma.service'
 
 // The line of a lesson: what has a pawn.
@@ -16,7 +16,7 @@ export const playedBy = (userId: string): Prisma.OpeningWhereInput => ({
 // very filter of the review queue, so the board, the dashboard and the cards give the same number.
 export async function findNotebooks(
   prisma: PrismaService,
-  { where = {}, userId, paths = [], now = new Date() }: { where?: Prisma.OpeningWhereInput; userId?: string; paths?: readonly PathKey[]; now?: Date },
+  { where = {}, userId, scope = { paths: [], lockedLessonIds: new Set() }, now = new Date() }: { where?: Prisma.OpeningWhereInput; userId?: string; scope?: ReviewScope; now?: Date },
 ): Promise<Notebook[]> {
   const openings = await prisma.opening.findMany({
     where: { ...where, isTutorial: false },
@@ -52,7 +52,7 @@ export async function findNotebooks(
   const [rows, dueRows] = userId
     ? await Promise.all([
         prisma.userProgress.findMany({ where: { userId, exerciseId: { in: lineIds } }, select: { exerciseId: true, rank: true, interval: true, nextReview: true } }),
-        prisma.userProgress.findMany({ where: { AND: [dueReviewsWhere(userId, paths, now), { exerciseId: { in: lineIds } }] }, select: { exerciseId: true } }),
+        prisma.userProgress.findMany({ where: { AND: [dueReviewsWhere(userId, scope, now), { exerciseId: { in: lineIds } }] }, select: { exerciseId: true } }),
       ])
     : [[], []]
   const progress = new Map(rows.map((row) => [row.exerciseId, row]))

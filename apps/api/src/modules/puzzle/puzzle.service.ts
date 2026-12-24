@@ -139,14 +139,12 @@ export class PuzzleService {
     const recorded = await this.findAttempt(userId, attemptId, puzzleId)
     if (recorded) return recorded
     try {
-      return await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, puzzleId, run, attemptId, source), { timeout: 15_000 })
+      const outcome = await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, puzzleId, run, attemptId, source), { timeout: 15_000 })
+      return outcome ?? (await this.findRecorded(userId, attemptId, puzzleId))
     } catch (error) {
       if (error instanceof PuzzleNotFoundError) throw new NotFoundException(error.message)
       if (error instanceof PuzzleAnswerRefusedError) throw new BadRequestException(error.message)
-      if (isUniqueViolation(error)) {
-        const again = await this.findAttempt(userId, attemptId, puzzleId)
-        if (again) return again
-      }
+      if (isUniqueViolation(error)) return this.findRecorded(userId, attemptId, puzzleId)
       throw error
     }
   }
@@ -256,11 +254,12 @@ export class PuzzleService {
     run: PuzzleRun,
     attemptId: string,
     source: PuzzleSource,
-  ): Promise<PuzzleAttemptOutcome> {
+  ): Promise<PuzzleAttemptOutcome | null> {
     // Under a lock on the student's row, like a lesson practice: two answers at once queue here.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
-    const recorded = await this.findAttempt(userId, attemptId, puzzleId, tx)
-    if (recorded) return recorded
+    // Null: another send of the same answer got here first. The caller answers it after this
+    // transaction: reading the day in here takes a second connection while holding the lock.
+    if (await tx.puzzleAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } }, select: { id: true } })) return null
 
     const result = await new SolvePuzzle(new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({ userId, puzzleId, run })
     const [unlockedBefore, solvedBefore] = await Promise.all([
@@ -331,11 +330,18 @@ export class PuzzleService {
     }
   }
 
-  private async findAttempt(userId: string, attemptId: string, puzzleId: string, db: Prisma.TransactionClient = this.prisma): Promise<PuzzleAttemptOutcome | null> {
-    const row = await db.puzzleAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
+  // The answer of a send that lost the race to another one with the same attemptId.
+  private async findRecorded(userId: string, attemptId: string, puzzleId: string): Promise<PuzzleAttemptOutcome> {
+    const recorded = await this.findAttempt(userId, attemptId, puzzleId)
+    if (!recorded) throw new ConflictException('This attempt could not be recorded.')
+    return recorded
+  }
+
+  private async findAttempt(userId: string, attemptId: string, puzzleId: string): Promise<PuzzleAttemptOutcome | null> {
+    const row = await this.prisma.puzzleAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
     if (!row) return null
     if (row.puzzleId !== puzzleId) throw new ConflictException('This attemptId was already used for another puzzle.')
-    const [today, user] = await Promise.all([this.progress.findToday(userId), db.user.findUnique({ where: { id: userId }, select: { xp: true } })])
+    const [today, user] = await Promise.all([this.progress.findToday(userId), this.prisma.user.findUnique({ where: { id: userId }, select: { xp: true } })])
     return {
       result: row.result as PuzzleResult,
       rated: row.rated,

@@ -43,6 +43,12 @@ const GOLDEN = [
   ...times(6, () => game('Italian Game', 'white', 'loss', ITALIAN)),
 ]
 
+// 9 of 20 against equals: nothing beyond luck.
+const AT_PAR = [
+  ...times(9, () => game('French Defense', 'black', 'win', ['e4', 'e6', 'd4', 'd5'])),
+  ...times(11, () => game('French Defense', 'black', 'loss', ['e4', 'e6', 'd4', 'd5'])),
+]
+
 const SLOW_120 = times(120, () => game('Italian Game', 'white', 'win', ITALIAN))
 
 class FakeSource implements IGameHistorySource {
@@ -61,6 +67,7 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     if (query.username === 'ninguem') throw new PlayerNotFoundError('lichess', query.username)
     // Golden partial case: 200 asked, Lichess slow, 120 arrived before the deadline.
     if (query.username === 'lento') return { games: SLOW_120, complete: false }
+    if (query.username === 'empatado') return { games: AT_PAR, complete: true }
     return { games: GOLDEN, complete: true }
   })
   const chesscom = new FakeSource(() => {
@@ -81,7 +88,7 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
   afterAll(() => app.close())
 
   // A Black course whose lessons start 1.e4 c5 2.Nf3 d6: the app plays White's moves.
-  async function seedSicilianCourse() {
+  async function seedSicilianCourse(): Promise<{ lessonId: string }> {
     const opening = await ctx.prisma.opening.create({
       data: { name: 'Defesa Siciliana — Equilibrado', slug: 'defesa-siciliana-equilibrado', family: 'defesa-siciliana', style: 'BALANCED', styleTags: [] },
     })
@@ -102,10 +109,11 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
       })
       parentId = move.id
     }
+    return { lessonId: lesson.id }
   }
 
   it('GET /api/diagnosis points out the golden weakness and the course that covers it', async () => {
-    await seedSicilianCourse()
+    const { lessonId } = await seedSicilianCourse()
 
     const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=Aluno_1')
 
@@ -115,13 +123,39 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     expect(res.body.partial).toBe(false)
     expect(res.body.weaknesses).toHaveLength(1)
     const [weak] = res.body.weaknesses
-    expect(weak).toMatchObject({ family: 'Sicilian Defense', color: 'black', games: 18, confidence: 'high' })
+    expect(weak).toMatchObject({ family: 'Sicilian Defense', color: 'black', games: 18, verdict: 'below' })
     expect(weak.score).toBeCloseTo(2 / 18, 6)
     expect(weak.course).toMatchObject({
       slug: 'defesa-siciliana-equilibrado',
       family: 'defesa-siciliana',
       coveredGames: 18,
-      deviation: { played: 'Nc6', courseMoves: ['Nf6'], games: 18 },
+      deviation: { played: 'Nc6', courseMoves: ['Nf6'], games: 18, lesson: { id: lessonId } },
+    })
+    expect(res.body.lead).toMatchObject({ kind: 'weakness', opening: { family: 'Sicilian Defense' } })
+    expect(res.body.nextStep).toEqual({
+      course: {
+        slug: 'defesa-siciliana-equilibrado',
+        name: 'Defesa Siciliana — Equilibrado',
+        family: 'defesa-siciliana',
+        style: 'BALANCED',
+        language: 'pt',
+      },
+      lesson: { id: lessonId, title: 'Najdorf' },
+      reason: { kind: 'deviation' },
+    })
+  })
+
+  it('without a proven weakness, still opens with a fact and leads to a course', async () => {
+    const { lessonId } = await seedSicilianCourse()
+    const res = await request(app.getHttpServer()).get('/api/diagnosis?platform=lichess&username=empatado&language=es')
+
+    expect(res.status).toBe(200)
+    expect(res.body.weaknesses).toEqual([])
+    expect(res.body.lead).toMatchObject({ kind: 'fact', opening: { family: 'French Defense', games: 20 } })
+    expect(res.body.nextStep).toMatchObject({
+      course: { language: 'pt' },
+      lesson: { id: lessonId },
+      reason: { kind: 'first-move', move: 'e4', color: 'black', games: 20, of: 20 },
     })
   })
 
@@ -166,6 +200,7 @@ describe('DiagnosisController (e2e, fake game sources)', () => {
     ['unknown platform', 'platform=fide&username=aluno'],
     ['username with spaces', 'platform=lichess&username=a%20b'],
     ['too many games', 'platform=lichess&username=aluno&maxGames=5000'],
+    ['unknown language', 'platform=lichess&username=aluno&language=fr'],
     ['bullet is not an option', 'platform=lichess&username=aluno&speeds=bullet'],
   ])('400 for %s', async (_label, query) => {
     const res = await request(app.getHttpServer()).get(`/api/diagnosis?${query}`)

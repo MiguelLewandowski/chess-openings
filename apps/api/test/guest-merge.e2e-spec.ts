@@ -22,6 +22,9 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
 
   beforeAll(async () => {
     ;({ app, prisma } = await createTestApp())
+    // One open port for the suite: supertest otherwise opens and closes one per request, and the
+    // simultaneous ones would cut each other off.
+    await app.listen(0)
   })
 
   afterAll(() => app.close())

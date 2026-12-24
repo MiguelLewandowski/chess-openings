@@ -5,26 +5,27 @@ import type {
   PieceColor,
   PlayedGame,
 } from '../services/IGameHistorySource'
+import { chanceVerdicts, type ChanceVerdict } from '../entities/ChanceRuler'
 import { openingFamilyKey } from '../entities/CourseRequest'
+import { DEFAULT_LANGUAGE, type Language } from '../entities/Language'
 import type {
   CatalogCourse,
   CourseDeviation,
   CourseKinship,
   CourseRecommendation,
-  DiagnosisConfidence,
+  CourseRef,
+  DiagnosedOpening,
+  DiagnosisLead,
+  LessonRef,
+  NextStep,
+  NextStepReason,
   OpeningDiagnosis,
   OpeningStat,
-  OpeningWeakness,
   RelatedCourse,
 } from '../read-models/diagnosis.read-model'
 
-// Below this many games an opening is listed but never called a weakness: 2 losses say
-// nothing about an opening.
+// Below this many games an opening is listed but never judged: 2 losses say nothing about it.
 export const DIAGNOSIS_MIN_GAMES = 8
-// A weakness must sit at least one standard deviation below the expected score; a strength
-// as far above it.
-const WEAKNESS_Z = -1
-const STRENGTH_Z = 1
 const MAX_WEAKNESSES = 3
 const MAX_STRENGTHS = 3
 const MAX_OPENINGS = 12
@@ -35,6 +36,12 @@ const COVER_PLIES = 6
 // Share of a weakness's games a course must cover to be recommended for it.
 const MIN_COVERAGE = 0.5
 const MIN_ANALYSED_GAMES = 3
+// A move out of the course is named only when it is a habit: this many games, and this share of
+// the opening's. One odd game says nothing.
+const DEVIATION_MIN_GAMES = 3
+const DEVIATION_MIN_SHARE = 0.25
+// Another opening of the player points to a course only with this many games.
+const ALSO_PLAYED_MIN_GAMES = 3
 // A mate or a lost position says the same after the opening; it should not swamp the average.
 const EVAL_CLAMP_CP = 1000
 
@@ -52,6 +59,8 @@ export interface DiagnoseOpeningsInput {
   speeds: GameSpeed[]
   // The courses to recommend from; the caller reads them (CQRS-lite: a read, not a port).
   catalog: CatalogCourse[]
+  // Between two courses that fit the same, the one in this language comes first.
+  language?: Language
   minGames?: number
 }
 
@@ -66,24 +75,22 @@ export class DiagnoseOpenings {
       speeds: input.speeds,
     })
 
+    const catalog = inLanguageFirst(input.catalog, input.language ?? DEFAULT_LANGUAGE)
     const groups = groupByOpening(games)
-    const stats = groups.map(({ games: group }) => openingStat(group))
+    const verdicts = verdictsOf(groups, minGames)
+    const openings = groups.map((group, i): GroupedStat => ({ group, stat: openingStat(group, verdicts[i]) }))
+    const diagnosed = ({ group, stat }: GroupedStat): DiagnosedOpening => {
+      const course = recommendCourse(group, catalog)
+      return { ...stat, course, relatedCourse: course ? null : findRelatedCourse(group, catalog) }
+    }
 
-    const weaknesses: OpeningWeakness[] = groups
-      .map((group, i) => ({ group, stat: stats[i] }))
-      .filter(({ stat }) => stat.games >= minGames && stat.pointsDiff < 0 && stat.zScore <= WEAKNESS_Z)
-      .sort((a, b) => a.stat.pointsDiff - b.stat.pointsDiff)
-      .slice(0, MAX_WEAKNESSES)
-      .map(({ group, stat }) => {
-        const course = recommendCourse(group.games, input.catalog)
-        const relatedCourse = course ? null : findRelatedCourse(group.games, input.catalog)
-        return { ...stat, course, relatedCourse }
-      })
-
-    const strengths = stats
-      .filter((stat) => stat.games >= minGames && stat.pointsDiff > 0 && stat.zScore >= STRENGTH_Z)
-      .sort((a, b) => b.pointsDiff - a.pointsDiff)
-      .slice(0, MAX_STRENGTHS)
+    const below = openings.filter(({ stat }) => stat.verdict === 'below').sort((a, b) => a.stat.pointsDiff - b.stat.pointsDiff)
+    const above = openings.filter(({ stat }) => stat.verdict === 'above').sort((a, b) => b.stat.pointsDiff - a.stat.pointsDiff)
+    const mostPlayed = openings.find(({ stat }) => stat.family !== UNKNOWN_FAMILY) ?? openings[0]
+    const found = below[0] ?? above[0] ?? mostPlayed
+    const lead: DiagnosisLead | null = found
+      ? { kind: below[0] ? 'weakness' : above[0] ? 'strength' : 'fact', opening: diagnosed(found) }
+      : null
 
     const dates = games.map((g) => g.playedAt).sort()
 
@@ -96,30 +103,51 @@ export class DiagnoseOpenings {
       firstGameAt: dates[0] ?? null,
       lastGameAt: dates[dates.length - 1] ?? null,
       minGames,
-      openings: stats.slice(0, MAX_OPENINGS),
-      weaknesses,
-      strengths,
+      openings: openings.slice(0, MAX_OPENINGS).map(({ stat }) => stat),
+      weaknesses: below.slice(0, MAX_WEAKNESSES).map(diagnosed),
+      strengths: above.slice(0, MAX_STRENGTHS).map(({ stat }) => stat),
+      lead,
+      nextStep: lead && nextStepOf(lead.opening, openings, games, catalog),
     }
   }
 }
 
-interface OpeningGroup {
-  games: PlayedGame[]
+// How the sources name a game whose opening the platform did not tell.
+const UNKNOWN_FAMILY = 'Unknown'
+
+interface GroupedStat {
+  group: PlayedGame[]
+  stat: OpeningStat
+}
+
+const inLanguageFirst = (catalog: CatalogCourse[], language: Language) =>
+  [...catalog].sort((a, b) => Number(b.language === language) - Number(a.language === language))
+
+// The openings with a name and enough games are judged together; the others are never judged.
+function verdictsOf(groups: PlayedGame[][], minGames: number): ChanceVerdict[] {
+  const judged = groups.filter((group) => group.length >= minGames && group[0].opening.family !== UNKNOWN_FAMILY)
+  const verdicts = chanceVerdicts(
+    judged.map((group) => ({
+      expected: group.map((game) => expectedScore(game.playerRating, game.opponentRating)),
+      points: group.reduce((points, game) => points + POINTS[game.result], 0),
+    })),
+  )
+  return groups.map((group) => verdicts[judged.indexOf(group)] ?? 'chance')
 }
 
 // Same opening family and same color, most played first (ties keep the order of first sight).
-function groupByOpening(games: PlayedGame[]): OpeningGroup[] {
-  const byKey = new Map<string, OpeningGroup>()
+function groupByOpening(games: PlayedGame[]): PlayedGame[][] {
+  const byKey = new Map<string, PlayedGame[]>()
   for (const game of games) {
     const key = `${game.opening.family}\u0000${game.playerColor}`
-    const group = byKey.get(key) ?? { games: [] }
-    group.games.push(game)
+    const group = byKey.get(key) ?? []
+    group.push(game)
     byKey.set(key, group)
   }
-  return [...byKey.values()].sort((a, b) => b.games.length - a.games.length)
+  return [...byKey.values()].sort((a, b) => b.length - a.length)
 }
 
-function openingStat(games: PlayedGame[]): OpeningStat {
+function openingStat(games: PlayedGame[], verdict: ChanceVerdict): OpeningStat {
   const n = games.length
   let points = 0
   let expected = 0
@@ -136,8 +164,6 @@ function openingStat(games: PlayedGame[]): OpeningStat {
   }
 
   const sd = Math.sqrt(variance)
-  const pointsDiff = points - expected
-  const zScore = sd > 0 ? pointsDiff / sd : 0
   const { family } = games[0].opening
 
   return {
@@ -149,22 +175,14 @@ function openingStat(games: PlayedGame[]): OpeningStat {
     losses: games.filter((g) => g.result === 'loss').length,
     score: points / n,
     expectedScore: expected / n,
-    pointsDiff,
+    pointsDiff: points - expected,
     marginOfError: (1.96 * sd) / n,
-    zScore,
-    confidence: confidenceOf(zScore),
+    verdict,
     averageOpponentRating: Math.round(opponentRatings / n),
     evaluation: averageEvaluation(games),
     typicalLine: typicalLine(games),
     ecos: mostCommon(games.map((g) => g.opening.eco).filter((eco): eco is string => eco !== null), 3),
   }
-}
-
-function confidenceOf(z: number): DiagnosisConfidence {
-  const size = Math.abs(z)
-  if (size >= 2) return 'high'
-  if (size >= 1) return 'moderate'
-  return 'low'
 }
 
 function averageEvaluation(games: PlayedGame[]): OpeningStat['evaluation'] {
@@ -215,13 +233,18 @@ function startsWith(moves: string[], prefix: string[]): boolean {
   return prefix.every((move, i) => moves[i] === move)
 }
 
+const refOf = ({ slug, name, family, style, language }: CourseRef): CourseRef => ({ slug, name, family, style, language })
+const lessonRefOf = ({ id, title }: LessonRef): LessonRef => ({ id, title })
+
+const linesOf = (course: CatalogCourse) => course.lessons.flatMap((lesson) => lesson.lines)
+
 function recommendCourse(games: PlayedGame[], catalog: CatalogCourse[]): CourseRecommendation | null {
   const color = games[0].playerColor
   let best: { course: CatalogCourse; covered: PlayedGame[] } | null = null
 
   for (const course of catalog) {
     if (course.studentColor !== color) continue
-    const start = commonPrefix(course.lines).slice(0, COVER_PLIES)
+    const start = commonPrefix(linesOf(course)).slice(0, COVER_PLIES)
     if (start.length === 0) continue
     const covered = games.filter((g) => startsWith(g.moves, start))
     if (covered.length > (best?.covered.length ?? 0)) best = { course, covered }
@@ -230,69 +253,153 @@ function recommendCourse(games: PlayedGame[], catalog: CatalogCourse[]): CourseR
   if (!best || best.covered.length < games.length * MIN_COVERAGE) return null
 
   const { course, covered } = best
-  return {
-    slug: course.slug,
-    name: course.name,
-    family: course.family,
-    style: course.style,
-    coveredGames: covered.length,
-    deviation: mostCommonDeviation(covered, course, color),
-  }
+  return { ...refOf(course), coveredGames: covered.length, deviation: habitualDeviation(covered, games.length, course, color) }
 }
 
 interface MoveNode {
   children: Map<string, MoveNode>
-}
-
-function buildTree(lines: string[][]): MoveNode {
-  const root: MoveNode = { children: new Map() }
-  for (const line of lines) {
-    let node = root
-    for (const move of line) {
-      let child = node.children.get(move)
-      if (!child) {
-        child = { children: new Map() }
-        node.children.set(move, child)
-      }
-      node = child
-    }
-  }
-  return root
+  // The first lesson open to everyone that plays the move leading here; undefined when only
+  // locked ones do: naming the move would give it away to anyone who asks for a diagnosis.
+  openLesson?: LessonRef
 }
 
 const moverOf = (ply: number): PieceColor => (ply % 2 === 0 ? 'white' : 'black')
 
-// The first move of each game outside the course's lines, counted only when it is the player's
-// own move (an opponent leaving the book is not the player's mistake), most frequent first.
-// A place only a locked lesson covers is left out: naming the course's move there would give it
-// away to anyone who asks for a diagnosis.
-function mostCommonDeviation(games: PlayedGame[], course: CatalogCourse, color: PieceColor): CourseDeviation | null {
-  const tree = buildTree(course.lines)
-  const found = new Map<string, CourseDeviation>()
+// The same moves by each side in another order: the same position, for the length of an opening.
+function transpositionKey(line: string[]): string {
+  const of = (color: PieceColor) => line.filter((_, ply) => moverOf(ply) === color).sort().join(' ')
+  return `${of('white')}|${of('black')}`
+}
 
-  for (const game of games) {
-    let node = tree
-    let ply = 0
-    while (ply < game.moves.length && node.children.size > 0) {
-      const child = node.children.get(game.moves[ply])
-      if (!child) break
+interface CourseTree {
+  root: MoveNode
+  // Every position of the course, by the moves that make it, whatever their order.
+  byMoves: Map<string, MoveNode>
+}
+
+function buildTree(course: CatalogCourse): CourseTree {
+  const root: MoveNode = { children: new Map() }
+  const byMoves = new Map<string, MoveNode>()
+  for (const lesson of course.lessons) {
+    for (const line of lesson.lines) {
+      let node = root
+      line.forEach((move, ply) => {
+        let child = node.children.get(move)
+        if (!child) {
+          child = { children: new Map() }
+          node.children.set(move, child)
+          const key = transpositionKey(line.slice(0, ply + 1))
+          if (!byMoves.has(key)) byMoves.set(key, child)
+        }
+        if (lesson.open) child.openLesson ??= lessonRefOf(lesson)
+        node = child
+      })
+    }
+  }
+  return { root, byMoves }
+}
+
+// Where the game leaves the course for good: the ply of the first move outside its lines, unless
+// the game comes back to one of its positions later (only the order of the moves was another).
+function leavesCourseAt(moves: string[], { root, byMoves }: CourseTree): { ply: number; node: MoveNode } | null {
+  let node = root
+  let ply = 0
+  while (ply < moves.length && node.children.size > 0) {
+    const child = node.children.get(moves[ply])
+    if (child) {
       node = child
       ply++
+      continue
     }
-    const leftTheCourse = ply < game.moves.length && node.children.size > 0
-    if (!leftTheCourse || moverOf(ply) !== color) continue
+    let back: MoveNode | undefined
+    let at = ply + 1
+    while (!back && at < moves.length) back = byMoves.get(transpositionKey(moves.slice(0, ++at)))
+    if (!back) return { ply, node }
+    node = back
+    ply = at
+  }
+  return null
+}
 
-    const line = game.moves.slice(0, ply)
-    const courseMoves = [...node.children.keys()].filter((move) => course.openLines.some((open) => startsWith(open, [...line, move])))
-    if (courseMoves.length === 0) continue
-    const played = game.moves[ply]
+// The player's own move that leaves the course most often (an opponent leaving the book is not
+// the player's doing), when it is a habit and not one odd game.
+function habitualDeviation(covered: PlayedGame[], total: number, course: CatalogCourse, color: PieceColor): CourseDeviation | null {
+  const tree = buildTree(course)
+  const found = new Map<string, CourseDeviation>()
+
+  for (const game of covered) {
+    const left = leavesCourseAt(game.moves, tree)
+    if (!left || moverOf(left.ply) !== color) continue
+
+    const taught = [...left.node.children].filter(([, child]) => child.openLesson)
+    const lesson = taught[0]?.[1].openLesson
+    if (!lesson) continue
+    const line = game.moves.slice(0, left.ply)
+    const courseMoves = taught.map(([move]) => move)
+    const played = game.moves[left.ply]
     const key = [...line, played].join(' ')
-    const entry = found.get(key) ?? { line, played, courseMoves, games: 0 }
+    const entry = found.get(key) ?? { line, played, courseMoves, games: 0, lesson }
     entry.games++
     found.set(key, entry)
   }
 
-  return [...found.values()].sort((a, b) => b.games - a.games)[0] ?? null
+  const [most] = [...found.values()].sort((a, b) => b.games - a.games)
+  return most && most.games >= DEVIATION_MIN_GAMES && most.games >= total * DEVIATION_MIN_SHARE ? most : null
+}
+
+// --- Next step -------------------------------------------------------------------------------
+
+const firstOpenLesson = (course: CatalogCourse): LessonRef | null => {
+  const lesson = course.lessons.find(({ open }) => open)
+  return lesson ? lessonRefOf(lesson) : null
+}
+
+// Every reading ends in something to play here: the course of the lead opening, else the closest
+// one, with the true reason why it is close.
+function nextStepOf(lead: DiagnosedOpening, openings: GroupedStat[], games: PlayedGame[], catalog: CatalogCourse[]): NextStep | null {
+  const stepTo = ({ slug }: CourseRef, reason: NextStepReason, lesson?: LessonRef): NextStep | null => {
+    const course = catalog.find((c) => c.slug === slug)
+    return course ? { course: refOf(course), lesson: lesson ?? firstOpenLesson(course), reason } : null
+  }
+
+  const own = lead.course
+  if (own?.deviation) return stepTo(own, { kind: 'deviation' }, own.deviation.lesson)
+  if (own) return stepTo(own, { kind: 'same-opening', games: own.coveredGames, of: lead.games })
+  if (lead.relatedCourse) return stepTo(lead.relatedCourse, { kind: 'kinship', kinship: lead.relatedCourse.kinship })
+
+  for (const { group, stat } of openings) {
+    if (stat.games < ALSO_PLAYED_MIN_GAMES) break
+    const course = recommendCourse(group, catalog)
+    if (!course) continue
+    const { family, color } = stat
+    return stepTo(course, { kind: 'also-played', family, color, games: stat.games }, course.deviation?.lesson)
+  }
+
+  return byFirstMove(lead.color, games, catalog, stepTo) ?? (catalog[0] ? stepTo(catalog[0], { kind: 'catalog' }) : null)
+}
+
+// The first move is White's: the player's own with White, the one they answer with Black. The
+// color of the lead opening goes first, so the course speaks of the same games.
+function byFirstMove(
+  leadColor: PieceColor,
+  games: PlayedGame[],
+  catalog: CatalogCourse[],
+  stepTo: (course: CourseRef, reason: NextStepReason) => NextStep | null,
+): NextStep | null {
+  const colors: PieceColor[] = leadColor === 'white' ? ['white', 'black'] : ['black', 'white']
+  for (const color of colors) {
+    const played = games.filter((game) => game.playerColor === color)
+    const [best] = catalog
+      .filter((course) => course.studentColor === color)
+      .map((course) => ({ course, move: commonPrefix(linesOf(course))[0] }))
+      .filter((c): c is { course: CatalogCourse; move: string } => c.move !== undefined)
+      .map(({ course, move }) => ({ course, move, count: played.filter((game) => game.moves[0] === move).length }))
+      .sort((a, b) => b.count - a.count)
+    if (best && best.count > 0) {
+      return stepTo(best.course, { kind: 'first-move', move: best.move, color, games: best.count, of: played.length })
+    }
+  }
+  return null
 }
 
 // --- Related courses -------------------------------------------------------------------------
@@ -373,11 +480,9 @@ function findRelatedCourse(games: PlayedGame[], catalog: CatalogCourse[]): Relat
     if (showing.length < games.length * MIN_COVERAGE) continue
 
     const course = catalog.find(
-      (c) => c.studentColor === rule.course.studentColor && startsWith(commonPrefix(c.lines), rule.course.start),
+      (c) => c.studentColor === rule.course.studentColor && startsWith(commonPrefix(linesOf(c)), rule.course.start),
     )
-    if (course) {
-      return { slug: course.slug, name: course.name, family: course.family, style: course.style, kinship: rule.kinship }
-    }
+    if (course) return { ...refOf(course), kinship: rule.kinship }
   }
   return null
 }
