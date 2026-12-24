@@ -1,12 +1,11 @@
 import 'dotenv/config'
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
-import { ValidationPipe } from '@nestjs/common'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { AppModule } from './app.module'
-import { HttpExceptionFilter } from './common/filters/http-exception.filter'
-import { getWebOrigin, requireEnv } from './common/env'
+import { configureApp } from './common/configure-app'
+import { requireEnv } from './common/env'
 
 async function bootstrap() {
   // Fail before opening the port if a required secret is missing in production, so a
@@ -16,17 +15,7 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule)
 
-  // Behind Railway's proxy every request arrives from the same socket address. Without
-  // this, the rate limiter would key all clients to one bucket and lock everyone out at
-  // the same time.
-  app.set('trust proxy', 1)
-
-  app.setGlobalPrefix('api')
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))
-  app.useGlobalFilters(new HttpExceptionFilter())
-  // The web calls the API from the server (Server Components and Actions), where CORS does not
-  // apply. Restricting the origin costs nothing and closes the browser path.
-  app.enableCors({ origin: getWebOrigin(), credentials: true })
+  configureApp(app)
 
   const config = new DocumentBuilder()
     .setTitle('Chess Openings API')

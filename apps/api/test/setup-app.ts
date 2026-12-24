@@ -1,10 +1,10 @@
-import { ValidationPipe } from '@nestjs/common'
 import { Test, type TestingModuleBuilder } from '@nestjs/testing'
 import type { INestApplication } from '@nestjs/common'
+import type { NestExpressApplication } from '@nestjs/platform-express'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { AppModule } from '../src/app.module'
 import { PrismaService } from '../src/infrastructure/prisma.service'
-import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter'
+import { configureApp } from '../src/common/configure-app'
 
 export interface TestContext {
   app: INestApplication
@@ -25,11 +25,9 @@ export async function createTestApp(
 
   const moduleRef = await configure(Test.createTestingModule({ imports: [AppModule] })).compile()
 
-  const app = moduleRef.createNestApplication()
-  app.setGlobalPrefix('api')
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))
-  // Same error bodies as production (main.ts), so the suites assert what the web receives.
-  app.useGlobalFilters(new HttpExceptionFilter())
+  const app = moduleRef.createNestApplication<NestExpressApplication>()
+  // Same setup as production (main.ts), so the suites assert what the web receives.
+  configureApp(app)
   await app.init()
 
   const prisma = app.get(PrismaService)
