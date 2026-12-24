@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
+    "@chess-openings/domain": "workspace:*",
     "@mliebelt/pgn-parser": "^1.4.19",
     "chess.js": "^1.4.0",
     "dotenv": "^17.3.1",

@@ -146,6 +146,7 @@ function printTreePlan(plan: InPlacePlan): void {
     const lineBefore = before.mainLine.join(' ')
     const lineAfter = after.mainLine.join(' ')
     console.log(lineBefore === lineAfter ? `    linha: ${lineAfter}` : `    linha: ${lineBefore} → ${lineAfter}`)
+    console.log(`    lances com alternativas: ${change.alternatives.before} → ${change.alternatives.after}`)
     for (const c of change.comments) {
       console.log(`    comentário em ${c.at}:\n      - ${c.before ?? '(nenhum)'}\n      + ${c.after ?? '(nenhum)'}`)
     }
@@ -169,6 +170,9 @@ function printTextPlan(plan: TextPlan): void {
     }
     if (change.before.visualMarkers !== change.after.visualMarkers) {
       console.log(`    setas/círculos: ${change.before.visualMarkers} → ${change.after.visualMarkers}`)
+    }
+    if (change.before.alternatives !== change.after.alternatives) {
+      console.log(`    outros lances: ${change.before.alternatives} → ${change.after.alternatives}`)
     }
   }
 }

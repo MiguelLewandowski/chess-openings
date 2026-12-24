@@ -24,6 +24,7 @@
     "lessons:livro": "pnpm --filter @chess-openings/lesson-author livro",
     "lessons:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-lessons.ts",
     "lessons:branches": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-branches.ts",
+    "lessons:alternatives": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-alternatives.ts",
     "puzzles:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-puzzles.ts",
     "lessons:update-in-place": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/update-course-in-place.ts",
     "postinstall": "prisma generate"
