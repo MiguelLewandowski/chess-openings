@@ -25,6 +25,7 @@
     "lessons:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-lessons.ts",
     "lessons:branches": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-branches.ts",
     "lessons:alternatives": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-alternatives.ts",
+    "lessons:export": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/export-course.ts",
     "puzzles:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-puzzles.ts",
     "lessons:update-in-place": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/update-course-in-place.ts",
     "postinstall": "prisma generate"
