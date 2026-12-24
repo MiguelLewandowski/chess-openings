@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter'
@@ -281,5 +282,55 @@ describe('Course access (e2e)', () => {
     expect((await generate(admin, { course: 'nada', count: 1, maxUses: 1 })).status).toBe(404)
     await createCourse('defesa-siciliana', 'PAID')
     expect((await generate(admin, { course: 'defesa-siciliana', count: 5000, maxUses: 1 })).status).toBe(400)
+  })
+
+  it('stops asking for the reviews of a course the student cannot open, and keeps them for when it opens', async () => {
+    const lessons = await createCourse('defesa-siciliana', 'FREE')
+    const token = await tokenFor('aluno@example.com')
+    const { id: userId } = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'aluno@example.com' } })
+    const exercises = await ctx.prisma.exercise.findMany({ where: { lessonId: { in: lessons } }, orderBy: { lesson: { order: 'asc' } } })
+    const get = async (path: string) => (await request(http()).get(`/api/progress/${path}`).set('Authorization', `Bearer ${token}`)).body
+    const practice = (exerciseId: string) =>
+      request(http())
+        .post(`/api/progress/${exerciseId}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ mistakes: 1, pieceHints: 0, revealedMoves: 0, attemptId: randomUUID() })
+    // Everything the student sees that comes from the practices: they always agree.
+    const seen = async () => ({
+      queue: (await get('reviews/due')).length,
+      deck: (await get('reviews/deck')).total,
+      profile: (await get('profile')).reviews,
+      menu: (await get('today')).due,
+      missed: new Set((await get('missed-moves')).map((m: { lessonId: string }) => m.lessonId)).size,
+    })
+
+    for (const { id } of exercises) expect((await practice(id)).status).toBe(201)
+    await ctx.prisma.practiceSubmission.updateMany({ data: { missedMoves: [{ move: 1, fen: 'start', expected: 'e4', played: 'd4' }] } })
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+    const all = { queue: 4, deck: 4, profile: { due: 4, scheduled: 4 }, menu: 4, missed: 4 }
+    expect(await seen()).toMatchObject(all)
+
+    // The course becomes paid: the free sample (two lessons) is all that still comes back.
+    await ctx.prisma.opening.updateMany({ data: { accessMode: 'PAID' } })
+    expect(await seen()).toMatchObject({ queue: 2, deck: 2, profile: { due: 2, scheduled: 2 }, menu: 2, missed: 2 })
+    expect((await practice(exercises[0].id)).status).toBe(201)
+    const refused = await practice(exercises[3].id)
+    expect(refused.status).toBe(403)
+    expect(refused.body).toMatchObject({ code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana' } })
+
+    await ctx.prisma.courseAccess.create({ data: { userId, course: 'defesa-siciliana', source: 'ADMIN' } })
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+    expect(await seen()).toMatchObject(all)
+  })
+
+  it('lets an admin practice and review a paid course', async () => {
+    const [, , lesson] = await createCourse('defesa-siciliana', 'PAID')
+    const token = await tokenFor('admin@example.com', 'ADMIN')
+    const { id } = await ctx.prisma.exercise.findFirstOrThrow({ where: { lessonId: lesson } })
+    const res = await request(http()).post(`/api/progress/${id}`).set('Authorization', `Bearer ${token}`).send({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
+    expect(res.status).toBe(201)
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+    const due = await request(http()).get('/api/progress/reviews/due').set('Authorization', `Bearer ${token}`)
+    expect(due.body).toHaveLength(1)
   })
 })

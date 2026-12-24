@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import { ArrayNotEmpty, IsArray, IsIn, IsInt, IsOptional, Matches, Max, Min } from 'class-validator'
-import { GAME_PLATFORMS, GAME_SPEEDS, type GamePlatform, type GameSpeed } from '@chess-openings/domain'
+import { GAME_PLATFORMS, GAME_SPEEDS, LANGUAGES, type GamePlatform, type GameSpeed, type Language } from '@chess-openings/domain'
 
 export const DEFAULT_MAX_GAMES = 200
 
@@ -30,4 +30,9 @@ export class DiagnosisQueryDto {
   @ArrayNotEmpty()
   @IsIn(GAME_SPEEDS, { each: true })
   speeds?: GameSpeed[]
+
+  @ApiPropertyOptional({ enum: LANGUAGES, description: 'Between two courses that fit the same, the one in this language comes first.' })
+  @IsOptional()
+  @IsIn(LANGUAGES)
+  language?: Language
 }

@@ -188,6 +188,39 @@ copie para `.claude/agents/` e `.claude/skills/`.
    `[REVISAR`. Para produção, rode com o `DATABASE_URL` apontando para a URL pública do banco.
    Reimportar a mesma abertura substitui as lições (e zera o progresso dos alunos nelas).
 
+## Os outros lances de cada posição
+
+Numa abertura quase toda posição tem mais de um lance bom, e o curso ensina um. No lance do aluno
+o PGN pode levar duas marcas dentro do comentário, que o importador grava em `Move.alternatives`:
+
+```
+{Texto do lance. [%also O-O:0.29,h3:0.04] [%miss dxe5:0.623:1.91:fxe5/Qh5+/g6]}
+```
+
+- `also`: perde até 0,30 peão para o lance do livro (`lance:frequência`). Jogar um deles não é erro;
+  o app pede o lance do livro.
+- `miss`: 5% ou mais jogam e perde 1 peão ou mais (`lance:frequência:perda:linha que castiga`).
+
+A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preencher cursos que já
+estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
+nenhuma marca não apaga as que o banco já tem.
+
+## Corrigir um curso publicado
+
+Reimportar apaga o progresso de quem estuda. Para corrigir um curso que já está no banco:
+
+```bash
+pnpm lessons:export <slug> docs/conteudo/<slug>/<slug>.pgn          # só lê: o curso como está no banco
+# edite o PGN
+pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug>            # mostra o que muda
+pnpm lessons:update-in-place docs/conteudo/<slug>/<slug>.pgn --slug <slug> --apply    # grava, com backup antes
+```
+
+Os PGN dos cursos ficam em `docs/conteudo/`, fora do repositório. Um cartão apagado do PGN sai do
+curso, e outro cartão herda os treinos dele. Se houver um cartão com a mesma posição, a revisão vai
+junto, com a data mais próxima. Uma armadilha sem outra igual no curso não pode sair: a revisão de
+quem a estuda sumiria.
+
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 
 Os tutoriais não usam IA: estão escritos em

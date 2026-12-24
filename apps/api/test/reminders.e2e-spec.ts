@@ -87,6 +87,15 @@ describe('Study reminders (e2e)', () => {
     expect(mailer.outbox).toHaveLength(0)
   })
 
+  it('leaves out the reviews of a paid course the student cannot open', async () => {
+    await studentWithDueReview()
+    await ctx.prisma.opening.updateMany({ data: { accessMode: 'PAID', freeLessonCount: 0 } })
+    expect(await reminders.sendDue()).toEqual({ sent: 0, failed: 0 })
+
+    await ctx.prisma.opening.updateMany({ data: { accessMode: 'FREE' } })
+    expect(await reminders.sendDue()).toEqual({ sent: 1, failed: 0 })
+  })
+
   it('never mails a guest account', async () => {
     const guest = await request(http()).post('/api/auth/guest')
     await ctx.prisma.user.update({ where: { id: guest.body.user.id }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })

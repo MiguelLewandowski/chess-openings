@@ -256,7 +256,9 @@ model Move {
   
   // Dados Pedagógicos (Estruturados como JSON para flexibilidade)
   coachInsights      Json?    // Armazena { comment: "...", theme: "..." }
-  alternatives       Json?    // Armazena { "Bb5": "Explicação...", "d3": "..." }
+  // Só nos lances do aluno (MoveAlternatives, no domínio): os que valem o mesmo e os erros comuns.
+  // { also: [{ san, share }], miss: [{ san, share, loss, line: ["fxe5", "Qh5+"] }] }
+  alternatives       Json?
   
   absoluteCp         Int?     // Avaliação da engine (opcional para análise interna)
   complexity         String?  // Baixa, Média, Alta

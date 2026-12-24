@@ -246,6 +246,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.128.0
         version: 0.128.0(zod@4.6.7)
+      '@chess-openings/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@mliebelt/pgn-parser':
         specifier: ^1.4.19
         version: 1.4.19

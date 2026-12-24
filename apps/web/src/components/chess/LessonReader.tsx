@@ -275,7 +275,10 @@ function Words({ comment, watching }: { comment: CoachLine; watching: boolean })
   )
   const guided = useGameStore((s) => s.guided)
   const answered = useGameStore((s) => lastStudentMove(s.exerciseMoves, s.currentNodeId))
-  const verdict = watching && !guided ? null : feedback
+  // On a move as good as the book's, the coach's sentence is the verdict: the tick on screen
+  // would be about the move before it.
+  const alsoServes = comment.kind === 'move' && comment.key === 'alsoServes'
+  const verdict = (watching && !guided) || alsoServes ? null : feedback
   // A move off the line is named and struck through; the coach's sentence would repeat it.
   const offLine = verdict === 'wrong' && comment.kind === 'move' && comment.key === 'notTheory' ? comment : null
   const struck = offLine ? formatMoves(moveLabel(offLine.san, offLine.fenAfter, courseLanguage), style, courseLanguage) : null

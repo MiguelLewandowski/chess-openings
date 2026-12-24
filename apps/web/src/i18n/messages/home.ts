@@ -65,14 +65,10 @@ export const home = defineMessages(
       },
     },
     diagnosis: {
-      title: 'Em qual lance a sua abertura se perde?',
-      lead: 'Digite seu usuário. A gente lê as suas partidas e mostra, abertura por abertura, onde você faz menos pontos do que o seu rating prevê.',
-      example: 'Exemplo real',
-      // The card is a picture (public/landing/diagnostico-ericrosen-*.webp, made by the card route
-      // in December 2026): this is what it says, for whoever cannot see it. Regenerate both together.
-      cardAlt: 'Cartão do diagnóstico de EricRosen no Lichess: a Francesa dele se perde no terceiro lance. Em 6 de 15 partidas ele jogou 3...Bd7; o curso joga 3...c5. Fez 57% dos pontos, o rating previa 71%: 2,2 pontos a menos, com margem de erro de 3 pontos.',
-      cardCaption: 'O cartão que o diagnóstico gerou para EricRosen em dezembro de 2026, com as 200 partidas mais recentes dele no Lichess.',
-      seeFull: 'Ver o diagnóstico completo de EricRosen',
+      title: 'Em que lance você sai do livro?',
+      lead: 'Digite seu usuário. A gente lê as suas partidas e mostra, abertura por abertura, quantos pontos você faz, quantos o rating previa e onde você sai do livro.',
+      example: 'Exemplo',
+      exampleNote: 'Jogador inventado, com partidas montadas para mostrar um resultado. O seu sai das suas partidas.',
     },
     schedule: {
       title: 'A ficha de devolução quem preenche é a sua nota.',
@@ -162,12 +158,10 @@ export const home = defineMessages(
         },
       },
       diagnosis: {
-        title: 'On which move does your opening go wrong?',
-        lead: 'Type your username. We read your games and show, opening by opening, where you score fewer points than your rating predicts.',
-        example: 'A real example',
-        cardAlt: 'Diagnosis card of EricRosen on Lichess: his French goes wrong on move 3. In 6 of 15 games he played 3...Bd7; the course plays 3...c5. He scored 57% of the points where his rating predicted 71%: 2.2 points short, with a margin of error of 3 points.',
-        cardCaption: 'The card the diagnosis made for EricRosen in December 2026, from his 200 most recent games on Lichess.',
-        seeFull: 'See EricRosen’s full diagnosis',
+        title: 'On which move do you leave the book?',
+        lead: 'Type your username. We read your games and show, opening by opening, how many points you score, how many your rating predicted and where you leave the book.',
+        example: 'Example',
+        exampleNote: 'An invented player, with games made up to show a result. Yours comes from your own games.',
       },
       schedule: {
         title: 'Your grade fills in the return slip.',
@@ -255,12 +249,10 @@ export const home = defineMessages(
         },
       },
       diagnosis: {
-        title: '¿En qué jugada se pierde tu apertura?',
-        lead: 'Escribe tu usuario. Leemos tus partidas y te mostramos, apertura por apertura, dónde haces menos puntos de los que tu rating predice.',
-        example: 'Ejemplo real',
-        cardAlt: 'Tarjeta del diagnóstico de EricRosen en Lichess: su Francesa se pierde en la tercera jugada. En 6 de 15 partidas jugó 3...Ad7; el curso juega 3...c5. Hizo el 57% de los puntos y su rating predecía el 71%: 2,2 puntos menos, con un margen de error de 3 puntos.',
-        cardCaption: 'La tarjeta que el diagnóstico generó para EricRosen en diciembre de 2026, con sus 200 partidas más recientes en Lichess.',
-        seeFull: 'Ver el diagnóstico completo de EricRosen',
+        title: '¿En qué jugada sales del libro?',
+        lead: 'Escribe tu usuario. Leemos tus partidas y mostramos, apertura por apertura, cuántos puntos sumas, cuántos preveía tu rating y dónde sales del libro.',
+        example: 'Ejemplo',
+        exampleNote: 'Un jugador inventado, con partidas armadas para mostrar un resultado. El tuyo sale de tus partidas.',
       },
       schedule: {
         title: 'La ficha de devolución la rellena tu nota.',

@@ -538,6 +538,37 @@ describe('practice with an alternative in the middle', () => {
   })
 })
 
+// The opening courses list the moves as good as the book's on the book's own move.
+describe('practice where another move is as good', () => {
+  const TREE: ExerciseMove[] = [{ ...LINE[0], alternatives: { also: [{ san: 'd4', share: 0.3 }], miss: [] } }, ...LINE.slice(1)]
+
+  beforeEach(() => store().setupExercise(START, TREE, { exerciseId: 'ex' }))
+
+  it('does not count a mistake and keeps asking for the book move', () => {
+    expect(store().handlePlayerMove('d2', 'd4')).toBe(false)
+    expect(store().fen).toBe(START)
+    expect(store().currentNodeId).toBeNull()
+    expect(store().status).toBe('idle')
+    expect(store().mistakes).toBe(0)
+    expect(store().missed).toEqual([])
+    expect(store().comment).toMatchObject({ kind: 'move', key: 'alsoServes', san: 'd4' })
+
+    expect(store().handlePlayerMove('e2', 'e4')).toBe(true)
+    expect(store().combo).toBe(1)
+  })
+
+  it('does not break the combo, and a move that is not on the list is still a mistake', () => {
+    store().setupExercise(START, [LINE[0], LINE[1], { ...LINE[2], alternatives: { also: [{ san: 'Nc3', share: 0.1 }], miss: [] } }], { exerciseId: 'ex' })
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    store().handlePlayerMove('b1', 'c3')
+    expect(store().combo).toBe(1)
+    store().handlePlayerMove('a2', 'a3')
+    expect(store().mistakes).toBe(1)
+    expect(store().combo).toBe(0)
+  })
+})
+
 // The coach's words on the student's move stay on the screen above the opponent's reply.
 describe('the comment on the student move', () => {
   const COMMENTED: ExerciseMove[] = [
