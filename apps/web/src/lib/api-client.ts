@@ -1,5 +1,6 @@
 import type {
   AccessCodeStatus,
+  KnowsMoves,
   TrailProgress,
   CoordinateOverview,
   CoordinateRoundInput,
@@ -105,6 +106,8 @@ export interface DueReview {
   nextReview: string
   // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
   easinessFactor: number
+  // The student left this line in a game, and it came back for that. Absent in an older API.
+  leftBook?: { played: string; book: string } | null
   exercise: {
     id: string
     title: string
@@ -374,6 +377,9 @@ export const apiClient = {
   trail: {
     progress: (token: string, options: { skipRules?: boolean } = {}) =>
       apiFetch<TrailProgress>(options.skipRules ? '/trail?skip=rules' : '/trail', { token }),
+    // "I already know how the pieces move", kept in the account.
+    knowsMoves: (from: KnowsMoves, token: string) =>
+      apiFetch<void>('/trail/knows-moves', { method: 'PUT', body: JSON.stringify({ from }), token }),
   },
   lessons: {
     open: openLesson,

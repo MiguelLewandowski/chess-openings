@@ -328,6 +328,10 @@ describe('beginnerTrailProgress with the rules skipped ("I already know how the 
     expect(trail).toMatchObject({ studiesOpenings: true, pawn: 4, next: { phase: 'no-blunders' } })
   })
 
+  it('starts past them too with the answer kept in the account', () => {
+    expect(beginnerTrailProgress(facts(), BEGINNER_TRAIL, { knowsMoves: 'library' })).toMatchObject({ knowsMoves: 'library', pawn: 4, next: { phase: 'no-blunders' } })
+  })
+
   it('still walks in order from there, never jumping inside the trail', () => {
     const trail = beginnerTrailProgress(facts({ answersByTheme: { mateIn1: Array(12).fill(true) } }), BEGINNER_TRAIL, { skipRules: true })
     expect(trail.next?.step).toBe('piece-values')

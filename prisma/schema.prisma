@@ -49,6 +49,9 @@ model User {
   studyReminders    Boolean        @default(false)
   // Quando o aluno escolheu pela primeira vez, sim ou não: a pergunta não se repete.
   remindersAskedAt  DateTime?
+  // "Já sei mexer as peças", respondido uma vez: 'library' em Hoje (foi escolher uma abertura) ou
+  // 'trail' na própria trilha (segue nela, depois das regras). Nulo: não respondeu.
+  knowsMoves        String?
 
   // Relações
   progress          UserProgress[]
@@ -408,6 +411,11 @@ model UserProgress {
   // A casa do peão da lição (4 a 7, e 8 é dama; em casa é a linha que não existe). Só vale para a
   // linha principal de uma lição que volta: ver LessonPawn no domínio.
   rank           Int      @default(4)
+  // O aluno saiu desta linha numa partida contra o adversário, e por isso ela voltou: o lance dele,
+  // o do livro (SAN) e quando. A próxima prática da linha apaga os três.
+  leftBookPlayed String?
+  leftBookMove   String?
+  leftBookAt     DateTime?
   updatedAt      DateTime @updatedAt
 
   @@unique([userId, exerciseId])

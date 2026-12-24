@@ -10,7 +10,7 @@ import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import type { PuzzleTheme } from './PuzzleTheme'
 import { PAWN_HOME, PAWN_QUEEN } from './LessonPawn'
 import { isFullGame, isStartingPosition, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
-import type { TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
+import type { KnowsMoves, TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
 
@@ -237,6 +237,8 @@ export interface TrailOptions {
   // "I already know how the pieces move": the way on starts at phase 1. The rules stay open.
   // Whoever studies an opening and never touched the rules answered it by doing.
   skipRules?: boolean
+  // The same answer as kept in the account.
+  knowsMoves?: KnowsMoves | null
 }
 
 // Linear: one way on, the first step not done in order (past the rules when they are skipped).
@@ -251,7 +253,8 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   const touched = (key: TrailPhaseKey) => views.some((v) => v.phase.key === key && v.steps.some((s) => s.current > 0))
   const studiesOpenings = facts.openingLessonsDone > 0
   const playsAlready = studiesOpenings && !touched('rules')
-  const skipRules = (options.skipRules ?? false) || playsAlready
+  const knowsMoves = options.knowsMoves ?? null
+  const skipRules = (options.skipRules ?? false) || knowsMoves !== null || playsAlready
 
   let next: TrailProgress['next'] = null
   for (const { phase, steps } of views) {
@@ -274,7 +277,7 @@ export function beginnerTrailProgress(facts: TrailFacts, trail: readonly TrailPh
   // puzzle, an opening lesson) is what someone who already plays does. So is an opening course
   // with nothing of the rules done, even with a mate-in-one puzzle solved.
   const started = (touched('rules') || touched('no-blunders')) && !playsAlready
-  return { phases, next, pawn: trailPawn(views.map((v) => v.phase), phases, skipRules), doneSteps, totalSteps, started, studiesOpenings }
+  return { phases, next, pawn: trailPawn(views.map((v) => v.phase), phases, skipRules), doneSteps, totalSteps, started, studiesOpenings, knowsMoves }
 }
 
 // The student as a pawn: at home until the first lesson, on the 4th rank once the rules are known,

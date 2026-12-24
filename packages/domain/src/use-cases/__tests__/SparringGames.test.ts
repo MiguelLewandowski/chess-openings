@@ -10,7 +10,7 @@ import { SPARRING_DAILY_LIMIT, SPARRING_GAME_XP, SPARRING_REVIEW_XP } from '../.
 const now = new Date('2026-12-15T16:00:00Z')
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
-function make({ stored = null, paid = [], replayed = { studentMoves: 20, ending: 'checkmate' }, inLesson = false }: {
+function make({ stored = null, paid = [], replayed = { studentMoves: 20, ending: 'checkmate', plies: [] }, inLesson = false }: {
   stored?: StoredSparringGame | null
   paid?: Date[]
   replayed?: ReplayedSparringGame | null
@@ -48,7 +48,7 @@ describe('RecordSparringGame', () => {
   })
 
   it('should take a resign only when the board has not ended the game itself', async () => {
-    const { gameRepo, userRepo, replayer } = make({ replayed: { studentMoves: 12, ending: 'ongoing' } })
+    const { gameRepo, userRepo, replayer } = make({ replayed: { studentMoves: 12, ending: 'ongoing', plies: [] } })
 
     const result = await new RecordSparringGame(gameRepo, userRepo, replayer).execute({ ...input, resigned: true }, now)
 

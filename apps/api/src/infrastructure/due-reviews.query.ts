@@ -1,7 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { activePaths, type PathKey } from '@chess-openings/domain'
 import { findLockedLessonIds } from './lesson-access.query'
-import type { PrismaService } from './prisma.service'
 
 // Shared by the review queue (ProgressService) and the study reminder, so the e-mail counts
 // exactly the reviews the student will find when they open the app.
@@ -13,12 +12,12 @@ export interface ReviewScope {
   lockedLessonIds: ReadonlySet<string>
 }
 
-export async function findReviewScope(prisma: PrismaService, userId: string): Promise<ReviewScope> {
+export async function findReviewScope(prisma: Prisma.TransactionClient, userId: string): Promise<ReviewScope> {
   const [paths, lockedLessonIds] = await Promise.all([findActivePaths(prisma, userId), findLockedLessonIds(prisma, userId)])
   return { paths, lockedLessonIds }
 }
 
-async function findActivePaths(prisma: PrismaService, userId: string): Promise<PathKey[]> {
+async function findActivePaths(prisma: Prisma.TransactionClient, userId: string): Promise<PathKey[]> {
   const [chosen, practiced] = await Promise.all([
     prisma.userOpeningChoice.findMany({ where: { userId }, select: { family: true, style: true } }),
     prisma.opening.findMany({

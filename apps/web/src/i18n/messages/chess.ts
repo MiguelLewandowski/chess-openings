@@ -166,6 +166,14 @@ export const chess = defineMessages(
         'fifty-moves': 'Empate pela regra dos 50 lances.',
         resigned: 'A partida terminou por desistência.',
       },
+      book: {
+        left: 'Você saiu do livro no lance {number}: jogou {played}, e o livro joga {book}.',
+        returns: 'Essa linha volta {when}.',
+        also: 'No lance {number} você jogou {played}, que também serve. O livro joga {book}.',
+        unstudied: 'No lance {number} o livro joga {book}. Está na lição {lesson}, que você ainda não fez.',
+        again: 'Jogar de novo daqui',
+        cameBack: 'Esta linha voltou porque você saiu dela numa partida, com {move}. Jogue de memória.',
+      },
       reward: {
         reviewDone: 'Revisão concluída.',
         reviewAlready: 'Você já tinha revisado esta partida.',
@@ -402,6 +410,14 @@ export const chess = defineMessages(
           'fifty-moves': 'Draw by the 50-move rule.',
           resigned: 'The game ended by resignation.',
         },
+        book: {
+          left: 'You left the book on move {number}: you played {played}, and the book plays {book}.',
+          returns: 'This line comes back {when}.',
+          also: 'On move {number} you played {played}, which is fine too. The book plays {book}.',
+          unstudied: 'On move {number} the book plays {book}. It is in lesson {lesson}, which you have not done yet.',
+          again: 'Play again from here',
+          cameBack: 'This line is back because you left it in a game, with {move}. Play it from memory.',
+        },
         reward: {
           reviewDone: 'Review done.',
           reviewAlready: 'You had already reviewed this game.',
@@ -636,6 +652,14 @@ export const chess = defineMessages(
           insufficient: 'Tablas: material insuficiente para dar mate.',
           'fifty-moves': 'Tablas por la regla de las 50 jugadas.',
           resigned: 'La partida terminó por abandono.',
+        },
+        book: {
+          left: 'Saliste del libro en la jugada {number}: jugaste {played}, y el libro juega {book}.',
+          returns: 'Esta línea vuelve {when}.',
+          also: 'En la jugada {number} jugaste {played}, que también sirve. El libro juega {book}.',
+          unstudied: 'En la jugada {number} el libro juega {book}. Está en la lección {lesson}, que aún no hiciste.',
+          again: 'Jugar de nuevo desde aquí',
+          cameBack: 'Esta línea volvió porque saliste de ella en una partida, con {move}. Juégala de memoria.',
         },
         reward: {
           reviewDone: 'Revisión terminada.',

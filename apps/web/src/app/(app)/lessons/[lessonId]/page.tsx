@@ -38,6 +38,7 @@ import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
 import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
+import { sanToLanguage } from "@/lib/notation-words"
 import { TRAIL_PATH, followsTrail, isTrailVisit, trailAnswers, trailOptions } from "@/lib/trail"
 import { lessonQuickReview, parseQuickRun, quickRunNext, shortestFirst } from "@/lib/quick-review"
 
@@ -187,11 +188,13 @@ export default async function LessonPage({
         )
     }
 
+    const leftBook = requested ? due.find(r => r.exercise.id === requested.id)?.leftBook : null
     const toSession = (exercise: typeof selectedExercise) => ({
         id: exercise.id,
         initialFen: exercise.initialFen ?? ChessWrapper.STARTING_FEN,
         moves: exercise.moves,
-        intro: exercise.description,
+        // A line a game brought back says so as it opens, without giving the book's move away.
+        intro: exercise.id === requested?.id && leftBook ? format(t.chess.sparring.book.cameBack, { move: sanToLanguage(leftBook.played, lesson.opening.language) }) : exercise.description,
     })
 
     // A line from the first move, long enough to start a game from (two moves of the student).

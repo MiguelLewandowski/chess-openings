@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import {
+  CompareGameWithBook,
   InvalidSparringGameError,
   RecordSparringGame,
   ReviewSparringGame,
@@ -8,7 +9,9 @@ import {
   reachedAchievements,
   trailBotGame,
   type AchievementKey,
+  type GameBookNote,
   type GameHelp,
+  type GamePly,
   type OpponentLevel,
   type SparringCourse,
   type SparringPayout,
@@ -18,6 +21,7 @@ import {
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { PrismaSparringGameRepository } from '../../infrastructure/repositories/prisma-sparring-game.repository'
+import { PrismaGameBookRepository } from '../../infrastructure/repositories/prisma-game-book.repository'
 import { SparringReplayerService } from '../../infrastructure/services/sparring-replayer.service'
 import { findSparringStarts, findSuggestedOpponent, sparringCounts } from '../../infrastructure/sparring.queries'
 import { streakColumns } from '../../infrastructure/streak.columns'
@@ -26,10 +30,13 @@ import type { RecordSparringGameDto } from './dto/sparring.dto'
 
 @Injectable()
 export class SparringService {
+  private readonly logger = new Logger(SparringService.name)
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly replayer: SparringReplayerService,
     private readonly progress: ProgressService,
+    private readonly book: PrismaGameBookRepository,
   ) {}
 
   // Under a lock on the student's row, like a practice run or a pomodoro: two sends of the same
@@ -37,12 +44,14 @@ export class SparringService {
   async recordGame(userId: string, dto: RecordSparringGameDto): Promise<SparringReward> {
     const now = new Date()
     try {
+      let plies: GamePly[] = []
       const outcome = await this.prisma.$transaction(
-        async (tx): Promise<Omit<SparringReward, 'today'>> => {
+        async (tx): Promise<Omit<SparringReward, 'today' | 'book'>> => {
           await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
           const record = new RecordSparringGame(new PrismaSparringGameRepository(tx), new PrismaUserRepository(tx), this.replayer)
           const result = await record.execute({ userId, ...dto }, now)
           if (result.status === 'duplicate') return { counted: false, xpEarned: 0, reason: 'duplicate', newAchievements: [], countsForTrail: false }
+          plies = result.plies
           if (result.ending === 'ongoing') throw new BadRequestException('The game has not ended.')
 
           const help: GameHelp = { hints: dto.hints ?? null, undos: dto.undos ?? null, evalShown: dto.evalShown ?? null }
@@ -77,7 +86,8 @@ export class SparringService {
         },
         { timeout: 15_000 },
       )
-      return { ...outcome, today: await this.progress.findToday(userId, now) }
+      const book = await this.compareWithBook(userId, dto.player, plies, now)
+      return { ...outcome, book, today: await this.progress.findToday(userId, now) }
     } catch (error) {
       if (error instanceof InvalidSparringGameError) throw new BadRequestException(error.message)
       throw error
@@ -105,10 +115,26 @@ export class SparringService {
         },
         { timeout: 15_000 },
       )
-      return { ...outcome, today: await this.progress.findToday(userId, now) }
+      return { ...outcome, book: null, today: await this.progress.findToday(userId, now) }
     } catch (error) {
       if (error instanceof SparringGameNotFoundError) throw new NotFoundException(error.message)
       throw error
+    }
+  }
+
+  // After the game is stored, and never at its cost: without this answer the game still counts. A
+  // resent game has no plies here, so it brings nothing back twice.
+  private async compareWithBook(userId: string, player: 'white' | 'black', plies: GamePly[], now: Date): Promise<GameBookNote | null> {
+    if (plies.length === 0) return null
+    try {
+      const result = await new CompareGameWithBook(this.book).execute({ userId, player, plies }, now)
+      if (!result) return null
+      const { kind, ply, number, played, book, lesson, comesBack } = result
+      if (comesBack) await this.book.bringBack(userId, comesBack, { played, book }, now)
+      return { kind, ply, number, played, book, lessonOrder: lesson.order, returns: comesBack?.nextReview.toISOString() ?? null }
+    } catch (error) {
+      this.logger.error('Could not compare the game with the book', error instanceof Error ? error.stack : String(error))
+      return null
     }
   }
 
@@ -120,7 +146,7 @@ export class SparringService {
     payout: SparringPayout,
     now: Date,
     streak: StreakAdvance | null = null,
-  ): Promise<Omit<SparringReward, 'today' | 'countsForTrail'>> {
+  ): Promise<Omit<SparringReward, 'today' | 'countsForTrail' | 'book'>> {
     const { verdict } = payout
     const [unlocked, counts] = await Promise.all([tx.userAchievement.findMany({ where: { userId }, select: { key: true } }), sparringCounts(tx, userId)])
     const before = new Set(unlocked.map((a) => a.key))

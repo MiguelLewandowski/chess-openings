@@ -147,6 +147,17 @@ describe('TrailController (e2e)', () => {
     expect(await step('beat-elisa')).toMatchObject({ done: true })
   })
 
+  it('keeps "I already know how the pieces move" in the account, and refuses anything else', async () => {
+    const answer = (from: string) => request(app.getHttpServer()).put('/api/trail/knows-moves').set('Authorization', auth).send({ from })
+    expect((await trail()).knowsMoves).toBeNull()
+    await answer('library').expect(204)
+    expect(await trail()).toMatchObject({ knowsMoves: 'library', pawn: 4, next: { phase: 'no-blunders' } })
+    await answer('trail').expect(204)
+    await answer('library').expect(204)
+    expect((await trail()).knowsMoves).toBe('trail')
+    await answer('nowhere').expect(400)
+  })
+
   it('counts a lost game as a played game, not a win', async () => {
     await ctx.prisma.sparringGame.create({
       data: { userId, gameId: 'g2', startFen: START, moves: LONG_MATE, player: 'black', level: 'l400', ending: 'checkmate', studentMoves: 10, xpEarned: 0 },

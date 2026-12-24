@@ -34,6 +34,7 @@ import { NotationToggle } from './NotationToggle'
 import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
+import { GameBookNoteText } from './GameBookNoteText'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -273,6 +274,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   // Only a whole game from the start counts for the trail (the API says which): then the trail
   // is read again to name the next step; otherwise the end says why it did not count.
+  // Absent in a game saved before the book was compared.
+  const bookNote = reward !== null && reward !== 'failed' ? (reward.book ?? null) : null
   const trailGame = !onTrail || reward === null ? null : reward === 'failed' ? 'unsaved' : reward.countsForTrail ? 'counted' : 'not-counted'
   useEffect(() => {
     if (trailGame === 'counted') void readTrail()
@@ -472,6 +475,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                 <div className="mt-2">
                   <SparringRewardNote reward={reward} kind="game" />
                 </div>
+                {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-2" />}
                 {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
                 {aidedWin && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.wonWithHelp}</p>}
                 {trailGame === 'not-counted' && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
@@ -595,6 +599,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   <p className={cn('font-display text-[20px] font-semibold', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{outcomeTitle}</p>
                   <p className="text-[16px] text-ink-600">{m.outcome[outcome.reason]}</p>
                   <SparringRewardNote reward={reward} kind="game" />
+                  {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-1" />}
                 </div>
               ) : (
                 <p className="text-[17px] text-ink-700" role="status">

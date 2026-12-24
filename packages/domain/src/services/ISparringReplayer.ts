@@ -1,3 +1,4 @@
+import type { GamePly } from '../entities/GameBook'
 import type { SparringEnding } from '../entities/SparringGame'
 
 export interface ReplayedSparringGame {
@@ -5,6 +6,7 @@ export interface ReplayedSparringGame {
   studentMoves: number
   // How the position on the board ended; a resign is the student's word, not the board's.
   ending: Exclude<SparringEnding, 'resigned'>
+  plies: GamePly[]
 }
 
 // Plays the reported moves again under the rules of chess: the browser only says what happened,
