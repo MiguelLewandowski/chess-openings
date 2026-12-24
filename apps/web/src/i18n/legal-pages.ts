@@ -80,7 +80,7 @@ const pt: LegalPages = {
       terceiros: {
         title: 'Quem mais recebe',
         text: [
-          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial.',
+          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantos códigos foram usados e quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial.',
           'O contrato da Railway diz que o processamento principal é nos Estados Unidos. Por isso os seus dados podem ficar fora do Brasil.',
         ],
       },
@@ -214,7 +214,7 @@ const en: LegalPages = {
       terceiros: {
         title: 'Who else receives it',
         text: [
-          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence.',
+          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many codes were used and how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence.',
           'The Railway contract says its main processing is in the United States, so your data may be stored outside Brazil.',
         ],
       },
@@ -348,7 +348,7 @@ const es: LegalPages = {
       terceiros: {
         title: 'Quién más los recibe',
         text: [
-          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial.',
+          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántos códigos se usaron y cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial.',
           'El contrato de Railway dice que el procesamiento principal es en Estados Unidos. Por eso tus datos pueden quedar fuera de Brasil.',
         ],
       },
