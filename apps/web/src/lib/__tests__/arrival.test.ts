@@ -6,7 +6,7 @@ import type { ArrivalBook } from '../load-arrival'
 import { messagesFor } from '@/i18n/messages'
 
 const lesson = (id: string, order: number) => ({ id, title: `Título secreto ${id}`, order, branch: null })
-const base = { styleTags: [], chosenStyle: null, access: { mode: 'PAID' as const, freeLessonCount: 1, granted: false } }
+const base = { styleTags: [], chosenStyle: null, access: { status: 'PUBLISHED' as const, mode: 'PAID' as const, freeLessonCount: 1, granted: false } }
 
 const london: OpeningSummary = {
   ...base, id: 'o1', name: 'Sistema Londres', slug: 'sistema-londres', description: 'Auto-imported', isTutorial: false,

@@ -40,4 +40,13 @@ export class IngestStudyDto {
   @IsOptional()
   @IsBoolean()
   useAuthorComments?: boolean
+
+  @ApiProperty({
+    description: "A partner teacher's course: a new one starts as a paid draft. A course already there keeps its state",
+    required: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  authored?: boolean
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { studentMoveCount } from '@chess-openings/domain'
 import { ChevronRight } from 'lucide-react'
 import Board from '@/components/chess/Board'
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { demoCompletion } from '@/lib/demo-completion'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { useGameStore } from '@/store/GameStore'
 import { useI18n } from '@/i18n/client'
 
@@ -47,6 +48,7 @@ export function HeroLesson({
     [line],
   )
 
+  const lessonRef = useRef<HTMLDivElement>(null)
   const live = useGameStore((s) => s.exerciseId === watch.id || s.exerciseId === practice.id)
 
   const heading = (
@@ -56,7 +58,7 @@ export function HeroLesson({
   )
 
   return (
-    <div id="hero-licao" className={cn('@container', className)} style={{ '--hero-board': board } as CSSProperties}>
+    <div ref={lessonRef} id="hero-licao" className={cn('@container', className)} style={{ '--hero-board': board } as CSSProperties}>
       <div className="grid grid-cols-1 gap-2 sm:gap-5 @4xl:grid-cols-[var(--hero-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:h-(--hero-board) @4xl:justify-center">
         {/* On a phone the board gives way to the comment and "Próximo lance" on a short screen (the
             browser's bars count: svh). 24.25rem is all that is not board on that first screen. */}
@@ -84,7 +86,8 @@ export function HeroLesson({
             guided
             // One half-move at a time: White's move with its comment, then Black's on "next".
             pausedReplies
-            tracker={<DemoCompletion />}
+            tracker={<DemoCompletion lesson={lessonRef} />}
+            hasPawn
             closingNote={closingNote}
             // A visitor has no day's page to go back to (it would send them to the login).
             backToToday={false}
@@ -120,8 +123,8 @@ function Opening({ heading }: { heading: ReactNode }) {
 }
 
 // The visitor's finished practice run gets the result the app would have recorded, so the
-// closing (verdict, XP, next review) is the real one.
-function DemoCompletion() {
+// closing (verdict, pawn, next review) is the real one.
+function DemoCompletion({ lesson }: { lesson: RefObject<HTMLDivElement | null> }) {
   const status = useGameStore((s) => s.status)
   const mode = useGameStore((s) => s.mode)
   const completion = useGameStore((s) => s.completion)
@@ -131,6 +134,14 @@ function DemoCompletion() {
     const { mistakes, pieceHints, revealedMoves, bestCombo, exerciseMoves, setCompletion } = useGameStore.getState()
     setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }, studentMoveCount(exerciseMoves)))
   }, [mode, status, completion])
+
+  // On a phone the closing, with its pawn, is taller than what is left under the board: the page
+  // follows it down to its button.
+  useEffect(() => {
+    const element = lesson.current
+    if (!completion || !element || element.getBoundingClientRect().bottom <= window.innerHeight) return
+    element.scrollIntoView({ block: 'end', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  }, [completion, lesson])
 
   return null
 }
