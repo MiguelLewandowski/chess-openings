@@ -18,8 +18,12 @@ export function CourseState({ course, status, previewKey }: { course: string; st
 
   const run = (change: () => Promise<Message>) =>
     startTransition(async () => {
-      setMessage(await change())
-      router.refresh()
+      const result = await change()
+      // The answer shows together with the refreshed page: "changed" must not sit over the old link.
+      startTransition(() => {
+        setMessage(result)
+        router.refresh()
+      })
     })
 
   const copy = async () => {
@@ -52,7 +56,7 @@ export function CourseState({ course, status, previewKey }: { course: string; st
         <div>
           <h3 className="text-caption font-semibold text-ink-900">{text.linkTitle}</h3>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Button type="button" variant="secondary" onClick={copy}>
+            <Button type="button" variant="secondary" disabled={pending} onClick={copy}>
               {text.copy}
             </Button>
             <Button type="button" variant="ghost" disabled={pending} onClick={() => run(() => renewPreviewLink(course))}>
