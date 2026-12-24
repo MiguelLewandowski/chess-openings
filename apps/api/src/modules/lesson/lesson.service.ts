@@ -62,7 +62,7 @@ export class LessonService {
   }
 
   private async knownMoves(
-    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: (StoredLine & { moves: { isOpponentResponse: boolean }[] })[] },
+    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: { initialFen: string | null; moves: (StoredLine['moves'][number] & { isOpponentResponse: boolean })[] }[] },
     userId: string,
   ): Promise<number> {
     const line = lesson.exercises[0]
