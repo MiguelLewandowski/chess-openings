@@ -33,6 +33,7 @@ export default function LessonSession({
   guided = false,
   pausedReplies = false,
   closingNote,
+  playHref,
   trail,
   trailStep = null,
   quickReview,
@@ -61,6 +62,7 @@ export default function LessonSession({
   pausedReplies?: boolean
   // Shown on the end screen under the result (the guest's invitation to keep the progress).
   closingNote?: ReactNode
+  playHref?: string | null
   // Opened as a step of the beginner trail: the trail as the lesson opened, so its end leads
   // straight to the next step.
   trail?: TrailProgress | null
@@ -151,6 +153,7 @@ export default function LessonSession({
         ideas={ideas}
         review={reviewWay?.review}
         closingNote={closingNote}
+        playHref={playHref}
         trail={trail}
         trailStep={trailStep}
         quickReview={quickReview}

@@ -17,6 +17,7 @@ import { paywalledLessonIds, unlockSample } from '@/lib/course-access'
 import { courseName } from '@/lib/course-name'
 import { branchToLanguage } from '@/lib/notation-words'
 import { percent } from '@/lib/profile'
+import { openingGameHref } from '@/lib/sparring'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -67,6 +68,7 @@ export function CourseNotebook({
   const done = rows.filter((r) => r.state === 'done').length
   const action = courseAction(groups, due)
   const name = courseName(opening.name)
+  const playHref = openingGameHref(opening.slug)
   // A course without branches (one null branch) has no branch headings.
   const branched = !(groups.length === 1 && groups[0].branch === null)
 
@@ -122,6 +124,12 @@ export function CourseNotebook({
           {total > 0 && (
             <div className="col-span-2 sm:col-span-1 sm:col-start-2">
               <MainAction action={action} language={opening.language} locale={locale} t={t} />
+              {playHref && (
+                // A plain link: the address is a redirect made on the server, not a page of the app.
+                <a href={playHref} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-3 w-full sm:w-auto' })}>
+                  {messages.chess.sparring.playOpening}
+                </a>
+              )}
             </div>
           )}
         </header>
