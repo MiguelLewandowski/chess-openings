@@ -1,6 +1,6 @@
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
-import { ContentNotReviewedError, IngestStudy, type ICoachService, type IEngineService } from '@chess-openings/domain'
+import { ContentNotReviewedError, IngestStudy, ProgressAtRiskError, type ICoachService, type IEngineService } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
@@ -58,6 +58,25 @@ describe('Study ingestion (e2e)', () => {
       .send({ email: 'student@example.com', password: 'securepass123', name: 'Student' })
     return res.body.token
   }
+
+  it('refuses to erase progress on a re-import, and changes nothing', async () => {
+    const opening = await useCase.execute(REVIEWED_STUDY, { useAuthorComments: true })
+    await studentToken()
+    const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
+    const exercise = await ctx.prisma.exercise.findFirstOrThrow({ where: { type: 'PRACTICE' } })
+    await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: exercise.id } })
+
+    const again = () => useCase.execute(REVIEWED_STUDY, { useAuthorComments: true })
+    await expect(again()).rejects.toThrow(ProgressAtRiskError)
+    expect(await ctx.prisma.userProgress.count({ where: { exerciseId: exercise.id } })).toBe(1)
+
+    // Another opening's progress is not at stake.
+    await useCase.execute(BRANCHED_STUDY, { useAuthorComments: true, openingName: 'Outra' })
+
+    await useCase.execute(REVIEWED_STUDY, { useAuthorComments: true, eraseProgress: 1 })
+    expect(await ctx.prisma.userProgress.count()).toBe(0)
+    expect(await ctx.prisma.lesson.count({ where: { openingId: opening.id } })).toBe(1)
+  })
 
   it('imports a reviewed Black repertoire with its card, served by the lesson endpoint', async () => {
     const opening = await useCase.execute(REVIEWED_STUDY, { useAuthorComments: true })
