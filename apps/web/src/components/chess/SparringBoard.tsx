@@ -1,21 +1,23 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Link from 'next/link'
 import { Chessground } from 'chessground'
 import type { Api } from 'chessground/api'
 import type { DrawShape } from 'chessground/draw'
 import type { Key } from 'chessground/types'
 import { Chess } from 'chess.js'
-import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Undo2, Users, X } from 'lucide-react'
-import type { SparringReward, TrailProgress } from '@chess-openings/domain'
+import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Scale, Undo2, Users, X } from 'lucide-react'
+import { isUnaidedGame, type SparringReward, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH } from '@/lib/trail'
 import { Button, buttonClasses } from '@/components/ui'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { material, stepView } from '@/lib/game-panel'
-import { gameReport, redoFrom, sideToMove, sparringOutcome, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
+import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
+import { browserSessionStorage } from '@/lib/pending-completion'
+import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
 import { botLevel, chooseBotMove, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
@@ -61,26 +63,22 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 // Free play against the in-browser Stockfish, from the start or from the end of a lesson. It
-// keeps its own state instead of the GameStore: there is no line to follow. The bot's move comes
+// keeps its own state instead of the GameStore: there is no line to follow, and saves it in the tab
+// so a reload finds the game where it was. The bot's move comes
 // from the engine's best candidates and the chosen level's error profile (see sparring-bot);
 // a finished game is sent to the API, which pays XP for playing, never for winning.
 //
 // The screen follows Lichess and Chess.com: the board as big as the window allows, the bot's bar
 // above it and the student's below, and beside it a panel with the move list (any move can be
 // looked at again, also with the arrow keys), the actions and, after the game, the review.
-export default function SparringBoard({
-  startFen,
-  player,
-  level: levelKey,
-  back,
-  lessonTitle,
-  guest,
-  userName,
-  trail,
-}: {
+interface SparringBoardProps {
+  // Names this game among the ones the tab may have kept (see saved-game).
+  address: string
   startFen: string
   player: SparringColor
   level: BotLevelKey
+  // The lesson the game came from, stored with it.
+  lessonId: string | null
   // The page's way out: the lesson it came from, or the openings.
   back: PlayBackLink
   lessonTitle: string | null
@@ -89,13 +87,27 @@ export default function SparringBoard({
   // Opened as a step of the beginner trail: the trail as the page opened, so the end of a game
   // that counts leads straight to the next step.
   trail?: TrailProgress | null
-}) {
-  const [plies, setPlies] = useState<Ply[]>([{ fen: startFen, san: null, uci: null, lastMove: null }])
-  const [resigned, setResigned] = useState(false)
+}
+
+const nothingToWatch = () => () => {}
+
+// The server cannot see the tab, so the page arrives with a new game and a kept one takes its place
+// right after. Read while this first renders, before the new game writes over it.
+export default function SparringBoard(props: SparringBoardProps) {
+  const [kept] = useState(() => readSavedGame(browserSessionStorage(), props.address))
+  const saved = useSyncExternalStore(nothingToWatch, () => kept, () => null)
+  return <SparringGame key={saved ? 'kept' : 'new'} saved={saved} {...props} />
+}
+
+function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, saved }: SparringBoardProps & { saved: SavedGame | null }) {
+  const [plies, setPlies] = useState<Ply[]>(saved?.plies ?? [{ fen: startFen, san: null, uci: null, lastMove: null }])
+  const [resigned, setResigned] = useState(saved?.resigned ?? false)
+  const [help, setHelp] = useState<GameHelpCount>(saved?.help ?? NO_HELP)
+  const [evalOn, setEvalOn] = useState(false)
   const [confirmResign, setConfirmResign] = useState(false)
   const [hint, setHint] = useState<Hint | null>(null)
-  const [gameId, setGameId] = useState(newGameId)
-  const [reward, setReward] = useState<SparringReward | 'failed' | null>(null)
+  const [gameId, setGameId] = useState(() => saved?.gameId ?? newGameId())
+  const [reward, setReward] = useState<SparringReward | 'failed' | null>(saved?.reward ?? null)
   const [reviewOn, setReviewOn] = useState(false)
   // The ply looked at, or null for the live position.
   const [viewed, setViewed] = useState<number | null>(null)
@@ -104,7 +116,7 @@ export default function SparringBoard({
   const boardRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
-  const recordedRef = useRef<string | null>(null)
+  const recordedRef = useRef<string | null>(saved?.reward ? saved.gameId : null)
   // The last game sent, to send it again when its review finds the API never got it.
   const reportRef = useRef<SparringReport | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -117,6 +129,8 @@ export default function SparringBoard({
   const last = plies.length - 1
   const viewedPly = viewed ?? last
   const fen = plies[last].fen
+  // What the board opens with, so a kept game does not fly its pieces in from the start.
+  const [firstShown] = useState(fen)
   const boardOutcome = sparringOutcome(plies.map((p) => p.fen), player)
   const outcome: SparringOutcome | null = boardOutcome ?? (resigned ? { result: 'loss', reason: 'resigned' } : null)
   const phase: Phase = outcome ? 'over' : sideToMove(fen) === player ? 'player' : 'engine'
@@ -126,8 +140,11 @@ export default function SparringBoard({
   const focus = useMomentArrows(review, viewedPly)
   const shownIndex = focus ? focus.index : viewedPly
   const shownFen = plies[shownIndex].fen
+  // The bar gives every mistake away as it happens: off until asked for, and not offered in a game
+  // of the trail, which proves what the student does alone. The review of a finished game has it.
+  const showEval = evalOn || reviewOn
   // A second engine, at full strength, for the bar: the opponent's only lists candidates.
-  const evaluation = useEngineEvaluation(shownFen, { enabled: true, depth: SPARRING_EVAL_DEPTH })
+  const evaluation = useEngineEvaluation(shownFen, { enabled: showEval, depth: SPARRING_EVAL_DEPTH })
   const balance = material(shownFen)
   const botColor: SparringColor = player === 'white' ? 'black' : 'white'
   useMoveSounds(shownFen, player)
@@ -135,11 +152,8 @@ export default function SparringBoard({
 
   const play = useCallback((uci: string) => {
     setPlies((prev) => {
-      const lastPly = prev[prev.length - 1]
-      const result = ChessWrapper.playMove(lastPly.fen, { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
-      if (!result) return prev
-      const move = result.moveDetails
-      return [...prev, { fen: result.newFen, san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from, move.to] }]
+      const next = plyAfter(prev[prev.length - 1].fen, uci)
+      return next ? [...prev, next] : prev
     })
     setHint(null)
     setViewed(null)
@@ -157,7 +171,7 @@ export default function SparringBoard({
   useEffect(() => {
     if (!boardRef.current || cgRef.current) return
     cgRef.current = Chessground(boardRef.current, {
-      fen: startFen,
+      fen: firstShown,
       orientation: player,
       animation: { enabled: !prefersReducedMotion() },
       premovable: { enabled: false },
@@ -170,7 +184,7 @@ export default function SparringBoard({
       cgRef.current?.destroy()
       cgRef.current = null
     }
-  }, [startFen, player, play])
+  }, [firstShown, player, play])
 
   // The board shows the live game or the move looked at; on a costly move of the review, the
   // position before it with the move played (red) and the better one (green).
@@ -232,10 +246,14 @@ export default function SparringBoard({
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
-    const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey })
+    const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey, help, lessonId })
     reportRef.current = report
     recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
-  }, [endReason, gameId, plies, player, levelKey])
+  }, [endReason, gameId, plies, player, levelKey, help, lessonId])
+
+  useEffect(() => {
+    saveGame(browserSessionStorage(), address, { gameId, plies, resigned, help, reward: reward === 'failed' ? null : reward })
+  }, [address, gameId, plies, resigned, help, reward])
 
   // Only a whole game from the start counts for the trail (the API says which): then the trail
   // is read again to name the next step; otherwise the end says why it did not count.
@@ -291,6 +309,7 @@ export default function SparringBoard({
       return
     }
     setHint({ stage: 'piece', move: analysis.bestMove })
+    setHelp((h) => ({ ...h, hints: h.hints + 1 }))
     setAnnouncement(m.hintPiece)
   }
 
@@ -298,6 +317,7 @@ export default function SparringBoard({
   // student's own move. Never past the starting position.
   const undo = () => {
     setHint(null)
+    setHelp((h) => ({ ...h, undos: h.undos + 1 }))
     setViewed(null)
     setPlies((prev) => {
       let next = prev.slice(0, Math.max(1, prev.length - 1))
@@ -316,6 +336,12 @@ export default function SparringBoard({
     setViewed(null)
     setOverlayClosed(false)
     setGameId(newGameId())
+    setHelp({ ...NO_HELP, evalShown: evalOn })
+  }
+
+  const toggleEval = () => {
+    setEvalOn(!evalOn)
+    if (!outcome) setHelp((h) => ({ ...h, evalShown: true }))
   }
 
   const restart = () => startNewGame([{ fen: startFen, san: null, uci: null, lastMove: null }])
@@ -338,9 +364,39 @@ export default function SparringBoard({
   }
   const hintText = hint?.stage === 'thinking' ? m.hintThinking : hint?.stage === 'piece' ? m.hintPiece : null
   const hintSan = hint?.stage === 'move' ? uciToSan(fen, hint.move) : null
+  // The rule of the proof, said while it can still be kept; the first game of all has none (any
+  // result counts), so it is left out until that step is done.
+  const provesWin = onTrail && (trail?.phases.some((phase) => phase.steps.some((step) => step.key === 'first-game' && step.done)) ?? false)
+  const unaided = isUnaidedGame(help)
+  // On a phone the rule takes the place of the empty move list; once the game is on, only its loss is said.
+  const ruleFirst = provesWin && unaided && plies.length === 1
+  const aidedWin = trailGame === 'counted' && outcome?.result === 'win' && !unaided
   const showComment = review !== null || hintText !== null || hintSan !== null || (outcome !== null && !showOverlay)
 
   const action = 'w-full justify-start gap-1.5 px-2.5 whitespace-nowrap'
+  // On a phone the four actions are one row of icon over word, so the whole game fits without scrolling.
+  const move = cn(action, 'max-sm:h-13 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 max-sm:text-[16px] max-sm:leading-none')
+
+  const toggles = (
+    <>
+      {back.target !== 'trail' && !reviewOn && (
+        <button
+          type="button"
+          aria-pressed={evalOn}
+          aria-label={g.evalToggle}
+          title={evalOn ? g.evalOn : g.evalOff}
+          onClick={toggleEval}
+          className={cn(
+            'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] transition-colors hover:bg-surface-sunken hover:text-ink-900',
+            evalOn ? 'bg-surface-sunken text-ink-900' : 'text-ink-500',
+          )}
+        >
+          <Scale className="h-4 w-4" aria-hidden />
+        </button>
+      )}
+      <SoundToggle />
+    </>
+  )
 
   return (
     <PlayScreen
@@ -366,7 +422,7 @@ export default function SparringBoard({
               status={phase === 'player' && viewed === null ? m.yourTurn : null}
             />
           }
-          evalBar={<GameEvalBar evaluation={evaluation} orientation={player} />}
+          evalBar={showEval && <GameEvalBar evaluation={evaluation} orientation={player} />}
         >
           <GameBoardFrame>
             <div ref={boardRef} className="h-full w-full" />
@@ -401,6 +457,7 @@ export default function SparringBoard({
                   <SparringRewardNote reward={reward} kind="game" />
                 </div>
                 {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
+                {aidedWin && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.wonWithHelp}</p>}
                 {trailGame === 'not-counted' && <p className="mt-2 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
                 {trailGame === 'counted' ? (
                   <div className="mt-4 flex flex-col gap-2">
@@ -474,7 +531,8 @@ export default function SparringBoard({
           <p className="sr-only" aria-live="polite">
             {announcement}
           </p>
-          <header className="flex items-center gap-2 border-b border-border-subtle px-2 py-1.5">
+          {/* On a phone the way back sits beside the moves (below), so the whole game fits the screen. */}
+          <header className="flex max-sm:hidden items-center gap-2 border-b border-border-subtle px-2 py-1.5">
             <Link
               href={back.href}
               aria-label={backLabel}
@@ -489,15 +547,27 @@ export default function SparringBoard({
             <NotationToggle className="shrink-0" />
           </header>
 
-          <div className="min-h-0 lg:flex-1">
-            <GameMoveList
-              sans={plies.slice(1).map((p) => p.san ?? '')}
-              startFen={plies[0].fen}
-              viewed={viewedPly}
-              marked={marked}
-              result={outcome ? resultScore(outcome, player) : null}
-              onView={view}
-            />
+          <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:items-center max-sm:pr-1">
+            <Link
+              href={back.href}
+              aria-label={backLabel}
+              title={backLabel}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] text-ink-600 hover:text-ink-900 sm:hidden"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </Link>
+            {ruleFirst && <p className="flex-1 py-1.5 text-[16px] leading-snug text-ink-700 sm:hidden">{t.trail.proofRule}</p>}
+            <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', ruleFirst && 'max-sm:hidden')}>
+              <GameMoveList
+                sans={plies.slice(1).map((p) => p.san ?? '')}
+                startFen={plies[0].fen}
+                viewed={viewedPly}
+                marked={marked}
+                result={outcome ? resultScore(outcome, player) : null}
+                onView={view}
+              />
+            </div>
+            <div className="flex shrink-0 sm:hidden">{toggles}</div>
           </div>
 
           {showComment && (
@@ -518,14 +588,15 @@ export default function SparringBoard({
             </div>
           )}
 
-          <div className="flex items-center gap-1 border-t border-border-subtle px-1.5 py-1">
+          <div className="flex max-sm:hidden items-center gap-1 border-t border-border-subtle px-1.5 py-1">
             <div className="min-w-0 flex-1">
               <GameNav viewed={viewedPly} last={last} onView={view} />
             </div>
-            <SoundToggle />
+            {toggles}
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">
+            {provesWin && !outcome && <p className={cn('px-1 text-[16px] leading-snug text-ink-700', (unaided || hint) && 'max-sm:hidden')}>{unaided ? t.trail.proofRule : t.trail.proofLost}</p>}
             {!outcome && confirmResign && (
               <div className="grid grid-cols-2 gap-1.5">
                 <Button variant="danger" size="md" onClick={() => setResigned(true)}>
@@ -537,33 +608,34 @@ export default function SparringBoard({
               </div>
             )}
             {!outcome && !confirmResign && (
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-2">
                 <Button
                   variant="secondary"
                   size="md"
-                  className={action}
+                  className={move}
                   onClick={askHint}
                   disabled={phase !== 'player' || hint?.stage === 'thinking' || hint?.stage === 'move'}
                 >
                   <Lightbulb className="h-5 w-5 shrink-0" aria-hidden />
-                  {hint?.stage === 'piece' ? m.hintMove : m.hint}
+                  <ActionLabel full={hint?.stage === 'piece' ? m.hintMove : m.hint} short={hint?.stage === 'piece' ? g.short.hintMove : m.hint} />
                 </Button>
-                <Button variant="secondary" size="md" className={action} onClick={undo} disabled={plies.length === 1}>
+                <Button variant="secondary" size="md" className={move} onClick={undo} disabled={plies.length === 1}>
                   <Undo2 className="h-5 w-5 shrink-0" aria-hidden />
                   {m.undo}
                 </Button>
-                <Button variant="secondary" size="md" className={action} onClick={() => setConfirmResign(true)} disabled={plies.length === 1}>
+                <Button variant="secondary" size="md" className={move} onClick={() => setConfirmResign(true)} disabled={plies.length === 1}>
                   <Flag className="h-5 w-5 shrink-0" aria-hidden />
                   {m.resign}
                 </Button>
-                <Button variant="secondary" size="md" className={action} onClick={restart} disabled={plies.length === 1}>
+                <Button variant="secondary" size="md" className={move} onClick={restart} disabled={plies.length === 1}>
                   <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
-                  {g.newGame}
+                  <ActionLabel full={g.newGame} short={g.short.newGame} />
                 </Button>
               </div>
             )}
             {outcome && (
               <>
+                {aidedWin && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.wonWithHelp}</p>}
                 {trailGame === 'counted' && <TrailNextButton read={trailRead} size="md" className="w-full" />}
                 {trailGame === 'unsaved' && (
                   <Link href={TRAIL_PATH} className={buttonClasses({ size: 'md', className: 'w-full' })}>
@@ -593,13 +665,28 @@ export default function SparringBoard({
           </div>
 
           {!outcome && (
-            <div className="border-t border-border-subtle p-2">
+            // On a touch screen the field stays out of sight until focused, as in the lessons.
+            <div className="border-t border-border-subtle p-2 [@media(pointer:coarse)]:sr-only [@media(pointer:coarse)]:focus-within:not-sr-only">
               <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />
             </div>
           )}
         </section>
       }
     />
+  )
+}
+
+// The word of an action: a short one on a phone, where the four share a row.
+function ActionLabel({ full, short }: { full: string; short: string }) {
+  if (full === short) return full
+  return (
+    <>
+      <span className="max-sm:hidden">{full}</span>
+      <span className="sm:hidden" aria-hidden>
+        {short}
+      </span>
+      <span className="sr-only sm:hidden">{full}</span>
+    </>
   )
 }
 

@@ -43,7 +43,7 @@ export class TrailService {
       this.prisma.gameMistakeAttempt.count({ where: { userId, result: 'solved' } }),
       // The moves only counted, never loaded: the trail needs how many, not which.
       this.prisma.$queryRaw<RecordedBotGame[]>`
-        SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves"
+        SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves", "hints", "undos", "evalShown"
         FROM "SparringGame" WHERE "userId" = ${userId}`,
     ])
 

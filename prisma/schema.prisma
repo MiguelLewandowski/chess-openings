@@ -105,7 +105,12 @@ model Opening {
   id          String   @id @default(cuid())
   name        String   @unique
   slug        String   @unique
+  // A ficha do curso (content/fichas, ver CourseSheet no domínio): a promessa, para quem é, o que
+  // o aluno leva e a linha da capa em SAN inglesa. Vazia no curso sem ficha.
   description String?
+  audience    String?
+  outcomes    String[] @default([])
+  coverLine   String?
   styleTags   String[] // Tags para o sistema de recomendação
   // Tutorial (ex.: como as peças se movem): aparece no catálogo, mas fica fora das revisões
   isTutorial  Boolean  @default(false)
@@ -192,12 +197,52 @@ model AccessCode {
   maxUses     Int            @default(1)
   usedCount   Int            @default(0)
   expiresAt   DateTime?
-  createdById String
+  createdById String?        // null: código feito por uma venda (CourseSale)
   note        String?        // ex.: "lote Gumroad do criador X"
   createdAt   DateTime       @default(now())
-  createdBy   User           @relation(fields: [createdById], references: [id])
+  createdBy   User?          @relation(fields: [createdById], references: [id], onDelete: Restrict)
   accesses    CourseAccess[]
+  sale        CourseSale?
 
+  @@index([course])
+}
+
+enum SalesPlatform {
+  HOTMART
+  KIWIFY
+}
+
+enum SaleStatus {
+  APPROVED
+  REVERSED // devolvida ou contestada no cartão
+}
+
+// Qual curso abre com a compra de um produto da plataforma de venda do autor.
+model CourseProduct {
+  platform  SalesPlatform
+  productId String
+  course    String
+  createdAt DateTime      @default(now())
+
+  @@id([platform, productId])
+}
+
+// Uma compra feita na plataforma do autor, avisada por ela. Do comprador só o e-mail, para entregar
+// o código; some quando a compra é devolvida e nem é gravado se o produto não tem curso.
+model CourseSale {
+  platform  SalesPlatform
+  orderId   String
+  productId String
+  status    SaleStatus
+  course    String?
+  email     String?
+  emailedAt DateTime?
+  codeId    String?       @unique
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  code      AccessCode?   @relation(fields: [codeId], references: [id], onDelete: SetNull)
+
+  @@id([platform, orderId, productId])
   @@index([course])
 }
 
@@ -267,6 +312,7 @@ model Lesson {
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]
+  sparringGames SparringGame[]
 
   @@unique([openingId, sourceKey])
   @@index([openingId])
@@ -433,11 +479,20 @@ model SparringGame {
   xpEarned     Int
   reviewedAt   DateTime?
   reviewXp     Int       @default(0)
+  // A ajuda que o aluno pediu: dicas, lances desfeitos e se a barra de avaliação esteve ligada.
+  // Nulo nas partidas de antes de 24/12/2026, quando isso não era guardado.
+  hints        Int?
+  undos        Int?
+  evalShown    Boolean?
+  // A lição de onde a partida saiu, quando saiu de uma.
+  lessonId     String?
   createdAt    DateTime  @default(now())
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson       Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
 
   @@unique([userId, gameId])
   @@index([userId, createdAt])
+  @@index([lessonId])
 }
 
 // --- PUZZLES (treino tático) ---

@@ -23,6 +23,7 @@ import { licenses } from './licenses'
 import { cards } from './cards'
 import { courses } from './courses'
 import { pawn } from './pawn'
+import { sales } from './sales'
 import { book } from './book'
 import { legal } from './legal'
 
@@ -52,6 +53,7 @@ const AREAS = {
   cards,
   courses,
   pawn,
+  sales,
   book,
   legal,
 }

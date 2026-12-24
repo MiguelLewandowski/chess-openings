@@ -20,11 +20,11 @@
       // The API's e2e suite boots the real app against a real database. Turbo hides any
       // variable a task does not declare, so without this the suite sees no DATABASE_URL
       // in CI and every test fails on connection.
-      "env": ["DATABASE_URL", "SESSION_SECRET", "WEB_ORIGIN", "CLIENT_IP_SECRET"]
+      "env": ["DATABASE_URL", "SESSION_SECRET", "WEB_ORIGIN", "CLIENT_IP_SECRET", "HOTMART_WEBHOOK_TOKEN", "KIWIFY_WEBHOOK_TOKEN", "PUBLIC_API_URL", "RAILWAY_PUBLIC_DOMAIN"]
     },
     "test:e2e": {
       "dependsOn": ["^build"],
-      "env": ["DATABASE_URL", "SESSION_SECRET", "WEB_ORIGIN", "CLIENT_IP_SECRET"],
+      "env": ["DATABASE_URL", "SESSION_SECRET", "WEB_ORIGIN", "CLIENT_IP_SECRET", "HOTMART_WEBHOOK_TOKEN", "KIWIFY_WEBHOOK_TOKEN", "PUBLIC_API_URL", "RAILWAY_PUBLIC_DOMAIN"],
       "cache": false
     }
   }

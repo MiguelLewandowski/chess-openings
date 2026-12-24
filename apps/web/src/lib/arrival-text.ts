@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { coverSide } from '@/lib/bookshelf'
 import { courseName } from '@/lib/course-name'
-import { ownDescription } from '@/lib/opening-blurb'
 import { BRAND_NAME } from '@/lib/site-metadata'
 import type { ArrivalBook } from '@/lib/load-arrival'
 import { format, plural } from '@/i18n/format'
@@ -36,7 +35,7 @@ export const BOOK_IMAGE = { width: 1200, height: 630 }
 export function bookPreview({ book, canonical, locale, t }: { book: ArrivalBook; canonical: string; locale: Locale; t: Messages }): Metadata {
   const name = courseName(book.name)
   const title = `${name} · ${BRAND_NAME}`
-  const description = ownDescription(book.description) ?? format(t.auth.arrival.previewText, { lessons: bookLines(book, locale, t.home.shelf).details })
+  const description = book.description ?? format(t.auth.arrival.previewText, { lessons: bookLines(book, locale, t.home.shelf).details })
   const image = localizedPath(`/openings/${book.slug}/capa`, locale)
   return {
     title: { absolute: title },

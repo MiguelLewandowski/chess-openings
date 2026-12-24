@@ -1,12 +1,11 @@
 import type { Prisma } from '@prisma/client'
-import { MIN_STUDENT_MOVES_FOR_XP, canOpenLesson, courseKeyOf, mainLine, type SparringCourse } from '@chess-openings/domain'
+import { MIN_STUDENT_MOVES_BEFORE_RESIGN, MIN_STUDENT_MOVES_FOR_XP, canOpenLesson, courseKeyOf, mainLine, type SparringCourse } from '@chess-openings/domain'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 // The end of every lesson the student finished in a course they can still open (a paid course
-// whose access was revoked drops out, as in the lesson page), by course. The same list answers
-// "where can a game start" and "does this start pay XP". A card does not complete a lesson
-// (same rule as findCompletedLessonIds).
+// whose access was revoked drops out, as in the lesson page), by course: what the opponent picker
+// offers. A card does not complete a lesson (same rule as findCompletedLessonIds).
 export async function findSparringStarts(db: Prisma.TransactionClient, userId: string): Promise<SparringCourse[]> {
   const done = await db.userProgress.findMany({
     where: { userId, exercise: { cardKind: null, retiredAt: null, lesson: { opening: { isTutorial: false } } } },
@@ -73,11 +72,19 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
   return [...courses.values()]
 }
 
-// The two counters of the sparring achievements (see AchievementStats): full games (the same
-// rule as isFullGame) and the reviews of full games.
+// The two counters of the sparring achievements (see AchievementStats): the games that earn a mark
+// (the same rule as earnsGameMark) and the reviews of full games.
 export async function sparringCounts(db: Prisma.TransactionClient, userId: string): Promise<{ sparringGames: number; gameReviews: number }> {
   const [sparringGames, gameReviews] = await Promise.all([
-    db.sparringGame.count({ where: { userId, ending: { not: 'ongoing' }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
+    db.sparringGame.count({
+      where: {
+        userId,
+        OR: [
+          { ending: { notIn: ['ongoing', 'resigned'] }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } },
+          { ending: 'resigned', studentMoves: { gte: MIN_STUDENT_MOVES_BEFORE_RESIGN } },
+        ],
+      },
+    }),
     db.sparringGame.count({ where: { userId, reviewedAt: { not: null }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
   ])
   return { sparringGames, gameReviews }
