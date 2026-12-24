@@ -131,7 +131,7 @@ export class AccessService {
   }
 
   private async userIdByEmail(email: string): Promise<string> {
-    const user = await this.prisma.user.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } }, select: { id: true } })
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } })
     if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND', message: `Nenhuma conta com o e-mail ${email}.` })
     return user.id
   }
