@@ -11,7 +11,7 @@ const admin: ShellUser = { name: 'Admin Demo', email: 'admin@chess.dev', isAdmin
 
 const CARDS_TODAY = 3
 
-const ADMIN_HREFS = ['/admin/import', '/admin/cursos', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
+const ADMIN_HREFS = ['/admin/import', '/admin/cursos', '/admin/codigos', '/admin/vendas', '/admin/pedidos', '/admin/numeros']
 
 // Waits for the cards (the count suspends on the promise) so the badge is in the markup.
 async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Promise<string> {
@@ -65,7 +65,7 @@ describe.each([
     expect(root).not.toMatch(/(^|\s)overflow-(x-|y-)?(auto|scroll)(\s|$)/)
   })
 
-  it('keeps the four admin links behind one control', async () => {
+  it('keeps the admin links behind one control', async () => {
     const html = await render({ collapsed, onToggle: () => {} })
     expect(html.match(/popovertarget=/gi)).toHaveLength(1)
     const menu = elementWith(html, 'popover=')

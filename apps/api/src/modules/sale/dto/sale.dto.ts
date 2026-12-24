@@ -1,0 +1,44 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
+import { SALES_PLATFORMS, type SaleStatus, type SalesPlatform } from '@chess-openings/domain'
+import { NormalizedEmail } from '../../../common/normalized-email.decorator'
+
+const NO_SPACE = /^\S+$/
+
+export class ProductKeyDto {
+  @ApiProperty({ enum: SALES_PLATFORMS }) @IsIn(SALES_PLATFORMS) platform: SalesPlatform
+  @ApiProperty({ description: 'The number the platform knows the product by.' }) @IsString() @MaxLength(100) @Matches(NO_SPACE) productId: string
+}
+
+export class LinkProductDto extends ProductKeyDto {
+  @ApiProperty({ example: 'defesa-siciliana' }) @IsString() @MaxLength(200) course: string
+}
+
+export class SendCodeDto extends ProductKeyDto {
+  @ApiProperty() @IsString() @MaxLength(100) orderId: string
+  @ApiPropertyOptional({ description: 'Another address, for a buyer who typed theirs wrong.' }) @IsOptional() @NormalizedEmail() @IsEmail() email?: string
+}
+
+export class SaleDto {
+  @ApiProperty({ enum: SALES_PLATFORMS }) platform: SalesPlatform
+  @ApiProperty() orderId: string
+  @ApiProperty() productId: string
+  @ApiProperty({ enum: ['APPROVED', 'REVERSED'] }) status: SaleStatus
+  @ApiProperty({ type: String, nullable: true, description: 'null: the product is not linked to a course.' }) course: string | null
+  @ApiProperty({ type: String, nullable: true }) email: string | null
+  @ApiProperty({ type: Date, nullable: true }) emailedAt: Date | null
+  @ApiProperty({ type: String, nullable: true }) code: string | null
+  @ApiProperty({ description: 'The buyer already opened the course.' }) redeemed: boolean
+  @ApiProperty() createdAt: Date
+}
+
+export class PlatformStateDto {
+  @ApiProperty({ enum: SALES_PLATFORMS }) platform: SalesPlatform
+  @ApiProperty({ description: 'Its secret is set here, so its notices are taken.' }) ready: boolean
+}
+
+export class SalesDto {
+  @ApiProperty({ type: [PlatformStateDto] }) platforms: PlatformStateDto[]
+  @ApiProperty({ type: [LinkProductDto] }) products: LinkProductDto[]
+  @ApiProperty({ type: [SaleDto], description: 'The latest ones first.' }) sales: SaleDto[]
+}

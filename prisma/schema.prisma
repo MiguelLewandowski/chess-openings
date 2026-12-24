@@ -194,12 +194,52 @@ model AccessCode {
   maxUses     Int            @default(1)
   usedCount   Int            @default(0)
   expiresAt   DateTime?
-  createdById String
+  createdById String?        // null: código feito por uma venda (CourseSale)
   note        String?        // ex.: "lote Gumroad do criador X"
   createdAt   DateTime       @default(now())
-  createdBy   User           @relation(fields: [createdById], references: [id])
+  createdBy   User?          @relation(fields: [createdById], references: [id], onDelete: Restrict)
   accesses    CourseAccess[]
+  sale        CourseSale?
 
+  @@index([course])
+}
+
+enum SalesPlatform {
+  HOTMART
+  KIWIFY
+}
+
+enum SaleStatus {
+  APPROVED
+  REVERSED // devolvida ou contestada no cartão
+}
+
+// Qual curso abre com a compra de um produto da plataforma de venda do autor.
+model CourseProduct {
+  platform  SalesPlatform
+  productId String
+  course    String
+  createdAt DateTime      @default(now())
+
+  @@id([platform, productId])
+}
+
+// Uma compra feita na plataforma do autor, avisada por ela. Do comprador só o e-mail, para entregar
+// o código; some quando a compra é devolvida e nem é gravado se o produto não tem curso.
+model CourseSale {
+  platform  SalesPlatform
+  orderId   String
+  productId String
+  status    SaleStatus
+  course    String?
+  email     String?
+  emailedAt DateTime?
+  codeId    String?       @unique
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  code      AccessCode?   @relation(fields: [codeId], references: [id], onDelete: SetNull)
+
+  @@id([platform, orderId, productId])
   @@index([course])
 }
 

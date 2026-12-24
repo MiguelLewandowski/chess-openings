@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core'
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { AppModule } from './app.module'
-import { configureApp } from './common/configure-app'
+import { APP_OPTIONS, configureApp } from './common/configure-app'
 import { requireEnv } from './common/env'
 
 async function bootstrap() {
@@ -13,7 +13,7 @@ async function bootstrap() {
   requireEnv('SESSION_SECRET', 'chess-dev-secret')
   requireEnv('DATABASE_URL', '')
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule)
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, APP_OPTIONS)
 
   configureApp(app)
   // A deploy stops this process with SIGTERM: finish what is being answered, then let go of the
