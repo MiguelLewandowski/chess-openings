@@ -11,22 +11,18 @@ import { describe, expect, it } from 'vitest'
 const SRC = fileURLToPath(new URL('../..', import.meta.url))
 const read = (path: string) => readFileSync(`${SRC}/${path}`, 'utf8')
 
-// The source between `<details data-lesson-more` and its closing tag.
-function fold(reader: string): string {
-  const at = reader.indexOf('<details data-lesson-more')
-  if (at < 0) return ''
-  return reader.slice(at, reader.indexOf('</details>', at))
-}
+// What is drawn only while "Ver mais" is open.
+const fold = (source: string) => source.split('{more && (')[1]?.split('{margin}')[0].concat('{margin}') ?? ''
 
-function leanViolations(reader: string, page: string): string[] {
+function leanViolations(along: string, page: string): string[] {
   const broken: string[] = []
-  if (/<RunCounters\b/.test(reader)) broken.push('the run counters (errors, hints) show during the practice')
-  if (/<KeyHint\b/.test(reader)) broken.push('the keyboard hint takes a line under the buttons')
-  if (/watchTitle|practiceTitle/.test(reader)) broken.push('a stage label ("Veja a linha", "Agora de memória") heads the page')
-  if (/ComboChip|xpEarned|dailyGoal|newAchievements|levelAfter/.test(reader)) broken.push('a score (combo, XP, goal, level, achievement) shows in the lesson')
-  const folded = fold(reader)
+  if (/<RunCounters\b/.test(along)) broken.push('the run counters (errors, hints) show during the line')
+  if (/<KeyHint\b/.test(along)) broken.push('the keyboard hint takes a line under the buttons')
+  if (/watchTitle|practiceTitle/.test(along)) broken.push('a stage label ("Veja a linha", "Agora de memória") heads the page')
+  if (/ComboChip|xpEarned|dailyGoal|newAchievements|levelAfter/.test(along)) broken.push('a score (combo, XP, goal, level, achievement) shows in the lesson')
+  const folded = fold(along)
   for (const [piece, name] of [
-    ['<LineText', 'the line'],
+    ['<LineSoFar', 'the line'],
     ['<DiagramCaption', "the engine's verdict"],
     ['<NotationToggle', 'the notation switch'],
     ['<PlayFromHere', 'the game from here'],
@@ -41,18 +37,18 @@ function leanViolations(reader: string, page: string): string[] {
 
 describe('the checker (golden case)', () => {
   it('flags the panel the owner found too busy', () => {
-    const reader = `
+    const along = `
       <p>{stage}{moveOf}{!watching && <RunCounters />}{!watching && <ComboChip className="ml-2" />}</p>
-      <DiagramCaption variant="panel" /><Words /><LineText />{watching && <PlayFromHere />}{margin}
+      <DiagramCaption variant="panel" /><Words /><LineSoFar />{watching && <PlayFromHere />}{margin}
       <div>{skip}<KeyHint /></div>
       const stage = watching ? t.chess.coach.watchTitle : t.chess.coach.practiceTitle`
     const page = `{titleParts.moves && <p>{titleParts.moves}</p>}{format(t.lesson.reader.lessonNumber, { number })}`
-    expect(leanViolations(reader, page)).toHaveLength(11)
+    expect(leanViolations(along, page)).toHaveLength(11)
   })
 })
 
 describe('the lesson page beside the board', () => {
-  it('keeps the comment, what to do and the controls, and folds the rest', () => {
-    expect(leanViolations(read('components/chess/LessonReader.tsx'), read('app/(app)/lessons/[lessonId]/page.tsx'))).toEqual([])
+  it('keeps the move, its sentence and the controls, and folds the rest', () => {
+    expect(leanViolations(read('components/chess/PlayAlong.tsx'), read('app/(app)/lessons/[lessonId]/page.tsx'))).toEqual([])
   })
 })

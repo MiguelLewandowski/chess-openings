@@ -33,7 +33,7 @@ function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof Less
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday, ...more }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday, ...more }),
     ),
   )
 }

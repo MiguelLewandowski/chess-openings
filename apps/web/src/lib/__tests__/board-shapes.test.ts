@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { circledSquares, hintShapes, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
+import { citedShapes, hintShapes, moveArrow, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
 
 describe('toBoardShapes', () => {
   it('returns no shapes when there are no markers', () => {
@@ -47,10 +47,34 @@ describe('hintShapes', () => {
   })
 })
 
-describe('circledSquares', () => {
-  it("lists the squares of the author's circles, with or without a color", () => {
-    expect(circledSquares({ circles: ['Rh7', 'e5'], arrows: ['Gd3h7'] })).toEqual(['h7', 'e5'])
-    expect(circledSquares(null)).toEqual([])
+describe('moveArrow', () => {
+  it('is the move to play, in the green of "go"', () => {
+    expect(moveArrow('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toEqual([{ orig: 'g1', dest: 'f3', brush: 'green' }])
+  })
+})
+
+// The board draws only what the sentence on the page is about.
+describe('citedShapes', () => {
+  const markers = { arrows: ['Gd3h7', 'Gh1h8', 'Rc6d4'], circles: ['Rh7', 'Ye5'] }
+  const drawn = (sentence: string) => citedShapes(markers, sentence).map(({ orig, dest }) => orig + (dest ?? ''))
+
+  it('keeps the square and the arrow to a square the sentence names', () => {
+    expect(drawn('O bispo mira h7.')).toEqual(['d3h7', 'h7'])
+    expect(drawn('O cavalo ataca o d4 e olha para e5.')).toEqual(['c6d4', 'e5'])
+  })
+
+  it('keeps the arrow along the file it names, in the three languages', () => {
+    for (const sentence of ['A coluna h se abre.', 'Se abre la columna h.', 'The h-file opens.']) expect(drawn(sentence)).toEqual(['h1h8'])
+    expect(drawn('A coluna d se abre.')).toEqual([])
+  })
+
+  it('keeps the arrows across a diagonal when it speaks of one', () => {
+    expect(drawn('O bispo segue na mesma diagonal.')).toEqual(['d3h7', 'c6d4'])
+  })
+
+  it('draws nothing for a sentence about none of them', () => {
+    expect(drawn('As pretas querem o centro.')).toEqual([])
+    expect(citedShapes(null, 'O bispo mira h7.')).toEqual([])
   })
 })
 

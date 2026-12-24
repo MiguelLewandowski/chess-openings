@@ -21,43 +21,26 @@ vi.mock('@/store/GameStore', async (importOriginal) => {
 
 const t = messagesFor('pt')
 const initial = useGameStore.getState()
-const HEADING = '<h2>Abertura do Bispo</h2>'
 
-function demonstration(compactPhone?: boolean) {
-  useGameStore.getState().setupExercise(ChessWrapper.STARTING_FEN, demoLine(t.home.demo.comments), { mode: 'watch' })
-  useGameStore.getState().playNextMove()
+function memory() {
+  useGameStore.getState().setupExercise(ChessWrapper.STARTING_FEN, demoLine(t.home.demo.comments), { mode: 'practice' })
   return renderToStaticMarkup(
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, {
-        heading: createElement('h2', null, 'Abertura do Bispo'),
-        nextLessonUrl: '/x',
-        nextLabel: 'x',
-        reviewable: true,
-        compactPhone,
-      }),
+      createElement(LessonReader, { place: { title: 'Abertura do Bispo' }, nextLessonUrl: '/x', nextLabel: 'x', reviewable: true }),
     ),
   )
 }
 
-describe('the lesson page on a phone, compact (the landing)', () => {
+describe('the page from memory', () => {
   afterEach(() => useGameStore.setState(initial, true))
 
-  it('keeps the lesson page as it is by default: the name row and "Ver mais" with the line', () => {
-    const html = demonstration()
-    expect(html.split(HEADING).length - 1).toBe(2)
-    expect(html).toMatch(/<details data-lesson-more="true" class="group mt-5 border-t border-paper-edge pt-3">/)
-    expect(html).toContain(`aria-label="${t.lesson.reader.line}"`)
-  })
-
-  it('stops at the comment on a phone, keeping the line and "play from here" beside the board', () => {
-    const html = demonstration(true)
-    expect(html.split(HEADING).length - 1).toBe(1)
-    // The line and "play from here" live in "Ver mais", which the compact phone page leaves out.
-    const fold = html.slice(html.indexOf('<details data-lesson-more'), html.indexOf('</details>'))
-    expect(fold).toMatch(/^<details data-lesson-more="true" class="[^"]*hidden @4xl:block"/)
+  it('has the name once, the hint in the foot and the line folded under "Ver mais"', () => {
+    const html = memory()
+    expect(html.split('>Abertura do Bispo<').length - 1).toBe(1)
+    expect(html.slice(html.indexOf('data-lesson-actions'))).toContain(t.chess.coach.hintPiece)
+    const fold = html.slice(html.indexOf('<details data-lesson-more')).split('</details>')[0]
     expect(fold).toContain(`aria-label="${t.lesson.reader.line}"`)
-    expect(fold).toMatch(/<a [^>]*href="\/play\?/)
   })
 })
