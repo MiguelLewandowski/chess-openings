@@ -103,4 +103,25 @@ describe('writePgn', () => {
     expect(pgn).toContain(`[FEN "${fen}"]`)
     expect(pgn).toContain('{O que jogar?}')
   })
+
+  it('should round-trip the moves as good as ours and the popular mistakes', () => {
+    const [chapter] = readChapters(ENGLISH_PGN)
+    const last = mainline(chapter)[4]
+    const alternatives = {
+      also: [{ san: 'd3', share: 0.21 }],
+      miss: [{ san: 'f4', share: 0.08, loss: 1.3, line: ['exf4', 'gxf4', 'Qh4#'] }],
+    }
+    const notes = new Map([
+      [mainline(chapter)[0].id, { text: '', arrows: [], highlights: [], alternatives: { also: [{ san: 'e4', share: 0.5 }], miss: [] } }],
+      [last.id, { text: 'O bispo olha a diagonal.', arrows: ['Gg2d5'], highlights: [], alternatives }],
+    ])
+    const pgn = writePgn([{ title: 'x', studentColor: 'w', initialFen: STARTING_FEN, roots: chapter.roots, notes }])
+
+    const back = mainline(readChapters(pgn)[0])
+    expect(back[0].alternatives).toEqual({ also: [{ san: 'e4', share: 0.5 }], miss: [] })
+    expect(back[0].authorComment).toBe('')
+    expect(back[4].alternatives).toEqual(alternatives)
+    expect(back[4].authorComment).toBe('O bispo olha a diagonal.')
+    expect(back[1].alternatives).toBeNull()
+  })
 })
