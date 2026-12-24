@@ -57,6 +57,16 @@
   --square-cite: 35,57,91;
   --square-ink: #2B4A7A;
 
+  /* The engraved pieces and the printed board of the pawns (components/ui/EngravedPiece). */
+  --engrave-sheet: #FFFCF4;
+  --engrave-hatch: #8F7F66;
+  --engrave-lit: rgba(240,205,90,.62);
+  --engrave-white: #FFFCF4;
+  --engrave-white-edge: #1F1A14;
+  --engrave-black: #1F1A14;
+  --engrave-black-edge: #1F1A14;
+  --engrave-black-light: #FFFCF4;
+
   --focus: #23395B;
   --focus-ring: rgba(35,57,91,.35);
   --shadow-board: 0 8px 28px rgba(48,30,14,.22), 0 2px 8px rgba(48,30,14,.12);
@@ -273,6 +283,14 @@
     --board-dark:  #8A5E3B;
     --board-frame: #3F2918;
     --shadow-board: 0 10px 30px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+    --engrave-sheet: #2B231A;
+    --engrave-hatch: #6E604B;
+    --engrave-lit: rgba(221,184,106,.34);
+    --engrave-white: #EFE5D2;
+    --engrave-white-edge: #0E0A07;
+    --engrave-black: #0E0A07;
+    --engrave-black-edge: #D9CCB4;
+    --engrave-black-light: #8F8069;
     --focus: #EACB88;
     --focus-ring: rgba(234,203,136,.45);
     --move-from:  rgba(114,184,150,.40);
@@ -578,24 +596,13 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 }
 
 /* Habit rewards. Movement where it is welcome; under reduced motion the reward stays in what does
-   not move: the colour flash, the stamp, the numbers and the sound. */
+   not move: the colour flash, the numbers and the sound. */
 @keyframes habit-pop {
   0%   { transform: scale(.97); }
   55%  { transform: scale(1.015); }
   100% { transform: none; }
 }
 .habit-pop { animation: habit-pop 260ms var(--ease-out) both; }
-@keyframes habit-bump {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.18); }
-  100% { transform: none; }
-}
-.habit-bump { animation: habit-bump 320ms var(--ease-out) both; }
-@keyframes habit-stamp-in {
-  from { opacity: 0; transform: rotate(-2deg) scale(1.6); }
-  to   { opacity: 1; transform: rotate(-2deg) scale(1); }
-}
-.habit-stamp-in { animation: habit-stamp-in 420ms var(--ease-out) both; }
 /* A colour flash, no movement: kept under reduced motion. */
 @keyframes habit-glow {
   0%   { background-color: var(--color-reward-soft); }
@@ -603,11 +610,30 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 }
 .habit-glow { animation: habit-glow 900ms ease-out both; }
 .habit-arc { transition: stroke-dashoffset 900ms var(--ease-out); }
-.habit-fill { transition: width 900ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
-  .habit-pop, .habit-bump { animation: none; }
-  .habit-stamp-in { animation: fade-in 200ms ease both; transform: rotate(-2deg); }
-  .habit-arc, .habit-fill { transition: none; }
+  .habit-pop { animation: none; }
+  .habit-arc { transition: none; }
+}
+
+/* The lesson's pawn (components/ui/PrintedBoard): it slides a square at a time and sets down like
+   something with weight; the queen comes down like a stamp. Under reduced motion everything is
+   already in its place. Delays come from the walk's clock (landingTimes). */
+@keyframes pawn-step { from { transform: translateY(var(--pawn-step)); } }
+.pawn-step { animation: pawn-step 240ms cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes pawn-dot { from { opacity: 0; } }
+.pawn-dot { animation: pawn-dot 160ms ease-out both; }
+@keyframes pawn-gone { to { opacity: 0; } }
+.pawn-promoted { animation: pawn-gone 90ms linear var(--pawn-last) both; }
+@keyframes stamp-down {
+  0%   { opacity: 0; transform: scale(1.5); animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  55%  { opacity: 1; transform: scale(.97); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  100% { opacity: 1; transform: none; }
+}
+.pawn-queen { animation: fade-in 90ms linear var(--pawn-last) both; }
+.stamp-down { animation: stamp-down 380ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .pawn-step, .pawn-dot, .pawn-queen, .stamp-down { animation: none; }
+  .pawn-promoted { animation: none; opacity: 0; }
 }
 
 /* Browser surfaces in the palette: form controls, caret and display numerals. */
