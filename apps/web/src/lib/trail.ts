@@ -107,6 +107,12 @@ export function trailOptions(cookies: { get(name: string): { value: string } | u
   return { skipRules: knowsTheMoves(cookies.get(SKIP_RULES_COOKIE)?.value, userId) }
 }
 
+// What picks the student's next lesson, for `progress.profile`: whoever answered that they already
+// know how the pieces move is offered an opening, and the reader's language comes first.
+export function deskOptions<L>(cookies: { get(name: string): { value: string } | undefined }, userId: string, locale: L): { skipRules: boolean; locale: L } {
+  return { skipRules: knowsTheMoves(cookies.get(KNOWS_MOVES_COOKIE)?.value, userId), locale }
+}
+
 export function knowsTheMoves(raw: string | null | undefined, userId: string): boolean {
   if (!raw) return false
   try {

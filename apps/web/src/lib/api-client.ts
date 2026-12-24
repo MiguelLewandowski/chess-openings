@@ -370,7 +370,11 @@ export const apiClient = {
     deck: (token: string) => apiFetch<ReviewDeck>('/progress/reviews/deck', { token }),
     completedLessons: (openingId: string, token: string) =>
       apiFetch<string[]>(`/progress/openings/${openingId}/completed-lessons`, { token }),
-    profile: (token: string) => apiFetch<UserProfile>('/progress/profile', { token }),
+    // The options only matter to who reads `continueLesson` (see deskOptions).
+    profile: (token: string, { skipRules, locale }: { skipRules?: boolean; locale?: Language } = {}) => {
+      const query = new URLSearchParams({ ...(skipRules && { skip: 'rules' }), ...(locale && { locale }) }).toString()
+      return apiFetch<UserProfile>(`/progress/profile${query && `?${query}`}`, { token })
+    },
     today: (token: string) => apiFetch<TodaySummary>('/progress/today', { token }),
     setDailyGoal: (goal: number, token: string) =>
       apiFetch<TodaySummary>('/progress/daily-goal', { method: 'PATCH', body: JSON.stringify({ goal }), token }),

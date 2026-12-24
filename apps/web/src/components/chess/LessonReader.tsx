@@ -58,6 +58,8 @@ export interface ReviewRun {
   userId: string
   exerciseId: string
   left: number
+  // After the last one: the course of the lesson the main button opens.
+  nextCourse?: string
 }
 
 // The cards due today that a lesson's end may offer before the next lesson. Whether the interlude
@@ -507,7 +509,7 @@ function ChapterClosing({
   const moveComments = useGameStore((s) => s.moveComments)
   // The practice's closing words (the last move's comment, e.g. "é afogamento"), never the generic end line.
   const lastWords = coachWords({ comment, moveComments }).filter((line) => !(line.kind === 'copy' && line.key === 'lessonCompleted'))
-  // The day's session ends with this review: no next one, back to the dashboard.
+  // The day's session ends with this review: no next one, on to the next lesson.
   const sessionDone = review !== undefined && review.left === 0
   const nextReview = completion?.nextReview ? nextReviewText(m, locale, completion.nextReview) : null
   const cost = runCost(m, locale, mistakes, hints)
@@ -578,7 +580,7 @@ function ChapterClosing({
 
         <PhaseClosedNote read={trailRead} />
 
-        {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{t.lesson.reader.reviewsDone}</p>}
+        {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{review.nextCourse ? format(t.lesson.reader.reviewsDoneNext, { course: review.nextCourse }) : t.lesson.reader.reviewsDone}</p>}
 
         {completion?.celebration && <CelebrationSummary celebration={completion.celebration} />}
 
@@ -638,7 +640,7 @@ function ChapterClosing({
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption font-semibold">
           {onTrail && completionStatus !== 'failed' && <SeeTrailLink />}
-          {!sessionDone && !onTrail && backToToday && (
+          {nextLessonUrl !== '/painel' && !onTrail && backToToday && (
             <Link href="/painel" className="py-1 text-accent underline-offset-4 hover:underline">
               {t.lesson.reader.backToToday}
             </Link>

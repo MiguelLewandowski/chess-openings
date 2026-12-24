@@ -21,7 +21,6 @@ export const today = defineMessages(
     lesson: {
       next: 'Ler a próxima lição',
       continue: 'Terminar a lição',
-      again: 'Rever a lição',
       first: 'Abrir o primeiro livro',
       detail: '{lesson}, de {course}',
       xp: 'vale até {xp} XP',
@@ -92,7 +91,6 @@ export const today = defineMessages(
       lesson: {
         next: 'Read the next lesson',
         continue: 'Finish the lesson',
-        again: 'Read the lesson again',
         first: 'Open your first book',
         detail: '{lesson}, from {course}',
         xp: 'worth up to {xp} XP',
@@ -162,7 +160,6 @@ export const today = defineMessages(
       lesson: {
         next: 'Leer la próxima lección',
         continue: 'Terminar la lección',
-        again: 'Volver a la lección',
         first: 'Abrir el primer libro',
         detail: '{lesson}, de {course}',
         xp: 'vale hasta {xp} XP',
