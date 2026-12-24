@@ -50,7 +50,9 @@ function diagnose(games: PlayedGame[], catalog: CatalogCourse[] = [], platform: 
   })
 }
 
-const sicilianCourse: CatalogCourse = {
+const freeCourse = (course: Omit<CatalogCourse, 'openLines'>): CatalogCourse => ({ ...course, openLines: course.lines })
+
+const sicilianCourse = freeCourse({
   slug: 'defesa-siciliana-equilibrado',
   name: 'Defesa Siciliana — Equilibrado',
   family: 'defesa-siciliana',
@@ -60,7 +62,7 @@ const sicilianCourse: CatalogCourse = {
     ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6', 'Be3', 'e5'],
     ['e4', 'c5', 'c3', 'Nf6', 'e5', 'Nd5'],
   ],
-}
+})
 
 describe('expectedScore (Elo)', () => {
   it('gives 50% between equal ratings', () => {
@@ -196,6 +198,19 @@ describe('DiagnoseOpenings', () => {
     })
   })
 
+  it('does not tell the move of a lesson the visitor cannot open, but still recommends the paid course', async () => {
+    const leaves = [...SICILIAN.slice(0, 7), 'Nc6', 'Nc3', 'Nf6']
+    const games = times(16, () => game('Sicilian Defense', 'black', 'loss', leaves))
+    const [free] = (await diagnose(games, [sicilianCourse])).weaknesses
+    expect(free.course?.deviation?.courseMoves).toEqual(['Nf6'])
+
+    // Only the 2.c3 lesson is a free sample; the games leave the course inside a locked one.
+    const paid: CatalogCourse = { ...sicilianCourse, openLines: [sicilianCourse.lines[1]] }
+    const [weak] = (await diagnose(games, [paid])).weaknesses
+
+    expect(weak.course).toMatchObject({ slug: sicilianCourse.slug, coveredGames: 16, deviation: null })
+  })
+
   it('does not recommend a course for the other color', async () => {
     const whiteCourse: CatalogCourse = { ...sicilianCourse, studentColor: 'white' }
     const games = times(16, () => game('Sicilian Defense', 'black', 'loss', SICILIAN))
@@ -206,14 +221,14 @@ describe('DiagnoseOpenings', () => {
   })
 
   it('says honestly there is no course when the catalog covers another opening', async () => {
-    const frenchCourse: CatalogCourse = {
+    const frenchCourse = freeCourse({
       slug: 'defesa-francesa-equilibrado',
       name: 'Defesa Francesa — Equilibrado',
       family: 'defesa-francesa',
       style: 'BALANCED',
       studentColor: 'black',
       lines: [['e4', 'e6', 'd4', 'd5', 'exd5', 'exd5']],
-    }
+    })
     const games = times(16, () => game('Sicilian Defense', 'black', 'loss', SICILIAN))
 
     const [weak] = (await diagnose(games, [frenchCourse])).weaknesses
@@ -333,7 +348,7 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
   // Tarrasch: the same exchange, but Black's c-pawn is on c5 (an isolated pawn, not Carlsbad).
   const TARRASCH = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'c5', 'cxd5', 'exd5', 'Nf3', 'Nc6']
   const SLAV = ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3', 'dxc4', 'a4', 'Bf5']
-  const caroKannExchange: CatalogCourse = {
+  const caroKannExchange = freeCourse({
     slug: 'caro-kann-trocas-equilibrado',
     name: 'Caro-Kann, Variante das Trocas',
     family: 'caro-kann-trocas',
@@ -343,8 +358,8 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
       ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nc6', 'c3', 'Nf6', 'Bf4', 'e6'],
       ['e4', 'c6', 'd4', 'd5', 'exd5', 'cxd5', 'Bd3', 'Nf6', 'c3', 'Bg4'],
     ],
-  }
-  const caroKannForBlack: CatalogCourse = {
+  })
+  const caroKannForBlack = freeCourse({
     slug: 'caro-kann-pretas',
     name: 'Defesa Caro-Kann',
     family: null,
@@ -354,7 +369,7 @@ describe('DiagnoseOpenings — related course (no course for the opening itself)
       ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5'],
       ['e4', 'c6', 'd4', 'd5', 'e5', 'Bf5'],
     ],
-  }
+  })
 
   it('suggests the Caro-Kann Exchange (White) for a Queen\'s Gambit Declined with the exchange played with Black: the same structure, colors reversed', async () => {
     const games = times(16, () => game("Queen's Gambit Declined", 'black', 'loss', QGD_EXCHANGE))
