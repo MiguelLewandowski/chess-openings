@@ -220,15 +220,15 @@ async function openLesson(id: string, token: string): Promise<LessonOutcome | nu
   throw new Error(`API error ${status}: ${text}`)
 }
 
-export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; code: RedeemErrorCode }
+export type RedeemResult = { ok: true; course: string; already: boolean } | { ok: false; code: RedeemErrorCode }
 
 async function redeemCode(code: string, token: string): Promise<RedeemResult> {
   const headers = new Headers(await visitorHeaders())
   headers.set('Authorization', `Bearer ${token}`)
   headers.set('Content-Type', 'application/json')
   const res = await fetch(`${apiBase()}/access/redeem`, { method: 'POST', cache: 'no-store', headers, body: JSON.stringify({ code }) })
-  const body = (await res.json().catch(() => null)) as { course?: string; courseName?: string } | null
-  if (res.ok && body?.course) return { ok: true, course: body.course, courseName: body.courseName ?? body.course }
+  const body = (await res.json().catch(() => null)) as { course?: string; alreadyHadAccess?: boolean } | null
+  if (res.ok && body?.course) return { ok: true, course: body.course, already: body.alreadyHadAccess ?? false }
   if (res.status >= 500) throw new Error(`API error ${res.status}`)
   return { ok: false, code: redeemErrorCode(res.status, body) }
 }
