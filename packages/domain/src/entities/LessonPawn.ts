@@ -1,5 +1,4 @@
-import { isEarlyPractice, isReviewDue, type SM2Result, type SM2State } from './UserProgress'
-import { studyDaysBetween } from './StudyDay'
+import { daysAway, isEarlyPractice, type PractisedState } from './UserProgress'
 import { lessonVerdict, type GradedRun } from './LessonVerdict'
 
 // Each opening lesson is a pawn of the student. It walks one square when its line is remembered
@@ -38,7 +37,7 @@ export function toPawnRank(value: number): PawnRank {
 
 export interface PawnRun extends GradedRun {
   // The line's state before the run; null when it was never played.
-  before: SM2Result | null
+  before: PractisedState | null
 }
 
 export function walkPawn(rank: PawnRank, { quality, revealedMoves, before }: PawnRun, now: Date = new Date()): PawnRank {
@@ -46,23 +45,16 @@ export function walkPawn(rank: PawnRank, { quality, revealedMoves, before }: Paw
   if (lessonVerdict({ quality, revealedMoves }) === 'almost') return out
   if (out === 4) return 5
   if (out === PAWN_QUEEN || before === null || isEarlyPractice(before, now)) return out
-  return squareAfter(out, before.interval)
+  return squareAfter(out, daysAway(before, now))
 }
 
-// The square a pawn stands on after its line is remembered at the end of this interval: the one
-// ahead, or its own when the interval is still too short to prove more.
-export function squareAfter(rank: PawnRank, interval: number): PawnRank {
+// The square a pawn stands on after its line is remembered this many days later (see daysAway):
+// the one ahead, or its own when they are still too few to prove more.
+export function squareAfter(rank: PawnRank, away: number): PawnRank {
   if (rank === PAWN_HOME || rank === 4) return 5
   if (rank === PAWN_QUEEN) return PAWN_QUEEN
   const next = (rank + 1) as 6 | 7 | 8
-  return interval >= GAP_FOR[next] ? next : rank
-}
-
-// How long the line had been away when this run asked for it, for "you remembered it after 45
-// days". Null when the run was not a review (the first time, or before its day).
-export function daysAway(before: SM2Result | null, now: Date = new Date()): number | null {
-  if (!before || !isReviewDue(before.nextReview, now)) return null
-  return before.interval + studyDaysBetween(before.nextReview, now)
+  return away >= GAP_FOR[next] ? next : rank
 }
 
 export interface PawnState {
@@ -75,8 +67,8 @@ export interface PawnState {
   canWalk: boolean
 }
 
-export function pawnState(rank: PawnRank, { interval }: Pick<SM2State, 'interval'>, due: boolean): PawnState {
-  const litSquare = due && rank !== PAWN_HOME ? squareAfter(rank, interval) : null
+export function pawnState(rank: PawnRank, away: number, due: boolean): PawnState {
+  const litSquare = due && rank !== PAWN_HOME ? squareAfter(rank, away) : null
   return { rank, due, litSquare, canWalk: litSquare !== null && litSquare > rank }
 }
 

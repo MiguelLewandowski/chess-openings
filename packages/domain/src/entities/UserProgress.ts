@@ -1,4 +1,4 @@
-import { studyDayStart } from './StudyDay'
+import { studyDayStart, studyDaysBetween } from './StudyDay'
 
 export interface SM2State {
   easinessFactor: number
@@ -70,6 +70,25 @@ export function countsAsReview(current: SM2Result | null, now: Date = new Date()
   return current !== null && !isEarlyPractice(current, now)
 }
 
+// What the days away are counted from: the interval, and for the line of a lesson the last practice
+// and the game that brought it back, if one did.
+export interface TimeAway {
+  interval: number
+  practicedAt: Date
+  // The student left this line in a game, and so it came back before its interval was over.
+  leftBookAt: Date | null
+}
+
+export type PractisedState = SM2Result & TimeAway
+
+// THE ONE RULE OF HOW LONG AN ITEM WAS AWAY. It is the interval that was set: extra training in
+// between costs nothing and a late review earns nothing. Only a line a game brought back has not
+// lived its interval, so there the days that really went by since the last practice count.
+export function daysAway({ interval, practicedAt, leftBookAt }: TimeAway, now: Date = new Date()): number {
+  if (leftBookAt === null) return interval
+  return Math.max(1, Math.min(interval, studyDaysBetween(practicedAt, now)))
+}
+
 export interface ScheduledPractice {
   sm2Result: SM2Result
   early: boolean
@@ -81,10 +100,18 @@ export interface ScheduledPractice {
 // repeating a lesson twice in a day would jump from "tomorrow" to "in 6 days") and only keeps
 // the review REVIEW_MIN_GAP_MS away from this practice, while a failure is still evidence of
 // forgetting and brings the line back tomorrow. An early practice never stretches the interval.
-export function schedulePractice(current: SM2Result | null, quality: number, now: Date = new Date()): ScheduledPractice {
+//
+// Both start from the days the item was away (see daysAway). For a line a game brought back, an
+// early success also writes them down as its interval: the practice clears the mark of the game,
+// and tomorrow's review must not take the old interval for one that went by. A card no game can
+// bring back is a plain SM2Result.
+export function schedulePractice(current: SM2Result | PractisedState | null, quality: number, now: Date = new Date()): ScheduledPractice {
   const early = isEarlyPractice(current, now)
-  if (current && early && quality >= 3) {
-    return { sm2Result: { ...current, nextReview: later(current.nextReview, afterGap(now)) }, early }
+  if (!current) return { sm2Result: applySM2(INITIAL_SM2_STATE, quality, now), early }
+  const { easinessFactor, repetitions, nextReview } = current
+  const interval = 'leftBookAt' in current ? daysAway(current, now) : current.interval
+  if (early && quality >= 3) {
+    return { sm2Result: { easinessFactor, interval, repetitions, nextReview: later(nextReview, afterGap(now)) }, early }
   }
-  return { sm2Result: applySM2(current ?? INITIAL_SM2_STATE, quality, now), early }
+  return { sm2Result: applySM2({ easinessFactor, interval, repetitions }, quality, now), early }
 }
