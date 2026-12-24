@@ -17,9 +17,16 @@ interface RepoOptions {
   user?: Partial<UserStreak>
 }
 
+const stored = (state: SM2Result | StoredProgress): StoredProgress => ({
+  rank: 5,
+  practicedAt: new Date(state.nextReview.getTime() - state.interval * 86_400_000),
+  leftBookAt: null,
+  ...state,
+})
+
 function makeRepos(options?: RepoOptions) {
   const progressRepo: IUserProgressRepository = {
-    findByUserAndExercise: vi.fn().mockResolvedValue(options?.existing ? { rank: 5, ...options.existing } : null),
+    findByUserAndExercise: vi.fn().mockResolvedValue(options?.existing ? stored(options.existing) : null),
     upsert: vi.fn().mockResolvedValue(undefined),
   }
   const userRepo: IUserRepository = {
@@ -250,12 +257,44 @@ describe('CompleteExercise', () => {
     })
 
     it('should walk one square on a remembered review, by the interval that went by', async () => {
-      const existing: StoredProgress = { easinessFactor: 2.5, interval: 6, repetitions: 2, nextReview: new Date('2026-12-24T03:00:00Z'), rank: 6 }
+      const existing: StoredProgress = { easinessFactor: 2.5, interval: 6, repetitions: 2, nextReview: new Date('2026-12-24T03:00:00Z'), practicedAt: new Date('2026-12-18T15:00:00Z'), leftBookAt: null, rank: 6 }
       const result = await run(existing)
 
       expect(result.pawn).toEqual({ from: 6, to: 7, daysAway: 6 })
       // The schedule carries no square: the caller stores the two apart.
       expect(result.sm2Result).not.toHaveProperty('rank')
+      expect(result.sm2Result).not.toHaveProperty('practicedAt')
+      expect(result.sm2Result).not.toHaveProperty('leftBookAt')
+    })
+
+    it('should count the days that went by when a game brought the line back', async () => {
+      const seventh: StoredProgress = { easinessFactor: 2.5, interval: 30, repetitions: 4, nextReview: new Date('2026-12-24T03:00:00Z'), practicedAt: new Date('2026-12-23T15:00:00Z'), leftBookAt: new Date('2026-12-23T18:00:00Z'), rank: 7 }
+
+      const dayAfter = await run(seventh)
+      expect(dayAfter.pawn).toEqual({ from: 7, to: 7, daysAway: 1 })
+      expect(dayAfter.sm2Result.interval).toBe(3)
+
+      const twoWeeks = await run({ ...seventh, practicedAt: new Date('2026-12-10T15:00:00Z') })
+      expect(twoWeeks.pawn).toEqual({ from: 7, to: 8, daysAway: 14 })
+      expect(twoWeeks.sm2Result.interval).toBe(35)
+    })
+
+    it('should cost nothing to have redone the line five days before its day', async () => {
+      const trained: StoredProgress = { easinessFactor: 2.5, interval: 16, repetitions: 3, nextReview: new Date('2026-12-24T03:00:00Z'), practicedAt: new Date('2026-12-19T15:00:00Z'), leftBookAt: null, rank: 7 }
+
+      const result = await run(trained)
+
+      expect(result.pawn).toEqual({ from: 7, to: 8, daysAway: 16 })
+      expect(result.sm2Result.interval).toBe(40)
+    })
+
+    it('should give a late review the interval that was set and no more', async () => {
+      const late: StoredProgress = { easinessFactor: 2.5, interval: 6, repetitions: 2, nextReview: new Date('2026-12-04T03:00:00Z'), practicedAt: new Date('2026-11-28T15:00:00Z'), leftBookAt: null, rank: 7 }
+
+      const result = await run(late)
+
+      expect(result.pawn).toEqual({ from: 7, to: 7, daysAway: 6 })
+      expect(result.sm2Result.interval).toBe(15)
     })
 
     it('should have no pawn for what is not the line of a lesson', async () => {

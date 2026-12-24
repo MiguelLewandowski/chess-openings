@@ -200,10 +200,13 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     const updatedAt = new Date(Date.now() - 5 * DAY_MS)
     await prisma.userProgress.create({ data: { userId: ana.id, exerciseId: exerciseIds[0], rank: 8, interval: 45, updatedAt } })
     await practice(visitor, exerciseIds[0]).expect(201)
+    // Creating the account is not a practice: the days the line was away count from the real one.
+    const practised = new Date(Date.now() - 2 * DAY_MS)
+    await prisma.userProgress.updateMany({ where: { userId: visitor.id }, data: { updatedAt: practised } })
 
     await signIn(visitor).expect(200)
 
-    expect(await prisma.userProgress.findMany({ where: { userId: ana.id } })).toMatchObject([{ rank: 8, interval: 1 }])
+    expect(await prisma.userProgress.findMany({ where: { userId: ana.id } })).toMatchObject([{ rank: 8, interval: 1, updatedAt: practised }])
   })
 
   it('keeps the streak over a day off, and the record', async () => {
