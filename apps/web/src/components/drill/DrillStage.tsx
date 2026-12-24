@@ -37,7 +37,7 @@ export function DrillStage({ board, children, foot, boardOnPhone = true }: {
       <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:min-h-full @4xl:flex-col @4xl:self-stretch @4xl:pt-8 @4xl:pb-6">
         {children}
         {foot && (
-          <div className="pt-8 @4xl:mt-auto">
+          <div className="pt-4 @4xl:mt-auto @4xl:pt-8">
             <div className="border-t border-paper-edge pt-3 text-[16px] text-ink-600">{foot}</div>
           </div>
         )}

@@ -9,11 +9,8 @@ import { HeroLesson } from './HeroLesson'
 type HomeText = Messages['home']
 
 // The landing's first screen (the owner's choice of 17/12/2026, "variante A"): a short title above
-// the real lesson, which the visitor plays right there. The shelf follows just under it. On a computer the whole of it fits the first screen: the board takes the height
-// left under the header (64px), the title row (~6rem with the beginner's line) and the margins,
-// never so wide that the page beside it drops under its 22rem, and never past 640px.
-const BOARD = 'max(300px, min(calc(100dvh - 13.5rem), calc(100cqw - 23.25rem), 640px))'
-
+// the real lesson, which the visitor plays right there. The shelf follows just under it. The
+// lesson's height leaves the first screen whole (see `data-embedded` in lesson.css).
 // Where the closing's main button leads: the next lesson of the course the landing's lesson comes
 // from, when it exists in the visitor's language; otherwise the main button's own lesson, under
 // its own words. `door` is the lesson the button enters as a guest (see GuestDoor); `url` is the
@@ -78,7 +75,6 @@ export function LandingHero({
       <GuestDoor href={closing.url} door={closing.door}>
         <HeroLesson
           className="mt-2 sm:mt-4"
-          board={BOARD}
           nextUrl={closing.url}
           nextLabel={closing.label}
           closingNote={

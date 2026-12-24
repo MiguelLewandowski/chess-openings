@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { guestAction } from '@/app/actions/auth.actions';
 import { buttonClasses } from '@/components/ui';
@@ -22,7 +22,7 @@ export function GuestEntryButton({
   buttonClassName,
 }: {
   // The plain "enter as a guest" of the interface language when absent.
-  label?: string;
+  label?: ReactNode;
   size?: ButtonSize;
   variant?: ButtonVariant;
   // Where to land after entering; the catalog when absent.

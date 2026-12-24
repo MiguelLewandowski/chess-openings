@@ -122,7 +122,7 @@ describe('the board screens honor the saved size', () => {
   it('reads the saved size on the lesson, the drills and the game', () => {
     expect(
       screensIgnoringSize({
-        lesson: read('app/(app)/lessons/[lessonId]/page.tsx'),
+        lesson: read('components/chess/lesson.css') + read('components/chess/LessonFrame.tsx'),
         drills: read('components/drill/DrillStage.tsx'),
         play: read('components/chess/GameScreen.tsx'),
       }),

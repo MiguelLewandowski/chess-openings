@@ -152,16 +152,15 @@ export function SafetyTrainer({
         </p>
         <p className="mt-1 font-display font-semibold text-[26px] @4xl:text-[30px] leading-tight text-ink-900">{question}</p>
 
-        <div aria-live="polite" className="mt-4 min-h-[4.5rem]">
+        <div aria-live="polite" className="mt-3 min-h-7 @4xl:mt-4 @4xl:min-h-[4.5rem]">
           {phase === 'done' && outcome ? (
             <Result outcome={outcome} card={card} t={t} locale={locale} />
           ) : phase === 'unsaved' ? (
             <p className="text-[17px] text-margin-ink">{s.saveFailed}</p>
           ) : (
-            <>
-              <p className="text-[17px] leading-relaxed text-ink-700">{s.howTo}</p>
-              <p className="mt-2 text-[17px] font-semibold text-ink-900">{plural(locale, selected.size, s.marked)}</p>
-            </>
+            <p className={cn('text-[17px] leading-relaxed', selected.size > 0 ? 'font-semibold text-ink-900' : 'text-ink-700')}>
+              {selected.size > 0 ? plural(locale, selected.size, s.marked) : s.howTo}
+            </p>
           )}
         </div>
 
@@ -187,7 +186,7 @@ export function SafetyTrainer({
             type="button"
             onClick={() => void check()}
             disabled={phase === 'checking' || selected.size === 0}
-            className={buttonClasses({ size: 'lg', className: 'mt-6 w-full' })}
+            className={buttonClasses({ size: 'lg', className: 'mt-4 w-full @4xl:mt-6' })}
           >
             {phase === 'checking' ? s.checking : phase === 'unsaved' ? s.retry : s.check}
           </button>
