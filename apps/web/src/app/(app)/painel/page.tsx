@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { REMINDER_TIME_ZONE, type ContinueLesson, type Notebook, type StudyDayReport, type UserProfile } from '@chess-openings/domain'
+import type { ContinueLesson, Notebook, StudyDayReport, UserProfile } from '@chess-openings/domain'
 import { DoneForToday } from '@/components/habit/DoneForToday'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
@@ -19,7 +19,8 @@ import { NotebookSheet, RULED_SHEET, SheetAction, SheetTitle, Tally } from '@/co
 import { TrailQuestion, TrailToday } from '@/components/trail/TrailCards'
 import { dashboardTrailEntry, deskOptions, trailAnswers, trailOptions } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
-import { format, formatDate, formatNumber, plural } from '@/i18n/format'
+import { format, formatNumber, plural } from '@/i18n/format'
+import { studyDayTitle } from '@/lib/study-date'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
@@ -77,7 +78,7 @@ export default async function TodayPage() {
     <div className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className={cn('mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
         <p className="nb-ink text-[20px] leading-9 first-letter:uppercase">
-          {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
+          {studyDayTitle(locale, now)}
         </p>
         {trailEntry === 'question' ? (
           <TrailQuestion userId={session.userId} t={t.trail} />

@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
-import { REMINDER_TIME_ZONE, type UserProfile } from '@chess-openings/domain'
+import type { UserProfile } from '@chess-openings/domain'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { isStyleArchetype } from '@/lib/archetypes'
 import { styleCard } from '@/lib/style-card'
-import { format, formatDate, formatNumber } from '@/i18n/format'
+import { format, formatNumber } from '@/i18n/format'
+import { formatStudyDate } from '@/lib/study-date'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
@@ -27,7 +28,7 @@ export function Everything({ profile, name, locale, t }: { profile: UserProfile;
             {achievements.map(({ key, unlockedAt }) => (
               <li key={key} title={items[key].detail} className="flex items-baseline justify-between gap-3 text-body leading-9">
                 <span className="min-w-0 truncate text-ink-900">{items[key].name}</span>
-                <span className="shrink-0 text-ink-600">{formatDate(locale, unlockedAt, { day: 'numeric', month: 'short', year: 'numeric', timeZone: REMINDER_TIME_ZONE })}</span>
+                <span className="shrink-0 text-ink-600">{formatStudyDate(locale, unlockedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </li>
             ))}
           </ul>

@@ -6,7 +6,7 @@ import { apiClient } from '@/lib/api-client'
 import { reportMonth, shiftMonth, stopped } from '@/lib/course-month'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
-import { formatDate, formatNumber } from '@/i18n/format'
+import { formatDate, formatNumber, type DateOptions } from '@/i18n/format'
 import { CourseFiles, PrintAndCsv } from './ReportActions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.courses.report.title }
 }
 
-const MONTH: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric', timeZone: 'UTC' }
+const MONTH: DateOptions = { month: 'long', year: 'numeric', timeZone: 'UTC' }
 const linkClass = 'text-body font-semibold text-accent hover:underline underline-offset-4'
 
 // What the author of a course gets each month: a sheet to print or send, and the course itself.

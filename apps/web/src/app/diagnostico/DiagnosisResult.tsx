@@ -10,13 +10,13 @@ import { loadBook } from '@/lib/load-arrival'
 import { DiagnosisBeacon } from '@/components/metrics/DiagnosisBeacon'
 import { PointsChart } from './PointsChart'
 import { DiagnosisHero } from './DiagnosisHero'
-import { format, formatDate, formatNumber, plural } from '@/i18n/format'
+import { format, formatDate, formatNumber, plural, type DateOptions } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
 type DiagnosisText = Messages['diagnosis']
 
-const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+const DATE: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
 
 export async function DiagnosisPending({ platform }: { platform: GamePlatform }) {
   const { t } = await getI18n()

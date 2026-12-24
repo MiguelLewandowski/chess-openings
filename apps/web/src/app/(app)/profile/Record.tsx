@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { PUZZLE_RATING_SHOWN_FROM, REMINDER_TIME_ZONE, type MarkPosition, type PuzzleStrength, type StudentRecord, type UserProfile } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, type MarkPosition, type PuzzleStrength, type StudentRecord, type UserProfile } from '@chess-openings/domain'
 import { sanToLanguage } from '@/lib/notation-words'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
@@ -8,7 +8,8 @@ import { CheckBox } from '@/components/notebook'
 import { cn } from '@/lib/cn'
 import { weekActivity } from '@/lib/profile'
 import { BOT_LEVELS } from '@/lib/sparring-bot'
-import { format, formatDate, formatNumber, plural } from '@/i18n/format'
+import { format, formatNumber, plural } from '@/i18n/format'
+import { formatStudyDate } from '@/lib/study-date'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
@@ -124,7 +125,7 @@ function Mark({ name, ahead, mark, size, locale, t, children }: { name: string; 
       <div className="min-w-0">
         <h3 className={cn('font-display text-[18px] font-semibold leading-6 py-1.5', mark ? 'text-ink-900' : 'text-ink-600')}>{name}</h3>
         <p className="text-body leading-6 text-ink-700">{mark ? children : ahead}</p>
-        {mark?.at && <p className="nb-ink text-body leading-9">{formatDate(locale, mark.at, { day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}</p>}
+        {mark?.at && <p className="nb-ink text-body leading-9">{formatStudyDate(locale, mark.at, { day: 'numeric', month: 'long' })}</p>}
       </div>
     </li>
   )

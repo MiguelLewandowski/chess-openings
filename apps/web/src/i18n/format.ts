@@ -25,6 +25,10 @@ export function plural(locale: Locale, count: number, forms: PluralForms, values
   return format(rule === 'one' ? forms.one : forms.other, { ...values, count: formatNumber(locale, count) })
 }
 
-export function formatDate(locale: Locale, date: Date | string, options: Intl.DateTimeFormatOptions): string {
+// The server runs in UTC, so a date with no time zone changes day at 9 pm in Brazil: the caller says
+// which one it means (see lib/study-date for the student's day).
+export type DateOptions = Intl.DateTimeFormatOptions & { timeZone: string }
+
+export function formatDate(locale: Locale, date: Date | string, options: DateOptions): string {
   return new Intl.DateTimeFormat(LOCALE_TAG[locale], options).format(typeof date === 'string' ? new Date(date) : date)
 }
