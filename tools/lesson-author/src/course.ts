@@ -1,5 +1,6 @@
 import { groupLessons, positionKey, type CardKind } from '@chess-openings/domain'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from './chess/types'
+import type { Repertoire } from './pgn/lines'
 import { allNodes, mainline, readChapters } from './pgn/read'
 
 // A finished course (the PGN the app imports) as the measuring tools see it.
@@ -34,6 +35,15 @@ export function readCourse(pgn: string): Course {
   }))
   if (lessons.length === 0) throw new Error('nenhuma lição encontrada no PGN')
   return { name: lessons[0].chapter.studyName ?? lessons[0].title, student: lessons[0].chapter.studentColor, lessons }
+}
+
+// A repertoire (.txt) before it becomes lessons: every chapter is a lesson without cards.
+export function repertoireCourse({ studyName, chapters }: Pick<Repertoire, 'studyName' | 'chapters'>): Course {
+  return {
+    name: studyName ?? chapters[0].title,
+    student: chapters[0].studentColor,
+    lessons: chapters.map((chapter, i) => ({ number: i + 1, title: chapter.title, chapter, cards: [] })),
+  }
 }
 
 // One of the student's moves somewhere in the course. `graded`: the app asks for it (the

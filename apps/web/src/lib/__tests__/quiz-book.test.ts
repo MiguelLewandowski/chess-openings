@@ -11,7 +11,7 @@ const course = (slug: string, language: Language = 'pt', over: object = {}) => (
     { id: `${slug}-1`, order: 1 },
   ],
   paths: [] as { slug: string; lessons: { id: string; order: number }[] }[],
-  access: { mode: 'FREE' as const, freeLessonCount: 2, granted: false },
+  access: { status: 'PUBLISHED' as const, mode: 'FREE' as const, freeLessonCount: 2, granted: false },
   ...over,
 })
 

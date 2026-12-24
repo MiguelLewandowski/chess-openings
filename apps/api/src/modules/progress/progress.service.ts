@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
+import { visibleTo } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
@@ -269,6 +270,7 @@ export class ProgressService {
                 slug: true,
                 family: true,
                 language: true,
+                status: true,
                 accessMode: true,
                 _count: { select: { lessons: true } },
               },
@@ -278,7 +280,9 @@ export class ProgressService {
       },
     })
     if (!exercise) throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
-    if (exercise.lesson.opening.accessMode === 'PAID' && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+    const { status, accessMode } = exercise.lesson.opening
+    if ((status === 'DRAFT' || accessMode === 'PAID') && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+      if (status === 'DRAFT') throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
       throw courseLocked(exercise.lesson.opening)
     }
     const isTutorial = exercise.lesson.opening.isTutorial
@@ -516,13 +520,13 @@ export class ProgressService {
 
   // The courses the student has played a line of, as boards of pawns: one per family, like on the shelf.
   async findNotebooks(userId: string): Promise<Notebook[]> {
-    const scope = await findReviewScope(this.prisma, userId)
-    const families = await this.prisma.opening.findMany({ where: { family: { not: null } }, select: { id: true, family: true, style: true } })
+    const [scope, visible] = await Promise.all([findReviewScope(this.prisma, userId), visibleTo(this.prisma, userId)])
+    const families = await this.prisma.opening.findMany({ where: { AND: visible, family: { not: null } }, select: { id: true, family: true, style: true } })
     const offShelf = families.filter(({ id, family }) => {
       const active = scope.paths.find((p) => p.family === family)?.style ?? null
       return shelfPath(families.filter((o) => o.family === family), active)?.id !== id
     })
-    return findNotebooks(this.prisma, { userId, scope, where: { id: { notIn: offShelf.map((o) => o.id) }, ...playedBy(userId) } })
+    return findNotebooks(this.prisma, { userId, scope, where: { AND: visible, id: { notIn: offShelf.map((o) => o.id) }, ...playedBy(userId) } })
   }
 
   // The board of one course, for its page; null for a tutorial.
@@ -533,6 +537,7 @@ export class ProgressService {
   }
 
   async findProfile(userId: string, reader: ReaderOptions = {}): Promise<UserProfile> {
+    const visible = await visibleTo(this.prisma, userId)
     const [user, openings, progress, { paths, lockedLessonIds }, pomodoros, pomodorosToday, puzzlesSolved, sparring] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -553,6 +558,7 @@ export class ProgressService {
         },
       }),
       this.prisma.opening.findMany({
+        where: visible,
         select: {
           id: true,
           name: true,
@@ -563,7 +569,7 @@ export class ProgressService {
           family: true,
           style: true,
           lessons: {
-            select: { id: true, title: true, order: true, branch: true },
+            select: { id: true, title: true, order: true, branch: true, quickStart: true },
             orderBy: { order: 'asc' },
           },
         },
@@ -768,7 +774,7 @@ export class ProgressService {
     const rows = await this.prisma.userProgress.findMany({
       where: {
         userId,
-        exercise: { lesson: { openingId }, cardKind: null },
+        exercise: { lesson: { openingId, opening: await visibleTo(this.prisma, userId) }, cardKind: null },
       },
       select: { exercise: { select: { lessonId: true } } },
     })

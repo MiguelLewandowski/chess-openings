@@ -117,6 +117,11 @@ model Opening {
   // `freeLessonCount` lições ficam abertas para todos; o resto exige um CourseAccess.
   accessMode      AccessMode @default(FREE)
   freeLessonCount Int        @default(2)
+  // Rascunho não existe para ninguém além de quem tem acesso ao curso (o link secreto dá um, de
+  // origem PREVIEW). Vale para o curso inteiro: os caminhos de uma família mudam juntos.
+  status          CourseStatus @default(PUBLISHED)
+  // O segredo do link de prévia; nulo no curso que nunca foi rascunho.
+  previewKey      String?
   lessons     Lesson[]
 
   @@unique([family, style])
@@ -127,10 +132,16 @@ enum AccessMode {
   PAID
 }
 
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
 enum AccessSource {
   CODE     // resgatou um código (venda no checkout do criador)
   ADMIN    // concedido à mão no painel
   PURCHASE // reservado para o checkout próprio, ainda não existe
+  PREVIEW  // abriu o link secreto de um rascunho; some quando o segredo troca ou o curso é publicado
 }
 
 // O direito de um aluno a um curso. `course` é a família da abertura (vale para todos os
@@ -217,6 +228,8 @@ model Lesson {
   // Ramo da trilha: o lance do adversário que sai do tronco comum das lições (ex.: "2...Cf6").
   // Null = um ramo só, a trilha em sequência como antes.
   branch    String?
+  // Começo rápido: as primeiras lições do curso, abertas a todos sem esperar a anterior.
+  quickStart Boolean   @default(false)
   openingId String
   opening   Opening    @relation(fields: [openingId], references: [id], onDelete: Cascade)
   exercises Exercise[]

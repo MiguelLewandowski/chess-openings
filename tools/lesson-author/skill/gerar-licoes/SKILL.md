@@ -19,7 +19,7 @@ Se o usuário já tem um `.txt` aprovado em `tools/lesson-author/repertorios/`, 
 Senão, monte com a skill `/gerar-repertorio`, mas no **estilo tático**:
 
 ```bash
-pnpm lessons:draft --inicio "<lances>" --nome "<nome>" --licoes <n> --rating 1000-1600 \
+pnpm lessons:draft --inicio "<lances>" --nome "<nome>" --licoes <n> --rating 1200-1400 \
   --estilo tatico --erro-cp 80 --out tools/lesson-author/repertorios/<slug>.txt
 ```
 

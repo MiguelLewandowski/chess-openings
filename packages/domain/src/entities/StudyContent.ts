@@ -35,6 +35,8 @@ export interface IngestLessonData {
   // The opponent move that opens the lesson's branch of the trail (see branchOf); null when
   // the lessons form a single branch.
   branch: string | null
+  // One of the first lessons of the course, open to every student from the start.
+  quickStart: boolean
   initialFen: string
   exercises: IngestExerciseData[]
 }
@@ -50,5 +52,7 @@ export interface IngestStudyData {
   // without paths.
   family: string | null
   style: OpeningStyle | null
+  // A partner teacher's course: created as a paid draft. A house course is created free and published.
+  authored: boolean
   lessons: IngestLessonData[]
 }

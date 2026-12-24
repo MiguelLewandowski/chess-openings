@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '@chess-openings/domain'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, type CourseAccessView } from '@chess-openings/domain'
 import { demoCourseNextLesson, entryLessonPath, firstLessonPath, guidedPath, isGuidedVisit, tutorialPath } from '@/lib/first-visit'
 
 const course = (lessons: { id: string; order: number }[]) => ({ lessons })
@@ -41,9 +41,9 @@ describe('isGuidedVisit', () => {
   })
 })
 
-type Access = { mode: 'FREE' | 'PAID'; freeLessonCount: number; granted: boolean }
-const FREE: Access = { mode: 'FREE', freeLessonCount: 0, granted: false }
-const LOCKED: Access = { mode: 'PAID', freeLessonCount: 0, granted: false }
+type Access = CourseAccessView
+const FREE: Access = { status: 'PUBLISHED', mode: 'FREE', freeLessonCount: 0, granted: false }
+const LOCKED: Access = { status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 0, granted: false }
 const lessons = (prefix: string) => [{ id: `${prefix}2`, order: 2 }, { id: `${prefix}1`, order: 1 }]
 const entry = (slug: string, language: 'pt' | 'en' | 'es', access: Access = FREE, paths: { slug: string; prefix: string }[] = []) => ({
   slug,
@@ -79,7 +79,7 @@ describe('entryLessonPath', () => {
   })
 
   it('counts a paid course whose free sample holds the first lesson as open', () => {
-    const catalog = [entry('defesa-francesa', 'pt', { mode: 'PAID', freeLessonCount: 2, granted: false })]
+    const catalog = [entry('defesa-francesa', 'pt', { status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: false })]
     expect(entryLessonPath(catalog, 'pt')).toBe('/lessons/defesa-francesa1')
   })
 

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type Anthropic from '@anthropic-ai/sdk'
+import { Chess } from 'chess.js'
 import { UsageTracker } from '../author/claude'
 import type { ChapterAnnotation, ReviewResult } from '../author/schema'
 import { DEFAULT_CARDS } from '../cards'
 import { DEFAULT_ENRICH, Enricher } from '../enrich'
+import type { Explorer } from '../measure'
 import { processChapter } from '../pipeline'
 import { allNodes, mainline, readChapters } from '../pgn/read'
 import { writePgn } from '../pgn/write'
 import { LichessExplorer } from '../sources/explorer'
 import { DiskCache } from '../sources/cache'
+import type { Engine } from '../sources/engine'
 import { ENGLISH_PGN, FakeEngine } from './helpers'
 
 // Stands in for the Anthropic client: returns the queued annotations in order and records
@@ -54,7 +57,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
@@ -85,7 +88,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
@@ -115,7 +118,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
@@ -130,5 +133,38 @@ describe('processChapter', () => {
     expect(JSON.stringify(requests[2].messages[requests[2].messages.length - 1])).toContain('(revisor, aviso) impreciso')
     expect(result.report.review).toEqual([])
     expect(writePgn(result.outputs)).toContain('{1.c4 controla d5 e prepara Cc3.}')
+  })
+
+  it('should write the other good moves and the common mistakes, so the app never marks a good move wrong', async () => {
+    const first = mainline(chapter)[0]
+    const engine: Engine = {
+      name: 'fake',
+      analyse: async (fen, multiPv) => {
+        const known = fen === first.fenBefore ? [['c4', 30], ['e4', 25], ['g4', -120]] as const : new Chess(fen).moves().slice(0, 1).map((san) => [san, 0] as const)
+        return { source: 'fake', depth: 1, lines: known.slice(0, multiPv).map(([san, cp]) => ({ san: [san, ...(san === 'g4' ? ['d5', 'h3'] : [])], cp, mate: null })) }
+      },
+      close: async () => {},
+    }
+    const explorer: Explorer = {
+      query: async (fen, db) =>
+        fen === first.fenBefore && db === 'amateurs'
+          ? { total: 1000, opening: null, moves: [['c4', 0.5], ['e4', 0.4], ['g4', 0.1]].map(([san, share]) => ({ san: san as string, share: share as number, games: 1000 * (share as number), scoreForMover: 0.5 })) }
+          : null,
+    }
+    const result = await processChapter(chapter, {
+      enricher: new Enricher(engine, explorer as LichessExplorer, DEFAULT_ENRICH),
+      engine,
+      cardSource: null,
+      claude: null,
+      styleExamples: '',
+      cardOptions: DEFAULT_CARDS,
+      fixRounds: 0,
+      review: false,
+      reviewFixRounds: 0,
+      log: () => {},
+    })
+    const pgn = writePgn(result.outputs)
+    expect(pgn).toContain('[%also e4:0.4]')
+    expect(pgn).toContain('[%miss g4:0.1:1.5:d5/h3]')
   })
 })

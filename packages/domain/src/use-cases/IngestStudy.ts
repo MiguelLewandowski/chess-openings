@@ -24,6 +24,8 @@ export interface IngestOptions {
   style?: OpeningStyle
   // The course language. Wins over the PGN's [Language] header; without either, Portuguese.
   language?: Language
+  // The course of a partner teacher: a new one starts as a paid draft (see IngestStudyData).
+  authored?: boolean
   // Replacing an opening's lessons erases the students' progress on them. The import only goes
   // on when this is the exact number of records it would erase.
   eraseProgress?: number
@@ -228,6 +230,7 @@ function buildStudyData(
     ...studyIdentity(groups, options),
     styleTags: options.styleTags ?? [],
     isTutorial: options.tutorial ?? false,
+    authored: options.authored ?? false,
     lessons: groups.map((group, i) => buildLesson(group, i, branches[i], evaluations, insights)),
   }
 }
@@ -255,6 +258,7 @@ function buildLesson(
     title: lesson.title,
     order: index + 1,
     branch,
+    quickStart: lesson.quickStart ?? false,
     initialFen: lesson.initialFen,
     exercises: [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),

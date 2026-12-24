@@ -19,6 +19,11 @@ export class PrismaContentRepository implements IContentRepository {
   async upsertStudy(data: IngestStudyData): Promise<{ id: string; name: string }> {
     return this.prisma.$transaction(
       async (tx) => {
+        // A new path takes the state of the course it joins; a course already there keeps its own.
+        const sister = data.family
+          ? await tx.opening.findFirst({ where: { family: data.family }, select: { accessMode: true, freeLessonCount: true, status: true, previewKey: true } })
+          : null
+        const authored = data.authored ? { accessMode: 'PAID' as const, status: 'DRAFT' as const, previewKey: randomBytes(32).toString('base64url') } : {}
         const opening = await tx.opening.upsert({
           where: openingKey(data),
           create: {
@@ -30,6 +35,7 @@ export class PrismaContentRepository implements IContentRepository {
             language: data.language,
             family: data.family,
             style: data.style,
+            ...(sister ?? authored),
           },
           update: {
             name: data.openingName,
@@ -56,7 +62,7 @@ export class PrismaContentRepository implements IContentRepository {
         const moves: Prisma.MoveCreateManyInput[] = []
         for (const lessonData of data.lessons) {
           const lessonId = nextId()
-          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, openingId: opening.id })
+          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, quickStart: lessonData.quickStart, openingId: opening.id })
           for (const ex of lessonData.exercises) {
             const exerciseId = nextId()
             exercises.push({

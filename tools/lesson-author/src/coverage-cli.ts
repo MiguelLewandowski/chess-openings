@@ -1,15 +1,17 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { bookOf, contradictions, openingMoves, readCourse } from './course'
+import { bookOf, contradictions, openingMoves, readCourse, repertoireCourse } from './course'
 import { bandStats, coverageOf, holeLine, openHoles, percent, readWaivers, REPORT_BANDS, TARGET_BUCKET, type Coverage } from './coverage'
 import { formatLine, moveLabel } from './chess/notation'
+import { readRepertoireText } from './pgn/lines'
 import { createExplorer, resolveUserPath, waiversPath } from './setup'
 
 const HELP = `
 Mede até onde um curso acompanha o aluno em partidas de verdade (explorer da Lichess).
 
 Uso:
-  pnpm lessons:coverage <arquivo.pgn>
+  pnpm lessons:coverage <arquivo.pgn>    um curso pronto
+  pnpm lessons:coverage <arquivo.txt>    um repertório, antes de virar lições
 
 Mostra, por faixa de rating, em quantas partidas o aluno ainda tem resposta do curso nos lances
 3, 5, 8, 10 e 12, e quantos lances de livro ele joga por partida. "Treinado" é a linha principal
@@ -35,7 +37,8 @@ async function main(): Promise<number> {
     return values.help ? 0 : 1
   }
   const file = resolveUserPath(positionals[0])
-  const course = readCourse(await readFile(file, 'utf8'))
+  const text = await readFile(file, 'utf8')
+  const course = file.toLowerCase().endsWith('.txt') ? repertoireCourse(readRepertoireText(text)) : readCourse(text)
   const opening = openingMoves(course)
   if (!opening) throw new Error('este curso não começa da posição inicial: a cobertura só mede aberturas')
   const waived = readWaivers(await readFile(waiversPath(file), 'utf8').catch(() => ''))
