@@ -1,6 +1,6 @@
 import { defineMessages } from '../define'
 
-// The study reminder e-mail: the unsubscribe page (link in the e-mail), the switch in the profile
+// The study reminder e-mail: the unsubscribe page (link in the e-mail), the choice in the settings
 // and the question at the end of the first lesson.
 export const reminders = defineMessages(
   {
@@ -10,9 +10,9 @@ export const reminders = defineMessages(
       stop: 'Parar os lembretes',
       working: 'Só um instante...',
       off: 'Pronto: você não vai mais receber lembretes de revisão por e-mail.',
-      backOn: 'Para voltar a receber, ative em Perfil > Configurações.',
-      invalid: 'Este link não é válido. Você pode ligar ou desligar os lembretes no seu perfil.',
-      openProfile: 'Abrir meu perfil',
+      backOn: 'Para voltar a receber, ligue em Ajustes, no seu perfil.',
+      invalid: 'Este link não é válido. Você pode ligar ou desligar os lembretes em Ajustes.',
+      openSettings: 'Abrir Ajustes',
       failed: 'Não deu para concluir agora. Tente de novo em alguns minutos.',
     },
     profile: {
@@ -26,9 +26,9 @@ export const reminders = defineMessages(
       ask: 'Quer um e-mail quando esta linha voltar?',
       yes: 'Sim',
       no: 'Agora não',
-      yesDone: 'Combinado. Você desliga quando quiser, no perfil.',
-      noDone: 'Tudo bem. Se mudar de ideia, ligue no perfil.',
-      failed: 'Não deu para salvar. Você pode ligar no perfil.',
+      yesDone: 'Combinado. Você desliga quando quiser, em Ajustes.',
+      noDone: 'Tudo bem. Se mudar de ideia, ligue em Ajustes.',
+      failed: 'Não deu para salvar. Você pode ligar em Ajustes.',
     },
   },
   {
@@ -39,9 +39,9 @@ export const reminders = defineMessages(
         stop: 'Stop the reminders',
         working: 'Just a moment...',
         off: "Done: you won't get review reminders by e-mail anymore.",
-        backOn: 'To get them again, turn them on in Profile > Settings.',
-        invalid: 'This link is not valid. You can turn the reminders on or off in your profile.',
-        openProfile: 'Open my profile',
+        backOn: 'To get them again, turn them on in Settings, in your profile.',
+        invalid: 'This link is not valid. You can turn the reminders on or off in Settings.',
+        openSettings: 'Open Settings',
         failed: "We couldn't finish this now. Try again in a few minutes.",
       },
       profile: {
@@ -55,9 +55,9 @@ export const reminders = defineMessages(
         ask: 'Want an e-mail when this line comes back?',
         yes: 'Yes',
         no: 'Not now',
-        yesDone: 'Done. You can turn it off in your profile at any time.',
-        noDone: 'All right. If you change your mind, turn it on in your profile.',
-        failed: "Couldn't save. You can turn it on in your profile.",
+        yesDone: 'Done. You can turn it off in Settings at any time.',
+        noDone: 'All right. If you change your mind, turn it on in Settings.',
+        failed: "Couldn't save. You can turn it on in Settings.",
       },
     },
     es: {
@@ -67,9 +67,9 @@ export const reminders = defineMessages(
         stop: 'Detener los recordatorios',
         working: 'Un momento...',
         off: 'Listo: ya no vas a recibir recordatorios de repaso por correo.',
-        backOn: 'Para volver a recibirlos, actívalos en Perfil > Configuración.',
-        invalid: 'Este enlace no es válido. Puedes activar o desactivar los recordatorios en tu perfil.',
-        openProfile: 'Abrir mi perfil',
+        backOn: 'Para volver a recibirlos, actívalos en Ajustes, en tu perfil.',
+        invalid: 'Este enlace no es válido. Puedes activar o desactivar los recordatorios en Ajustes.',
+        openSettings: 'Abrir Ajustes',
         failed: 'No se pudo completar ahora. Inténtalo de nuevo en unos minutos.',
       },
       profile: {
@@ -83,9 +83,9 @@ export const reminders = defineMessages(
         ask: '¿Quieres un correo cuando vuelva esta línea?',
         yes: 'Sí',
         no: 'Ahora no',
-        yesDone: 'Hecho. Puedes desactivarlo cuando quieras, en tu perfil.',
-        noDone: 'De acuerdo. Si cambias de idea, actívalo en tu perfil.',
-        failed: 'No se pudo guardar. Puedes activarlo en tu perfil.',
+        yesDone: 'Hecho. Puedes desactivarlo cuando quieras, en Ajustes.',
+        noDone: 'De acuerdo. Si cambias de idea, actívalo en Ajustes.',
+        failed: 'No se pudo guardar. Puedes activarlo en Ajustes.',
       },
     },
   },

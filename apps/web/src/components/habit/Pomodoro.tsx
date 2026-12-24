@@ -6,13 +6,11 @@ import { Coffee, Timer, X } from 'lucide-react'
 import type { PomodoroOutcome, PomodoroSettings } from '@chess-openings/domain'
 import { finishPomodoroAction } from '@/app/actions/progress.actions'
 import { useI18n } from '@/i18n/client'
-import { format, formatNumber, plural } from '@/i18n/format'
+import { format, formatNumber } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 import { advancePomodoro, formatClock, remainingMs, startFocus, IDLE, type FinishedFocus } from '@/lib/pomodoro'
 import {
-  POMODORO_PRESETS,
   readPomodoroState,
-  savePomodoroSettings,
   savePomodoroState,
   useNow,
   usePomodoroSettings,
@@ -197,39 +195,5 @@ export function PomodoroChip({ compact = false, className, tone = 'paper' }: { c
         <X className="h-3.5 w-3.5" aria-hidden />
       </button>
     </span>
-  )
-}
-
-// The dashboard's focus card: what a pomodoro is worth, the choice of length, the start button
-// and how many were done today.
-export function PomodoroCard({ pomodorosToday }: { pomodorosToday: number }) {
-  const settings = usePomodoroSettings()
-  const state = usePomodoroState()
-  const { t, locale } = useI18n()
-  const p = t.habit.pomodoro
-
-  return (
-    <div>
-      <p className="text-caption text-ink-700">{p.intro}</p>
-      <div role="group" aria-label={p.title} className="mt-3 flex flex-wrap gap-2">
-        {POMODORO_PRESETS.map((preset) => {
-          const selected = preset.focusMinutes === settings.focusMinutes && preset.breakMinutes === settings.breakMinutes
-          return (
-            <button
-              key={preset.focusMinutes}
-              type="button"
-              aria-pressed={selected}
-              aria-label={format(p.presetLabel, { focus: preset.focusMinutes, pause: preset.breakMinutes })}
-              onClick={() => savePomodoroSettings(preset)}
-              className={cn('rounded-[8px] border px-2.5 py-1 text-caption font-semibold tabular-nums', selected ? 'border-accent bg-accent-soft text-ink-900' : 'border-border-default bg-surface-card text-ink-600 hover:border-accent')}
-            >
-              {format(p.preset, { focus: preset.focusMinutes, pause: preset.breakMinutes })}
-            </button>
-          )
-        })}
-      </div>
-      <div className="mt-3">{state.phase === 'idle' ? <PomodoroStartButton /> : <PomodoroChip />}</div>
-      <p className="mt-2 text-caption text-ink-600">{pomodorosToday > 0 ? plural(locale, pomodorosToday, p.today) : p.none}</p>
-    </div>
   )
 }

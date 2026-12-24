@@ -16,22 +16,15 @@ import {
   weekActivity,
   type StreakStatus,
 } from '@/lib/profile'
-import { NotationToggle } from '@/components/chess/NotationToggle'
 import { Card } from '@/components/ui'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
-import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { ThemeSwitcher } from '@/components/ThemeSwitcher'
-import { LegalLinks } from '@/components/legal/LegalLinks'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { StyleCard } from '@/components/chess/StyleCard'
 import { cleanCardName, styleCard } from '@/lib/style-card'
-import { PomodoroCard } from '@/components/habit/Pomodoro'
-import { StudyRemindersSwitch } from './StudyRemindersSwitch'
-import { DeleteAccount } from './DeleteAccount'
 
 type T = Messages['profile']
 
@@ -56,8 +49,6 @@ export default async function ProfilePage() {
   const profile = await apiClient.progress.profile(session.apiToken)
   // A guest's name is stored in Portuguese by the API; the screen names the guest in its language.
   const isGuest = isGuestEmail(profile.email)
-  // A guest has no real e-mail, so there is nothing to switch.
-  const reminders = isGuest ? null : await apiClient.reminders.preference(session.apiToken)
   const displayName = isGuest ? messages.common.guest.name : profile.name || profile.email
   const firstName = isGuest ? displayName : (profile.name?.split(' ')[0] ?? displayName)
 
@@ -67,21 +58,19 @@ export default async function ProfilePage() {
         {/* The reviews of the day live on the dashboard and the streak in the panel below: the
             header keeps only the name. */}
         <PageTitle>{firstName}</PageTitle>
+        <Link href="/ajustes" className="link-pen text-body">{messages.settings.title}</Link>
       </PageHeader>
 
       {/* Who you are and how you study; the plan for today lives on the dashboard (/painel). */}
       <PageBody className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 flex flex-col gap-6">
           <StudyPanel profile={profile} locale={locale} t={t} />
-          <Preferences t={t} languageLabel={messages.common.language.label} themeT={messages.common.theme} reminders={reminders} remindersT={messages.reminders.profile} focusT={messages.habit.pomodoro} pomodorosToday={profile.today.pomodorosToday} />
         </div>
 
         <aside className="flex flex-col gap-6">
           <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
           <Marks profile={profile} locale={locale} t={messages.habit.achievements} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
-          <MyData t={t.data} hasPassword={!isGuest} deletable={session.role === 'STUDENT'} />
-          <LegalLinks t={messages} className="px-1" />
         </aside>
       </PageBody>
     </div>
@@ -168,69 +157,6 @@ function StudyPanel({ profile, locale, t }: { profile: UserProfile; locale: Loca
   )
 }
 
-// Settings: how moves are written, the language, light or dark, and the review e-mail.
-function Preferences({
-  t,
-  languageLabel,
-  themeT,
-  reminders,
-  remindersT,
-  focusT,
-  pomodorosToday,
-}: {
-  t: T
-  languageLabel: string
-  themeT: Messages['common']['theme']
-  reminders: { enabled: boolean } | null
-  remindersT: Messages['reminders']['profile']
-  focusT: Messages['habit']['pomodoro']
-  pomodorosToday: number
-}) {
-  return (
-    <Card className="p-5 sm:p-6 divide-y divide-border-subtle [&>*]:py-5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-      <h2 className="font-display font-semibold text-sub text-ink-900">{t.preferences.title}</h2>
-      <section aria-label={t.preferences.notation}>
-        <p className="text-caption text-ink-700">
-          {t.preferences.notationLead} (<span className="moves">{t.preferences.notationSample}</span>) {t.preferences.notationOr} (
-          {t.preferences.notationWords})
-        </p>
-        <NotationToggle className="mt-3" />
-      </section>
-
-      <section aria-label={languageLabel}>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-caption font-semibold text-ink-900">{languageLabel}</p>
-          <LanguageSwitcher className="shrink-0 border border-border-default" />
-        </div>
-        <p className="mt-1.5 text-caption text-ink-500 leading-snug">{t.preferences.languageHint}</p>
-      </section>
-
-      <section aria-label={themeT.label}>
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-caption font-semibold text-ink-900">{themeT.label}</p>
-          <ThemeSwitcher withLabel className="border border-border-default" />
-        </div>
-        <p className="mt-1.5 text-caption text-ink-500 leading-snug">{themeT.hint}</p>
-      </section>
-
-      <section aria-label={focusT.title}>
-        <p className="mb-2 text-caption font-semibold text-ink-900">{focusT.title}</p>
-        <PomodoroCard pomodorosToday={pomodorosToday} />
-      </section>
-
-      {reminders && (
-        <section aria-label={remindersT.label}>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-caption font-semibold text-ink-900">{remindersT.label}</p>
-            <StudyRemindersSwitch initial={reminders.enabled} />
-          </div>
-          <p className="mt-1.5 text-caption text-ink-500 leading-snug">{remindersT.hint}</p>
-        </section>
-      )}
-    </Card>
-  )
-}
-
 // The style card as a seal: the archetype saved by the quiz, or the invitation to take it.
 function StyleSeal({ styleArchetype, name, t, locale }: { styleArchetype: string | null; name: string; t: Messages['quiz']; locale: Locale }) {
   if (!isStyleArchetype(styleArchetype)) {
@@ -299,18 +225,6 @@ function AccountLine({ profile, displayName, locale, t }: { profile: UserProfile
         })}
       </p>
     </div>
-  )
-}
-
-// A plain link, not next/link: it downloads a file, and must not be fetched ahead of the click.
-function MyData({ t, hasPassword, deletable }: { t: T['data']; hasPassword: boolean; deletable: boolean }) {
-  return (
-    <section aria-label={t.title} className="flex flex-col items-start gap-3 px-1">
-      <a href="/meus-dados" className="text-caption font-semibold text-accent underline underline-offset-4 hover:no-underline">
-        {t.download}
-      </a>
-      {deletable && <DeleteAccount hasPassword={hasPassword} />}
-    </section>
   )
 }
 

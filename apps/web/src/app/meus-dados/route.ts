@@ -8,7 +8,7 @@ import { getI18n } from '@/i18n/server'
 export async function GET() {
   const session = await getSession()
   // A relative Location: behind the platform's proxy, the request's URL carries the internal host.
-  if (!session) return new NextResponse(null, { status: 307, headers: { Location: loginPathFor('/profile') } })
+  if (!session) return new NextResponse(null, { status: 307, headers: { Location: loginPathFor('/ajustes') } })
 
   const { t } = await getI18n()
   let data: unknown
@@ -18,7 +18,7 @@ export async function GET() {
     if (error instanceof Error && error.message.startsWith('API error')) {
       const tooMany = error.message.startsWith('API error 429')
       if (!tooMany) console.error('My data error:', error)
-      return new NextResponse(tooMany ? t.profile.data.tooMany : t.profile.data.downloadFailed, {
+      return new NextResponse(tooMany ? t.settings.data.tooMany : t.settings.data.downloadFailed, {
         status: tooMany ? 429 : 502,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       })

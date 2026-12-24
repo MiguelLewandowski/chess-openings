@@ -17,18 +17,15 @@ export function ThemeProvider({ initial, children }: { initial: ThemePreference;
 const ICON: Record<ThemePreference, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
 
 // Light, dark or the device's mode. Same face as the LanguageSwitcher: a native select (the phone
-// opens its own list) under the icon of the current choice. `withLabel` adds the choice's name
-// (the profile page); `narrow` is half of the rail's row, beside the language.
+// opens its own list) under the icon of the current choice. `narrow` is half of the rail's row, beside the language.
 export function ThemeSwitcher({
   className,
   tone = 'paper',
-  withLabel = false,
   narrow = false,
 }: {
   className?: string
   // `wood`: on the walnut of the menu and of the public header.
   tone?: 'paper' | 'wood'
-  withLabel?: boolean
   narrow?: boolean
 }) {
   const { t } = useI18n()
@@ -44,13 +41,12 @@ export function ThemeSwitcher({
         tone === 'wood'
           ? 'text-on-wood-muted hover:bg-white/10 hover:text-on-wood'
           : 'text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
-        narrow ? 'h-11 w-8 justify-center' : withLabel ? 'h-8 px-2' : 'h-9 w-9 justify-center',
+        narrow ? 'h-11 w-8 justify-center' : 'h-9 w-9 justify-center',
         className,
       )}
       title={text.choose}
     >
       <Icon aria-hidden className="h-4 w-4" strokeWidth={1.8} />
-      {withLabel && <span aria-hidden>{text.options[theme]}</span>}
       <select
         aria-label={text.label}
         value={theme}

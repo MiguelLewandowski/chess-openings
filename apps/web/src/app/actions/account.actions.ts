@@ -7,7 +7,7 @@ import { getI18n } from '@/i18n/server'
 // Null when the account is gone. The page then clears this browser and leaves (see DeleteAccount).
 export async function deleteAccountAction(formData: FormData): Promise<{ error: string } | null> {
   const { t } = await getI18n()
-  const messages = t.profile.data
+  const messages = t.settings.data
   const session = await getSession()
   if (!session) return { error: messages.failed }
 
