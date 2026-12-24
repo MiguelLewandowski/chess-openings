@@ -39,7 +39,6 @@ export function CourseNotebook({
   opening,
   due,
   opponent,
-  canRedeem,
   interfaceLocale,
   locale,
   messages,
@@ -50,7 +49,6 @@ export function CourseNotebook({
   due: DueReview[]
   // Who the student would play this opening against; null when there is no game to offer yet.
   opponent: BotLevelKey | null
-  canRedeem: boolean
   interfaceLocale: Locale
   // The course's language: the whole screen speaks it.
   locale: Locale
@@ -191,7 +189,7 @@ export function CourseNotebook({
           {/* Sold only by code: no slip above, so the code goes here. */}
           {paywalled.size > 0 && !sold && (
             <div id="desbloquear" className="scroll-mt-6">
-              <UnlockCourse description={unlockSample(messages.access.unlock, free, total)} canRedeem={canRedeem} place="curso" />
+              <UnlockCourse description={unlockSample(messages.access.unlock, free, total)} t={messages.access} />
             </div>
           )}
 

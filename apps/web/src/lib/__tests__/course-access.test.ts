@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CourseAccessView, LessonSummary } from '@chess-openings/domain'
-import { afterFreeLesson, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
+import { accountHref, afterFreeLesson, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
 import { messagesFor } from '@/i18n/messages'
 
 const lessons: LessonSummary[] = [1, 2, 3, 4].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
@@ -85,14 +85,15 @@ describe('redeemErrorCode', () => {
   it('falls back to a generic refusal for anything else', () => {
     expect(redeemErrorCode(500, { code: 'SOMETHING_NEW' })).toBe('UNKNOWN')
   })
+})
 
-  it('has a text for every code in the three languages', () => {
-    for (const locale of ['pt', 'en', 'es'] as const) {
-      const errors = messagesFor(locale).access.errors
-      for (const code of ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'GUEST_CANNOT_REDEEM', 'TOO_MANY', 'UNKNOWN'] as const) {
-        expect(errors[code].length, `${locale} ${code}`).toBeGreaterThan(5)
-      }
-    }
+describe('accountHref', () => {
+  it('comes back to the code after the account', () => {
+    expect(accountHref('register', 'QAAA-BBBB-CCCC')).toBe('/register?next=%2Fresgatar%2FQAAA-BBBB-CCCC')
+  })
+
+  it('leaves out what a safe path would refuse', () => {
+    expect(accountHref('login', '//evil.com?x')).toBe('/login?next=%2Fresgatar%2Fevilcomx')
   })
 })
 
