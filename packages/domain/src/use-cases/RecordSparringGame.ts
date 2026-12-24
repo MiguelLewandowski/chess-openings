@@ -43,9 +43,9 @@ export async function paidOnStudyDay(times: (userId: string, since: Date) => Pro
   return recent.filter((at) => studyDaysBetween(at, now) === 0).length
 }
 
-// The start of the game, or the end of a lesson the student studied (see SparringRefusal).
+// The start of the game, or a position of a lesson the student can open (see SparringRefusal).
 export async function isKnownStart(gameRepo: ISparringGameRepository, userId: string, startFen: string): Promise<boolean> {
-  return isStartingPosition(startFen) || gameRepo.isStudiedStart(userId, startFen)
+  return isStartingPosition(startFen) || gameRepo.isLessonPosition(userId, startFen)
 }
 
 // The XP of a verdict laid on the student's day and level, like a pomodoro's: it fills the

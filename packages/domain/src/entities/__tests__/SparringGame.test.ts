@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { DEFAULT_DAILY_GOAL } from '../DailyGoal'
 import {
   MAX_SPARRING_XP_PER_DAY,
+  MIN_STUDENT_MOVES_BEFORE_RESIGN,
   MIN_STUDENT_MOVES_FOR_XP,
   SPARRING_DAILY_LIMIT,
   SPARRING_GAME_XP,
   SPARRING_REVIEW_XP,
+  earnsGameMark,
   isFullGame,
   judgeSparringGame,
   judgeSparringReview,
@@ -88,6 +90,16 @@ describe('isFullGame', () => {
     expect(isFullGame({ ending: 'resigned', studentMoves: MIN_STUDENT_MOVES_FOR_XP })).toBe(true)
     expect(isFullGame({ ending: 'checkmate', studentMoves: MIN_STUDENT_MOVES_FOR_XP - 1 })).toBe(false)
     expect(isFullGame({ ending: 'ongoing', studentMoves: 50 })).toBe(false)
+  })
+})
+
+describe('earnsGameMark', () => {
+  it('should not mark a game given up early, while a short loss on the board still counts', () => {
+    expect(earnsGameMark({ ending: 'resigned', studentMoves: MIN_STUDENT_MOVES_BEFORE_RESIGN - 1 })).toBe(false)
+    expect(earnsGameMark({ ending: 'resigned', studentMoves: MIN_STUDENT_MOVES_BEFORE_RESIGN })).toBe(true)
+    expect(earnsGameMark({ ending: 'checkmate', studentMoves: MIN_STUDENT_MOVES_FOR_XP })).toBe(true)
+    expect(earnsGameMark({ ending: 'checkmate', studentMoves: MIN_STUDENT_MOVES_FOR_XP - 1 })).toBe(false)
+    expect(earnsGameMark({ ending: 'ongoing', studentMoves: 50 })).toBe(false)
   })
 })
 

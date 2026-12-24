@@ -16,18 +16,42 @@ export const MAX_SPARRING_XP_PER_DAY = SPARRING_DAILY_LIMIT * (SPARRING_GAME_XP 
 // How the game ended, as the server replays it; "resigned" is the student giving up.
 export type SparringEnding = 'checkmate' | 'stalemate' | 'draw' | 'resigned' | 'ongoing'
 
-// "unknown-start": the game began neither at the start nor at the end of a lesson the student
-// finished (and can open), so anyone could post a made-up position that ends in a quick mate.
+// "unknown-start": the game began neither at the start nor on a line of a lesson the student can
+// open, so anyone could post a made-up position that ends in a quick mate.
 export type SparringRefusal = 'unfinished' | 'too-short' | 'unknown-start' | 'daily-limit' | 'already-reviewed'
 
 export type SparringVerdict = { counted: true; xp: number } | { counted: false; xp: 0; reason: SparringRefusal }
 
 const refuse = (reason: SparringRefusal): SparringVerdict => ({ counted: false, xp: 0, reason })
 
-// A game played to the end with enough moves of the student: what pays XP and what the
-// achievements count.
+// A game played to the end with enough moves of the student: what pays XP and what the trail counts.
 export function isFullGame({ ending, studentMoves }: { ending: SparringEnding; studentMoves: number }): boolean {
   return ending !== 'ongoing' && studentMoves >= MIN_STUDENT_MOVES_FOR_XP
+}
+
+// A mark ("first game") is for a game that was played, not for one given up early: a resign needs
+// this many moves of the student before it. A mate or a draw needs only a full game.
+export const MIN_STUDENT_MOVES_BEFORE_RESIGN = 20
+
+export function earnsGameMark({ ending, studentMoves }: { ending: SparringEnding; studentMoves: number }): boolean {
+  if (ending === 'resigned') return studentMoves >= MIN_STUDENT_MOVES_BEFORE_RESIGN
+  return isFullGame({ ending, studentMoves })
+}
+
+// The help a student took during a game, as the browser counted it. Null in the games stored
+// before it was counted: nothing is known against them, so what they already earned stays.
+export interface GameHelp {
+  hints: number | null
+  undos: number | null
+  // The evaluation bar was on at some moment: it gives every blunder away as it happens.
+  evalShown: boolean | null
+}
+
+// One undo forgives a slip of the mouse; more than that is trying moves until one works.
+export const MAX_UNDOS_UNAIDED = 1
+
+export function isUnaidedGame({ hints, undos, evalShown }: GameHelp): boolean {
+  return !hints && (undos ?? 0) <= MAX_UNDOS_UNAIDED && !evalShown
 }
 
 export function judgeSparringGame({
