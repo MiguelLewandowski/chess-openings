@@ -23,13 +23,16 @@ export async function ogFonts() {
   ]
 }
 
-/** The cburnett pieces as data URIs, for an SVG board drawn inside a share image. */
+/** The cburnett pieces as SVG markup (the inside of each 45x45 file), for a board drawn inside a share image. */
 export async function ogPieces(): Promise<(color: 'w' | 'b', role: string) => string> {
   const roles = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn']
   const pieces = new Map<string, string>()
   await Promise.all(
     (['w', 'b'] as const).flatMap((color) =>
-      roles.map(async (role) => pieces.set(`${color}${role}`, dataUri(await fromPublic('pieces', 'cburnett', `${color}${role}.svg`)))),
+      roles.map(async (role) => {
+        const file = (await fromPublic('pieces', 'cburnett', `${color}${role}.svg`)).toString('utf8')
+        pieces.set(`${color}${role}`, file.replace(/^[^]*?<svg[^>]*>|<\/svg>\s*$/g, ''))
+      }),
     ),
   )
   return (color, role) => pieces.get(`${color}${role}`) ?? ''
