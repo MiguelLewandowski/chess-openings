@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsDate, IsEmail, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator'
 import { ACCESS_MODES, MAX_ACCESS_CODE_BATCH, type AccessCodeStatus, type AccessMode } from '@chess-openings/domain'
+import { NormalizedEmail } from '../../../common/normalized-email.decorator'
 
 export class RedeemAccessCodeDto {
   @ApiProperty({ example: 'ABCD-EFGH-JKMN', description: 'As typed: case, spaces and hyphens do not matter.' })
@@ -87,6 +88,7 @@ export class CourseAccessModeDto {
 
 export class CourseAccessGrantDto {
   @ApiProperty({ example: 'aluno@example.com' })
+  @NormalizedEmail()
   @IsEmail()
   email: string
 

@@ -1,9 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { IsEmail, IsIn, IsOptional } from 'class-validator'
 import { LANGUAGES, type Language } from '@chess-openings/domain'
+import { NormalizedEmail } from '../../../common/normalized-email.decorator'
 
 export class ForgotPasswordDto {
   @ApiProperty({ example: 'student@example.com' })
+  @NormalizedEmail()
   @IsEmail({}, { message: 'Enter a valid e-mail address.' })
   email: string
 
