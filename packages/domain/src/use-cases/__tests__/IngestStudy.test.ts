@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { ContentNotReviewedError, IngestStudy, groupLessons } from '../IngestStudy'
+import { ContentNotReviewedError, IngestStudy, ProgressAtRiskError, groupLessons } from '../IngestStudy'
 import type { IPgnParser, ParsedChapter, ParsedNode } from '../../services/IPgnParser'
 import type { IEngineService } from '../../services/IEngineService'
 import type { ICoachService } from '../../services/ICoachService'
@@ -34,7 +34,7 @@ function chain(prefix: string, moves: string): ParsedNode[] {
   return [nodes[0]]
 }
 
-function setup(chapters: ParsedChapter[]) {
+function setup(chapters: ParsedChapter[], storedProgress = 0) {
   const parser: IPgnParser = { parseStudy: vi.fn().mockReturnValue(chapters) }
   const engine: IEngineService = { getEvaluationsBatch: vi.fn().mockResolvedValue({}) }
   const coach: ICoachService = {
@@ -44,12 +44,13 @@ function setup(chapters: ParsedChapter[]) {
   }
   let saved: IngestStudyData | undefined
   const repo: IContentRepository = {
+    countProgress: vi.fn().mockResolvedValue(storedProgress),
     upsertStudy: vi.fn().mockImplementation(async (data: IngestStudyData) => {
       saved = data
       return { id: 'op-1', name: data.openingName }
     }),
   }
-  return { useCase: new IngestStudy(parser, engine, coach, repo), coach, saved: () => saved! }
+  return { useCase: new IngestStudy(parser, engine, coach, repo), engine, coach, saved: () => saved! }
 }
 
 describe('groupLessons', () => {
@@ -255,5 +256,26 @@ describe('IngestStudy', () => {
     const { useCase, saved } = setup([chapter('Única', 'WHITE', chain('u', 'c4 e5 Nc3'))])
     await useCase.execute('pgn', { useAuthorComments: true })
     expect(saved().lessons[0].branch).toBeNull()
+  })
+})
+
+describe('IngestStudy over an opening students already practice', () => {
+  const chapters = () => [chapter('Lição 1', 'WHITE', chain('a', 'e4 e5'))]
+
+  it('should refuse before spending any engine or coach call', async () => {
+    const { useCase, engine, coach, saved } = setup(chapters(), 3)
+    const attempt = useCase.execute('pgn')
+    await expect(attempt).rejects.toThrow(ProgressAtRiskError)
+    await expect(attempt).rejects.toMatchObject({ openingSlug: 'inglesa', records: 3 })
+    expect(engine.getEvaluationsBatch).not.toHaveBeenCalled()
+    expect(coach.generateExplanationsBatch).not.toHaveBeenCalled()
+    expect(saved()).toBeUndefined()
+  })
+
+  it('should only accept the exact number of records it would erase', async () => {
+    const { useCase, saved } = setup(chapters(), 3)
+    await expect(useCase.execute('pgn', { eraseProgress: 2 })).rejects.toThrow(ProgressAtRiskError)
+    await useCase.execute('pgn', { eraseProgress: 3 })
+    expect(saved().openingSlug).toBe('inglesa')
   })
 })

@@ -147,6 +147,13 @@ describe('AuthController (e2e)', () => {
     })
   })
 
+  it('refuses the token of an account that was deleted, instead of failing on the first write', async () => {
+    const { body } = await request(app.getHttpServer()).post('/api/auth/guest')
+    await ctx.prisma.user.delete({ where: { id: body.user.id } })
+    const res = await request(app.getHttpServer()).get('/api/progress/reviews/due').set('Authorization', `Bearer ${body.token}`)
+    expect(res.status).toBe(401)
+  })
+
   it('GET /api/auth/me without token → 401', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/me')
     expect(res.status).toBe(401)

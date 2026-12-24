@@ -144,6 +144,7 @@ function storedEvaluations(prisma: PrismaService): IEngineService {
 async function parseStudy(pgn: string, engine: IEngineService): Promise<IngestStudyData> {
   const captured: IngestStudyData[] = []
   const repo: IContentRepository = {
+    countProgress: async () => 0,
     upsertStudy: async (data) => {
       captured.push(data)
       return { id: 'in-place', name: data.openingName }

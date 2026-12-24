@@ -23,6 +23,7 @@ import {
   isGuestEmail,
   normalizeAccessCode,
 } from '@chess-openings/domain'
+import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaAccessCodeRepository } from '../../infrastructure/repositories/prisma-access-code.repository'
 import { PrismaCourseAccessRepository, courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
@@ -57,6 +58,7 @@ export class AccessService {
     private readonly prisma: PrismaService,
     codeRepo: PrismaAccessCodeRepository,
     accessRepo: PrismaCourseAccessRepository,
+    private readonly catalog: CatalogCache,
   ) {
     this.redeemAccessCode = new RedeemAccessCode(codeRepo, accessRepo)
     this.generateAccessCodes = new GenerateAccessCodes(codeRepo, accessRepo, (size) => randomBytes(size))
@@ -113,6 +115,7 @@ export class AccessService {
   async setMode(course: string, dto: CourseAccessModeDto): Promise<{ course: string; mode: string; freeLessonCount: number }> {
     const data = { accessMode: dto.mode, ...(dto.freeLessonCount !== undefined && { freeLessonCount: dto.freeLessonCount }) }
     const { count } = await this.prisma.opening.updateMany({ where: courseWhere(course), data })
+    this.catalog.clear()
     if (count === 0) throw new NotFoundException({ code: 'COURSE_NOT_FOUND', message: `O curso '${course}' não existe.` })
     const opening = await this.prisma.opening.findFirstOrThrow({ where: courseWhere(course), select: { freeLessonCount: true } })
     return { course, mode: dto.mode, freeLessonCount: opening.freeLessonCount }
