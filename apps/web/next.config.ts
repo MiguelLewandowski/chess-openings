@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   // The repo keeps its own guide for agents; without this `next dev` writes an AGENTS.md here.
   agentRules: false,
   poweredByHeader: false,
+  // The cards had a page of their own; "Hoje" starts the same session. Old links still arrive here.
+  redirects: async () => [{ source: "/:locale(pt|en|es)?/cartoes", destination: "/painel", permanent: false }],
   headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   // No page uses next/image: this turns its endpoint (/_next/image) off.
   images: { unoptimized: true },
