@@ -124,6 +124,25 @@ export function bandStats(band: Explorer, target: Explorer): GameStats {
   return async (fen, reach) => (reach >= OWN_BAND_MIN_REACH ? await band.query(fen, 'amateurs') : null) ?? (await target.query(fen, 'amateurs'))
 }
 
+const TABLE_MOVES = [3, 5, 8, 10, 12]
+
+// One row per band: how many students still have an answer at each move, and the book moves per game.
+export async function coverageTable(
+  book: ReadonlyMap<string, string>,
+  startFen: string,
+  student: Color,
+  statsOf: (bucket: number) => GameStats,
+): Promise<{ rows: string[]; target: Coverage }> {
+  const rows = [`${'faixa'.padEnd(10)}${TABLE_MOVES.map((m) => `L${m}`.padStart(8)).join('')}  lances por partida`]
+  let target: Coverage | null = null
+  for (const { label, bucket } of REPORT_BANDS) {
+    const coverage = await coverageOf(book, startFen, student, statsOf(bucket))
+    if (bucket === TARGET_BUCKET) target = coverage
+    rows.push(`${label.padEnd(10)}${TABLE_MOVES.map((m) => percent(coverage.atMove.get(m) ?? 0).padStart(8)).join('')}  ${coverage.movesPerGame.toFixed(2).replace('.', ',')}`)
+  }
+  return { rows, target: target! }
+}
+
 const HOLE_MIN_REACH = 0.01
 
 // The holes a finished course may not have, except the ones left open on purpose.

@@ -55,7 +55,7 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
 Leva de alguns minutos a ~20 (centenas de consultas ao explorer e à engine; tudo fica em
 cache, então rodar de novo é rápido). Rode em segundo plano e acompanhe a saída.
 
-No topo do arquivo sai a cobertura (lances 3, 5 e 8), quantas linhas acabam com o rei seguro e as
+No topo do arquivo saem a cobertura por faixa de rating, quantas linhas acabam com o roque e as
 respostas em 1% ou mais das partidas que ficaram sem lance. Se faltar cobertura, aumente
 `--orcamento`; não baixe outros números. Um buraco que fica de propósito vai para
 `<curso>.dispensas.txt`, com o motivo.
@@ -89,7 +89,7 @@ Leia o `.txt` inteiro. Cada linha vem com comentários `//` (frequência, avalia
    "2...d6" vira "Defesa Philidor: as pretas fecham o centro"; o lance pode vir junto
    ("2.d4 d5 3.Cc3 — Variante Winawer"), nunca sozinho. Nome que existe em outra abertura ganha
    contexto: "Defesa Berlinense (na Abertura do Bispo)". O verificador reprova título que é só lance.
-5. **Ordem.** O rascunho já vem por valor; mantenha os capítulos com `modulo: começo rápido` no início.
+5. **Ordem.** A lição 1 mostra o esquema da abertura e nunca é uma armadilha; o resto vem por valor. Mantenha os capítulos com `modulo: começo rápido` no início.
    Se mudar a ordem ou tirar linhas, rode `pnpm lessons:coverage <arquivo.txt>` de novo.
 
 ## 5. Validar e apresentar

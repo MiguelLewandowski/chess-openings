@@ -1,7 +1,7 @@
 import { formatLine } from '../chess/notation'
 import { STARTING_FEN, type Color } from '../chess/types'
 import { percent } from '../coverage'
-import type { LineEnd, StopReason } from './build'
+import type { KingSafety, LineEnd, StopReason } from './build'
 import type { DraftChapter } from './chapters'
 
 export interface RenderInput {
@@ -48,8 +48,14 @@ const REASONS: Record<StopReason, string> = {
   'no-games': 'para onde acabam as partidas',
 }
 
-function endNote({ reason, castled, nextMoveErrorRate }: LineEnd): string {
-  const parts = [`principal: ${REASONS[reason]}`, castled ? 'rei seguro' : 'rei ainda sem roque']
+const KINGS: Record<KingSafety, string> = {
+  castled: 'roque feito',
+  free: 'roque livre',
+  center: 'rei ainda sem roque',
+}
+
+function endNote({ reason, king, nextMoveErrorRate }: LineEnd): string {
+  const parts = [`principal: ${REASONS[reason]}`, KINGS[king]]
   if (nextMoveErrorRate !== null) parts.push(`${percent(nextMoveErrorRate)} erram no lance seguinte`)
   return parts.join(', ')
 }

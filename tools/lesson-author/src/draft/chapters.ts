@@ -33,9 +33,10 @@ export interface DraftChapter {
 export interface ChapterPlan {
   lessons: number // how many to aim for
   student: Color
+  system: string[] // the scheme's moves (SAN); the first lesson shows them
   names: OpeningNames
   players: string // "1200–1399"
-  finish: (line: DraftNode[]) => Promise<LineEnd>
+  finish: (line: DraftNode[], showCastling?: boolean) => Promise<LineEnd>
   settle: (line: DraftNode[]) => Promise<void> // only to the end of the exchange, for a variation
   stats: GameStats
 }
@@ -94,15 +95,18 @@ export async function planChapters(roots: DraftNode[], startLength: number, plan
 // the student has not seen; a lesson left with almost nothing new gives its lines to the lessons
 // that reach the same positions.
 async function teach(groups: Group[], start: DraftNode[], plan: ChapterPlan): Promise<Lesson[]> {
-  const { ordered, quick } = await inOrder(groups, start, plan)
+  const opener = await openingLesson(groups, plan)
+  const { ordered, quick } = await inOrder(groups, start, plan, opener?.group)
   const taught = new Set<string>()
   const lessons: Lesson[] = []
   for (const [i, group] of ordered.entries()) {
     const news = (line: DraftNode[]) => line.filter((n) => n.origin && !taught.has(keyOf(n)))
-    const [first, ...others] = linesOf(group).sort((a, b) => sum(news(b), (n) => n.reach) - sum(news(a), (n) => n.reach) || last(b).games - last(a).games)
-    const { line: main, end } = await finished(first, plan)
+    const shown = opener?.group === group ? opener.line : null
+    const byNews = linesOf(group).sort((a, b) => sum(news(b), (n) => n.reach) - sum(news(a), (n) => n.reach) || last(b).games - last(a).games)
+    const first = byNews.find((line) => shown && startsWith(line, shown)) ?? byNews[0]
+    const { line: main, end } = await finished(first, plan, shown !== null)
     const lines = [main]
-    for (const line of others) {
+    for (const line of byNews.filter((other) => other !== first)) {
       const whole = last(line).joins ? line : line.some((n) => n.mistake) ? (await finished(line, plan)).line : await settled(line, plan)
       if (!lines.some((other) => startsWith(other, whole))) lines.push(whole)
     }
@@ -115,6 +119,34 @@ async function teach(groups: Group[], start: DraftNode[], plan: ChapterPlan): Pr
     fresh.forEach((key) => taught.add(key))
   }
   return lessons
+}
+
+// The student should see the opening before anything else: the first lesson is the one whose main
+// line plays most of the scheme, and among those the most common. Its line goes on to the castling.
+// Never a trap.
+async function openingLesson(groups: Group[], plan: ChapterPlan): Promise<{ group: Group; line: DraftNode[] } | null> {
+  const candidates = groups
+    .filter((group) => !isTrap(group))
+    .flatMap((group) => linesOf(group).map((line) => ({ group, line })))
+    .filter(({ line }) => !line.some((n) => n.mistake))
+  const scheme = new Set(plan.system.filter((san) => !san.startsWith('O-O')).map(target))
+  let best: { group: Group; line: DraftNode[]; shown: number } | null = null
+  for (const { group, line } of candidates) {
+    const whole = scheme.size > 0 ? (await finished(line, plan)).line : line
+    const played = new Set(whole.filter((n) => n.color === plan.student).map((n) => target(n.san)))
+    const shown = [...scheme].filter((move) => played.has(move)).length
+    if (!best || shown > best.shown || (shown === best.shown && moreCommon(line, best.line))) best = { group, line, shown }
+  }
+  return best
+}
+
+// The piece and where it goes: "Nbd2" and "Nd2" are the same move of a scheme.
+const target = (san: string): string => san.replace(/[+#x]/g, '').replace(/^([NBRQK])[a-h]?[1-8]?([a-h][1-8])$/, '$1$2')
+
+// Whether the opponent's replies lead here more often, from the first one that differs.
+function moreCommon(a: DraftNode[], b: DraftNode[]): boolean {
+  const at = a.findIndex((n, i) => n.san !== b[i]?.san)
+  return at >= 0 && at < b.length && a[at].reach > b[at].reach
 }
 
 // Moves each line to a lesson that reaches the position where it brings something new. Does
@@ -145,9 +177,9 @@ function handOver(lines: DraftNode[][], taught: ReadonlySet<string>, lessons: Le
 }
 
 // Extends a copy: the same line may be tried in several plans.
-async function finished(line: DraftNode[], plan: ChapterPlan): Promise<{ line: DraftNode[]; end: LineEnd }> {
+async function finished(line: DraftNode[], plan: ChapterPlan, showCastling = false): Promise<{ line: DraftNode[]; end: LineEnd }> {
   const copy = [...line.slice(0, -1), { ...last(line) }]
-  const end = await plan.finish(copy)
+  const end = await plan.finish(copy, showCastling)
   return { line: copy, end }
 }
 
@@ -196,10 +228,10 @@ function decisionsOf(group: Group): Decision[] {
   return [...new Map(ours.map((n) => [keyOf(n), { key: keyOf(n), san: n.san, value: n.reach * n.lossCp }])).values()]
 }
 
-// First the quick start: the fewest lessons that carry the student through the opening's second
+// After the lesson that opens the course, the quick start: the fewest lessons that carry the student through the opening's second
 // decision in most games. Then the rest. In both, always the lesson that adds most to the ones
 // before it.
-async function inOrder(groups: Group[], start: DraftNode[], { student, stats }: ChapterPlan): Promise<{ ordered: Group[]; quick: number }> {
+async function inOrder(groups: Group[], start: DraftNode[], { student, stats }: ChapterPlan, opener?: Group): Promise<{ ordered: Group[]; quick: number }> {
   const startFen = last(start).fenAfter
   const move = moveNumberOf(startFen) + (student === 'w' && sideToMove(startFen) === 'b' ? 2 : 1)
   const decisions = new Map(groups.map((g) => [g, decisionsOf(g)]))
@@ -222,8 +254,9 @@ async function inOrder(groups: Group[], start: DraftNode[], { student, stats }: 
   }
 
   const goal = Math.min(QUICK_START_COVERAGE, QUICK_START_SHARE_OF_COURSE * (await covered(groups)))
-  const quick: Group[] = []
-  let now = 0
+  const opening = opener ? [opener] : []
+  const quick = [...opening]
+  let now = await covered(quick)
   while (now < goal && quick.length < groups.length) {
     let best: { group: Group; covered: number } | null = null
     for (const group of groups.filter((g) => !quick.includes(g))) {
@@ -233,7 +266,7 @@ async function inOrder(groups: Group[], start: DraftNode[], { student, stats }: 
     quick.push(best!.group)
     now = best!.covered
   }
-  const first = byValue(quick, [])
+  const first = [...opening, ...byValue(quick.filter((g) => g !== opener), opening)]
   return { ordered: [...first, ...byValue(groups.filter((g) => !quick.includes(g)), first)], quick: quick.length }
 }
 

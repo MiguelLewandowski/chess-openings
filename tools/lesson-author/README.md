@@ -100,6 +100,7 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
   peças menores fora), a avaliação não é pior que -0,30, a resposta mais comum não é uma cilada e
   nenhuma resposta comum exige um lance único. Teto no lance 12. Uma punição vai até o material ganho
   resistir a dois lances do adversário. O motivo da parada fica escrito acima da linha.
+  Se ela para com o roque livre e rocar custa até 0,30 contra uma resposta comum, termina no roque.
 - **`--estilo tatico`:** entre os nossos lances a até 0,50 do melhor (`--tolerancia-cp`), escolhe
   o que mais faz os adversários da faixa errarem de verdade: para cada candidato, a perda média
   das respostas reais (frequência do explorer × quanto a engine pune cada uma), com um bônus
@@ -110,11 +111,13 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
   São os três caminhos que o aluno escolhe no app: posicional (`solido`), equilibrado e tático.
 - **Capítulos:** a árvore é dividida pelos desvios do adversário até chegar a `--licoes`; respostas
   que se resolvem em um ou dois lances ficam juntas numa lição. Nomes da base de aberturas da Lichess.
-- **Ordem:** vem primeiro o que mais ajuda (alcance da posição × o que os jogadores perdem nela). As
-  lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
+- **Lição 1:** mostra a cara da abertura. É a linha que joga mais lances do `--esquema` (entre iguais, a
+  mais comum) e segue até o roque; sem esquema, a linha mais comum. Nunca é uma armadilha.
+- **Ordem:** da lição 2 em diante, vem primeiro o que mais ajuda (alcance da posição × o que os
+  jogadores perdem nela). As lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
   `modulo: começo rápido`: no app, ficam abertas a todos.
-- No topo do arquivo sai a cobertura medida, quantas linhas acabam com o rei seguro e o que ficou sem
-  resposta. `pnpm lessons:coverage <arquivo.txt>` mostra as cinco faixas.
+- No topo do arquivo saem a cobertura nas cinco faixas, quantas linhas acabam com o roque e o que ficou
+  sem resposta. Mudou o arquivo? `pnpm lessons:coverage <arquivo.txt>` mede de novo.
 - Nenhuma IA escolhe lances; cada linha vem comentada (`//`) com frequência e avaliação para
   você revisar. Precisa de `LICHESS_TOKEN`; Stockfish local é muito recomendado.
 
