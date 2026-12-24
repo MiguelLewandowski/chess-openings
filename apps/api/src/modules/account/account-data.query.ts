@@ -47,7 +47,7 @@ export const ACCOUNT_DATA = {
     orderBy: oldestFirst,
   },
   puzzleRushRuns: { select: { startedAt: true, finishedAt: true, score: true, xpEarned: true }, orderBy: { startedAt: 'asc' } },
-  puzzleServes: { select: { puzzle, servedAt: true }, orderBy: { servedAt: 'asc' } },
+  puzzleServes: { select: { puzzle, servedAt: true, source: true }, orderBy: { servedAt: 'asc' } },
   gameMistakes: {
     select: {
       platform: true,
