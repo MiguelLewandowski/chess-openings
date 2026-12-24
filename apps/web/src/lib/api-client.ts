@@ -316,9 +316,10 @@ export const apiClient = {
   },
   puzzles: {
     overview: (token: string) => apiFetch<PuzzleOverview>('/puzzles/overview', { token }),
-    next: (source: PuzzleSource, theme: string | undefined, token: string) => {
+    next: (source: PuzzleSource, theme: string | undefined, token: string, after?: string) => {
       const params = new URLSearchParams({ source })
       if (theme) params.set('theme', theme)
+      if (after) params.set('after', after)
       return apiFetch<PuzzleNext>(`/puzzles/next?${params.toString()}`, { token })
     },
     daily: (token: string) => apiFetch<PuzzleDaily | null>('/puzzles/daily', { token }),

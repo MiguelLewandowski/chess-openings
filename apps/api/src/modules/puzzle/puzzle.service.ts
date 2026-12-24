@@ -62,6 +62,8 @@ interface PuzzleRow {
 export interface NextPuzzleFilter {
   source: PuzzleSource
   theme?: string
+  // The puzzle the student has just left: it does not come back even when its answer was lost.
+  after?: string
 }
 
 @Injectable()
@@ -72,12 +74,21 @@ export class PuzzleService {
   ) {}
 
   // The next puzzle near the student's rating that they have not played, from the chosen source.
+  // One already handed out and not answered comes back first: reloading is not a way to swap it.
   async next(userId: string, filter: NextPuzzleFilter): Promise<PuzzleNext> {
     if (filter.source === 'theme' && (!filter.theme || !isPuzzleTheme(filter.theme))) {
       throw new BadRequestException(`Unknown theme. Use one of: ${PUZZLE_THEMES.join(', ')}.`)
     }
     const player = await this.player(userId)
+    const origin = filter.source === 'theme' ? `theme:${filter.theme}` : filter.source
+    const waiting = await this.waitingPuzzle(userId, origin)
+    if (waiting && waiting.id !== filter.after) {
+      await this.serve(userId, waiting.id, origin)
+      return { puzzle: waiting, player }
+    }
+
     const where: Prisma.Sql[] = [Prisma.sql`NOT EXISTS (SELECT 1 FROM "PuzzleAttempt" a WHERE a."userId" = ${userId} AND a."puzzleId" = p.id)`]
+    if (filter.after) where.push(Prisma.sql`p.id <> ${filter.after}`)
     if (filter.source === 'theme' && filter.theme) where.push(Prisma.sql`p.themes @> ARRAY[${filter.theme}]::text[]`)
     if (filter.source === 'openings') {
       const tags = await this.studiedOpeningTags(userId)
@@ -93,7 +104,7 @@ export class PuzzleService {
     }
     row ??= await this.pick(where)
     const puzzle = row ? toCard(row) : null
-    if (puzzle) await this.serve(userId, puzzle.id)
+    if (puzzle) await this.serve(userId, puzzle.id, origin)
     return { puzzle, player }
   }
 
@@ -102,7 +113,7 @@ export class PuzzleService {
     const row = await this.pickInBands(where, DAILY_RATING.min, DAILY_RATING.max, dailyPuzzleSeed(now))
     const puzzle = row ? toCard(row) : null
     if (!row || !puzzle) return null
-    await this.serve(userId, puzzle.id)
+    await this.serve(userId, puzzle.id, 'daily')
     const first = await this.prisma.puzzleAttempt.findFirst({
       where: { userId, puzzleId: row.id },
       orderBy: { createdAt: 'asc' },
@@ -392,13 +403,21 @@ export class PuzzleService {
     return rows[0] ?? null
   }
 
+  // The last puzzle handed out from this origin, if the student has not answered it.
+  private async waitingPuzzle(userId: string, origin: string): Promise<PuzzleCard | null> {
+    const last = await this.prisma.puzzleServe.findFirst({ where: { userId, source: origin }, orderBy: { servedAt: 'desc' }, select: { puzzle: true } })
+    if (!last) return null
+    const answered = await this.prisma.puzzleAttempt.findFirst({ where: { userId, puzzleId: last.puzzle.id }, select: { id: true } })
+    return answered ? null : toCard(last.puzzle)
+  }
+
   // Only an answer to a puzzle the API handed out counts (see judgePuzzleAnswer).
-  private async serve(userId: string, puzzleId: string): Promise<void> {
+  private async serve(userId: string, puzzleId: string, source: string): Promise<void> {
     const servedAt = new Date()
     await this.prisma.puzzleServe.upsert({
       where: { userId_puzzleId: { userId, puzzleId } },
-      create: { userId, puzzleId, servedAt },
-      update: { servedAt },
+      create: { userId, puzzleId, servedAt, source },
+      update: { servedAt, source },
     })
   }
 
