@@ -1,4 +1,5 @@
-import type { ExerciseMove, GameStatus, SessionMode } from '@/store/GameStore'
+import type { ExerciseMove, GameStatus } from '@/store/GameStore'
+import type { LessonStep } from './lesson-steps'
 import type { SparringOutcome } from './sparring'
 
 // When the page-turn and the mate sounds play. Pure, so the rules are tested without a browser;
@@ -139,7 +140,7 @@ export function practiceFinishSound(lastMove: { san: string; isOpponentResponse:
 }
 
 interface PracticeMoment {
-  mode: SessionMode
+  step: LessonStep
   status: GameStatus
   exerciseId: string | null
   exerciseMoves: ExerciseMove[]
@@ -159,7 +160,7 @@ export interface PracticeSound {
 // the combo), a low one for a move off the line, and the end of a practised line. A demonstration
 // has nothing to answer: its moves are the ones the arrow shows.
 export function practiceSound(next: PracticeMoment, prev: PracticeMoment): PracticeSound | null {
-  if (next.mode !== 'practice' || next.exerciseId !== prev.exerciseId) return null
+  if (next.step !== 'recall' || next.exerciseId !== prev.exerciseId) return null
   if (next.mistakes > prev.mistakes) return { answer: 'wrong', combo: 0, finish: null }
   if (next.currentNodeId === prev.currentNodeId || next.currentNodeId === null) return null
   const node = next.exerciseMoves.find((m) => m.id === next.currentNodeId)

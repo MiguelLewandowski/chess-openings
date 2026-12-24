@@ -96,15 +96,15 @@ function Opening({ place, first }: { place: LessonPlace; first: SessionExercise[
 // closing (verdict, pawn, next review) is the real one.
 function DemoCompletion({ lesson }: { lesson: RefObject<HTMLDivElement | null> }) {
   const status = useGameStore((s) => s.status)
-  const mode = useGameStore((s) => s.mode)
+  const step = useGameStore((s) => s.step)
   const completion = useGameStore((s) => s.completion)
 
   useEffect(() => {
-    if (mode !== 'practice' || status !== 'completed' || completion) return
+    if (step !== 'recall' || status !== 'completed' || completion) return
     const { mistakes, pieceHints, revealedMoves, bestCombo, exerciseMoves, setCompletion } = useGameStore.getState()
     void recordVisitorEvent('demo_done')
     setCompletion(demoCompletion({ mistakes, pieceHints, revealedMoves, bestCombo }, studentMoveCount(exerciseMoves)))
-  }, [mode, status, completion])
+  }, [step, status, completion])
 
   // On a phone the closing, with its pawn, is taller than what is left under the board: the page
   // follows it down to its button.

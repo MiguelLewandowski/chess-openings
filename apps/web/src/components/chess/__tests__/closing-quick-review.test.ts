@@ -49,7 +49,7 @@ function memory(): Storage {
 
 function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1') {
   useGameStore.setState({
-    mode: 'practice',
+    step: 'recall',
     status: 'completed',
     attemptId,
     completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },

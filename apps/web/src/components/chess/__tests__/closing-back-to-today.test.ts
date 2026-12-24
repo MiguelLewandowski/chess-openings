@@ -24,7 +24,7 @@ const initial = useGameStore.getState()
 // The end screen of a practice run.
 function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof LessonReader>> = {}) {
   useGameStore.setState({
-    mode: 'practice',
+    step: 'recall',
     status: 'completed',
     completion: { quality: 5, xpEarned: 30, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
     completionStatus: 'saved',

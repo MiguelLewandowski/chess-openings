@@ -15,7 +15,7 @@ import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 
 export default function Board() {
-  const { fen, status, mode, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
+  const { fen, status, step, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
   const drawing = useCommentSquares((s) => s.drawing)
   const boardRef = useRef<HTMLDivElement>(null)
 
@@ -82,16 +82,16 @@ export default function Board() {
         enabled: true,
         visible: true,
         // From memory the board gives nothing away: only the hint the student asked for.
-        autoShapes: mode === 'watch' ? (drawing ?? []) : hintShapes(fen, nextMove?.san, hintLevel),
+        autoShapes: step !== 'recall' ? (drawing ?? []) : hintShapes(fen, nextMove?.san, hintLevel),
       },
     })
-  }, [fen, status, mode, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel, drawing])
+  }, [fen, status, step, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel, drawing])
 
   // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
   // A circle drawn for the sentence already marks its square.
   const sources = useCommentSquares((s) => s.sources)
   const focused = useCommentSquares((s) => s.focused?.squares ?? null)
-  const quiet = mode === 'watch' && drawing === null
+  const quiet = step !== 'recall' && drawing === null
   useEffect(() => {
     const circled = (drawing ?? []).filter((shape) => !shape.dest).map((shape) => shape.orig)
     const custom = quiet ? new Map<Key, string>() : (commentHighlights({ mentions: allMentions(sources), circled, focused }) as Map<Key, string>)

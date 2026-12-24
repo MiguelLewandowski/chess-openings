@@ -18,6 +18,7 @@ import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
 import { getI18n } from "@/i18n/server"
@@ -102,23 +103,31 @@ export default async function LessonPage({
     const theoryExercise = lesson.exercises.find(e => e.type === 'THEORY' && !e.cardKind)
     const practiceExercise = lesson.exercises.find(e => e.type === 'PRACTICE' && !e.cardKind)
     const cards = lesson.exercises.filter(e => e.cardKind)
-    const requested = resolvedSearch.exercise ? lesson.exercises.find(e => e.id === resolvedSearch.exercise) : undefined
-    // The lesson shows its line first (the theory, which carries the comments) and then asks
-    // for it from memory (the practice). A requested exercise is a review or a card: recall only.
-    const selectedExercise = requested ?? practiceExercise ?? theoryExercise
-    const watchExercise = !requested && practiceExercise ? theoryExercise : undefined
-    const isCard = Boolean(selectedExercise?.cardKind)
-
-    const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
     // The trail as the lesson opens: its end compares with it to name the next step and a phase
     // this lesson closes. Without it (API hiccup) the end still leads to the trail. A lesson of the
     // rules is a step of the trail wherever it was opened from, for whoever follows the trail.
     const trailVisit = isTrailVisit(resolvedSearch)
     const cookieStore = await cookies()
-    const trailRead = trailVisit || (lesson.opening.isTutorial && !requested)
-        ? await apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null)
-        : null
+    // The day's due cards tell a line on its day, its place in the queue and the quick review a
+    // lesson's end may offer. Without the list (API hiccup) the page still works, as a plain lesson.
+    const [trailRead, due] = await Promise.all([
+        trailVisit || (lesson.opening.isTutorial && !resolvedSearch.exercise)
+            ? apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null)
+            : null,
+        apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []),
+    ])
+    // An exercise asked for by its address (a review, a card), or the lesson's own line on its day.
+    const requested = resolvedSearch.exercise
+        ? lesson.exercises.find(e => e.id === resolvedSearch.exercise)
+        : practiceExercise && due.some(r => r.exercise.id === practiceExercise.id) ? practiceExercise : undefined
+    // The lesson plays its line first (the theory, which carries the comments) and then asks
+    // for it from memory (the practice).
+    const selectedExercise = requested ?? practiceExercise ?? theoryExercise
+    const watchExercise = practiceExercise && selectedExercise === practiceExercise ? theoryExercise : undefined
+    const isCard = Boolean(selectedExercise?.cardKind)
+
+    const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
+    const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
     // The end of the lesson's line leads to its critical position, while it was never played: the
@@ -134,10 +143,6 @@ export default async function LessonPage({
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
-    // The day's due cards: for a review, its place in the queue; for a lesson, the quick review
-    // its end may offer. A trail step offers none: the beginner follows the trail.
-    // Without the list (API hiccup) the page still works, as a plain card or lesson.
-    const due = requested || !fromTrail ? await apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : []
     const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
@@ -210,6 +215,9 @@ export default async function LessonPage({
         playing: selectedExercise.id,
         back: next.url,
     })
+    const ideas = theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined
+    // Without a promise of its own, a lesson opens with the start of its plan.
+    const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
     const stamp = isCard && selectedExercise.cardKind
@@ -225,7 +233,7 @@ export default async function LessonPage({
         <CourseScreenFrame screen={screen}>
             <main className="flex-1">
                 <LessonStartBeacon lessonId={lesson.id} />
-                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise}>
+                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise || Boolean(requested)}>
                     {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                     <LessonSession
                         key={selectedExercise.id}
@@ -241,13 +249,16 @@ export default async function LessonPage({
                                 <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="mt-3 inline-flex min-h-11 items-center" />
                             </>
                         }
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
+                        knownMoves={lesson.knownMoves}
+                        fromMemory={Boolean(requested)}
                         watch={watchExercise ? toSession(watchExercise) : null}
                         practice={toSession(selectedExercise)}
                         nextUrl={next.url}
                         nextLabel={next.label}
                         reviewable={!lesson.opening.isTutorial}
                         hasPawn={hasPawn}
-                        ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
+                        ideas={hasPawn ? ideas : undefined}
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                         closingNote={
                             isGuest ? (

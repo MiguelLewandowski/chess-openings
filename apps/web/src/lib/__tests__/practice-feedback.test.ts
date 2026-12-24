@@ -8,12 +8,12 @@ const moves = [
   { id: 'w2', parentId: 'b1', isOpponentResponse: true },
 ]
 
-const base = { mode: 'practice' as const, hintLevel: 0 as const, moves }
+const base = { step: 'recall' as const, hintLevel: 0 as const, moves }
 
 describe('practiceFeedback', () => {
   it('should say nothing during the demonstration', () => {
     for (const status of ['idle', 'thinking', 'waiting', 'completed'] as const) {
-      expect(practiceFeedback({ ...base, mode: 'watch', status, currentNodeId: 'b1' })).toBeNull()
+      expect(practiceFeedback({ ...base, step: 'play', status, currentNodeId: 'b1' })).toBeNull()
     }
   })
 

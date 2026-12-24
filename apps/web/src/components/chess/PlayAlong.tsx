@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useGameStore, previousStop, type ExerciseMove } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -13,6 +13,7 @@ import { coachVoice } from '@/lib/coach-voice'
 import { cn } from '@/lib/cn'
 import { lastMoveSquares } from '@/lib/last-move'
 import { mainLine } from '@/lib/lesson-reader'
+import { previousStop } from '@/lib/lesson-steps'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { IDLE_REMINDER_MS, LANDED_MS, OWN_MOVE_LANDED_MS } from '@/lib/timing'
@@ -33,7 +34,7 @@ const PLAYED_FOR_ME = 2
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 export function PlayAlong({ place, margin, demo = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; onRecall: () => void }) {
-  const { fen, status, comment, streak, exerciseMoves, currentNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+  const { fen, status, comment, streak, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const m = t.play.along
   const label = useMoveLabel()
@@ -43,7 +44,8 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
   const hushed = landedId !== currentNodeId
 
   const index = line.findIndex((move) => move.id === landedId)
-  const here = line[index]
+  // Nothing is said of the moves the student already knew: the page starts after them.
+  const here = landedId === startNodeId ? undefined : line[index]
   const next = line[line.findIndex((move) => move.id === currentNodeId) + 1]
   const turn = !!next && !next.isOpponentResponse && (status === 'idle' || status === 'error')
 
@@ -67,8 +69,8 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
   const played = line.slice(0, index + 1).filter((move) => !move.isOpponentResponse).length
   const reminded = useIdle(currentNodeId, turn)
   const refused = comment.kind !== 'text' && (comment.key === 'followArrow' || comment.key === 'alsoFollow')
-  const aside = !turn ? null : streak > PLAYED_FOR_ME ? m.yours : here && (played < TURNS_TOLD || reminded) ? m.turn : null
-  const back = previousStop(exerciseMoves, currentNodeId) !== null
+  const aside = !turn ? null : streak > PLAYED_FOR_ME ? m.yours : here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
+  const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
 
   const onward = status === 'completed' ? onRecall : playNextMove
   const theirs = playerColor === 'white' ? m.theirs.black : m.theirs.white
@@ -111,7 +113,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
       )}
       {refused ? <Voice line={comment} aside /> : aside && <p className="ls-aside ls-enter">{aside}</p>}
 
-      {here ? (
+      {here && (
         <>
           <button type="button" className="ls-more" aria-expanded={more} onClick={() => setOpenAt(more ? null : here.id)}>
             <ChevronRight aria-hidden />
@@ -129,7 +131,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
               </div>
               <div className="flex flex-wrap">
                 <button type="button" className="ls-link" onClick={onRecall}>
-                  {t.play.known}
+                  {t.play.open.known}
                 </button>
                 <button type="button" className="ls-link" data-soft onClick={restartExercise}>
                   {m.restart}
@@ -139,12 +141,6 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
             </div>
           )}
         </>
-      ) : (
-        turn && (
-          <button type="button" className="ls-link mt-1" data-soft onClick={onRecall}>
-            {t.play.known}
-          </button>
-        )
       )}
       <Spoken here={here} said={said} turn={turn ? next : undefined} hushed={hushed} />
     </LessonSheet>
