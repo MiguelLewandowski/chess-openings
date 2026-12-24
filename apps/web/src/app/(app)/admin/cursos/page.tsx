@@ -7,6 +7,7 @@ import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 import { plural } from '@/i18n/format'
 import { CourseState } from './CourseState'
+import { OfferForm, VideosForm } from './OfferForm'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -19,8 +20,10 @@ const linkClass = 'text-caption font-semibold text-accent hover:underline underl
 export default async function CoursesPage({ searchParams }: { searchParams: Promise<{ curso?: string }> }) {
   const [{ curso }, session, { t, locale }] = await Promise.all([searchParams, getSession(), getI18n()])
   const text = t.courses.admin
-  const courses = (await apiClient.admin.courses(session?.apiToken ?? '')).filter((course) => !course.isTutorial)
+  const token = session?.apiToken ?? ''
+  const courses = (await apiClient.admin.courses(token)).filter((course) => !course.isTutorial)
   const selected = courses.find((course) => course.course === curso) ?? courses.find((course) => course.status === 'DRAFT') ?? courses[0]
+  const content = selected ? await apiClient.admin.courseContent(selected.course, token) : null
 
   return (
     <div className="flex-1">
@@ -55,6 +58,22 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               </Link>
             </p>
           </section>
+        )}
+
+        {selected && content && (
+          <>
+            <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
+              <h2 className="font-display font-semibold text-sub text-ink-900">{t.courses.offer.title}</h2>
+              <p className="mt-1 text-caption text-ink-600">{t.courses.offer.intro}</p>
+              <OfferForm key={selected.course} course={selected.course} offer={content.offer} />
+            </section>
+
+            <details className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
+              <summary className="cursor-pointer font-display font-semibold text-sub text-ink-900">{t.courses.offer.videosTitle}</summary>
+              <p className="mt-1 text-caption text-ink-600">{t.courses.offer.videosIntro}</p>
+              <VideosForm key={selected.course} lessons={content.lessons} />
+            </details>
+          </>
         )}
       </PageBody>
     </div>

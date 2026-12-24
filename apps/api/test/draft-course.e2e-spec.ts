@@ -12,6 +12,7 @@ const DRAFT_NAME = 'Defesa Ainda Secreta'
 const DRAFT = 'defesa-ainda-secreta'
 const LESSON = 'Capitulo Escondido'
 const COMMENT = 'COMENTARIO-DE-RASCUNHO'
+const AUTHOR = 'Professor Escondido'
 const LINE = '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'
 
 const study = (name: string, lessons: string[], comment: string) =>
@@ -56,6 +57,7 @@ describe('Draft course (e2e)', () => {
     await resetDatabase(ctx.prisma)
     await importCourse('Defesa da Casa', ['Aberta'], 'Texto da casa.')
     await importCourse(DRAFT_NAME, [1, 2, 3].map((n) => `${LESSON} ${n}`), COMMENT, { authored: true })
+    await ctx.prisma.courseOffer.create({ data: { course: DRAFT, authorName: AUTHOR, buyUrl: 'https://loja.exemplo.com/secreto' } })
   })
 
   afterAll(() => app.close())
@@ -106,7 +108,7 @@ describe('Draft course (e2e)', () => {
   // The routes that say anything of the draft to this reader, whatever id they try.
   async function leaks(token?: string): Promise<string[]> {
     const draft = await draftRow()
-    const secrets = [DRAFT_NAME, LESSON, COMMENT, draft.previewKey ?? 'sem segredo']
+    const secrets = [DRAFT_NAME, LESSON, COMMENT, AUTHOR, 'loja.exemplo.com', draft.previewKey ?? 'sem segredo']
     const exercises = draft.lessons.flatMap((l) => l.exercises.map((e) => e.id))
     const ids = [draft.id, ...draft.lessons.map((l) => l.id), ...exercises]
     const candidates = [DRAFT, draft.id, ...draft.lessons.map((l) => l.id), ...exercises]
