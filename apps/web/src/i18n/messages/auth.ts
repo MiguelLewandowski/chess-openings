@@ -110,7 +110,7 @@ export const auth = defineMessages(
       register: {
         title: 'Create account',
         submit: 'Create account',
-        hasAccount: 'Already have an account?',
+        hasAccount: 'Have an account?',
         login: 'Log in',
         guestCarry: 'You are browsing as a guest. What you did so far comes along to the new account.',
       },
