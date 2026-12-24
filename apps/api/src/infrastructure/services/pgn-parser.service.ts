@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { parseLanguage, readAlternativeTags, readShareTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
+import { parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type VisualMarkers } from '@chess-openings/domain'
 
 // `also`, `miss`, `slip`, `why` and `share` are not standard commands: they are the course's own (see
 // writeAlternativeTags and writeShareTag in the domain).
@@ -45,6 +45,7 @@ export class PgnParserService implements IPgnParser {
         language: tags.Language ? (parseLanguage(tags.Language) ?? undefined) : undefined,
         sourceKey: tags.LessonKey?.trim() || undefined,
         quickStart: tags.Module === 'quick-start',
+        promise: readLessonPromise(tags.Promise),
         studentColor: this.studentColor(tags.Orientation, initialFen),
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,

@@ -310,6 +310,8 @@ model Lesson {
   videoUrl  String?    // Vídeo do autor sobre esta lição, em outro site (abre em aba nova)
   // Começo rápido: as primeiras lições do curso, abertas a todos sem esperar a anterior.
   quickStart Boolean   @default(false)
+  // O que o aluno leva da lição, em uma frase de até 90 letras. Null = ninguém escreveu ainda.
+  promise   String?
   // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
   sourceKey String     @default(cuid())
   // Saiu do curso: some das telas e das revisões, mas o progresso dos alunos fica guardado.
