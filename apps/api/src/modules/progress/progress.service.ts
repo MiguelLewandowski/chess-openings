@@ -59,6 +59,7 @@ import {
   type PracticeDetail,
   locatePracticeDetail,
   addShownPaths,
+  daysAway,
   walkPath,
   PAWN_HOME,
   toPawnRank,
@@ -533,13 +534,15 @@ export class ProgressService {
     return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
   }
 
-  async findDueReviews(userId: string) {
+  async findDueReviews(userId: string, now: Date = new Date()) {
     const scope = await findReviewScope(this.prisma, userId)
     const rows = await this.prisma.userProgress.findMany({
-      where: dueReviewsWhere(userId, scope, new Date()),
+      where: dueReviewsWhere(userId, scope, now),
       select: {
         nextReview: true,
         easinessFactor: true,
+        interval: true,
+        updatedAt: true,
         leftBookAt: true,
         exercise: {
           select: {
@@ -561,10 +564,11 @@ export class ProgressService {
       // Everything of one day is due from the same instant: the one practised longest ago first.
       orderBy: [{ nextReview: 'asc' }, { updatedAt: 'asc' }],
     })
-    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, ...row }) => ({
+    return rows.map(({ exercise: { moves, ...exercise }, leftBookAt, interval, updatedAt, ...row }) => ({
       ...row,
       // Why the line is here before its day: the student left it in a game.
       leftBook: leftBookAt !== null,
+      daysAway: daysAway({ interval, practicedAt: updatedAt, leftBookAt }, now),
       exercise: { ...exercise, studentMoves: studentMoveCount(moves) },
     }))
   }
