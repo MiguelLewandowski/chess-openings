@@ -99,6 +99,7 @@ export function collectMoves(
       isOpponentResponse: node.isOpponentResponse,
       coachInsights: node.coachInsights ? JSON.parse(JSON.stringify(node.coachInsights)) : undefined,
       visualMarkers: node.visualMarkers ? JSON.parse(JSON.stringify(node.visualMarkers)) : undefined,
+      alternatives: node.alternatives ? JSON.parse(JSON.stringify(node.alternatives)) : undefined,
       exerciseId,
       parentId,
     })

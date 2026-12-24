@@ -1,4 +1,5 @@
 import type { Language } from '../entities/Language'
+import type { MoveAlternatives } from '../entities/MoveAlternatives'
 
 export interface VisualMarkers {
   arrows: string[]
@@ -12,6 +13,8 @@ export interface ParsedNode {
   player: 'WHITE' | 'BLACK'
   originalComment: string
   visualMarkers: VisualMarkers | null
+  // The other moves of the position, when the study carries them.
+  alternatives?: MoveAlternatives | null
   children: ParsedNode[]
   isMainLine: boolean
   pieceMoved: string

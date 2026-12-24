@@ -1,6 +1,7 @@
 import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
 import type { Language } from './Language'
+import type { MoveAlternatives } from './MoveAlternatives'
 import type { OpeningStyle } from './OpeningStyle'
 
 export interface IngestMoveNode {
@@ -11,6 +12,8 @@ export interface IngestMoveNode {
   complexity?: string | null
   coachInsights?: CoachInsight | null
   visualMarkers?: VisualMarkers | null
+  // Only on the student's moves (see MoveAlternatives).
+  alternatives?: MoveAlternatives | null
   children: IngestMoveNode[]
 }
 

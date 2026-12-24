@@ -198,6 +198,7 @@ export function buildOutputs(
       text: flag(node.id, text),
       arrows: note ? note.arrows.map((a) => `${a.color}${a.from}${a.to}`) : node.authorArrows,
       highlights: note ? note.highlights.map((h) => `${h.color}${h.square}`) : node.authorHighlights,
+      alternatives: node.alternatives,
     })
   }
 

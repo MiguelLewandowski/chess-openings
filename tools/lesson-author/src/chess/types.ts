@@ -1,3 +1,5 @@
+import type { MoveAlternatives } from '@chess-openings/domain'
+
 export type Color = 'w' | 'b'
 
 export const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -17,6 +19,7 @@ export interface LineNode {
   authorComment: string
   authorArrows: string[]
   authorHighlights: string[]
+  alternatives?: MoveAlternatives | null
   children: LineNode[]
 }
 

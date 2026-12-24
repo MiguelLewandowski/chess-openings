@@ -29,7 +29,7 @@ export class LessonService {
             moves: {
               select: {
                 id: true, san: true, fen: true, parentId: true,
-                isOpponentResponse: true, coachInsights: true, visualMarkers: true, absoluteCp: true,
+                isOpponentResponse: true, coachInsights: true, visualMarkers: true, absoluteCp: true, alternatives: true,
               },
               orderBy: { id: 'asc' },
             },

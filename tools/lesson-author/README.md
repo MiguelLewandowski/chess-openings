@@ -188,6 +188,23 @@ copie para `.claude/agents/` e `.claude/skills/`.
    `[REVISAR`. Para produção, rode com o `DATABASE_URL` apontando para a URL pública do banco.
    Reimportar a mesma abertura substitui as lições (e zera o progresso dos alunos nelas).
 
+## Os outros lances de cada posição
+
+Numa abertura quase toda posição tem mais de um lance bom, e o curso ensina um. No lance do aluno
+o PGN pode levar duas marcas dentro do comentário, que o importador grava em `Move.alternatives`:
+
+```
+{Texto do lance. [%also O-O:0.29,h3:0.04] [%miss dxe5:0.623:1.91:fxe5/Qh5+/g6]}
+```
+
+- `also`: perde até 0,30 peão para o lance do livro (`lance:frequência`). Jogar um deles não é erro;
+  o app pede o lance do livro.
+- `miss`: 5% ou mais jogam e perde 1 peão ou mais (`lance:frequência:perda:linha que castiga`).
+
+A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preencher cursos que já
+estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
+nenhuma marca não apaga as que o banco já tem.
+
 ## Tutoriais: "Primeiros passos" e "Fundamentos"
 
 Os tutoriais não usam IA: estão escritos em

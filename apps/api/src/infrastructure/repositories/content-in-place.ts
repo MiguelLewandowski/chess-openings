@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import type { IngestExerciseData, IngestMoveNode, IngestStudyData } from '@chess-openings/domain'
+import { parseMoveAlternatives, positionKey, type IngestExerciseData, type IngestMoveNode, type IngestStudyData, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { collectMoves, orderedIds } from './prisma-content.repository'
 
@@ -19,6 +19,7 @@ export interface StoredMove {
   isOpponentResponse: boolean
   coachInsights: Prisma.JsonValue
   visualMarkers: Prisma.JsonValue
+  alternatives: Prisma.JsonValue
 }
 
 export interface StoredExercise {
@@ -56,6 +57,8 @@ export interface ExerciseChange {
   after: { title: string; description: string | null; initialFen: string; moveCount: number; mainLine: string[] }
   // Comments that differ, by position in the tree ("1. e4", "1. e4 Kg7 2. Rh7+"…).
   comments: { at: string; before: string | null; after: string | null }[]
+  // Moves of the tree that carry alternatives, before and after.
+  alternatives: { before: number; after: number }
   data: IngestExerciseData
 }
 
@@ -83,7 +86,8 @@ export class StructureMismatchError extends Error {
 // revised study and lists what changed. Any difference in shape (number, order or title of
 // lessons and exercises, exercise type or card kind) aborts: the update is only safe when the
 // students' progress still points to the same lesson.
-export function planInPlaceUpdate(stored: StoredOpening, next: IngestStudyData): InPlacePlan {
+export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyData): InPlacePlan {
+  const next = withStoredAlternatives(stored, revised)
   assertSameStructure(stored, next)
 
   const exercises: ExerciseChange[] = []
@@ -101,6 +105,34 @@ export function planInPlaceUpdate(stored: StoredOpening, next: IngestStudyData):
     })
   })
   return { openingId: stored.id, exercises, branches, unchanged }
+}
+
+// A PGN written before the alternatives existed has none, and applying it must not erase the
+// ones in the database: each move takes those of the same move in the same position. A PGN with
+// any of them is the source of truth for the whole course.
+function withStoredAlternatives(stored: StoredOpening, next: IngestStudyData): IngestStudyData {
+  const exercisesOf = next.lessons.flatMap((lesson) => lesson.exercises)
+  const carries = (nodes: IngestMoveNode[]): boolean => nodes.some((n) => n.alternatives || carries(n.children))
+  if (exercisesOf.some((exercise) => carries(exercise.moves))) return next
+
+  // The position after a move and its SAN name the move whatever the exercise.
+  const keyOf = (move: { fen: string; san: string }) => `${positionKey(move.fen)}|${move.san}`
+  const known = new Map<string, MoveAlternatives>()
+  for (const move of stored.lessons.flatMap((l) => l.exercises.flatMap((e) => e.moves))) {
+    const alternatives = parseMoveAlternatives(move.alternatives)
+    if (alternatives) known.set(keyOf(move), alternatives)
+  }
+  if (known.size === 0) return next
+
+  const fill = (nodes: IngestMoveNode[]): IngestMoveNode[] =>
+    nodes.map((n) => ({ ...n, alternatives: n.isOpponentResponse ? null : (known.get(keyOf(n)) ?? null), children: fill(n.children) }))
+  return {
+    ...next,
+    lessons: next.lessons.map((lesson) => ({
+      ...lesson,
+      exercises: lesson.exercises.map((exercise) => ({ ...exercise, moves: fill(exercise.moves) })),
+    })),
+  }
 }
 
 function assertSameStructure(stored: StoredOpening, next: IngestStudyData): void {
@@ -130,7 +162,7 @@ function assertSameStructure(stored: StoredOpening, next: IngestStudyData): void
 // For a course whose moves stay the same and only its words change (a comment, an arrow, a
 // card's question). Every Move keeps its row and id; only coachInsights and visualMarkers of
 // the moves that changed, and the title and description of the exercises that changed, are
-// written. Moves pair by their path of SANs from the exercise's first move, and the trees must
+// written (with the alternatives, which are also words about the move). Moves pair by their path of SANs from the exercise's first move, and the trees must
 // be identical (same moves, same order of variations, same starting position): a different
 // move is not a text fix, and aborts.
 
@@ -138,9 +170,9 @@ export interface MoveTextChange {
   moveId: string
   label: string
   at: string
-  before: { comment: string | null; visualMarkers: string }
-  after: { comment: string | null; visualMarkers: string }
-  data: { coachInsights: IngestMoveNode['coachInsights']; visualMarkers: IngestMoveNode['visualMarkers'] }
+  before: { comment: string | null; visualMarkers: string; alternatives: string }
+  after: { comment: string | null; visualMarkers: string; alternatives: string }
+  data: Pick<IngestMoveNode, 'coachInsights' | 'visualMarkers' | 'alternatives'>
 }
 
 export interface ExerciseTextChange {
@@ -156,7 +188,8 @@ export interface TextPlan {
   exercises: ExerciseTextChange[]
 }
 
-export function planTextUpdate(stored: StoredOpening, next: IngestStudyData): TextPlan {
+export function planTextUpdate(stored: StoredOpening, revised: IngestStudyData): TextPlan {
+  const next = withStoredAlternatives(stored, revised)
   assertSameStructure(stored, next)
   const problems: string[] = []
   const moves: MoveTextChange[] = []
@@ -194,14 +227,16 @@ export function planTextUpdate(stored: StoredOpening, next: IngestStudyData): Te
         const afterInsights = canonical(node.coachInsights)
         const beforeMarkers = canonical(s.move.visualMarkers)
         const afterMarkers = canonical(node.visualMarkers)
-        if (beforeInsights === afterInsights && beforeMarkers === afterMarkers) return
+        const beforeAlternatives = canonical(s.move.alternatives)
+        const afterAlternatives = canonical(node.alternatives)
+        if (beforeInsights === afterInsights && beforeMarkers === afterMarkers && beforeAlternatives === afterAlternatives) return
         moves.push({
           moveId: s.move.id,
           label,
           at: s.at,
-          before: { comment: commentText(beforeInsights), visualMarkers: beforeMarkers },
-          after: { comment: commentText(afterInsights), visualMarkers: afterMarkers },
-          data: { coachInsights: node.coachInsights ?? null, visualMarkers: node.visualMarkers ?? null },
+          before: { comment: commentText(beforeInsights), visualMarkers: beforeMarkers, alternatives: beforeAlternatives },
+          after: { comment: commentText(afterInsights), visualMarkers: afterMarkers, alternatives: afterAlternatives },
+          data: { coachInsights: node.coachInsights ?? null, visualMarkers: node.visualMarkers ?? null, alternatives: node.alternatives ?? null },
         })
       })
     })
@@ -244,7 +279,11 @@ export async function applyTextUpdate(prisma: PrismaService, plan: TextPlan): Pr
       for (const change of plan.moves) {
         await tx.move.update({
           where: { id: change.moveId },
-          data: { coachInsights: jsonOrNull(change.data.coachInsights), visualMarkers: jsonOrNull(change.data.visualMarkers) },
+          data: {
+            coachInsights: jsonOrNull(change.data.coachInsights),
+            visualMarkers: jsonOrNull(change.data.visualMarkers),
+            alternatives: jsonOrNull(change.data.alternatives),
+          },
         })
       }
     },
@@ -265,6 +304,7 @@ interface ComparableNode {
   isOpponentResponse: boolean
   coachInsights: string
   visualMarkers: string
+  alternatives: string
   children: ComparableNode[]
 }
 
@@ -305,6 +345,7 @@ function diffExercise(lessonTitle: string, stored: StoredExercise, next: IngestE
         return { at: (a ?? b)?.at ?? key, before: b?.comment ?? null, after: a?.comment ?? null }
       })
       .filter((c) => c.before !== c.after),
+    alternatives: { before: countAlternatives(before), after: countAlternatives(after) },
     data: next,
   }
 }
@@ -320,6 +361,7 @@ function storedTree(moves: StoredMove[]): ComparableNode[] {
         isOpponentResponse: m.isOpponentResponse,
         coachInsights: canonical(m.coachInsights),
         visualMarkers: canonical(m.visualMarkers),
+        alternatives: canonical(m.alternatives),
         children: build(m.id),
       }))
   return build(null)
@@ -332,6 +374,7 @@ function fromIngest(node: IngestMoveNode): ComparableNode {
     isOpponentResponse: node.isOpponentResponse,
     coachInsights: canonical(node.coachInsights),
     visualMarkers: canonical(node.visualMarkers),
+    alternatives: canonical(node.alternatives),
     children: node.children.map(fromIngest),
   }
 }
@@ -354,6 +397,9 @@ export function canonical(value: unknown): string {
 }
 
 const countNodes = (nodes: ComparableNode[]): number => nodes.reduce((n, node) => n + 1 + countNodes(node.children), 0)
+
+const countAlternatives = (nodes: ComparableNode[]): number =>
+  nodes.reduce((n, node) => n + (node.alternatives === 'null' ? 0 : 1) + countAlternatives(node.children), 0)
 
 function mainLine(nodes: ComparableNode[]): string[] {
   const sans: string[] = []
@@ -414,7 +460,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
               initialFen: true,
               moves: {
                 orderBy: { id: 'asc' },
-                select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true, coachInsights: true, visualMarkers: true },
+                select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true, coachInsights: true, visualMarkers: true, alternatives: true },
               },
             },
           },
