@@ -17,6 +17,8 @@ export interface PrintedFile {
   rank: PawnRank
   // The square to light up; null for none.
   lit: PawnRank | null
+  // The day of this square has just been answered: its light goes off as the board appears.
+  goesOff?: boolean
   // Where the pawn was before the last run: it walks from there as the board appears.
   from?: PawnRank
 }
@@ -68,7 +70,7 @@ export function PrintedBoard({ files, side, square, path = false, goal = false, 
           <g key={`${file.key}-${rank}`}>
             {/* a1 is dark, so the first file starts light on its second rank. */}
             {(i + rank) % 2 === 1 && <rect x={i * square} y={y(rank)} width={square} height={square} fill={`url(#${hatch})`} />}
-            {file.lit === rank && <rect x={i * square} y={y(rank)} width={square} height={square} fill="var(--engrave-lit)" />}
+            {file.lit === rank && <rect x={i * square} y={y(rank)} width={square} height={square} fill="var(--engrave-lit)" className={file.goesOff ? 'pawn-lit-off' : undefined} />}
           </g>
         )),
       )}

@@ -28,6 +28,7 @@ export function PawnFile({
   from,
   side,
   lit = null,
+  goesOff,
   label,
   notes = [],
   children,
@@ -36,7 +37,9 @@ export function PawnFile({
   rank: PawnRank
   from?: PawnRank
   side: EngravedSide
+  // The square whose day is today; with `goesOff`, the day this run has just answered.
   lit?: PawnRank | null
+  goesOff?: boolean
   label: string
   notes?: PawnNote[]
   // Beside the file in place of the notes (the big queen of a promotion).
@@ -46,7 +49,7 @@ export function PawnFile({
   return (
     <div className={cn('flex h-[241px] gap-4', className)}>
       <div role="img" aria-label={label} className="h-full shrink-0">
-        <PrintedBoard files={[{ key: 'file', rank, lit, from }]} side={side} square={SQUARE} path goal className="h-full w-auto" />
+        <PrintedBoard files={[{ key: 'file', rank, lit, goesOff, from }]} side={side} square={SQUARE} path goal className="h-full w-auto" />
       </div>
       {children ?? (
         // The rows of the board, so each note sits beside its square at any height.

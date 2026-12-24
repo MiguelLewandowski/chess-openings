@@ -36,10 +36,12 @@ export function PawnWalk({ completion, side, className }: { completion: Exercise
   const closing = pawnClosing(t.pawn, locale, completion)
   if (!pawn || !closing) return null
   const last = landingTimes(pawn.from, pawn.to).at(-1) ?? 0
+  // A queen remembered on its day has no way left to walk: the light on its square goes off.
+  const remembered = isQueen(pawn.from) && pawn.daysAway !== null && completion.quality >= 3
 
   return (
     <div data-pawn-walk className="flex min-h-0 flex-1 flex-col">
-      <PawnFile side={side} rank={pawn.to} from={pawn.from} label={pawnLabel(t.pawn, locale, pawn.to)} notes={closing.notes} className={className}>
+      <PawnFile side={side} rank={pawn.to} from={pawn.from} label={pawnLabel(t.pawn, locale, pawn.to)} notes={closing.notes} lit={remembered ? pawn.to : null} goesOff className={className}>
         {closing.promoted ? (
           <div className="flex min-w-0 flex-1 flex-col items-center justify-center text-center">
             <EngravedPiece kind="queen" side={side} size={180} className="stamp-down h-auto min-h-0 max-w-full shrink" delay={last} />

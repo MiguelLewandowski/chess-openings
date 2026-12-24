@@ -622,6 +622,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .pawn-step { animation: pawn-step 240ms cubic-bezier(.3, 0, .2, 1) both; }
 @keyframes pawn-dot { from { opacity: 0; } }
 .pawn-dot { animation: pawn-dot 160ms ease-out both; }
+@keyframes pawn-lit-off { to { opacity: 0; } }
+.pawn-lit-off { animation: pawn-lit-off 900ms cubic-bezier(.45, 0, .55, 1) 700ms both; }
 @keyframes pawn-gone { to { opacity: 0; } }
 .pawn-promoted { animation: pawn-gone 90ms linear var(--pawn-last) both; }
 @keyframes stamp-down {
@@ -633,7 +635,7 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .stamp-down { animation: stamp-down 380ms both; }
 @media (prefers-reduced-motion: reduce) {
   .pawn-step, .pawn-dot, .pawn-queen, .stamp-down { animation: none; }
-  .pawn-promoted { animation: none; opacity: 0; }
+  .pawn-promoted, .pawn-lit-off { animation: none; opacity: 0; }
 }
 
 /* Browser surfaces in the palette: form controls, caret and display numerals. */
