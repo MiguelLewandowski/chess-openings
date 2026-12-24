@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, UnauthorizedException, ConflictException, B
 import { JwtService } from '@nestjs/jwt'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import * as bcrypt from 'bcryptjs'
-import { randomBytes, randomUUID } from 'crypto'
+import { randomUUID } from 'crypto'
 import {
   ClaimGuestAccount,
   DEFAULT_LANGUAGE,
@@ -124,12 +124,11 @@ export class AuthService {
   }
 
   // A throwaway student account for someone who wants to try the app before signing up.
-  // The password is random and never returned, so the account is reachable only through the
+  // It has no password (login refuses an account without one), so it is reachable only through the
   // token handed back here: losing the session cookie means losing the guest's progress.
   async createGuest(): Promise<AuthResponseDto> {
-    const hashed = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
     const user = await this.prisma.user.create({
-      data: { email: guestEmail(randomUUID()), password: hashed, name: GUEST_NAME },
+      data: { email: guestEmail(randomUUID()), name: GUEST_NAME },
     })
 
     return this.buildAuthResponse(user)
