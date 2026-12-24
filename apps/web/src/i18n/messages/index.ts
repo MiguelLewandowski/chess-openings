@@ -25,6 +25,7 @@ import { courses } from './courses'
 import { pawn } from './pawn'
 import { sales } from './sales'
 import { book } from './book'
+import { legal } from './legal'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -54,6 +55,7 @@ const AREAS = {
   pawn,
   sales,
   book,
+  legal,
 }
 
 type Areas = typeof AREAS

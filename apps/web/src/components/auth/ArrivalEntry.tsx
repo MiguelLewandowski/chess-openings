@@ -3,6 +3,7 @@
 import type { AccessCodeStatus } from '@chess-openings/domain';
 import { GuestEntryButton } from '@/components/GuestButton';
 import { FormError, FormNote } from '@/components/auth/FormParts';
+import { LegalNote } from '@/components/legal/LegalNote';
 import { useI18n } from '@/i18n/client';
 
 export interface ArrivalEntryProps {
@@ -27,6 +28,7 @@ export function ArrivalEntry({ next, startNow, codeStatus }: ArrivalEntryProps) 
 
   return (
     <div>
+      <LegalNote className="mb-3" />
       <GuestEntryButton label={text.start} variant="primary" size="lg" next={next} buttonClassName="w-full" />
       <p className="mt-2 text-center text-caption text-ink-500">{t.auth.guest.note}</p>
       <div className="my-4 flex items-center gap-3 text-caption text-ink-400" aria-hidden>

@@ -22,6 +22,7 @@ import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { cn } from '@/lib/cn'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
+import { LegalLinks } from '@/components/legal/LegalLinks'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -78,6 +79,7 @@ export default async function ProfilePage() {
           <StyleSeal styleArchetype={profile.styleArchetype} name={isGuest ? '' : cleanCardName(firstName)} t={messages.quiz} locale={locale} />
           <Marks profile={profile} locale={locale} t={messages.habit.achievements} />
           <AccountLine profile={profile} displayName={displayName} locale={locale} t={t} />
+          <LegalLinks t={messages} className="-mt-3 px-1" />
         </aside>
       </PageBody>
     </div>

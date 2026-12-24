@@ -77,6 +77,12 @@ export function bookCover(course: { isTutorial: boolean }, cover: CourseCover | 
   return cover ?? (course.isTutorial ? TUTORIAL_COVER : null)
 }
 
+// An opening for one side, not the tutorial nor an endgame book: the kind whose lessons quote how
+// often a move is played.
+export function isOpeningBook(book: Parameters<typeof librarySubject>[0]): boolean {
+  return ['white', 'black'].includes(librarySubject(book))
+}
+
 // The small print over a cover's title: "Tutorial", "De brancas", "De pretas" or "Finais". An
 // endgame book is played with White, but it is not an opening "with White".
 export function coverSide(
