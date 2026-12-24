@@ -64,11 +64,11 @@ const pt: LegalPages = {
       },
       emails: {
         title: 'E-mails',
-        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede; o código do curso, quando você compra um; e o lembrete de revisão, no máximo um por dia. O lembrete vem ligado na conta. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
+        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede; o código do curso, quando você compra um; e o lembrete de revisão, no máximo um por dia. O lembrete só vai para quem pediu; nas contas criadas até 24 de dezembro de 2026, ele nasceu ligado. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
       },
       base: {
         title: 'Por que a lei permite',
-        text: ['Conta, estudo e entrega do curso comprado: para prestar o serviço que você pediu. Contagem de uso, pedidos de curso, segurança e lembretes: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
+        text: ['Conta, estudo e entrega do curso comprado: para prestar o serviço que você pediu. Lembretes: porque você pediu. Contagem de uso, pedidos de curso, segurança e o lembrete das contas antigas: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
       },
       prazo: {
         title: 'Por quanto tempo',
@@ -199,11 +199,11 @@ const en: LegalPages = {
       },
       emails: {
         title: 'E-mails',
-        text: ['We send three kinds: the link to change your password, when you ask for it; the course code, when you buy one; and the review reminder, one a day at most. The reminder comes switched on with the account. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
+        text: ['We send three kinds: the link to change your password, when you ask for it; the course code, when you buy one; and the review reminder, one a day at most. The reminder only goes to those who asked for it; in accounts created up to 24 December 2026 it came switched on. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
       },
       base: {
         title: 'Why the law allows it',
-        text: ['Account, study and delivery of a purchased course: to provide the service you asked for. Usage counts, course requests, security and reminders: legitimate interest, with as little data as possible. You may object to these uses.'],
+        text: ['Account, study and delivery of a purchased course: to provide the service you asked for. Reminders: because you asked. Usage counts, course requests, security and the reminder of older accounts: legitimate interest, with as little data as possible. You may object to these uses.'],
       },
       prazo: {
         title: 'For how long',
@@ -334,11 +334,11 @@ const es: LegalPages = {
       },
       emails: {
         title: 'Correos',
-        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides; el código del curso, cuando compras uno; y el recordatorio de repaso, como máximo uno al día. El recordatorio viene activado en la cuenta. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
+        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides; el código del curso, cuando compras uno; y el recordatorio de repaso, como máximo uno al día. El recordatorio solo llega a quien lo pidió; en las cuentas creadas hasta el 24 de diciembre de 2026 nació activado. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
       },
       base: {
         title: 'Por qué la ley lo permite',
-        text: ['Cuenta, estudio y entrega del curso comprado: para prestar el servicio que pediste. Conteo de uso, pedidos de curso, seguridad y recordatorios: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
+        text: ['Cuenta, estudio y entrega del curso comprado: para prestar el servicio que pediste. Recordatorios: porque los pediste. Conteo de uso, pedidos de curso, seguridad y el recordatorio de las cuentas antiguas: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
       },
       prazo: {
         title: 'Por cuánto tiempo',

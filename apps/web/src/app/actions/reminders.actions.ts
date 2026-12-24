@@ -19,6 +19,15 @@ export async function unsubscribeByLinkAction(token: string): Promise<ReminderLi
   }
 }
 
+// From the question at the end of a lesson. No revalidatePath: it would draw the lesson again, and
+// the answer the student is reading would go. The profile reads the choice when it opens.
+export async function answerReminderQuestionAction(enabled: boolean): Promise<boolean> {
+  const session = await getSession()
+  if (!session) return false
+  await apiClient.reminders.setPreference(enabled, session.apiToken)
+  return true
+}
+
 // From the profile, signed in.
 export async function setStudyRemindersAction(enabled: boolean): Promise<{ enabled: boolean } | null> {
   const session = await getSession()

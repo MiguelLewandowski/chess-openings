@@ -68,7 +68,7 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
   }
 
   async setEnabled(userId: string, enabled: boolean): Promise<boolean> {
-    const { count } = await this.prisma.user.updateMany({ where: { id: userId }, data: { studyReminders: enabled } })
+    const { count } = await this.prisma.user.updateMany({ where: { id: userId }, data: { studyReminders: enabled, remindersAskedAt: new Date() } })
     return count > 0
   }
 }

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Request, UseGua
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
-import { ReminderPreferenceDto, ReminderTokenDto } from './dto/reminder.dto'
+import { ReminderPreferenceDto, ReminderStateDto, ReminderTokenDto } from './dto/reminder.dto'
 import { RemindersService } from './reminders.service'
 
 interface AuthenticatedRequest extends Request {
@@ -32,7 +32,7 @@ export class RemindersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Whether the signed-in student gets the study reminder e-mail' })
-  @ApiResponse({ status: 200, type: ReminderPreferenceDto })
+  @ApiResponse({ status: 200, type: ReminderStateDto })
   getPreference(@Request() req: AuthenticatedRequest) {
     return this.reminders.getPreference(req.user.userId)
   }
@@ -40,8 +40,8 @@ export class RemindersController {
   @Put('preference')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Turn the study reminder e-mail on or off from the profile' })
-  @ApiResponse({ status: 200, type: ReminderPreferenceDto })
+  @ApiOperation({ summary: 'Turn the study reminder e-mail on or off, from the profile or the question after a lesson' })
+  @ApiResponse({ status: 200, type: ReminderStateDto })
   setPreference(@Body() dto: ReminderPreferenceDto, @Request() req: AuthenticatedRequest) {
     return this.reminders.setPreference(req.user.userId, dto.enabled)
   }
