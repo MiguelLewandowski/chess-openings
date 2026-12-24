@@ -1,6 +1,7 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { canOpenLesson, courseKeyOf, familyNameOf, type LessonDetail } from '@chess-openings/domain'
+import { courseLocked } from '../../infrastructure/lesson-access.query'
+import { canOpenLesson, courseKeyOf, type LessonDetail } from '@chess-openings/domain'
 
 export interface LessonReader {
   userId: string
@@ -12,7 +13,7 @@ export class LessonService {
   constructor(private readonly prisma: PrismaService) {}
 
   // A paid lesson is refused here, on the server: hiding it on the page would not stop anyone
-  // from calling the API. The 403 names the course, so the page can offer to unlock it.
+  // from calling the API.
   async findById(id: string, reader: LessonReader): Promise<LessonDetail> {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
@@ -74,11 +75,6 @@ export class LessonService {
     })
     if (allowed) return
 
-    throw new ForbiddenException({
-      code: 'COURSE_LOCKED',
-      message: 'Esta lição faz parte do curso completo.',
-      // The language lets the page explain the lock in the course's language, as the rest of it.
-      course: { slug: course, name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language },
-    })
+    throw courseLocked(opening)
   }
 }

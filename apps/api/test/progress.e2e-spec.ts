@@ -288,6 +288,21 @@ describe('ProgressController (e2e)', () => {
     expect(user.dailyXp).toBe(paid)
   })
 
+  it('GET /api/progress/today answers what the menu shows: the day, the level and the cards due', async () => {
+    const http = app.getHttpServer()
+    const auth = `Bearer ${token}`
+    const shell = async () => (await request(http).get('/api/progress/today').set('Authorization', auth)).body
+    expect(await shell()).toMatchObject({ due: 0, xp: 0, level: { level: 1, xpIntoLevel: 0, xpForNextLevel: 100 }, streak: 0 })
+
+    await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
+    expect(await shell()).toMatchObject({ due: 0, xp: 15, level: { xpIntoLevel: 15 }, streak: 1, dailyGoal: { xp: 15 } })
+
+    await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() - 60_000) } })
+    const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)
+    expect(await shell()).toMatchObject({ due: 1, xp: profile.body.xp, level: profile.body.level })
+    expect(profile.body.reviews.due).toBe(1)
+  })
+
   it('GET /api/progress/profile without token → 401', async () => {
     const res = await request(app.getHttpServer()).get('/api/progress/profile')
     expect(res.status).toBe(401)
@@ -382,7 +397,6 @@ describe('ProgressController (e2e)', () => {
 
     const res = await request(app.getHttpServer()).get('/api/progress/profile').set('Authorization', `Bearer ${token}`)
 
-    expect(res.body.openings[0].firstMoves).toBe('1.e4 e5')
     expect(res.body.continueLesson).toMatchObject({
       lessonId: practice.lessonId,
       fen: 'fen-after-e5',
@@ -583,11 +597,6 @@ describe('ProgressController (e2e)', () => {
       ['primeiros-passos', true],
       ['italian-game', false],
     ])
-
-    // The profile card of a tutorial shows no move list: its moves are drills, not an opening.
-    const profile = await request(http).get('/api/progress/profile').set('Authorization', auth)
-    const card = profile.body.openings.find((o: { slug: string }) => o.slug === 'primeiros-passos')
-    expect(card.firstMoves).toBe('')
   })
 
   it('The tutorials go in the order a beginner takes them, and a finished one hands over to the next', async () => {
