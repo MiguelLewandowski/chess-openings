@@ -235,7 +235,7 @@ function Notes({ notes: { shown, more }, language, orientation, locale, t }: { n
     entries.map((entry) => <NoteItem key={entry.note.lessonId} entry={entry} language={language} orientation={orientation} locale={locale} t={t} />)
   return (
     <aside aria-labelledby="anotacoes" className="min-w-0 border-t border-dashed border-ink-300 pt-[35px] lg:border-l lg:border-t-0 lg:pl-9 lg:pt-0">
-      <h2 id="anotacoes" className="font-display text-title font-medium leading-[72px] text-ink-900">
+      <h2 id="anotacoes" className="font-display text-title pb-11 font-medium leading-7 text-ink-900">
         {t.notes.title}
       </h2>
       <ul className="space-y-9">{list(shown)}</ul>
