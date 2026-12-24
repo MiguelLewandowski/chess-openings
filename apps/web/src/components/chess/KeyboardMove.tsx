@@ -13,8 +13,8 @@ import { ChevronDown, Keyboard } from 'lucide-react'
 import { setKeyboardMoveOpen, useKeyboardMoveOpen } from '@/lib/keyboard-move-preference'
 import { useCourseLanguage } from './CourseLanguage'
 
-// Playing a line without a mouse, along the arrow or from memory, as Lichess's keyboard input does: the student types the
-// move (Cf3, Nf3, e4, O-O, g1f3) and it goes through the same store action as a move dragged on
+// Playing a line without a mouse, along the arrow or from memory, as Lichess's keyboard input
+// does: the student types the move (Cf3, Nf3, e4, O-O, g1f3) and it goes through the same store action as a move dragged on
 // the board, so right, wrong, hints and scoring are the same. A typo or an impossible move never
 // reaches the store: it is not a move, so it is not a mistake. The coach's verdict and comment are
 // already read out by the page (`Words`); this adds what only the board showed: the opponent's

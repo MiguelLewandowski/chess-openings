@@ -23,9 +23,8 @@ export function sessionSetup(exercise: SessionExercise, mode: SessionMode): Setu
   return { exerciseId: exercise.id, intro: exercise.intro, mode, guided: true, pausedReplies: true }
 }
 
-// One lesson run: the student first plays the line along the arrow (watch), then from
-// memory (practice).
-// `watch` is absent for reviews and cards, which go straight to recall.
+// One lesson run: the student first plays the line along the arrow (watch), then from memory
+// (practice). `watch` is absent for reviews and cards, which go straight to recall.
 export default function LessonSession({
   watch,
   practice,

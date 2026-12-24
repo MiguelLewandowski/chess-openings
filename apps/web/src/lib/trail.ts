@@ -63,7 +63,8 @@ export function dashboardTrailEntry({ knowsMoves, firstVisit, trail }: { knowsMo
   return trail?.started && trail.next ? 'card' : 'link'
 }
 
-// The landing's "start from zero": the first lesson, marked as a trail step. Added after safeNextPath, which accepts no query by design.
+// The landing's "start from zero": the first lesson, marked as a trail step. Added after
+// safeNextPath, which accepts no query by design.
 export function trailLessonPath(path: string): string {
   return path.startsWith('/lessons/') ? `${path}?${TRAIL_PARAM}=1` : path
 }
