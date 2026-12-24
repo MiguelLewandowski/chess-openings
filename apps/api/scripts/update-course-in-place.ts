@@ -16,6 +16,8 @@
 //   pnpm lessons:update-in-place out/lesson-author/francesa.pgn --slug defesa-francesa --texto [--apply]
 //   pnpm lessons:update-in-place --slug defesa-francesa --versoes
 //   pnpm lessons:update-in-place --slug defesa-francesa --versao 1 [--apply]      (back to a release)
+//   pnpm lessons:update-in-place --fichas [--apply]        (the sheets of content/fichas: promise, cover...)
+//   pnpm lessons:update-in-place --slug curso-do-professor --ficha <arquivo.json> [--apply]
 //
 // Dry run by default (shows the diff, writes nothing). Every --apply in the tree mode is a release
 // of the course, with its PGN. Safe to run again: a second --apply finds nothing.
@@ -23,6 +25,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { IngestStudy, type IContentRepository, type EngineEvaluation, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
+import { SHEETS_DIR, loadCourseSheet, planCourseSheet, sheetPath, sheetSlugs, writeCourseSheet } from '../src/infrastructure/course-sheets'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { EngineService } from '../src/infrastructure/services/engine.service'
@@ -43,6 +46,7 @@ import {
 
 const USAGE = `Uso: pnpm lessons:update-in-place <arquivo.pgn> [--slug <slug do curso>] [--texto] [--apply]
      pnpm lessons:update-in-place --slug <slug do curso> --versoes | --versao <n> [--apply]
+     pnpm lessons:update-in-place --fichas | --slug <slug do curso> --ficha <arquivo.json> [--apply]
 
   --slug           curso a atualizar (padrão: o slug que o import daria ao PGN; um caminho de família,
                    como defesa-francesa-equilibrado, precisa ser informado)
@@ -50,6 +54,8 @@ const USAGE = `Uso: pnpm lessons:update-in-place <arquivo.pgn> [--slug <slug do 
   --aposentar <n>  confirma que n lições saem do curso (o progresso nelas fica guardado)
   --versoes        lista as publicações do curso
   --versao <n>     volta à publicação n, no lugar de um arquivo
+  --fichas         grava as fichas de ${SHEETS_DIR} (promessa, para quem é, resultados, capa); não mexe nas lições
+  --ficha <arq>    grava a ficha de um curso só, de qualquer arquivo
   --apply          grava (sem ele, só mostra o diff)`
 
 async function main(): Promise<void> {
@@ -62,9 +68,13 @@ async function main(): Promise<void> {
       aposentar: { type: 'string' },
       versao: { type: 'string' },
       versoes: { type: 'boolean', default: false },
+      fichas: { type: 'boolean', default: false },
+      ficha: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
   })
+  const sheets = values.fichas ? sheetSlugs().map((slug) => ({ slug, path: sheetPath(slug) })) : values.ficha && values.slug ? [{ slug: values.slug, path: values.ficha }] : null
+  if (sheets && positionals.length === 0) return updateSheets(sheets, values.apply)
   const fromRelease = values.versoes || values.versao !== undefined
   if (values.help || positionals.length !== (fromRelease ? 0 : 1) || (fromRelease && !values.slug)) {
     console.log(USAGE)
@@ -72,8 +82,7 @@ async function main(): Promise<void> {
   }
   const { apply, texto } = values
 
-  const target = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
-  console.log(`Banco: ${target ? `${target.hostname}:${target.port}${target.pathname}` : '(DATABASE_URL do .env)'}`)
+  printTarget()
   console.log(`PGN: ${values.versao ? `versão ${values.versao} do curso` : (positionals[0] ?? '-')}  Modo: ${texto ? 'texto' : 'árvore'}, ${apply ? 'APPLY (grava)' : 'dry-run (não grava)'}\n`)
 
   const prisma = new PrismaService()
@@ -128,6 +137,36 @@ async function main(): Promise<void> {
       process.exit(1)
     }
     throw error
+  } finally {
+    await prisma.$disconnect()
+  }
+}
+
+function printTarget(): void {
+  const target = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
+  console.log(`Banco: ${target ? `${target.hostname}:${target.port}${target.pathname}` : '(DATABASE_URL do .env)'}`)
+}
+
+// Every file is read before anything is written: one bad sheet stops them all.
+async function updateSheets(files: { slug: string; path: string }[], apply: boolean): Promise<void> {
+  printTarget()
+  const sheets = files.map(({ slug, path }) => ({ slug, sheet: loadCourseSheet(path) }))
+  const prisma = new PrismaService()
+  await prisma.$connect()
+  try {
+    let pending = 0
+    for (const { slug, sheet } of sheets) {
+      const plan = await planCourseSheet(prisma, slug, sheet)
+      if (!plan) {
+        console.log(`\n• ${slug}: não está neste banco`)
+        continue
+      }
+      if (plan.changes.length === 0) continue
+      pending++
+      console.log(`\n• ${slug}\n${plan.changes.map(({ column, before, after }) => `    ${column}: "${before}" → "${after}"`).join('\n')}`)
+      if (apply) await writeCourseSheet(prisma, plan.openingId, sheet)
+    }
+    console.log(pending === 0 ? '\nNada a gravar: o banco já bate com as fichas.' : apply ? `\nGravadas ${pending} ficha(s).` : '\nDry-run: nada gravado. Rode de novo com --apply para gravar.')
   } finally {
     await prisma.$disconnect()
   }

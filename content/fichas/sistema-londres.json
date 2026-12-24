@@ -1,0 +1,10 @@
+{
+  "promise": "Um esquema só contra as quatro respostas mais comuns a 1.d4.",
+  "audience": "Quem joga de brancas contra adversários de 1000 a 1600 na Lichess",
+  "outcomes": [
+    "Montar a pirâmide c3, d4 e e3 com o bispo já em f4",
+    "Levar o cavalo a e5 e atacar o roque preto",
+    "Punir erros comuns, como o Gambito Englund"
+  ],
+  "cover": "1.d4 d5 2.Bf4"
+}

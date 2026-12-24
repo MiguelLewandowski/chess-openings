@@ -1,0 +1,9 @@
+{
+  "promise": "Como cada peça anda e captura, do zero até o xeque-mate.",
+  "audience": "Quem nunca jogou xadrez",
+  "outcomes": [
+    "Mover as seis peças",
+    "Fazer o roque, o en passant e a promoção",
+    "Reconhecer o xeque e o xeque-mate"
+  ]
+}

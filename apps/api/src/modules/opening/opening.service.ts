@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
+import { ChessWrapper } from '../../infrastructure/chess'
+import { coverMoves } from '../../infrastructure/course-sheets'
 import { PUBLISHED, visibleTo } from '../../infrastructure/course-visibility.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -18,6 +20,7 @@ import {
   lessonTrack,
   lessonPlanOf,
   shelfPath,
+  studentSide,
   type LessonNote,
   type AccessMode,
   type CourseStatus,
@@ -37,6 +40,8 @@ const OPENING_SELECT = {
   name: true,
   slug: true,
   description: true,
+  audience: true,
+  outcomes: true,
   styleTags: true,
   isTutorial: true,
   language: true,
@@ -53,6 +58,8 @@ interface OpeningRow {
   name: string
   slug: string
   description: string | null
+  audience: string | null
+  outcomes: string[]
   styleTags: string[]
   isTutorial: boolean
   language: Language
@@ -111,8 +118,8 @@ export class OpeningService {
     return openings.sort(byCatalogOrder)
   }
 
-  // The main line of each course's first lesson, for the covers a visitor sees. A paid course
-  // without a free sample shows nothing of its lessons.
+  // The line of each course's cover: the sheet's or, without one, the main line of its first
+  // lesson. A paid course without a free sample shows nothing of its lessons.
   findCovers(): Promise<OpeningCover[]> {
     return this.catalog.remember('covers', () => this.readCovers())
   }
@@ -123,14 +130,17 @@ export class OpeningService {
     return covers.find((cover) => cover.openingId === id) ?? null
   }
 
-  private async readCovers(
-    where: Prisma.OpeningWhereInput = { ...PUBLISHED, NOT: { accessMode: 'PAID', freeLessonCount: { lte: 0 } } },
-  ): Promise<OpeningCover[]> {
+  private async readCovers(where: Prisma.OpeningWhereInput = PUBLISHED): Promise<OpeningCover[]> {
     const openings = await this.prisma.opening.findMany({
-      where: { ...where, isTutorial: false },
+      where,
       orderBy: { slug: 'asc' },
       select: {
         id: true,
+        isTutorial: true,
+        coverLine: true,
+        status: true,
+        accessMode: true,
+        freeLessonCount: true,
         lessons: {
           where: { retiredAt: null },
           orderBy: { order: 'asc' },
@@ -150,11 +160,19 @@ export class OpeningService {
       },
     })
 
-    return openings.flatMap((opening) => {
+    return openings.flatMap((opening): OpeningCover[] => {
       const lesson = opening.lessons[0]
       const theory = lesson?.exercises[0]
-      if (!lesson || !theory) return []
-      return [{ openingId: opening.id, initialFen: theory.initialFen, branch: lesson.branch, moves: mainLine(theory.moves) }]
+      const line = theory ? mainLine(theory.moves) : []
+      if (opening.coverLine) {
+        // A tutorial teaches both sides: its cover is seen from White's.
+        const side = opening.isTutorial ? 'white' : (studentSide(theory?.initialFen ?? ChessWrapper.STARTING_FEN, line) ?? 'white')
+        const moves = coverMoves(opening.coverLine, side)
+        if (moves) return [{ openingId: opening.id, initialFen: null, chosen: true, branch: null, moves }]
+      }
+      const sampled = opening.status === 'DRAFT' || opening.accessMode === 'FREE' || opening.freeLessonCount > 0
+      if (opening.isTutorial || !theory || !sampled) return []
+      return [{ openingId: opening.id, initialFen: theory.initialFen, chosen: false, branch: lesson.branch, moves: line }]
     })
   }
 

@@ -1,6 +1,21 @@
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { join } from 'node:path'
+import { loadCourseSheet, sheetPath, sheetSlugs, writeCourseSheet } from '../src/infrastructure/course-sheets'
+import type { PrismaService } from '../src/infrastructure/prisma.service'
+
+describe('the sheets of the house courses (content/fichas)', () => {
+  const dir = join(__dirname, '../../../content/fichas')
+
+  it.each(sheetSlugs(dir))('%s is complete and its cover can be played', (slug) => {
+    expect(loadCourseSheet(sheetPath(slug, dir)).outcomes).toHaveLength(3)
+  })
+
+  it('refuses a course without a sheet', () => {
+    expect(() => loadCourseSheet(sheetPath('curso-sem-ficha', dir))).toThrow('o curso não tem ficha')
+  })
+})
 
 describe('OpeningController (e2e)', () => {
   let ctx: TestContext
@@ -61,6 +76,7 @@ describe('OpeningController (e2e)', () => {
         {
           openingId: opening.id,
           initialFen: START,
+          chosen: false,
           branch: '1...e5',
           moves: [
             expect.objectContaining({ san: 'e4', fen: AFTER_E4, parentId: null, isOpponentResponse: false }),
@@ -69,6 +85,27 @@ describe('OpeningController (e2e)', () => {
         },
       ])
       expect(res.body[0].moves[1].parentId).toBe(res.body[0].moves[0].id)
+    })
+
+    it('gives the line of the sheet instead, played out, even for a tutorial or a closed course', async () => {
+      const course = await openingWithLine('kings-pawn', { accessMode: 'PAID', freeLessonCount: 0 })
+      const tutorial = await ctx.prisma.opening.create({ data: { name: 'tutorial', slug: 'tutorial', isTutorial: true } })
+      const sheet = { promise: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'], cover: '1.e4 e5 2.Bc4' }
+      await writeCourseSheet(ctx.prisma as unknown as PrismaService, course.id, sheet)
+      await writeCourseSheet(ctx.prisma as unknown as PrismaService, tutorial.id, sheet)
+
+      const { body } = await request(app.getHttpServer()).get('/api/openings/covers').expect(200)
+      expect(body).toHaveLength(2)
+      for (const cover of body) {
+        expect(cover).toMatchObject({ initialFen: null, chosen: true, branch: null })
+        expect(cover.moves.map((move: { san: string; isOpponentResponse: boolean }) => [move.san, move.isOpponentResponse])).toEqual([
+          ['e4', false],
+          ['e5', true],
+          ['Bc4', false],
+        ])
+      }
+      const list = await request(app.getHttpServer()).get('/api/openings').expect(200)
+      expect(list.body[0]).toMatchObject({ description: 'Uma promessa', audience: 'Quem começa', outcomes: ['a', 'b', 'c'] })
     })
 
     it('leaves out a paid course with no free lesson', async () => {
