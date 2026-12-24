@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
-import { dueReviewsWhere, findActivePaths, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
+import { dueReviewsWhere, findReviewScope, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
+import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
 import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
@@ -31,6 +32,7 @@ import {
   xpEarnedToday,
   type AchievementKey,
   type AchievementStats,
+  type ShellSummary,
   type TodaySummary,
   type UnlockedAchievement,
   currentStreak,
@@ -43,7 +45,6 @@ import {
   mainLine,
   shelfPath,
   studentSide,
-  openingFirstMoves,
   type ContinueLesson,
   type Language,
   type ExerciseCompletion,
@@ -62,8 +63,6 @@ import {
 } from '@chess-openings/domain'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
-// Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
-const OPENING_PREVIEW_PLIES = 4
 
 // How far back the missed moves go: practices read, and moves returned.
 const MISSED_MOVES_RUNS = 50
@@ -91,8 +90,13 @@ interface ProfileOpening {
     title: string
     order: number
     branch: string | null
-    exercises: { initialFen: string | null; moves: (LineNode & { isOpponentResponse: boolean })[] }[]
   }[]
+}
+
+// The main practice of a lesson.
+interface PracticeLine {
+  initialFen: string | null
+  moves: (LineNode & { isOpponentResponse: boolean })[]
 }
 
 @Injectable()
@@ -170,17 +174,28 @@ export class ProgressService {
     return this.findToday(userId)
   }
 
-  // The day at a glance for the top of every page: one row, no joins.
+  // What the shell around every page shows. The profile answers it too, but reading the catalog.
+  async findShell(userId: string, now: Date = new Date()): Promise<ShellSummary> {
+    const [{ xp, today }, scope] = await Promise.all([this.readDay(userId, now), findReviewScope(this.prisma, userId)])
+    const due = await this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) })
+    return { ...today, xp, level: levelFromXp(xp), due }
+  }
+
   async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {
+    return (await this.readDay(userId, now)).today
+  }
+
+  // The day at a glance: one row, no joins.
+  private async readDay(userId: string, now: Date): Promise<{ xp: number; today: TodaySummary }> {
     const [user, pomodorosToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { streak: true, bestStreak: true, frozenDays: true, lastStudyDate: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
+        select: { xp: true, streak: true, bestStreak: true, frozenDays: true, lastStudyDate: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
       }),
       this.countPomodorosToday(userId, now),
     ])
     if (!user) throw new UnauthorizedException('User not found.')
-    return todaySummary(user, now, pomodorosToday)
+    return { xp: user.xp, today: todaySummary(user, now, pomodorosToday) }
   }
 
   // Counted on the Brasília calendar, like the rest of the day (see StudyDay).
@@ -244,9 +259,27 @@ export class ProgressService {
         lessonId: true,
         initialFen: true,
         moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
-        lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
+        lesson: {
+          select: {
+            opening: {
+              select: {
+                id: true,
+                isTutorial: true,
+                name: true,
+                slug: true,
+                family: true,
+                language: true,
+                accessMode: true,
+                _count: { select: { lessons: true } },
+              },
+            },
+          },
+        },
       },
     })
+    if (exercise?.lesson.opening.accessMode === 'PAID' && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+      throw courseLocked(exercise.lesson.opening)
+    }
     const isTutorial = exercise?.lesson.opening.isTutorial ?? false
     const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
     const result = await completeExercise.execute({
@@ -380,12 +413,13 @@ export class ProgressService {
   }
 
   async findMissedMoves(userId: string, lessonId?: string): Promise<MissedMoveEntry[]> {
+    const locked = await findLockedLessonIds(this.prisma, userId)
     const runs = await this.prisma.practiceSubmission.findMany({
       where: {
         userId,
         // Neither unknown (an older page) nor a clean run.
         AND: [{ missedMoves: { not: Prisma.DbNull } }, { missedMoves: { not: [] } }],
-        ...(lessonId && { exercise: { lessonId } }),
+        exercise: { lessonId: { equals: lessonId, notIn: [...locked] } },
       },
       select: {
         exerciseId: true,
@@ -434,9 +468,9 @@ export class ProgressService {
   }
 
   async findDueReviews(userId: string) {
-    const paths = await this.findActivePaths(userId)
+    const scope = await findReviewScope(this.prisma, userId)
     const rows = await this.prisma.userProgress.findMany({
-      where: dueReviewsWhere(userId, paths, new Date()),
+      where: dueReviewsWhere(userId, scope, new Date()),
       select: {
         nextReview: true,
         easinessFactor: true,
@@ -465,9 +499,9 @@ export class ProgressService {
 
   // The whole deck by course and kind (a read: Prisma straight into the read-model).
   async findReviewDeck(userId: string, now: Date = new Date()): Promise<ReviewDeck> {
-    const paths = await this.findActivePaths(userId)
+    const scope = await findReviewScope(this.prisma, userId)
     const rows = await this.prisma.userProgress.findMany({
-      where: reviewDeckWhere(userId, paths),
+      where: reviewDeckWhere(userId, scope),
       select: {
         nextReview: true,
         exercise: { select: { cardKind: true, lesson: { select: { opening: { select: { slug: true, name: true, language: true } } } } } },
@@ -481,24 +515,24 @@ export class ProgressService {
 
   // The courses the student has played a line of, as boards of pawns: one per family, like on the shelf.
   async findNotebooks(userId: string): Promise<Notebook[]> {
-    const paths = await this.findActivePaths(userId)
+    const scope = await findReviewScope(this.prisma, userId)
     const families = await this.prisma.opening.findMany({ where: { family: { not: null } }, select: { id: true, family: true, style: true } })
     const offShelf = families.filter(({ id, family }) => {
-      const active = paths.find((p) => p.family === family)?.style ?? null
+      const active = scope.paths.find((p) => p.family === family)?.style ?? null
       return shelfPath(families.filter((o) => o.family === family), active)?.id !== id
     })
-    return findNotebooks(this.prisma, { userId, paths, where: { id: { notIn: offShelf.map((o) => o.id) }, ...playedBy(userId) } })
+    return findNotebooks(this.prisma, { userId, scope, where: { id: { notIn: offShelf.map((o) => o.id) }, ...playedBy(userId) } })
   }
 
   // The board of one course, for its page; null for a tutorial.
   async findNotebook(openingId: string, userId?: string): Promise<Notebook | null> {
-    const paths = userId ? await this.findActivePaths(userId) : []
-    const [notebook] = await findNotebooks(this.prisma, { userId, paths, where: { id: openingId } })
+    const scope = userId ? await findReviewScope(this.prisma, userId) : undefined
+    const [notebook] = await findNotebooks(this.prisma, { userId, scope, where: { id: openingId } })
     return notebook ?? null
   }
 
   async findProfile(userId: string, reader: ReaderOptions = {}): Promise<UserProfile> {
-    const [user, openings, progress, paths, pomodoros, pomodorosToday, puzzlesSolved, sparring] = await Promise.all([
+    const [user, openings, progress, { paths, lockedLessonIds }, pomodoros, pomodorosToday, puzzlesSolved, sparring] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -528,17 +562,7 @@ export class ProgressService {
           family: true,
           style: true,
           lessons: {
-            select: {
-              id: true,
-              title: true,
-              order: true,
-              branch: true,
-              // Practice exercises hold only the main line, so this stays small.
-              exercises: {
-                where: { type: 'PRACTICE', cardKind: null },
-                select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
-              },
-            },
+            select: { id: true, title: true, order: true, branch: true },
             orderBy: { order: 'asc' },
           },
         },
@@ -562,7 +586,7 @@ export class ProgressService {
           },
         },
       }),
-      this.findActivePaths(userId),
+      findReviewScope(this.prisma, userId),
       this.prisma.pomodoroSession.count({ where: { userId } }),
       this.countPomodorosToday(userId, new Date()),
       this.prisma.puzzleAttempt.count({ where: { userId, result: 'solved', rated: true } }),
@@ -575,14 +599,19 @@ export class ProgressService {
       progress.filter((p) => p.exercise.cardKind === null).map((p) => p.exercise.lessonId),
     )
 
-    // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family, are
-    // brought back for review (see reviewDeckWhere), so the review stats count those alone.
+    // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family and in a
+    // course still open to the student, are brought back for review (see reviewDeckWhere), so the
+    // review stats count those alone.
     const now = new Date()
     const isActivePath = ({ family, style }: { family: string | null; style: string | null }) =>
       family === null || paths.some((p) => p.family === family && p.style === style)
     const practice = progress.filter(
-      ({ exercise: { type, cardKind, lesson } }) =>
-        type === 'PRACTICE' && comesBackForReview(cardKind) && !lesson.opening.isTutorial && isActivePath(lesson.opening),
+      ({ exercise: { type, cardKind, lessonId, lesson } }) =>
+        type === 'PRACTICE' &&
+        comesBackForReview(cardKind) &&
+        !lesson.opening.isTutorial &&
+        isActivePath(lesson.opening) &&
+        !lockedLessonIds.has(lessonId),
     )
     const upcoming = practice
       .map((p) => p.nextReview)
@@ -596,25 +625,17 @@ export class ProgressService {
       if (!seen || p.updatedAt > seen) lastByLesson.set(p.exercise.lessonId, p.updatedAt)
     }
 
-    const openingProgress = openings.map((opening) => {
-      const firstMoves = openingFirstMoves(
-        { isTutorial: opening.isTutorial, practice: opening.lessons[0]?.exercises[0] },
-        OPENING_PREVIEW_PLIES,
-      )
-
-      return {
-        id: opening.id,
-        name: opening.name,
-        slug: opening.slug,
-        styleTags: opening.styleTags,
-        firstMoves,
-        language: opening.language,
-        isTutorial: opening.isTutorial,
-        completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
-        totalLessons: opening.lessons.length,
-        lastStudiedAt: latestOf(opening.lessons.map((lesson) => lastByLesson.get(lesson.id)))?.toISOString() ?? null,
-      }
-    })
+    const openingProgress = openings.map((opening) => ({
+      id: opening.id,
+      name: opening.name,
+      slug: opening.slug,
+      styleTags: opening.styleTags,
+      language: opening.language,
+      isTutorial: opening.isTutorial,
+      completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
+      totalLessons: opening.lessons.length,
+      lastStudiedAt: latestOf(opening.lessons.map((lesson) => lastByLesson.get(lesson.id)))?.toISOString() ?? null,
+    }))
 
     const lessonsCompleted = openingProgress.reduce((sum, o) => sum + o.completedLessons, 0)
     const today = todaySummary(user, now, pomodorosToday)
@@ -661,7 +682,7 @@ export class ProgressService {
       achievements,
       nextAchievement: nextAchievement(stats, unlockedKeys),
       upcomingAchievements: achievementsInProgress(stats, unlockedKeys, UPCOMING_ACHIEVEMENTS),
-      continueLesson: this.pickContinueLesson([...openings].sort(byCatalogOrder), paths, progress, completedLessonIds, reader),
+      continueLesson: await this.pickContinueLesson([...openings].sort(byCatalogOrder), paths, progress, completedLessonIds, reader),
       openings: openingProgress,
     }
   }
@@ -669,13 +690,13 @@ export class ProgressService {
   // The next lesson to read: the one the trail suggests (see lessonTrack) in the book that is on
   // the library's desk (see deskBook), so the dashboard and the library always point to the same
   // one. Null when every book was read: the plan of the day sends the student to the library.
-  private pickContinueLesson(
+  private async pickContinueLesson(
     openings: ProfileOpening[],
     activePaths: PathKey[],
     progress: { updatedAt: Date; exercise: { lessonId: string } }[],
     completedLessonIds: Set<string>,
     { knowsMoves = false, locale }: ReaderOptions,
-  ): ContinueLesson | null {
+  ): Promise<ContinueLesson | null> {
     // One book per family, as on the shelf.
     const onShelf = ({ family, slug }: ProfileOpening) => {
       if (!family) return true
@@ -683,23 +704,24 @@ export class ProgressService {
       return shelfPath(openings.filter((o) => o.family === family), active)?.slug === slug
     }
     const touched = new Set(progress.map((p) => p.exercise.lessonId))
-    const books = openings
-      .filter((o) => o.lessons.length > 0 && onShelf(o))
-      .map((opening) => {
-        const first = opening.lessons[0].exercises[0]
-        const nextId = lessonTrack(opening.lessons, completedLessonIds).nextLessonId
-        return {
-          slug: opening.slug,
-          language: opening.language,
-          isTutorial: opening.isTutorial,
-          startFen: first?.initialFen ?? null,
-          side: first ? studentSide(first.initialFen ?? STARTING_FEN, mainLine(first.moves)) : null,
-          done: opening.lessons.filter((l) => completedLessonIds.has(l.id)).length,
-          total: opening.lessons.length,
-          opening,
-          next: opening.lessons.find((l) => l.id === nextId) ?? null,
-        }
-      })
+    const shelf = openings.filter((o) => o.lessons.length > 0 && onShelf(o))
+    // The board of a book is known by its first lesson; the moves of the others are never read.
+    const firstLines = await this.findPracticeLines(shelf.map((o) => o.lessons[0].id))
+    const books = shelf.map((opening) => {
+      const first = firstLines.get(opening.lessons[0].id)
+      const nextId = lessonTrack(opening.lessons, completedLessonIds).nextLessonId
+      return {
+        slug: opening.slug,
+        language: opening.language,
+        isTutorial: opening.isTutorial,
+        startFen: first?.initialFen ?? null,
+        side: first ? studentSide(first.initialFen ?? STARTING_FEN, mainLine(first.moves)) : null,
+        done: opening.lessons.filter((l) => completedLessonIds.has(l.id)).length,
+        total: opening.lessons.length,
+        opening,
+        next: opening.lessons.find((l) => l.id === nextId) ?? null,
+      }
+    })
 
     // Reviews touch the progress too, so the last course touched only keeps the desk when its next
     // lesson was already opened and left halfway.
@@ -711,8 +733,8 @@ export class ProgressService {
     if (!book?.next) return null
     const { opening, next: lesson } = book
 
-    const practiceExercise = lesson.exercises[0]
-    const line = practiceExercise ? mainLine(practiceExercise.moves) : []
+    const practice = firstLines.get(lesson.id) ?? (await this.findPracticeLines([lesson.id])).get(lesson.id)
+    const line = practice ? mainLine(practice.moves) : []
 
     return {
       lessonId: lesson.id,
@@ -720,15 +742,21 @@ export class ProgressService {
       openingName: opening.name,
       openingSlug: opening.slug,
       openingLanguage: opening.language,
-      fen: line[line.length - 1]?.fen ?? practiceExercise?.initialFen ?? STARTING_FEN,
+      fen: line[line.length - 1]?.fen ?? practice?.initialFen ?? STARTING_FEN,
       hasProgress: touched.has(lesson.id),
       remainingLessons: book.total - book.done,
     }
   }
 
-  // The chosen paths plus, in a family without a choice, its only practiced path.
-  private findActivePaths(userId: string) {
-    return findActivePaths(this.prisma, userId)
+  // The main practice of each lesson: the first one written, as everywhere else.
+  private async findPracticeLines(lessonIds: string[]): Promise<Map<string, PracticeLine>> {
+    const rows = await this.prisma.exercise.findMany({
+      where: { lessonId: { in: lessonIds }, type: 'PRACTICE', cardKind: null },
+      orderBy: { id: 'desc' },
+      select: { lessonId: true, initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
+    })
+    // Newest first, so the first one written is the one that stays in the map.
+    return new Map(rows.map(({ lessonId, ...line }) => [lessonId, line]))
   }
 
   // A lesson is completed once its theory or its main practice was finished at least once

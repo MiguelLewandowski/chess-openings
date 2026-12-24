@@ -39,6 +39,7 @@ import type {
   ProductMetrics,
   MetricsPeriod,
   UserProfile,
+  ShellSummary,
   TodaySummary,
   PomodoroOutcome,
   SparringCourse,
@@ -376,7 +377,7 @@ export const apiClient = {
       const query = new URLSearchParams({ ...(skipRules && { skip: 'rules' }), ...(locale && { locale }) }).toString()
       return apiFetch<UserProfile>(`/progress/profile${query && `?${query}`}`, { token })
     },
-    today: (token: string) => apiFetch<TodaySummary>('/progress/today', { token }),
+    today: (token: string) => apiFetch<ShellSummary>('/progress/today', { token }),
     setDailyGoal: (goal: number, token: string) =>
       apiFetch<TodaySummary>('/progress/daily-goal', { method: 'PATCH', body: JSON.stringify({ goal }), token }),
     finishPomodoro: (startedAt: string, endedAt: string, token: string) =>

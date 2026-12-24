@@ -1,12 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { LANGUAGES, type AchievementProgress, type TodaySummary, type UnlockedAchievement, type ContinueLesson, type Language, type LevelProgress, type OpeningProgress, type ReviewStats, type UserProfile } from '@chess-openings/domain'
+import { LANGUAGES, type AchievementProgress, type DailyGoalProgress, type TodaySummary, type UnlockedAchievement, type ContinueLesson, type Language, type LevelProgress, type OpeningProgress, type ReviewStats, type ShellSummary, type UserProfile } from '@chess-openings/domain'
 
 class OpeningProgressDto implements OpeningProgress {
   @ApiProperty() id: string
   @ApiProperty() name: string
   @ApiProperty() slug: string
   @ApiProperty({ type: [String] }) styleTags: string[]
-  @ApiProperty({ example: '1.c4 e5 2.Nc3 Nf6', description: 'Opening moves of the first lesson.' }) firstMoves: string
   @ApiProperty({ enum: LANGUAGES, description: 'The language the course is written in.' }) language: Language
   @ApiProperty({ description: 'The tutorial (how the pieces move) rather than an opening.' }) isTutorial: boolean
   @ApiProperty() completedLessons: number
@@ -59,4 +58,15 @@ export class UserProfileDto implements UserProfile {
   @ApiProperty({ type: [Object], description: 'The locked milestones closest to done, at most three.' }) upcomingAchievements: AchievementProgress[]
   @ApiProperty({ type: ContinueLessonDto, nullable: true }) continueLesson: ContinueLessonDto | null
   @ApiProperty({ type: [OpeningProgressDto] }) openings: OpeningProgressDto[]
+}
+
+export class ShellSummaryDto implements ShellSummary {
+  @ApiProperty({ type: Object, description: 'XP earned today against the daily goal.' }) dailyGoal: DailyGoalProgress
+  @ApiProperty({ description: 'False while the student is on the default goal.' }) goalChosen: boolean
+  @ApiProperty({ description: 'Consecutive study days; 0 once a day was missed.' }) streak: number
+  @ApiProperty() streakFreezes: number
+  @ApiProperty({ description: 'Focus blocks counted today.' }) pomodorosToday: number
+  @ApiProperty({ description: 'Cards due for review now, as in the profile and in GET /progress/reviews/due.' }) due: number
+  @ApiProperty() xp: number
+  @ApiProperty({ type: LevelProgressDto }) level: LevelProgressDto
 }

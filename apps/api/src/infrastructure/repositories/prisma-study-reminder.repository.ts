@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { GUEST_EMAIL_DOMAIN, type IStudyReminderRepository, type Language, type ReminderCandidate } from '@chess-openings/domain'
 import { PrismaService } from '../prisma.service'
-import { dueReviewsWhere, findActivePaths } from '../due-reviews.query'
+import { dueReviewsWhere, findReviewScope } from '../due-reviews.query'
 
 @Injectable()
 export class PrismaStudyReminderRepository implements IStudyReminderRepository {
@@ -10,7 +10,7 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
 
   async findCandidates(now: Date): Promise<ReminderCandidate[]> {
     // A cheap first cut (opted in, real e-mail, some practice row due); the exact count per
-    // student then follows the review queue's own rule (active paths).
+    // student then follows the review queue's own rule (active paths, courses they can open).
     const users = await this.prisma.user.findMany({
       where: {
         studyReminders: true,
@@ -22,9 +22,9 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
 
     const candidates: ReminderCandidate[] = []
     for (const user of users) {
-      const paths = await findActivePaths(this.prisma, user.id)
+      const scope = await findReviewScope(this.prisma, user.id)
       const due = await this.prisma.userProgress.findMany({
-        where: dueReviewsWhere(user.id, paths, now),
+        where: dueReviewsWhere(user.id, scope, now),
         select: { nextReview: true, exercise: { select: { lesson: { select: { opening: { select: { name: true, language: true } } } } } } },
         orderBy: { nextReview: 'asc' },
       })

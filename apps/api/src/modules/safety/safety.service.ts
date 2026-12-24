@@ -114,14 +114,12 @@ export class SafetyService {
     const recorded = await this.findAttempt(userId, attemptId, cardId)
     if (recorded) return recorded
     try {
-      return await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, cardId, squares, attemptId), { timeout: 15_000 })
+      const outcome = await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, cardId, squares, attemptId), { timeout: 15_000 })
+      return outcome ?? (await this.findRecorded(userId, attemptId, cardId))
     } catch (error) {
       if (error instanceof SafetyCardNotFoundError) throw new NotFoundException(error.message)
       if (error instanceof SafetyAnswerRefusedError) throw new BadRequestException(error.message)
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const again = await this.findAttempt(userId, attemptId, cardId)
-        if (again) return again
-      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return this.findRecorded(userId, attemptId, cardId)
       throw error
     }
   }
@@ -155,11 +153,12 @@ export class SafetyService {
     return null
   }
 
-  private async recordAttempt(tx: Prisma.TransactionClient, userId: string, cardId: string, squares: string[], attemptId: string): Promise<SafetyAttemptOutcome> {
+  private async recordAttempt(tx: Prisma.TransactionClient, userId: string, cardId: string, squares: string[], attemptId: string): Promise<SafetyAttemptOutcome | null> {
     // Under a lock on the student's row, like a puzzle: two answers at once queue here.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
-    const recorded = await this.findAttempt(userId, attemptId, cardId, tx)
-    if (recorded) return recorded
+    // Null: another send of the same answer got here first. The caller answers it after this
+    // transaction: reading the day in here takes a second connection while holding the lock.
+    if (await tx.safetyAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } }, select: { id: true } })) return null
 
     const result = await new AnswerSafetyDrill(new PrismaSafetyDrillRepository(tx), new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx), this.board).execute({
       userId,
@@ -207,15 +206,22 @@ export class SafetyService {
     }
   }
 
+  // The answer of a send that lost the race to another one with the same attemptId.
+  private async findRecorded(userId: string, attemptId: string, cardId: string): Promise<SafetyAttemptOutcome> {
+    const recorded = await this.findAttempt(userId, attemptId, cardId)
+    if (!recorded) throw new ConflictException('This attempt could not be recorded.')
+    return recorded
+  }
+
   // A resend answers what was recorded: the same grade, computed again from the same position.
-  private async findAttempt(userId: string, attemptId: string, cardId: string, db: Prisma.TransactionClient = this.prisma): Promise<SafetyAttemptOutcome | null> {
-    const row = await db.safetyAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
+  private async findAttempt(userId: string, attemptId: string, cardId: string): Promise<SafetyAttemptOutcome | null> {
+    const row = await this.prisma.safetyAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
     if (!row) return null
     if (row.cardId !== cardId) throw new ConflictException('This attemptId was already used for another card.')
     const [today, user, card] = await Promise.all([
       this.progress.findToday(userId),
-      db.user.findUnique({ where: { id: userId }, select: { xp: true } }),
-      db.safetyCard.findUnique({ where: { id: cardId }, select: { kind: true, nextReview: true, interval: true, puzzle: { select: { fen: true, moves: true } } } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }),
+      this.prisma.safetyCard.findUnique({ where: { id: cardId }, select: { kind: true, nextReview: true, interval: true, puzzle: { select: { fen: true, moves: true } } } }),
     ])
     const built = card && isSafetyKind(card.kind) ? this.build.execute(card.kind, { fen: card.puzzle.fen, moves: card.puzzle.moves.split(' ') }) : null
     const drill = built && 'drill' in built ? built.drill : null
