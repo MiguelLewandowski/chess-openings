@@ -1,11 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min, ValidateBy, ValidateNested } from 'class-validator'
 import {
   DAILY_GOAL_OPTIONS,
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
   PRACTICE_PATH_MAX_MOVES,
+  PRACTICE_SHOWN_MAX_PATHS,
   type CompletionCelebration,
   type ExerciseCompletion,
   type MoveHelp,
@@ -14,6 +15,16 @@ import {
 } from '@chess-openings/domain'
 
 const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/
+
+// `each` of class-validator goes one list deep, and this is a list of lists.
+const isSanPath = (value: unknown): boolean =>
+  Array.isArray(value) && value.length > 0 && value.length <= PRACTICE_PATH_MAX_MOVES && value.every((san) => typeof san === 'string' && SAN.test(san))
+
+const AreSanPaths = () =>
+  ValidateBy(
+    { name: 'areSanPaths', validator: { validate: isSanPath, defaultMessage: () => `each $property must be a list of 1 to ${PRACTICE_PATH_MAX_MOVES} moves in SAN` } },
+    { each: true },
+  )
 
 export class MissedMoveDto {
   @ApiProperty({ description: "Which of the student's moves of the line, from 1.", minimum: 1, example: 3 })
@@ -68,7 +79,7 @@ export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   @Max(500)
   bestCombo?: number
 
-  // The four below are kept with the run and never change its grade or XP.
+  // The five below are kept with the run and never change its grade or XP.
   @ApiPropertyOptional({ type: [MissedMoveDto], description: 'The moves missed, in the order they happened.' })
   @IsOptional()
   @IsArray()
@@ -104,7 +115,20 @@ export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   path?: string[]
 
   @ApiPropertyOptional({
-    description: 'Id the client gives the finished run. A resend with the same id returns the first answer and records nothing.',
+    type: 'array',
+    items: { type: 'array', items: { type: 'string' } },
+    maxItems: PRACTICE_SHOWN_MAX_PATHS,
+    description: 'The deviations shown with arrows, each one written like path. Sent again with the same attemptId, they are added to the ones already kept.',
+    example: [['e4', 'e5', 'Bc4', 'd6', 'Nf3']],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRACTICE_SHOWN_MAX_PATHS)
+  @AreSanPaths()
+  shown?: string[][]
+
+  @ApiPropertyOptional({
+    description: 'Id the client gives the finished run. A resend with the same id returns the first answer and only adds what shown brings.',
     format: 'uuid',
     example: '3f2b8c1e-6d4a-4f7b-9a1c-2e5d8b7f0a11',
   })

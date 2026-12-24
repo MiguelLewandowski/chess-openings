@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
 import type { PrismaService } from '../src/infrastructure/prisma.service'
@@ -83,7 +84,7 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
   async function fill(userId: string): Promise<void> {
     const now = new Date()
     await prisma.userProgress.create({ data: { userId, exerciseId: exerciseIds[0], rank: 6 } })
-    await prisma.practiceSubmission.create({ data: { userId, exerciseId: exerciseIds[0], attemptId: randomUUID(), rank: 6, quality: 5, xpEarned: 15, missedMoves: [{ move: 1, fen: START, expected: 'e4', played: 'd4' }], seconds: 30, path: 'e4 e5' } })
+    await prisma.practiceSubmission.create({ data: { userId, exerciseId: exerciseIds[0], attemptId: randomUUID(), rank: 6, quality: 5, xpEarned: 15, missedMoves: [{ move: 1, fen: START, expected: 'e4', played: 'd4' }], seconds: 30, path: 'e4 e5', shown: ['e4 c5'] } })
     await prisma.puzzleProfile.create({ data: { userId, rating: 912, ratedAttempts: 1, rushBest: 9 } })
     await prisma.puzzleServe.create({ data: { userId, puzzleId: puzzleIds[0] } })
     await prisma.puzzleAttempt.create({
@@ -130,7 +131,7 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
         styleArchetype: true,
         puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
         progress: { select: { id: true, nextReview: true, rank: true } },
-        practiceSubmissions: { select: { id: true, rank: true, missedMoves: true, seconds: true, path: true } },
+        practiceSubmissions: { select: { id: true, rank: true, missedMoves: true, seconds: true, path: true, shown: true } },
         puzzleServes: { select: { puzzleId: true } },
         puzzleAttempts: { select: { id: true } },
         puzzleRushRuns: { select: { id: true, score: true } },
@@ -181,7 +182,7 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     const merged = await belongings(ana.id)
     expect(merged).toMatchObject({ xp: 72, dailyXp: 72, streak: 1, puzzleProfile: { rating: 912, rushBest: 9 } })
     expect(merged.practiceSubmissions).toHaveLength(3)
-    expect(merged.practiceSubmissions.filter((run) => run.missedMoves !== null && run.seconds === 30 && run.path === 'e4 e5')).toHaveLength(2)
+    expect(merged.practiceSubmissions.filter((run) => run.missedMoves !== null && run.seconds === 30 && run.path === 'e4 e5' && isDeepStrictEqual(run.shown, ['e4 c5']))).toHaveLength(2)
     expect(merged.puzzleAttempts).toHaveLength(2)
     expect(merged.puzzleRushRuns).toHaveLength(2)
     expect(merged.sparringGames).toHaveLength(2)

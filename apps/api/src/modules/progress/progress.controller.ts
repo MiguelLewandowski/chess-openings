@@ -59,7 +59,7 @@ export class ProgressController {
   @ApiOperation({
     summary: 'Record exercise completion',
     description:
-      'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned. With an attemptId, a resend of the same run returns the first answer and records nothing.',
+      'Scores the practice run (mistakes and hints), updates the SM-2 state and adds the XP it earned. With an attemptId, a resend of the same run returns the first answer and changes nothing, except that the deviations in shown are added to the ones the run already has.',
   })
   @ApiParam({ name: 'exerciseId', description: 'Exercise CUID identifier' })
   @ApiResponse({ status: 201, description: 'Progress recorded.', type: ExerciseCompletionDto })
@@ -71,8 +71,8 @@ export class ProgressController {
     @Body() dto: CompleteExerciseDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const { attemptId, missed, helped, seconds, path, ...attempt } = dto
-    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds, path })
+    const { attemptId, missed, helped, seconds, path, shown, ...attempt } = dto
+    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds, path, shown })
   }
 
   @Get('missed-moves')
