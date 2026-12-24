@@ -34,8 +34,9 @@ export type TrailCheck =
   | { kind: 'bot-win'; level: string; target: number }
   // Lessons done in opening courses (not the tutorials).
   | { kind: 'opening-lessons'; target: number }
-  // Cards of the own-mistakes drill answered right.
-  | { kind: 'mistakes'; target: number }
+  // Cards of the own-mistakes drill answered right, or games of the app reviewed: the drill needs
+  // an account elsewhere, the review does not.
+  | { kind: 'mistakes'; target: number; reviews: number }
 
 export interface TrailStep {
   key: string
@@ -122,7 +123,7 @@ export const BEGINNER_TRAIL: readonly TrailPhase[] = [
     rating: { from: 1000, to: 1000 },
     steps: [
       { key: 'pawn-endings', minutes: 6, check: { kind: 'lessons', lessons: fu(18, 19) } }, // opposition, rule of the square
-      { key: 'own-mistakes', minutes: 15, check: { kind: 'mistakes', target: 10 } },
+      { key: 'own-mistakes', minutes: 15, check: { kind: 'mistakes', target: 10, reviews: 3 } },
       { key: 'discovered', minutes: 10, check: { kind: 'puzzles', theme: 'discoveredAttack', target: BLOCK_RIGHT } },
       { key: 'skewers', minutes: 10, check: { kind: 'puzzles', theme: 'skewer', target: BLOCK_RIGHT } },
       // An opening course only at the end: below 1000 tactics decide games, not memorised lines.
@@ -155,10 +156,12 @@ export interface TrailFacts {
   botGames: readonly { level: string | null; won: boolean }[]
   openingLessonsDone: number
   mistakesSolved: number
+  // Full games against a bot, reviewed with the coach.
+  gamesReviewed: number
 }
 
 export function emptyTrailFacts(): TrailFacts {
-  return { lessons: [], answersByTheme: {}, solvedBefore: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0 }
+  return { lessons: [], answersByTheme: {}, solvedBefore: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0, gamesReviewed: 0 }
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.
@@ -197,7 +200,7 @@ function blockRight(theme: string, target: number, facts: TrailFacts): number {
   return rightIn(answers.length)
 }
 
-function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'current' | 'target' | 'to'> {
+function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'current' | 'target' | 'counts' | 'to'> {
   switch (check.kind) {
     case 'lessons': {
       const found = check.lessons.map((ref) => facts.lessons.find((l) => l.course === ref.course && l.order === ref.order))
@@ -224,13 +227,15 @@ function measure(check: TrailCheck, facts: TrailFacts): Pick<TrailStepView, 'cur
     case 'opening-lessons':
       return { current: facts.openingLessonsDone, target: check.target, to: { kind: 'library' } }
     case 'mistakes':
+      if (facts.gamesReviewed > 0 && (facts.mistakesSolved === 0 || (facts.gamesReviewed >= check.reviews && facts.mistakesSolved < check.target)))
+        return { current: facts.gamesReviewed, target: check.reviews, counts: 'reviews', to: { kind: 'mistakes' } }
       return { current: facts.mistakesSolved, target: check.target, to: { kind: 'mistakes' } }
   }
 }
 
 function stepView(step: TrailStep, facts: TrailFacts): TrailStepView {
-  const { current, target, to } = measure(step.check, facts)
-  return { key: step.key, minutes: step.minutes, done: current >= target, current: Math.min(current, target), target, to }
+  const { current, target, counts, to } = measure(step.check, facts)
+  return { key: step.key, minutes: step.minutes, done: current >= target, current: Math.min(current, target), target, ...(counts && { counts }), to }
 }
 
 export interface TrailOptions {

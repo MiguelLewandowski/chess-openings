@@ -23,6 +23,9 @@ export interface TrailStepView {
   // Progress towards the step, capped at the target (lessons done, puzzles solved, games won...).
   current: number
   target: number
+  // What the two numbers count when it is not the step's usual measure: games of the app reviewed,
+  // for whoever has no games elsewhere to bring.
+  counts?: 'reviews'
   to: TrailStepTarget
 }
 

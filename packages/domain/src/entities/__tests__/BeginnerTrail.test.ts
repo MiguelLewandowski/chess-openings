@@ -247,6 +247,22 @@ describe('beginnerTrailProgress', () => {
   })
 })
 
+describe('the own-mistakes step without games elsewhere', () => {
+  const step = (over: Partial<TrailFacts>) =>
+    beginnerTrailProgress(facts(over)).phases.flatMap((p) => p.steps).find((s) => s.key === 'own-mistakes')
+
+  it('closes with three games of the app reviewed', () => {
+    expect(step({ gamesReviewed: 1 })).toMatchObject({ done: false, current: 1, target: 3, counts: 'reviews' })
+    expect(step({ gamesReviewed: 5 })).toMatchObject({ done: true, current: 3, target: 3 })
+  })
+
+  it('counts the cards once there is one, and never opens again', () => {
+    expect(step({ gamesReviewed: 2, mistakesSolved: 1 })).toMatchObject({ done: false, current: 1, target: 10 })
+    expect(step({ gamesReviewed: 3, mistakesSolved: 1 })).toMatchObject({ done: true })
+    expect(step({ mistakesSolved: 10 })).toMatchObject({ done: true, target: 10 })
+  })
+})
+
 describe('trailBotGame (which games against a bot the trail counts)', () => {
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
   // Back-rank mate in one: what "Play from here" on a lesson, "Redo from this move" or

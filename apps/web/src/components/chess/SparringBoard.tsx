@@ -616,7 +616,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             {toggles}
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">
+          {/* On a phone the result's card has these same buttons: they only show once it is closed. */}
+          <div className={cn('flex flex-col gap-1.5 border-t border-border-subtle p-2', showOverlay && 'max-sm:hidden')}>
             {provesWin && !outcome && <p className={cn('px-1 text-[16px] leading-snug text-ink-700', (unaided || hint) && 'max-sm:hidden')}>{unaided ? t.trail.proofRule : t.trail.proofLost}</p>}
             {!outcome && confirmResign && (
               <div className="grid grid-cols-2 gap-1.5">
@@ -673,14 +674,16 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                     </Button>
                   )
                 )}
-                <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={action} onClick={restart}>
-                  <RefreshCcw className="h-5 w-5 shrink-0" aria-hidden />
-                  {g.newGame}
-                </Button>
-                <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: action })}>
-                  <Users className="h-5 w-5 shrink-0" aria-hidden />
-                  {g.changeOpponent}
-                </Link>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
+                  <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:px-1')} onClick={restart}>
+                    <RefreshCcw className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
+                    {g.newGame}
+                  </Button>
+                  <Link href={changeOpponentHref} className={buttonClasses({ variant: 'secondary', size: 'md', className: cn(action, 'max-sm:px-1') })}>
+                    <Users className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
+                    {g.changeOpponent}
+                  </Link>
+                </div>
               </>
             )}
           </div>
