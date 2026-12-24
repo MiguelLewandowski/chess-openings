@@ -71,8 +71,8 @@ export class ProgressController {
     @Body() dto: CompleteExerciseDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const { attemptId, missed, helped, seconds, ...attempt } = dto
-    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds })
+    const { attemptId, missed, helped, seconds, path, ...attempt } = dto
+    return this.progressService.complete(req.user.userId, exerciseId, attempt, attemptId, { missed, helped, seconds, path })
   }
 
   @Get('missed-moves')

@@ -5,6 +5,7 @@ import {
   DAILY_GOAL_OPTIONS,
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
+  PRACTICE_PATH_MAX_MOVES,
   type CompletionCelebration,
   type ExerciseCompletion,
   type MoveHelp,
@@ -67,7 +68,7 @@ export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   @Max(500)
   bestCombo?: number
 
-  // The three below are kept with the run and never change its grade or XP.
+  // The four below are kept with the run and never change its grade or XP.
   @ApiPropertyOptional({ type: [MissedMoveDto], description: 'The moves missed, in the order they happened.' })
   @IsOptional()
   @IsArray()
@@ -90,6 +91,17 @@ export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   @Min(0)
   @Max(PRACTICE_DETAIL_MAX_SECONDS)
   seconds?: number
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'The moves of the lesson the run went through, both sides, in SAN. Without it the run is taken as the main line.',
+    example: ['e4', 'e5', 'Bc4', 'd6', 'Nf3'],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRACTICE_PATH_MAX_MOVES)
+  @Matches(SAN, { each: true })
+  path?: string[]
 
   @ApiPropertyOptional({
     description: 'Id the client gives the finished run. A resend with the same id returns the first answer and records nothing.',
