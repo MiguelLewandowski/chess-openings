@@ -52,7 +52,7 @@ export const reminders = defineMessages(
         failed: "Couldn't save. Try again.",
       },
       question: {
-        ask: 'Do you want an e-mail when this line comes back?',
+        ask: 'Want an e-mail when this line comes back?',
         yes: 'Yes',
         no: 'Not now',
         yesDone: 'Done. You can turn it off in your profile at any time.',

@@ -19,7 +19,7 @@ export function ReminderQuestion({ t }: { t: Messages['reminders']['question'] }
     })
 
   return (
-    <div className="mt-2 flex min-h-[79px] flex-wrap content-start items-center gap-x-3 gap-y-1 border-t border-paper-edge pt-2 text-caption leading-snug text-ink-600">
+    <div className="mt-1.5 flex min-h-[79px] sm:min-h-[69px] flex-wrap content-start items-center gap-x-3 gap-y-1 border-t border-paper-edge pt-2 text-caption leading-snug text-ink-600">
       <p role="status">{said ?? t.ask}</p>
       {!said && (
         <span className="flex gap-2">
