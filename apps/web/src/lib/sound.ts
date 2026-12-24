@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { late } from './late'
 import type { MoveSoundKind } from './move-sound'
 import type { Riffle } from './sound-cues'
 import type { Score } from './sound-scores'
@@ -123,7 +124,7 @@ function audio(): AudioContext | null {
 // these, nothing can play, and nothing here tries to get around that.
 function unlock() {
   touched = true
-  void loadScores()
+  void SCORES.load()
   for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock, true)
   audio()
 }
@@ -137,22 +138,13 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 
 type Scores = (typeof import('./sound-scores'))['scores']
 
-let scores: Scores | null = null
-let onTheWay: Promise<Scores | null> | null = null
-
-// Null when the file does not come: the page goes on in silence, and the next sound asks again.
-function loadScores(): Promise<Scores | null> {
-  onTheWay ??= import('./sound-scores').then(
-    (file) => (scores = file.scores),
-    () => (onTheWay = null),
-  )
-  return onTheWay
-}
+// Without them the page goes on in silence.
+const SCORES = late(() => import('./sound-scores').then((file) => file.scores))
 
 // Once the page has loaded and has nothing to do, so the first move already finds it here.
 function loadScoresWhenIdle() {
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => void loadScores(), { timeout: 4000 })
-  else window.setTimeout(() => void loadScores(), 1500)
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => void SCORES.load(), { timeout: 4000 })
+  else window.setTimeout(() => void SCORES.load(), 1500)
 }
 if (typeof document !== 'undefined') {
   if (document.readyState === 'complete') loadScoresWhenIdle()
@@ -171,9 +163,10 @@ function play(name: string, pick: (from: Scores) => Score) {
     pick(from)(ctx, to, ctx.currentTime + 0.005)
     window.dispatchEvent(new CustomEvent(SOUND_PLAYED_EVENT, { detail: name }))
   }
+  const scores = SCORES.current()
   if (scores) return start(scores)
   const asked = performance.now()
-  void loadScores().then((from) => {
+  void SCORES.load().then((from) => {
     if (from && performance.now() - asked <= LATE_MS) start(from)
   })
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { glossarySegments, glossaryTerm, hasGlossary, loadGlossary, onGlossary, placeTip, plain } from '@/lib/glossary'
+import { GLOSSARY, glossarySegments, glossaryTerm, placeTip, plain } from '@/lib/glossary'
 import type { Language } from '@chess-openings/domain'
 import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
 import { findSquareMentions } from '@/lib/comment-squares'
@@ -21,10 +21,11 @@ import { SquareText, useShowOnBoard } from './SquareText'
 export function GlossaryText({ text, language, onBoard = false }: { text: string; language?: Language; onBoard?: boolean }) {
   const courseLanguage = useCourseLanguage()
   const textLanguage = language ?? courseLanguage
-  const ready = useSyncExternalStore(onGlossary, () => hasGlossary(textLanguage), () => false)
+  const glossary = GLOSSARY[textLanguage]
+  const ready = useSyncExternalStore(glossary.subscribe, () => glossary.current() !== null, () => false)
   useEffect(() => {
-    void loadGlossary(textLanguage)
-  }, [textLanguage])
+    void glossary.load()
+  }, [glossary])
   const segments = useMemo(() => (ready ? glossarySegments(text, textLanguage) : [plain(text)]), [ready, text, textLanguage])
   const mentions = useMemo(
     () => (onBoard ? segments.flatMap((segment) => (segment.kind === 'term' ? [] : findSquareMentions(segment.text))) : []),
