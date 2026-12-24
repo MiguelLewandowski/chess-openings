@@ -10,6 +10,7 @@ import { hintShapes } from '@/lib/board-shapes'
 import { commentHighlights } from '@/lib/comment-squares'
 import { lastMoveSquares } from '@/lib/last-move'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
+import { setBoard } from '@/lib/turn-board'
 import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
 import type { Key } from 'chessground/types'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
@@ -65,7 +66,7 @@ export default function Board() {
     const canMove = color === playerColor && (status === 'idle' || status === 'error')
     const nextMove = exerciseMoves.find((m) => m.parentId === currentNodeId)
 
-    cgRef.current.set({
+    setBoard(cgRef.current, {
       fen,
       // Set on every change, not only at mount: moving between exercises (e.g. from a
       // White lesson to a card, or across repertoires) reuses this board.
