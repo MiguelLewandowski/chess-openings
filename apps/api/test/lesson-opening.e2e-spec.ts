@@ -15,7 +15,7 @@ const course = (promise?: string) =>
   [
     lesson('Um', '1. e4 e5 2. Bc4 Bc5 3. Nf3', promise),
     lesson('Dois', '1. e4 e5 2. Bc4 Nf6 (2... Bc5 3. Nf3) 3. d3 Nc6 4. Nf3'),
-    lesson('Três', '1. e4 e5 2. Bc4 Nf6 3. d3 Bc5 4. Nf3'),
+    lesson('Três', '1. e4 e5 2. Bc4 Nf6 3. d3 Bc5 4. Nf3 O-O 5. c3 d6 6. O-O'),
   ].join('\n')
 
 const engine = { getEvaluationsBatch: async () => ({}) }
@@ -94,9 +94,9 @@ describe('What a lesson says before its first move (e2e)', () => {
     expect((await open('Três')).knownMoves).toBe(0)
 
     await practise('Um')
-    expect((await open('Dois')).knownMoves).toBe(3) // 1.e4 e5 2.Bc4
+    expect((await open('Dois')).knownMoves).toBe(2) // 1.e4 e5: 2.Bc4 is shared too, but three moves stay to play
     await practise('Dois')
-    expect((await open('Dois')).knownMoves).toBe(3) // its own practice does not count
+    expect((await open('Dois')).knownMoves).toBe(2) // its own practice does not count
     expect((await open('Três')).knownMoves).toBe(5) // 2...Nf6 3.d3
 
     await practise('Três')

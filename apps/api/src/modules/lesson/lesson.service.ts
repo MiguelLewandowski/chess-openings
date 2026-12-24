@@ -62,7 +62,7 @@ export class LessonService {
   }
 
   private async knownMoves(
-    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: StoredLine[] },
+    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: (StoredLine & { moves: { isOpponentResponse: boolean }[] })[] },
     userId: string,
   ): Promise<number> {
     const line = lesson.exercises[0]
@@ -78,7 +78,8 @@ export class LessonService {
       },
       select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true } } },
     })
-    return knownStretch({ line: lineOf(line), firstOfCourse, practiced: practiced.map(lineOf) })
+    const opponentStarts = mainLine(line.moves)[0]?.isOpponentResponse ?? false
+    return knownStretch({ line: lineOf(line), opponentStarts, firstOfCourse, practiced: practiced.map(lineOf) })
   }
 
   private async paths(
