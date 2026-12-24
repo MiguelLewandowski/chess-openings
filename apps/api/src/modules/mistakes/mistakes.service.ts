@@ -30,10 +30,9 @@ import { ChessGamePositions } from '../../infrastructure/services/chess-game-pos
 import { PrismaGameMistakeRepository } from '../../infrastructure/repositories/prisma-game-mistake.repository'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 
-// Days saved by a streak freeze kept on the user (as ProgressService does).
-const FROZEN_DAYS_KEPT = 14
 
 const CARD_SELECT = {
   id: true,
@@ -130,7 +129,6 @@ export class MistakesService {
       mistakeId,
       run,
     })
-    const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
 
     // The attempt goes first: a concurrent send of the same answer fails on its unique index.
     await tx.gameMistakeAttempt.create({ data: { userId, attemptId, mistakeId, result: result.result, quality: result.quality, xpEarned: result.xpEarned } })
@@ -148,9 +146,7 @@ export class MistakesService {
     await tx.user.update({
       where: { id: userId },
       data: {
-        streak: result.streak.streak,
-        streakFreezes: result.streak.freezes,
-        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        ...streakColumns(result.streak),
         lastStudyDate: result.dailyXpDate,
         xp: { increment: result.xpEarned },
         dailyXp: result.dailyXp,

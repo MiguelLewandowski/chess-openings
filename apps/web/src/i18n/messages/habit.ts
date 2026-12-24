@@ -33,7 +33,7 @@ export const habit = defineMessages(
       goalReached: 'Meta do dia batida!',
       streak: { one: '{count} dia seguido', other: '{count} dias seguidos' },
       freezeEarned: 'Ganhou um protetor de ofensiva: se faltar um dia, ele segura a sequência.',
-      freezeUsed: { one: 'Um protetor segurou sua sequência no dia que faltou.', other: '{count} protetores seguraram sua sequência.' },
+      freezeUsed: { one: 'O dia que faltou contou como folga.', other: 'Os {count} dias que faltaram contaram como folga.' },
       course: 'Curso: {done} de {total} lições',
       newAchievement: { one: 'Conquista nova', other: '{count} conquistas novas' },
       details: 'Ver detalhes',
@@ -73,7 +73,7 @@ export const habit = defineMessages(
       dismiss: 'Fechar',
     },
     freezes: {
-      held: { one: '1 protetor de ofensiva guardado', other: '{count} protetores de ofensiva guardados' },
+      held: { one: 'Ainda cabe 1 folga nesta semana', other: 'Ainda cabem {count} folgas nesta semana' },
     },
     achievements: {
       title: 'Conquistas',
@@ -133,7 +133,7 @@ export const habit = defineMessages(
         goalReached: 'Daily goal reached!',
         streak: { one: '{count} day in a row', other: '{count} days in a row' },
         freezeEarned: 'You earned a streak freeze: if you miss a day, it keeps your streak.',
-        freezeUsed: { one: 'A streak freeze covered the day you missed.', other: '{count} streak freezes covered the days you missed.' },
+        freezeUsed: { one: 'The day you missed counted as a day off.', other: 'The {count} days you missed counted as days off.' },
         course: 'Course: {done} of {total} lessons',
         newAchievement: { one: 'New milestone', other: '{count} new milestones' },
         details: 'See details',
@@ -173,7 +173,7 @@ export const habit = defineMessages(
         dismiss: 'Close',
       },
       freezes: {
-        held: { one: '1 streak freeze saved', other: '{count} streak freezes saved' },
+        held: { one: '1 day off left this week', other: '{count} days off left this week' },
       },
       achievements: {
         title: 'Milestones',
@@ -232,7 +232,7 @@ export const habit = defineMessages(
         goalReached: '¡Meta del día cumplida!',
         streak: { one: '{count} día seguido', other: '{count} días seguidos' },
         freezeEarned: 'Ganaste un protector de racha: si faltas un día, mantiene tu racha.',
-        freezeUsed: { one: 'Un protector mantuvo tu racha el día que faltaste.', other: '{count} protectores mantuvieron tu racha.' },
+        freezeUsed: { one: 'El día que faltaste contó como descanso.', other: 'Los {count} días que faltaste contaron como descanso.' },
         course: 'Curso: {done} de {total} lecciones',
         newAchievement: { one: 'Logro nuevo', other: '{count} logros nuevos' },
         details: 'Ver detalles',
@@ -272,7 +272,7 @@ export const habit = defineMessages(
         dismiss: 'Cerrar',
       },
       freezes: {
-        held: { one: '1 protector de racha guardado', other: '{count} protectores de racha guardados' },
+        held: { one: 'Te queda 1 descanso esta semana', other: 'Te quedan {count} descansos esta semana' },
       },
       achievements: {
         title: 'Logros',

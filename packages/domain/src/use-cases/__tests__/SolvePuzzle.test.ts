@@ -45,7 +45,8 @@ function make({
     findStreak: vi.fn().mockResolvedValue({
       streak: 4,
       lastStudyDate: yesterday,
-      streakFreezes: 0,
+      bestStreak: 0,
+      frozenDays: [],
       xp: 0,
       dailyXp: 0,
       dailyXpDate: null,

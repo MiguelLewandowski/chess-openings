@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { CompleteExercise } from '../CompleteExercise'
-import type { IUserProgressRepository } from '../../repositories/IUserProgressRepository'
+import type { IUserProgressRepository, StoredProgress } from '../../repositories/IUserProgressRepository'
 import type { IUserRepository, UserStreak } from '../../repositories/IUserRepository'
 import { DEFAULT_DAILY_GOAL } from '../../entities/DailyGoal'
 import { COMBO_STEP, PERFECT_RUN_BONUS_XP, type PracticeAttempt } from '../../entities/PracticeScore'
@@ -12,21 +12,22 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000)
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000)
 
 interface RepoOptions {
-  existing?: SM2Result | null
+  existing?: SM2Result | StoredProgress | null
   lastStudyDate?: Date | null
   user?: Partial<UserStreak>
 }
 
 function makeRepos(options?: RepoOptions) {
   const progressRepo: IUserProgressRepository = {
-    findByUserAndExercise: vi.fn().mockResolvedValue(options?.existing ?? null),
+    findByUserAndExercise: vi.fn().mockResolvedValue(options?.existing ? { rank: 5, ...options.existing } : null),
     upsert: vi.fn().mockResolvedValue(undefined),
   }
   const userRepo: IUserRepository = {
     findStreak: vi.fn().mockResolvedValue({
       streak: 3,
       lastStudyDate: options?.lastStudyDate ?? null,
-      streakFreezes: 0,
+      bestStreak: 0,
+      frozenDays: [],
       xp: 0,
       dailyXp: 0,
       dailyXpDate: null,
@@ -226,11 +227,39 @@ describe('CompleteExercise', () => {
       expect(result.levelAfter.xpIntoLevel).toBe(10)
     })
 
-    it('should spend a streak freeze to keep the streak after a missed day', async () => {
-      const result = await run({ lastStudyDate: daysAgo(2), user: { streak: 5, streakFreezes: 1 } })
+    it('should keep the run after a day off', async () => {
+      const now = new Date('2026-12-17T15:00:00Z')
+      const { progressRepo, userRepo } = makeRepos({ lastStudyDate: new Date('2026-12-15T15:00:00Z'), user: { streak: 5, bestStreak: 5 } })
+      const result = await new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: perfect }, now)
 
       expect(result.newStreak).toBe(6)
-      expect(result.streak).toMatchObject({ freezes: 0, usedFreezes: 1, earnedFreeze: false })
+      expect(result.streak).toEqual({ streak: 6, best: 6, restDays: ['2026-12-16'], newRestDays: ['2026-12-16'] })
+    })
+  })
+
+  describe('pawn', () => {
+    const now = new Date('2026-12-24T15:00:00Z')
+    const run = (existing: StoredProgress | null, attempt: PracticeAttempt = perfect, hasPawn = true) => {
+      const { progressRepo, userRepo } = makeRepos({ existing })
+      return new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt, hasPawn }, now)
+    }
+
+    it('should take the pawn out of home on the first run', async () => {
+      expect((await run(null)).pawn).toEqual({ from: 2, to: 5, daysAway: null })
+      expect((await run(null, { ...perfect, revealedMoves: 1 })).pawn).toEqual({ from: 2, to: 4, daysAway: null })
+    })
+
+    it('should walk one square on a remembered review, by the interval that went by', async () => {
+      const existing: StoredProgress = { easinessFactor: 2.5, interval: 6, repetitions: 2, nextReview: new Date('2026-12-24T03:00:00Z'), rank: 6 }
+      const result = await run(existing)
+
+      expect(result.pawn).toEqual({ from: 6, to: 7, daysAway: 6 })
+      // The schedule carries no square: the caller stores the two apart.
+      expect(result.sm2Result).not.toHaveProperty('rank')
+    })
+
+    it('should have no pawn for what is not the line of a lesson', async () => {
+      expect((await run(null, perfect, false)).pawn).toBeNull()
     })
   })
 })

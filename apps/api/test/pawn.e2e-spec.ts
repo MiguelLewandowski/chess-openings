@@ -1,0 +1,211 @@
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import request from 'supertest'
+import type { INestApplication } from '@nestjs/common'
+import type { LessonPawn, Notebook } from '@chess-openings/domain'
+import type { PrismaService } from '../src/infrastructure/prisma.service'
+import { createTestApp, resetDatabase } from './setup-app'
+
+const PERFECT_RUN = { mistakes: 0, pieceHints: 0, revealedMoves: 0 }
+const DAY_MS = 86_400_000
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+const MIGRATION = resolve(__dirname, '../../../prisma/migrations/20261224050306_peao_da_licao/migration.sql')
+
+describe("The lesson's pawn (e2e)", () => {
+  let app: INestApplication
+  let prisma: PrismaService
+  let token: string
+  let userId: string
+
+  beforeAll(async () => {
+    ;({ app, prisma } = await createTestApp())
+  })
+
+  afterAll(() => app.close())
+
+  beforeEach(async () => {
+    await resetDatabase(prisma)
+    const { body } = await http().post('/api/auth/register').send({ email: 'student@example.com', password: 'securepass123' })
+    token = body.token
+    userId = body.user.id
+  })
+
+  const http = () => request(app.getHttpServer())
+  const get = (path: string) => http().get(path).set('Authorization', `Bearer ${token}`)
+  const play = async (exerciseId: string, run: Record<string, unknown> = PERFECT_RUN) =>
+    (await http().post(`/api/progress/${exerciseId}`).set('Authorization', `Bearer ${token}`).send({ attemptId: randomUUID(), ...run }).expect(201)).body
+
+  // A course of three lessons, each with its theory, its line and two cards.
+  async function course(data: { name: string; slug: string; isTutorial?: boolean; family?: string; style?: 'TACTICAL' | 'BALANCED' }, opponentOpens = false) {
+    const opening = await prisma.opening.create({
+      data: {
+        ...data,
+        lessons: {
+          create: [1, 2, 3].map((order) => ({
+            title: `Lesson ${order}`,
+            order,
+            exercises: {
+              create: [
+                { title: 'Theory', type: 'THEORY' as const },
+                { title: 'Line', type: 'PRACTICE' as const, moves: { create: { san: 'e4', fen: AFTER_E4, isOpponentResponse: opponentOpens } } },
+                { title: 'Trap', type: 'PRACTICE' as const, cardKind: 'TRAP' as const },
+              ],
+            },
+          })),
+        },
+      },
+      include: { lessons: { orderBy: { order: 'asc' }, include: { exercises: true } } },
+    })
+    const idOf = (lesson: number, title: string) => opening.lessons[lesson - 1].exercises.find((e) => e.title === title)!.id
+    return { id: opening.id, line: (n: number) => idOf(n, 'Line'), trap: (n: number) => idOf(n, 'Trap'), theory: (n: number) => idOf(n, 'Theory') }
+  }
+
+  const schedule = (exerciseId: string, interval: number, daysFromNow: number) =>
+    prisma.userProgress.updateMany({ where: { userId, exerciseId }, data: { interval, nextReview: new Date(Date.now() + daysFromNow * DAY_MS) } })
+
+  const brief = (pawns: LessonPawn[]) => pawns.map(({ rank, due, litSquare, canWalk }) => ({ rank, due, litSquare, canWalk }))
+  const home = { rank: 2, due: false, litSquare: null, canWalk: false }
+
+  it('leaves home on the first run and becomes a queen by being remembered on its days', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const line = italian.line(1)
+
+    expect((await play(line)).pawn).toEqual({ from: 2, to: 5, daysAway: null })
+    // Again on the same day: it already walked.
+    expect((await play(line)).pawn).toEqual({ from: 5, to: 5, daysAway: null })
+    await schedule(line, 1, -0.4)
+    expect((await play(line)).pawn).toMatchObject({ from: 5, to: 6 })
+    await schedule(line, 6, -0.4)
+    expect((await play(line)).pawn).toMatchObject({ from: 6, to: 7 })
+    await schedule(line, 16, -0.4)
+    expect((await play(line, { ...PERFECT_RUN, mistakes: 4 })).pawn).toMatchObject({ from: 7, to: 7 })
+    await schedule(line, 16, -0.4)
+    expect((await play(line)).pawn).toMatchObject({ from: 7, to: 8 })
+
+    const history = await prisma.practiceSubmission.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, select: { rank: true } })
+    expect(history.map((run) => run.rank)).toEqual([5, 5, 6, 7, 7, 8])
+    expect(await prisma.userProgress.findFirst({ where: { exerciseId: line } })).toMatchObject({ rank: 8 })
+  })
+
+  it('answers a resend with the same walk', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const attemptId = randomUUID()
+    const first = await play(italian.line(1), { ...PERFECT_RUN, attemptId })
+    const again = await play(italian.line(1), { ...PERFECT_RUN, attemptId })
+
+    expect(again.pawn).toEqual(first.pawn)
+    expect(await prisma.userProgress.count()).toBe(1)
+  })
+
+  it('gives no pawn to a card, to the theory or to a tutorial', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    const rules = await course({ name: 'Rules', slug: 'rules', isTutorial: true })
+
+    for (const id of [italian.trap(1), italian.theory(1), rules.line(1)]) expect((await play(id)).pawn).toBeNull()
+    expect((await get('/api/openings/italian-game')).body.notebook.pawns.every((p: LessonPawn) => p.rank === 2)).toBe(true)
+    expect((await get('/api/openings/rules')).body.notebook).toBeNull()
+  })
+
+  it('draws the course as a board: the square, the day of the return and what can walk today', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    await play(italian.line(1))
+    await play(italian.line(2))
+    await schedule(italian.line(2), 1, -1)
+
+    const { notebook } = (await get('/api/openings/italian-game').expect(200)).body as { notebook: Notebook }
+
+    expect(notebook).toMatchObject({ slug: 'italian-game', name: 'Italian Game', side: 'white', count: { queens: 0, onTheWay: 2, canWalk: 1 } })
+    expect(brief(notebook.pawns)).toEqual([
+      { rank: 5, due: false, litSquare: null, canWalk: false },
+      { rank: 5, due: true, litSquare: 6, canWalk: true },
+      home,
+    ])
+    expect(notebook.pawns.map((p) => p.nextReview !== null)).toEqual([true, true, false])
+  })
+
+  it('shows every pawn at home to a visitor, black ones in a course of Black', async () => {
+    await course({ name: 'Caro-Kann', slug: 'caro-kann' }, true)
+
+    const { notebook } = (await http().get('/api/openings/caro-kann').expect(200)).body
+
+    expect(notebook.side).toBe('black')
+    expect(brief(notebook.pawns)).toEqual([home, home, home])
+  })
+
+  it('says a pawn is due exactly when its line is in the review queue', async () => {
+    const calm = await course({ name: 'Bishop — Equilibrado', slug: 'bishop-calm', family: 'bishop', style: 'BALANCED' })
+    const sharp = await course({ name: 'Bishop — Tático', slug: 'bishop-sharp', family: 'bishop', style: 'TACTICAL' })
+    await course({ name: 'French Defence', slug: 'french-defence' })
+    for (const { line } of [calm, sharp]) {
+      await play(line(1))
+      await schedule(line(1), 1, -1)
+    }
+    await prisma.userOpeningChoice.create({ data: { userId, family: 'bishop', style: 'TACTICAL' } })
+
+    const notebooks: Notebook[] = (await get('/api/progress/notebooks').expect(200)).body
+    const queue: { exercise: { cardKind: string | null } }[] = (await get('/api/progress/reviews/due')).body
+    const offPath: Notebook = (await get('/api/openings/bishop-calm')).body.notebook
+
+    // One book per family, the path the student follows, and no course never opened.
+    expect(notebooks.map((n) => [n.slug, n.name])).toEqual([['bishop-sharp', 'Bishop']])
+    expect(notebooks[0].pawns.filter((p) => p.due)).toHaveLength(queue.filter((row) => row.exercise.cardKind === null).length)
+    // The pawn of the other path keeps its square and asks for nothing.
+    expect(brief(offPath.pawns)[0]).toEqual({ rank: 5, due: false, litSquare: null, canWalk: false })
+  })
+
+  it('GET /api/progress/notebooks without a token → 401', () => http().get('/api/progress/notebooks').expect(401))
+
+  describe('migration', () => {
+    const runMigration = async () => {
+      const statements = readFileSync(MIGRATION, 'utf8')
+        .split(/;\s*$/m)
+        .map((sql) => sql.replace(/^--.*$/gm, '').trim())
+        .filter(Boolean)
+      for (const sql of statements) await prisma.$executeRawUnsafe(sql)
+    }
+
+    it('gives old students the pawns and the record they had earned, and can run twice', async () => {
+      const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+      const french = await course({ name: 'French Defence', slug: 'french-defence' })
+      const rules = await course({ name: 'Rules', slug: 'rules', isTutorial: true })
+      const row = (exerciseId: string, interval: number, repetitions: number) => prisma.userProgress.create({ data: { userId, exerciseId, interval, repetitions } })
+      await row(italian.line(1), 45, 4)
+      await row(italian.line(2), 6, 2)
+      await row(italian.line(3), 1, 1)
+      // Never got through it.
+      await row(french.line(1), 1, 0)
+      // Forgotten now, but it had reached 16 days.
+      await row(french.line(2), 1, 0)
+      // A pawn that walked since: the migration never takes a square away.
+      await row(french.line(3), 1, 1)
+      await prisma.userProgress.updateMany({ where: { exerciseId: french.line(3) }, data: { rank: 7 } })
+      await row(rules.line(1), 45, 4)
+      const day = (n: number) => new Date(Date.UTC(2026, 11, n, 15))
+      const run = (exerciseId: string, n: number, intervalDays: number, quality = 5) =>
+        prisma.practiceSubmission.create({ data: { userId, exerciseId, attemptId: randomUUID(), quality, xpEarned: 0, intervalDays, createdAt: day(n) } })
+      await run(french.line(2), 1, 16)
+      await run(french.line(1), 2, 1, 1)
+      await run(french.line(1), 3, 1, 1)
+      await run(french.line(1), 10, 1, 1)
+      await prisma.user.update({ where: { id: userId }, data: { streak: 1 } })
+      const before = await prisma.userProgress.findMany({ orderBy: { id: 'asc' }, select: { updatedAt: true, nextReview: true } })
+
+      await runMigration()
+      await runMigration()
+
+      const rankOf = async (exerciseId: string) => (await prisma.userProgress.findFirstOrThrow({ where: { exerciseId } })).rank
+      expect(await Promise.all([1, 2, 3].map((n) => rankOf(italian.line(n))))).toEqual([8, 6, 5])
+      expect(await Promise.all([1, 2, 3].map((n) => rankOf(french.line(n))))).toEqual([4, 7, 7])
+      expect(await rankOf(rules.line(1))).toBe(4)
+      expect(await prisma.userProgress.findMany({ orderBy: { id: 'asc' }, select: { updatedAt: true, nextReview: true } })).toEqual(before)
+      expect(await prisma.user.findUnique({ where: { id: userId } })).toMatchObject({ bestStreak: 3, streak: 1 })
+    })
+
+    it('takes the record from a run of days already rewarded', async () => {
+      await prisma.user.update({ where: { id: userId }, data: { streak: 2, achievements: { create: [{ key: 'streak-3' }, { key: 'streak-7' }] } } })
+      await runMigration()
+      expect(await prisma.user.findUnique({ where: { id: userId } })).toMatchObject({ bestStreak: 7 })
+    })
+  })
+})

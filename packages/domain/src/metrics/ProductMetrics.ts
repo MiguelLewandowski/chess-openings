@@ -64,6 +64,9 @@ export interface MetricsInput {
   practices: MetricsPractice[]
   progress: MetricsProgress[]
   practicedBefore?: MetricsPriorPractice[]
+  // Days with any other study (puzzle, game, coordinates, safety, own mistake), one row a day.
+  // Only for who came back: a puzzle is not a lesson started.
+  otherActivity?: { userId: string; at: Date }[]
   excludedEmails?: readonly string[]
   trackingSince?: ProductMetrics['trackingSince']
 }
@@ -125,6 +128,12 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   for (const row of practices) addActivity(row.userId, row.at, row.lessonId)
   for (const row of progress) addActivity(row.userId, row.updatedAt, row.lessonId)
 
+  // Every day of any kind of study, per person: what "came back" and "gone" look at.
+  const activeDays = new Map<string, Set<string>>()
+  const addDay = (userId: string, day: string) => activeDays.set(userId, (activeDays.get(userId) ?? new Set()).add(day))
+  for (const [userId, list] of activity) for (const a of list) addDay(userId, a.day)
+  for (const row of input.otherActivity ?? []) if (counted.has(row.userId)) addDay(row.userId, metricsDay(row.at))
+
   // When each person first completed each lesson: the first main practice, or, for lessons
   // done before practices were logged, the progress row's date.
   // A lesson already completed before the loaded range is completed, with no date in it.
@@ -155,8 +164,8 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
     !registered(account) || (account.registeredAt !== null && account.registeredAt.getTime() - account.createdAt.getTime() > GUEST_FIRST_MS)
   const activeOnOffset = (account: MetricsAccount, first: number, last: number) => {
     const start = metricsDay(account.createdAt)
-    return (activity.get(account.id) ?? []).some((a) => {
-      const offset = daysBetween(start, a.day)
+    return [...(activeDays.get(account.id) ?? [])].some((day) => {
+      const offset = daysBetween(start, day)
       return offset >= first && offset <= last
     })
   }
@@ -249,8 +258,9 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
     }
   }
   const leftAfter = new Map<string, number>()
-  for (const last of lastActivity.values()) {
-    if (inWindow(last.day) && daysBetween(last.day, today) >= GONE_AFTER_DAYS) {
+  for (const [userId, last] of lastActivity) {
+    const gone = [...(activeDays.get(userId) ?? [])].every((day) => daysBetween(day, today) >= GONE_AFTER_DAYS)
+    if (inWindow(last.day) && gone) {
       leftAfter.set(last.lessonId, (leftAfter.get(last.lessonId) ?? 0) + 1)
     }
   }

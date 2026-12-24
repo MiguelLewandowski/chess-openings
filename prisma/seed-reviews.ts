@@ -33,10 +33,11 @@ async function main() {
 
     await prisma.userProgress.upsert({
       where: { userId_exerciseId: { userId: user.id, exerciseId: exercise.id } },
-      update: { repetitions: 1, interval: 1, easinessFactor: 2.5, nextReview },
+      update: { rank: 5, repetitions: 1, interval: 1, easinessFactor: 2.5, nextReview },
       create: {
         userId: user.id,
         exerciseId: exercise.id,
+        rank: 5,
         repetitions: 1,
         interval: 1,
         easinessFactor: 2.5,

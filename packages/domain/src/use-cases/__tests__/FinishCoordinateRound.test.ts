@@ -10,7 +10,7 @@ const yesterday = new Date('2026-12-17T15:00:00Z')
 function make(xpToday: CoordinateXpEntry[] = []) {
   const rounds: ICoordinateRoundRepository = { xpSince: vi.fn().mockResolvedValue(xpToday) }
   const userRepo: IUserRepository = {
-    findStreak: vi.fn().mockResolvedValue({ streak: 4, lastStudyDate: yesterday, streakFreezes: 0, xp: 100, dailyXp: 0, dailyXpDate: null, dailyGoal: 20 }),
+    findStreak: vi.fn().mockResolvedValue({ streak: 4, lastStudyDate: yesterday, bestStreak: 0, frozenDays: [], xp: 100, dailyXp: 0, dailyXpDate: null, dailyGoal: 20 }),
     updateProgress: vi.fn(),
     saveDailyGoal: vi.fn(),
   }
