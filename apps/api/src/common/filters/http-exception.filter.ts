@@ -5,13 +5,21 @@ interface RequestWithUser extends Request {
   user?: { userId?: string }
 }
 
+// The body parser refuses a request with its own error (not an HttpException): a body over the
+// limit (413), an unknown charset or encoding (415). Without this those came out as 500.
+function bodyParserStatus(exception: unknown): number | null {
+  if (!(exception instanceof Error)) return null
+  const { type, status } = exception as Error & { type?: unknown; status?: unknown }
+  return typeof type === 'string' && typeof status === 'number' && status >= 400 && status < 500 ? status : null
+}
+
 /**
  * ValidationPipe puts the per-field messages in the response body and leaves `.message` as
  * the generic "Bad Request Exception". Reading only `.message` threw those away, so a user
  * typing a short password got "Bad Request Exception" instead of being told what was wrong.
  */
 function extractMessage(exception: unknown): string | string[] {
-  if (!(exception instanceof HttpException)) return 'Internal server error'
+  if (!(exception instanceof HttpException)) return bodyParserStatus(exception) ? (exception as Error).message : 'Internal server error'
 
   const response = exception.getResponse()
   if (typeof response === 'string') return response
@@ -55,7 +63,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<RequestWithUser>()
 
     const status =
-      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : (bodyParserStatus(exception) ?? HttpStatus.INTERNAL_SERVER_ERROR)
 
     const message = extractMessage(exception)
 
