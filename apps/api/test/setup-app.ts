@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { AppModule } from '../src/app.module'
+import { CatalogCache } from '../src/infrastructure/catalog.cache'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { configureApp } from '../src/common/configure-app'
 
@@ -23,7 +24,10 @@ export async function createTestApp(
   // The rate-limit suite passes `rateLimit: true` to keep the real guard.
   if (!rateLimit) jest.spyOn(ThrottlerGuard.prototype, 'canActivate').mockResolvedValue(true)
 
-  const moduleRef = await configure(Test.createTestingModule({ imports: [AppModule] })).compile()
+  // The suites write courses straight to the database, which the catalog kept in memory would not
+  // see: here it keeps nothing. Its own suite puts the real one back.
+  const builder = Test.createTestingModule({ imports: [AppModule] }).overrideProvider(CatalogCache).useValue(new CatalogCache(0))
+  const moduleRef = await configure(builder).compile()
 
   const app = moduleRef.createNestApplication<NestExpressApplication>()
   // Same setup as production (main.ts), so the suites assert what the web receives.

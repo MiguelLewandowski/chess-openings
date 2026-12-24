@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { ContentNotReviewedError, IngestStudy } from '@chess-openings/domain'
+import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PgnParserService } from '../../infrastructure/services/pgn-parser.service'
 import { EngineService } from '../../infrastructure/services/engine.service'
 import { CoachService } from '../../infrastructure/services/coach.service'
@@ -15,6 +16,7 @@ export class IngestorService {
     private readonly coachService: CoachService,
     private readonly lichessImporter: LichessImporterService,
     private readonly contentRepo: PrismaContentRepository,
+    private readonly catalog: CatalogCache,
   ) {}
 
   async ingestStudy(dto: IngestStudyDto): Promise<{ id: string; name: string }> {
@@ -41,6 +43,9 @@ export class IngestorService {
         throw new BadRequestException({ message: error.message, pending: error.pending.slice(0, 20) })
       }
       throw error
+    } finally {
+      // Also after a failure: part of the study may have been written.
+      this.catalog.clear()
     }
   }
 }
