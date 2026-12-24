@@ -73,7 +73,9 @@ describe('Course access (e2e)', () => {
     const lessons = await createCourse('defesa-siciliana', 'PAID')
     const token = await tokenFor('aluno@example.com')
 
-    expect((await openLesson(lessons[0], token)).status).toBe(200)
+    const free = await openLesson(lessons[0], token)
+    expect(free.status).toBe(200)
+    expect(free.body.opening.access).toEqual({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: false })
     expect((await openLesson(lessons[1], token)).status).toBe(200)
     const locked = await openLesson(lessons[2], token)
     expect(locked.status).toBe(403)
@@ -101,7 +103,7 @@ describe('Course access (e2e)', () => {
     expect(first.body).toMatchObject({ course: 'defesa-siciliana', courseName: 'defesa-siciliana', alreadyHadAccess: false })
     expect((await redeem(code, token)).body.alreadyHadAccess).toBe(true)
 
-    for (const id of lessons) expect((await openLesson(id, token)).status).toBe(200)
+    for (const id of lessons) expect((await openLesson(id, token)).body.opening.access.granted).toBe(true)
     const page = await request(http()).get('/api/openings/defesa-siciliana').set('Authorization', `Bearer ${token}`)
     expect(page.body.access.granted).toBe(true)
 

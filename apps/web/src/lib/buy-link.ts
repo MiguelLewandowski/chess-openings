@@ -1,5 +1,6 @@
-// Where the student was when they went to buy: the course page or a locked lesson.
-export type BuyPlace = 'curso' | 'licao'
+// Where the student was when they went to buy: the course page, a locked lesson or the end of the
+// last free one.
+export type BuyPlace = 'curso' | 'licao' | 'fim'
 
 const ORIGIN = 'casaphilidor'
 

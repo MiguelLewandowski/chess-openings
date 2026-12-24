@@ -6,7 +6,7 @@ import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { PracticePaths } from '../entities/PracticePath'
-import type { LessonSummary } from './opening.read-model'
+import type { CourseAccessView, LessonSummary } from './opening.read-model'
 
 export interface MoveSummary {
   id: string
@@ -63,6 +63,8 @@ export interface LessonDetail {
     language: Language
     // With their branches, so the next lesson can be the next one of the same branch.
     lessons: LessonSummary[]
+    // What this reader can open of the course: the end of the lesson leads to one that opens.
+    access: CourseAccessView
   }
   exercises: ExerciseSummary[]
 }

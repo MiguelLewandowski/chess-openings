@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CourseAccessView, LessonSummary } from '@chess-openings/domain'
-import { lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
+import { afterFreeLesson, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
 import { messagesFor } from '@/i18n/messages'
 
 const lessons: LessonSummary[] = [1, 2, 3, 4].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
@@ -17,6 +17,29 @@ describe('paywalledLessonIds', () => {
 
   it('locks nothing once the student has the course', () => {
     expect(paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: true })).size).toBe(0)
+  })
+})
+
+describe('afterFreeLesson', () => {
+  const paid = (granted: boolean, freeLessonCount = 1) => course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount, granted })
+  const [l1, l2, , l4] = lessons
+
+  it('offers the course when the next lesson is closed, and counts what it opens', () => {
+    expect(afterFreeLesson(paid(false), l1, l2)).toEqual({ next: l2, shut: 3 })
+  })
+
+  it('goes to a free lesson still ahead before offering anything', () => {
+    // The next lesson of the branch is the 4th, closed; the 2nd is free, in another branch.
+    expect(afterFreeLesson(paid(false, 2), l1, l4)).toEqual({ next: l2, shut: 0 })
+  })
+
+  it('goes on to the next lesson with an API that does not send the access yet', () => {
+    expect(afterFreeLesson({ lessons }, l1, l2)).toEqual({ next: l2, shut: 0 })
+  })
+
+  it('leaves the way on as it is for who has the course, and at its last lesson', () => {
+    expect(afterFreeLesson(paid(true), l1, l2)).toEqual({ next: l2, shut: 0 })
+    expect(afterFreeLesson(paid(true), l4, undefined)).toEqual({ next: undefined, shut: 0 })
   })
 })
 
