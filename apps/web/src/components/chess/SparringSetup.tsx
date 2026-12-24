@@ -39,7 +39,7 @@ export function SparringLobby({
 }) {
   const { t } = useI18n()
   const m = t.chess.sparring
-  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
+  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   const g = m.game
   const router = useRouter()
   const ids = useId()

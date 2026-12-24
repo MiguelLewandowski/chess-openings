@@ -177,6 +177,7 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   // --- Funnel: the accounts created in the window, each step inside the previous one.
   const cohort = accounts.filter((account) => inWindow(metricsDay(account.createdAt)))
   const visitors = input.visitsByDay.filter((row) => inWindow(row.day)).reduce((sum, row) => sum + row.visitors, 0)
+  const visitsSince = input.trackingSince?.visits ?? ''
   const conditions: [FunnelStepKey, (account: MetricsAccount) => boolean][] = [
     ['startedLesson', (account) => activity.has(account.id)],
     ['completedLesson', (account) => completedBy.has(account.id)],
@@ -187,8 +188,10 @@ export function computeProductMetrics(input: MetricsInput): ProductMetrics {
   let remaining = cohort
   for (const [key, passes] of conditions) {
     remaining = remaining.filter(passes)
-    const previous = funnel[funnel.length - 1].count
-    funnel.push({ key, count: remaining.length, rateFromPrevious: previous > 0 ? remaining.length / previous : null })
+    const previous = funnel[funnel.length - 1]
+    // Only the first step after the visits can hold people the step before did not count.
+    const counted = previous.key === 'visitors' ? remaining.filter((account) => metricsDay(account.createdAt) >= visitsSince).length : remaining.length
+    funnel.push({ key, count: remaining.length, rateFromPrevious: previous.count > 0 && counted <= previous.count ? counted / previous.count : null })
   }
 
   // --- Daily numbers.

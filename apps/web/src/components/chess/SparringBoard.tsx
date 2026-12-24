@@ -18,9 +18,10 @@ import { material, stepView } from '@/lib/game-panel'
 import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { browserSessionStorage } from '@/lib/pending-completion'
 import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
-import { botLevel, chooseBotMove, type BotLevelKey } from '@/lib/sparring-bot'
+import { botLevel, chooseBotMove, networkTemperature, slipRateAt, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
+import { MaiaPlayer } from '@/lib/maia-player'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
@@ -116,6 +117,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const boardRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
+  const networkRef = useRef<MaiaPlayer | null>(null)
   const recordedRef = useRef<string | null>(saved?.reward ? saved.gameId : null)
   // The last game sent, to send it again when its review finds the API never got it.
   const reportRef = useRef<SparringReport | null>(null)
@@ -164,8 +166,13 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   useEffect(() => {
     const engine = new StockfishEngine()
+    const network = new MaiaPlayer()
     engineRef.current = engine
-    return () => engine.terminate()
+    networkRef.current = network
+    return () => {
+      engine.terminate()
+      network.terminate()
+    }
   }, [])
 
   useEffect(() => {
@@ -209,28 +216,37 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     cgRef.current?.setAutoShapes(shapes)
   }, [plies, shownIndex, phase, player, focus, hint, live])
 
-  // The bot's move: the engine lists its candidates, the level picks one.
+  // The bot's move: the network that plays like people where the level uses it; otherwise, or when
+  // it is late, the engine lists its candidates and the level picks one.
   useEffect(() => {
-    if (phase !== 'engine' || !engineRef.current) return
+    if (phase !== 'engine') return
     let current = true
     const started = Date.now()
-    engineRef.current.candidates(fen, { depth: level.depth, multiPv: level.multiPv }).then(async (candidates) => {
-      if (!current || !candidates) return
+    const engineMove = async () => {
+      const candidates = await engineRef.current?.candidates(fen, { depth: level.depth, multiPv: level.multiPv })
+      if (!candidates) return null
       const legalMoves = new Chess(fen).moves({ verbose: true }).map((mv) => mv.from + mv.to + (mv.promotion ?? ''))
-      const move = chooseBotMove({ candidates, legalMoves, level, random: Math.random })
-      if (!move) return
+      return chooseBotMove({ candidates, legalMoves, level: { ...level, slipRate: slipRateAt(fen, level) }, random: Math.random })
+    }
+    const reply = async () => {
+      const temperature = networkTemperature(fen, level)
+      const network = temperature === null ? null : await networkRef.current?.move(plies.map((p) => p.fen), temperature, Math.random)
+      if (!current) return
+      const move = network ?? (await engineMove())
+      if (!current || !move) return
       const wait = MIN_REPLY_MS - (Date.now() - started)
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
       if (!current) return
       const san = uciToSan(fen, move)
       play(move)
       if (san) setAnnouncement(format(m.opponentMoved, { name: level.name, move: sanToWords(sanToLanguage(san, locale), locale) }))
-    })
+    }
+    void reply()
     return () => {
       current = false
       engineRef.current?.cancel()
     }
-  }, [phase, fen, level, play, locale, m.opponentMoved])
+  }, [phase, fen, plies, level, play, locale, m.opponentMoved])
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
@@ -354,7 +370,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   }
 
   const changeOpponentHref = back.target === 'openings' ? '/play' : `/play?from=${encodeURIComponent(back.href)}`
-  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
+  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   let outcomeTitle: string | null = null
   if (outcome) {
     if (outcome.reason === 'resigned') outcomeTitle = m.resigned

@@ -60,7 +60,7 @@ describe('One spelling per e-mail (e2e)', () => {
       const statements = readFileSync(MIGRATION, 'utf8').replace(/^--.*$/gm, '').split(/;\s*$/m).map((s) => s.trim()).filter(Boolean)
       for (const sql of statements) await ctx.prisma.$executeRawUnsafe(sql)
     }
-    const add = (email: string, day: string) => ctx.prisma.user.create({ data: { email, createdAt: new Date(day), xp: 10 } })
+    const add = (email: string, day: string) => ctx.prisma.user.create({ data: { email, createdAt: new Date(day), xp: 10, studyReminders: true } })
 
     it('keeps the address on the oldest account and every other account whole, under a suffix', async () => {
       const second = await add('ana@example.com', '2026-12-10')

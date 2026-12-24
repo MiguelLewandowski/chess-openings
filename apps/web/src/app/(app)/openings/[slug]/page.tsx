@@ -5,6 +5,7 @@ import { isGuestEmail } from "@chess-openings/domain";
 import { getSession } from "@/lib/session";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { openingView } from "@/lib/opening-paths";
+import { DEFAULT_BOT_LEVEL, botLevel } from "@/lib/sparring-bot";
 import { courseName } from "@/lib/course-name";
 import { courseScreen } from "@/lib/course-language";
 import { getI18n } from "@/i18n/server";
@@ -48,13 +49,21 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   }
 
   // The due reviews pick the main action: not worth failing the page for.
-  const due: DueReview[] = session ? await apiClient.progress.dueReviews(session.apiToken).catch(() => []) : [];
+  const dueReviews: Promise<DueReview[]> = session ? apiClient.progress.dueReviews(session.apiToken).catch(() => []) : Promise.resolve([]);
+  // Playing the opening is an offer for who has finished a lesson of it.
+  const studied = opening.track.branches.some((branch) => branch.lessons.some((lesson) => lesson.state === "DONE"));
+  const suggested =
+    session && studied && !opening.isTutorial
+      ? apiClient.sparring.opponent(session.apiToken).then((o) => botLevel(o.level).key).catch(() => DEFAULT_BOT_LEVEL)
+      : null;
+  const [due, opponent] = await Promise.all([dueReviews, suggested]);
 
   return (
     <CourseScreenFrame screen={screen}>
       <CourseNotebook
         opening={opening}
         due={due}
+        opponent={opponent}
         canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")}
         interfaceLocale={screen.interfaceLocale}
         locale={locale}

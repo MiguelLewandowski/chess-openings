@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { readAlternativeTags } from '@chess-openings/domain'
+import { readAlternativeTags, readShareTag, type AlternativeTags } from '@chess-openings/domain'
 import { parse } from '@mliebelt/pgn-parser'
 import { Chess } from 'chess.js'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/types'
@@ -8,7 +8,7 @@ import { moveNumberOf, sideToMove } from '../chess/notation'
 interface PgnMove {
   notation: { notation: string }
   commentAfter?: string
-  commentDiag?: { comment?: string; colorArrows?: string[]; colorFields?: string[]; also?: string; miss?: string }
+  commentDiag?: { comment?: string; colorArrows?: string[]; colorFields?: string[]; share?: string } & AlternativeTags
   variations?: PgnMove[][]
   nag?: string[] | null
 }
@@ -111,6 +111,7 @@ function buildSequence(
     authorArrows: markerList(markerText, 'cal', first.commentDiag?.colorArrows),
     authorHighlights: markerList(markerText, 'csl', first.commentDiag?.colorFields),
     alternatives: readAlternativeTags(first.commentDiag ?? {}),
+    share: readShareTag(first.commentDiag?.share),
     markedMistake: first.nag?.some((nag) => nag === '$2' || nag === '$4') ?? false,
     children: buildSequence(rest, chess.fen(), ply + 1, mainline, chapterIndex, ids),
   }

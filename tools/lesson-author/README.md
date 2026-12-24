@@ -116,6 +116,9 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
 - **Ordem:** da lição 2 em diante, vem primeiro o que mais ajuda (alcance da posição × o que os
   jogadores perdem nela). As lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
   `modulo: começo rápido`: no app, ficam abertas a todos.
+- **Promessa:** `promessa: <uma frase>`, embaixo do título da lição, diz o que o aluno leva dela (até 90
+  letras; mais que isso é recusado). Vai para o PGN como `[Promise "..."]`. PGN sem a marca não apaga a
+  promessa do banco; `[Promise ""]` apaga.
 - No topo do arquivo saem a cobertura nas cinco faixas, quantas linhas acabam com o roque e o que ficou
   sem resposta. Mudou o arquivo? `pnpm lessons:coverage <arquivo.txt>` mede de novo.
 - Nenhuma IA escolhe lances; cada linha vem comentada (`//`) com frequência e avaliação para
@@ -204,19 +207,27 @@ copie para `.claude/agents/` e `.claude/skills/`.
 ## Os outros lances de cada posição
 
 Numa abertura quase toda posição tem mais de um lance bom, e o curso ensina um. No lance do aluno
-o PGN pode levar duas marcas dentro do comentário, que o importador grava em `Move.alternatives`:
+o PGN pode levar marcas dentro do comentário, que o importador grava em `Move.alternatives`:
 
 ```
-{Texto do lance. [%also O-O:0.29,h3:0.04] [%miss dxe5:0.623:1.91:fxe5/Qh5+/g6]}
+{Texto do lance. [%also O-O:0.29,h3:0.04] [%miss dxe5:0.623:1.91:fxe5/Qh5+/g6] [%slip c3:0.337:0.51:e5]
+[%why dxe5: abre a diagonal do seu rei. | c3: deixa passar o avanço do peão do rei.]}
 ```
 
 - `also`: perde até 0,30 peão para o lance do livro (`lance:frequência`). Jogar um deles não é erro;
-  o app pede o lance do livro.
+  o app pede o lance do livro. `[%also -]` diz que a posição foi medida e não tem nada a contar.
 - `miss`: 5% ou mais jogam e perde 1 peão ou mais (`lance:frequência:perda:linha que castiga`).
+- `slip`: o mesmo, com perda entre 0,30 e 1 peão. É um erro para a nota, como sempre foi.
+- `why`: opcional, o que dá errado em um lance de `miss` ou `slip`, em uma frase de até 140 letras.
+  O importador recusa frase maior ou de um lance que não está nas listas.
 
-A regra está em `packages/domain/src/entities/MoveAlternatives.ts`. Para preencher cursos que já
-estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--apply]`. Um PGN sem
-nenhuma marca não apaga as que o banco já tem.
+Qualquer lance, do aluno ou do adversário, pode levar `[%share 0.527]`: a parte das partidas do nível
+do curso que chega à posição e joga este lance (`Move.share`). O `lessons:generate` escreve as marcas
+sozinho, menos a `why`.
+
+As regras estão em `packages/domain/src/entities/MoveAlternatives.ts` e `MoveShare.ts`. Para preencher
+cursos que já estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--lances] [--apply]`.
+Ele não apaga os motivos já escritos. Um PGN sem nenhuma marca não apaga as que o banco já tem.
 
 ## Corrigir ou ampliar um curso publicado
 

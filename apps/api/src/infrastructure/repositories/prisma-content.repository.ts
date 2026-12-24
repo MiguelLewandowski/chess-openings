@@ -93,9 +93,9 @@ export async function insertContent(
     exercises.push({ id, title, type, cardKind, description, initialFen, lessonId })
     collectMoves(tree, id, null, moves, nextId)
   }
-  for (const { sourceKey, title, order, branch, quickStart, exercises: own } of content.lessons) {
+  for (const { sourceKey, title, order, branch, quickStart, promise, exercises: own } of content.lessons) {
     const id = nextId()
-    lessons.push({ id, sourceKey, title, order, branch, quickStart, openingId })
+    lessons.push({ id, sourceKey, title, order, branch, quickStart, promise: promise ?? null, openingId })
     for (const exercise of own) addExercise(id, exercise)
   }
   for (const { lessonId, data } of content.exercises ?? []) addExercise(lessonId, data)
@@ -124,6 +124,7 @@ export function collectMoves(
       coachInsights: node.coachInsights ? JSON.parse(JSON.stringify(node.coachInsights)) : undefined,
       visualMarkers: node.visualMarkers ? JSON.parse(JSON.stringify(node.visualMarkers)) : undefined,
       alternatives: node.alternatives ? JSON.parse(JSON.stringify(node.alternatives)) : undefined,
+      share: node.share ?? null,
       exerciseId,
       parentId,
     })

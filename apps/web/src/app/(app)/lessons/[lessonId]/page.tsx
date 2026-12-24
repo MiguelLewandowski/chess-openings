@@ -4,6 +4,7 @@ import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
 import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
 import LessonSession from "@/components/chess/LessonSession"
+import { openingGameHref } from "@/lib/sparring"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import { SoundToggle } from "@/components/habit/SoundToggle"
 import { NotebookSheet } from "@/components/notebook"
@@ -19,7 +20,7 @@ import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail, nextLessonAfter, trailStepOfLesson } from "@chess-openings/domain"
+import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
@@ -35,6 +36,7 @@ import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/l
 import { plural } from "@/i18n/format"
 import { isGuidedVisit } from "@/lib/first-visit"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
+import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
 import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, isTrailVisit, trailOptions } from "@/lib/trail"
@@ -124,6 +126,11 @@ export default async function LessonPage({
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
     const fromTrail = isTrailVisit(resolvedSearch)
+    const isGuest = isGuestEmail(session.email)
+    const hasPawn = !lesson.opening.isTutorial && selectedExercise?.type === 'PRACTICE' && !isCard
+    // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
+    // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
+    const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
     // The day's due cards: for a review, its place in the queue; for a lesson, the quick review
     // its end may offer. A trail step offers none: the beginner follows the trail.
     // Without the list (API hiccup) the page still works, as a plain card or lesson.
@@ -185,8 +192,9 @@ export default async function LessonPage({
         intro: exercise.description,
     })
 
-    const isGuest = isGuestEmail(session.email)
-    const hasPawn = !lesson.opening.isTutorial && selectedExercise.type === 'PRACTICE' && !isCard
+    // A line from the first move, long enough to start a game from (two moves of the student).
+    const isOpeningLine =
+        hasPawn && isStartingPosition(selectedExercise.initialFen ?? ChessWrapper.STARTING_FEN) && studentMoveCount(selectedExercise.moves) >= 2
     // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
     // never the lesson just played (the list was read before its run is saved). A guest is not
     // offered one: their end screen invites them to keep the progress.
@@ -326,7 +334,14 @@ export default async function LessonPage({
                                 hasPawn={hasPawn}
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
-                                closingNote={isGuest ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
+                                playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
+                                closingNote={
+                                    isGuest ? (
+                                        <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
+                                    ) : (await askReminder) ? (
+                                        <ReminderQuestion t={interfaceT.reminders.question} />
+                                    ) : undefined
+                                }
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}
                                 trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}

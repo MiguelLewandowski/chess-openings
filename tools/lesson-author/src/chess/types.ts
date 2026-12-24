@@ -20,6 +20,7 @@ export interface LineNode {
   authorArrows: string[]
   authorHighlights: string[]
   alternatives?: MoveAlternatives | null
+  share?: number | null
   // Marked ? or ?? in the PGN: a bad move shown on purpose.
   markedMistake?: boolean
   children: LineNode[]
@@ -34,4 +35,6 @@ export interface Chapter {
   roots: LineNode[]
   // One of the lessons every student may open from the start.
   quickStart?: boolean
+  // What the student takes from the lesson, in one sentence.
+  promise?: string
 }

@@ -188,6 +188,7 @@ export function buildOutputs(
       arrows: note ? note.arrows.map((a) => `${a.color}${a.from}${a.to}`) : node.authorArrows,
       highlights: note ? note.highlights.map((h) => `${h.color}${h.square}`) : node.authorHighlights,
       alternatives: node.alternatives ?? dossiers.get(node.id)?.otherMoves ?? null,
+      share: node.share ?? dossiers.get(node.id)?.share ?? null,
     })
   }
 
@@ -199,6 +200,7 @@ export function buildOutputs(
     roots: chapter.roots,
     notes,
     quickStart: chapter.quickStart,
+    promise: chapter.promise,
     trailingComment: annotation?.plan ? flag('plan', `Plano: ${annotation.plan}`) : undefined,
   }
 

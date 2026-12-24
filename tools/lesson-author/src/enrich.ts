@@ -1,4 +1,4 @@
-import type { MoveAlternatives } from '@chess-openings/domain'
+import { SHARE_MIN_GAMES, type MoveAlternatives } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
 import { computeFacts, materialFor, type PositionFacts } from './chess/facts'
 import { moveLabel } from './chess/notation'
@@ -37,6 +37,8 @@ export interface NodeDossier {
   // Where the app asks for the student's move: the others that are as good and the popular
   // mistakes, written to the PGN so that a good move is never marked wrong.
   otherMoves: MoveAlternatives | null
+  // How often players of the level play it here; null when nobody asked or there are few games.
+  share: number | null
   opponentOptions: ExplorerMove[] // popular replies the repertoire does not cover
   continuation: string[] // next main-line moves, SAN
 }
@@ -78,8 +80,8 @@ export class Enricher {
     const engineAfter = await this.engine.analyse(node.fenAfter, this.options.engineLines)
     const evalStudentCp = studentCp(engineAfter?.lines[0], student)
 
-    // Explorer data only for the main line: it is what the lesson teaches, and it keeps the
-    // number of requests to a free service reasonable.
+    // Explorer data only for the main line (and, below, for the replies of the variations): it is
+    // what the lesson teaches, and it keeps the number of requests to a free service reasonable.
     const explorerBefore = isMainline
       ? {
           masters: await this.explorer.query(node.fenBefore, 'masters'),
@@ -112,6 +114,7 @@ export class Enricher {
       players: this.explorer.ratings,
       alternatives,
       otherMoves: measure && alternativesOf(measure, node.san),
+      share: shareOf(explorerBefore.amateurs ?? (mover === 'opponent' ? await this.explorer.query(node.fenBefore, 'amateurs') : null), node.san),
       opponentOptions,
       continuation: continuationOf(node),
     }
@@ -175,3 +178,6 @@ function continuationOf(node: LineNode): string[] {
   }
   return line
 }
+
+const shareOf = (stats: ExplorerResult | null, san: string): number | null =>
+  stats && stats.total >= SHARE_MIN_GAMES ? Number((stats.moves.find((m) => m.san === san)?.share ?? 0).toFixed(3)) : null

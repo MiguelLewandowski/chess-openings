@@ -58,6 +58,15 @@ describe('readRepertoireText', () => {
     expect(() => readRepertoireText('1.e4')).toThrow(RepertoireSyntaxError)
   })
 
+  it('should carry the promise of a lesson into the PGN, and refuse a long one with its line', () => {
+    const withPromise = (promise: string) => TEXT.replace('3...c6\n', `3...c6\npromessa: ${promise}\n`)
+    const { chapters } = readRepertoireText(withPromise('Você segura o centro: d3 e c3.'))
+    expect(chapters.map((c) => c.promise)).toEqual(['Você segura o centro: d3 e c3.', undefined])
+    const pgn = writePgn(chapters.map((c) => ({ ...c, notes: new Map() })))
+    expect(pgn.match(/\[Promise .*\]/g)).toEqual(['[Promise "Você segura o centro: d3 e c3."]'])
+    expect(() => readRepertoireText(withPromise('a'.repeat(91)))).toThrow('linha 5: A promessa da lição tem 91 letras')
+  })
+
   it('should become a PGN the app can import, named after the study', () => {
     const pgn = writePgn(
       repertoire.chapters.map((c) => ({ title: c.title, studyName: c.studyName, studentColor: c.studentColor, initialFen: c.initialFen, roots: c.roots, notes: new Map() })),

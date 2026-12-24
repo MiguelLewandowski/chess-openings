@@ -275,6 +275,7 @@ function buildLesson(
     order: index + 1,
     branch,
     quickStart: lesson.quickStart ?? false,
+    promise: lesson.promise,
     initialFen: lesson.initialFen,
     exercises: [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),
@@ -345,6 +346,7 @@ function buildMoveNodes(
       coachInsights: withComments ? (insights[node.id] ?? null) : null,
       visualMarkers: node.visualMarkers,
       alternatives: node.player === studentColor ? (node.alternatives ?? null) : null,
+      share: node.share ?? null,
       children: buildMoveNodes(node.children, studentColor, evaluations, insights, mainLineOnly, withComments),
     }))
 }

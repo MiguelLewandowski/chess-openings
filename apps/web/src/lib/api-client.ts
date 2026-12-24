@@ -37,6 +37,7 @@ import type {
   OpeningDiagnosis,
   OpeningChoice,
   OpeningDetail,
+  OpeningStart,
   OpeningStyle,
   OpeningCover,
   OpeningSummary,
@@ -301,6 +302,9 @@ export const apiClient = {
     findBySlug: (slug: string, token?: string) =>
       // With a token, the trail carries the student's progress and the chosen path.
       apiFetchNullable<OpeningDetail>(`/openings/${encodeURIComponent(slug)}`, { token }),
+    // Where a game of the course begins; null for one that has nowhere (an endgame book).
+    gameStart: (slug: string, lessonId: string | undefined, token?: string) =>
+      apiFetchNullable<OpeningStart>(`/openings/${encodeURIComponent(slug)}/game-start${lessonId ? `?lesson=${encodeURIComponent(lessonId)}` : ''}`, { token }),
     choosePath: (family: string, style: OpeningStyle, token: string) =>
       apiFetch<OpeningChoice>(`/openings/${encodeURIComponent(family)}/choice`, {
         method: 'PUT',
@@ -469,6 +473,7 @@ export const apiClient = {
   },
   sparring: {
     starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
+    opponent: (token: string) => apiFetch<{ level: string }>('/sparring/opponent', { token }),
     record: (game: SparringReport, token: string) =>
       apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
     review: (gameId: string, token: string) =>
@@ -479,7 +484,7 @@ export const apiClient = {
     // back on is from the profile.
     unsubscribe: (token: string) =>
       apiFetch<void>('/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
-    preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
+    preference: (token: string) => apiFetch<{ enabled: boolean; ask: boolean }>('/reminders/preference', { token }),
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
   },

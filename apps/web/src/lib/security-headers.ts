@@ -36,7 +36,7 @@ export function reportOnlyPolicy(nonce: string, { dev = false }: { dev?: boolean
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
-    // Stockfish, from /stockfish.
+    // Stockfish and Maia, from /stockfish and /maia.
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

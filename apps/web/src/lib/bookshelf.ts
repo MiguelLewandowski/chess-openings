@@ -82,6 +82,15 @@ export function isOpeningBook(book: Parameters<typeof librarySubject>[0]): boole
   return ['white', 'black'].includes(librarySubject(book))
 }
 
+// The line under a book's name: "em inglês, de brancas, 15 lições". Each part starts in lower
+// case ("with White" keeps its White) and breaks only between parts where it can.
+export function bookNote(parts: (string | null | false | undefined)[]): string {
+  return parts
+    .filter((part): part is string => Boolean(part))
+    .map((part) => (part[0].toLowerCase() + part.slice(1)).replaceAll(' ', '\u00a0'))
+    .join(', ')
+}
+
 // The small print over a cover's title: "Tutorial", "De brancas", "De pretas" or "Finais". An
 // endgame book is played with White, but it is not an opening "with White".
 export function coverSide(

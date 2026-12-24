@@ -266,6 +266,7 @@ function printTreePlan(plan: InPlacePlan): void {
     if (before.order !== after.order) console.log(`    ordem: ${before.order} → ${after.order}`)
     if (before.branch !== after.branch) console.log(`    ramo: ${before.branch ?? '(nenhum)'} → ${after.branch ?? '(nenhum)'}`)
     if (before.quickStart !== after.quickStart) console.log(`    começo rápido: ${after.quickStart ? 'entra' : 'sai'}`)
+    if (before.promise !== after.promise) console.log(`    promessa: ${before.promise ?? '(nenhuma)'} → ${after.promise ?? '(nenhuma)'}`)
   }
   for (const { label, returns } of plan.placements) console.log(`\n• ${label}: ${returns ? 'volta ao curso' : 'mudou de lição ou de tipo'}`)
   for (const change of plan.exercises) {
@@ -305,6 +306,7 @@ function printTextPlan(plan: TextPlan): void {
     if (change.before.alternatives !== change.after.alternatives) {
       console.log(`    outros lances: ${change.before.alternatives} → ${change.after.alternatives}`)
     }
+    if (change.before.share !== change.after.share) console.log(`    frequência: ${change.before.share ?? '(sem medida)'} → ${change.after.share ?? '(sem medida)'}`)
   }
 }
 

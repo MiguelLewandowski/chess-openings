@@ -20,6 +20,8 @@ export interface MoveSummary {
   absoluteCp?: number | null
   // On the student's moves: the others that are as good and the popular mistakes.
   alternatives?: MoveAlternatives | null
+  // How often players of the course's level play it here, 0–1; absent when nobody measured it.
+  share?: number | null
 }
 
 export interface ExerciseSummary {
@@ -42,6 +44,11 @@ export interface LessonDetail {
   order: number
   // The author's video of this lesson, on another site.
   videoUrl: string | null
+  // What the student takes from the lesson, in one sentence; null when nobody wrote it.
+  promise: string | null
+  // How many moves from the start of the line the student already practised in another lesson of
+  // the course (see knownStretch).
+  knownMoves: number
   opening: {
     id: string
     name: string
