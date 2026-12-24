@@ -1,4 +1,4 @@
-import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type PawnRank } from '@chess-openings/domain'
+import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -18,6 +18,13 @@ export function pawnLabel(t: T, locale: Locale, rank: PawnRank): string {
   if (rank === PAWN_HOME) return t.square.home
   if (isQueen(rank)) return t.square.queen
   return plural(locale, PAWN_QUEEN - rank, t.square.onTheWay, { rank })
+}
+
+// The student's own pawn, on the beginner's trail.
+export function trailPawnLabel(t: Messages, locale: Locale, rank: TrailPawnRank): string {
+  if (rank === PAWN_HOME) return t.trail.pawn.home
+  if (isQueen(rank)) return t.trail.pawn.queen
+  return plural(locale, PAWN_QUEEN - rank, t.pawn.square.onTheWay, { rank })
 }
 
 // One file of a notebook's board for a screen reader: the lesson, its pawn and its day.

@@ -1,9 +1,18 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import { trailNextFrom, type TrailOptions, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
+import { trailNextFrom, type TrailOptions, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
 
 export const TRAIL_PATH = '/trilha'
+// On the trail: another phase than the current one, opened by its name.
+export const TRAIL_PHASE_PARAM = 'fase'
+export const trailPhasePath = (key: string): string => `${TRAIL_PATH}?${TRAIL_PHASE_PARAM}=${encodeURIComponent(key)}`
+
+// The phase on the page: the one asked for, else the current one (the last, once all are closed).
+export function shownPhase(trail: TrailProgress, asked: string | undefined): TrailPhaseView {
+  const find = (key: string | undefined) => trail.phases.find((p) => p.key === key)
+  return find(asked) ?? find(trail.next?.phase) ?? trail.phases[trail.phases.length - 1]
+}
 // On a lesson: its end screen offers "back to the trail" instead of the next lesson.
 export const TRAIL_PARAM = 'trilha'
 // The coordinate drill: on the trail, a short introduction and five squares; else the full drill.
@@ -54,13 +63,26 @@ export function trailFollowTarget(trail: TrailProgress, fromStep: string | null)
   return trailFollowHref(trailNextFrom(trail, fromStep))
 }
 
-// What the dashboard shows of the trail. The big card only for a beginner on it; the one
-// question on a first visit; for everyone else (answered "I already know", studies openings,
-// finished it, or the trail could not be read) a discreet link, so the trail is never out of reach.
-export function dashboardTrailEntry({ knowsMoves, firstVisit, trail }: { knowsMoves: boolean; firstVisit: boolean; trail: TrailProgress | null }): 'question' | 'card' | 'link' {
-  if (knowsMoves) return 'link'
-  if (firstVisit && !trail?.started) return 'question'
-  return trail?.started && trail.next ? 'card' : 'link'
+// What this student answered about the rules, on any screen that asks.
+export interface TrailAnswers {
+  // "I already know how the pieces move", on the first visit: off to the library.
+  knowsMoves: boolean
+  // The same answer given on the trail: they stay on it, past the rules.
+  skippedRules: boolean
+}
+
+// Whether the trail is this student's way on. An account has one next step, and Today, the trail,
+// the library's desk and the end of a lesson all point to it: the trail's for a beginner, the
+// notebooks' for whoever studies an opening or went to choose one.
+export function followsTrail(trail: TrailProgress | null, { knowsMoves, skippedRules }: TrailAnswers): trail is TrailProgress {
+  return trail !== null && trail.next !== null && !trail.studiesOpenings && (skippedRules || !knowsMoves)
+}
+
+// What the dashboard shows of the trail: its next step for a beginner on it; the one question on a
+// first visit; nothing for everyone else, who finds the trail in the menu.
+export function dashboardTrailEntry({ firstVisit, trail, ...answers }: TrailAnswers & { firstVisit: boolean; trail: TrailProgress | null }): 'question' | 'card' | 'none' {
+  if (followsTrail(trail, answers) && (trail.started || answers.skippedRules)) return 'card'
+  return firstVisit && !answers.knowsMoves ? 'question' : 'none'
 }
 
 // The landing's "start from zero": the first lesson, marked as a trail step. Added after
@@ -93,22 +115,30 @@ export function knowsMovesCookie(userId: string): string {
   return `${KNOWS_MOVES_COOKIE}=${encodeURIComponent(userId)}; path=/; max-age=${ONE_YEAR}; samesite=lax`
 }
 
-// "Skip to phase 1", offered on the trail to whoever answered "I already know": the way on then
-// starts past the rules (the API's skip=rules). Also kept per student, for a year.
+// The same answer given on the trail itself: the way on then starts past the rules. Also kept per
+// student, for a year.
 export const SKIP_RULES_COOKIE = 'trail-skip-rules'
 
 export function skipRulesCookie(userId: string): string {
   return `${SKIP_RULES_COOKIE}=${encodeURIComponent(userId)}; path=/; max-age=${ONE_YEAR}; samesite=lax`
 }
 
-// The trail as this student set it, read from the request's cookies.
-export function trailOptions(cookies: { get(name: string): { value: string } | undefined }, userId: string): Required<TrailOptions> {
-  return { skipRules: knowsTheMoves(cookies.get(SKIP_RULES_COOKIE)?.value, userId) }
+type CookieJar = { get(name: string): { value: string } | undefined }
+
+export function trailAnswers(cookies: CookieJar, userId: string): TrailAnswers {
+  const answered = (name: string) => knowsTheMoves(cookies.get(name)?.value, userId)
+  return { knowsMoves: answered(KNOWS_MOVES_COOKIE), skippedRules: answered(SKIP_RULES_COOKIE) }
+}
+
+// The trail as this student set it: either answer starts it past the rules (the API's skip=rules).
+export function trailOptions(cookies: CookieJar, userId: string): Required<TrailOptions> {
+  const { knowsMoves, skippedRules } = trailAnswers(cookies, userId)
+  return { skipRules: knowsMoves || skippedRules }
 }
 
 // What picks the student's next lesson, for `progress.profile`: whoever answered that they already
 // know how the pieces move is offered an opening, and the reader's language comes first.
-export function deskOptions<L>(cookies: { get(name: string): { value: string } | undefined }, userId: string, locale: L): { skipRules: boolean; locale: L } {
+export function deskOptions<L>(cookies: CookieJar, userId: string, locale: L): { skipRules: boolean; locale: L } {
   return { skipRules: knowsTheMoves(cookies.get(KNOWS_MOVES_COOKIE)?.value, userId), locale }
 }
 

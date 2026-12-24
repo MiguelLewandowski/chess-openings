@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
-import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, type TrailProgress } from '@chess-openings/domain'
+import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, TRAIL_BLOCK_SINCE, type TrailProgress } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -107,10 +107,32 @@ describe('TrailController (e2e)', () => {
     expect(all.find((s) => s.key === 'beat-clara')).toMatchObject({ done: true })
     expect(all.find((s) => s.key === 'beat-davi')).toMatchObject({ done: false })
     // The same puzzle solved twice counts once.
-    expect(all.find((s) => s.key === 'mate-in-one')).toMatchObject({ current: 1, target: 12 })
+    expect(all.find((s) => s.key === 'mate-in-one')).toMatchObject({ current: 1, target: 10 })
     expect(all.find((s) => s.key === 'opening-course')).toMatchObject({ done: true, current: 3 })
     // Without the tutorials in the library, a lesson step leads nowhere and is never done.
     expect(all.find((s) => s.key === 'pieces-lines')).toMatchObject({ done: false, to: { kind: 'lesson', lessonId: null } })
+  })
+
+  it('closes a block of puzzles by its first answers, or by the old rule before it changed', async () => {
+    const block = async (theme: string, results: string[], createdAt: Date) => {
+      for (const [i, result] of results.entries()) {
+        const puzzle = await ctx.prisma.puzzle.create({ data: { lichessId: `${theme}${i}`, fen: START, moves: 'e2e4 e7e5', rating: 800, themes: [theme], band: 16 } })
+        const at = new Date(createdAt.getTime() + i * 60_000)
+        // A miss played again until right is still a miss.
+        const answers = result === 'failed' ? ['failed', 'solved'] : [result]
+        for (const [j, answer] of answers.entries()) {
+          await ctx.prisma.puzzleAttempt.create({ data: { userId, attemptId: `${theme}${i}${j}`, puzzleId: puzzle.id, result: answer, rated: false, ratingBefore: 800, ratingAfter: 800, xpEarned: 0, source: 'theme', createdAt: new Date(at.getTime() + j * 1000) } })
+        }
+      }
+    }
+    const since = TRAIL_BLOCK_SINCE.getTime()
+    const mixed = Array.from({ length: 12 }, (_, i) => (i % 3 === 0 ? 'failed' : 'solved'))
+    await block('mateIn1', mixed, new Date(since + 60_000))
+    await block('fork', mixed, new Date(since - 86_400_000))
+
+    const all = (await trail()).phases.flatMap((p) => p.steps)
+    expect(all.find((s) => s.key === 'mate-in-one')).toMatchObject({ done: false, current: 8, target: 10 })
+    expect(all.find((s) => s.key === 'forks')).toMatchObject({ done: true })
   })
 
   it('counts a win with hints as a played game, not as a bot beaten', async () => {

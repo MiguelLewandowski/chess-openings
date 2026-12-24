@@ -45,11 +45,12 @@ export function BookContents({
     </ol>
   )
   return (
-    // The top padding keeps the text on the ruling: the sheet's own, from sm:, drops it between the lines.
-    <NotebookSheet as="section" className="sm:pt-7">
+    // The text is written on the rules: this top padding leaves each baseline a pixel above its rule, and
+    // everything on the sheet, the notes included, takes whole lines of 36px.
+    <NotebookSheet as="section" className="pt-8">
       <div className={cn('grid grid-cols-1 gap-x-12 gap-y-9', Boolean(aside) && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
         <div className="min-w-0">
-          <h2 id="indice" className="scroll-mt-6 font-display text-title font-medium leading-[72px] text-ink-900">{t.openings.course.index}</h2>
+          <h2 id="indice" className="scroll-mt-6 font-display text-title pb-11 font-medium leading-7 text-ink-900">{t.openings.course.index}</h2>
           {groups.map((group, i) =>
             branched ? (
               <details key={group.branch ?? 'main'} open={i === at} className="group/chapter">

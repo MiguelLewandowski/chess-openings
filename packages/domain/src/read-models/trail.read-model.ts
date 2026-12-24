@@ -1,3 +1,5 @@
+import type { PawnRank } from '../entities/LessonPawn'
+
 // The beginner's trail as GET /trail returns it (see entities/BeginnerTrail). Names and goals of
 // phases and steps live in the web's messages, by key: the API sends only keys and numbers.
 
@@ -37,12 +39,19 @@ export interface TrailPhaseView {
   steps: TrailStepView[]
 }
 
+// A lesson's pawn jumps from home to the 4th rank; the student's also stops on the 3rd.
+export type TrailPawnRank = PawnRank | 3
+
 export interface TrailProgress {
   phases: TrailPhaseView[]
   // The first step not done, walking the phases in order; null when the trail is complete.
   next: { phase: string; step: string; to: TrailStepTarget } | null
+  // The student's pawn: a square per phase closed, never back (see beginnerTrailProgress).
+  pawn: TrailPawnRank
   doneSteps: number
   totalSteps: number
   // Something already counts (a lesson, a puzzle, a game): the dashboard shows the trail card.
   started: boolean
+  // A lesson of an opening done: this student's day is in their notebooks, not on the trail.
+  studiesOpenings: boolean
 }

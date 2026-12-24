@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { PUZZLE_THEMES, isGuestEmail, puzzleRatingShown, type GameMistakeOverview, type PuzzleOverview, type SafetyOverview } from '@chess-openings/domain'
 import { MiniBoard } from '@/components/chess/MiniBoard'
-import { NotebookSheet } from '@/components/notebook'
+import { NotebookSheet, RULED_SHEET, SheetTitle } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
 import { apiClient } from '@/lib/api-client'
 import { cn } from '@/lib/cn'
@@ -48,23 +48,26 @@ export default async function TrainingPage() {
 
   return (
     <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className="mx-auto max-w-[1180px] max-sm:pt-4 max-sm:pb-3 lg:min-h-[calc(100dvh-4rem)]">
+      <NotebookSheet className={cn('mx-auto max-w-[1180px] max-sm:pb-1 lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
         <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr]">
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-            {puzzle && <p className="nb-ink text-[20px] sm:text-[22px] leading-9">{puzzle.daily ? p.daily : p.chosen}</p>}
-            <h1 className="font-display font-medium text-[30px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">
+            {puzzle && <p className="nb-ink text-[20px] leading-9">{puzzle.daily ? p.daily : p.chosen}</p>}
+            {/* Beside the board the sentence breaks in two lines, and hides the rule between them. */}
+            <SheetTitle className="nb-clear max-sm:text-[30px] lg:min-h-[109px] lg:max-w-[7em] lg:pt-0">
               {puzzle ? p.find[puzzle.card.playerColor] : p.none}
-            </h1>
-            <p className="mt-1.5 max-w-[46ch] text-[18px] sm:text-[21px] leading-snug text-ink-700">{p.why}</p>
+            </SheetTitle>
+            <p className="max-w-[46ch] text-[18px] leading-9 text-ink-700 sm:text-[20px]">{p.why}</p>
           </div>
           {puzzle && (
             <Link
               href={puzzle.href}
               aria-label={p.solve}
               className={cn(
-                'mt-3 block rounded-[8px] max-sm:mx-auto sm:w-[clamp(280px,100dvh-300px,520px)] lg:w-[min(100dvh-17rem,40cqw,620px)] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-2',
+                'mt-3 block rounded-[8px] max-sm:mx-auto sm:[--room:clamp(280px,100dvh-300px,520px)] lg:[--room:min(100dvh-17rem,40cqw,620px)] lg:col-start-2 lg:row-start-1 lg:row-span-2',
+                // With its margin, whole lines of the sheet: the words under it stay on the rules.
+                'w-(--room) supports-[width:round(down,1px,1px)]:w-[calc(round(down,var(--room),36px)-12px)]',
                 // What is left of a phone once the rest of the page has its place; a guest has a line more on top.
-                isGuestEmail(session.email) ? 'w-[clamp(160px,100dvh-565px,100%)]' : 'w-[clamp(170px,100dvh-520px,100%)]',
+                isGuestEmail(session.email) ? '[--room:clamp(160px,100dvh-565px,100%)]' : '[--room:clamp(170px,100dvh-520px,100%)]',
               )}
             >
               {/* The position the student answers: after the opponent's move. */}
@@ -73,18 +76,18 @@ export default async function TrainingPage() {
           )}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
             {puzzle && (
-              <Link href={puzzle.href} className={buttonClasses({ size: 'lg', className: 'mt-3 w-full sm:mt-6 sm:w-auto sm:min-w-[260px]' })}>
+              <Link href={puzzle.href} className={buttonClasses({ size: 'lg', className: 'my-3 flex w-full sm:my-[30px] sm:w-fit sm:min-w-[260px]' })}>
                 {p.solve}
               </Link>
             )}
-            <p className="nb-clear mt-3 w-fit text-body leading-7 sm:mt-7">
+            <p className="w-fit text-body leading-9">
               <Link href={opening ? openingGameHref(opening.slug) : '/play'} className="link-pen">
                 {format(opening ? p.playOpening : p.playGame, { opponent })}
               </Link>
               {opening && <span className="block text-ink-700" lang={opening.language}>{courseName(opening.name)}</span>}
             </p>
             {puzzleRatingShown(overview.player.ratedAttempts) && (
-              <p className="nb-clear mt-5 w-fit text-body text-ink-600 max-sm:hidden">{format(p.rating, { rating: formatNumber(locale, overview.player.rating) })}</p>
+              <p className="mt-9 w-fit text-body leading-9 text-ink-600 max-sm:hidden">{format(p.rating, { rating: formatNumber(locale, overview.player.rating) })}</p>
             )}
           </div>
         </div>
@@ -117,8 +120,8 @@ function OtherDrills({ overview, mistakes, safety, dailyDone, t, locale }: {
   const safetyDue = safety?.due ?? 0
   const { ordered, weak } = themesByNeed(PUZZLE_THEMES, overview.dashboard.weak.map((w) => w.theme))
   return (
-    <details className="group/outros mt-2 sm:mt-6">
-      <summary className="nb-clear flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-body font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
+    <details className="group/outros sm:mt-9">
+      <summary className="-my-1 flex h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-body font-semibold text-ink-700 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
         {p.others}
         <ChevronDown aria-hidden className="h-5 w-5 transition-transform group-open/outros:rotate-180" />
         {mistakesDue + safetyDue > 0 && <span className="nb-ink ml-1 text-[18px] font-normal">{plural(locale, mistakesDue + safetyDue, p.due)}</span>}

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import {
   BEGINNER_TRAIL,
+  TRAIL_BLOCK_SINCE,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
@@ -23,7 +24,7 @@ export class TrailService {
   }
 
   private async facts(userId: string): Promise<TrailFacts> {
-    const [trailLessons, doneLessonRows, solvedPuzzles, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
+    const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
       this.prisma.lesson.findMany({
         where: { retiredAt: null, opening: { ...PUBLISHED, slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, opening: { select: { slug: true } } },
@@ -34,9 +35,9 @@ export class TrailService {
         select: { exercise: { select: { lessonId: true, lesson: { select: { opening: { select: { isTutorial: true } } } } } } },
       }),
       this.prisma.puzzleAttempt.findMany({
-        where: { userId, result: 'solved', puzzle: { themes: { hasSome: [...TRAIL_PUZZLE_THEMES] } } },
-        distinct: ['puzzleId'],
-        select: { puzzle: { select: { themes: true } } },
+        where: { userId, puzzle: { themes: { hasSome: [...TRAIL_PUZZLE_THEMES] } } },
+        orderBy: { createdAt: 'asc' },
+        select: { puzzleId: true, result: true, createdAt: true, puzzle: { select: { themes: true } } },
       }),
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
       this.prisma.coordinateRound.count({ where: { userId } }),
@@ -50,16 +51,28 @@ export class TrailService {
     const done = new Set(doneLessonRows.map((r) => r.exercise.lessonId))
     const openingLessons = new Set(doneLessonRows.filter((r) => !r.exercise.lesson.opening.isTutorial).map((r) => r.exercise.lessonId))
 
-    const solvedByTheme: Record<string, number> = {}
-    for (const { puzzle } of solvedPuzzles) {
-      for (const theme of puzzle.themes) solvedByTheme[theme] = (solvedByTheme[theme] ?? 0) + 1
+    const answersByTheme: Record<string, boolean[]> = {}
+    const solvedBefore: Record<string, number> = {}
+    const answered = new Set<string>()
+    const solvedOnce = new Set<string>()
+    for (const { puzzleId, result, createdAt, puzzle } of puzzleAnswers) {
+      const right = result === 'solved'
+      const first = !answered.has(puzzleId)
+      const counts = right && createdAt < TRAIL_BLOCK_SINCE && !solvedOnce.has(puzzleId)
+      for (const theme of puzzle.themes) {
+        if (first) (answersByTheme[theme] ??= []).push(right)
+        if (counts) solvedBefore[theme] = (solvedBefore[theme] ?? 0) + 1
+      }
+      answered.add(puzzleId)
+      if (counts) solvedOnce.add(puzzleId)
     }
 
     const botGames = games.flatMap((game) => trailBotGame(game) ?? [])
 
     return {
       lessons: trailLessons.map((l) => ({ course: l.opening.slug, order: l.order, id: l.id, completed: done.has(l.id) })),
-      solvedByTheme,
+      answersByTheme,
+      solvedBefore,
       safetySolved,
       coordinateRounds,
       botGames,

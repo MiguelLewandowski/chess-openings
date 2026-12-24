@@ -2,10 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { skipRulesCookie } from '@/lib/trail'
-import { buttonClasses } from '@/components/ui'
 
-// "Skip to phase 1": remembered for this student; the page reads the trail again with the rules
-// skipped, so "Continue" starts at phase 1. The rules stay listed for whoever wants them.
+// "I already know how the pieces move": remembered for this student; the page reads the trail again
+// past the rules, which stay a click away beside the pawn.
 export function SkipRulesButton({ userId, label }: { userId: string; label: string }) {
   const router = useRouter()
   return (
@@ -15,7 +14,7 @@ export function SkipRulesButton({ userId, label }: { userId: string; label: stri
         document.cookie = skipRulesCookie(userId)
         router.refresh()
       }}
-      className={buttonClasses({ variant: 'secondary', size: 'md' })}
+      className="link-pen w-fit text-left text-body leading-9 whitespace-nowrap"
     >
       {label}
     </button>

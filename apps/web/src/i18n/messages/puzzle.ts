@@ -241,7 +241,7 @@ export const puzzle = defineMessages(
         daily: 'Puzzle del día',
         dailyDetail: 'El mismo para todos. Ya lo respondiste; puedes verlo otra vez.',
         chosen: 'Elegido para tu nivel',
-        find: { white: 'Encuentra la jugada de las blancas.', black: 'Encuentra la jugada de las negras.' },
+        find: { white: '¿Qué juegan las blancas?', black: '¿Qué juegan las negras?' },
         none: 'No hay puzzles por ahora.',
         why: 'En la partida nadie avisa de que hay una buena jugada. Aquí aprendes a verla.',
         solve: 'Resolver',

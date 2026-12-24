@@ -156,11 +156,42 @@ describe('beginnerTrailProgress', () => {
     expect(trail.phases[0].steps[0]).toMatchObject({ done: false, current: 0, target: 1, to: { kind: 'lesson', lessonId: null } })
   })
 
-  it('counts solved puzzles of a theme up to the target', () => {
-    const trail = beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 30, hangingPiece: 5 } }))
-    const steps = trail.phases[1].steps
-    expect(steps.find((s) => s.key === 'mate-in-one')).toMatchObject({ done: true, current: 12, target: 12, to: { kind: 'puzzles', theme: 'mateIn1' } })
-    expect(steps.find((s) => s.key === 'hanging-pieces')).toMatchObject({ done: false, current: 5, target: 12 })
+  describe('a block of puzzles', () => {
+    const block = (answers: string, solvedBefore = 0) =>
+      beginnerTrailProgress(facts({ answersByTheme: { mateIn1: [...answers].map((a) => a === '+') }, solvedBefore: { mateIn1: solvedBefore } })).phases[1].steps.find((s) => s.key === 'mate-in-one')
+
+    it.each([
+      ['ten of the last twelve', '+++++-+-++++', true, 10],
+      ['ten in a row, before a full block', '++++++++++', true, 10],
+      ['nine of twelve', '+++-++-++-++', false, 9],
+      ['twelve right spread over forty-eight misses', '-+---'.repeat(12), false, 2],
+      ['a block passed long ago, then a bad day', '+'.repeat(10) + '-'.repeat(20), true, 10],
+      ['no answer yet', '', false, 0],
+    ])('%s', (_, answers, done, current) => {
+      expect(block(answers)).toMatchObject({ done, current, target: 10, to: { kind: 'puzzles', theme: 'mateIn1' } })
+    })
+
+    it('keeps the step of who solved twelve under the old rule', () => {
+      expect(block('-+---'.repeat(12), 12)).toMatchObject({ done: true, current: 10 })
+      expect(block('-+---'.repeat(12), 11)).toMatchObject({ done: false })
+    })
+  })
+
+  describe('the student as a pawn', () => {
+    const rules = { lessons: lessons((c, o) => c === FIRST_STEPS_SLUG || o === 3), botGames: [{ level: 'l400', won: true }] }
+
+    it('leaves home with the first lesson and reaches the 4th rank with the rules', () => {
+      expect(beginnerTrailProgress(facts()).pawn).toBe(2)
+      expect(beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) })).pawn).toBe(3)
+      expect(beginnerTrailProgress(facts({ ...rules, coordinateRounds: 1 })).pawn).toBe(4)
+      expect(beginnerTrailProgress(facts(), BEGINNER_TRAIL, { skipRules: true }).pawn).toBe(4)
+    })
+
+    it('does not go back for a step added to a phase already closed', () => {
+      const trail = beginnerTrailProgress(facts(rules))
+      expect(trail.next?.step).toBe('read-board')
+      expect(trail.pawn).toBe(4)
+    })
   })
 
   it('counts a finished game against the weakest bot, won or not, as the first game', () => {
@@ -185,7 +216,7 @@ describe('beginnerTrailProgress', () => {
   })
 
   it('opens a phase where the student already did something, even out of order (someone who knows how to play)', () => {
-    const trail = beginnerTrailProgress(facts({ solvedByTheme: { skewer: 12 } }))
+    const trail = beginnerTrailProgress(facts({ answersByTheme: { skewer: Array(12).fill(true) } }))
     expect(trail.phases[4].state).toBe('open')
     expect(trail.next?.phase).toBe('rules')
   })
@@ -193,7 +224,8 @@ describe('beginnerTrailProgress', () => {
   it('marks a phase done when every step is done, and has no next step at the end', () => {
     const everything = beginnerTrailProgress({
       lessons: lessons(() => true),
-      solvedByTheme: Object.fromEntries(TRAIL_PUZZLE_THEMES.map((t) => [t, 12])),
+      answersByTheme: Object.fromEntries(TRAIL_PUZZLE_THEMES.map((t) => [t, Array(12).fill(true)])),
+      solvedBefore: {},
       safetySolved: 100,
       coordinateRounds: 1,
       botGames: [1, 2, 3].map(() => ({ level: 'l1000', won: true })),
@@ -262,24 +294,25 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
 
 describe('beginnerTrailProgress started (whether the dashboard shows the trail card)', () => {
   it('starts with progress in the first two phases only', () => {
-    expect(beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 1 } })).started).toBe(true)
+    expect(beginnerTrailProgress(facts({ answersByTheme: { mateIn1: [true] } })).started).toBe(true)
     expect(beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: false }] })).started).toBe(true)
   })
 
   it('does not start for someone who already plays: a fork puzzle, a skewer, an own mistake', () => {
-    expect(beginnerTrailProgress(facts({ solvedByTheme: { fork: 3, skewer: 2 } })).started).toBe(false)
+    expect(beginnerTrailProgress(facts({ answersByTheme: { fork: [true, true, true], skewer: [true, true] } })).started).toBe(false)
     expect(beginnerTrailProgress(facts({ mistakesSolved: 4 })).started).toBe(false)
     // A lesson of an opening course counts in phase 3, not here.
     expect(beginnerTrailProgress(facts({ openingLessonsDone: 1 })).started).toBe(false)
   })
 
   it('does not start for someone studying an opening course with nothing of the rules done', () => {
-    expect(beginnerTrailProgress(facts({ openingLessonsDone: 2, solvedByTheme: { mateIn1: 5 }, safetySolved: 3 })).started).toBe(false)
+    expect(beginnerTrailProgress(facts({ openingLessonsDone: 2, answersByTheme: { mateIn1: [true, true] }, safetySolved: 3 })).started).toBe(false)
   })
 
   it('starts for someone studying an opening course who also began the rules', () => {
     const trail = beginnerTrailProgress(facts({ openingLessonsDone: 2, lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o === 1) }))
     expect(trail.started).toBe(true)
+    expect(trail).toMatchObject({ studiesOpenings: true, next: { phase: 'rules' } })
   })
 })
 
@@ -290,8 +323,13 @@ describe('beginnerTrailProgress with the rules skipped ("I already know how the 
     expect(trail.phases[0].steps[0]).toMatchObject({ done: false, to: { kind: 'lesson', lessonId: 'pp1' } })
   })
 
+  it('never offers "The pawn" to someone who studies an opening and never touched the rules', () => {
+    const trail = beginnerTrailProgress(facts({ openingLessonsDone: 1 }))
+    expect(trail).toMatchObject({ studiesOpenings: true, pawn: 4, next: { phase: 'no-blunders' } })
+  })
+
   it('still walks in order from there, never jumping inside the trail', () => {
-    const trail = beginnerTrailProgress(facts({ solvedByTheme: { mateIn1: 12 } }), BEGINNER_TRAIL, { skipRules: true })
+    const trail = beginnerTrailProgress(facts({ answersByTheme: { mateIn1: Array(12).fill(true) } }), BEGINNER_TRAIL, { skipRules: true })
     expect(trail.next?.step).toBe('piece-values')
   })
 })
