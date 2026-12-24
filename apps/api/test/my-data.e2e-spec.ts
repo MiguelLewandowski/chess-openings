@@ -77,6 +77,14 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.coordinateRound.create({ data: { userId, roundId: 'r', kind: 'name', mode: 'timed', side: 'white', correct: 1, total: 1, bestCombo: 1, xpEarned: 1 } })
   }
 
+  // Bought with an e-mail of its own: only the code ties it to the account.
+  async function buy(userId: string, orderId: string, email: string, used: boolean) {
+    const { prisma } = ctx
+    const code = await prisma.accessCode.create({ data: { code: orderId, course: `paid-${orderId}` } })
+    await prisma.courseSale.create({ data: { platform: 'HOTMART', orderId, productId: 'p', status: 'APPROVED', course: code.course, email, codeId: code.id } })
+    if (used) await prisma.courseAccess.create({ data: { userId, course: code.course, source: 'CODE', codeId: code.id } })
+  }
+
   const rowsOf = async (userId: string) => {
     const counts: Record<string, number> = {}
     for (const { model: name, column } of LINKS_TO_USER) {
@@ -95,6 +103,7 @@ describe('My data: download, delete, forget (e2e)', () => {
     it('hands over the study with the names of the lessons, and no secret', async () => {
       const { token, id } = await signUp()
       await studyEverything(id)
+      await buy(id, 'pedido', 'ana@example.com', false)
 
       const res = await request(http()).get('/api/account/data').set(as(token))
 
@@ -143,6 +152,21 @@ describe('My data: download, delete, forget (e2e)', () => {
       expect((await request(http()).post('/api/auth/login').send({ email: 'ana@example.com', password: PASSWORD })).status).toBe(401)
       // The e-mail is free again.
       expect((await request(http()).post('/api/auth/register').send({ email: 'ana@example.com', password: PASSWORD })).status).toBe(201)
+    })
+
+    it('hands over the purchases, and keeps of them only the order number', async () => {
+      const { token, id } = await signUp()
+      await buy(id, 'by-email', 'Ana@example.com', false)
+      await buy(id, 'by-code', 'outro@example.com', true)
+      await buy(id, 'someone-else', 'bia@example.com', false)
+
+      const { body } = await request(http()).get('/api/account/data').set(as(token))
+      expect(body.purchases.map((p: { orderId: string }) => p.orderId).sort()).toEqual(['by-code', 'by-email'])
+
+      expect((await remove(token, { password: PASSWORD })).status).toBe(204)
+      const sales = await ctx.prisma.courseSale.findMany({ orderBy: { orderId: 'asc' }, select: { orderId: true, email: true, codeId: true } })
+      expect(sales.map(({ orderId, email }) => [orderId, email])).toEqual([['by-code', null], ['by-email', null], ['someone-else', 'bia@example.com']])
+      expect(sales.every((sale) => sale.codeId)).toBe(true)
     })
 
     it('refuses a wrong or missing password and keeps everything', async () => {

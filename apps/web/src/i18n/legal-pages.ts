@@ -58,21 +58,22 @@ const pt: LegalPages = {
           { name: 'Uso do site, sem ligação com a conta', text: 'contamos por dia as visitas, de onde elas vieram (busca, YouTube, link direto e outros), quem jogou a lição da página inicial até o fim e quem viu um diagnóstico. No lugar do seu endereço de internet fica um código, e o segredo que o gerou é apagado depois que o dia acaba.' },
           { name: 'Uso do site, ligado à conta', text: 'o dia do cadastro, as lições que você abriu e os dias em que terminou o que tinha para estudar. Serve para saber quais lições funcionam.' },
           { name: 'Pedidos e códigos de curso', text: 'a abertura que você pediu, com a cor e o idioma, e os cursos que você liberou com um código. No pedido fica a sua conta ou, sem conta, um código do dia, feito como o das visitas, para não contar duas vezes.' },
+          { name: 'Compras', text: 'quando você compra um curso na loja do autor, a plataforma de venda nos avisa. Guardamos o número do pedido e o seu e-mail, para mandar o código que abre o curso. O resto do aviso não é guardado. Se a compra for devolvida, o e-mail é apagado.' },
           { name: 'Segurança', text: 'a empresa que hospeda o site registra o endereço de internet e as páginas abertas. Quando algo quebra, o nosso registro de erros guarda a página e o número interno da conta.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['Mandamos dois tipos: o link para trocar a senha, quando você pede, e o lembrete de revisão, no máximo um por dia. O lembrete vem ligado na conta. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
+        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede, o código do curso que você comprou e o lembrete de revisão, no máximo um por dia. O lembrete vem ligado na conta. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
       },
       base: {
         title: 'Por que a lei permite',
-        text: ['Conta e estudo: para prestar o serviço que você pediu. Contagem de uso, pedidos de curso, segurança e lembretes: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
+        text: ['Conta, estudo e compras: para prestar o serviço que você pediu. Contagem de uso, pedidos de curso, segurança e lembretes: interesse legítimo, com o mínimo de dados. Você pode se opor a esses usos.'],
       },
       prazo: {
         title: 'Por quanto tempo',
         text: [
-          'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
+          'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra fica só o número do pedido. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
           'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90.',
           'As contagens de visita não têm prazo, porque já não levam a uma pessoa. Antes de mudanças grandes copiamos o banco de dados, e o que for apagado pode continuar nessas cópias por algum tempo.',
         ],
@@ -88,7 +89,7 @@ const pt: LegalPages = {
         title: 'Cookies',
         text: [
           'Usamos só os nossos, para o site funcionar. Se você apagar, ele volta ao padrão e pede que você entre de novo.',
-          'O navegador também guarda no seu aparelho algumas escolhas: som, notação, relógio de foco, estilo do quiz e o último usuário de xadrez que você consultou.',
+          'O navegador também guarda no seu aparelho algumas escolhas, como som e notação, a partida em andamento, o relógio de foco, o estilo do quiz e o último usuário de xadrez que você consultou.',
         ],
       },
       direitos: {
@@ -192,21 +193,22 @@ const en: LegalPages = {
           { name: 'Site use, not linked to an account', text: 'each day we count visits, where they came from (search, YouTube, direct link and others), who played the home page lesson to the end and who saw a diagnosis. Instead of your internet address we keep a code, and the secret that made it is deleted once the day is over.' },
           { name: 'Site use, linked to your account', text: 'the day you signed up, the lessons you opened and the days you finished what you had to study. It tells us which lessons work.' },
           { name: 'Course requests and codes', text: 'the opening you asked for, with the colour and the language, and the courses you unlocked with a code. A request keeps your account or, without one, a code of the day, made like the one for visits, so it is not counted twice.' },
+          { name: 'Purchases', text: 'when you buy a course in the shop of its author, the sales platform tells us. We keep the order number and your e-mail, to send the code that opens the course. The rest of the notice is not kept. If the purchase is refunded, the e-mail is deleted.' },
           { name: 'Security', text: 'the company that hosts the site logs the internet address and the pages opened. When something breaks, our error log keeps the page and the internal number of the account.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['We send two kinds: the link to change your password, when you ask for it, and the review reminder, one a day at most. The reminder comes switched on with the account. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
+        text: ['We send three kinds: the link to change your password, when you ask for it, the code of the course you bought and the review reminder, one a day at most. The reminder comes switched on with the account. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
       },
       base: {
         title: 'Why the law allows it',
-        text: ['Account and study: to provide the service you asked for. Usage counts, course requests, security and reminders: legitimate interest, with as little data as possible. You may object to these uses.'],
+        text: ['Account, study and purchases: to provide the service you asked for. Usage counts, course requests, security and reminders: legitimate interest, with as little data as possible. You may object to these uses.'],
       },
       prazo: {
         title: 'For how long',
         text: [
-          'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once. A guest account is deleted, with all it had, 30 days after your last visit.',
+          'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the order number stays. A guest account is deleted, with all it had, 30 days after your last visit.',
           'A request for a new password stays 7 days, and the record that we sent a reminder, 90.',
           'Visit counts have no time limit, because they no longer lead to a person. Before big changes we copy the database, and what is deleted may remain in those copies for some time.',
         ],
@@ -222,7 +224,7 @@ const en: LegalPages = {
         title: 'Cookies',
         text: [
           'We only use our own, to make the site work. If you delete them, it goes back to its defaults and asks you to log in again.',
-          'The browser also keeps some choices on your device: sound, notation, focus timer, quiz style and the last chess username you looked up.',
+          'The browser also keeps some choices on your device, such as sound and notation, the game under way, the focus timer, the quiz style and the last chess username you looked up.',
         ],
       },
       direitos: {
@@ -326,21 +328,22 @@ const es: LegalPages = {
           { name: 'Uso del sitio, sin relación con la cuenta', text: 'contamos por día las visitas, de dónde vinieron (buscador, YouTube, enlace directo y otros), quién jugó hasta el final la lección de la página de inicio y quién vio un diagnóstico. En lugar de tu dirección de internet queda un código, y el secreto que lo generó se borra cuando termina el día.' },
           { name: 'Uso del sitio, unido a la cuenta', text: 'el día del registro, las lecciones que abriste y los días en que terminaste lo que tenías para estudiar. Sirve para saber qué lecciones funcionan.' },
           { name: 'Pedidos y códigos de curso', text: 'la apertura que pediste, con el color y el idioma, y los cursos que desbloqueaste con un código. En el pedido queda tu cuenta o, sin cuenta, un código del día, hecho como el de las visitas, para no contar dos veces.' },
+          { name: 'Compras', text: 'cuando compras un curso en la tienda del autor, la plataforma de venta nos avisa. Guardamos el número del pedido y tu correo, para enviar el código que abre el curso. El resto del aviso no se guarda. Si la compra se devuelve, el correo se borra.' },
           { name: 'Seguridad', text: 'la empresa que aloja el sitio registra la dirección de internet y las páginas abiertas. Cuando algo falla, nuestro registro de errores guarda la página y el número interno de la cuenta.' },
         ],
       },
       emails: {
         title: 'Correos',
-        text: ['Enviamos dos tipos: el enlace para cambiar la contraseña, cuando lo pides, y el recordatorio de repaso, como máximo uno al día. El recordatorio viene activado en la cuenta. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
+        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides, el código del curso que compraste y el recordatorio de repaso, como máximo uno al día. El recordatorio viene activado en la cuenta. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
       },
       base: {
         title: 'Por qué la ley lo permite',
-        text: ['Cuenta y estudio: para prestar el servicio que pediste. Conteo de uso, pedidos de curso, seguridad y recordatorios: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
+        text: ['Cuenta, estudio y compras: para prestar el servicio que pediste. Conteo de uso, pedidos de curso, seguridad y recordatorios: interés legítimo, con el mínimo de datos. Puedes oponerte a estos usos.'],
       },
       prazo: {
         title: 'Por cuánto tiempo',
         text: [
-          'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
+          'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra queda solo el número del pedido. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
           'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90.',
           'Los conteos de visitas no tienen plazo, porque ya no llevan a una persona. Antes de cambios grandes copiamos la base de datos, y lo que se borre puede seguir en esas copias por algún tiempo.',
         ],
@@ -356,7 +359,7 @@ const es: LegalPages = {
         title: 'Cookies',
         text: [
           'Usamos solo las nuestras, para que el sitio funcione. Si las borras, vuelve a lo predeterminado y te pide entrar de nuevo.',
-          'El navegador también guarda en tu dispositivo algunas elecciones: sonido, notación, reloj de concentración, estilo del quiz y el último usuario de ajedrez que consultaste.',
+          'El navegador también guarda en tu dispositivo algunas elecciones, como sonido y notación, la partida en curso, el reloj de concentración, el estilo del quiz y el último usuario de ajedrez que consultaste.',
         ],
       },
       direitos: {

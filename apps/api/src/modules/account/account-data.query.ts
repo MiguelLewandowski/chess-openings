@@ -34,7 +34,7 @@ export const ACCOUNT_DATA = {
   achievements: { select: { key: true, unlockedAt: true, context: true }, orderBy: { unlockedAt: 'asc' } },
   pomodoros: { select: { startedAt: true, endedAt: true, xpEarned: true }, orderBy: { startedAt: 'asc' } },
   sparringGames: {
-    select: { startFen: true, moves: true, player: true, level: true, ending: true, xpEarned: true, reviewedAt: true, reviewXp: true, createdAt: true },
+    select: { startFen: true, moves: true, player: true, level: true, ending: true, hints: true, undos: true, evalShown: true, xpEarned: true, reviewedAt: true, reviewXp: true, createdAt: true },
     orderBy: oldestFirst,
   },
   openingChoices: { select: { family: true, style: true, updatedAt: true } },
@@ -79,6 +79,11 @@ export const ACCOUNT_DATA = {
   productEvents: { select: { type: true, day: true, lessonId: true, createdAt: true }, orderBy: oldestFirst },
   studyRemindersSent: { select: { day: true }, orderBy: { day: 'asc' } },
 } satisfies Prisma.UserSelect
+
+// The purchases made with the account's e-mail, or whose code the account used.
+export const purchasesOf = (userId: string, email: string): Prisma.CourseSaleWhereInput => ({
+  OR: [{ email: { equals: email, mode: 'insensitive' } }, { code: { accesses: { some: { userId } } } }],
+})
 
 export const NOT_EXPORTED: Record<string, string> = {
   password: 'a secret, stored scrambled',

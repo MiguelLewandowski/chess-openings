@@ -3,7 +3,7 @@ import { AccountNotDeletableError, DeleteOwnAccount, WrongPasswordError } from '
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaAccountRepository } from '../../infrastructure/repositories/prisma-account.repository'
 import { BcryptPasswordHasher } from '../../infrastructure/services/bcrypt-password-hasher'
-import { ACCOUNT_DATA } from './account-data.query'
+import { ACCOUNT_DATA, purchasesOf } from './account-data.query'
 
 @Injectable()
 export class AccountService {
@@ -21,7 +21,12 @@ export class AccountService {
   async data(userId: string) {
     const account = await this.prisma.user.findUnique({ where: { id: userId }, select: ACCOUNT_DATA })
     if (!account) throw new UnauthorizedException('User not found.')
-    return { exportedAt: new Date().toISOString(), ...account }
+    const purchases = await this.prisma.courseSale.findMany({
+      where: purchasesOf(userId, account.email),
+      select: { platform: true, orderId: true, status: true, course: true, email: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    })
+    return { exportedAt: new Date().toISOString(), ...account, purchases }
   }
 
   async delete(userId: string, password: string | null): Promise<void> {
