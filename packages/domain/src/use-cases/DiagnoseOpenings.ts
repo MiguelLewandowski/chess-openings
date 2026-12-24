@@ -234,7 +234,7 @@ function startsWith(moves: string[], prefix: string[]): boolean {
 }
 
 const refOf = ({ slug, name, family, style, language }: CourseRef): CourseRef => ({ slug, name, family, style, language })
-const lessonRefOf = ({ id, title }: LessonRef): LessonRef => ({ id, title })
+const lessonRefOf = ({ id, number, title }: LessonRef): LessonRef => ({ id, number, title })
 
 const linesOf = (course: CatalogCourse) => course.lessons.flatMap((lesson) => lesson.lines)
 

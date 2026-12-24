@@ -20,6 +20,7 @@ export async function DiagnosisExample({ example, note }: { example: string; not
     course: leaves?.course,
     pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
     coords: false,
+    print: true,
   })
 
   return (

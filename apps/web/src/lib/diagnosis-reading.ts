@@ -1,11 +1,12 @@
 import { Chess } from 'chess.js'
-import type { DiagnosisLead, NextStep, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
+import type { DiagnosisLead, LessonRef, NextStep, OpeningDiagnosis, OpeningStat, PieceColor } from '@chess-openings/domain'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { cardBoard } from './card-board'
 import { colorLabel, courseHref, fenAfterMoves, numberedLine, numberedMove, openingLabel, openingOwner, openingWith, percent } from './diagnosis'
 import { pointsText } from './diagnosis-visual'
+import { lessonTitleParts } from './lesson-title'
 
 // What the diagnosis says, for the page and for the share card alike: the headline, what the
 // ratings predicted, the diagram and the next step. Every sentence is a count or a comparison
@@ -166,4 +167,10 @@ export function otherFindings({ lead, weaknesses, strengths }: OpeningDiagnosis)
     weaknesses: weaknesses.filter((stat) => !(lead?.kind === 'weakness' && told(stat))),
     strengths: strengths.filter((stat) => !(lead?.kind === 'strength' && told(stat))),
   }
+}
+
+/** A lesson by its idea; one titled by its moves ("2...Bc5 ...") says nothing to who is outside: its number. */
+export function lessonLabel(lesson: LessonRef, courseName: string, t: DiagnosisText): string {
+  if (/^\d+\./.test(lesson.title)) return format(t.next.lesson, { number: String(lesson.number) })
+  return lessonTitleParts(lesson.title, courseName).name
 }
