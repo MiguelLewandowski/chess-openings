@@ -15,7 +15,7 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
       where: {
         studyReminders: true,
         NOT: { email: { endsWith: `@${GUEST_EMAIL_DOMAIN}`, mode: 'insensitive' } },
-        progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', lesson: { opening: { isTutorial: false } } } } },
+        progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', retiredAt: null, lesson: { opening: { isTutorial: false } } } } },
       },
       select: { id: true, email: true, name: true, lastStudyDate: true },
     })
