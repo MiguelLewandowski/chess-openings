@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 import { phaseNumber, stepHref, TRAIL_PATH } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { KnowsMovesLink } from './KnowsMovesLink'
+import { TrailFile } from './TrailFile'
 import { CheckBox } from '@/components/notebook'
 import { format, formatNumber } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -12,8 +13,10 @@ import type { Messages } from '@/i18n/messages'
 type T = Messages['trail']
 
 // The dashboard of someone who is only on the trail: the next step and its button, and under them
-// the phase they are in, step by step. The trail page holds the other phases.
-export function TrailToday({ trail, locale, t, words }: { trail: TrailProgress; locale: Locale; t: T; words: Messages['today']['trail'] }) {
+// the phase they are in, step by step, with their pawn on its file.
+export function TrailToday({ trail, locale, messages }: { trail: TrailProgress; locale: Locale; messages: Messages }) {
+  const t = messages.trail
+  const words = messages.today.trail
   const phase = trail.phases.find((p) => p.key === trail.next?.phase)
   const next = phase?.steps.find((s) => s.key === trail.next?.step)
   if (!phase || !next) return null
@@ -30,24 +33,27 @@ export function TrailToday({ trail, locale, t, words }: { trail: TrailProgress; 
         </Link>
         <span className="text-center text-body text-ink-600">{format(t.minutes, { minutes: formatNumber(locale, next.minutes) })}</span>
       </p>
-      <section aria-labelledby="fase-de-agora" className="nb-clear mt-9">
-        <h2 id="fase-de-agora" className="font-display text-[21px] font-semibold leading-snug text-ink-900">
-          <Link href={TRAIL_PATH} className="hover:text-accent">
-            {format(t.today.title, { number: formatNumber(locale, phaseNumber(trail, phase.key)), phase: t.phases[phase.key as keyof T['phases']].name })}
-          </Link>
-        </h2>
-        <ul aria-label={words.steps} className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:max-w-[720px]">
-          {phase.steps.map((s) => (
-            <li key={s.key} aria-current={s.key === next.key ? 'step' : undefined} className="flex min-h-9 items-center gap-3">
-              <CheckBox done={s.done} />
-              <span className={cn('text-[19px] leading-snug', s.done ? 'text-ink-600' : s.key === next.key ? 'font-semibold text-ink-900' : 'text-ink-700')}>
-                {t.steps[s.key as keyof T['steps']].title}
-                {s.done && <span className="sr-only"> ({words.done})</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="mt-9 flex flex-wrap items-start gap-x-16 gap-y-8">
+        <section aria-labelledby="fase-de-agora" className="nb-clear min-w-0">
+          <h2 id="fase-de-agora" className="font-display text-[21px] font-semibold leading-snug text-ink-900">
+            <Link href={TRAIL_PATH} className="hover:text-accent">
+              {format(t.today.title, { number: formatNumber(locale, phaseNumber(trail, phase.key)), phase: t.phases[phase.key as keyof T['phases']].name })}
+            </Link>
+          </h2>
+          <ul aria-label={words.steps} className="mt-2 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-1">
+            {phase.steps.map((s) => (
+              <li key={s.key} aria-current={s.key === next.key ? 'step' : undefined} className="flex min-h-9 items-center gap-3">
+                <CheckBox done={s.done} />
+                <span className={cn('text-[19px] leading-snug', s.done ? 'text-ink-600' : s.key === next.key ? 'font-semibold text-ink-900' : 'text-ink-700')}>
+                  {t.steps[s.key as keyof T['steps']].title}
+                  {s.done && <span className="sr-only"> ({words.done})</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <TrailFile trail={trail} shown={phase.key} locale={locale} t={messages} className="w-[300px] max-w-full" />
+      </div>
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type PawnRank } from '@chess-openings/domain'
+import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -14,7 +14,7 @@ export function whenBack(t: T, locale: Locale, date: string, now: Date = new Dat
 }
 
 // The picture in words: where the pawn stands and how far it is from a queen.
-export function pawnLabel(t: T, locale: Locale, rank: PawnRank): string {
+export function pawnLabel(t: T, locale: Locale, rank: TrailPawnRank): string {
   if (rank === PAWN_HOME) return t.square.home
   if (isQueen(rank)) return t.square.queen
   return plural(locale, PAWN_QUEEN - rank, t.square.onTheWay, { rank })

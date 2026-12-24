@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { PawnRank } from '@chess-openings/domain'
+import type { PawnRank, TrailPawnRank } from '@chess-openings/domain'
 import { cn } from '@/lib/cn'
 import type { EngravedSide } from './EngravedPiece'
 import { FRAME, PrintedBoard } from './PrintedBoard'
@@ -34,7 +34,8 @@ export function PawnFile({
   children,
   className,
 }: {
-  rank: PawnRank
+  // The student's own pawn, on the beginner's trail, also stops on the 3rd rank.
+  rank: TrailPawnRank
   from?: PawnRank
   side: EngravedSide
   // The square whose day is today; with `goesOff`, the day this run has just answered.

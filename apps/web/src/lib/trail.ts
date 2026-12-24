@@ -1,10 +1,19 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import { trailNextFrom, type TrailOptions, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
+import { trailNextFrom, type TrailOptions, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
 import { FIRST_LESSON_PARAM } from './first-visit'
 
 export const TRAIL_PATH = '/trilha'
+// On the trail: another phase than the current one, opened by its name.
+export const TRAIL_PHASE_PARAM = 'fase'
+export const trailPhasePath = (key: string): string => `${TRAIL_PATH}?${TRAIL_PHASE_PARAM}=${encodeURIComponent(key)}`
+
+// The phase on the page: the one asked for, else the current one (the last, once all are closed).
+export function shownPhase(trail: TrailProgress, asked: string | undefined): TrailPhaseView {
+  const find = (key: string | undefined) => trail.phases.find((p) => p.key === key)
+  return find(asked) ?? find(trail.next?.phase) ?? trail.phases[trail.phases.length - 1]
+}
 // On a lesson: its end screen offers "back to the trail" instead of the next lesson.
 export const TRAIL_PARAM = 'trilha'
 // The coordinate drill: on the trail, a short introduction and five squares; else the full drill.

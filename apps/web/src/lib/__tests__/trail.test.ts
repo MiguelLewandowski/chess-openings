@@ -7,6 +7,8 @@ import {
   knowsMovesCookie,
   knowsTheMoves,
   phaseNumber,
+  shownPhase,
+  trailPhasePath,
   dashboardTrailEntry,
   stepHref,
   trailLessonPath,
@@ -44,7 +46,7 @@ describe('trailNextHref', () => {
   it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
     const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
     expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
-    expect(trailNextHref({ phases: [], next: null, doneSteps: 1, totalSteps: 1, started: true })).toBe('/trilha')
+    expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true })).toBe('/trilha')
   })
 })
 
@@ -158,5 +160,20 @@ describe('latestOnly (answers of the trail read out of order)', () => {
     const third = latest.start()
     expect(second()).toBe(false)
     expect(third()).toBe(true)
+  })
+})
+
+describe('the phase on the trail page', () => {
+  const trail = beginnerTrailProgress(emptyTrailFacts())
+
+  it('is the current one, or the one asked for by its address', () => {
+    expect(shownPhase(trail, undefined).key).toBe('rules')
+    const asked = new URL(trailPhasePath('close-door'), 'https://x').searchParams.get('fase')
+    expect(shownPhase(trail, asked ?? undefined).key).toBe('close-door')
+    expect(shownPhase(trail, 'made-up').key).toBe('rules')
+  })
+
+  it('is the last one once the trail is closed', () => {
+    expect(shownPhase({ ...trail, next: null }, undefined).key).toBe('close-door')
   })
 })

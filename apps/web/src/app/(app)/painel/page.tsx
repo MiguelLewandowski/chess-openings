@@ -84,7 +84,7 @@ export default async function TodayPage() {
           <TrailQuestion userId={session.userId} t={t.trail} />
         ) : onlyTrail ? (
           <>
-            <TrailToday trail={trail} locale={locale} t={t.trail} words={t.today.trail} />
+            <TrailToday trail={trail} locale={locale} messages={t} />
             <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-9" />
           </>
         ) : (
