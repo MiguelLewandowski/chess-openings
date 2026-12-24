@@ -45,14 +45,14 @@ const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 // The cover comes from the public covers (one request for the whole catalog). A paid course
 // without a free sample has none there; for a student who has it, its first lesson gives it.
 async function coverOf(opening: OpeningSummary, covers: Map<string, OpeningCover>, token: string | null): Promise<CourseCover | null> {
-    const known = shelfCover(covers.get(opening.id));
+    const known = shelfCover(covers.get(opening.id), opening.language);
     if (known || opening.isTutorial || !token) return bookCover(opening, known);
     const first = [...opening.lessons].sort((a, b) => a.order - b.order)[0];
     if (!first) return null;
     const outcome = await apiClient.lessons.open(first.id, token).catch(() => null);
     if (outcome?.status !== "ok") return null;
     const theory = outcome.lesson.exercises.find((e) => e.type === "THEORY" && !e.cardKind) ?? outcome.lesson.exercises[0];
-    return theory ? courseCover({ initialFen: theory.initialFen ?? START_FEN, moves: theory.moves }, first.branch ?? null) : null;
+    return theory ? courseCover({ initialFen: theory.initialFen ?? START_FEN, moves: theory.moves }, opening.language, { branch: first.branch ?? null }) : null;
 }
 
 // The library: the book being read open on the desk, with the next lesson and its button; under
@@ -289,7 +289,7 @@ function LibraryBookItem({
             name={name}
             subtitle={subtitle}
             language={opening.language}
-            cloth={clothFor(opening.slug, opening.isTutorial)}
+            cloth={clothFor(opening)}
             cover={cover}
             side={side}
             badge={badge}

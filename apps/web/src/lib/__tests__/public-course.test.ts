@@ -6,7 +6,7 @@ import { siteAddresses } from '../site-map'
 
 const lesson = (id: string, order: number, branch: string | null = null) => ({ id, title: `Lição ${id}`, order, branch })
 const free = { status: 'PUBLISHED' as const, mode: 'FREE' as const, freeLessonCount: 2, granted: false }
-const base = { styleTags: [], chosenStyle: null, description: null, isTutorial: false, family: null, style: null, paths: [], access: free }
+const base = { audience: null, outcomes: [], styleTags: [], chosenStyle: null, description: null, isTutorial: false, family: null, style: null, paths: [], access: free }
 
 const london: OpeningSummary = { ...base, id: 'o1', name: 'Sistema Londres', slug: 'sistema-londres', language: 'pt', lessons: [lesson('l1', 1, '1...d5'), lesson('l2', 2, '1...d5'), lesson('l3', 3, '1...Cf6')] }
 const caro: OpeningSummary = {

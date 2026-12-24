@@ -25,7 +25,7 @@ async function openBook(target: { slug: string } | { lessonId: string }): Promis
   const course = findArrivalCourse(catalog, target)
   if (!course) return null
   const line = covers.find((cover) => cover.openingId === course.id)
-  return { ...course, cover: bookCover(course, shelfCover(line)), startFen: line?.initialFen ?? null }
+  return { ...course, cover: bookCover(course, shelfCover(line, course.language)), startFen: line?.initialFen ?? null }
 }
 
 // By slug, for the preview image. Throws when the API fails, unlike loadArrival.

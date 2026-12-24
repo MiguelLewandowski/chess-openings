@@ -50,7 +50,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             flexDirection: 'column',
             justifyContent: 'space-between',
             padding: '36px 34px 30px 48px',
-            background: CLOTH[clothFor(book.slug, book.isTutorial)],
+            background: CLOTH[clothFor(book)],
             color: C.coverInk,
             borderRadius: '4px 12px 12px 4px',
             boxShadow: '0 24px 40px rgba(40,22,8,0.35)',
