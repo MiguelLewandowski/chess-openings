@@ -42,7 +42,7 @@ export function PawnWalk({ completion, side, className }: { completion: Exercise
       <PawnFile side={side} rank={pawn.to} from={pawn.from} label={pawnLabel(t.pawn, locale, pawn.to)} notes={closing.notes} className={className}>
         {closing.promoted ? (
           <div className="flex min-w-0 flex-1 flex-col items-center justify-center text-center">
-            <EngravedPiece kind="queen" side={side} size={148} className="stamp-down h-auto min-h-0 max-w-full shrink" delay={last} />
+            <EngravedPiece kind="queen" side={side} size={180} className="stamp-down h-auto min-h-0 max-w-full shrink" delay={last} />
             <p className="mt-1 text-caption text-ink-600">{formatDate(locale, new Date(), { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
         ) : undefined}

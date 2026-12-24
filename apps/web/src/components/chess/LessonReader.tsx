@@ -589,8 +589,6 @@ function ChapterClosing({
 
         <PhaseClosedNote read={trailRead} />
 
-        {sessionDone && <p className="mt-3 font-display font-semibold text-[19px] leading-snug text-ink-900">{review.nextCourse ? format(t.lesson.reader.reviewsDoneNext, { course: review.nextCourse }) : t.lesson.reader.reviewsDone}</p>}
-
         {!completion && completionStatus === 'failed' ? (
           <div className="mt-4 max-w-[60ch] border-l-2 border-reward-strong pl-4" role="alert">
             <p className="font-display font-semibold text-[20px] leading-snug text-ink-900">{m.notSaved}</p>
@@ -602,7 +600,7 @@ function ChapterClosing({
           </div>
         ) : hasPawn ? (
           <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[190px] @4xl:flex-1">
-            <PawnWalk completion={completion} side={run.playerColor} className="h-[241px] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[241px] @4xl:flex-1" />
+            <PawnWalk completion={completion} side={run.playerColor} className="h-[241px] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
           </div>
         ) : (
           // A card has no pawn: only the day it comes back.
@@ -612,6 +610,7 @@ function ChapterClosing({
 
       {/* The foot never scrolls: the way on stays in view however long the card above it is. */}
       <div data-closing-actions className="mt-4 @4xl:shrink-0">
+        {sessionDone && <p className="mb-2 text-caption text-ink-700">{review.nextCourse ? format(t.lesson.reader.reviewsDoneNext, { course: review.nextCourse }) : t.lesson.reader.reviewsDone}</p>}
         {interlude ? (
           <QuickReviewInterlude invite={interlude} nextUrl={nextLessonUrl} nextLabel={nextLabel} />
         ) : onTrail && trailEndAction(completionStatus === 'failed' ? 'failed' : completion ? 'saved' : 'saving') === 'next' ? (
@@ -628,7 +627,7 @@ function ChapterClosing({
           </Link>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 text-caption font-semibold text-ink-600">
-          {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 hover:text-ink-900" />}
+          {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 text-ink-600 hover:text-ink-900" />}
           <button type="button" onClick={onRestart} className="py-1.5 hover:text-ink-900">
             {m.restart}
           </button>
@@ -638,7 +637,7 @@ function ChapterClosing({
             </button>
           )}
           {nextLessonUrl !== '/painel' && !onTrail && backToToday && (
-            <Link href="/painel" className="py-1.5 hover:text-ink-900">
+            <Link href="/painel" className="py-1.5 text-ink-600 hover:text-ink-900">
               {t.lesson.reader.backToToday}
             </Link>
           )}
