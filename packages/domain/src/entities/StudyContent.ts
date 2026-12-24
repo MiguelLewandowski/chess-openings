@@ -41,6 +41,8 @@ export interface IngestLessonData {
   branch: string | null
   // One of the first lessons of the course, open to every student from the start.
   quickStart: boolean
+  // See LessonPromise: undefined when the study does not say.
+  promise?: string | null
   initialFen: string
   exercises: IngestExerciseData[]
 }

@@ -35,4 +35,6 @@ export interface Chapter {
   roots: LineNode[]
   // One of the lessons every student may open from the start.
   quickStart?: boolean
+  // What the student takes from the lesson, in one sentence.
+  promise?: string
 }

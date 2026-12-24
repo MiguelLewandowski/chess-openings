@@ -44,6 +44,11 @@ export interface LessonDetail {
   order: number
   // The author's video of this lesson, on another site.
   videoUrl: string | null
+  // What the student takes from the lesson, in one sentence; null when nobody wrote it.
+  promise: string | null
+  // How many moves from the start of the line the student already practised in another lesson of
+  // the course (see knownStretch).
+  knownMoves: number
   opening: {
     id: string
     name: string
