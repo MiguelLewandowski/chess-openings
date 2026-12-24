@@ -620,7 +620,7 @@ function TabBar({ pathname, desk }: { pathname: string; desk: DeskPromise }) {
 
 interface AppShellProps {
   user: ShellUser
-  // The day's goal, streak and freezes; null when the API could not answer.
+  // The day's goal and streak; null when the API could not answer.
   today: TodaySummary | null
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean

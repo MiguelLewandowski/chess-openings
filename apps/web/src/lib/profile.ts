@@ -20,7 +20,7 @@ export interface WeekDay {
   label: string
   name: string
   studied: boolean
-  // Saved by a streak freeze: inside the run, but not a study day.
+  // A day off: inside the run, but not a study day.
   frozen: boolean
   isToday: boolean
   isFuture: boolean
@@ -28,7 +28,7 @@ export interface WeekDay {
 
 // The current week (Brasília calendar), Monday first, with the day names of the interface language. No daily
 // history is stored, but the last run of study days is exact: `runLength` consecutive days
-// ending on `lastStudyDate`, where the days a streak freeze saved (`frozenDays`, Brasília dates)
+// ending on `lastStudyDate`, where the days off (`frozenDays`, Brasília dates)
 // sit inside the run without counting as studied.
 export function weekActivity(
   lastStudyDate: string | null,

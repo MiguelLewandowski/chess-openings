@@ -15,22 +15,47 @@ describe('planGuestMerge', () => {
     const guest = snapshot({
       userId: 'g',
       progress: [
-        { exerciseId: 'only-guest', updatedAt: day('2026-12-14') },
-        { exerciseId: 'newer-in-guest', updatedAt: day('2026-12-14') },
-        { exerciseId: 'older-in-guest', updatedAt: day('2026-12-01') },
+        { exerciseId: 'only-guest', updatedAt: day('2026-12-14'), rank: 5 },
+        { exerciseId: 'newer-in-guest', updatedAt: day('2026-12-14'), rank: 5 },
+        { exerciseId: 'older-in-guest', updatedAt: day('2026-12-01'), rank: 5 },
       ],
     })
     const account = snapshot({
       progress: [
-        { exerciseId: 'newer-in-guest', updatedAt: day('2026-12-10') },
-        { exerciseId: 'older-in-guest', updatedAt: day('2026-12-10') },
-        { exerciseId: 'only-account', updatedAt: day('2026-12-10') },
+        { exerciseId: 'newer-in-guest', updatedAt: day('2026-12-10'), rank: 5 },
+        { exerciseId: 'older-in-guest', updatedAt: day('2026-12-10'), rank: 5 },
+        { exerciseId: 'only-account', updatedAt: day('2026-12-10'), rank: 5 },
       ],
     })
 
     const plan = planGuestMerge(guest, account)
 
     expect(plan.progressFromGuest.sort()).toEqual(['newer-in-guest', 'only-guest'])
+  })
+
+  it('keeps the pawn that is further ahead, whichever schedule wins', () => {
+    const plan = planGuestMerge(
+      snapshot({
+        progress: [
+          { exerciseId: 'guest-newer', updatedAt: day('2026-12-14'), rank: 5 },
+          { exerciseId: 'guest-older', updatedAt: day('2026-12-01'), rank: 7 },
+          { exerciseId: 'same-square', updatedAt: day('2026-12-14'), rank: 6 },
+          { exerciseId: 'only-guest', updatedAt: day('2026-12-14'), rank: 5 },
+        ],
+      }),
+      snapshot({
+        progress: [
+          { exerciseId: 'guest-newer', updatedAt: day('2026-12-10'), rank: 8 },
+          { exerciseId: 'guest-older', updatedAt: day('2026-12-10'), rank: 5 },
+          { exerciseId: 'same-square', updatedAt: day('2026-12-10'), rank: 6 },
+        ],
+      }),
+    )
+
+    expect(plan.pawns).toEqual([
+      { exerciseId: 'guest-newer', rank: 8 },
+      { exerciseId: 'guest-older', rank: 7 },
+    ])
   })
 
   describe('streak', () => {
@@ -49,26 +74,26 @@ describe('planGuestMerge', () => {
       expect(merged({ streak: 3, lastStudyDate: day('2026-12-14') }, { streak: 4, lastStudyDate: day('2026-12-13') }).streak).toBe(5)
     })
 
-    it('spends the freeze that protected the account, as studying on it would', () => {
+    it('takes the day nobody studied as a day off, as studying after it would', () => {
       const user = merged(
         { streak: 1, lastStudyDate: day('2026-12-14') },
-        { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1, frozenDays: ['2026-12-01'] },
+        { streak: 30, lastStudyDate: day('2026-12-12'), restDays: ['2026-12-01'] },
       )
-      expect(user).toMatchObject({ streak: 31, freezes: 0, frozenDays: ['2026-12-01', '2026-12-13'] })
+      expect(user).toMatchObject({ streak: 31, best: 31, restDays: ['2026-12-01', '2026-12-13'] })
     })
 
-    it('spends nothing on days the guest studied', () => {
-      const user = merged({ streak: 2, lastStudyDate: day('2026-12-14') }, { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1 })
-      expect(user).toMatchObject({ streak: 32, freezes: 1, frozenDays: [] })
+    it('takes no day off where the guest studied', () => {
+      const user = merged({ streak: 2, lastStudyDate: day('2026-12-14') }, { streak: 30, lastStudyDate: day('2026-12-12') })
+      expect(user).toMatchObject({ streak: 32, restDays: [] })
     })
 
-    it('starts over when the freezes do not cover the gap, and keeps them', () => {
-      const user = merged({ streak: 1, lastStudyDate: day('2026-12-14') }, { streak: 9, lastStudyDate: day('2026-12-01'), freezes: 2 })
-      expect(user).toMatchObject({ streak: 1, freezes: 2, frozenDays: [] })
+    it('starts over when the gap is longer than the days off, and keeps the best run', () => {
+      const user = merged({ streak: 1, lastStudyDate: day('2026-12-14') }, { streak: 9, best: 12, lastStudyDate: day('2026-12-01') })
+      expect(user).toMatchObject({ streak: 1, best: 12, restDays: [] })
     })
 
     it('leaves the account as it was when the guest never studied', () => {
-      const habit = { streak: 30, lastStudyDate: day('2026-12-12'), freezes: 1, frozenDays: ['2026-12-01'] }
+      const habit = { streak: 30, best: 30, lastStudyDate: day('2026-12-12'), restDays: ['2026-12-01'] }
       expect(merged({}, habit)).toMatchObject(habit)
     })
 

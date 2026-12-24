@@ -85,7 +85,7 @@ describe('MergeGuestIntoAccount', () => {
   it('folds the guest into the account and deletes it', async () => {
     const { repo, merges, accounts } = fakes(
       { g: GUEST, acc: 'ana@example.com' },
-      { g: { xp: 20, progress: [{ exerciseId: 'e1', updatedAt: NOW }] }, acc: { xp: 50 } },
+      { g: { xp: 20, progress: [{ exerciseId: 'e1', updatedAt: NOW, rank: 5 }] }, acc: { xp: 50 } },
     )
 
     const result = await new MergeGuestIntoAccount(repo).execute({ guestUserId: 'g', accountUserId: 'acc' })

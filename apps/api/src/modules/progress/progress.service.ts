@@ -6,6 +6,8 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { dueReviewsWhere, findActivePaths, reviewDeckWhere } from '../../infrastructure/due-reviews.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
+import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
   buildReviewDeck,
@@ -32,6 +34,8 @@ import {
   type TodaySummary,
   type UnlockedAchievement,
   currentStreak,
+  restDaysLeft,
+  type StoredStreak,
   byCatalogOrder,
   deskBook,
   lessonTrack,
@@ -51,11 +55,11 @@ import {
   type PracticeAttempt,
   type PracticeDetail,
   locatePracticeDetail,
+  PAWN_HOME,
+  toPawnRank,
+  type Notebook,
   type UserProfile,
 } from '@chess-openings/domain'
-
-// Days saved by a streak freeze kept on the user (the profile draws the current week).
-const FROZEN_DAYS_KEPT = 14
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
@@ -171,7 +175,7 @@ export class ProgressService {
     const [user, pomodorosToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { streak: true, lastStudyDate: true, streakFreezes: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
+        select: { streak: true, bestStreak: true, frozenDays: true, lastStudyDate: true, dailyXp: true, dailyXpDate: true, dailyGoal: true },
       }),
       this.countPomodorosToday(userId, now),
     ])
@@ -215,7 +219,7 @@ export class ProgressService {
   }
 
   // One run, read and written under a lock on the student's row: two runs finishing at once (two
-  // tabs, a resend) queue here instead of both reading the same daily XP, streak and freezes and
+  // tabs, a resend) queue here instead of both reading the same daily XP and streak and
   // the last write winning.
   private async recordRun(
     tx: Prisma.TransactionClient,
@@ -226,6 +230,7 @@ export class ProgressService {
     attemptId?: string,
   ): Promise<ExerciseCompletion> {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+    const now = new Date()
     if (attemptId) {
       const recorded = await this.findSubmission(tx, userId, attemptId, exerciseId)
       if (recorded) return recorded
@@ -234,6 +239,7 @@ export class ProgressService {
     const exercise = await tx.exercise.findUnique({
       where: { id: exerciseId },
       select: {
+        type: true,
         cardKind: true,
         lessonId: true,
         initialFen: true,
@@ -248,12 +254,12 @@ export class ProgressService {
       exerciseId,
       attempt,
       studentMoves: exercise && !isTutorial ? studentMoveCount(exercise.moves) : undefined,
-    })
+      hasPawn: exercise?.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
+    }, now)
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
-    const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })
     const sparring = await sparringCounts(tx, userId)
-    const { quality, xpEarned, sm2Result, newStreak } = result
+    const { quality, xpEarned, sm2Result, newStreak, pawn } = result
     // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial and a
     // Critical card just never come back as a review (see findDueReviews): no date to show.
     const reviewable = !isTutorial && comesBackForReview(exercise?.cardKind ?? null)
@@ -285,6 +291,7 @@ export class ProgressService {
       xpEarned,
       intervalDays: reviewable ? sm2Result.interval : null,
       nextReview: reviewable ? sm2Result.nextReview.toISOString() : null,
+      pawn,
       celebration: {
         xpBreakdown: result.xpBreakdown,
         earlyPractice: result.earlyPractice,
@@ -292,9 +299,9 @@ export class ProgressService {
         levelAfter: result.levelAfter,
         dailyGoal: result.dailyGoal,
         streak: newStreak,
-        streakFreezes: result.streak.freezes,
-        earnedFreeze: result.streak.earnedFreeze,
-        usedFreezes: result.streak.usedFreezes,
+        streakFreezes: restDaysLeft({ lastStudyDate: now, streak: newStreak, bestStreak: result.streak.best, frozenDays: result.streak.restDays }, now),
+        earnedFreeze: false,
+        usedFreezes: result.streak.newRestDays.length,
         newAchievements,
         course: course ?? { completedLessons: 0, totalLessons: 0 },
       },
@@ -313,6 +320,7 @@ export class ProgressService {
           xpEarned,
           intervalDays: completion.intervalDays,
           nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+          rank: pawn?.to,
           missedMoves: asJson(located.missed),
           helpedMoves: asJson(located.helped),
           seconds: detail.seconds,
@@ -321,16 +329,13 @@ export class ProgressService {
     }
     await tx.userProgress.upsert({
       where: { userId_exerciseId: { userId, exerciseId } },
-      create: { userId, exerciseId, ...sm2Result },
-      update: { ...sm2Result },
+      create: { userId, exerciseId, ...sm2Result, rank: pawn?.to },
+      update: { ...sm2Result, rank: pawn?.to },
     })
     await tx.user.update({
       where: { id: userId },
       data: {
-        streak: newStreak,
-        streakFreezes: result.streak.freezes,
-        // The days a freeze saved, for the week on the profile (the last two weeks are enough).
-        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        ...streakColumns(result.streak),
         lastStudyDate: result.dailyXpDate,
         xp: { increment: xpEarned },
         dailyXp: result.dailyXp,
@@ -345,7 +350,7 @@ export class ProgressService {
   private async findSubmission(db: Prisma.TransactionClient, userId: string, attemptId: string, exerciseId: string): Promise<ExerciseCompletion | null> {
     const row = await db.practiceSubmission.findUnique({
       where: { userId_attemptId: { userId, attemptId } },
-      select: { exerciseId: true, quality: true, xpEarned: true, intervalDays: true, nextReview: true },
+      select: { exerciseId: true, quality: true, xpEarned: true, intervalDays: true, nextReview: true, rank: true, createdAt: true },
     })
     if (!row) return null
     if (row.exerciseId !== exerciseId) throw new ConflictException('This attemptId was already used for another exercise.')
@@ -354,7 +359,24 @@ export class ProgressService {
       xpEarned: row.xpEarned,
       intervalDays: row.intervalDays,
       nextReview: row.nextReview?.toISOString() ?? null,
+      pawn: row.rank === null ? null : await this.storedWalk(db, userId, { exerciseId, rank: row.rank, createdAt: row.createdAt }),
     }
+  }
+
+  // The walk of a run recorded before: from where the run before it had left the pawn.
+  private async storedWalk(
+    db: Prisma.TransactionClient,
+    userId: string,
+    { exerciseId, rank, createdAt }: { exerciseId: string; rank: number; createdAt: Date },
+  ): Promise<ExerciseCompletion['pawn']> {
+    const previous = await db.practiceSubmission.findFirst({
+      where: { userId, exerciseId, createdAt: { lt: createdAt } },
+      select: { rank: true },
+      orderBy: { createdAt: 'desc' },
+    })
+    const to = toPawnRank(rank)
+    // A run from before pawns existed left no square: the pawn is shown standing where it is.
+    return { from: previous ? toPawnRank(previous.rank ?? rank) : PAWN_HOME, to, daysAway: null }
   }
 
   async findMissedMoves(userId: string, lessonId?: string): Promise<MissedMoveEntry[]> {
@@ -457,6 +479,24 @@ export class ProgressService {
     )
   }
 
+  // The courses the student has played a line of, as boards of pawns: one per family, like on the shelf.
+  async findNotebooks(userId: string): Promise<Notebook[]> {
+    const paths = await this.findActivePaths(userId)
+    const families = await this.prisma.opening.findMany({ where: { family: { not: null } }, select: { id: true, family: true, style: true } })
+    const offShelf = families.filter(({ id, family }) => {
+      const active = paths.find((p) => p.family === family)?.style ?? null
+      return shelfPath(families.filter((o) => o.family === family), active)?.id !== id
+    })
+    return findNotebooks(this.prisma, { userId, paths, where: { id: { notIn: offShelf.map((o) => o.id) }, ...playedBy(userId) } })
+  }
+
+  // The board of one course, for its page; null for a tutorial.
+  async findNotebook(openingId: string, userId?: string): Promise<Notebook | null> {
+    const paths = userId ? await this.findActivePaths(userId) : []
+    const [notebook] = await findNotebooks(this.prisma, { userId, paths, where: { id: openingId } })
+    return notebook ?? null
+  }
+
   async findProfile(userId: string, reader: ReaderOptions = {}): Promise<UserProfile> {
     const [user, openings, progress, paths, pomodoros, pomodorosToday, puzzlesSolved, sparring] = await Promise.all([
       this.prisma.user.findUnique({
@@ -469,7 +509,7 @@ export class ProgressService {
           xp: true,
           streak: true,
           lastStudyDate: true,
-          streakFreezes: true,
+          bestStreak: true,
           dailyXp: true,
           dailyXpDate: true,
           dailyGoal: true,
@@ -606,6 +646,7 @@ export class ProgressService {
       level,
       streak: today.streak,
       lastRunLength: user.streak,
+      bestStreak: Math.max(user.bestStreak, user.streak),
       lastStudyDate: user.lastStudyDate?.toISOString() ?? null,
       frozenDays: user.frozenDays,
       lessonsCompleted,
@@ -709,10 +750,7 @@ export class ProgressService {
 // A column left out stays null ("the page did not say"), apart from an empty list ("none").
 const asJson = (moves: object[] | null): Prisma.InputJsonValue | undefined => (moves ? (moves as Prisma.InputJsonArray) : undefined)
 
-interface HabitRow {
-  streak: number
-  lastStudyDate: Date | null
-  streakFreezes: number
+interface HabitRow extends StoredStreak {
   dailyXp: number
   dailyXpDate: Date | null
   dailyGoal: number | null
@@ -722,8 +760,8 @@ function todaySummary(user: HabitRow, now: Date, pomodorosToday: number): TodayS
   return {
     dailyGoal: dailyGoalProgress(xpEarnedToday(user, now), effectiveDailyGoal(user.dailyGoal)),
     goalChosen: user.dailyGoal !== null,
-    streak: currentStreak(user.lastStudyDate, user.streak, user.streakFreezes, now),
-    streakFreezes: user.streakFreezes,
+    streak: currentStreak(user, now),
+    streakFreezes: restDaysLeft(user, now),
     pomodorosToday,
   }
 }

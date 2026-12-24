@@ -3,6 +3,7 @@
 
 import type { Language } from '../entities/Language'
 import type { OpeningStyle } from '../entities/OpeningStyle'
+import type { Notebook } from './pawn.read-model'
 import type { AccessMode } from '../entities/CourseAccess'
 
 export interface LessonSummary {
@@ -85,6 +86,8 @@ export interface OpeningDetail extends OpeningSummary {
   // The plans of the lessons the logged-in student completed, in lesson order; empty for a
   // visitor, a student who completed none, or lessons without a plan.
   notes: LessonNote[]
+  // The board of the course's pawns; without a student every pawn is at home. Null for a tutorial.
+  notebook: Notebook | null
 }
 
 // A completed lesson's plan (see lessonPlanOf) and the position where it applies: the end of the
