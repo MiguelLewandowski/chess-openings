@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { GamePlatform, SavedGameMistakes } from '@chess-openings/domain'
+import { TickedChoice } from '@/components/notebook'
 import { Button, buttonClasses } from '@/components/ui'
 import { loadMistakeGamesAction, saveMistakesAction } from '@/app/actions/mistakes.actions'
 import { useI18n } from '@/i18n/client'
@@ -30,6 +31,9 @@ export function MistakeImporter() {
   const m = t.mistakes.import
   const router = useRouter()
   const account = useMistakeAccount()
+  // The site ticked now; until one is, the one of the saved account.
+  const [ticked, setTicked] = useState<GamePlatform | null>(null)
+  const platform = ticked ?? account?.platform ?? 'lichess'
   const [step, setStep] = useState<Step>({ kind: 'idle' })
   const stop = useRef(false)
   const engine = useRef<StockfishEngine | null>(null)
@@ -88,7 +92,6 @@ export function MistakeImporter() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const platform = data.get('plataforma') === 'chesscom' ? 'chesscom' : 'lichess'
     const username = String(data.get('usuario') ?? '').trim()
     void run(platform, username)
   }
@@ -96,56 +99,38 @@ export function MistakeImporter() {
   const busy = step.kind === 'loading' || step.kind === 'analyzing' || step.kind === 'saving'
 
   return (
-    <section aria-labelledby="buscar-partidas" className="mt-14">
-      <h2 id="buscar-partidas" className="font-display font-medium text-[28px] text-ink-900">{m.title}</h2>
-      <p className="mt-1 max-w-[62ch] text-[17px] leading-relaxed text-ink-600">{m.detail}</p>
-
+    <section aria-label={m.title} className="max-w-[640px] text-body leading-9">
       {/* The saved account arrives after the first paint: the key remounts the form with it. */}
-      <form key={account ? `${account.platform}:${account.username}` : 'new'} onSubmit={onSubmit} className="mt-5 max-w-[640px] rounded-[2px] bg-surface-card p-4 sm:p-5 shadow-(--shadow-paper)">
-        <fieldset disabled={busy}>
-          <legend className="smallcaps-garamond text-[20px] text-ink-600 mb-2">{m.where}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {PLATFORMS.map((value) => (
-              <label
-                key={value}
-                className="flex items-center gap-2.5 h-11 px-3.5 rounded-[8px] border border-border-default bg-surface-raised cursor-pointer text-[17px] font-medium text-ink-800 has-[:checked]:border-accent has-[:checked]:bg-accent-subtle has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40"
-              >
-                <input type="radio" name="plataforma" value={value} defaultChecked={value === (account?.platform ?? 'lichess')} className="accent-(--color-accent)" />
-                {PLATFORM_LABEL[value]}
-              </label>
-            ))}
-          </div>
-
-          <label htmlFor="usuario-erros" className="smallcaps-garamond block text-[20px] text-ink-600 mt-4 mb-2">
-            {m.username}
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              id="usuario-erros"
-              name="usuario"
-              required
-              defaultValue={account?.username ?? ''}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              pattern="[A-Za-z0-9_\-]{2,30}"
-              title={m.usernameRule}
-              placeholder={m.placeholder}
-              className="w-full sm:flex-1 h-12 px-3.5 rounded-[8px] border border-border-default bg-surface-card text-[17px] text-ink-900 placeholder:text-ink-300 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25"
-            />
-            <button type="submit" className={buttonClasses({ size: 'lg' })}>
-              {step.kind === 'done' || step.kind === 'failed' ? m.again : m.submit}
-            </button>
-          </div>
-        </fieldset>
-        <p className="mt-3 text-[17px] text-ink-500 leading-relaxed">{m.engineNote}</p>
+      <form key={account ? `${account.platform}:${account.username}` : 'new'} onSubmit={onSubmit}>
+        <TickedChoice label={m.where} value={platform} onChoose={setTicked} disabled={busy} options={PLATFORMS.map((value) => ({ value, label: PLATFORM_LABEL[value] }))} />
+        <label htmlFor="usuario-erros" className="block text-ink-700">{m.username}</label>
+        <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:pb-6">
+          <input
+            id="usuario-erros"
+            name="usuario"
+            required
+            disabled={busy}
+            defaultValue={account?.username ?? ''}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            pattern="[A-Za-z0-9_\-]{2,30}"
+            title={m.usernameRule}
+            placeholder={m.placeholder}
+            className="h-12 w-full rounded-[6px] bg-paper px-3.5 text-[17px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] placeholder:text-ink-400 focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)] sm:flex-1"
+          />
+          <button type="submit" disabled={busy} className={buttonClasses({ size: 'lg' })}>
+            {step.kind === 'done' || step.kind === 'failed' ? m.again : m.submit}
+          </button>
+        </div>
+        <p className="text-ink-600">{m.detail}</p>
       </form>
 
-      <div aria-live="polite" className="mt-4 max-w-[640px]">
-        {step.kind === 'loading' && <p className="text-[17px] text-ink-700">{m.loading}</p>}
+      <div aria-live="polite">
+        {step.kind === 'loading' && <p className="text-ink-700">{m.loading}</p>}
         {step.kind === 'analyzing' && (
           <div>
-            <p className="text-[17px] text-ink-700">
+            <p className="text-ink-700">
               {format(m.analyzing, { done: Math.min(step.progress.gamesDone + 1, step.progress.games), total: step.progress.games })}
             </p>
             <div
@@ -158,7 +143,7 @@ export function MistakeImporter() {
             >
               <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${(100 * step.progress.gamesDone) / Math.max(1, step.progress.games)}%` }} />
             </div>
-            <p className="mt-2 text-[17px] text-ink-600">{plural(locale, step.progress.found, m.found)}</p>
+            <p className="text-ink-600">{plural(locale, step.progress.found, m.found)}</p>
             <Button
               variant="secondary"
               size="md"
@@ -173,20 +158,20 @@ export function MistakeImporter() {
             </Button>
           </div>
         )}
-        {step.kind === 'saving' && <p className="text-[17px] text-ink-700">{m.saving}</p>}
+        {step.kind === 'saving' && <p className="text-ink-700">{m.saving}</p>}
         {step.kind === 'done' && (
           <div>
             <p className="font-display text-[22px] text-ink-900">
               {step.found === 0 ? (step.stopped ? m.stoppedNone : m.noneFound) : step.saved === 0 ? m.noneNew : plural(locale, step.saved, m.saved)}
             </p>
-            {step.partial && <p className="mt-1 text-[17px] text-ink-600">{m.partial}</p>}
-            {step.refused && step.refused.gameGone > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.gameGone, m.refusedGone)}</p>}
-            {step.refused && step.refused.notConfirmed > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.notConfirmed, m.refusedOther)}</p>}
-            {step.refused && step.refused.overLimit > 0 && <p className="mt-1 text-[17px] text-ink-600">{plural(locale, step.refused.overLimit, m.refusedLimit)}</p>}
+            {step.partial && <p className="text-ink-600">{m.partial}</p>}
+            {step.refused && step.refused.gameGone > 0 && <p className="text-ink-600">{plural(locale, step.refused.gameGone, m.refusedGone)}</p>}
+            {step.refused && step.refused.notConfirmed > 0 && <p className="text-ink-600">{plural(locale, step.refused.notConfirmed, m.refusedOther)}</p>}
+            {step.refused && step.refused.overLimit > 0 && <p className="text-ink-600">{plural(locale, step.refused.overLimit, m.refusedLimit)}</p>}
           </div>
         )}
         {step.kind === 'failed' && (
-          <p className="text-[17px] text-margin-ink">
+          <p className="text-margin-ink">
             {step.reason === 'not-found'
               ? format(m.notFound, { platform: PLATFORM_LABEL[step.platform] })
               : step.reason === 'busy'

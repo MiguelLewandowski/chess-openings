@@ -6,6 +6,20 @@
 @import "chessground/assets/chessground.brown.css";
 @import "chessground/assets/chessground.cburnett.css";
 
+/* The device's serif at EB Garamond's width and line height: what the text is set in while the font
+   travels, so no line breaks elsewhere when it lands. Times is on iPhone, Mac and Windows, Noto
+   Serif on Android (a face whose src is missing is skipped, and the next name tried). size-adjust =
+   mean advance of our own texts in Garamond over the same mean in the device's face, at 400 and at
+   600; the overrides are Garamond's 1007/298 divided by it. */
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman"), local("TimesNewRomanPSMT"); font-weight: 400 500; font-style: normal; size-adjust: 93.96%; ascent-override: 107.17%; descent-override: 31.71%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"); font-weight: 600 800; font-style: normal; size-adjust: 94.15%; ascent-override: 106.96%; descent-override: 31.65%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"); font-weight: 400 500; font-style: italic; size-adjust: 90.61%; ascent-override: 111.14%; descent-override: 32.89%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Times"; src: local("Times New Roman Bold Italic"), local("TimesNewRomanPS-BoldItalicMT"); font-weight: 600 800; font-style: italic; size-adjust: 97.33%; ascent-override: 103.47%; descent-override: 30.62%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif"), local("NotoSerif-Regular"), local("Noto Serif Regular"); font-weight: 400 500; font-style: normal; size-adjust: 79.36%; ascent-override: 126.89%; descent-override: 37.55%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Bold"), local("NotoSerif-Bold"); font-weight: 600 800; font-style: normal; size-adjust: 79.55%; ascent-override: 126.59%; descent-override: 37.46%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Italic"), local("NotoSerif-Italic"); font-weight: 400 500; font-style: italic; size-adjust: 78.86%; ascent-override: 127.69%; descent-override: 37.79%; line-gap-override: 0%; }
+@font-face { font-family: "Garamond Noto"; src: local("Noto Serif Bold Italic"), local("NotoSerif-BoldItalic"); font-weight: 600 800; font-style: italic; size-adjust: 78.78%; ascent-override: 127.83%; descent-override: 37.83%; line-gap-override: 0%; }
+
 /* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
 @custom-variant short (@media (max-height: 759px));
 

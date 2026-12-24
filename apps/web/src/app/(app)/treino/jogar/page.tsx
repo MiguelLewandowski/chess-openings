@@ -1,10 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
 import { isPuzzleTheme, type PuzzleCard, type PuzzleSource } from '@chess-openings/domain'
-import { SoundToggle } from '@/components/habit/SoundToggle'
-import { PageBody } from '@/components/layout/Page'
+import { DrillPage } from '@/components/drill/DrillPage'
 import { PuzzleTrainer } from '@/components/puzzle/PuzzleTrainer'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
@@ -50,18 +47,8 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
   const trail = fromTrail ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null) : null
 
   return (
-    <div className="flex-1">
-      <PageBody compact className="w-full">
-        <div className="mb-1 sm:mb-4 lg:mb-2 flex items-center justify-between gap-3">
-          <Link href={fromTrail ? TRAIL_PATH : '/treino'} className="inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors">
-            <ChevronLeft className="w-4 h-4" aria-hidden />
-            {fromTrail ? t.trail.backToTrail : t.puzzle.heading}
-          </Link>
-          <SoundToggle className="-my-0.5" />
-        </div>
-        <h1 className="sr-only">{t.puzzle.meta.play}</h1>
-        <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} trail={trail} />
-      </PageBody>
-    </div>
+    <DrillPage back={fromTrail ? { href: TRAIL_PATH, label: t.trail.backToTrail } : { href: '/treino', label: t.common.nav.training }} heading={t.puzzle.meta.play} sound>
+      <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} trail={trail} />
+    </DrillPage>
   )
 }

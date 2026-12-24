@@ -1,14 +1,14 @@
 import type { ProductMetrics, DailyMetrics, FunnelStep, FunnelStepKey, LessonDropOff, CourseUsage, RetentionCohort } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
-import { format, formatDate, formatNumber } from '@/i18n/format'
+import { format, formatDate, formatNumber, type DateOptions } from '@/i18n/format'
 import { Badge } from '@/components/ui'
 import { barShare, retentionShare } from '@/lib/metrics-view'
 import { cn } from '@/lib/cn'
 
 type Text = Messages['admin']['metrics']
 
-const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
+const DAY: DateOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
 // Days are calendar days (YYYY-MM-DD): read at noon UTC so no time zone moves them.
 export const dayLabel = (locale: Locale, day: string) => formatDate(locale, `${day}T12:00:00Z`, DAY)
 const percent = (locale: Locale, rate: number) => formatNumber(locale, rate, { style: 'percent', maximumFractionDigits: 0 })

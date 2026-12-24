@@ -8,7 +8,7 @@ import { KeyboardMove } from '@/components/chess/KeyboardMove'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 import { cn } from '@/lib/cn'
-import { PuzzleCredit, PuzzleStage } from './PuzzleStage'
+import { PuzzleStage } from './PuzzleStage'
 import { HintButton } from './PuzzleTrainer'
 
 // The puzzles a quick run got wrong, one by one and with no clock. Nothing is recorded: the run
@@ -49,7 +49,6 @@ export function RushReview({ cards, onEnd }: { cards: PuzzleCard[]; onEnd: () =>
         <HintButton disabled={!onBoard} />
       )}
       {!done && <KeyboardMove />}
-      <PuzzleCredit />
     </PuzzleStage>
   )
 }
