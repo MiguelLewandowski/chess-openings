@@ -43,7 +43,11 @@ export interface OpeningSummary {
   id: string
   name: string
   slug: string
+  // The course's promise in one sentence, whom it is for and what the student takes from it (see
+  // CourseSheet); empty for a course nobody has written a sheet for.
   description: string | null
+  audience: string | null
+  outcomes: string[]
   styleTags: string[]
   // Shown in the catalog like an opening, but its lessons stay out of the reviews.
   isTutorial: boolean
@@ -134,13 +138,16 @@ export interface CoverMoveSummary {
   isOpponentResponse: boolean
 }
 
-// What a visitor may see of a course before entering: the main line of its first lesson's
-// theory (the first reply at every node), from which the landing page draws the cover
-// position. Public, so a paid course without a free sample has none.
+// What a visitor may see of a course before entering, from which the shelf draws the cover
+// position: the line of the course's sheet or, without one, the main line of its first lesson's
+// theory (the first reply at every node). Public, so a paid course without a free sample only has
+// the sheet's.
 export interface OpeningCover {
   openingId: string
   initialFen: string | null
-  // The first lesson's branch ("2...Cf6"): the cover stops right before it.
+  // The line comes from the sheet: its last position is the cover.
+  chosen: boolean
+  // The first lesson's branch ("2...Cf6"): a cover that was not chosen stops right before it.
   branch: string | null
   moves: CoverMoveSummary[]
 }
