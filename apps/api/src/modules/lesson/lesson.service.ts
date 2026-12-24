@@ -22,7 +22,7 @@ export class LessonService {
           // The secret of the preview link never leaves by a public route.
           omit: { previewKey: true },
           include: {
-            lessons: { select: { id: true, title: true, order: true, branch: true }, orderBy: { order: 'asc' } },
+            lessons: { select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
           },
         },
         exercises: {

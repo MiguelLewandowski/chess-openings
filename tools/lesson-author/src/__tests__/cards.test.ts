@@ -1,86 +1,111 @@
-import { describe, expect, it } from 'vitest'
+import { positionKey } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
-import { chainFromSans, DEFAULT_CARDS, dropRepeatedCards, mineCriticalPositions, mineTraps, type Card } from '../cards'
+import { describe, expect, it } from 'vitest'
+import { chainFromSans, DEFAULT_CARDS, mineCards, positionHomes, type CardSource } from '../cards'
 import { materialAfter } from '../enrich'
-import { mainline, readChapters } from '../pgn/read'
-import type { ExplorerResult } from '../sources/explorer'
-import { dossierFor, ENGLISH_PGN, FakeEngine } from './helpers'
+import { playLine, readRepertoireText } from '../pgn/lines'
+import type { Engine } from '../sources/engine'
 
-const explorer = (moves: [string, number, number][]): ExplorerResult => ({
-  total: moves.reduce((s, [, g]) => s + g, 0),
-  opening: null,
-  moves: moves.map(([san, games, share]) => ({ san, games, share, scoreForMover: 0.5 })),
-})
+const fenAfter = (line: string) => playLine(line).fen
+const keyAfter = (line: string) => positionKey(fenAfter(line))
 
-describe('mineCriticalPositions', () => {
-  it('should pick the student moves that amateurs miss, titled by the previous move', () => {
-    const [chapter] = readChapters(ENGLISH_PGN)
-    const main = mainline(chapter).map((node) =>
-      dossierFor(node, {
-        // 3.Bg2 is found by only 20% of amateurs; 2.g3 by 90%.
-        explorerBefore: {
-          masters: null,
-          amateurs: node.san === 'Bg2' ? explorer([['Nc3', 800, 0.8], ['Bg2', 200, 0.2]]) : explorer([[node.san, 900, 0.9]]),
-        },
-      }),
-    )
+const REPERTOIRE = `# Bispo
+cor: brancas
 
-    const cards = mineCriticalPositions(chapter, main)
-    expect(cards).toHaveLength(1)
-    expect(cards[0].title).toBe('Crítica: após 2...Cf6')
-    expect(cards[0].initialFen).toBe(main[4].node.fenBefore)
-    expect(cards[0].roots[0].san).toBe('Bg2')
-    expect(cards[0].roots[0].children[0].san).toBe('d5')
+## Berlinense
+1.e4 e5 2.Bc4 Cf6 3.d3 Bc5 4.Cf3
+1.e4 e5 2.Bc4 Cf6 3.d3 d5 4.exd5
+
+## Clássica
+1.e4 e5 2.Bc4 Bc5 3.Cf3
+1.e4 e5 2.Bc4 Cf6 3.d3 Bc5 4.Cf3
+`
+const chapters = readRepertoireText(REPERTOIRE).chapters
+
+interface World {
+  engine?: Record<string, [san: string, cp: number][]> // by the moves before the position
+  games?: Record<string, Record<string, number>>
+  reach?: Record<string, number>
+}
+
+const byPosition = <T,>(record: Record<string, T>) => new Map(Object.entries(record).map(([line, value]) => [keyAfter(line), value]))
+
+function sourceOf({ engine = {}, games = {}, reach = {} }: World): CardSource {
+  const [lines, shares] = [byPosition(engine), byPosition(games)]
+  const fake: Engine = {
+    name: 'fake',
+    analyse: async (fen, multiPv) => {
+      const moves = lines.get(positionKey(fen)) ?? new Chess(fen).moves().slice(0, 1).map((san): [string, number] => [san, 20])
+      return { source: 'fake', depth: 1, lines: moves.slice(0, multiPv).map(([san, cp]) => ({ san: san.split(' '), cp, mate: null })) }
+    },
+    close: async () => {},
+  }
+  return {
+    engine: fake,
+    explorer: {
+      query: async (fen) => {
+        const moves = shares.get(positionKey(fen))
+        return moves ? { total: 1000, opening: null, moves: Object.entries(moves).map(([san, share]) => ({ san, share, games: 1000 * share, scoreForMover: 0.5 })) } : null
+      },
+    },
+    players: '1200–1399',
+    reach: byPosition(reach),
+    homes: positionHomes(chapters),
+  }
+}
+
+const AFTER_BC5 = '1.e4 e5 2.Bc4 Cf6 3.d3 Bc5'
+const AFTER_D5 = '1.e4 e5 2.Bc4 Cf6 3.d3 d5'
+const cardsOf = async (index: number, world: World) => mineCards(chapters[index], sourceOf(world))
+
+describe('mineCards', () => {
+  // 30% of the players lose a pawn and a half in the position after 3...d5, a variation.
+  const hard: World = {
+    engine: { [AFTER_D5]: [['exd5', 40], ['Nf3', -110]] },
+    games: { [AFTER_D5]: { exd5: 0.7, Nf3: 0.3 } },
+    reach: { [AFTER_D5]: 0.02 },
+  }
+
+  it('should drill a position people meet and get wrong, even in a variation', async () => {
+    const [card, ...rest] = await cardsOf(0, hard)
+    expect(rest).toEqual([])
+    expect(card).toMatchObject({ kind: 'CRITICAL', title: 'Crítica: após 3...d5', id: 'c1-card1', initialFen: fenAfter(AFTER_D5) })
+    expect(card.roots[0].san).toBe('exd5')
+    expect(card.reason).toBe('Aparece em 2,0% das partidas, e 30,0% dos jogadores de 1200–1399 erram o lance.')
   })
 
-  it('should skip a position where masters play another move about as often as ours', () => {
-    const [chapter] = readChapters(ENGLISH_PGN)
-    const main = mainline(chapter).map((node) =>
-      dossierFor(node, {
-        explorerBefore: {
-          // Amateurs miss 3.Bg2, but masters split between Bg2 and Nc3: both are good, so
-          // a drill that marks Nc3 wrong would teach something false.
-          masters: node.san === 'Bg2' ? explorer([['Bg2', 550, 0.55], ['Nc3', 400, 0.4]]) : null,
-          amateurs: node.san === 'Bg2' ? explorer([['Nc3', 800, 0.8], ['Bg2', 200, 0.2]]) : explorer([[node.san, 900, 0.9]]),
-        },
-      }),
-    )
-
-    expect(mineCriticalPositions(chapter, main)).toHaveLength(0)
-  })
-})
-
-describe('mineTraps', () => {
-  it('should turn a popular losing reply into a punish-the-mistake card', async () => {
-    const [chapter] = readChapters(ENGLISH_PGN)
-    const main = mainline(chapter).map((node) => dossierFor(node))
-    // After 1.c4, pretend 20% of amateurs play 1...f6? and the engine wins material.
-    const afterC4 = main[0]
-    const e5 = main[1]
-    e5.explorerBefore = { masters: null, amateurs: explorer([['e5', 700, 0.7], ['f6', 200, 0.2]]) }
-    e5.evalStudentCp = 20
-    const mistake = new Chess(afterC4.node.fenAfter)
-    mistake.move('f6')
-
-    const engine = new FakeEngine({
-      [mistake.fen()]: { source: 'fake', depth: 20, lines: [{ san: ['Qb3', 'e6', 'd4'], cp: 250, mate: null }] },
-    })
-    const cards = await mineTraps(chapter, main, engine)
-
-    expect(cards).toHaveLength(1)
-    expect(cards[0].kind).toBe('TRAP')
-    expect(cards[0].title).toBe('Armadilha: 1...f6?')
-    expect(cards[0].initialFen).toBe(mistake.fen())
-    expect(cards[0].roots[0].san).toBe('Qb3')
+  it('should leave out what is rare or what players solve on their own', async () => {
+    expect(await cardsOf(0, { ...hard, reach: { [AFTER_D5]: 0.004 } })).toEqual([])
+    expect(await cardsOf(0, { ...hard, games: { [AFTER_D5]: { exd5: 0.92, Nf3: 0.08 } } })).toEqual([])
+    // 12% go wrong: only worth it when there is a single good move.
+    const some = { [AFTER_D5]: { exd5: 0.88, Nf3: 0.12 } }
+    expect(await cardsOf(0, { ...hard, games: some })).toHaveLength(1)
+    expect(await cardsOf(0, { ...hard, games: some, engine: { [AFTER_D5]: [['exd5', 40], ['Bb3', 20], ['Nf3', -110]] } })).toEqual([])
   })
 
-  it('should ignore rare mistakes and small gains', async () => {
-    const [chapter] = readChapters(ENGLISH_PGN)
-    const main = mainline(chapter).map((node) => dossierFor(node))
-    main[1].explorerBefore = { masters: null, amateurs: explorer([['e5', 990, 0.97], ['f6', 20, 0.02]]) }
-    main[1].evalStudentCp = 20
-    const cards = await mineTraps(chapter, main, new FakeEngine({}), DEFAULT_CARDS)
-    expect(cards).toHaveLength(0)
+  it('should drill a position once in the course, in the first lesson that has it', async () => {
+    const shared: World = {
+      engine: { [AFTER_BC5]: [['Nf3', 40], ['Qh5', -200]] },
+      games: { [AFTER_BC5]: { Nf3: 0.5, Qh5: 0.5 } },
+      reach: { [AFTER_BC5]: 0.1 },
+    }
+    expect(await cardsOf(0, shared)).toHaveLength(1)
+    expect(await cardsOf(1, shared)).toEqual([])
+  })
+
+  it('should turn a popular mistake without a line into a trap, with the engine line as the answer', async () => {
+    const line = '1.e4 e5 2.Bc4 Cf6 3.d3'
+    const world: World = {
+      engine: { [line]: [['Bc5', 20]], [`${line} Cxe4`]: [['dxe4 d6 Nf3 Be7', 320], ['Nf3', 20]] },
+      games: { [line]: { Bc5: 0.8, d5: 0.1, Nxe4: 0.1 }, [`${line} Cxe4`]: { dxe4: 0.7, Nf3: 0.3 } },
+      reach: { '1.e4 e5 2.Bc4 Cf6': 0.4 },
+    }
+    const [card] = await cardsOf(0, world)
+    expect(card).toMatchObject({ kind: 'TRAP', title: 'Armadilha: 3...Cxe4?' })
+    expect([card.roots[0].san, card.roots[0].children[0].san]).toEqual(['dxe4', 'd6'])
+    // 40% × 10% of the games.
+    expect(card.reason).toContain('Aparece em 4,0% das partidas')
+    expect(await mineCards(chapters[0], sourceOf(world), { ...DEFAULT_CARDS, maxTraps: 0 })).toEqual([])
   })
 })
 
@@ -102,38 +127,5 @@ describe('materialAfter', () => {
     expect(materialAfter(chess.fen(), ['Bxf7+', 'Rxf7', 'Nxe4'], 'w')).toBe(-2)
     expect(materialAfter(chess.fen(), ['Nxe4'], 'w')).toBe(0)
     expect(materialAfter(chess.fen(), ['Nxe4', 'Ke3'], 'w')).toBeNull()
-  })
-})
-
-
-describe('dropRepeatedCards', () => {
-  const card = (id: string, initialFen: string): Card => ({
-    id,
-    kind: 'CRITICAL',
-    title: `Crítica: ${id}`,
-    reason: '',
-    initialFen,
-    studentColor: 'w',
-    roots: [],
-    sourceNodeId: id,
-    score: 1,
-  })
-  const after5Nf6 = 'rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4'
-
-  it('should keep a card only the first time its position shows up in the course', () => {
-    const seen = new Set<string>()
-
-    const first = dropRepeatedCards([card('L1', after5Nf6)], seen)
-    // Same position reached again in a later lesson, with other move counters.
-    const second = dropRepeatedCards([card('L2', after5Nf6.replace(/2 4$/, '4 5')), card('L2b', 'k7/8/8/8/8/8/8/K7 w - - 0 1')], seen)
-
-    expect(first.map((c) => c.id)).toEqual(['L1'])
-    expect(second.map((c) => c.id)).toEqual(['L2b'])
-  })
-
-  it('should drop a repeated position inside the same lesson too', () => {
-    const kept = dropRepeatedCards([card('a', after5Nf6), card('b', after5Nf6)], new Set())
-
-    expect(kept.map((c) => c.id)).toEqual(['a'])
   })
 })

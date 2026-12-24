@@ -28,6 +28,8 @@ export interface ParsedChapter {
   studyName?: string
   // The course language from the PGN's [Language] header, when it has one the app knows.
   language?: Language
+  // [Module "quick-start"]: the lesson is open to every student from the start.
+  quickStart?: boolean
   // The side the student plays: the chapter's board orientation on Lichess.
   studentColor: 'WHITE' | 'BLACK'
   // Comment before the first move; for a card, the question shown to the student.

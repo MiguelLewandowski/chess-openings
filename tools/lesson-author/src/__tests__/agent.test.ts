@@ -27,7 +27,7 @@ const annotation = (firstComment: string): ChapterAnnotation => ({
 const deps = () => ({
   enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
   engine: new FakeEngine({}),
-  explorerAvailable: false,
+  cardSource: null,
   cardOptions: DEFAULT_CARDS,
   log: () => {},
 })

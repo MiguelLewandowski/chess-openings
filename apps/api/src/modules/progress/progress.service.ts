@@ -569,7 +569,7 @@ export class ProgressService {
           family: true,
           style: true,
           lessons: {
-            select: { id: true, title: true, order: true, branch: true },
+            select: { id: true, title: true, order: true, branch: true, quickStart: true },
             orderBy: { order: 'asc' },
           },
         },

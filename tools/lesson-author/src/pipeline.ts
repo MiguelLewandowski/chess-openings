@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { dropRepeatedCards, mineCriticalPositions, mineTraps, type Card, type CardOptions } from './cards'
+import { mineCards, type Card, type CardOptions, type CardSource } from './cards'
 import { sanToPt } from './chess/notation'
 import type { Chapter } from './chess/types'
 import { Enricher, type NodeDossier } from './enrich'
@@ -14,15 +14,13 @@ import { verifyAnnotation, type Issue, type VerifyContext } from './verify'
 export interface PipelineDeps {
   enricher: Enricher
   engine: Engine
-  explorerAvailable: boolean
+  // Null without explorer data: there is no telling which positions are worth a card.
+  cardSource: CardSource | null
   claude: { client: Anthropic; config: ClaudeConfig; usage: UsageTracker } | null // null = dry run
   styleExamples: string
   // Level, themes and language of the course (author/teaching.ts); '' = the generic author.
   teaching?: string
   cardOptions: CardOptions
-  // Positions that already got a card in an earlier chapter of this run (see dropRepeatedCards).
-  // Without it every chapter keeps all its cards.
-  seenCards?: Set<string>
   fixRounds: number
   review: boolean
   // How many times the independent review's findings go back to the author to fix before
@@ -59,7 +57,7 @@ export interface PreparedChapter {
   report: ChapterReport
 }
 
-export type PrepareDeps = Pick<PipelineDeps, 'enricher' | 'engine' | 'explorerAvailable' | 'cardOptions' | 'seenCards' | 'log'>
+export type PrepareDeps = Pick<PipelineDeps, 'enricher' | 'engine' | 'cardSource' | 'cardOptions' | 'log'>
 
 export async function prepareChapter(chapter: Chapter, deps: PrepareDeps): Promise<PreparedChapter> {
   const { log } = deps
@@ -72,21 +70,12 @@ export async function prepareChapter(chapter: Chapter, deps: PrepareDeps): Promi
   const byId = new Map(dossiers.map((d) => [d.node.id, d]))
   const main = mainline(chapter).map((n) => byId.get(n.id)!)
 
-  const mined: Card[] = deps.explorerAvailable
-    ? [
-        ...mineCriticalPositions(chapter, main, deps.cardOptions),
-        ...(await mineTraps(chapter, main, deps.engine, deps.cardOptions)),
-      ]
-    : []
-  const cards = deps.seenCards ? dropRepeatedCards(mined, deps.seenCards) : mined
-  const repeated = mined.length - cards.length
-  log(
-    `  cartões: ${cards.length}${repeated ? ` (${repeated} repetido(s) de outra lição, descartado(s))` : ''}${deps.explorerAvailable ? '' : ' (sem LICHESS_TOKEN não há dados de amadores para achá-los)'}`,
-  )
+  const cards = deps.cardSource ? await mineCards(chapter, deps.cardSource, deps.cardOptions) : []
+  log(`  cartões: ${cards.length}${deps.cardSource ? '' : ' (sem LICHESS_TOKEN não há dados de partidas para achá-los)'}`)
 
   const cardDossiers: NodeDossier[] = []
   for (const card of cards) {
-    for (const node of allNodes(card.roots)) cardDossiers.push(await deps.enricher.node(node, card.studentColor, false))
+    for (const node of allNodes(card.roots)) cardDossiers.push(await deps.enricher.node(node, card.studentColor, { mainline: false, asked: true }))
   }
 
   const dossier = renderDossier(chapter, dossiers, cards, cardDossiers)
@@ -198,7 +187,7 @@ export function buildOutputs(
       text: flag(node.id, text),
       arrows: note ? note.arrows.map((a) => `${a.color}${a.from}${a.to}`) : node.authorArrows,
       highlights: note ? note.highlights.map((h) => `${h.color}${h.square}`) : node.authorHighlights,
-      alternatives: node.alternatives,
+      alternatives: node.alternatives ?? dossiers.get(node.id)?.otherMoves ?? null,
     })
   }
 
@@ -209,6 +198,7 @@ export function buildOutputs(
     initialFen: chapter.initialFen,
     roots: chapter.roots,
     notes,
+    quickStart: chapter.quickStart,
     trailingComment: annotation?.plan ? flag('plan', `Plano: ${annotation.plan}`) : undefined,
   }
 

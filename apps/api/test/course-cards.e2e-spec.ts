@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common'
-import { IngestStudy, type IContentRepository, type IngestStudyData } from '@chess-openings/domain'
+import { IngestStudy, lessonTrack, type IContentRepository, type IngestStudyData } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { writeCoursePgn } from '../src/infrastructure/course-pgn'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
@@ -60,6 +60,16 @@ describe('Cards of a published course (e2e)', () => {
     expect(plan.exercises).toEqual([])
     expect(plan.removals).toEqual([])
     expect(plan.unchanged).toBe(9)
+  })
+
+  it('opens the lessons of the quick start to everyone, and exports the mark', async () => {
+    const quick = (title: string, moves: string) => chapter(title, moves).replace('[Orientation', '[Module "quick-start"]\n[Orientation')
+    const pgn = [quick('A', '1. e4 e5 2. Bc4 Nf6 3. d3'), quick('B', '1. e4 e5 2. Bc4 Bc5 3. Nf3'), chapter('C', '1. e4 e5 2. Bc4 Bc5 3. Nf3 Nc6 4. c3')].join('\n')
+    await new IngestStudy(new PgnParserService(), engine, coach, app.get(PrismaContentRepository)).execute(pgn.replace(/"Curso"/g, '"Rápido"'), { useAuthorComments: true })
+    const opening = await loadStoredOpening(ctx.prisma, 'rapido')
+    expect(opening!.lessons.map((l) => l.quickStart)).toEqual([true, true, false])
+    expect(lessonTrack(opening!.lessons, []).branches.flatMap((b) => b.lessons.map((l) => l.state))).toEqual(['OPEN', 'OPEN', 'LOCKED'])
+    expect(writeCoursePgn(opening!).match(/\[Module "quick-start"\]/g)).toHaveLength(2)
   })
 
   it('removes repeated cards, keeping the review that comes back first and every practice', async () => {
