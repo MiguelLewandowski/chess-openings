@@ -30,7 +30,7 @@ const deskSummary: DeskSummary = {
   xpToNext: 160,
 }
 
-const ADMIN_HREFS = ['/admin/import', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
+const ADMIN_HREFS = ['/admin/import', '/admin/cursos', '/admin/codigos', '/admin/pedidos', '/admin/numeros']
 
 // Waits for the desk (it suspends on the promise) so the drawer is in the markup.
 async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Promise<string> {

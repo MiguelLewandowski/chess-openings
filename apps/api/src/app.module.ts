@@ -12,6 +12,7 @@ import { PuzzleModule } from './modules/puzzle/puzzle.module'
 import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
 import { AccessModule } from './modules/access/access.module'
+import { CourseModule } from './modules/course/course.module'
 import { CourseRequestModule } from './modules/course-request/course-request.module'
 import { MetricsModule } from './modules/metrics/metrics.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
@@ -41,6 +42,7 @@ import { isStudyReminderSchedulerEnabled } from './common/env'
     HealthModule,
     DiagnosisModule,
     AccessModule,
+    CourseModule,
     CourseRequestModule,
     MetricsModule,
     RemindersModule,

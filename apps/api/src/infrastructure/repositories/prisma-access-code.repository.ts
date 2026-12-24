@@ -27,6 +27,8 @@ export class PrismaAccessCodeRepository implements IAccessCodeRepository {
     try {
       await this.prisma.$transaction(async (tx) => {
         const { course } = await tx.accessCode.findUniqueOrThrow({ where: { id: codeId }, select: { course: true } })
+        // The preview of the draft would end when the course is published: the code takes its place.
+        await tx.courseAccess.deleteMany({ where: { userId, course, source: 'PREVIEW' } })
         const granted = await tx.courseAccess.createMany({ data: [{ userId, course, source: 'CODE', codeId }], skipDuplicates: true })
         if (granted.count === 0) return
 
