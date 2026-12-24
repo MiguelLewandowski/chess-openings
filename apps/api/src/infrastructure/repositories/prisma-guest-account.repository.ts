@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 import {
   EmailTakenError,
+  toPawnRank,
   type AccountIdentity,
   type AccountSnapshot,
   type CardMergePlan,
@@ -62,14 +63,14 @@ async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promi
       xp: true,
       streak: true,
       lastStudyDate: true,
-      streakFreezes: true,
+      bestStreak: true,
       frozenDays: true,
       dailyXp: true,
       dailyXpDate: true,
       dailyGoal: true,
       styleArchetype: true,
       puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
-      progress: { select: { exerciseId: true, updatedAt: true } },
+      progress: { select: { exerciseId: true, updatedAt: true, rank: true } },
       gameMistakes: { select: { id: true, platform: true, gameId: true, ply: true, attempts: lastAnswer } },
       safetyCards: { select: { id: true, puzzleId: true, kind: true, attempts: lastAnswer } },
       openingChoices: { select: { family: true } },
@@ -83,14 +84,14 @@ async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promi
     xp: user.xp,
     streak: user.streak,
     lastStudyDate: user.lastStudyDate,
-    freezes: user.streakFreezes,
-    frozenDays: user.frozenDays,
+    best: user.bestStreak,
+    restDays: user.frozenDays,
     dailyXp: user.dailyXp,
     dailyXpDate: user.dailyXpDate,
     dailyGoal: user.dailyGoal,
     styleArchetype: user.styleArchetype,
     puzzleProfile: user.puzzleProfile,
-    progress: user.progress,
+    progress: user.progress.map((p) => ({ ...p, rank: toPawnRank(p.rank) })),
     mistakeCards: user.gameMistakes.map((c) => ({
       id: c.id,
       key: `${c.platform}/${c.gameId}/${c.ply}`,
@@ -135,6 +136,10 @@ async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): P
     where: { userId: guestId, exerciseId: { in: plan.progressFromGuest } },
     data: { userId: accountId },
   })
+  for (const { exerciseId, rank } of plan.pawns) {
+    // Plain SQL: a merge is not a practice, so `updatedAt` stays.
+    await tx.$executeRaw`UPDATE "UserProgress" SET rank = ${rank} WHERE "userId" = ${accountId} AND "exerciseId" = ${exerciseId}`
+  }
   await tx.userOpeningChoice.updateMany({
     where: { userId: guestId, family: { in: plan.choicesFromGuest } },
     data: { userId: accountId },
@@ -153,8 +158,8 @@ async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): P
       update: plan.puzzleProfile,
     })
   }
-  const { freezes, ...user } = plan.user
-  await tx.user.update({ where: { id: accountId }, data: { ...user, streakFreezes: freezes } })
+  const { best, restDays, ...user } = plan.user
+  await tx.user.update({ where: { id: accountId }, data: { ...user, bestStreak: best, frozenDays: restDays } })
   // Whatever was not moved (older SM-2 rows, duplicates) goes with the guest.
   await tx.user.delete({ where: { id: guestId } })
 }

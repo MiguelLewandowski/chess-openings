@@ -6,6 +6,7 @@ import {
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
   type CompletionCelebration,
+  type ExerciseCompletion,
   type MoveHelp,
   type PracticeAttempt,
   type PracticeDetail,
@@ -100,7 +101,7 @@ export class CompleteExerciseDto implements PracticeAttempt, PracticeDetail {
   attemptId?: string
 }
 
-export class ExerciseCompletionDto {
+export class ExerciseCompletionDto implements ExerciseCompletion {
   @ApiProperty({ description: 'SM-2 quality derived from the run, 0 (forgotten) to 5 (perfect).', example: 4 })
   quality: number
 
@@ -112,6 +113,14 @@ export class ExerciseCompletionDto {
 
   @ApiProperty({ description: 'Next review date (ISO 8601); null for a tutorial.', example: '2026-10-03T12:00:00.000Z', nullable: true, type: String })
   nextReview: string | null
+
+  @ApiProperty({
+    description: "Where the run took the lesson's pawn: from and to (2 at home, 4 to 7, 8 a queen) and how many days the line had been away. Null for a card or a tutorial.",
+    example: { from: 5, to: 6, daysAway: 1 },
+    nullable: true,
+    type: Object,
+  })
+  pawn: ExerciseCompletion['pawn']
 
   @ApiPropertyOptional({
     description: 'What the result screen celebrates (XP parts, level before/after, daily goal, streak, new milestones, course progress). Absent on a resend of a recorded run.',

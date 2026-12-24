@@ -1,9 +1,11 @@
-// The habit state of a user: streak, its freezes, XP and the XP of the day. The name stays from
+// The habit state of a user: streak, its days off, XP and the XP of the day. The name stays from
 // when it held only the streak.
 export interface UserStreak {
   streak: number
   lastStudyDate: Date | null
-  streakFreezes: number
+  bestStreak: number
+  // Days off inside the run (see Streak).
+  frozenDays: string[]
   xp: number
   dailyXp: number
   dailyXpDate: Date | null

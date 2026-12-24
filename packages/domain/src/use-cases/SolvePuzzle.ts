@@ -10,7 +10,7 @@ import {
   type PuzzleRun,
 } from '../entities/PuzzleRating'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, type StreakAdvance } from '../entities/Streak'
+import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import { capPuzzleXp, judgePuzzleAnswer, puzzleXpToday, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
@@ -94,10 +94,7 @@ export class SolvePuzzle {
     const comboBonus = base > 0 ? puzzleComboBonus(solvedInARow) : 0
     const xpEarned = capPuzzleXp(base + comboBonus, puzzleXpToday(paid, now))
 
-    const streak = advanceStreak(
-      { lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, freezes: user?.streakFreezes ?? 0 },
-      now,
-    )
+    const streak = advanceStreak(streakStateOf(user), now)
     const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
     const xpBefore = xpEarnedToday(day, now)
     const { dailyXp, dailyXpDate } = addDailyXp(day, xpEarned, now)

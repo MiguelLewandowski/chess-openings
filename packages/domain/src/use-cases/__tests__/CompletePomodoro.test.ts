@@ -17,7 +17,8 @@ function make(practices: number, overlapping = false) {
     findStreak: vi.fn().mockResolvedValue({
       streak: 2,
       lastStudyDate: now,
-      streakFreezes: 0,
+      bestStreak: 0,
+      frozenDays: [],
       xp: 95,
       dailyXp: 12,
       dailyXpDate: now,

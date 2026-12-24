@@ -1,6 +1,6 @@
 import { capCoordinateXp, judgeCoordinateRound, scoreCoordinateRound, type CoordinateRoundInput, type CoordinateRoundScore, type CoordinateRoundVerdict } from '../entities/CoordinateDrill'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, type StreakAdvance } from '../entities/Streak'
+import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import type { ICoordinateRoundRepository } from '../repositories/ICoordinateRoundRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
@@ -41,7 +41,7 @@ export class FinishCoordinateRound {
 
     const score = scoreCoordinateRound(round.answers, round.kind ?? 'full')
     const xpEarned = capCoordinateXp(score.xp, paid, now)
-    const streak = advanceStreak({ lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, freezes: user?.streakFreezes ?? 0 }, now)
+    const streak = advanceStreak(streakStateOf(user), now)
     const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
     const xpBefore = xpEarnedToday(day, now)
     const { dailyXp, dailyXpDate } = addDailyXp(day, xpEarned, now)

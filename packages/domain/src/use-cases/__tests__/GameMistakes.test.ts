@@ -129,7 +129,7 @@ describe('PracticeGameMistake', () => {
     const mistakeRepo: IGameMistakeRepository = { saveNew: vi.fn(), findState: vi.fn().mockResolvedValue(card) }
     const puzzleRepo = { puzzleXpSince: vi.fn().mockResolvedValue(xpToday) } as unknown as IPuzzleRepository
     const userRepo: IUserRepository = {
-      findStreak: vi.fn().mockResolvedValue({ streak: 2, lastStudyDate: null, streakFreezes: 0, xp: 100, dailyXp: 0, dailyXpDate: null, dailyGoal: 20 }),
+      findStreak: vi.fn().mockResolvedValue({ streak: 2, lastStudyDate: null, bestStreak: 0, frozenDays: [], xp: 100, dailyXp: 0, dailyXpDate: null, dailyGoal: 20 }),
       updateProgress: vi.fn(),
       saveDailyGoal: vi.fn(),
     }

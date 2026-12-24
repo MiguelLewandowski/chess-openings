@@ -142,7 +142,10 @@ export class OpeningService {
   // with the trail of the opening it describes, and the student's progress on it.
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
     const summary = await this.findSummaryBySlug(slug, userId)
-    const completed = userId ? await this.progressService.findCompletedLessonIds(userId, summary.id) : []
+    const [completed, notebook] = await Promise.all([
+      userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
+      summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
+    ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
     const open = summary.lessons.filter((lesson) =>
       canOpenLesson({
@@ -153,7 +156,7 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed) }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook }
   }
 
   // The plan closing the theory of each completed lesson (only those: the plan of a lesson the

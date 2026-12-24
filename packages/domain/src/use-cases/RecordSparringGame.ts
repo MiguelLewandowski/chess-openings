@@ -49,7 +49,8 @@ export async function isKnownStart(gameRepo: ISparringGameRepository, userId: st
 }
 
 // The XP of a verdict laid on the student's day and level, like a pomodoro's: it fills the
-// daily goal but does not touch the streak, which only a finished exercise keeps.
+// daily goal but does not touch the streak: only going through the game's review does (see
+// ReviewSparringGame).
 export async function sparringPayout(userRepo: IUserRepository, userId: string, verdict: SparringVerdict, now: Date): Promise<SparringPayout> {
   const user = await userRepo.findStreak(userId)
   const stored = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }

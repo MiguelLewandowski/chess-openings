@@ -78,7 +78,7 @@ describe('setupExercise', () => {
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
     store().handlePlayerMove('d2', 'd4')
     store().requestHint()
-    store().setCompletion({ quality: 3, xpEarned: 6, intervalDays: 1, nextReview: '2026-10-01T00:00:00.000Z' })
+    store().setCompletion({ quality: 3, xpEarned: 6, intervalDays: 1, nextReview: '2026-10-01T00:00:00.000Z', pawn: null })
 
     store().restartExercise()
     expect(store()).toMatchObject({ mistakes: 0, pieceHints: 0, revealedMoves: 0, hintLevel: 0, completion: null })
@@ -340,7 +340,7 @@ describe('plain demonstration', () => {
 })
 
 describe('recording the result', () => {
-  const completion = { quality: 5, xpEarned: 20, intervalDays: 6, nextReview: '2026-12-15T00:00:00.000Z' }
+  const completion = { quality: 5, xpEarned: 20, intervalDays: 6, nextReview: '2026-12-15T00:00:00.000Z', pawn: null }
 
   beforeEach(() => store().setupExercise(START, LINE, { exerciseId: 'ex' }))
 

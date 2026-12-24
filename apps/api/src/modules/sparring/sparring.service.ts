@@ -10,6 +10,7 @@ import {
   type AchievementKey,
   type SparringCourse,
   type SparringPayout,
+  type StreakAdvance,
   type SparringReward,
 } from '@chess-openings/domain'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -17,6 +18,7 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { PrismaSparringGameRepository } from '../../infrastructure/repositories/prisma-sparring-game.repository'
 import { SparringReplayerService } from '../../infrastructure/services/sparring-replayer.service'
 import { findSparringStarts, sparringCounts } from '../../infrastructure/sparring.queries'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 import type { RecordSparringGameDto } from './dto/sparring.dto'
 
@@ -62,7 +64,7 @@ export class SparringService {
             ending: result.ending,
             studentMoves: result.studentMoves,
           })
-          return { ...(await this.pay(tx, userId, result)), countsForTrail: counted !== null }
+          return { ...(await this.pay(tx, userId, result, now)), countsForTrail: counted !== null }
         },
         { timeout: 15_000 },
       )
@@ -90,7 +92,7 @@ export class SparringService {
             data: { reviewedAt: now, reviewXp: result.verdict.xp },
           })
           // A review is not a game: the trail counted (or not) the game when it was recorded.
-          return { ...(await this.pay(tx, userId, result)), countsForTrail: false }
+          return { ...(await this.pay(tx, userId, result, now, result.streak)), countsForTrail: false }
         },
         { timeout: 15_000 },
       )
@@ -101,15 +103,21 @@ export class SparringService {
     }
   }
 
-  // Adds the XP of the day and unlocks what the stored games now reach. The other counters are
+  // Adds the XP of the day (and the study day, which only a review gives) and unlocks what the stored games now reach. The other counters are
   // left at zero: only what is reached now and was not stored before is new (see recordRun).
-  private async pay(tx: Prisma.TransactionClient, userId: string, payout: SparringPayout): Promise<Omit<SparringReward, 'today' | 'countsForTrail'>> {
+  private async pay(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    payout: SparringPayout,
+    now: Date,
+    streak: StreakAdvance | null = null,
+  ): Promise<Omit<SparringReward, 'today' | 'countsForTrail'>> {
     const { verdict } = payout
     const [unlocked, counts] = await Promise.all([tx.userAchievement.findMany({ where: { userId }, select: { key: true } }), sparringCounts(tx, userId)])
     const before = new Set(unlocked.map((a) => a.key))
     const newAchievements: AchievementKey[] = reachedAchievements({
       lessonsCompleted: 0,
-      streak: 0,
+      streak: streak?.streak ?? 0,
       perfectRuns: 0,
       goalsReached: verdict.counted && payout.dailyGoal.reached ? 1 : 0,
       coursesFinished: 0,
@@ -125,6 +133,7 @@ export class SparringService {
         data: { xp: { increment: verdict.xp }, dailyXp: payout.dailyXp, dailyXpDate: payout.dailyXpDate },
       })
     }
+    if (streak) await tx.user.update({ where: { id: userId }, data: { ...streakColumns(streak), lastStudyDate: now } })
     await tx.userAchievement.createMany({ data: newAchievements.map((key) => ({ userId, key })), skipDuplicates: true })
     return { counted: verdict.counted, xpEarned: verdict.xp, reason: verdict.counted ? null : verdict.reason, newAchievements }
   }

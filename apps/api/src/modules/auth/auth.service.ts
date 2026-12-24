@@ -38,7 +38,8 @@ type UserRecord = {
   xp: number
   streak: number
   lastStudyDate: Date | null
-  streakFreezes: number
+  bestStreak: number
+  frozenDays: string[]
   sessionVersion: number
 }
 
@@ -183,7 +184,7 @@ export class AuthService {
       styleArchetype: user.styleArchetype,
       xp: user.xp,
       // The stored value goes stale after a missed day; expose the one the user actually has.
-      streak: currentStreak(user.lastStudyDate, user.streak, user.streakFreezes),
+      streak: currentStreak(user),
     }
   }
 }
