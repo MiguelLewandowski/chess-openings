@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Delete, Param, HttpCode, Put, Request, UseGuards } from '@nestjs/common'
-import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
+import { Body, Controller, Get, Delete, Param, HttpCode, Put, Query, Request, UseGuards } from '@nestjs/common'
+import { ApiTags, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { OpeningService } from './opening.service'
-import { OpeningCoverDto, OpeningDetailDto, OpeningResponseDto } from './dto/opening-response.dto'
+import { OpeningCoverDto, OpeningDetailDto, OpeningResponseDto, OpeningStartDto } from './dto/opening-response.dto'
 import { ChooseOpeningStyleDto, OpeningChoiceDto } from './dto/choose-opening-style.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
@@ -59,6 +59,21 @@ export class OpeningController {
   @ApiResponse({ status: 404, description: 'Opening not found.' })
   findOne(@Param('slug') slug: string, @Request() req: MaybeAuthenticatedRequest) {
     return this.openingService.findBySlug(slug, req.user?.userId)
+  }
+
+  @Get(':slug/game-start')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Where a game of this course begins',
+    description: 'Draws one of the branches the reader has studied, by how often its reply is played, and returns the moves up to it, with the opponent to move.',
+  })
+  @ApiParam({ name: 'slug', description: 'URL-friendly opening identifier' })
+  @ApiQuery({ name: 'lesson', required: false, description: 'The lesson the reader has just played: its branch counts as studied.' })
+  @ApiResponse({ status: 200, description: 'The moves and the side of the student.', type: OpeningStartDto })
+  @ApiResponse({ status: 404, description: 'Opening not found, or without a position to start a game from.' })
+  findGameStart(@Param('slug') slug: string, @Query('lesson') lesson: string | undefined, @Request() req: MaybeAuthenticatedRequest) {
+    return this.openingService.findGameStart(slug, typeof lesson === 'string' ? lesson : undefined, req.user?.userId)
   }
 
   @Put(':family/choice')

@@ -20,7 +20,7 @@ import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail, nextLessonAfter, trailStepOfLesson } from "@chess-openings/domain"
+import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import type { LockedCourse } from "@/lib/course-access"
@@ -188,6 +188,9 @@ export default async function LessonPage({
 
     const isGuest = isGuestEmail(session.email)
     const hasPawn = !lesson.opening.isTutorial && selectedExercise.type === 'PRACTICE' && !isCard
+    // A line from the first move, long enough to start a game from (two moves of the student).
+    const isOpeningLine =
+        hasPawn && isStartingPosition(selectedExercise.initialFen ?? ChessWrapper.STARTING_FEN) && studentMoveCount(selectedExercise.moves) >= 2
     // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
     // never the lesson just played (the list was read before its run is saved). A guest is not
     // offered one: their end screen invites them to keep the progress.
@@ -327,7 +330,7 @@ export default async function LessonPage({
                                 hasPawn={hasPawn}
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
-                                playHref={hasPawn ? openingGameHref(lesson.opening.slug, lesson.id) : null}
+                                playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                                 closingNote={isGuest ? <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} /> : undefined}
                                 review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
                                 trail={trail}

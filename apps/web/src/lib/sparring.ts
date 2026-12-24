@@ -1,5 +1,4 @@
 import { Chess } from 'chess.js'
-import { hasOpeningStart } from '@chess-openings/domain'
 import { ChessWrapper } from './chess'
 
 export type SparringColor = 'white' | 'black'
@@ -101,10 +100,9 @@ export function fenAfter(line: readonly string[]): string | null {
 }
 
 // The link that starts a game of the course's opening in one click: the server picks the position,
-// the side and the opponent, and leads to the game's own address. Null for a course that has none.
-export function openingGameHref(slug: string, lessonId?: string): string | null {
-  if (!hasOpeningStart(slug)) return null
-  return `/play/abertura/${slug}${lessonId ? `?licao=${encodeURIComponent(lessonId)}` : ''}`
+// the side and the opponent, and leads to the game's own address.
+export function openingGameHref(slug: string, lessonId?: string): string {
+  return `/play/abertura/${encodeURIComponent(slug)}${lessonId ? `?licao=${encodeURIComponent(lessonId)}` : ''}`
 }
 
 // The address of a new game: from a position (the end of a lesson, or the start), with a side

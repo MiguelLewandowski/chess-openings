@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { hasOpeningStart, isGuestEmail } from "@chess-openings/domain";
+import { isGuestEmail } from "@chess-openings/domain";
 import { getSession } from "@/lib/session";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { openingView } from "@/lib/opening-paths";
@@ -53,7 +53,7 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   // Playing the opening is an offer for who has finished a lesson of it.
   const studied = opening.track.branches.some((branch) => branch.lessons.some((lesson) => lesson.state === "DONE"));
   const suggested =
-    session && studied && hasOpeningStart(opening.slug)
+    session && studied && !opening.isTutorial
       ? apiClient.sparring.opponent(session.apiToken).then((o) => botLevel(o.level).key).catch(() => DEFAULT_BOT_LEVEL)
       : null;
   const [due, opponent] = await Promise.all([dueReviews, suggested]);

@@ -1,6 +1,6 @@
 import type { BranchReplies } from './CourseSheet'
 
-// Where a free game of each opening course begins, chosen by hand for every branch: the other
+// Where a free game of each opening course of the house begins, chosen by hand for every branch: the other
 // side's reply that opens the branch and the student's answer to it, up to where the lessons of
 // the branch part. The opponent is always the one to move, so the first thing the student meets
 // is a choice of the other side, as in a real game.
@@ -68,19 +68,46 @@ export const OPENING_STARTS: ReadonlyMap<string, OpeningStarts> = new Map<string
   ],
 ])
 
-export const hasOpeningStart = (slug: string): boolean => OPENING_STARTS.has(slug)
+// The branch label of a course whose lessons form a single branch.
+const NO_BRANCH = ''
+
+const STUDENT_MOVES = 2
+
+// The same for a course nobody chose the positions for, from the main lines of its lessons (from
+// the initial position, in the order of the course): the moves the lines of a branch share, cut
+// where the opponent is to move. A branch whose lessons part before the student's second move
+// starts there anyway, on its first line.
+export function openingStartsFromLessons(
+  lessons: readonly { branch: string | null; line: readonly string[] }[],
+  color: 'white' | 'black'
+): OpeningStarts | null {
+  const byBranch = new Map<string, (readonly string[])[]>()
+  for (const { branch, line } of lessons) byBranch.set(branch ?? NO_BRANCH, [...(byBranch.get(branch ?? NO_BRANCH) ?? []), line])
+
+  const first = color === 'white' ? 1 : 2
+  const least = first + (STUDENT_MOVES - 1) * 2
+  const lines: Record<string, readonly string[]> = {}
+  for (const [branch, all] of byBranch) {
+    const line = all.find((l) => l.length >= least)
+    if (!line) continue
+    const parting = line.findIndex((san, ply) => all.some((other) => other[ply] !== san))
+    // A single lesson parts from nothing: its line would be over before the game began.
+    const shared = all.length === 1 ? least : parting < 0 ? line.length : parting
+    const cut = shared - ((shared - first) % 2)
+    lines[branch] = line.slice(0, Math.max(cut, least))
+  }
+  return Object.keys(lines).length > 0 ? { color, lines } : null
+}
 
 // Draws the branch by how often people play its reply, among the branches the student has already
-// studied; with none, among all of them. Null for a course a game does not start from.
+// studied; with none, among all of them.
 export function drawOpeningStart(
-  slug: string,
+  starts: OpeningStarts,
   { studied, replies }: { studied: readonly (string | null)[]; replies: BranchReplies },
   random: () => number
-): OpeningStart | null {
-  const starts = OPENING_STARTS.get(slug)
-  if (!starts) return null
+): OpeningStart {
   const all = Object.keys(starts.lines)
-  const known = all.filter((branch) => studied.includes(branch))
+  const known = all.filter((branch) => studied.some((label) => (label ?? NO_BRANCH) === branch))
   const pool = known.length > 0 ? known : all
   // A reply nobody measured is a rare one.
   const weights = pool.map((branch) => replies[branch] ?? 1)

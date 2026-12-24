@@ -16,9 +16,13 @@ import {
   OpeningStyleNotAvailableError,
   canOpenLesson,
   courseKeyOf,
+  drawOpeningStart,
   familyNameOf,
+  isStartingPosition,
   lessonTrack,
   lessonPlanOf,
+  OPENING_STARTS,
+  openingStartsFromLessons,
   shelfPath,
   studentSide,
   isReplies,
@@ -31,6 +35,8 @@ import {
   type OpeningCover,
   type OpeningDetail,
   type OpeningPathSummary,
+  type OpeningStart,
+  type OpeningStarts,
   type OpeningStyle,
   type OpeningSummary,
   type Language,
@@ -202,6 +208,40 @@ export class OpeningService {
       }),
     )
     return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, minutesPerLesson: minutes }
+  }
+
+  // Where a game of the course begins: a position chosen by hand for the courses of the house, or
+  // else what the lessons of a branch share. `lessonId` is the lesson the reader has just played,
+  // whose progress may not be saved (a visitor, a slow connection).
+  async findGameStart(slug: string, lessonId?: string, userId?: string): Promise<OpeningStart> {
+    const course = await this.findSummaryBySlug(slug, userId)
+    const { access, lessons } = course
+    const done = userId ? await this.progressService.findCompletedLessonIds(userId, course.id) : []
+    const played =
+      lessonId !== undefined &&
+      canOpenLesson({ status: access.status, accessMode: access.mode, freeLessonCount: access.freeLessonCount, lessons, lessonId, hasAccess: access.granted })
+    const studied = lessons.filter((lesson) => done.includes(lesson.id) || (played && lesson.id === lessonId)).map((lesson) => lesson.branch)
+    // A family answers with the course of the path it follows, under the family's own slug.
+    const courseSlug = course.paths.find((path) => path.id === course.id)?.slug ?? course.slug
+    // Only from the branches the reader has been through: the lines of the others are the course's.
+    const starts = OPENING_STARTS.get(courseSlug) ?? (course.isTutorial ? null : await this.readStarts(lessons.filter((lesson) => studied.includes(lesson.branch))))
+    if (!starts) throw new NotFoundException('This course has no position to start a game from.')
+    return drawOpeningStart(starts, { studied, replies: course.replies }, Math.random)
+  }
+
+  private async readStarts(lessons: LessonSummary[]): Promise<OpeningStarts | null> {
+    const practices = await this.prisma.exercise.findMany({
+      where: { lessonId: { in: lessons.map((lesson) => lesson.id) }, type: 'PRACTICE', cardKind: null, retiredAt: null },
+      orderBy: { lesson: { order: 'asc' } },
+      select: {
+        initialFen: true,
+        lesson: { select: { branch: true } },
+        moves: { select: { id: true, san: true, fen: true, parentId: true, isOpponentResponse: true } },
+      },
+    })
+    const fromStart = practices.filter(({ initialFen }) => !initialFen || isStartingPosition(initialFen)).map(({ lesson, moves }) => ({ branch: lesson.branch, line: mainLine(moves) }))
+    const color = fromStart.length > 0 ? studentSide(ChessWrapper.STARTING_FEN, fromStart[0].line) : null
+    return color && openingStartsFromLessons(fromStart.map(({ branch, line }) => ({ branch, line: line.map((move) => move.san) })), color)
   }
 
   private async findMinutes({ id, access }: OpeningSummary): Promise<number | null> {
