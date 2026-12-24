@@ -8,7 +8,7 @@ export interface CourseFact {
 }
 
 // What someone choosing a course asks next to its promise: is it for me, how long does it take,
-// who wrote it.
+// who wrote it (a teacher is already named under the title).
 export function courseFacts(
   { audience, minutesPerLesson, author }: { audience: string | null; minutesPerLesson: number | null; author: string | null },
   t: Messages['book']['facts'],
@@ -16,7 +16,7 @@ export function courseFacts(
   return [
     audience && { label: t.audience, value: audience, inCourseLanguage: true },
     minutesPerLesson && { label: t.time, value: format(t.perLesson, { minutes: minutesPerLesson }), inCourseLanguage: false },
-    { label: t.author, value: author ?? t.house, inCourseLanguage: false },
+    !author && { label: t.author, value: t.house, inCourseLanguage: false },
   ].filter((fact): fact is CourseFact => Boolean(fact))
 }
 
