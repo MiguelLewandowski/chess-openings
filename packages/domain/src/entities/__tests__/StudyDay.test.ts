@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { studyDaysBetween, studyDaysMissed } from '../StudyDay'
-import { advanceStreak } from '../Streak'
+import { advanceStreak, currentStreak } from '../Streak'
 import { xpEarnedToday } from '../DailyGoal'
-import { currentStreak } from '../UserProgress'
 
 // Monday 14/12/2026 22:00 in Brasília is already Tuesday 01:00 UTC; Tuesday 20:00 is 23:00 UTC.
 const monday22h = new Date('2026-12-15T01:00:00Z')
@@ -28,11 +27,11 @@ describe('studyDaysBetween (Brasília calendar)', () => {
 
 describe('habit on the Brasília calendar', () => {
   it('grows the streak from Monday 22h to Tuesday 20h', () => {
-    expect(advanceStreak({ lastStudyDate: monday22h, streak: 3, freezes: 0 }, tuesday20h).streak).toBe(4)
+    expect(advanceStreak({ lastStudyDate: monday22h, streak: 3, best: 3, restDays: [] }, tuesday20h).streak).toBe(4)
   })
 
   it('keeps the streak the same across the 21h turn', () => {
-    expect(advanceStreak({ lastStudyDate: monday2059, streak: 3, freezes: 0 }, monday2101).streak).toBe(3)
+    expect(advanceStreak({ lastStudyDate: monday2059, streak: 3, best: 3, restDays: [] }, monday2101).streak).toBe(3)
   })
 
   it('starts a new daily XP count on Tuesday 20h after Monday 22h, but not across 21h', () => {
@@ -40,13 +39,13 @@ describe('habit on the Brasília calendar', () => {
     expect(xpEarnedToday({ dailyXp: 15, dailyXpDate: monday2059 }, monday2101)).toBe(15)
   })
 
-  it('names the day a freeze covered', () => {
-    const next = advanceStreak({ lastStudyDate: new Date('2026-12-13T15:00:00Z'), streak: 3, freezes: 1 }, tuesday20h)
-    expect(next).toMatchObject({ streak: 4, usedFreezes: 1, frozenDays: ['2026-12-14'] })
+  it('names the day off', () => {
+    const next = advanceStreak({ lastStudyDate: new Date('2026-12-13T15:00:00Z'), streak: 3, best: 3, restDays: [] }, tuesday20h)
+    expect(next).toMatchObject({ streak: 4, newRestDays: ['2026-12-14'] })
   })
 
   it('shows the streak on the Brasília calendar', () => {
     // Studied Monday 22h; on Wednesday 01:00 UTC (Tuesday 22h in Brasília) the streak is still alive.
-    expect(currentStreak(monday22h, 3, 0, new Date('2026-12-16T01:00:00Z'))).toBe(3)
+    expect(currentStreak({ lastStudyDate: monday22h, streak: 3, bestStreak: 3, frozenDays: ['2026-12-08', '2026-12-09'] }, new Date('2026-12-16T01:00:00Z'))).toBe(3)
   })
 })

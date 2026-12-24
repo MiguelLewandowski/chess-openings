@@ -3,7 +3,7 @@ import { puzzleResult, type PuzzleResult, type PuzzleRun } from '../entities/Puz
 import { capPuzzleXp, judgePuzzleAnswer, puzzleXpToday, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
 import { isEarlyPractice, schedulePractice, type SM2Result } from '../entities/UserProgress'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, type StreakAdvance } from '../entities/Streak'
+import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import type { IGameMistakeRepository } from '../repositories/IGameMistakeRepository'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
@@ -69,10 +69,7 @@ export class PracticeGameMistake {
     const base = gameMistakeXp(result, !early)
     const xpEarned = capPuzzleXp(base, puzzleXpToday(paid, now))
 
-    const streak = advanceStreak(
-      { lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, freezes: user?.streakFreezes ?? 0 },
-      now,
-    )
+    const streak = advanceStreak(streakStateOf(user), now)
     const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
     const xpBefore = xpEarnedToday(day, now)
     const { dailyXp, dailyXpDate } = addDailyXp(day, xpEarned, now)

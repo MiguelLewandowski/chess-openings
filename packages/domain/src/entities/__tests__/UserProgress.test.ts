@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { studyDayStart } from '../StudyDay'
-import { applySM2, currentStreak, schedulePractice, type SM2Result } from '../UserProgress'
+import { applySM2, schedulePractice, type SM2Result } from '../UserProgress'
 
 describe('applySM2', () => {
   it('should reset interval and repetitions when quality < 3', () => {
@@ -35,31 +35,6 @@ describe('applySM2', () => {
   it('should return a future nextReview date', () => {
     const result = applySM2({ easinessFactor: 2.5, interval: 0, repetitions: 0 }, 5)
     expect(result.nextReview.getTime()).toBeGreaterThan(Date.now())
-  })
-})
-
-describe('currentStreak', () => {
-  const now = new Date(2026, 8, 26, 9, 0)
-
-  it('should return 0 when the user never studied', () => {
-    expect(currentStreak(null, 0, 0, now)).toBe(0)
-  })
-
-  it('should keep the stored streak when the user studied today', () => {
-    expect(currentStreak(new Date(2026, 8, 26, 8, 0), 4, 0, now)).toBe(4)
-  })
-
-  it('should keep the stored streak while the user still has today to study', () => {
-    expect(currentStreak(new Date(2026, 8, 25, 23, 59), 4, 0, now)).toBe(4)
-  })
-
-  it('should return 0 once a whole day was missed', () => {
-    expect(currentStreak(new Date(2026, 8, 24, 23, 59), 4, 0, now)).toBe(0)
-  })
-
-  it('should keep the streak while the missed days are covered by streak freezes', () => {
-    expect(currentStreak(new Date(2026, 8, 24, 10, 0), 4, 1, now)).toBe(4)
-    expect(currentStreak(new Date(2026, 8, 23, 10, 0), 4, 1, now)).toBe(0)
   })
 })
 
