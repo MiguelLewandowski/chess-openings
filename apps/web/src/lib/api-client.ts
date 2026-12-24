@@ -28,6 +28,7 @@ import type {
   CourseOffer,
   CourseOfferInput,
   CourseStatus,
+  SaleKey,
   ExerciseCompletion,
   GamePlatform,
   Language,
@@ -58,6 +59,7 @@ import { redirect } from 'next/navigation'
 import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
+import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
 export interface ApiUser {
@@ -408,6 +410,13 @@ export const apiClient = {
       apiFetch<void>(`/admin/courses/lessons/${encodeURIComponent(lessonId)}/video`, { method: 'PUT', body: JSON.stringify({ videoUrl }), token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
+    sales: (token: string) => apiFetch<SalesPage>('/admin/sales', { token }),
+    sendSaleCode: (sale: SaleKey & { email: string }, token: string) =>
+      apiFetch<void>('/admin/sales/send-code', { method: 'POST', body: JSON.stringify(sale), token }),
+    linkProduct: (product: SalesPage['products'][number], token: string) =>
+      apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token }),
+    unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
+      apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
