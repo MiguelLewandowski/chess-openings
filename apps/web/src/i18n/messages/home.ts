@@ -1,7 +1,7 @@
 import { defineMessages } from '../define'
 
-// The landing page, set as a bookshop: the shelf of courses, a lesson to play, the diagnosis,
-// the return slip of the reviews, the bookseller's quiz and the open door.
+// The landing page, set as a bookshop: a lesson to play, the shelf of courses, the diagnosis and
+// the return slip of the reviews.
 export const home = defineMessages(
   {
     header: {
@@ -18,22 +18,21 @@ export const home = defineMessages(
       // {play} is the emphasised word, set apart in the page.
       title: 'Livros de abertura que você {play}, em vez de só ler.',
       play: 'joga',
-      // {lessons} is "15 lições" when every course on the shelf has the same number of lessons.
-      leadCount: 'Cada curso é um livro de {lessons} comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
       lead: 'Cada curso é um livro de lições comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
-      // The first lesson of the first book, played right away as a guest.
+      // The first lesson of the first book, played right away as a guest: the closing's button and,
+      // as a link beside the free note, `enter`.
       open: 'Jogar a primeira lição',
-      free: 'Um minuto, grátis e sem cadastro.',
+      enter: 'Abrir o curso',
+      free: 'Grátis e sem cadastro.',
       // For someone who does not know how the pieces move yet: the tutorial instead.
       beginner: 'Nunca jogou xadrez?',
-      beginnerLink: 'Comece do zero: a trilha até os 1000',
     },
     // The first screen: the real lesson, played by the visitor (components/landing/LandingHero).
     heroLesson: {
       course: 'Abertura do Bispo',
       // The end screen's main button: the course itself, through the guest entry.
       next: 'Continuar o curso',
-      // The beginner's way in on a phone, short enough for one line beside hero.beginner.
+      // The beginner's way in, beside hero.beginner.
       beginnerLink: 'Comece do zero',
       // Under the closing's result: the visitor played without an account, so nothing was kept.
       saveBody: 'Sem conta, este resultado não fica guardado.',
@@ -53,6 +52,8 @@ export const home = defineMessages(
       start: 'Começar',
       pause: 'Pausar a estante',
       resume: 'Continuar',
+      quizAsk: 'Não sabe por qual livro começar?',
+      quizLink: 'Faça o quiz de estilo',
     },
     demo: {
       // The landing lesson's comments, move by move (components/chess/demo-line.ts).
@@ -71,35 +72,20 @@ export const home = defineMessages(
       exampleNote: 'Jogador inventado, com partidas montadas para mostrar um resultado. O seu sai das suas partidas.',
     },
     schedule: {
-      title: 'A ficha de devolução quem preenche é a sua nota.',
-      library: 'Na biblioteca, o livro volta na data do carimbo. Aqui, quem volta é a linha. Jogou sem errar, ela volta amanhã e depois espera cada vez mais: {days}.',
-      earlier: 'Errou ou pediu para ver um lance, o carimbo vem mais cedo. É o SM-2, o algoritmo do SuperMemo em que o Anki se baseou, fazendo a agenda por você.',
-      rules: 'Cada erro tira {mistake} ponto da nota; cada dica de peça, {pieceHint}; cada lance revelado, {revealed}. Quando o intervalo passa de {mature} dias, a linha conta como dominada.',
       slip: 'Ficha de devolução',
       book: '{name} · lição 1',
       bookFallback: 'Uma linha de abertura',
       howYouPlayed: 'Como você jogou',
-      nextReview: 'Próxima revisão daqui a',
+      nextReview: 'Ela volta',
       firstTime: 'hoje, sem errar',
-      again: 'sem errar de novo',
+      again: 'de novo, sem errar',
       mistakeAndRevealed: 'um erro e um lance revelado',
       tomorrow: 'amanhã',
-      mastered: 'dominada',
-      // {days} = "1, 7, 23 e 68"; {intervals} = "1, 6, 15 e 38".
-      footnote: 'Cada carimbo conta a partir da revisão anterior: as datas no calendário são os dias {days}. Com um erro, os intervalos ficam {intervals}.',
-      days: { one: '{count} dia', other: '{count} dias' },
-    },
-    bookseller: {
-      title: 'Pergunte ao livreiro',
-      lead: 'Não sabe qual livro levar? Ele olha o seu jeito de jogar.',
-      quizTitle: 'Com quem você joga parecido?',
-      quizText: '{questions} perguntas, {boards} em posições de partidas de campeões. A carta de estilo diz por qual livro começar.',
-      quizLink: 'Fazer o quiz',
+      inDays: { one: 'em {count} dia', other: 'em {count} dias' },
     },
     closing: {
-      title: 'A casa está aberta.',
-      lead: 'Entre sem fazer ficha: como visitante, o progresso fica neste navegador. Crie a conta quando quiser levar os livros para o celular.',
-      guest: 'Entrar como visitante',
+      title: 'A linha volta no dia em que você ia esquecer.',
+      lead: 'Jogou sem errar, ela espera cada vez mais. Errou, volta antes.',
       register: 'Criar conta grátis',
       colophon: 'Composto em EB Garamond. Em português, english e español.',
     },
@@ -119,12 +105,11 @@ export const home = defineMessages(
       hero: {
         title: 'Opening books you {play}, instead of just reading them.',
         play: 'play',
-        leadCount: 'Each course is a book of {lessons}, explained move by move. The difference: the page opens again on the day you were about to forget it.',
         lead: 'Each course is a book of lessons, explained move by move. The difference: the page opens again on the day you were about to forget it.',
         open: 'Play the first lesson',
-        free: 'One minute, free, no sign-up.',
+        enter: 'Open the course',
+        free: 'Free, no sign-up.',
         beginner: 'Never played chess?',
-        beginnerLink: 'Start from zero: the path to 1000',
       },
       heroLesson: {
         course: 'Bishop’s Opening',
@@ -146,6 +131,8 @@ export const home = defineMessages(
         start: 'Start',
         pause: 'Pause the shelf',
         resume: 'Resume',
+        quizAsk: 'Not sure which book to start with?',
+        quizLink: 'Take the style quiz',
       },
       demo: {
         // The landing lesson's comments, move by move (components/chess/demo-line.ts).
@@ -164,34 +151,20 @@ export const home = defineMessages(
         exampleNote: 'An invented player, with games made up to show a result. Yours comes from your own games.',
       },
       schedule: {
-        title: 'Your grade fills in the return slip.',
-        library: 'At the library, the book is due on the stamped date. Here, what comes back is the line. Play it with no mistakes and it comes back tomorrow, then waits longer each time: {days}.',
-        earlier: 'Make a mistake or ask to see a move, and the stamp comes sooner. It is SM-2, the SuperMemo algorithm Anki was built on, keeping the schedule for you.',
-        rules: 'Each mistake takes {mistake} point off the grade; each piece hint, {pieceHint}; each revealed move, {revealed}. Once the interval passes {mature} days, the line counts as mastered.',
         slip: 'Return slip',
         book: '{name} · lesson 1',
         bookFallback: 'An opening line',
         howYouPlayed: 'How you played',
-        nextReview: 'Next review in',
+        nextReview: 'It comes back',
         firstTime: 'today, no mistakes',
-        again: 'no mistakes again',
+        again: 'again, no mistakes',
         mistakeAndRevealed: 'one mistake and one revealed move',
         tomorrow: 'tomorrow',
-        mastered: 'mastered',
-        footnote: 'Each stamp counts from the review before: on the calendar the reviews fall on days {days}. With one mistake, the intervals become {intervals}.',
-        days: { one: '{count} day', other: '{count} days' },
-      },
-      bookseller: {
-        title: 'Ask the bookseller',
-        lead: 'Not sure which book to take? He looks at the way you play.',
-        quizTitle: 'Who do you play like?',
-        quizText: '{questions} questions, {boards} of them in positions from champions’ games. Your style card tells you which book to start with.',
-        quizLink: 'Take the quiz',
+        inDays: { one: 'in {count} day', other: 'in {count} days' },
       },
       closing: {
-        title: 'The house is open.',
-        lead: 'Come in without filling in a form: as a guest, your progress stays in this browser. Create the account when you want to take the books to your phone.',
-        guest: 'Continue as guest',
+        title: 'The line comes back on the day you were about to forget it.',
+        lead: 'Play it with no mistakes and it waits longer each time. Miss a move and it comes back sooner.',
         register: 'Create a free account',
         colophon: 'Set in EB Garamond. In português, English and español.',
       },
@@ -210,12 +183,11 @@ export const home = defineMessages(
       hero: {
         title: 'Libros de aperturas que {play}, en vez de solo leerlos.',
         play: 'juegas',
-        leadCount: 'Cada curso es un libro de {lessons} comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
         lead: 'Cada curso es un libro de lecciones comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
         open: 'Jugar la primera lección',
-        free: 'Un minuto, gratis y sin registro.',
+        enter: 'Abrir el curso',
+        free: 'Gratis y sin registro.',
         beginner: '¿Nunca jugaste al ajedrez?',
-        beginnerLink: 'Empieza de cero: el camino a los 1000',
       },
       heroLesson: {
         course: 'Apertura de Alfil',
@@ -237,6 +209,8 @@ export const home = defineMessages(
         start: 'Empezar',
         pause: 'Pausar la estantería',
         resume: 'Continuar',
+        quizAsk: '¿No sabes por qué libro empezar?',
+        quizLink: 'Haz el test de estilo',
       },
       demo: {
         // The landing lesson's comments, move by move (components/chess/demo-line.ts).
@@ -255,34 +229,20 @@ export const home = defineMessages(
         exampleNote: 'Un jugador inventado, con partidas armadas para mostrar un resultado. El tuyo sale de tus partidas.',
       },
       schedule: {
-        title: 'La ficha de devolución la rellena tu nota.',
-        library: 'En la biblioteca, el libro vuelve en la fecha del sello. Aquí, lo que vuelve es la línea. Si la juegas sin errores, vuelve mañana y después espera cada vez más: {days}.',
-        earlier: 'Si fallas o pides ver una jugada, el sello llega antes. Es el SM-2, el algoritmo de SuperMemo en el que se basó Anki, llevando la agenda por ti.',
-        rules: 'Cada error quita {mistake} punto de la nota; cada pista de pieza, {pieceHint}; cada jugada revelada, {revealed}. Cuando el intervalo pasa de {mature} días, la línea cuenta como dominada.',
         slip: 'Ficha de devolución',
         book: '{name} · lección 1',
         bookFallback: 'Una línea de apertura',
         howYouPlayed: 'Cómo jugaste',
-        nextReview: 'Próximo repaso dentro de',
+        nextReview: 'Vuelve',
         firstTime: 'hoy, sin errores',
-        again: 'sin errores otra vez',
+        again: 'otra vez, sin errores',
         mistakeAndRevealed: 'un error y una jugada revelada',
         tomorrow: 'mañana',
-        mastered: 'dominada',
-        footnote: 'Cada sello cuenta desde el repaso anterior: en el calendario, los repasos caen en los días {days}. Con un error, los intervalos quedan en {intervals}.',
-        days: { one: '{count} día', other: '{count} días' },
-      },
-      bookseller: {
-        title: 'Pregúntale al librero',
-        lead: '¿No sabes qué libro llevarte? Él mira tu manera de jugar.',
-        quizTitle: '¿A quién te pareces jugando?',
-        quizText: '{questions} preguntas, {boards} en posiciones de partidas de campeones. Tu carta de estilo te dice por qué libro empezar.',
-        quizLink: 'Hacer el test',
+        inDays: { one: 'en {count} día', other: 'en {count} días' },
       },
       closing: {
-        title: 'La casa está abierta.',
-        lead: 'Entra sin hacer ficha: como invitado, tu progreso queda en este navegador. Crea la cuenta cuando quieras llevar los libros al móvil.',
-        guest: 'Entrar como invitado',
+        title: 'La línea vuelve el día en que la ibas a olvidar.',
+        lead: 'Si la juegas sin errores, espera cada vez más. Si fallas, vuelve antes.',
         register: 'Crear cuenta gratis',
         colophon: 'Compuesto en EB Garamond. En português, english y español.',
       },

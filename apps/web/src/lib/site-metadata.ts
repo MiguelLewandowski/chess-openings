@@ -6,8 +6,8 @@ import { localizedPath } from '@/i18n/negotiate'
 // Packages and code identifiers keep the old "chess-openings" name on purpose.
 export const BRAND_NAME = 'Casa Philidor'
 
-// The link preview card from the brand kit (docs/estudio/marca/logo-porta-livro/og-image.svg).
-const OG_IMAGE = '/og-image.png'
+// The preview of every page without one of its own: the landing's (app/imagem).
+const OG_IMAGE = '/imagem'
 
 // Link previews need an absolute image URL. SITE_URL wins; on Railway the public domain is
 // injected by the platform; locally Next falls back to localhost.
@@ -37,6 +37,7 @@ export function siteMetadata({
   meta: { title: string; description: string }
 }): Metadata {
   const title = `${BRAND_NAME} · ${meta.title}`
+  const image = localizedPath(OG_IMAGE, locale)
   return {
     metadataBase: siteUrl(),
     applicationName: BRAND_NAME,
@@ -50,13 +51,13 @@ export function siteMetadata({
       description: meta.description,
       locale: OG_LOCALE[locale],
       type: 'website',
-      images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: BRAND_NAME }],
+      images: [{ url: image, width: 1200, height: 630, alt: BRAND_NAME }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description: meta.description,
-      images: [OG_IMAGE],
+      images: [image],
     },
   }
 }
