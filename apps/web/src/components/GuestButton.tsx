@@ -66,20 +66,16 @@ export function GuestEntryButton({
   );
 }
 
-// Lets someone arriving from a shared link try the app before deciding to sign up.
+// Lets someone arriving from a shared link try the app before deciding to sign up. It is the other
+// way in, so it stays quieter than the button of the form above it.
 // `legal` is off where the form above already says what one accepts.
 export default function GuestButton({ next, legal = true }: { next?: string; legal?: boolean }) {
   const { t } = useI18n();
   return (
-    <div>
-      <div className="flex items-center gap-3 my-3 text-caption text-ink-400" aria-hidden>
-        <span className="h-px flex-1 bg-border-default" />
-        {t.auth.guest.or}
-        <span className="h-px flex-1 bg-border-default" />
-      </div>
-      {legal && <LegalNote className="mb-3" />}
-      <GuestEntryButton next={next} size="lg" buttonClassName="w-full" />
-      <p className="mt-2 text-center text-caption text-ink-500">
+    <div className="mt-3">
+      {legal && <LegalNote />}
+      <GuestEntryButton next={next} variant="ghost" buttonClassName="w-full underline decoration-1 underline-offset-4" />
+      <p className="text-center text-caption text-ink-500">
         {t.auth.guest.note}
       </p>
     </div>

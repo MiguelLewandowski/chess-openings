@@ -15,7 +15,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return (
     <AuthScreen
       title={t.auth.register.title}
-      lead={book ? undefined : t.auth.register.lead}
+      other={{ question: t.auth.register.hasAccount, label: t.auth.register.login, href: next ? `/login?next=${encodeURIComponent(next)}` : '/login' }}
       book={book && <ArrivalBookPanel kind={arrival.kind} book={book} locale={locale} t={t} />}
     >
       {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}

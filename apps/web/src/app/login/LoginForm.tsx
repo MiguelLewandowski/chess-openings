@@ -117,13 +117,6 @@ export function LoginForm({
 
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} />}
-
-      <p className="text-center mt-4 text-ink-600 text-caption">
-        {t.auth.login.noAccount}{' '}
-        <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="link-pen">
-          {t.auth.login.createOne}
-        </Link>
-      </p>
     </>
   );
 }

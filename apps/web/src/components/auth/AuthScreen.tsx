@@ -18,7 +18,14 @@ const SPINES = [
 // of books; on the right, the form on a sheet of paper. On a phone only the form shows, so the
 // fields are on the first screen.
 // `book`: the course the visitor was opening stands on the shelf, in the place of the welcome.
-export async function AuthScreen({ title, lead, book, children }: { title: string; lead?: string; book?: React.ReactNode; children: React.ReactNode }) {
+// `other`: the way to the other form (log in or create an account), beside the title.
+export async function AuthScreen({ title, lead, book, other, children }: {
+  title: string;
+  lead?: string;
+  book?: React.ReactNode;
+  other?: { question: string; label: string; href: string };
+  children: React.ReactNode;
+}) {
   const { t } = await getI18n();
   const hero = t.home.hero;
   const [before, after] = hero.title.split('{play}');
@@ -59,10 +66,15 @@ export async function AuthScreen({ title, lead, book, children }: { title: strin
           </div>
         </div>
 
-        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-5">
+        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-4">
           <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-5 pb-6 shadow-(--shadow-stack) sm:px-7">
-            <div className="mb-4 border-b border-ribbon pb-2.5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ribbon pb-2.5">
               <h1 className="font-display text-title font-semibold leading-[1.05] text-ink-900">{title}</h1>
+              {other && (
+                <p className="text-caption text-ink-600">
+                  {other.question} <Link href={other.href} className="link-pen">{other.label}</Link>
+                </p>
+              )}
             </div>
             {lead && <p className="mb-4 text-body leading-snug text-ink-600">{lead}</p>}
             {children}

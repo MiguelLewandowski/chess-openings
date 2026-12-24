@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <AuthScreen
       title={t.auth.login.title}
-      lead={book ? undefined : t.auth.login.lead}
+      other={{ question: t.auth.login.noAccount, label: t.auth.login.createOne, href: next ? `/register?next=${encodeURIComponent(next)}` : '/register' }}
       book={book && <ArrivalBookPanel kind={arrival.kind} book={book} locale={locale} t={t} />}
     >
       {book && <ArrivalBookCard kind={arrival.kind} book={book} locale={locale} t={t} />}
