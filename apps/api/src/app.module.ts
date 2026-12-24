@@ -8,7 +8,6 @@ import { LessonModule } from './modules/lesson/lesson.module'
 import { ProgressModule } from './modules/progress/progress.module'
 import { IngestorModule } from './modules/ingestor/ingestor.module'
 import { AuthModule } from './modules/auth/auth.module'
-import { MoveModule } from './modules/move/move.module'
 import { PuzzleModule } from './modules/puzzle/puzzle.module'
 import { HealthModule } from './modules/health/health.module'
 import { DiagnosisModule } from './modules/diagnosis/diagnosis.module'
@@ -38,7 +37,6 @@ import { isStudyReminderSchedulerEnabled } from './common/env'
     ProgressModule,
     IngestorModule,
     AuthModule,
-    MoveModule,
     PuzzleModule,
     HealthModule,
     DiagnosisModule,
