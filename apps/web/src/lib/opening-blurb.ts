@@ -6,6 +6,12 @@ import { listText } from './course-cover'
 const PLACEHOLDER = /^auto-imported$/i
 const MAX_LISTED = 3
 
+// The course's own description, when someone wrote one.
+export function ownDescription(description: string | null): string | null {
+  const text = description?.trim()
+  return text && !PLACEHOLDER.test(text) ? text : null
+}
+
 export interface BlurbWords {
   linesAgainst: string
   more: string
@@ -19,8 +25,8 @@ export function openingBlurb(
   locale: Locale,
   words: BlurbWords,
 ): string | null {
-  const text = description?.trim()
-  if (text && !PLACEHOLDER.test(text)) return text
+  const text = ownDescription(description)
+  if (text) return text
 
   const branches = [...new Set(lessons.map((lesson) => lesson.branch).filter((b): b is string => Boolean(b)))]
   if (branches.length === 0) return null
