@@ -51,7 +51,7 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
     mode: 'practice',
     status: 'completed',
     attemptId,
-    completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z' },
+    completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
     completionStatus: 'saved',
   })
   return renderToStaticMarkup(

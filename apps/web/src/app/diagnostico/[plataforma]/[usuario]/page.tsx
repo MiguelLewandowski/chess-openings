@@ -25,8 +25,8 @@ async function readParams(params: Params) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const [query, { t, locale }] = await Promise.all([readParams(params), getI18n()])
   if (!query) return { title: t.diagnosis.meta.title }
-  const title = format(t.diagnosis.visual.metaTitle, { username: query.username })
-  const description = format(t.diagnosis.visual.metaDescription, {
+  const title = format(t.diagnosis.result.metaTitle, { username: query.username })
+  const description = format(t.diagnosis.result.metaDescription, {
     username: query.username,
     platform: PLATFORM_LABEL[query.platform],
   })
@@ -57,9 +57,9 @@ export default async function DiagnosisPermanentPage({ params }: { params: Param
 
         <section className="mt-20 max-w-2xl" aria-labelledby="faca-o-seu">
           <h2 id="faca-o-seu" className="font-display font-semibold text-title sm:text-title leading-tight">
-            {text.visual.makeYoursTitle}
+            {text.result.makeYoursTitle}
           </h2>
-          <p className="mt-3 text-caption text-ink-500 leading-relaxed">{text.visual.makeYoursText}</p>
+          <p className="mt-3 text-caption text-ink-500 leading-relaxed">{text.result.makeYoursText}</p>
           <DiagnosisForm platform={query.platform} username="" />
         </section>
       </main>

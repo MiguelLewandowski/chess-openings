@@ -4,7 +4,6 @@ import { randomInt } from 'node:crypto'
 import {
   AnswerSafetyDrill,
   BuildSafetyDrill,
-  FROZEN_DAYS_KEPT,
   SafetyAnswerRefusedError,
   SafetyCardNotFoundError,
   gradeSafetyAnswer,
@@ -25,6 +24,7 @@ import { ChessBoardSafety } from '../../infrastructure/services/chess-board-safe
 import { PrismaSafetyDrillRepository } from '../../infrastructure/repositories/prisma-safety-drill.repository'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 
 const SEED_RANGE = 2 ** 31
@@ -165,7 +165,6 @@ export class SafetyService {
       cardId,
       squares,
     })
-    const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
 
     // The attempt goes first: a concurrent send of the same answer fails on its unique index.
     await tx.safetyAttempt.create({ data: { userId, attemptId, cardId, result: result.result, quality: result.quality, xpEarned: result.xpEarned, squares } })
@@ -183,9 +182,7 @@ export class SafetyService {
     await tx.user.update({
       where: { id: userId },
       data: {
-        streak: result.streak.streak,
-        streakFreezes: result.streak.freezes,
-        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        ...streakColumns(result.streak),
         lastStudyDate: result.dailyXpDate,
         xp: { increment: result.xpEarned },
         dailyXp: result.dailyXp,

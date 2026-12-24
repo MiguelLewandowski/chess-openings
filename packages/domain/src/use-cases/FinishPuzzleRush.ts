@@ -1,6 +1,6 @@
 import { isValidRushScore, rushXp } from '../entities/PuzzleRush'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, type StreakAdvance } from '../entities/Streak'
+import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
 import { capPuzzleXp, judgeRushFinish, puzzleXpToday, type RushFinishVerdict } from '../entities/PuzzleLimits'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
@@ -63,9 +63,9 @@ export class FinishPuzzleRush {
 
     const previousBest = player?.rushBest ?? 0
     const xpEarned = capPuzzleXp(rushXp(score), puzzleXpToday(paid, now), true)
-    const state = { lastStudyDate: user?.lastStudyDate ?? null, streak: user?.streak ?? 0, freezes: user?.streakFreezes ?? 0 }
+    const state = streakStateOf(user)
     const streak: StreakAdvance =
-      score > 0 ? advanceStreak(state, now) : { streak: state.streak, freezes: state.freezes, usedFreezes: 0, frozenDays: [], earnedFreeze: false }
+      score > 0 ? advanceStreak(state, now) : { streak: state.streak, best: state.best, restDays: state.restDays, newRestDays: [] }
 
     const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
     const xpBefore = xpEarnedToday(day, now)

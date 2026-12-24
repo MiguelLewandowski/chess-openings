@@ -14,7 +14,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const LINE: ExerciseMove[] = [
   { id: 'm1', san: 'e4', fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1', parentId: null, isOpponentResponse: false, coachInsights: null, visualMarkers: null },
 ]
-const COMPLETION: ExerciseCompletion = { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-15T00:00:00.000Z' }
+const COMPLETION: ExerciseCompletion = { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-15T00:00:00.000Z', pawn: null }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 const store = () => useGameStore.getState()

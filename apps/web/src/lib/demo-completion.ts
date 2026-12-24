@@ -1,4 +1,4 @@
-import { INITIAL_SM2_STATE, applySM2, practiceXpBreakdown, reviewQuality, type ExerciseCompletion, type PracticeAttempt } from '@chess-openings/domain'
+import { INITIAL_SM2_STATE, PAWN_HOME, walkPawn, applySM2, practiceXpBreakdown, reviewQuality, type ExerciseCompletion, type PracticeAttempt } from '@chess-openings/domain'
 
 // The landing's lesson is played by a visitor, with no account and nothing recorded: its end
 // screen gets the result the server would have answered for a first run of a new line, from the
@@ -12,5 +12,6 @@ export function demoCompletion(attempt: PracticeAttempt, studentMoves: number, n
     xpEarned: practiceXpBreakdown(attempt, { kind: 'new', early: false }).total,
     intervalDays: sm2.interval,
     nextReview: sm2.nextReview.toISOString(),
+    pawn: { from: PAWN_HOME, to: walkPawn(PAWN_HOME, { quality, revealedMoves: attempt.revealedMoves, before: null }, now), daysAway: null },
   }
 }

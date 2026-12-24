@@ -1,7 +1,6 @@
 import { Chess } from 'chess.js'
 import {
   GAME_PLATFORMS,
-  type CourseDeviation,
   type GamePlatform,
   type OpeningDiagnosis,
   type OpeningStat,
@@ -211,18 +210,6 @@ export function scoreSentence(stat: OpeningStat, t: DiagnosisSentences, locale: 
   })
 }
 
-// Whether the 95% band drawn around the gap stays on one side of zero. The z-score alone
-// (|z| ≥ 1) is a weaker bar: a band from −5,2 to +0,6 still holds "no difference at all".
-export function bandCrossesZero(stat: Pick<OpeningStat, 'pointsDiff' | 'marginOfError' | 'games'>): boolean {
-  const margin = stat.marginOfError * stat.games
-  return stat.pointsDiff - margin < 0 && stat.pointsDiff + margin > 0
-}
-
-export function marginSentence(stat: OpeningStat, t: DiagnosisSentences, locale: Locale): string {
-  const margin = format(t.margin, { points: formatNumber(locale, Math.round(stat.marginOfError * 100)) })
-  return format(bandCrossesZero(stat) ? t.low : t.high, { margin })
-}
-
 export function evaluationSentence(evaluation: { games: number; averageCp: number }, t: DiagnosisSentences, locale: Locale): string {
   const intro = plural(locale, evaluation.games, t.evaluationIntro)
   const exact = Math.abs(evaluation.averageCp) / 100
@@ -237,7 +224,7 @@ export function evaluationSentence(evaluation: { games: number; averageCp: numbe
 
 // "4...Cc6" for the move at `ply` (0 = White's first). Outside a course, so the letters are the
 // ones of the interface language.
-function numberedMove(ply: number, san: string, locale: Locale): string {
+export function numberedMove(ply: number, san: string, locale: Locale): string {
   const number = Math.floor(ply / 2) + 1
   return `${number}${ply % 2 === 0 ? '.' : '...'}${sanToLanguage(san, locale)}`
 }
@@ -246,24 +233,6 @@ export function numberedLine(moves: string[], locale: Locale): string {
   return moves
     .map((san, ply) => (ply % 2 === 0 ? `${Math.floor(ply / 2) + 1}.${sanToLanguage(san, locale)}` : sanToLanguage(san, locale)))
     .join(' ')
-}
-
-// The pieces of the deviation sentence, so the page can set the moves like a chess book.
-export function deviationParts(
-  deviation: CourseDeviation,
-  t: DiagnosisSentences,
-  locale: Locale,
-): { games: string; played: string; course: string } {
-  const ply = deviation.line.length
-  return {
-    games: games(deviation.games, t, locale),
-    played: numberedMove(ply, deviation.played, locale),
-    course: deviation.courseMoves.map((san) => numberedMove(ply, san, locale)).join(` ${t.or} `),
-  }
-}
-
-export function deviationSentence(deviation: CourseDeviation, t: DiagnosisSentences, locale: Locale): string {
-  return format(t.deviation, deviationParts(deviation, t, locale))
 }
 
 export function fenAfterMoves(moves: string[]): string {

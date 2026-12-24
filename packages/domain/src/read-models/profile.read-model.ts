@@ -19,6 +19,7 @@ export interface TodaySummary {
   // False while the student is on the default goal.
   goalChosen: boolean
   streak: number
+  // Days off still to use this week without breaking the run (see Streak).
   streakFreezes: number
   // Focus blocks counted today.
   pomodorosToday: number
@@ -94,8 +95,10 @@ export interface UserProfile {
   // Length of the last run of consecutive study days, ending on lastStudyDate. Unlike
   // `streak` it survives a missed day, which lets the UI redraw the days of that run.
   lastRunLength: number
+  // The longest run ever.
+  bestStreak: number
   lastStudyDate: string | null
-  // Days (YYYY-MM-DD, Brasília) a streak freeze saved: inside the run, but not studied.
+  // Days off (YYYY-MM-DD, Brasília): inside the run, but not studied.
   frozenDays: string[]
   lessonsCompleted: number
   totalLessons: number

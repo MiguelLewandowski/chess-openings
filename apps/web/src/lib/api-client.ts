@@ -197,8 +197,8 @@ export type DiagnosisOutcome =
   | { ok: true; diagnosis: OpeningDiagnosis }
   | { ok: false; status: number; code: string | null; retryAfterSeconds: number | null }
 
-async function runDiagnosis(platform: GamePlatform, username: string): Promise<DiagnosisOutcome> {
-  const params = new URLSearchParams({ platform, username })
+async function runDiagnosis(platform: GamePlatform, username: string, language: Language): Promise<DiagnosisOutcome> {
+  const params = new URLSearchParams({ platform, username, language })
   const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, { cache: 'no-store', headers: await visitorHeaders() })
   if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
   if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
@@ -214,8 +214,8 @@ async function runDiagnosis(platform: GamePlatform, username: string): Promise<D
 
 // The diagnosis the visitor already ran, from the API's memory: the share card and the link
 // preview use it without spending the visitor's limit. null when there is none (or it failed).
-async function cachedDiagnosis(platform: GamePlatform, username: string): Promise<OpeningDiagnosis | null> {
-  const params = new URLSearchParams({ platform, username })
+async function cachedDiagnosis(platform: GamePlatform, username: string, language: Language): Promise<OpeningDiagnosis | null> {
+  const params = new URLSearchParams({ platform, username, language })
   try {
     const res = await fetch(`${apiBase()}/diagnosis/cached?${params.toString()}`, {
       cache: 'no-store',
@@ -230,8 +230,8 @@ async function cachedDiagnosis(platform: GamePlatform, username: string): Promis
 // For the share card when nothing is in memory: the API computes the diagnosis on a path of its
 // own (outside the visitors' limit, under a budget for all cards). The platform read stops at
 // 25 s with what arrived, so 30 s here is enough. null on any failure: the card goes generic.
-async function diagnosisForCard(platform: GamePlatform, username: string): Promise<OpeningDiagnosis | null> {
-  const params = new URLSearchParams({ platform, username })
+async function diagnosisForCard(platform: GamePlatform, username: string, language: Language): Promise<OpeningDiagnosis | null> {
+  const params = new URLSearchParams({ platform, username, language })
   try {
     const res = await fetch(`${apiBase()}/diagnosis/for-card?${params.toString()}`, {
       cache: 'no-store',

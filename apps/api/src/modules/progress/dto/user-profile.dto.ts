@@ -44,14 +44,15 @@ export class UserProfileDto implements UserProfile {
   @ApiProperty({ type: String, format: 'date-time' }) memberSince: string
   @ApiProperty() xp: number
   @ApiProperty({ type: LevelProgressDto }) level: LevelProgressDto
-  @ApiProperty({ description: 'Consecutive study days; 0 once a day was missed.' }) streak: number
+  @ApiProperty({ description: 'Study days of the current run; 0 once the days missed no longer fit the two days off of their week.' }) streak: number
   @ApiProperty({ description: 'Length of the last run of study days, ending on lastStudyDate.' }) lastRunLength: number
+  @ApiProperty({ description: 'Length of the longest run ever.' }) bestStreak: number
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) lastStudyDate: string | null
-  @ApiProperty({ type: [String], description: 'Days (YYYY-MM-DD, Brasília) a streak freeze saved.' }) frozenDays: string[]
+  @ApiProperty({ type: [String], description: 'Days (YYYY-MM-DD, Brasília) taken off inside the run.' }) frozenDays: string[]
   @ApiProperty() lessonsCompleted: number
   @ApiProperty() totalLessons: number
   @ApiProperty({ type: ReviewStatsDto }) reviews: ReviewStatsDto
-  @ApiProperty({ type: Object, description: "The day's goal, streak and freezes (same as GET /progress/today)." }) today: TodaySummary
+  @ApiProperty({ type: Object, description: "The day's goal, streak and days off left (same as GET /progress/today)." }) today: TodaySummary
   @ApiProperty({ type: [Object], description: 'Milestones reached, oldest first.' }) achievements: UnlockedAchievement[]
   @ApiProperty({ type: Object, nullable: true, description: 'The locked milestone closest to done.' }) nextAchievement: AchievementProgress | null
   @ApiProperty({ type: [Object], description: 'The locked milestones closest to done, at most three.' }) upcomingAchievements: AchievementProgress[]

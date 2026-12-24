@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import {
-  FROZEN_DAYS_KEPT,
   FinishCoordinateRound,
   InvalidCoordinateRoundError,
   WARMUP_XP,
@@ -16,6 +15,7 @@ import {
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCoordinateRoundRepository } from '../../infrastructure/repositories/prisma-coordinate-round.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 
 // The last rounds shown beside the drill, so the student sees the progress.
@@ -72,13 +72,10 @@ export class CoordinatesService {
             xpEarned: result.xpEarned,
           },
         })
-        const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
         await tx.user.update({
           where: { id: userId },
           data: {
-            streak: result.streak.streak,
-            streakFreezes: result.streak.freezes,
-            frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+            ...streakColumns(result.streak),
             lastStudyDate: result.dailyXpDate,
             xp: { increment: result.xpEarned },
             dailyXp: result.dailyXp,

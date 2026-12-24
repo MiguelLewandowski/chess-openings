@@ -34,6 +34,22 @@ export class MetricsService {
     }
   }
 
+  // The days (Brasília) each person did any study that is not a lesson, one row a day.
+  private findOtherActivity(since: Date): Promise<{ userId: string; at: Date }[]> {
+    return this.prisma.$queryRaw`
+      SELECT DISTINCT "userId", date_trunc('day', "at" - interval '3 hours') + interval '3 hours' AS "at"
+      FROM (
+        SELECT "userId", "createdAt" AS "at" FROM "PuzzleAttempt"
+        UNION ALL SELECT "userId", "finishedAt" FROM "PuzzleRushRun"
+        UNION ALL SELECT "userId", "createdAt" FROM "SparringGame"
+        UNION ALL SELECT "userId", "reviewedAt" FROM "SparringGame"
+        UNION ALL SELECT "userId", "createdAt" FROM "CoordinateRound"
+        UNION ALL SELECT "userId", "createdAt" FROM "SafetyAttempt"
+        UNION ALL SELECT "userId", "createdAt" FROM "GameMistakeAttempt"
+      ) study
+      WHERE "at" >= ${since}`
+  }
+
   // Read side (CQRS-lite): loads the rows the window needs and lets the domain count. Practices,
   // lesson starts and progress are read from the lookback on (the window, or the oldest weekly
   // cohort); what the people active there practised before it comes as one row per exercise.
@@ -43,7 +59,7 @@ export class MetricsService {
     const since = metricsLookback(now, days)
     const exercise = { select: { lessonId: true, cardKind: true } } as const
 
-    const [starts, practices, recentProgress, signups, visits, firsts] = await Promise.all([
+    const [starts, practices, recentProgress, signups, visits, firsts, otherActivity] = await Promise.all([
       this.prisma.productEvent.findMany({
         where: { type: 'LESSON_START', createdAt: { gte: since } },
         select: { userId: true, lessonId: true, createdAt: true },
@@ -56,6 +72,7 @@ export class MetricsService {
       this.prisma.productEvent.findMany({ where: { type: 'SIGNUP', createdAt: { gte: since } }, select: { userId: true, createdAt: true } }),
       this.prisma.productEvent.groupBy({ by: ['day'], where: { type: 'VISIT', day: { gte: metricsDay(since) } }, _count: { _all: true } }),
       this.prisma.productEvent.groupBy({ by: ['type'], _min: { day: true } }),
+      this.findOtherActivity(since),
     ])
 
     const active = [
@@ -113,6 +130,7 @@ export class MetricsService {
         const known = exerciseById.get(row.exerciseId)
         return known ? [{ userId: row.userId, exerciseId: row.exerciseId, lessonId: known.lessonId, main: known.cardKind === null }] : []
       }),
+      otherActivity,
       trackingSince: { visits: firstDay('VISIT'), lessonStarts: firstDay('LESSON_START'), signups: firstDay('SIGNUP') },
     })
   }

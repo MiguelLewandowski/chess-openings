@@ -82,8 +82,8 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
   // One row of everything a guest can leave behind.
   async function fill(userId: string): Promise<void> {
     const now = new Date()
-    await prisma.userProgress.create({ data: { userId, exerciseId: exerciseIds[0] } })
-    await prisma.practiceSubmission.create({ data: { userId, exerciseId: exerciseIds[0], attemptId: randomUUID(), quality: 5, xpEarned: 15, missedMoves: [{ move: 1, fen: START, expected: 'e4', played: 'd4' }], seconds: 30 } })
+    await prisma.userProgress.create({ data: { userId, exerciseId: exerciseIds[0], rank: 6 } })
+    await prisma.practiceSubmission.create({ data: { userId, exerciseId: exerciseIds[0], attemptId: randomUUID(), rank: 6, quality: 5, xpEarned: 15, missedMoves: [{ move: 1, fen: START, expected: 'e4', played: 'd4' }], seconds: 30 } })
     await prisma.puzzleProfile.create({ data: { userId, rating: 912, ratedAttempts: 1, rushBest: 9 } })
     await prisma.puzzleServe.create({ data: { userId, puzzleId: puzzleIds[0] } })
     await prisma.puzzleAttempt.create({
@@ -111,7 +111,7 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     })
     await prisma.user.update({
       where: { id: userId },
-      data: { xp: 36, dailyXp: 36, dailyXpDate: now, dailyGoal: 30, streak: 1, lastStudyDate: now, streakFreezes: 1, frozenDays: ['2026-12-20'], styleArchetype: 'tactical' },
+      data: { xp: 36, dailyXp: 36, dailyXpDate: now, dailyGoal: 30, streak: 1, lastStudyDate: now, bestStreak: 4, frozenDays: ['2026-12-20'], styleArchetype: 'tactical' },
     })
   }
 
@@ -125,12 +125,12 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
         dailyGoal: true,
         streak: true,
         lastStudyDate: true,
-        streakFreezes: true,
+        bestStreak: true,
         frozenDays: true,
         styleArchetype: true,
         puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
-        progress: { select: { id: true, nextReview: true } },
-        practiceSubmissions: { select: { id: true, missedMoves: true, seconds: true } },
+        progress: { select: { id: true, nextReview: true, rank: true } },
+        practiceSubmissions: { select: { id: true, rank: true, missedMoves: true, seconds: true } },
         puzzleServes: { select: { puzzleId: true } },
         puzzleAttempts: { select: { id: true } },
         puzzleRushRuns: { select: { id: true, score: true } },
@@ -194,21 +194,33 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     expect(await prisma.gameMistake.findFirst({ where: { userId: ana.id } })).toMatchObject({ interval: 9, nextReview })
   })
 
-  it('keeps a streak held by a freeze, spending it', async () => {
+  it("keeps the account's pawn when the guest's schedule wins", async () => {
     const ana = await account()
-    await prisma.user.update({ where: { id: ana.id }, data: { streak: 30, streakFreezes: 1, lastStudyDate: new Date(Date.now() - 2 * DAY_MS) } })
+    const visitor = await guest()
+    const updatedAt = new Date(Date.now() - 5 * DAY_MS)
+    await prisma.userProgress.create({ data: { userId: ana.id, exerciseId: exerciseIds[0], rank: 8, interval: 45, updatedAt } })
+    await practice(visitor, exerciseIds[0]).expect(201)
+
+    await signIn(visitor).expect(200)
+
+    expect(await prisma.userProgress.findMany({ where: { userId: ana.id } })).toMatchObject([{ rank: 8, interval: 1 }])
+  })
+
+  it('keeps the streak over a day off, and the record', async () => {
+    const ana = await account()
+    await prisma.user.update({ where: { id: ana.id }, data: { streak: 30, bestStreak: 40, lastStudyDate: new Date(Date.now() - 2 * DAY_MS) } })
     const visitor = await guest()
     await practice(visitor, exerciseIds[0]).expect(201)
 
     const res = await signIn(visitor).expect(200)
 
     expect(res.body.user.streak).toBe(31)
-    expect(await prisma.user.findUnique({ where: { id: ana.id } })).toMatchObject({ streak: 31, streakFreezes: 0 })
+    expect(await prisma.user.findUnique({ where: { id: ana.id } })).toMatchObject({ streak: 31, bestStreak: 40, frozenDays: [expect.any(String)] })
   })
 
-  it('shows on /auth/me the streak a freeze is holding', async () => {
+  it('shows on /auth/me the streak a day off is holding', async () => {
     const ana = await account()
-    await prisma.user.update({ where: { id: ana.id }, data: { streak: 30, streakFreezes: 1, lastStudyDate: new Date(Date.now() - 2 * DAY_MS) } })
+    await prisma.user.update({ where: { id: ana.id }, data: { streak: 30, bestStreak: 40, lastStudyDate: new Date(Date.now() - 2 * DAY_MS) } })
     const me = await request(http()).get('/api/auth/me').set('Authorization', `Bearer ${ana.token}`).expect(200)
     expect(me.body.streak).toBe(30)
   })

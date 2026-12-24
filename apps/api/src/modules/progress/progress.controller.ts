@@ -5,6 +5,7 @@ import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
 import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
+import { NotebookDto } from './dto/notebook.dto'
 import { ProfileQueryDto } from './dto/profile-query.dto'
 import { MissedMoveEntryDto, MissedMovesQueryDto } from './dto/missed-move.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -22,7 +23,7 @@ export class ProgressController {
 
   // Declared before ':exerciseId' routes so the static paths win.
   @Get('today')
-  @ApiOperation({ summary: 'What the menu shows on every page', description: 'The day (XP against the daily goal, streak, freezes), the level and how many cards are due. Never reads the catalog: cheap enough for every page.' })
+  @ApiOperation({ summary: 'What the menu shows on every page', description: 'The day (XP against the daily goal, streak and its days off), the level and how many cards are due. Never reads the catalog: cheap enough for every page.' })
   @ApiResponse({ status: 200, description: 'Shell summary.', type: ShellSummaryDto })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   today(@Request() req: AuthenticatedRequest) {
@@ -105,6 +106,17 @@ export class ProgressController {
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   reviewDeck(@Request() req: AuthenticatedRequest) {
     return this.progressService.findReviewDeck(req.user.userId)
+  }
+
+  @Get('notebooks')
+  @ApiOperation({
+    summary: "The student's courses as boards of pawns",
+    description: 'One board per course with a line already played, one pawn per lesson: its square, the day the line comes back and whether it can walk today (same filter as the review queue).',
+  })
+  @ApiResponse({ status: 200, description: 'Notebooks.', type: [NotebookDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  notebooks(@Request() req: AuthenticatedRequest) {
+    return this.progressService.findNotebooks(req.user.userId)
   }
 
   @Get('profile')

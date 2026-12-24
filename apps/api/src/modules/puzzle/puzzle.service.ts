@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { Prisma } from '@prisma/client'
 import { randomInt } from 'node:crypto'
 import {
-  FROZEN_DAYS_KEPT,
   FinishPuzzleRush,
   InvalidRushScoreError,
   PuzzleAnswerRefusedError,
@@ -38,6 +37,7 @@ import {
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 import { buildPuzzleTree } from './puzzle-tree'
 
@@ -169,13 +169,10 @@ export class PuzzleService {
           update: { rushBest: result.best },
         })
         if (score > 0) {
-          const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
           await tx.user.update({
             where: { id: userId },
             data: {
-              streak: result.streak.streak,
-              streakFreezes: result.streak.freezes,
-              frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+              ...streakColumns(result.streak),
               lastStudyDate: now,
               xp: { increment: result.xpEarned },
               dailyXp: result.dailyXp,
@@ -265,10 +262,9 @@ export class PuzzleService {
     if (await tx.puzzleAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } }, select: { id: true } })) return null
 
     const result = await new SolvePuzzle(new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({ userId, puzzleId, run })
-    const [unlockedBefore, solvedBefore, stored] = await Promise.all([
+    const [unlockedBefore, solvedBefore] = await Promise.all([
       tx.userAchievement.findMany({ where: { userId }, select: { key: true } }),
       tx.puzzleAttempt.count({ where: { userId, result: 'solved', rated: true } }),
-      tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } }),
     ])
     const before = new Set(unlockedBefore.map((a) => a.key))
     const newAchievements: AchievementKey[] = reachedAchievements({
@@ -309,9 +305,7 @@ export class PuzzleService {
     await tx.user.update({
       where: { id: userId },
       data: {
-        streak: result.streak.streak,
-        streakFreezes: result.streak.freezes,
-        frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+        ...streakColumns(result.streak),
         lastStudyDate: result.dailyXpDate,
         xp: { increment: result.xpEarned },
         dailyXp: result.dailyXp,

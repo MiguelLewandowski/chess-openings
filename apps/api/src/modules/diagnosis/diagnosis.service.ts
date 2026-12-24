@@ -5,6 +5,7 @@ import {
   GameSourceUnavailableError,
   PlayerNotFoundError,
   canOpenLesson,
+  DEFAULT_LANGUAGE,
   type CatalogCourse,
   type OpeningDiagnosis,
   type OpeningStyle,
@@ -58,6 +59,7 @@ export class DiagnosisService {
         maxGames: query.maxGames ?? DEFAULT_MAX_GAMES,
         speeds: query.speeds ?? [...GAME_SPEEDS],
         catalog,
+        language: query.language,
       })
       this.results.set(resultKey(query), diagnosis, diagnosis.partial ? PARTIAL_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
       return diagnosis
@@ -104,17 +106,20 @@ export class DiagnosisService {
         name: true,
         family: true,
         style: true,
+        language: true,
         accessMode: true,
         freeLessonCount: true,
         lessons: {
           select: {
             id: true,
             order: true,
+            title: true,
             exercises: {
               where: { cardKind: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
               select: { moves: { select: { id: true, san: true, parentId: true, isOpponentResponse: true } } },
             },
           },
+          orderBy: { order: 'asc' },
         },
       },
       orderBy: { name: 'asc' },
@@ -122,21 +127,18 @@ export class DiagnosisService {
 
     const courses: CatalogCourse[] = []
     for (const opening of openings) {
-      const exercises = opening.lessons.flatMap((lesson) => lesson.exercises)
-      const lines = exercises.flatMap((exercise) => linesOf(exercise.moves))
-      const studentColor = studentColorOf(exercises.flatMap((exercise) => exercise.moves))
-      if (lines.length === 0 || !studentColor) continue
-      courses.push({
-        slug: opening.slug,
-        name: opening.name,
-        family: opening.family,
-        style: opening.style as OpeningStyle | null,
-        studentColor,
-        lines,
-        openLines: opening.lessons
-          .filter((lesson) => canOpenLesson({ ...opening, lessonId: lesson.id, hasAccess: false }))
-          .flatMap((lesson) => lesson.exercises.flatMap((exercise) => linesOf(exercise.moves))),
-      })
+      const lessons = opening.lessons
+        .map((lesson) => ({
+          id: lesson.id,
+          title: lesson.title,
+          lines: lesson.exercises.flatMap((exercise) => linesOf(exercise.moves)),
+          open: canOpenLesson({ ...opening, lessonId: lesson.id, hasAccess: false }),
+        }))
+        .filter((lesson) => lesson.lines.length > 0)
+      const studentColor = studentColorOf(opening.lessons.flatMap((lesson) => lesson.exercises.flatMap((exercise) => exercise.moves)))
+      if (lessons.length === 0 || !studentColor) continue
+      const { slug, name, family, language } = opening
+      courses.push({ slug, name, family, language, style: opening.style as OpeningStyle | null, studentColor, lessons })
     }
     return courses
   }
@@ -144,7 +146,7 @@ export class DiagnosisService {
 
 function resultKey(query: DiagnosisQueryDto): string {
   const speeds = [...(query.speeds ?? GAME_SPEEDS)].sort().join(',')
-  return `${query.platform}|${query.username.toLowerCase()}|${query.maxGames ?? DEFAULT_MAX_GAMES}|${speeds}`
+  return `${query.platform}|${query.username.toLowerCase()}|${query.maxGames ?? DEFAULT_MAX_GAMES}|${speeds}|${query.language ?? DEFAULT_LANGUAGE}`
 }
 
 // Root-to-leaf paths of a lesson's move tree.

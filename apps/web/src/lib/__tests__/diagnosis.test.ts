@@ -3,10 +3,8 @@ import type { OpeningStat } from '@chess-openings/domain'
 import { MESSAGE_AREAS } from '@/i18n/messages'
 import {
   courseHref,
-  deviationSentence,
   evaluationSentence,
   fenAfterMoves,
-  marginSentence,
   numberedLine,
   openingLabel,
   openingOwner,
@@ -32,8 +30,7 @@ const stat = (over: Partial<OpeningStat> = {}): OpeningStat => ({
   expectedScore: 0.502,
   pointsDiff: -5.1,
   marginOfError: 0.15,
-  zScore: -1.6,
-  confidence: 'moderate',
+  verdict: 'chance',
   averageOpponentRating: 1510,
   evaluation: null,
   typicalLine: ['e4', 'c5', 'Nf3'],
@@ -139,40 +136,22 @@ describe('scoreSentence', () => {
 
   it('turns the numbers into one sentence a beginner reads', () => {
     expect(scoreSentence(stat(), pt, 'pt')).toBe(
-      'Com a Defesa Siciliana, você fez 38% dos pontos em 41 partidas. Pelo rating dos adversários, o esperado era 50%.',
+      'Com a Defesa Siciliana, você fez 38% dos pontos em 41 partidas. Pelo rating dos adversários, o previsto era 50%.',
     )
   })
 
   it('handles a family without translation and a single game', () => {
     expect(scoreSentence(stat({ family: 'Amar Opening', color: 'white', games: 1, score: 1, expectedScore: 0.5 }), pt, 'pt')).toBe(
-      'Com Amar Opening, você fez 100% dos pontos em 1 partida. Pelo rating dos adversários, o esperado era 50%.',
+      'Com Amar Opening, você fez 100% dos pontos em 1 partida. Pelo rating dos adversários, o previsto era 50%.',
     )
   })
 
   it('says the same in English and Spanish', () => {
     expect(scoreSentence(stat(), en, 'en')).toBe(
-      'With the Sicilian Defence, you scored 38% of the points in 41 games. Going by your opponents’ ratings, you were expected to score 50%.',
+      'With the Sicilian Defence, you scored 38% of the points in 41 games. Going by your opponents’ ratings, 50% was the prediction.',
     )
     expect(scoreSentence(stat({ family: 'Queens Gambit', color: 'white', games: 1 }), es, 'es')).toBe(
-      'Jugando el Gambito de Dama, sumaste 38% de los puntos en 1 partida. Según el rating de tus rivales, lo esperado era 50%.',
-    )
-  })
-})
-
-describe('marginSentence', () => {
-  // stat(): −5,1 points in 41 games. Margin 0,12 → ±4,9 points (band below zero); 0,15 → ±6,2 (crosses zero).
-  it('follows the drawn 95% band: clear only when it does not cross zero', () => {
-    expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), pt, 'pt')).toBe(
-      'A diferença é grande demais para ser só acaso (margem de erro de 12 pontos percentuais).',
-    )
-    expect(marginSentence(stat({ confidence: 'moderate', marginOfError: 0.15 }), pt, 'pt')).toBe(
-      'A diferença cabe no acaso (margem de erro de 15 pontos percentuais).',
-    )
-    expect(marginSentence(stat({ confidence: 'low', marginOfError: 0.2 }), en, 'en')).toBe(
-      'The gap is within chance (margin of error of 20 percentage points).',
-    )
-    expect(marginSentence(stat({ confidence: 'high', marginOfError: 0.12 }), es, 'es')).toBe(
-      'La diferencia es demasiado grande para ser solo azar (margen de error de 12 puntos porcentuales).',
+      'Jugando el Gambito de Dama, sumaste 38% de los puntos en 1 partida. Según el rating de tus rivales, lo previsto era 50%.',
     )
   })
 })
@@ -212,27 +191,6 @@ describe('numberedLine', () => {
     expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'pt')).toBe('1.e4 c5 2.Cf3 d6 3.Bb5+')
     expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'en')).toBe('1.e4 c5 2.Nf3 d6 3.Bb5+')
     expect(numberedLine(['e4', 'c5', 'Nf3', 'd6', 'Bb5+'], 'es')).toBe('1.e4 c5 2.Cf3 d6 3.Ab5+')
-  })
-})
-
-describe('deviationSentence', () => {
-  it('says where the player left the course and what the course plays', () => {
-    const line = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4']
-    expect(deviationSentence({ line, played: 'Nc6', courseMoves: ['Nf6'], games: 12 }, pt, 'pt')).toBe(
-      'Em 12 partidas você saiu da linha do curso em 4...Cc6; o curso joga 4...Cf6.',
-    )
-    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 1 }, pt, 'pt')).toBe(
-      'Em 1 partida você saiu da linha do curso em 2.Bc4; o curso joga 2.Cf3 ou 2.c3.',
-    )
-  })
-
-  it('in English and Spanish, with their letters', () => {
-    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 1 }, en, 'en')).toBe(
-      'In 1 game you left the course line at 2.Bc4; the course plays 2.Nf3 or 2.c3.',
-    )
-    expect(deviationSentence({ line: ['e4', 'c5'], played: 'Bc4', courseMoves: ['Nf3', 'c3'], games: 2 }, es, 'es')).toBe(
-      'En 2 partidas saliste de la línea del curso en 2.Ac4; el curso juega 2.Cf3 o 2.c3.',
-    )
   })
 })
 
