@@ -30,6 +30,8 @@ export interface IngestExerciseData {
 }
 
 export interface IngestLessonData {
+  // Names the lesson from one version of the course to the next, whatever its title and order.
+  sourceKey: string
   title: string
   order: number
   // The opponent move that opens the lesson's branch of the trail (see branchOf); null when

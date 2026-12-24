@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
-import type { IContentRepository, IngestStudyData, IngestMoveNode, StudyIdentity } from '@chess-openings/domain'
+import type { IContentRepository, IngestExerciseData, IngestLessonData, IngestStudyData, IngestMoveNode, StudyIdentity } from '@chess-openings/domain'
 
 @Injectable()
 export class PrismaContentRepository implements IContentRepository {
@@ -47,34 +47,7 @@ export class PrismaContentRepository implements IContentRepository {
         // students' progress on them.
         await tx.lesson.deleteMany({ where: { openingId: opening.id } })
 
-        // Ids are made here so the whole study goes in three bulk inserts. One insert per move
-        // is a round trip each, and against a remote database (production) a study of 15
-        // lessons outlived the transaction timeout.
-        const nextId = orderedIds()
-        const lessons: Prisma.LessonCreateManyInput[] = []
-        const exercises: Prisma.ExerciseCreateManyInput[] = []
-        const moves: Prisma.MoveCreateManyInput[] = []
-        for (const lessonData of data.lessons) {
-          const lessonId = nextId()
-          lessons.push({ id: lessonId, title: lessonData.title, order: lessonData.order, branch: lessonData.branch, quickStart: lessonData.quickStart, openingId: opening.id })
-          for (const ex of lessonData.exercises) {
-            const exerciseId = nextId()
-            exercises.push({
-              id: exerciseId,
-              title: ex.title,
-              type: ex.type,
-              cardKind: ex.cardKind,
-              description: ex.description,
-              lessonId,
-              initialFen: ex.initialFen,
-            })
-            collectMoves(ex.moves, exerciseId, null, moves, nextId)
-          }
-        }
-        await tx.lesson.createMany({ data: lessons })
-        await tx.exercise.createMany({ data: exercises })
-        // Parents come before their children in the list, so each row's parent already exists.
-        await tx.move.createMany({ data: moves })
+        await insertContent(tx, opening.id, { lessons: data.lessons }, orderedIds())
 
         return { id: opening.id, name: opening.name }
       },
@@ -87,6 +60,35 @@ export class PrismaContentRepository implements IContentRepository {
 // re-import of one never touches its sisters.
 function openingKey({ family, style, openingSlug }: StudyIdentity): Prisma.OpeningWhereUniqueInput {
   return family && style ? { family_style: { family, style } } : { slug: openingSlug }
+}
+
+// New lessons, and new exercises in lessons that exist. Ids are made here so everything goes in
+// three bulk inserts. One insert per move is a round trip each, and against a remote database
+// (production) a study of 15 lessons outlived the transaction timeout.
+export async function insertContent(
+  tx: Prisma.TransactionClient,
+  openingId: string,
+  content: { lessons: IngestLessonData[]; exercises?: { lessonId: string; data: IngestExerciseData }[] },
+  nextId: () => string,
+): Promise<void> {
+  const lessons: Prisma.LessonCreateManyInput[] = []
+  const exercises: Prisma.ExerciseCreateManyInput[] = []
+  const moves: Prisma.MoveCreateManyInput[] = []
+  const addExercise = (lessonId: string, { title, type, cardKind, description, initialFen, moves: tree }: IngestExerciseData) => {
+    const id = nextId()
+    exercises.push({ id, title, type, cardKind, description, initialFen, lessonId })
+    collectMoves(tree, id, null, moves, nextId)
+  }
+  for (const { sourceKey, title, order, branch, quickStart, exercises: own } of content.lessons) {
+    const id = nextId()
+    lessons.push({ id, sourceKey, title, order, branch, quickStart, openingId })
+    for (const exercise of own) addExercise(id, exercise)
+  }
+  for (const { lessonId, data } of content.exercises ?? []) addExercise(lessonId, data)
+  await tx.lesson.createMany({ data: lessons })
+  await tx.exercise.createMany({ data: exercises })
+  // Parents come before their children in the list, so each row's parent already exists.
+  await tx.move.createMany({ data: moves })
 }
 
 export function collectMoves(

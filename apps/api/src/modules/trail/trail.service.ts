@@ -24,7 +24,7 @@ export class TrailService {
   private async facts(userId: string): Promise<TrailFacts> {
     const [trailLessons, doneLessonRows, solvedPuzzles, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
       this.prisma.lesson.findMany({
-        where: { opening: { slug: { in: [...TRAIL_COURSES] } } },
+        where: { retiredAt: null, opening: { slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, opening: { select: { slug: true } } },
       }),
       // A lesson is done once its main exercise has progress (the rule of findCompletedLessonIds).

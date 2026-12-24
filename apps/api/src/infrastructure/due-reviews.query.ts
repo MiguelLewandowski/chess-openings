@@ -50,6 +50,7 @@ export function reviewDeckWhere(userId: string, { paths, lockedLessonIds }: Revi
   return {
     userId,
     exercise: {
+      retiredAt: null,
       type: 'PRACTICE',
       OR: [{ cardKind: null }, { cardKind: 'TRAP' }],
       lessonId: { notIn: [...lockedLessonIds] },

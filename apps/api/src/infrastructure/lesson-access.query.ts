@@ -8,7 +8,7 @@ import { canOpenLesson, courseKeyOf, familyNameOf } from '@chess-openings/domain
 export async function findLockedLessonIds(db: Prisma.TransactionClient, userId: string): Promise<Set<string>> {
   const paid = await db.opening.findMany({
     where: { accessMode: 'PAID' },
-    select: { slug: true, family: true, accessMode: true, freeLessonCount: true, lessons: { select: { id: true, order: true } } },
+    select: { slug: true, family: true, accessMode: true, freeLessonCount: true, lessons: { where: { retiredAt: null }, select: { id: true, order: true } } },
   })
   if (paid.length === 0) return new Set()
 

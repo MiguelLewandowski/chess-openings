@@ -270,7 +270,7 @@ export class ProgressService {
                 family: true,
                 language: true,
                 accessMode: true,
-                _count: { select: { lessons: true } },
+                _count: { select: { lessons: { where: { retiredAt: null } } } },
               },
             },
           },
@@ -420,7 +420,7 @@ export class ProgressService {
         userId,
         // Neither unknown (an older page) nor a clean run.
         AND: [{ missedMoves: { not: Prisma.DbNull } }, { missedMoves: { not: [] } }],
-        exercise: { lessonId: { equals: lessonId, notIn: [...locked] } },
+        exercise: { retiredAt: null, lessonId: { equals: lessonId, notIn: [...locked] } },
       },
       select: {
         exerciseId: true,
@@ -464,7 +464,7 @@ export class ProgressService {
   }
 
   private async courseProgress(db: Prisma.TransactionClient, openingId: string, totalLessons: number, completed: Set<string>) {
-    const lessons = await db.lesson.findMany({ where: { openingId }, select: { id: true } })
+    const lessons = await db.lesson.findMany({ where: { openingId, retiredAt: null }, select: { id: true } })
     return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
   }
 
@@ -563,6 +563,7 @@ export class ProgressService {
           family: true,
           style: true,
           lessons: {
+            where: { retiredAt: null },
             select: { id: true, title: true, order: true, branch: true, quickStart: true },
             orderBy: { order: 'asc' },
           },
@@ -582,6 +583,7 @@ export class ProgressService {
               type: true,
               lessonId: true,
               cardKind: true,
+              retiredAt: true,
               lesson: { select: { opening: { select: { isTutorial: true, family: true, style: true } } } },
             },
           },
@@ -607,8 +609,9 @@ export class ProgressService {
     const isActivePath = ({ family, style }: { family: string | null; style: string | null }) =>
       family === null || paths.some((p) => p.family === family && p.style === style)
     const practice = progress.filter(
-      ({ exercise: { type, cardKind, lessonId, lesson } }) =>
+      ({ exercise: { type, cardKind, lessonId, lesson, retiredAt } }) =>
         type === 'PRACTICE' &&
+        retiredAt === null &&
         comesBackForReview(cardKind) &&
         !lesson.opening.isTutorial &&
         isActivePath(lesson.opening) &&
@@ -752,7 +755,7 @@ export class ProgressService {
   // The main practice of each lesson: the first one written, as everywhere else.
   private async findPracticeLines(lessonIds: string[]): Promise<Map<string, PracticeLine>> {
     const rows = await this.prisma.exercise.findMany({
-      where: { lessonId: { in: lessonIds }, type: 'PRACTICE', cardKind: null },
+      where: { lessonId: { in: lessonIds }, type: 'PRACTICE', cardKind: null, retiredAt: null },
       orderBy: { id: 'desc' },
       select: { lessonId: true, initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
     })
@@ -768,7 +771,7 @@ export class ProgressService {
     const rows = await this.prisma.userProgress.findMany({
       where: {
         userId,
-        exercise: { lesson: { openingId }, cardKind: null },
+        exercise: { lesson: { openingId, retiredAt: null }, cardKind: null },
       },
       select: { exercise: { select: { lessonId: true } } },
     })

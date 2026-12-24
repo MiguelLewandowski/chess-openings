@@ -2,10 +2,11 @@
 // `pnpm lessons:import` replaces the lessons, and the cascade deletes the students' progress
 // on them; this keeps every Lesson and Exercise id. Two modes:
 //
-//   (default) tree:  rewrites the exercises whose content changed (fields + move tree). For a
-//                    fix that changes positions or moves, e.g. the "Primeiros passos" tutorial.
-//                    A card left out of the PGN leaves the course; its practices, and the
-//                    review when another card asks the same position, go to a card that stays.
+//   (default) tree:  lessons and cards may be new, renamed, moved or gone, and the exercises whose
+//                    content changed are rewritten. A lesson is recognised by its key
+//                    ([LessonKey], written by lessons:export), title or moves; a card, by its
+//                    position. What left the course is hidden, never deleted: the progress on it
+//                    stays, and comes back with it.
 //   --texto          text only: updates comments and arrows of the moves (and the title and
 //                    description of the exercises) in place, keeping even the Move ids. Aborts
 //                    if any move differs; then the fix needs the tree mode.
@@ -13,9 +14,11 @@
 //   pnpm lessons:update-in-place content/primeiros-passos.pgn                     (dry run)
 //   pnpm lessons:update-in-place content/primeiros-passos.pgn --apply
 //   pnpm lessons:update-in-place out/lesson-author/francesa.pgn --slug defesa-francesa --texto [--apply]
+//   pnpm lessons:update-in-place --slug defesa-francesa --versoes
+//   pnpm lessons:update-in-place --slug defesa-francesa --versao 1 [--apply]      (back to a release)
 //
-// Dry run by default (shows the diff, writes nothing). Aborts without writing when lessons or
-// exercises no longer pair up one to one. Safe to run again: a second --apply finds nothing.
+// Dry run by default (shows the diff, writes nothing). Every --apply in the tree mode is a release
+// of the course, with its PGN. Safe to run again: a second --apply finds nothing.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -23,25 +26,31 @@ import { IngestStudy, type IContentRepository, type EngineEvaluation, type IEngi
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { EngineService } from '../src/infrastructure/services/engine.service'
+import { writeCoursePgn } from '../src/infrastructure/course-pgn'
 import {
   StructureMismatchError,
   applyInPlaceUpdate,
   applyTextUpdate,
+  isEmptyPlan,
   loadStoredOpening,
   planInPlaceUpdate,
   planTextUpdate,
-  type CardRemoval,
   type InPlacePlan,
+  type RetiredExercise,
   type StoredOpening,
   type TextPlan,
 } from '../src/infrastructure/repositories/content-in-place'
 
 const USAGE = `Uso: pnpm lessons:update-in-place <arquivo.pgn> [--slug <slug do curso>] [--texto] [--apply]
+     pnpm lessons:update-in-place --slug <slug do curso> --versoes | --versao <n> [--apply]
 
-  --slug    curso a atualizar (padrão: o slug que o import daria ao PGN; um caminho de família,
-            como defesa-francesa-equilibrado, precisa ser informado)
-  --texto   só texto: comentários, setas, título e descrição; mantém até os ids dos lances
-  --apply   grava (sem ele, só mostra o diff)`
+  --slug           curso a atualizar (padrão: o slug que o import daria ao PGN; um caminho de família,
+                   como defesa-francesa-equilibrado, precisa ser informado)
+  --texto          só texto: comentários, setas, título e descrição; mantém até os ids dos lances
+  --aposentar <n>  confirma que n lições saem do curso (o progresso nelas fica guardado)
+  --versoes        lista as publicações do curso
+  --versao <n>     volta à publicação n, no lugar de um arquivo
+  --apply          grava (sem ele, só mostra o diff)`
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -50,29 +59,34 @@ async function main(): Promise<void> {
       apply: { type: 'boolean', default: false },
       texto: { type: 'boolean', default: false },
       slug: { type: 'string' },
+      aposentar: { type: 'string' },
+      versao: { type: 'string' },
+      versoes: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
   })
-  if (values.help || positionals.length !== 1) {
+  const fromRelease = values.versoes || values.versao !== undefined
+  if (values.help || positionals.length !== (fromRelease ? 0 : 1) || (fromRelease && !values.slug)) {
     console.log(USAGE)
     process.exit(values.help ? 0 : 1)
   }
-  const file = positionals[0]
   const { apply, texto } = values
 
   const target = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
   console.log(`Banco: ${target ? `${target.hostname}:${target.port}${target.pathname}` : '(DATABASE_URL do .env)'}`)
-  console.log(`PGN: ${file}  Modo: ${texto ? 'texto' : 'árvore'}, ${apply ? 'APPLY (grava)' : 'dry-run (não grava)'}\n`)
+  console.log(`PGN: ${values.versao ? `versão ${values.versao} do curso` : (positionals[0] ?? '-')}  Modo: ${texto ? 'texto' : 'árvore'}, ${apply ? 'APPLY (grava)' : 'dry-run (não grava)'}\n`)
 
   const prisma = new PrismaService()
   await prisma.$connect()
   // The engine only fills absoluteCp of the moves the tree mode rewrites, so the dry run and
   // the text mode skip it.
   const engine: IEngineService = apply && !texto ? storedEvaluations(prisma) : { getEvaluationsBatch: async () => ({}) }
-  const next = await parseStudy(readFileSync(resolve(file), 'utf8').trim(), engine)
-  const slug = values.slug ?? next.openingSlug
 
   try {
+    if (values.versoes) return await printReleases(prisma, values.slug!)
+    const pgn = values.versao ? await releasePgn(prisma, values.slug!, Number(values.versao)) : readFileSync(resolve(positionals[0]), 'utf8').trim()
+    const next = await parseStudy(pgn, engine)
+    const slug = values.slug ?? next.openingSlug
     const stored = await loadStoredOpening(prisma, slug)
     if (!stored) throw new Error(`Nenhum curso com slug "${slug}" no banco. Confira o --slug.`)
     console.log(`Curso: ${stored.name} (${stored.slug}${stored.isTutorial ? ', tutorial' : ''})`)
@@ -92,15 +106,20 @@ async function main(): Promise<void> {
       return
     }
     if (texto) await applyTextUpdate(prisma, plan as TextPlan)
-    else await applyInPlaceUpdate(prisma, plan as InPlacePlan)
+    else {
+      const tree = plan as InPlacePlan
+      if (tree.retiredLessons.length !== Number(values.aposentar ?? 0)) {
+        throw new Error(`${tree.retiredLessons.length} lição(ões) saem do curso. Se é isso mesmo, rode de novo com --aposentar ${tree.retiredLessons.length}.`)
+      }
+      await applyInPlaceUpdate(prisma, tree, { pgn, current: writeCoursePgn(stored) })
+    }
 
     const after = (await loadStoredOpening(prisma, slug)) as StoredOpening
     const leftover = texto ? planTextUpdate(after, next) : planInPlaceUpdate(after, next)
     const progressAfter = await progressSnapshot(prisma, stored.id)
-    const removals = texto ? [] : (plan as InPlacePlan).removals
-    const sameProgress = keptProgress(progressBefore, progressAfter, removals)
-    const verdict = !sameProgress ? 'DIFERENTES do esperado' : removals.length > 0 ? 'como esperado: ninguém perdeu revisão' : 'iguais a antes'
-    console.log(`\nGravado. Depois: ${progressAfter.count} UserProgress, ${progressAfter.submissions} PracticeSubmission (${verdict})`)
+    const retired = texto ? [] : (plan as InPlacePlan).retiredExercises
+    const sameProgress = keptProgress(progressBefore, progressAfter, retired)
+    console.log(`\nGravado. Depois: ${progressAfter.count} UserProgress, ${progressAfter.submissions} PracticeSubmission (${sameProgress ? 'ninguém perdeu progresso' : 'DIFERENTES do esperado'})`)
     console.log(`Conferência: ${isEmpty(leftover) ? 'o banco já bate com o PGN' : 'AINDA HÁ DIFERENÇAS'}`)
     if (!sameProgress || !isEmpty(leftover)) process.exit(1)
   } catch (error) {
@@ -114,10 +133,19 @@ async function main(): Promise<void> {
   }
 }
 
-const isEmpty = (plan: InPlacePlan | TextPlan): boolean =>
-  'moves' in plan
-    ? plan.moves.length === 0 && plan.exercises.length === 0
-    : plan.removals.length === 0 && plan.exercises.length === 0 && plan.branches.length === 0
+const isEmpty = (plan: InPlacePlan | TextPlan): boolean => ('moves' in plan ? plan.moves.length === 0 && plan.exercises.length === 0 : isEmptyPlan(plan))
+
+async function printReleases(prisma: PrismaService, slug: string): Promise<void> {
+  const releases = await prisma.courseRelease.findMany({ where: { opening: { slug } }, orderBy: { number: 'asc' }, select: { number: true, createdAt: true, pgn: true } })
+  if (releases.length === 0) console.log('Nenhuma publicação guardada: a primeira é gravada no próximo --apply.')
+  for (const { number, createdAt, pgn } of releases) console.log(`  ${number}  ${createdAt.toISOString()}  ${pgn.split('[Event ').length - 1} partidas no PGN`)
+}
+
+async function releasePgn(prisma: PrismaService, slug: string, number: number): Promise<string> {
+  const release = await prisma.courseRelease.findFirst({ where: { opening: { slug }, number }, select: { pgn: true } })
+  if (!release) throw new Error(`O curso "${slug}" não tem a versão ${number}. Veja com --versoes.`)
+  return release.pgn
+}
 
 // A rewritten move keeps the evaluation it had; the cloud is asked only about positions the
 // database does not know yet.
@@ -169,30 +197,38 @@ async function progressSnapshot(prisma: PrismaService, openingId: string): Promi
   return { count: rows.length, reviews: new Map(rows.map((r) => [`${r.userId}:${r.exerciseId}`, r.nextReview.getTime()])), submissions }
 }
 
-// Same rows and dates, except that the copies of a card become one with the earliest date.
-function keptProgress(before: ProgressSnapshot, after: ProgressSnapshot, removals: CardRemoval[]): boolean {
-  const removed = new Map(removals.map((r) => [r.exerciseId, r]))
-  const expected = new Map<string, number>()
-  for (const [key, date] of before.reviews) {
-    const [userId, exerciseId] = key.split(':')
-    const removal = removed.get(exerciseId)
-    if (removal && !removal.samePosition) continue
-    const target = `${userId}:${removal?.heir.exerciseId ?? exerciseId}`
-    expected.set(target, Math.min(date, expected.get(target) ?? Infinity))
-  }
-  return (
-    before.submissions === after.submissions &&
-    expected.size === after.reviews.size &&
-    [...expected].every(([key, date]) => after.reviews.get(key) === date)
-  )
+// Every row that existed is still there with its date; the card that takes over from a retired one
+// may have got its review, never a later one.
+function keptProgress(before: ProgressSnapshot, after: ProgressSnapshot, retired: RetiredExercise[]): boolean {
+  const heirs = new Set(retired.flatMap((r) => r.heir?.exerciseId ?? []))
+  const kept = [...before.reviews].every(([key, date]) => {
+    const now = after.reviews.get(key)
+    return now === date || (now !== undefined && now < date && heirs.has(key.split(':')[1]))
+  })
+  const added = [...after.reviews.keys()].filter((key) => !before.reviews.has(key))
+  return kept && before.submissions === after.submissions && added.every((key) => heirs.has(key.split(':')[1]))
 }
 
 function printTreePlan(plan: InPlacePlan): void {
-  console.log(`${plan.exercises.length} exercício(s) a atualizar, ${plan.removals.length} cartão(ões) a tirar, ${plan.unchanged} sem mudança`)
-  for (const { label, exerciseId, heir, samePosition } of plan.removals) {
-    console.log(`\n• sai ${label}  [${exerciseId}]`)
-    console.log(samePosition ? `    revisão e treinos vão para o cartão igual: ${heir.label}` : `    cartão sem revisão própria; os treinos vão para: ${heir.label}`)
+  console.log(
+    `Lições: ${plan.newLessons.length} nova(s), ${plan.lessons.length} com título, ordem ou ramo diferente, ${plan.retiredLessons.length} que sai(em).\n` +
+      `Exercícios: ${plan.newExercises.length} novo(s), ${plan.exercises.length} a atualizar, ${plan.placements.length} que muda(m) de lugar ou volta(m), ` +
+      `${plan.retiredExercises.length} que sai(em), ${plan.unchanged} sem mudança.`,
+  )
+  for (const lesson of plan.newLessons) console.log(`\n+ lição nova: ${lesson.order}. ${lesson.title} (${lesson.exercises.length} exercícios)`)
+  for (const { label } of plan.newExercises) console.log(`\n+ ${label}`)
+  for (const { title } of plan.retiredLessons) console.log(`\n- sai a lição ${title}: some das telas, o progresso fica guardado`)
+  for (const { label, exerciseId, heir } of plan.retiredExercises) {
+    console.log(`\n- sai ${label}  [${exerciseId}]${heir ? `\n    a revisão segue no cartão igual: ${heir.label}` : ''}`)
   }
+  for (const { before, after, returns } of plan.lessons) {
+    console.log(`\n• ${before.title}${returns ? ': volta ao curso' : ''}`)
+    if (before.title !== after.title) console.log(`    título: "${before.title}" → "${after.title}"`)
+    if (before.order !== after.order) console.log(`    ordem: ${before.order} → ${after.order}`)
+    if (before.branch !== after.branch) console.log(`    ramo: ${before.branch ?? '(nenhum)'} → ${after.branch ?? '(nenhum)'}`)
+    if (before.quickStart !== after.quickStart) console.log(`    começo rápido: ${after.quickStart ? 'entra' : 'sai'}`)
+  }
+  for (const { label, returns } of plan.placements) console.log(`\n• ${label}: ${returns ? 'volta ao curso' : 'mudou de lição ou de tipo'}`)
   for (const change of plan.exercises) {
     const { before, after } = change
     console.log(`\n• ${change.label}  [${change.exerciseId}]`)
@@ -208,7 +244,6 @@ function printTreePlan(plan: InPlacePlan): void {
       console.log(`    comentário em ${c.at}:\n      - ${c.before ?? '(nenhum)'}\n      + ${c.after ?? '(nenhum)'}`)
     }
   }
-  for (const b of plan.branches) console.log(`\n• ${b.title}: ramo ${b.before ?? '(nenhum)'} → ${b.after ?? '(nenhum)'}`)
 }
 
 function printTextPlan(plan: TextPlan): void {

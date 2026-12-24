@@ -4,7 +4,7 @@ import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { writeCoursePgn } from '../src/infrastructure/course-pgn'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
-import { StructureMismatchError, applyInPlaceUpdate, loadStoredOpening, planInPlaceUpdate } from '../src/infrastructure/repositories/content-in-place'
+import { applyInPlaceUpdate, isEmptyPlan, loadStoredOpening, planInPlaceUpdate } from '../src/infrastructure/repositories/content-in-place'
 
 const AFTER_NC6 = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3'
 const AFTER_NF6 = 'rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3'
@@ -57,8 +57,7 @@ describe('Cards of a published course (e2e)', () => {
     const pgn = writeCoursePgn(await stored())
     expect(pgn).toContain('[%miss Qh5:0.1:1.2:Nc6/Qxf7+]')
     const plan = planInPlaceUpdate(await stored(), await parse(pgn))
-    expect(plan.exercises).toEqual([])
-    expect(plan.removals).toEqual([])
+    expect(isEmptyPlan(plan)).toBe(true)
     expect(plan.unchanged).toBe(9)
   })
 
@@ -72,7 +71,7 @@ describe('Cards of a published course (e2e)', () => {
     expect(writeCoursePgn(opening!).match(/\[Module "quick-start"\]/g)).toHaveLength(2)
   })
 
-  it('removes repeated cards, keeping the review that comes back first and every practice', async () => {
+  it('takes repeated cards out, going on with the review that comes back first', async () => {
     const ids = await cardIds()
     const [kept, copy] = [ids['Um Armadilha: 2...Cf6?'], ids['Dois Armadilha: 2...Cf6?']]
     const [ana, bia] = await Promise.all(['ana', 'bia'].map((name) => ctx.prisma.user.create({ data: { email: `${name}@example.com`, name } })))
@@ -82,27 +81,23 @@ describe('Cards of a published course (e2e)', () => {
       data: [kept, copy, ids['Dois Crítica: após 2...Cf6']].map((exerciseId, i) => ({ userId: ana.id, attemptId: `a${i}`, exerciseId, quality: 5, xpEarned: 1 })),
     })
 
-    const plan = planInPlaceUpdate(await stored(), await parse([LESSON_1, CRITICAL_1, TRAP_1, LESSON_2].join('\n')))
-    expect(plan.removals.map((r) => [r.label, r.heir.label, r.samePosition])).toEqual([
-      ['Dois › Crítica: após 2...Cc6', 'Um › Crítica: após 2...Cc6', true],
-      ['Dois › Crítica: após 2...Cf6', 'Um › Crítica: após 2...Cc6', false],
-      ['Dois › Armadilha: 2...Cf6?', 'Um › Armadilha: 2...Cf6?', true],
+    const revised = [LESSON_1, CRITICAL_1, TRAP_1, LESSON_2].join('\n')
+    const plan = planInPlaceUpdate(await stored(), await parse(revised))
+    expect(plan.retiredExercises.map((r) => [r.label, r.heir?.label])).toEqual([
+      ['Dois › Crítica: após 2...Cc6', 'Um › Crítica: após 2...Cc6'],
+      ['Dois › Crítica: após 2...Cf6', undefined],
+      ['Dois › Armadilha: 2...Cf6?', 'Um › Armadilha: 2...Cf6?'],
     ])
     expect(plan.exercises).toEqual([])
-    await applyInPlaceUpdate(ctx.prisma, plan)
+    await applyInPlaceUpdate(ctx.prisma, plan, { pgn: revised, current: ALL })
 
-    const progress = await ctx.prisma.userProgress.findMany({ orderBy: { nextReview: 'asc' }, select: { userId: true, exerciseId: true, repetitions: true, interval: true } })
+    const progress = await ctx.prisma.userProgress.findMany({ where: { exercise: { retiredAt: null } }, orderBy: { nextReview: 'asc' }, select: { userId: true, exerciseId: true, repetitions: true, interval: true } })
     expect(progress).toEqual([
       { userId: ana.id, exerciseId: kept, repetitions: 1, interval: 3 },
       { userId: bia.id, exerciseId: kept, repetitions: 2, interval: 9 },
     ])
+    // The rows of the cards that left are still there, for the day they come back.
+    expect(await ctx.prisma.userProgress.count({ where: { exerciseId: copy } })).toBe(2)
     expect(await ctx.prisma.practiceSubmission.count()).toBe(3)
-    expect(Object.keys(await cardIds())).toEqual(['Um Crítica: após 2...Cc6', 'Um Armadilha: 2...Cf6?'])
-  })
-
-  it('refuses to remove a Trap that no other card asks', async () => {
-    const onlyLesson = await parse([LESSON_1, CRITICAL_1, LESSON_2, CRITICAL_2, CRITICAL_OTHER].join('\n'))
-    const before = await stored()
-    expect(() => planInPlaceUpdate(before, onlyLesson)).toThrow(StructureMismatchError)
   })
 })
