@@ -234,8 +234,8 @@ function Notes({ notes: { shown, more }, language, orientation, locale, t }: { n
   const list = (entries: NotebookNote[]) =>
     entries.map((entry) => <NoteItem key={entry.note.lessonId} entry={entry} language={language} orientation={orientation} locale={locale} t={t} />)
   return (
-    <aside aria-labelledby="anotacoes" className="min-w-0 border-t border-dashed border-ink-300 pt-9 lg:border-l lg:border-t-0 lg:pl-9 lg:pt-0">
-      <h2 id="anotacoes" className="font-display text-title font-medium leading-[72px] text-ink-900">
+    <aside aria-labelledby="anotacoes" className="min-w-0 border-t border-dashed border-ink-300 pt-[35px] lg:border-l lg:border-t-0 lg:pl-9 lg:pt-0">
+      <h2 id="anotacoes" className="font-display text-title pb-11 font-medium leading-7 text-ink-900">
         {t.notes.title}
       </h2>
       <ul className="space-y-9">{list(shown)}</ul>
@@ -253,9 +253,10 @@ function NoteItem({ entry, language, orientation, locale, t }: { entry: Notebook
   const { note, row, board } = entry
   const number = formatNumber(locale, row.number)
   return (
-    <li>
+    // flow-root and the board's size keep the note on the rules: margins and board add up to five lines.
+    <li className="flow-root">
       {board && (
-        <Taped tilt={row.number % 2 === 0 ? 2 : -2} className="mt-3 mb-5 ml-3 w-[150px]">
+        <Taped tilt={row.number % 2 === 0 ? 2 : -2} className="mt-3 mb-5 ml-3 w-[148px]">
           <MiniBoard fen={note.fen} orientation={orientation} label={format(t.notes.board, { number })} className="w-full rounded-none border-2 shadow-sm" />
         </Taped>
       )}

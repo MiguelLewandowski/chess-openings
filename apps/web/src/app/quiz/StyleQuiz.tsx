@@ -36,8 +36,6 @@ type BoardText = QuizText['questions'][BoardId]
 type PreferenceText = QuizText['questions']['showOff']
 type BoardId = 'karpov1990' | 'petrosian1979' | 'kasparov2003' | 'carlsen2010'
 
-// The same key the catalog's header reads to show the student's style (UserProfile).
-const STORAGE_KEY = 'chess_style_archetype'
 const TOTAL = STYLE_QUIZ.length
 const QUESTION_IDS = STYLE_QUIZ.map((q) => q.id)
 
@@ -69,11 +67,6 @@ export function StyleQuiz({ signedIn, defaultName, books }: { signedIn: boolean;
       const scored = scoreStyleQuiz(final)
       setResult(scored)
       window.scrollTo({ top: 0 })
-      try {
-        localStorage.setItem(STORAGE_KEY, scored.archetype)
-      } catch {
-        // Private mode: the result still shows, it just is not remembered here.
-      }
       if (signedIn) void saveUserArchetype(scored.archetype).then((r) => setSaved(r.success))
     },
     [signedIn],
