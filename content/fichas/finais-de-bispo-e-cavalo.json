@@ -1,0 +1,9 @@
+{
+  "promise": "Os mates mais difíceis e os empates que parecem perdidos.",
+  "audience": "Quem já conhece os mates de dama e de torre",
+  "outcomes": [
+    "Dar mate com dois bispos e com bispo e cavalo",
+    "Separar o bispo bom do bispo ruim antes de trocar peças",
+    "Empatar com bispos de cores opostas, mesmo com dois peões a menos"
+  ]
+}

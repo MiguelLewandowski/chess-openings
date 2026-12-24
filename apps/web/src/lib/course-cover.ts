@@ -1,11 +1,10 @@
 import type { Language } from '@chess-openings/domain'
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
 import { format } from '@/i18n/format'
+import { lineToLanguage } from './notation-words'
 
-// What the catalog shows of a course on its cover, taken from the lessons themselves: the
-// position that defines the opening, the side the student plays and one sentence of what the
-// course covers. Nothing here is written by hand, so the cover cannot promise what the
-// lessons do not teach.
+// What the catalog shows of a course on its cover: the position that names the opening and the
+// side the student plays.
 
 export interface CoverMove {
   id: string
@@ -31,10 +30,10 @@ export const COURSE_LANGUAGE_BADGE: Record<Language, string> = {
 }
 
 export interface CourseCover {
-  // The board on the cover: the position right before the opponent's choices split the course
-  // into branches (after 1.e4 e6 for the French).
+  // The board on the cover: the one the course's sheet chose or, without it, the position right
+  // before the opponent's choices split the course into branches (after 1.e4 e6 for the French).
   fen: string
-  // The moves that lead there, numbered: "1.e4 e6".
+  // The moves that lead there, numbered and in the letters of the course's language: "1.e4 e6".
   moves: string
   player: PlayerColor
 }
@@ -80,7 +79,8 @@ export function numberMoves(initialFen: string, sans: string[]): string {
 // Without branches (or a label we cannot read), the cover shows the first two moves of each side.
 const DEFAULT_PLIES = 4
 
-export function courseCover(line: CoverLine, branch: string | null): CourseCover | null {
+// `stop` says where in the line the cover is: right before a branch label, or at its end.
+export function courseCover(line: CoverLine, language: Language, stop: { branch: string | null } | 'end'): CourseCover | null {
   const moves = mainLine(line)
   const firstOwn = moves.findIndex((move) => !move.isOpponentResponse)
   if (firstOwn < 0) return null
@@ -88,11 +88,11 @@ export function courseCover(line: CoverLine, branch: string | null): CourseCover
   const ownFen = firstOwn === 0 ? line.initialFen : moves[firstOwn - 1].fen
   const player = sideOf(ownFen)
 
-  const wanted = (branch ? pliesBeforeBranch(branch) : null) ?? DEFAULT_PLIES
+  const wanted = stop === 'end' ? moves.length : ((stop.branch ? pliesBeforeBranch(stop.branch) : null) ?? DEFAULT_PLIES)
   const plies = Math.min(Math.max(wanted, 1), moves.length)
   return {
     fen: moves[plies - 1].fen,
-    moves: numberMoves(line.initialFen, moves.slice(0, plies).map((move) => move.san)),
+    moves: lineToLanguage(numberMoves(line.initialFen, moves.slice(0, plies).map((move) => move.san)), language),
     player,
   }
 }

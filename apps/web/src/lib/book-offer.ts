@@ -27,7 +27,7 @@ export function bookOffer(book: ArrivalBook, locale: Locale, t: Messages): BookO
     lessons,
     language: book.language,
     languageNotice: book.language === locale ? null : t.common.courseLanguage.notice[book.language],
-    cloth: clothFor(book.slug, book.isTutorial),
+    cloth: clothFor(book),
     board: book.cover ? { fen: book.cover.fen, orientation: book.cover.player, label: '' } : null,
   }
 }

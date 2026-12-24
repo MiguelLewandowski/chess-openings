@@ -33,9 +33,9 @@ export function lessonTitleParts(lessonTitle: string, openingName: string): Less
   if (colon && isMoveLine(colon[1])) return { kind, name: capitalize(colon[2]), moves: colon[1] }
 
   const parenthesized = NAME_THEN_MOVES.exec(title)
-  if (parenthesized) return { kind, name: parenthesized[1], moves: parenthesized[2] }
+  if (parenthesized) return { kind, name: capitalize(parenthesized[1]), moves: parenthesized[2] }
 
-  return { kind, name: title, moves: null }
+  return { kind, name: capitalize(title), moves: null }
 }
 
 // A name opening on a pawn move ("h3 e Ce2") keeps its lowercase: "H3" is not a move.

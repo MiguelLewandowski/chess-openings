@@ -40,7 +40,7 @@ export default async function Home() {
   const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
   const home = t.home;
   const shelf = arrangeShelf(openings, locale);
-  const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
+  const coverById = new Map(openings.map((course) => [course.id, shelfCover(covers.find((cover) => cover.openingId === course.id), course.language)]));
   const startFenById = new Map(covers.map((cover) => [cover.openingId, cover.initialFen]));
   const featured = shelf.featured;
   // The main button plays the first lesson of the entry book, guided, with no screen between;

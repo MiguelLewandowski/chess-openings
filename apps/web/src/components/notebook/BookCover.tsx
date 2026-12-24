@@ -47,7 +47,7 @@ export function BookCover({
   return (
     <div
       aria-hidden
-      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-2.5 pb-2.5 pl-[16px]', !small && 'sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
+      className={cn('nb-cover flex flex-col', CLOTH_BG[cloth], 'w-[116px] pt-3 pr-3 pb-3 pl-[16px]', !small && 'sm:w-[188px] sm:pt-5 sm:pr-4 sm:pb-4 sm:pl-6', className)}
     >
       {side && <span className="font-body text-caption sm:text-caption font-semibold uppercase tracking-[0.04em] text-(--cover-gold)">{side}</span>}
       <span lang={language} className={cn('mt-1 font-display font-medium leading-[1.05] text-caption text-(--cover-ink) [overflow-wrap:anywhere]', !small && 'sm:mt-2 sm:text-sub')}>
