@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LicensesPage() {
   const { t } = await getI18n()
   const l = t.licenses
+  const sourceCode = process.env.SOURCE_CODE_URL
   const link = 'underline underline-offset-2 text-ink-900 hover:text-act'
 
   return (
@@ -24,6 +25,18 @@ export default async function LicensesPage() {
           <h1 className="font-display font-semibold text-[34px] leading-tight text-ink-900">{l.title}</h1>
           <p>{l.intro}</p>
         </header>
+
+        {sourceCode && (
+          <section aria-labelledby="lic-site" className="flex flex-col gap-2">
+            <h2 id="lic-site" className="font-display font-semibold text-[24px] text-ink-900">{l.site.title}</h2>
+            <p>{l.site.what}</p>
+            <p>{l.site.out}</p>
+            <ul className="flex flex-col gap-1 list-disc pl-6">
+              <li><a className={link} href={sourceCode}>{l.site.source}</a></li>
+              <li><a className={link} href="/licencas/gpl-3.0.txt">{l.gplText}</a></li>
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="lic-stockfish" className="flex flex-col gap-2">
           <h2 id="lic-stockfish" className="font-display font-semibold text-[24px] text-ink-900">{l.stockfish.title}</h2>
