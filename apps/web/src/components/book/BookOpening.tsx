@@ -12,17 +12,21 @@ export function BookOpening({
   moves,
   firstLesson,
   play,
-  free,
+  note,
+  sale,
   signIn,
 }: {
   book: BookOfferView
   promise: string
-  // The cover's line; null when the cover has none (an endgame, the tutorial).
+  // The cover's line; null when there is none to show (an endgame, the tutorial).
   moves: string | null
   // Undefined when a visitor cannot open it: the way in is the account.
   firstLesson: string | undefined
   play: string
-  free: string
+  // Beside the button: what playing it costs.
+  note: string
+  // Where on the page the whole course is sold; null when it is not.
+  sale: string | null
   signIn: { label: string; href: string }
 }) {
   return (
@@ -56,7 +60,15 @@ export function BookOpening({
           {firstLesson ? (
             <>
               <GuestEntryButton label={play} variant="primary" size="lg" next={firstLesson} guided buttonClassName="w-full sm:w-auto" />
-              <p className="text-center text-body text-ink-600 sm:text-left">{free}</p>
+              <p className="text-center text-body text-ink-600 sm:text-left">
+                {sale ? (
+                  <a href={`#${sale}`} className="underline decoration-border-default underline-offset-4 hover:text-ink-900">
+                    {note}
+                  </a>
+                ) : (
+                  note
+                )}
+              </p>
             </>
           ) : (
             <Link href={signIn.href} className={buttonClasses({ size: 'lg' })}>

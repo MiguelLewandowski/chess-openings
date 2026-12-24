@@ -47,6 +47,12 @@ describe('publicCourse', () => {
     expect(course?.index[0].rows[0].state).toBe('paywalled')
   })
 
+  it('counts what is free and what is sold', () => {
+    const paid = { ...london, access: { ...free, mode: 'PAID' as const, freeLessonCount: 1 } }
+    expect(publicCourse([paid], 'sistema-londres')).toMatchObject({ lessons: 3, closed: 2, firstLesson: '/lessons/l1' })
+    expect(publicCourse([london], 'sistema-londres')).toMatchObject({ lessons: 3, closed: 0 })
+  })
+
   it('does not know a course that is not on the shelf', () => {
     expect(publicCourse([london], 'rascunho')).toBeNull()
   })

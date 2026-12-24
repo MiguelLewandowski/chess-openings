@@ -8,6 +8,9 @@ export interface PublicCourse {
   slug: string
   language: Language
   index: IndexGroup[]
+  lessons: number
+  // How many of them only open with the whole course.
+  closed: number
   // Where the first lesson opens; undefined when a visitor cannot open it.
   firstLesson: string | undefined
 }
@@ -18,16 +21,19 @@ export function publicCourse(catalog: readonly OpeningSummary[], slug: string): 
   const course = catalog.find((each) => each.slug === slug || each.paths.some((path) => path.slug === slug))
   if (!course) return null
   const { name, lessons } = course.slug === slug ? course : (course.paths.find((path) => path.slug === slug) ?? course)
+  const paywalled = paywalledLessonIds({ access: course.access, lessons })
   return {
     slug: course.slug,
     language: course.language,
     index: courseIndex({
       branches: lessonTrack(lessons, []).branches,
       nextLessonId: null,
-      paywalled: paywalledLessonIds({ access: course.access, lessons }),
+      paywalled,
       openingName: name,
       tutorial: course.isTutorial,
     }),
+    lessons: lessons.length,
+    closed: paywalled.size,
     firstLesson: openFirstLesson(course, lessons),
   }
 }

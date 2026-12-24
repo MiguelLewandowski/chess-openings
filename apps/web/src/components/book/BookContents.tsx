@@ -11,7 +11,8 @@ export function BookContents({ groups, language, t }: { groups: IndexGroup[]; la
   const branched = !(groups.length === 1 && groups[0].branch === null)
   const closed = groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
   return (
-    <NotebookSheet as="section">
+    // The top padding keeps the text on the ruling: the sheet's own, from sm:, drops it between the lines.
+    <NotebookSheet as="section" className="sm:pt-7">
       <h2 className="font-display text-title font-medium leading-[72px] text-ink-900">{t.course.index}</h2>
       <div className={cn(branched && 'gap-x-14 lg:columns-2')}>
         {groups.map((group) => (

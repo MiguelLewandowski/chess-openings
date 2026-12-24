@@ -3,13 +3,18 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
+import { BookSale, SALE_ID } from '@/components/book/BookSale'
+import { CourseAuthor } from '@/components/course/CourseAuthor'
 import { PublicHeader, publicHeaderLink } from '@/components/layout/PublicHeader'
+import { plural } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { apiClient } from '@/lib/api-client'
 import { bookPreview } from '@/lib/arrival-text'
 import { bookOffer } from '@/lib/book-offer'
+import { unlockSample } from '@/lib/course-access'
 import { loadBook } from '@/lib/load-arrival'
+import { lineToLanguage } from '@/lib/notation-words'
 import { ownDescription } from '@/lib/opening-blurb'
 import { publicCourse } from '@/lib/public-course'
 
@@ -38,6 +43,10 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
   const [found, { t, locale }] = await Promise.all([read(params), getI18n()])
   if (!found) notFound()
   const { course, book } = found
+  // Who wrote it and where it is sold come with the course itself, not with the shelf. Without
+  // them the page still opens the first lesson.
+  const offer = (await apiClient.openings.findBySlug(course.slug).catch(() => null))?.offer ?? null
+  const { unlock, buy, author } = t.access
   const signIn = { label: t.home.header.login, href: `/login?next=${encodeURIComponent(`/openings/${course.slug}`)}` }
 
   return (
@@ -54,13 +63,18 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
         <BookOpening
           book={bookOffer(book, locale, t)}
           promise={ownDescription(book.description) ?? t.book.promise}
-          moves={book.cover?.moves ?? null}
+          moves={book.cover && !book.startFen ? lineToLanguage(book.cover.moves, course.language) : null}
           firstLesson={course.firstLesson}
           play={t.book.play}
-          free={t.home.hero.free}
+          note={course.closed > 0 ? unlockSample(unlock, course.lessons - course.closed, course.lessons) : t.home.hero.free}
+          sale={course.closed > 0 && offer?.buyUrl ? SALE_ID : null}
           signIn={signIn}
         />
+        <CourseAuthor author={offer?.author ?? null} language={course.language} t={author} />
         <BookContents groups={course.index} language={course.language} t={t.openings} />
+        {course.closed > 0 && (
+          <BookSale offer={offer} title={t.book.whole} includes={[plural(locale, course.lessons, buy.lessons), buy.reviews]} t={buy} />
+        )}
         <p className="text-center">
           <Link href="/#estante" className="inline-block py-2 font-display text-body font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
             {t.book.shelf}
