@@ -522,7 +522,7 @@ export default function SparringBoard({
             <div className="min-w-0 flex-1">
               <GameNav viewed={viewedPly} last={last} onView={view} />
             </div>
-            <SoundToggle className="h-10 w-10 shrink-0 rounded-[6px]" />
+            <SoundToggle />
           </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border-subtle p-2">

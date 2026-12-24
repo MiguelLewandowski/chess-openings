@@ -118,15 +118,15 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
   const watching = mode === 'watch'
 
   // The lesson's name heads the page from the two-column layout, with the sound switch at its
-  // right; on a phone the page opens on the move and its comment, and the name comes after them.
-  const headingRow = (
-    <div className="flex items-start justify-between gap-4">
+  // right; on a phone the page opens on the move and its comment, and the name comes after them
+  // (the sound switch sits above the board there, see the lesson's page).
+  const top = (
+    <div className="hidden @4xl:flex @4xl:shrink-0 items-start justify-between gap-4">
       <div className="min-w-0">{heading}</div>
-      <SoundToggle className="shrink-0" />
+      <SoundToggle className="-m-1.5" />
     </div>
   )
-  const top = <div className="hidden @4xl:block @4xl:shrink-0">{headingRow}</div>
-  const bottom = <div className="mt-6 border-t border-paper-edge pt-4 @4xl:hidden">{headingRow}</div>
+  const bottom = <div className="mt-6 border-t border-paper-edge pt-4 @4xl:hidden">{heading}</div>
   // "lance 3 de 13" from the first move: before it, "lance 0" says nothing.
   const moveOf = position.current > 0 ? format(t.lesson.reader.moveOf, { current: position.current, total: position.total }) : null
 
