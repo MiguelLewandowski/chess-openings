@@ -6,7 +6,8 @@ import { Button } from '@/components/ui'
 import type { Messages } from '@/i18n/messages'
 
 // At the end of a lesson, once: does the student want the e-mail when the line comes back? Either
-// answer is kept and the question never returns. The way on stays the page's only main button.
+// answer is kept and the question never returns. Both weigh the same, so neither is suggested, and
+// the answer takes the height of the question, so the page's main button stays where it was.
 export function ReminderQuestion({ t }: { t: Messages['reminders']['question'] }) {
   const [said, setSaid] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -18,14 +19,14 @@ export function ReminderQuestion({ t }: { t: Messages['reminders']['question'] }
     })
 
   return (
-    <div className="mt-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-t border-paper-edge pt-2 text-caption leading-snug text-ink-600">
+    <div className="mt-2 flex min-h-[79px] flex-wrap content-start items-center gap-x-3 gap-y-1 border-t border-paper-edge pt-2 text-caption leading-snug text-ink-600">
       <p role="status">{said ?? t.ask}</p>
       {!said && (
         <span className="flex gap-2">
-          <Button size="sm" variant="secondary" disabled={pending} onClick={() => answer(true)}>
+          <Button size="sm" variant="secondary" className="h-11 sm:h-9" disabled={pending} onClick={() => answer(true)}>
             {t.yes}
           </Button>
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => answer(false)}>
+          <Button size="sm" variant="secondary" className="h-11 sm:h-9" disabled={pending} onClick={() => answer(false)}>
             {t.no}
           </Button>
         </span>
