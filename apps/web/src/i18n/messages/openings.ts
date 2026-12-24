@@ -48,12 +48,17 @@ export const openings = defineMessages(
       desk: {
         label: 'Na mesa',
         lessons: '{done} de {total} lições',
-        // {lesson} is the title of the lesson the student opens next.
-        next: 'Próxima lição: {lesson}',
         start: 'Começar',
+        // Why this book, over its name.
+        reason: {
+          reading: 'Você está lendo este livro',
+          first: 'Comece por aqui, sem saber nada de xadrez',
+          tutorial: 'O próximo livro para quem está começando',
+          opening: 'Uma primeira abertura para quem já mexe as peças',
+          next: 'O próximo livro da sua estante',
+        },
       },
       trail: 'Trilha Do zero aos 1000',
-      trailSteps: 'Trilha Do zero aos 1000: {done} de {total} passos',
       finished: 'Lido',
       // On the cover of a book being read: "5 de 15".
       progress: '{done} de {total}',
@@ -61,7 +66,6 @@ export const openings = defineMessages(
       blank: {
         title: 'Não achou a sua abertura?',
         action: 'Peça um livro',
-        page: 'Veja onde você perde pontos e peça o livro que falta',
         go: 'Fazer o diagnóstico',
         label: 'Não achou a sua abertura? Faça o diagnóstico das suas partidas e peça o livro que falta',
       },
@@ -201,18 +205,22 @@ export const openings = defineMessages(
         desk: {
           label: 'On the desk',
           lessons: '{done} of {total} lessons',
-          next: 'Next lesson: {lesson}',
           start: 'Start',
+          reason: {
+            reading: 'You are reading this book',
+            first: 'Start here, no chess needed',
+            tutorial: 'The next book for a beginner',
+            opening: 'A first opening for who already moves the pieces',
+            next: 'The next book on your shelf',
+          },
         },
         trail: 'Zero to 1000 path',
-        trailSteps: 'Zero to 1000 path: {done} of {total} steps',
         finished: 'Read',
         progress: '{done} of {total}',
         review: 'Review',
         blank: {
           title: 'Did not find your opening?',
           action: 'Ask for a book',
-          page: 'See where you lose points and ask for the missing book',
           go: 'Take the diagnosis',
           label: 'Did not find your opening? Diagnose your games and ask for the missing book',
         },
@@ -350,18 +358,22 @@ export const openings = defineMessages(
         desk: {
           label: 'En la mesa',
           lessons: '{done} de {total} lecciones',
-          next: 'Próxima lección: {lesson}',
           start: 'Empezar',
+          reason: {
+            reading: 'Estás leyendo este libro',
+            first: 'Empieza aquí, sin saber nada de ajedrez',
+            tutorial: 'El próximo libro para quien está empezando',
+            opening: 'Una primera apertura para quien ya mueve las piezas',
+            next: 'El próximo libro de tu estantería',
+          },
         },
         trail: 'Camino De cero a 1000',
-        trailSteps: 'Camino De cero a 1000: {done} de {total} pasos',
         finished: 'Leído',
         progress: '{done} de {total}',
         review: 'Repasar',
         blank: {
           title: '¿No encontraste tu apertura?',
           action: 'Pide un libro',
-          page: 'Mira dónde pierdes puntos y pide el libro que falta',
           go: 'Hacer el diagnóstico',
           label: '¿No encontraste tu apertura? Haz el diagnóstico de tus partidas y pide el libro que falta',
         },
