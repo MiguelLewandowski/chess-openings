@@ -4,7 +4,7 @@ import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@ne
 import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
-import { UserProfileDto } from './dto/user-profile.dto'
+import { ShellSummaryDto, UserProfileDto } from './dto/user-profile.dto'
 import { NotebookDto } from './dto/notebook.dto'
 import { ProfileQueryDto } from './dto/profile-query.dto'
 import { MissedMoveEntryDto, MissedMovesQueryDto } from './dto/missed-move.dto'
@@ -23,11 +23,11 @@ export class ProgressController {
 
   // Declared before ':exerciseId' routes so the static paths win.
   @Get('today')
-  @ApiOperation({ summary: "The day's goal and streak", description: 'XP earned today against the daily goal, the streak and the days off left in the week. One row: cheap enough for every page.' })
-  @ApiResponse({ status: 200, description: 'Today summary.' })
+  @ApiOperation({ summary: 'What the menu shows on every page', description: 'The day (XP against the daily goal, streak and its days off), the level and how many cards are due. Never reads the catalog: cheap enough for every page.' })
+  @ApiResponse({ status: 200, description: 'Shell summary.', type: ShellSummaryDto })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   today(@Request() req: AuthenticatedRequest) {
-    return this.progressService.findToday(req.user.userId)
+    return this.progressService.findShell(req.user.userId)
   }
 
   @Patch('daily-goal')
@@ -64,6 +64,7 @@ export class ProgressController {
   @ApiParam({ name: 'exerciseId', description: 'Exercise CUID identifier' })
   @ApiResponse({ status: 201, description: 'Progress recorded.', type: ExerciseCompletionDto })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
+  @ApiResponse({ status: 403, description: 'The exercise is in a paid course the student cannot open (COURSE_LOCKED).' })
   @ApiResponse({ status: 409, description: 'The attemptId was already used for another exercise.' })
   complete(
     @Param('exerciseId') exerciseId: string,

@@ -25,6 +25,14 @@ export interface TodaySummary {
   pomodorosToday: number
 }
 
+// What the shell around every page shows: the day, the level and how many cards are due now (the
+// same count as ReviewStats.due), without loading the profile and its catalog.
+export interface ShellSummary extends TodaySummary {
+  due: number
+  xp: number
+  level: LevelProgress
+}
+
 // The answer to a finished focus block.
 export interface PomodoroOutcome {
   counted: boolean
@@ -40,9 +48,6 @@ export interface OpeningProgress {
   name: string
   slug: string
   styleTags: string[]
-  // Opening moves of the first lesson's practice line, e.g. "1.c4 e5 2.Nc3". Empty when the
-  // opening has no practice line, and for a tutorial (see openingFirstMoves).
-  firstMoves: string
   // The language the course is written in (its moves are shown in that notation).
   language: Language
   // The tutorial (how the pieces move): shown apart from the openings, and never reviewed.

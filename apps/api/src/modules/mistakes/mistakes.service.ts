@@ -33,7 +33,6 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 
-
 const CARD_SELECT = {
   id: true,
   fen: true,
@@ -106,23 +105,22 @@ export class MistakesService {
     const recorded = await this.findAttempt(userId, attemptId, mistakeId)
     if (recorded) return recorded
     try {
-      return await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, mistakeId, run, attemptId), { timeout: 15_000 })
+      const outcome = await this.prisma.$transaction((tx) => this.recordAttempt(tx, userId, mistakeId, run, attemptId), { timeout: 15_000 })
+      return outcome ?? (await this.findRecorded(userId, attemptId, mistakeId))
     } catch (error) {
       if (error instanceof GameMistakeNotFoundError) throw new NotFoundException(error.message)
       if (error instanceof GameMistakeAnswerRefusedError) throw new BadRequestException(error.message)
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const again = await this.findAttempt(userId, attemptId, mistakeId)
-        if (again) return again
-      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return this.findRecorded(userId, attemptId, mistakeId)
       throw error
     }
   }
 
-  private async recordAttempt(tx: Prisma.TransactionClient, userId: string, mistakeId: string, run: PuzzleRun, attemptId: string): Promise<GameMistakeAttemptOutcome> {
+  private async recordAttempt(tx: Prisma.TransactionClient, userId: string, mistakeId: string, run: PuzzleRun, attemptId: string): Promise<GameMistakeAttemptOutcome | null> {
     // Under a lock on the student's row, like a puzzle: two answers at once queue here.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
-    const recorded = await this.findAttempt(userId, attemptId, mistakeId, tx)
-    if (recorded) return recorded
+    // Null: another send of the same answer got here first. The caller answers it after this
+    // transaction: reading the day in here takes a second connection while holding the lock.
+    if (await tx.gameMistakeAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } }, select: { id: true } })) return null
 
     const result = await new PracticeGameMistake(new PrismaGameMistakeRepository(tx), new PrismaPuzzleRepository(tx), new PrismaUserRepository(tx)).execute({
       userId,
@@ -166,14 +164,21 @@ export class MistakesService {
     }
   }
 
-  private async findAttempt(userId: string, attemptId: string, mistakeId: string, db: Prisma.TransactionClient = this.prisma): Promise<GameMistakeAttemptOutcome | null> {
-    const row = await db.gameMistakeAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
+  // The answer of a send that lost the race to another one with the same attemptId.
+  private async findRecorded(userId: string, attemptId: string, mistakeId: string): Promise<GameMistakeAttemptOutcome> {
+    const recorded = await this.findAttempt(userId, attemptId, mistakeId)
+    if (!recorded) throw new ConflictException('This attempt could not be recorded.')
+    return recorded
+  }
+
+  private async findAttempt(userId: string, attemptId: string, mistakeId: string): Promise<GameMistakeAttemptOutcome | null> {
+    const row = await this.prisma.gameMistakeAttempt.findUnique({ where: { userId_attemptId: { userId, attemptId } } })
     if (!row) return null
     if (row.mistakeId !== mistakeId) throw new ConflictException('This attemptId was already used for another card.')
     const [today, user, card] = await Promise.all([
       this.progress.findToday(userId),
-      db.user.findUnique({ where: { id: userId }, select: { xp: true } }),
-      db.gameMistake.findUnique({ where: { id: mistakeId }, select: { nextReview: true, interval: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }),
+      this.prisma.gameMistake.findUnique({ where: { id: mistakeId }, select: { nextReview: true, interval: true } }),
     ])
     return {
       result: row.result as PuzzleResult,
