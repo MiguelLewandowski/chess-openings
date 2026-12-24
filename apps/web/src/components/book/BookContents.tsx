@@ -22,6 +22,7 @@ export function BookContents({
   locale,
   student = false,
   t,
+  foot,
   aside,
 }: {
   groups: IndexGroup[]
@@ -30,17 +31,19 @@ export function BookContents({
   // The lessons open from here, each with what the student did of it.
   student?: boolean
   t: Messages
+  // What opens the closed lessons, under the last one.
+  foot?: ReactNode
   // Beside the index (the student's notes).
   aside?: ReactNode
 }) {
   const branched = !(groups.length === 1 && groups[0].branch === null)
-  // The student reads it on the lessons themselves; to a visitor, gray means only this.
-  const closed = !student && groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
+  // Only next to a closed lesson is it worth saying that one is free.
+  const sample = groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
   const at = Math.max(groups.findIndex((group) => group.rows.some((row) => row.state === 'current')), 0)
   const rows = (group: IndexGroup) => (
     <ol>
       {group.rows.map((row) => (
-        <Row key={row.id} row={row} language={language} locale={locale} student={student} t={t} />
+        <Row key={row.id} row={row} language={language} locale={locale} student={student} sample={sample} t={t} />
       ))}
     </ol>
   )
@@ -69,7 +72,7 @@ export function BookContents({
               <div key="main">{rows(group)}</div>
             ),
           )}
-          {closed && <p className="mt-9 text-body leading-9 text-ink-600">{t.openings.course.paywalledNote}</p>}
+          {foot && <p className="mt-9 text-body leading-9 text-ink-700">{foot}</p>}
         </div>
         {aside}
       </div>
@@ -104,7 +107,7 @@ function Chapter({ group, language, t }: { group: IndexGroup; language: Language
   )
 }
 
-function Row({ row, language, locale, student, t }: { row: IndexRow; language: Language; locale: Locale; student: boolean; t: Messages }) {
+function Row({ row, language, locale, student, sample, t }: { row: IndexRow; language: Language; locale: Locale; student: boolean; sample: boolean; t: Messages }) {
   const shut = row.state === 'paywalled' || (student && row.state === 'locked')
   const current = row.state === 'current'
   const line = cn('grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 text-body leading-9', shut ? 'text-ink-500' : 'text-ink-900')
@@ -120,7 +123,7 @@ function Row({ row, language, locale, student, t }: { row: IndexRow; language: L
         {row.trap && <span className={cn('ml-2', !shut && 'text-warning-strong')}>{t.openings.track.trap}</span>}
         {row.titleIsMoves && row.moves && <span className="ml-2 text-ink-600">{row.moves}</span>}
       </span>
-      {student && <State row={row} locale={locale} t={t} />}
+      {(student || sample) && <State row={row} sample={sample} locale={locale} t={t} />}
     </>
   )
   return (
@@ -144,7 +147,7 @@ function Row({ row, language, locale, student, t }: { row: IndexRow; language: L
 const WHY = 'font-display italic max-sm:col-start-2'
 
 // The end of a lesson's line: the day it comes back, or what opens it.
-function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages }) {
+function State({ row, sample, locale, t }: { row: IndexRow; sample: boolean; locale: Locale; t: Messages }) {
   const { course, track } = t.openings
   if (row.state === 'done') {
     if (row.back) return <span className="font-display italic text-pen">{row.back}</span>
@@ -155,6 +158,7 @@ function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages 
       </span>
     )
   }
+  if (sample && (row.state === 'current' || row.state === 'open')) return <span className="font-display font-semibold text-accent">{course.free}</span>
   if (row.state === 'current') return <span className="font-display italic text-margin-ink">{course.here}</span>
   if (row.state === 'paywalled') return row.firstShut ? <span className={WHY}>{course.paywalled}</span> : <span className="sr-only">{track.paywalled}</span>
   if (row.state !== 'locked' || row.opensAfter === null) return null

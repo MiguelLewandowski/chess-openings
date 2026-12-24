@@ -119,7 +119,7 @@ export const openings = defineMessages(
       here: 'aqui',
       doneLabel: 'feita',
       paywalled: 'no curso completo',
-      paywalledNote: 'As lições em cinza fazem parte do curso completo.',
+      free: 'grátis',
       notes: {
         title: 'O que já anotei',
         lesson: 'Lição {number}',
@@ -273,7 +273,7 @@ export const openings = defineMessages(
         here: 'here',
         doneLabel: 'done',
         paywalled: 'in the full course',
-        paywalledNote: 'The lessons in gray are part of the full course.',
+        free: 'free',
         notes: {
           title: 'My notes so far',
           lesson: 'Lesson {number}',
@@ -425,7 +425,7 @@ export const openings = defineMessages(
         here: 'aquí',
         doneLabel: 'hecha',
         paywalled: 'en el curso completo',
-        paywalledNote: 'Las lecciones en gris son parte del curso completo.',
+        free: 'gratis',
         notes: {
           title: 'Lo que ya anoté',
           lesson: 'Lección {number}',
