@@ -7,9 +7,10 @@ import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
 import { BuyCourse } from '@/components/course/BuyCourse'
 import { CourseAuthor } from '@/components/course/CourseAuthor'
+import { CourseColophon } from '@/components/legal/CourseColophon'
 import { UnlockCourse } from '@/components/UnlockCourse'
 import { EmptyState, buttonClasses } from '@/components/ui'
-import { clothFor } from '@/lib/bookshelf'
+import { clothFor, isOpeningBook } from '@/lib/bookshelf'
 import { cn } from '@/lib/cn'
 import { COURSE_LANGUAGE_BADGE, type CourseCover } from '@/lib/course-cover'
 import { courseAction, courseIndex, notebookNotes, type CourseAction, type IndexGroup, type IndexRow, type NotebookNote } from '@/lib/course-index'
@@ -171,6 +172,13 @@ export function CourseNotebook({
             </div>
           </NotebookSheet>
         )}
+        <CourseColophon
+          course={name}
+          byHouse={!opening.offer?.author}
+          opening={isOpeningBook({ isTutorial: opening.isTutorial, startFen: opening.cover?.initialFen ?? null, side: cover?.player ?? null })}
+          t={messages.legal}
+          className="mt-6 px-2 sm:px-0"
+        />
       </div>
     </div>
   )

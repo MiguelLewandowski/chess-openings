@@ -5,6 +5,7 @@ import { parseDiagnosisParams } from '@/lib/diagnosis'
 import DiagnosisForm from './DiagnosisForm'
 import { DiagnosisExample } from '@/components/landing/DiagnosisExample'
 import { DiagnosisHeader } from './DiagnosisHeader'
+import { LegalLinks } from '@/components/legal/LegalLinks'
 import { getI18n } from '@/i18n/server'
 import { localizedPath } from '@/i18n/negotiate'
 import { diagnosisPath } from '@/lib/diagnosis-visual'
@@ -47,6 +48,9 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
         </section>
         <DiagnosisExample example={t.home.diagnosis.example} note={t.home.diagnosis.exampleNote} />
       </main>
+      <footer className="mx-auto max-w-6xl px-4 pb-8 sm:px-6 lg:px-8">
+        <LegalLinks t={t} />
+      </footer>
     </div>
   )
 }
