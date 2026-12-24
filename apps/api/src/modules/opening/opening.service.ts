@@ -13,6 +13,7 @@ import {
   familyNameOf,
   lessonTrack,
   lessonPlanOf,
+  shelfPath,
   type LessonNote,
   type AccessMode,
   type LessonSummary,
@@ -240,8 +241,7 @@ function toPaths(openings: OpeningRow[]): OpeningPathSummary[] {
 // without a (still valid) choice, the calmest.
 function familySummary(family: string, openings: OpeningRow[], chosenStyle: OpeningStyle | null, owned: Owned): OpeningSummary {
   const paths = toPaths(openings)
-  const active = paths.find((p) => p.style === chosenStyle) ?? paths[0]
-  const opening = openings.find((o) => o.id === active?.id) ?? openings[0]
+  const opening = shelfPath(openings, chosenStyle) ?? openings[0]
   return {
     ...plainSummary(opening, owned),
     name: familyNameOf(opening.name),

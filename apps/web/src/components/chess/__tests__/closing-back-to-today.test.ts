@@ -22,7 +22,7 @@ const t = messagesFor('pt')
 const initial = useGameStore.getState()
 
 // The end screen of a practice run.
-function closing(backToToday?: boolean) {
+function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof LessonReader>> = {}) {
   useGameStore.setState({
     mode: 'practice',
     status: 'completed',
@@ -33,7 +33,7 @@ function closing(backToToday?: boolean) {
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday }),
+      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday, ...more }),
     ),
   )
 }
@@ -46,6 +46,19 @@ describe('the end screen\'s way back to the day\'s page', () => {
     expect(html).toContain('id="chapter-closing"')
     expect(html).toContain('href="/painel"')
     expect(html).toContain(t.lesson.reader.backToToday)
+  })
+
+  it("after the day's last review, comes second to the next lesson, whose course is named", () => {
+    const html = closing(true, { review: { userId: 'u1', exerciseId: 'ex-1', left: 0, nextCourse: 'Sistema Londres' } })
+    expect(html).toContain('Revisões do dia feitas. A seguir: Sistema Londres.')
+    expect(html).toContain('href="/painel"')
+    expect(html.indexOf('href="/lessons/next"')).toBeLessThan(html.indexOf('href="/painel"'))
+  })
+
+  it('is not repeated when the main button already goes there (no lesson left to read)', () => {
+    const review = { userId: 'u1', exerciseId: 'ex-1', left: 0 }
+    const html = closing(true, { review, nextLessonUrl: '/painel', nextLabel: t.lesson.reader.backToToday })
+    expect(html.split('href="/painel"')).toHaveLength(2)
   })
 
   it('is gone for the landing\'s visitor, who has no day\'s page', () => {

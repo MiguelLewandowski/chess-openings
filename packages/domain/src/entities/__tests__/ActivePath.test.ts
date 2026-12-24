@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { activePaths } from '../ActivePath'
+import { activePaths, shelfPath } from '../ActivePath'
 
 describe('activePaths', () => {
   it('should keep the path the student chose in each family', () => {
@@ -36,5 +36,22 @@ describe('activePaths', () => {
       { family: 'bispo', style: 'TACTICAL' },
       { family: 'italiana', style: 'BALANCED' },
     ])
+  })
+})
+
+describe('shelfPath', () => {
+  const paths = [{ style: 'TACTICAL' as const }, { style: 'BALANCED' as const }]
+
+  it('should stand for the family with the active path, or the calmest one without it', () => {
+    expect(shelfPath(paths, 'TACTICAL')).toBe(paths[0])
+    expect(shelfPath(paths, null)).toBe(paths[1])
+    // The chosen path left the catalog.
+    expect(shelfPath(paths, 'POSITIONAL')).toBe(paths[1])
+  })
+
+  it('should fall back to an opening without a style, and to nothing in an empty family', () => {
+    const plain = { style: null }
+    expect(shelfPath([plain], null)).toBe(plain)
+    expect(shelfPath([], null)).toBeNull()
   })
 })

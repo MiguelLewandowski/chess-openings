@@ -34,6 +34,7 @@ export const lesson = defineMessages(
       backToToday: 'Voltar ao painel',
       nextReview: { one: 'Próxima revisão (falta 1)', other: 'Próxima revisão (faltam {count})' },
       reviewsDone: 'Revisões do dia feitas',
+      reviewsDoneNext: 'Revisões do dia feitas. A seguir: {course}.',
       reviewsDoneHint: 'O que ainda estiver vencido volta amanhã, sem pressa.',
       // The interlude between lessons: a few due cards, played now or skipped (see quick-review).
       quick: {
@@ -87,6 +88,7 @@ export const lesson = defineMessages(
         backToToday: 'Back to today',
         nextReview: { one: 'Next review (1 left)', other: 'Next review ({count} left)' },
         reviewsDone: "Today's reviews done",
+        reviewsDoneNext: "Today's reviews done. Up next: {course}.",
         reviewsDoneHint: 'Whatever is still due comes back tomorrow, no rush.',
         quick: {
           label: 'Quick review',
@@ -138,6 +140,7 @@ export const lesson = defineMessages(
         backToToday: 'Volver al panel',
         nextReview: { one: 'Siguiente repaso (falta 1)', other: 'Siguiente repaso (faltan {count})' },
         reviewsDone: 'Repasos del día hechos',
+        reviewsDoneNext: 'Repasos del día hechos. A continuación: {course}.',
         reviewsDoneHint: 'Lo que siga vencido vuelve mañana, sin prisa.',
         quick: {
           label: 'Repaso relámpago',
