@@ -88,6 +88,30 @@ describe('PuzzleController (e2e)', () => {
     expect(next.body.puzzle).toBeNull()
   })
 
+  it('gives the same puzzle back until it is answered, one per source', async () => {
+    for (let i = 0; i < 6; i++) await puzzle(`p${i}`, 560 + i, { themes: ['fork'], seed: i * 300_000_000 })
+    const next = async (query = '') => (await request(app.getHttpServer()).get(`/api/puzzles/next${query}`).set('Authorization', auth())).body.puzzle
+    const first = await next()
+    for (let i = 0; i < 4; i++) expect((await next()).id).toBe(first.id)
+
+    // Moving on after an answer that was not saved brings another one, which then stays.
+    const second = await next(`?after=${first.id}`)
+    expect(second.id).not.toBe(first.id)
+    expect((await next()).id).toBe(second.id)
+
+    // Answered, it does not come back.
+    await served(second.id)
+    await ctx.prisma.puzzleServe.updateMany({ where: { puzzleId: second.id }, data: { servedAt: new Date(Date.now() - 5000) } })
+    await request(app.getHttpServer()).post(`/api/puzzles/${second.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID() }).expect(200)
+    expect((await next()).id).not.toBe(second.id)
+
+    // Each source keeps its own.
+    const training = await next()
+    const theme = await next('?source=theme&theme=fork')
+    expect((await next('?source=theme&theme=fork')).id).toBe(theme.id)
+    if (theme.id !== training.id) expect((await next()).id).toBe(training.id)
+  })
+
   it('counts a wrong move as a failure that lowers the rating', async () => {
     const p = await puzzle('miss', 600)
     await served(p.id)

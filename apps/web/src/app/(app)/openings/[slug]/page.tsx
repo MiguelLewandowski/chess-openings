@@ -7,7 +7,6 @@ import { apiClient, type DueReview } from "@/lib/api-client";
 import { openingView } from "@/lib/opening-paths";
 import { courseName } from "@/lib/course-name";
 import { courseScreen } from "@/lib/course-language";
-import { bookCover, shelfCover } from "@/lib/bookshelf";
 import { getI18n } from "@/i18n/server";
 import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame";
 import { PathChoice } from "./PathChoice";
@@ -55,7 +54,6 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
     <CourseScreenFrame screen={screen}>
       <CourseNotebook
         opening={opening}
-        cover={bookCover(opening, shelfCover(opening.cover, opening.language))}
         due={due}
         canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")}
         interfaceLocale={screen.interfaceLocale}

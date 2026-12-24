@@ -114,6 +114,8 @@ model Opening {
   audience    String?
   outcomes    String[] @default([])
   coverLine   String?
+  // { "1...d5": 53 }: a frequência de cada resposta que abre um capítulo, em % das partidas.
+  replies     Json?
   styleTags   String[] // Tags para o sistema de recomendação
   // Tutorial (ex.: como as peças se movem): aparece no catálogo, mas fica fora das revisões
   isTutorial  Boolean  @default(false)
@@ -590,10 +592,14 @@ model PuzzleServe {
   userId   String
   puzzleId String
   servedAt DateTime @default(now())
+  // De onde saiu ('adaptive', 'theme:fork', 'openings', 'daily'): recarregar a página devolve o
+  // último ainda não respondido da mesma origem. Null nos servidos antes desta coluna.
+  source   String?
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   puzzle   Puzzle   @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
 
   @@id([userId, puzzleId])
+  @@index([userId, source, servedAt])
 }
 
 // --- APRENDA COM SEUS ERROS ---

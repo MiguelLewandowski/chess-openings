@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Lightbulb } from 'lucide-react'
-import { puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, puzzleRatingShown, puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { useGameStore } from '@/store/GameStore'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
@@ -46,6 +46,7 @@ export function PuzzleTrainer({
   // The puzzle of the day is one: after it the run goes on with the adaptive training.
   const [source, setSource] = useState<PuzzleSource>(initialSource)
   const [rating, setRating] = useState(player.rating)
+  const [rated, setRated] = useState(player.ratedAttempts)
   const [phase, setPhase] = useState<Phase>('playing')
   const [outcome, setOutcome] = useState<PuzzleAttemptOutcome | null>(null)
   const [upcoming, setUpcoming] = useState<Promise<PuzzleCard | null> | null>(null)
@@ -75,8 +76,8 @@ export function PuzzleTrainer({
 
   const nextSource: PuzzleSource = source === 'daily' ? 'adaptive' : source
   const fetchNext = useCallback(
-    () => nextPuzzleAction(nextSource, nextSource === 'theme' ? theme : undefined).then((n) => n?.puzzle ?? null).catch(() => null),
-    [nextSource, theme],
+    () => nextPuzzleAction(nextSource, nextSource === 'theme' ? theme : undefined, card?.id).then((n) => n?.puzzle ?? null).catch(() => null),
+    [nextSource, theme, card?.id],
   )
 
   // The line is done: the answer goes to the API, and the next puzzle is asked for meanwhile.
@@ -95,6 +96,7 @@ export function PuzzleTrainer({
             if (!answer) throw new Error('no session')
             setOutcome(answer)
             setRating(answer.ratingAfter)
+            if (answer.rated) setRated((n) => n + 1)
             setPhase('done')
             if (answer.result !== 'failed') void readTrail()
           })
@@ -146,9 +148,9 @@ export function PuzzleTrainer({
         {puzzleSourceLabel(t, source, theme)}
         <span className="font-normal text-ink-500"> · {format(p.puzzleRating, { rating: formatNumber(locale, card.rating) })}</span>
       </p>
-      <RatingLine rating={rating} outcome={outcome} />
+      <RatingLine rating={rating} rated={rated} outcome={outcome} />
 
-      <Status phase={phase} outcome={outcome} card={card} />
+      <Status phase={phase} outcome={outcome} card={card} rated={rated} />
 
       {finished ? (
         <div className="mt-6 flex flex-col gap-3">
@@ -179,11 +181,15 @@ export function PuzzleTrainer({
   )
 }
 
-// The student's puzzle rating, large; after an answer the change shows beside it in brass (gain)
+// The student's puzzle rating, large, once there are answers enough behind it; after an answer the change shows beside it in brass (gain)
 // or in the margin's ink (loss).
-function RatingLine({ rating, outcome }: { rating: number; outcome: PuzzleAttemptOutcome | null }) {
+function RatingLine({ rating, rated, outcome }: { rating: number; rated: number; outcome: PuzzleAttemptOutcome | null }) {
   const { t, locale } = useI18n()
-  const delta = outcome && outcome.rated ? outcome.ratingAfter - outcome.ratingBefore : 0
+  if (!puzzleRatingShown(rated)) {
+    return <p className="mt-1 text-[17px] text-ink-700">{format(t.puzzle.rating.until, { count: rated, total: PUZZLE_RATING_SHOWN_FROM })}</p>
+  }
+  // The answer that brings the number to the screen has no "before" to compare with.
+  const delta = outcome && outcome.rated && rated > PUZZLE_RATING_SHOWN_FROM ? outcome.ratingAfter - outcome.ratingBefore : 0
   return (
     <p className="mt-1 font-display font-semibold text-[34px] @4xl:text-[44px] leading-tight text-ink-900 tabular-nums">
       {format(t.puzzle.trainer.ratingNow, { rating: formatNumber(locale, rating) })}
@@ -199,7 +205,7 @@ function RatingLine({ rating, outcome }: { rating: number; outcome: PuzzleAttemp
   )
 }
 
-function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttemptOutcome | null; card: PuzzleCard }) {
+function Status({ phase, outcome, card, rated }: { phase: Phase; outcome: PuzzleAttemptOutcome | null; card: PuzzleCard; rated: number }) {
   const { t, locale } = useI18n()
   const p = t.puzzle.trainer
   const status = useGameStore((s) => s.status)
@@ -212,11 +218,10 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: PuzzleAttempt
   if (phase === 'done' && outcome) {
     lines = [{ text: p.result[outcome.result], tone: outcome.result === 'failed' ? 'bad' : 'good' }]
     // The large number above shows the change; here it is said for whoever does not see it.
-    lines.push(
-      outcome.rated
-        ? { text: format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }), unseen: true }
-        : { text: p.unrated },
-    )
+    if (!outcome.rated) lines.push({ text: p.unrated })
+    else if (rated > PUZZLE_RATING_SHOWN_FROM) {
+      lines.push({ text: format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }), unseen: true })
+    }
   } else if (phase === 'unsaved') {
     lines = [{ text: p.result[puzzleResult({ mistakes, pieceHints, revealedMoves })] }, { text: p.saveFailed }]
   } else if (phase === 'saving') {

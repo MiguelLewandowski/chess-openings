@@ -3,7 +3,7 @@ import type { LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domai
 import type { DueReview } from '@/lib/api-client'
 import { courseAction, courseIndex, courseReviews, distinctMoves, notebookNotes, parsePlies, type IndexGroup } from '../course-index'
 
-const lesson = (id: string, title: string, branch: string | null, state: TrackLesson['state'] = 'OPEN', order = 0): TrackLesson => ({
+const lesson = (id: string, title: string, branch: string | null, state: TrackLesson['state'] = 'OPEN', order = Number(id.slice(1))): TrackLesson => ({
   id,
   title,
   branch,
@@ -35,7 +35,7 @@ const BISHOP: TrackBranch[] = [
 ]
 
 const index = (branches = BISHOP, nextLessonId: string | null = 'l6', paywalled = new Set<string>()) =>
-  courseIndex({ branches, nextLessonId, paywalled, openingName: 'Abertura do Bispo', tutorial: false })
+  courseIndex({ branches, nextLessonId, paywalled, openingName: 'Abertura do Bispo', tutorial: false, replies: { '2...Cf6': 35, '2...Bc5': 12 }, back: (id) => (id === 'l1' ? 'volta amanhã' : null) })
 
 const row = (groups: IndexGroup[], id: string) => groups.flatMap((g) => g.rows).find((r) => r.id === id)!
 
@@ -66,22 +66,22 @@ describe('parsePlies / distinctMoves', () => {
 })
 
 describe('courseIndex', () => {
-  it('numbers the lessons from 1 across the whole course, in the order of the branches', () => {
-    expect(index().flatMap((g) => g.rows.map((r) => `${r.number}:${r.id}`))).toEqual(['1:l1', '2:l3', '3:l6', '4:l8', '5:l14', '6:l4', '7:l5', '8:l9'])
+  // The board of pawns and the dashboard call it lesson 6: so does the index.
+  it('gives each lesson the number it has everywhere, even when a branch skips some', () => {
+    expect(index().flatMap((g) => g.rows.map((r) => `${r.number}:${r.id}`))).toEqual(['1:l1', '3:l3', '6:l6', '8:l8', '14:l14', '4:l4', '5:l5', '9:l9'])
   })
 
   it('lifts a name repeated in a branch to its heading and titles each lesson by what sets it apart', () => {
     const groups = index()
     const berlin = groups[1]
     expect(berlin.name).toBe('Defesa Berlinense')
-    expect(berlin.line).toBe('2...Cf6 3.d3')
     expect(berlin.rows.map((r) => [r.title, r.titleIsMoves])).toEqual([
       ['3...Cc6', true],
       ['3...d5', true],
       ['3...Bc5 4.Cf3 d6', true],
       ['O sacrifício em f7', false],
     ])
-    expect(row(groups, 'l14')).toMatchObject({ trap: true, moves: '2...Cf6 3.d3 Bc5 4.Cf3 Cg4?' })
+    expect(row(groups, 'l14')).toMatchObject({ trap: true, moves: null })
   })
 
   it('names a lesson on its own (for the main button) with the branch name or its whole line', () => {
@@ -94,13 +94,12 @@ describe('courseIndex', () => {
   it('titles lessons named only by their moves by what follows the trunk', () => {
     const cc6 = index()[2]
     expect(cc6.name).toBeNull()
-    expect(cc6.line).toBe('2...Cc6 3.d3')
     expect(cc6.rows.map((r) => r.title)).toEqual(['3...Bc5', '3...Cf6 4.Cf3 Bc5', '3...h6'])
     expect(cc6.rows.every((r) => r.moves === null)).toBe(true)
   })
 
-  it('keeps a unique name as the title, with its moves below', () => {
-    expect(row(index(), 'l1')).toMatchObject({ title: 'Variante Boi', titleIsMoves: false, moves: '2...Bc5' })
+  it('keeps a unique name as the title, without its moves', () => {
+    expect(row(index(), 'l1')).toMatchObject({ title: 'Variante Boi', titleIsMoves: false, moves: null })
   })
 
   it('marks done, the suggested lesson, locked and past the free sample', () => {
@@ -111,7 +110,21 @@ describe('courseIndex', () => {
 
   it('reads the Caro-Kann titles "<moves>: <name>"', () => {
     const groups = index([{ branch: '4...Cc6', lessons: [lesson('c2', '6...Bg4 7.Db3 Db6: a troca de damas', '4...Cc6')] }])
-    expect(groups[0].rows[0]).toMatchObject({ title: 'A troca de damas', moves: '6...Bg4 7.Db3 Db6' })
+    expect(groups[0].rows[0]).toMatchObject({ title: 'A troca de damas', titleIsMoves: false })
+  })
+
+  it('says how often the reply of a chapter is played, when it was measured', () => {
+    expect(index().map((g) => g.percent)).toEqual([12, 35, undefined])
+  })
+
+  it('says which lesson opens a locked one, once a chapter, and when a finished one comes back', () => {
+    const groups = index()
+    expect(row(groups, 'l8')).toMatchObject({ opensAfter: 6, firstShut: true })
+    expect(row(groups, 'l14')).toMatchObject({ opensAfter: 8, firstShut: false })
+    const paid = index(BISHOP, 'l6', new Set(['l8', 'l14', 'l9']))
+    expect(['l8', 'l14', 'l9'].map((id) => row(paid, id).firstShut)).toEqual([true, false, true])
+    expect(row(groups, 'l1').back).toBe('volta amanhã')
+    expect(row(groups, 'l6')).toMatchObject({ opensAfter: null, back: null })
   })
 })
 
@@ -143,7 +156,7 @@ describe('courseAction', () => {
   })
 
   it('continues on the suggested lesson when nothing is due', () => {
-    expect(courseAction(index(), [])).toMatchObject({ kind: 'continue', row: { id: 'l6', number: 3 } })
+    expect(courseAction(index(), [])).toMatchObject({ kind: 'continue', row: { id: 'l6', number: 6 } })
   })
 
   it('invites to start when nothing is done yet', () => {
@@ -165,14 +178,10 @@ describe('courseAction', () => {
 describe('notebookNotes', () => {
   const note = (lessonId: string): LessonNote => ({ lessonId, plan: `plano de ${lessonId}`, fen: `fen-${lessonId}` })
 
-  it('shows the furthest lessons first, three in sight, the first two with their board', () => {
+  it('shows the furthest lesson, and keeps the others behind it, the first two with their board', () => {
     const { shown, more } = notebookNotes([note('l1'), note('l3'), note('l4'), note('l6')], index())
-    expect(shown.map((n) => [n.note.lessonId, n.row.number, n.board])).toEqual([
-      ['l4', 6, true],
-      ['l6', 3, true],
-      ['l3', 2, false],
-    ])
-    expect(more.map((n) => n.note.lessonId)).toEqual(['l1'])
+    expect(shown.map((n) => [n.note.lessonId, n.row.number, n.board])).toEqual([['l6', 6, true]])
+    expect(more.map((n) => [n.note.lessonId, n.board])).toEqual([['l4', true], ['l3', false], ['l1', false]])
   })
 
   it('drops a note whose lesson is not in the index', () => {

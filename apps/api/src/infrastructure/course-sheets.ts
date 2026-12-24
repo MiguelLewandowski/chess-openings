@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { Chess } from 'chess.js'
-import { readCourseSheet, sansOf, type CourseSheet, type CoverMoveSummary } from '@chess-openings/domain'
+import { isReplies, readCourseSheet, sansOf, type CourseSheet, type CoverMoveSummary } from '@chess-openings/domain'
 import type { PrismaService } from './prisma.service'
 
 // The sheets of the house courses, one per slug. A partner's course keeps its own next to its PGN:
@@ -33,7 +33,7 @@ export function loadCourseSheet(path: string): CourseSheet {
   return sheet
 }
 
-const columnsOf = ({ promise, audience, outcomes, cover }: CourseSheet) => ({ description: promise, audience, outcomes, coverLine: cover })
+const columnsOf = ({ promise, audience, outcomes, cover, replies }: CourseSheet) => ({ description: promise, audience, outcomes, coverLine: cover, replies })
 type SheetColumns = ReturnType<typeof columnsOf>
 
 export interface SheetChange {
@@ -45,10 +45,15 @@ export interface SheetChange {
 
 // Null when there is no course with this slug in the database.
 export async function planCourseSheet(prisma: PrismaService, slug: string, sheet: CourseSheet): Promise<SheetChange | null> {
-  const stored = await prisma.opening.findUnique({ where: { slug }, select: { id: true, description: true, audience: true, outcomes: true, coverLine: true } })
+  const stored = await prisma.opening.findUnique({ where: { slug }, select: { id: true, description: true, audience: true, outcomes: true, coverLine: true, replies: true } })
   if (!stored) return null
   const data = columnsOf(sheet)
-  const text = (value: string | string[] | null) => (Array.isArray(value) ? value.join(' / ') : (value ?? ''))
+  const text = (value: unknown): string => {
+    if (Array.isArray(value)) return value.join(' / ')
+    // The database gives the keys back in its own order.
+    if (isReplies(value)) return Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([reply, share]) => `${reply} ${share}%`).join(', ')
+    return typeof value === 'string' ? value : ''
+  }
   const changes = (Object.keys(data) as (keyof SheetColumns)[])
     .map((column) => ({ column, before: text(stored[column]), after: text(data[column]) }))
     .filter(({ before, after }) => before !== after)

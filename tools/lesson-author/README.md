@@ -364,11 +364,15 @@ arquivo de `--ficha` para um curso que não pode ficar neste repositório.
   "promise": "Um esquema só contra as quatro respostas mais comuns a 1.d4.",
   "audience": "Quem joga de brancas contra adversários de 1000 a 1600 na Lichess",
   "outcomes": ["Montar a pirâmide c3, d4 e e3", "Levar o cavalo a e5", "Punir erros comuns"],
-  "cover": "1.d4 d5 2.Bf4"
+  "cover": "1.d4 d5 2.Bf4",
+  "replies": { "1...d5": 53, "1...Nf6": 12, "1...e6": 10, "1...e5": 7 }
 }
 ```
 
-São exatamente três resultados, no idioma do curso, e só o que as lições ensinam. `cover` é opcional,
+São exatamente três resultados, no idioma do curso, e só o que as lições ensinam. Nas frases de venda,
+lance sem reticências: quem escolhe o curso ainda não lê `...c5`. `replies` é opcional: a porcentagem
+das partidas em que o adversário joga cada resposta (explorer da Lichess, faixa do curso), que a
+página do curso mostra em palavras ("1 em cada 5 partidas"). Ela é gravada aqui, nunca consultada. `cover` é opcional,
 em inglês (SAN) desde o primeiro lance: a última posição vai para a capa. Sem ela, a capa sai da
 primeira lição. Para mudar o texto de um curso que já está no ar, sem tocar nas lições:
 

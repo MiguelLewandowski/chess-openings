@@ -13,6 +13,8 @@ export interface PublicCourse {
   closed: number
   // Where the first lesson opens; undefined when a visitor cannot open it.
   firstLesson: string | undefined
+  // Its name, for the button.
+  firstLabel: string | undefined
 }
 
 // Straight from the catalog, the one query of what is on the shelf: a course that is not there (a
@@ -22,18 +24,22 @@ export function publicCourse(catalog: readonly OpeningSummary[], slug: string): 
   if (!course) return null
   const { name, lessons } = course.slug === slug ? course : (course.paths.find((path) => path.slug === slug) ?? course)
   const paywalled = paywalledLessonIds({ access: course.access, lessons })
+  const index = courseIndex({
+    branches: lessonTrack(lessons, []).branches,
+    nextLessonId: null,
+    paywalled,
+    openingName: name,
+    tutorial: course.isTutorial,
+    replies: course.replies,
+  })
+  const first = index.flatMap((group) => group.rows).sort((a, b) => a.number - b.number)[0]
   return {
     slug: course.slug,
     language: course.language,
-    index: courseIndex({
-      branches: lessonTrack(lessons, []).branches,
-      nextLessonId: null,
-      paywalled,
-      openingName: name,
-      tutorial: course.isTutorial,
-    }),
+    index,
     lessons: lessons.length,
     closed: paywalled.size,
     firstLesson: openFirstLesson(course, lessons),
+    firstLabel: first?.label,
   }
 }
