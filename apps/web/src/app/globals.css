@@ -1475,3 +1475,12 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 @media (min-width: 640px) { .bookshop .desk-book { padding-left: 150px; } }
 .bookshop .desk-book .shelf-book { zoom: .66; }
 @media (min-width: 640px) { .bookshop .desk-book .shelf-book { zoom: .74; } }
+
+/* A page with a sheet that goes to paper (the author's month): only the sheet, in ink on white,
+   whatever the theme on screen. */
+@media print {
+  html:has(.print-sheet), html:has(.print-sheet) * { background: none !important; box-shadow: none !important; }
+  body:has(.print-sheet) :is(aside, header, .wood-tabs) { display: none; }
+  .print-sheet { border: 0; padding: 0; }
+  .print-sheet, .print-sheet * { color: #000 !important; border-color: #999 !important; }
+}
