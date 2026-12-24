@@ -84,9 +84,10 @@ export interface IndexRow {
   moves: string | null
   trap: boolean
   state: RowState
-  // The lesson that opens this one, when it is locked, and whether it is the first such of its chapter.
+  // The lesson that opens this one, when it is locked.
   opensAfter: number | null
-  firstLocked: boolean
+  // The first of its chapter that is locked, or past the free sample: the one that says why.
+  firstShut: boolean
   // When a finished lesson comes back ("volta em 16 dias"); null when it does not.
   back: string | null
 }
@@ -147,6 +148,7 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
       set.forEach((l, i) => titles.set(l.lesson.id, rest[i]))
     }
 
+    const firstPaywalled = branch.lessons.findIndex((lesson) => paywalled.has(lesson.id))
     const firstLocked = branch.lessons.findIndex((lesson) => lesson.state === 'LOCKED' && !paywalled.has(lesson.id))
     const rows = lessons.map(({ lesson, parts, nameIsMoves, line }, i): IndexRow => {
       const byMove = titles.get(lesson.id)
@@ -164,7 +166,7 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
         trap: !tutorial && parts.kind === 'trap',
         state,
         opensAfter: state === 'locked' ? (branch.lessons[i - 1]?.order ?? null) : null,
-        firstLocked: i === firstLocked,
+        firstShut: i === firstLocked || i === firstPaywalled,
         back: state === 'done' ? (back?.(lesson.id) ?? null) : null,
       }
     })

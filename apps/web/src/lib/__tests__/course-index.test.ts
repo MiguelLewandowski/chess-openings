@@ -119,8 +119,10 @@ describe('courseIndex', () => {
 
   it('says which lesson opens a locked one, once a chapter, and when a finished one comes back', () => {
     const groups = index()
-    expect(row(groups, 'l8')).toMatchObject({ opensAfter: 6, firstLocked: true })
-    expect(row(groups, 'l14')).toMatchObject({ opensAfter: 8, firstLocked: false })
+    expect(row(groups, 'l8')).toMatchObject({ opensAfter: 6, firstShut: true })
+    expect(row(groups, 'l14')).toMatchObject({ opensAfter: 8, firstShut: false })
+    const paid = index(BISHOP, 'l6', new Set(['l8', 'l14', 'l9']))
+    expect(['l8', 'l14', 'l9'].map((id) => row(paid, id).firstShut)).toEqual([true, false, true])
     expect(row(groups, 'l1').back).toBe('volta amanhã')
     expect(row(groups, 'l6')).toMatchObject({ opensAfter: null, back: null })
   })

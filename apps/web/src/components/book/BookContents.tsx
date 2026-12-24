@@ -34,7 +34,8 @@ export function BookContents({
   aside?: ReactNode
 }) {
   const branched = !(groups.length === 1 && groups[0].branch === null)
-  const closed = groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
+  // The student reads it on the lessons themselves; to a visitor, gray means only this.
+  const closed = !student && groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
   const at = Math.max(groups.findIndex((group) => group.rows.some((row) => row.state === 'current')), 0)
   const rows = (group: IndexGroup) => (
     <ol>
@@ -55,7 +56,7 @@ export function BookContents({
                 <summary className="grid cursor-pointer list-none items-baseline grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 rounded-[4px] leading-9 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                   <ChevronRight aria-hidden className="ml-auto h-4 w-4 self-start mt-2.5 text-ink-500 transition-transform duration-150 group-open/chapter:rotate-90 motion-reduce:transition-none" />
                   <Chapter group={group} language={language} t={t} />
-                  <span className="text-body text-ink-600">
+                  <span className="text-body leading-none text-ink-600">
                     {student && group.done > 0
                       ? format(t.openings.track.branchDoneOf, { done: group.done, total: group.total })
                       : plural(locale, group.total, t.openings.track.lessons)}
@@ -78,8 +79,8 @@ export function BookContents({
 function Chapter({ group, language, t }: { group: IndexGroup; language: Language; t: Messages }) {
   const often = frequencyWords(group.percent, t.book.frequency)
   return (
-    <h3 className="min-w-0">
-      <span className="font-display text-sub font-semibold text-ink-900">
+    <h3 className="min-w-0 font-display text-sub font-semibold leading-9">
+      <span className="text-ink-900">
         {group.branch ? (
           <>
             {t.openings.track.against}{' '}
@@ -92,12 +93,12 @@ function Chapter({ group, language, t }: { group: IndexGroup; language: Language
         )}
       </span>
       {group.name && (
-        <span lang={language} className="font-display text-sub font-normal italic text-ink-900">
+        <span lang={language} className="font-normal italic text-ink-900">
           {', '}
           {group.name}
         </span>
       )}
-      {often && <span className="ml-3 text-body font-normal leading-9 text-ink-600 max-sm:ml-0 max-sm:block">{often}</span>}
+      {often && <span className="ml-3 font-body text-body font-normal leading-none text-ink-600 max-sm:ml-0 max-sm:block max-sm:leading-9">{often}</span>}
     </h3>
   )
 }
@@ -139,6 +140,8 @@ function Row({ row, language, locale, student, t }: { row: IndexRow; language: L
   )
 }
 
+const WHY = 'font-display italic max-sm:col-start-2'
+
 // The end of a lesson's line: the day it comes back, or what opens it.
 function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages }) {
   const { course, track } = t.openings
@@ -152,9 +155,9 @@ function State({ row, locale, t }: { row: IndexRow; locale: Locale; t: Messages 
     )
   }
   if (row.state === 'current') return <span className="font-display italic text-margin-ink">{course.here}</span>
-  if (row.state === 'paywalled') return <span className="sr-only">{track.paywalled}</span>
+  if (row.state === 'paywalled') return row.firstShut ? <span className={WHY}>{course.paywalled}</span> : <span className="sr-only">{track.paywalled}</span>
   if (row.state !== 'locked' || row.opensAfter === null) return null
   // Said once a chapter: under it every lesson waits for the one before.
   const why = format(course.opensAfter, { number: row.opensAfter.toLocaleString(locale) })
-  return <span className={row.firstLocked ? 'font-display italic max-sm:col-start-2' : 'sr-only'}>{why}</span>
+  return <span className={row.firstShut ? WHY : 'sr-only'}>{why}</span>
 }
