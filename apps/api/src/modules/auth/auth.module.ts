@@ -23,8 +23,8 @@ import { MailerModule } from '../../infrastructure/mailer.module'
       // imported — otherwise a missing variable would throw during module resolution and
       // hide the real error behind a Nest bootstrap trace.
       useFactory: () => ({
+        // How long a token lasts depends on who it is for: see AuthService.buildAuthResponse.
         secret: getSessionSecret(),
-        signOptions: { expiresIn: '7d' },
       }),
     }),
   ],

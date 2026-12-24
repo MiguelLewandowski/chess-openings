@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
+import { SignJWT, decodeJwt, jwtVerify, type JWTPayload } from 'jose';
 import { cookies } from 'next/headers';
 
 // Resolved per call, never at module load: `next build` imports this file without a
@@ -30,11 +30,34 @@ export interface SessionPayload {
   apiToken: string;
 }
 
+export const SESSION_COOKIE = 'session';
+const DEFAULT_LIFE_S = 7 * 24 * 60 * 60;
+
+export interface TokenLife {
+  // Seconds since the epoch, as in the token.
+  issuedAt: number;
+  expiresAt: number;
+}
+
+// The API decides how long a session lasts (a guest's is longer: there is no password to come
+// back with), and the cookie follows its token. Read, not verified: the API verifies it.
+export function tokenLife(apiToken: string, now: Date = new Date()): TokenLife {
+  const seconds = Math.floor(now.getTime() / 1000);
+  let claims: JWTPayload = {};
+  try {
+    claims = decodeJwt(apiToken);
+  } catch {
+    // Not a JWT: the default life below.
+  }
+  const issuedAt = claims.iat ?? seconds;
+  return { issuedAt, expiresAt: claims.exp ?? issuedAt + DEFAULT_LIFE_S };
+}
+
 export async function encrypt(payload: SessionPayload) {
   return await new SignJWT(payload as unknown as JWTPayload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(tokenLife(payload.apiToken).expiresAt)
     .sign(getKey());
 }
 
@@ -45,23 +68,27 @@ export async function decrypt(input: string): Promise<SessionPayload> {
   return payload as unknown as SessionPayload;
 }
 
-export async function createSession(payload: SessionPayload) {
-  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 dias
-  const session = await encrypt(payload);
-  const cookieStore = await cookies();
-  
-  cookieStore.set('session', session, {
-    expires,
+export async function sessionCookie(payload: SessionPayload) {
+  return {
+    name: SESSION_COOKIE,
+    value: await encrypt(payload),
+    expires: new Date(tokenLife(payload.apiToken).expiresAt * 1000),
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     path: '/',
-  });
+  };
+}
+
+export async function createSession(payload: SessionPayload) {
+  const cookieStore = await cookies();
+  const { name, value, ...options } = await sessionCookie(payload);
+  cookieStore.set(name, value, options);
 }
 
 export async function getSession() {
   const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
+  const session = cookieStore.get(SESSION_COOKIE)?.value;
   if (!session) return null;
   
   try {
@@ -73,5 +100,5 @@ export async function getSession() {
 
 export async function logout() {
   const cookieStore = await cookies();
-  cookieStore.delete('session');
+  cookieStore.delete(SESSION_COOKIE);
 }
