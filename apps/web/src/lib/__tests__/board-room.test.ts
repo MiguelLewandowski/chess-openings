@@ -28,7 +28,7 @@ function roomViolations({ css, body, puzzle }: Sources): string[] {
   if (number(css.match(/grid-template-columns: var\(--side\) ([\d.]+)px/)) > 20) broken.push('the lesson gap between board and page is over 20px')
   if (number(css.match(/minmax\(([\d.]+)px, [\d.]+px\)/)) > 364) broken.push('the lesson page asks for more than 364px')
   if (!/compact \? '[^']*lg:px-4[^']*lg:py-4/.test(body)) broken.push('the board screens keep the wide page padding')
-  if (!/--puzzle-board:min\([^\]]*100dvh[^\]]*100cqw/.test(puzzle)) broken.push('the puzzle board is not sized by min(height, width left)')
+  if (!/--drill-board:min\([^\]]*100dvh[^\]]*100cqw/.test(puzzle)) broken.push('the puzzle board is not sized by min(height, width left)')
   if (number(puzzle.match(/minmax\(([\d.]+)rem,/)) > 22) broken.push('the puzzle panel asks for more than 22rem')
   return broken
 }
@@ -49,8 +49,12 @@ describe('the board takes the room around it', () => {
     const sources: Sources = {
       css: read('components/chess/lesson.css'),
       body: read('components/layout/Page.tsx'),
-      puzzle: read('components/puzzle/PuzzleStage.tsx'),
+      puzzle: read('components/drill/DrillStage.tsx'),
     }
     expect(roomViolations(sources)).toEqual([])
+  })
+
+  it.each(['puzzle/PuzzleStage', 'safety/SafetyTrainer', 'coordinates/CoordinateDrill', 'coordinates/ReadTheBoard'])('gives %s the same stage', (file) => {
+    expect(read(`components/${file}.tsx`)).toContain('<DrillStage')
   })
 })
