@@ -47,6 +47,7 @@ import type {
   ReviewDeck,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
@@ -112,7 +113,7 @@ async function visitorHeaders(): Promise<Record<string, string>> {
   return ip ? { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SECRET_HEADER]: clientIpSecret() } : {}
 }
 
-type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string }
+type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string; timeoutMs?: number }
 
 export const EXPIRED_SESSION_PATH = '/sessao-expirada'
 
@@ -123,20 +124,44 @@ const EVENT_TIMEOUT_MS = 2_000
 // about the credentials, not about the session.
 const asGuest = (guestToken?: string): HeadersInit => (guestToken ? { Authorization: `Bearer ${guestToken}` } : {})
 
-async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
-  const { token, ...init } = options
+// A page waits this long for the API and then shows its error screen, instead of hanging with it.
+const READ_TIMEOUT_MS = 10_000
+
+interface ApiAnswer {
+  ok: boolean
+  status: number
+  text: string
+}
+
+// Every read goes through here. A fetch with a signal is one Next no longer merges with its equals
+// (the layout, the page and its metadata ask for the same things), so cache() merges them, within
+// one render. The text is what is shared: each caller parses an object of its own.
+const read = cache(async (path: string, token: string | undefined, timeoutMs: number): Promise<ApiAnswer> => {
+  const headers = new Headers(await visitorHeaders())
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(`${apiBase()}${path}`, { headers, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
+  return { ok: res.ok, status: res.status, text: await res.text() }
+})
+
+async function write(path: string, { token, ...init }: Omit<FetchOptions, 'timeoutMs'>): Promise<ApiAnswer> {
   const headers = new Headers(init.headers)
   for (const [name, value] of Object.entries(await visitorHeaders())) headers.set(name, value)
   headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: 'no-store' })
+  return { ok: res.ok, status: res.status, text: await res.text() }
+}
+
+async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
+  const { timeoutMs = READ_TIMEOUT_MS, ...init } = options
+  const { token } = init
+  const { ok, status, text } = await (init.method ? write(path, init) : read(path, token, timeoutMs))
   // The API refuses a session token issued before the password was reset (or of an account
   // that no longer exists): the cookie is dead, so it is cleared and the student signs in again.
-  if (res.status === 401 && token) redirect(EXPIRED_SESSION_PATH)
-  if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`)
+  if (status === 401 && token) redirect(EXPIRED_SESSION_PATH)
+  if (!ok) throw new Error(`API error ${status}: ${text}`)
 
-  const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
 
@@ -149,21 +174,26 @@ async function apiFetchNullable<T>(path: string, options: FetchOptions = {}): Pr
   }
 }
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 // A paid lesson past the free sample comes back as a 403 naming the course, so the page can
 // offer to unlock it instead of showing an error.
 export type LessonOutcome = { status: 'ok'; lesson: LessonDetail } | { status: 'locked'; course: LockedCourse }
 
 async function openLesson(id: string, token: string): Promise<LessonOutcome | null> {
-  const headers = new Headers(await visitorHeaders())
-  headers.set('Authorization', `Bearer ${token}`)
-  const res = await fetch(`${apiBase()}/lessons/${encodeURIComponent(id)}`, { cache: 'no-store', headers })
-  if (res.ok) return { status: 'ok', lesson: (await res.json()) as LessonDetail }
-  if (res.status === 404) return null
-  if (res.status === 403) {
-    const course = lockedCourseFrom(await res.json().catch(() => null))
-    if (course) return { status: 'locked', course }
-  }
-  throw new Error(`API error ${res.status}: ${await res.text().catch(() => '')}`)
+  const { ok, status, text } = await read(`/lessons/${encodeURIComponent(id)}`, token, READ_TIMEOUT_MS)
+  if (status === 401) redirect(EXPIRED_SESSION_PATH)
+  if (ok) return { status: 'ok', lesson: JSON.parse(text) as LessonDetail }
+  if (status === 404) return null
+  const course = status === 403 ? lockedCourseFrom(parseJson(text)) : null
+  if (course) return { status: 'locked', course }
+  throw new Error(`API error ${status}: ${text}`)
 }
 
 export type RedeemResult = { ok: true; course: string; courseName: string } | { ok: false; code: RedeemErrorCode }
@@ -288,7 +318,8 @@ export const apiClient = {
   },
   mistakes: {
     games: (platform: GamePlatform, username: string, token: string) =>
-      apiFetch<MistakeGames>(`/mistakes/games?${new URLSearchParams({ platform, username }).toString()}`, { token }),
+      // Reads the platform while the student watches a progress screen, maybe behind others in line.
+      apiFetch<MistakeGames>(`/mistakes/games?${new URLSearchParams({ platform, username }).toString()}`, { token, timeoutMs: 120_000 }),
     save: (platform: GamePlatform, username: string, found: FoundGameMistake[], token: string) =>
       apiFetch<SavedGameMistakes>('/mistakes', { method: 'POST', body: JSON.stringify({ platform, username, found }), token }),
     overview: (token: string) => apiFetch<GameMistakeOverview>('/mistakes/overview', { token }),

@@ -223,6 +223,10 @@ export class TtlCache<T> {
     return entry.value
   }
 
+  delete(key: string): void {
+    this.entries.delete(key)
+  }
+
   set(key: string, value: T, ttlMs: number = this.ttlMs): void {
     this.entries.delete(key)
     if (this.entries.size >= this.maxEntries) {
