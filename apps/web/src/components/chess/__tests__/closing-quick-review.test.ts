@@ -49,7 +49,7 @@ function memory(): Storage {
 
 function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1') {
   useGameStore.setState({
-    mode: 'practice',
+    step: 'recall',
     status: 'completed',
     attemptId,
     completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
@@ -59,7 +59,7 @@ function closing(quickReview: QuickReviewInvite | undefined, attemptId = 'run-1'
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, quickReview }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, quickReview }),
     ),
   )
 }

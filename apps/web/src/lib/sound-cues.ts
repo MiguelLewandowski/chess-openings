@@ -1,4 +1,5 @@
-import type { ExerciseMove, GameStatus, SessionMode } from '@/store/GameStore'
+import type { ExerciseMove, GameStatus } from '@/store/GameStore'
+import type { LessonStep } from './lesson-steps'
 import type { SparringOutcome } from './sparring'
 
 // When the page-turn and the mate sounds play. Pure, so the rules are tested without a browser;
@@ -139,9 +140,7 @@ export function practiceFinishSound(lastMove: { san: string; isOpponentResponse:
 }
 
 interface PracticeMoment {
-  mode: SessionMode
-  guided: boolean
-  pausedReplies: boolean
+  step: LessonStep
   status: GameStatus
   exerciseId: string | null
   exerciseMoves: ExerciseMove[]
@@ -159,15 +158,10 @@ export interface PracticeSound {
 
 // What the board says about the change from `prev` to `next`: a note per right move (higher with
 // the combo), a low one for a move off the line, and the end of a practised line. A demonstration
-// is silent, except the guided one of the first lesson, where the student plays the moves: it
-// answers each of them, but its end is not one yet (the practice comes next).
+// has nothing to answer: its moves are the ones the arrow shows.
 export function practiceSound(next: PracticeMoment, prev: PracticeMoment): PracticeSound | null {
-  const guided = next.mode === 'watch' && next.guided && !next.pausedReplies
-  if ((next.mode !== 'practice' && !guided) || next.exerciseId !== prev.exerciseId) return null
+  if (next.step !== 'recall' || next.exerciseId !== prev.exerciseId) return null
   if (next.mistakes > prev.mistakes) return { answer: 'wrong', combo: 0, finish: null }
-  // The guided line also advances by the "next" button, which is not an answer: only a move
-  // played on the board grows the combo.
-  if (guided) return next.combo > prev.combo ? { answer: 'correct', combo: next.combo, finish: null } : null
   if (next.currentNodeId === prev.currentNodeId || next.currentNodeId === null) return null
   const node = next.exerciseMoves.find((m) => m.id === next.currentNodeId)
   // One step down the line from where the board was: a move just played, not a restored run

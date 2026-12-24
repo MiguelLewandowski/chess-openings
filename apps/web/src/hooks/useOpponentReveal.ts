@@ -1,17 +1,27 @@
 import { useEffect } from 'react'
 import { useGameStore } from '@/store/GameStore'
-import { OPPONENT_THINK_MS } from '@/lib/timing'
+import { mainLine } from '@/lib/lesson-reader'
+import { knownMoveMs } from '@/lib/lesson-steps'
+import { FIRST_REPLY_MS, OPPONENT_THINK_MS, SILENT_REPLY_MS } from '@/lib/timing'
 
 // Commits the opponent's reply after the think-delay whenever the session enters
 // the "thinking" phase. Mount once per board screen so the store stays free of
 // timers (and synchronously testable).
 export function useOpponentReveal() {
   const status = useGameStore((s) => s.status)
+  // In a known start the board stays "thinking" from one move to the next.
+  const currentNodeId = useGameStore((s) => s.currentNodeId)
   const commitOpponentMove = useGameStore((s) => s.commitOpponentMove)
 
   useEffect(() => {
     if (status !== 'thinking') return
-    const timer = setTimeout(commitOpponentMove, OPPONENT_THINK_MS)
+    const { step, startNodeId, exerciseMoves } = useGameStore.getState()
+    const pause =
+      step === 'recall' ? OPPONENT_THINK_MS
+      : step === 'known' ? knownMoveMs(mainLine(exerciseMoves).findIndex((move) => move.id === startNodeId) + 1)
+      : currentNodeId === startNodeId ? FIRST_REPLY_MS
+      : SILENT_REPLY_MS
+    const timer = setTimeout(commitOpponentMove, pause)
     return () => clearTimeout(timer)
-  }, [status, commitOpponentMove])
+  }, [status, currentNodeId, commitOpponentMove])
 }

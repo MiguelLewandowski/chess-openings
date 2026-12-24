@@ -15,9 +15,7 @@ export default function BoardFrame({ children, className, inked = false }: { chi
   const feedback = useGameStore((s) =>
     practiceFeedback({
       status: s.status,
-      mode: s.mode,
-      guided: s.guided,
-      pausedReplies: s.pausedReplies,
+      step: s.step,
       hintLevel: s.hintLevel,
       currentNodeId: s.currentNodeId,
       moves: s.exerciseMoves,

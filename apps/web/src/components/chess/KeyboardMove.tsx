@@ -13,7 +13,7 @@ import { ChevronDown, Keyboard } from 'lucide-react'
 import { setKeyboardMoveOpen, useKeyboardMoveOpen } from '@/lib/keyboard-move-preference'
 import { useCourseLanguage } from './CourseLanguage'
 
-// Playing a line without a mouse, along the arrow or from memory, as Lichess's keyboard input
+// Playing a line from memory without a mouse, as Lichess's keyboard input
 // does: the student types the move (Cf3, Nf3, e4, O-O, g1f3) and it goes through the same store action as a move dragged on
 // the board, so right, wrong, hints and scoring are the same. A typo or an impossible move never
 // reaches the store: it is not a move, so it is not a mistake. The coach's verdict and comment are
@@ -31,15 +31,13 @@ export function KeyboardMove() {
   const style = useNotationStyle()
   const fen = useGameStore((s) => s.fen)
   const status = useGameStore((s) => s.status)
-  const mode = useGameStore((s) => s.mode)
+  const step = useGameStore((s) => s.step)
   const playerColor = useGameStore((s) => s.playerColor)
   const exerciseMoves = useGameStore((s) => s.exerciseMoves)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
   const comment = useGameStore((s) => s.comment)
   const hintLevel = useGameStore((s) => s.hintLevel)
-  const guided = useGameStore((s) => s.guided)
   const handlePlayerMove = useGameStore((s) => s.handlePlayerMove)
-  const playNextMove = useGameStore((s) => s.playNextMove)
 
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -50,11 +48,7 @@ export function KeyboardMove() {
   const open = useKeyboardMoveOpen()
 
   const sideToMove = fen.split(' ')[1] === 'b' ? 'black' : 'white'
-  const myTurn = (mode === 'practice' || guided) && sideToMove === playerColor && (status === 'idle' || status === 'error')
-  // Along the arrow the other side's move waits for "next": Enter in the empty field plays it, so
-  // the whole line can be played without leaving the field.
-  const replyWaits = guided && !myTurn && status === 'idle'
-  const canSubmit = myTurn || replyWaits
+  const myTurn = step === 'recall' && sideToMove === playerColor && (status === 'idle' || status === 'error')
 
   // "/" jumps to the field from anywhere on the page, but not while typing elsewhere.
   useEffect(() => {
@@ -78,9 +72,6 @@ export function KeyboardMove() {
   const reply = opponentMoveToAnnounce(current, status, comment)
   if (reply) announcement = format(k.opponent, { move: named(reply.san, reply.fen) })
   const next = exerciseMoves.find((m) => m.parentId === currentNodeId)
-  // The arrow is only on the board: said here for whoever cannot see it.
-  if (guided && myTurn && next) announcement = `${announcement} ${format(k.arrow, { move: named(next.san, next.fen) })}`.trim()
-  if (replyWaits && open) announcement = k.waitReply
   if (hintLevel === 1) {
     const hinted = next ? hintedPiece(fen, next.san) : null
     if (hinted) announcement = format(k.hintSquare, { square: hinted.square, piece: k.pieces[hinted.piece].one.toLowerCase() })
@@ -88,13 +79,8 @@ export function KeyboardMove() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (replyWaits && !text.trim()) {
-      setError(null)
-      playNextMove()
-      return
-    }
     if (!myTurn) {
-      setError(replyWaits ? k.waitReply : guided && status === 'completed' ? t.chess.narration.watchDone : k.wait)
+      setError(k.wait)
       return
     }
     const result = parseTypedMove(text, fen, [courseLanguage, locale])
@@ -170,11 +156,11 @@ export function KeyboardMove() {
             />
             <button
               type="submit"
-              aria-disabled={!canSubmit}
+              aria-disabled={!myTurn}
               className={cn(
                 'h-10 shrink-0 rounded-[6px] border border-border-subtle bg-surface-card px-4 text-caption font-semibold text-ink-800',
                 'hover:bg-paper-edge/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                !canSubmit && 'opacity-60',
+                !myTurn && 'opacity-60',
               )}
             >
               {k.play}
@@ -196,7 +182,7 @@ export function KeyboardMove() {
 }
 
 // The position as text, on demand: each side's pieces and whose move it is.
-function PositionText({ fen }: { fen: string }) {
+export function PositionText({ fen }: { fen: string }) {
   const { t, locale } = useI18n()
   const k = t.chess.keyboard
   const position = useMemo(() => describePosition(fen), [fen])

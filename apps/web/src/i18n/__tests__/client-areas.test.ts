@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { screenAreas } from './client-areas'
+import { missingAreas, screenAreas } from './client-areas'
 
 describe('the texts each screen sends to its Client Components', () => {
   let found: ReturnType<typeof screenAreas>
@@ -8,11 +8,9 @@ describe('the texts each screen sends to its Client Components', () => {
     found = screenAreas()
   }, 180_000)
 
-  it('include every area they read (else, add it to the <ClientMessages> of that page or layout)', () => {
-    const missing = found.screens.flatMap(({ screen, needed, provided }) =>
-      [...needed].filter(([area]) => !provided.has(area)).map(([area, reader]) => `${screen} does not send "${area}", read by ${reader}`),
-    )
-    expect(missing).toEqual([])
+  it('include every area they read', () => {
+    const missing = found.screens.map(missingAreas).filter((message) => message !== null)
+    if (missing.length > 0) throw new Error(`\n\n${missing.join('\n\n')}\n`)
   })
 
   it('are found at all: the lesson on the landing reads its own', () => {
@@ -20,11 +18,20 @@ describe('the texts each screen sends to its Client Components', () => {
     expect([...(landing?.needed.keys() ?? [])]).toEqual(expect.arrayContaining(['chess', 'home', 'lesson']))
   })
 
+  it('say what to write when one is missing', () => {
+    const needed = new Map([['pawn', 'components/ui/PawnFile.tsx']])
+    const known = missingAreas({ screen: 'app/quiz/page.tsx', needed, provided: new Set(['quiz']), sender: { file: 'app/quiz/layout.tsx', areas: ['quiz'] } })
+    expect(known).toContain('area "pawn", read by src/components/ui/PawnFile.tsx')
+    expect(known).toContain("In src/app/quiz/layout.tsx, the line becomes:\n    <ClientMessages areas={['pawn', 'quiz']}>")
+    expect(missingAreas({ screen: 'app/novo/page.tsx', needed, provided: new Set(), sender: null })).toContain('Create src/app/novo/layout.tsx with:')
+  })
+
   // A course in another language reads its texts from the frame, never half of them from the interface's.
   it('come whole from the frame of a course in another language', () => {
-    for (const page of ['app/(app)/lessons/[lessonId]/page.tsx', 'app/(app)/openings/[slug]/page.tsx']) {
-      const { needed } = found.screens.find(({ screen }) => screen === page)!
-      expect([...needed.keys()].filter((area) => !found.courseFrame.has(area)), page).toEqual([])
-    }
+    const pages = found.screens.filter(({ screen }) => /^app\/\(app\)\/(lessons|openings)\/\[\w+\]\/page\.tsx$/.test(screen))
+    expect(pages).toHaveLength(2)
+    const sender = { file: 'components/chess/CourseScreenFrame.tsx', areas: [...found.courseFrame] }
+    const missing = pages.map((page) => missingAreas({ ...page, provided: found.courseFrame, sender })).filter((message) => message !== null)
+    if (missing.length > 0) throw new Error(`\n\n${missing.join('\n\n')}\n`)
   })
 })

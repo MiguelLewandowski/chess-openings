@@ -38,7 +38,7 @@ export function ForgotPasswordForm() {
       {/* A live region present from the start, so the confirmation is read out when it appears. */}
       <div role="status">{sent && <FormNote>{t.auth.forgot.sent}</FormNote>}</div>
       {!sent && (
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <AuthField
             label={t.auth.fields.email}
             name="email"
@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
         </form>
       )}
 
-      <p className="text-center mt-6 text-caption">
+      <p className="text-center mt-4 text-caption">
         <Link href="/login" className="link-pen">
           {t.auth.forgot.back}
         </Link>

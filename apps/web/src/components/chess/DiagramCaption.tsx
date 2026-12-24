@@ -23,7 +23,7 @@ export default function DiagramCaption({ className }: { className?: string }) {
   const { t, locale } = useI18n()
   const exerciseMoves = useGameStore((s) => s.exerciseMoves)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
-  const mode = useGameStore((s) => s.mode)
+  const step = useGameStore((s) => s.step)
   const status = useGameStore((s) => s.status)
   const initialFen = useGameStore((s) => s.initialFen)
 
@@ -31,7 +31,7 @@ export default function DiagramCaption({ className }: { className?: string }) {
   const fen = node ? node.fen : initialFen
   const stored = node?.absoluteCp ?? null
 
-  const shown = showsEvalBar(mode, status)
+  const shown = showsEvalBar(step, status)
   const computed = useEngineEvaluation(fen, { enabled: displayed && shown && stored === null && fen !== '', depth: LESSON_DEPTH })
   const evaluation = stored !== null ? fromStoredCp(stored) : computed
 

@@ -17,7 +17,9 @@ export async function DiagnosisExample({ example, note }: { example: string; not
         {example}
       </span>
       <div className="rounded-[3px] bg-surface-card p-5 pt-7 sm:p-7 shadow-(--shadow-stack) grid grid-cols-1 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-center">
-        {/* A picture of its own (exemplo.svg/route.ts), fetched when it comes near the screen. */}
+        {/* A picture of its own (exemplo.svg/route.ts), fetched when it comes near the screen. next/image
+            has nothing to add to an SVG. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/diagnostico/exemplo.svg" alt={diagram.caption ?? ''} width={520} height={520} loading="lazy" decoding="async" className="h-auto w-full" />
         <div>
           <p className="diag-title font-display text-[26px] sm:text-[30px] text-ink-900">{headline(lead, text, locale)}</p>

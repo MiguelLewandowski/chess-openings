@@ -161,7 +161,7 @@ describe('back after a week or more', () => {
 
   it('opens where the notebook was left, with a short session and no overdue number', () => {
     const page = words(away)
-    expect(page).toMatchObject({ title: 'O caderno ficou aberto na lição 8.', detail: 'Uma revisão de 5 minutos basta para hoje.' })
+    expect(page).toMatchObject({ title: 'O caderno ficou aberto na lição 8.', detail: '5 minutos de cartões bastam para hoje.' })
     expect(page.action?.href).toContain('/lessons/lesson-r0?exercise=r0')
     expect(JSON.stringify(page)).not.toContain('14')
     expect(reviewsToday(14, 0, away.lastStudyDate, now)).toBe(6)

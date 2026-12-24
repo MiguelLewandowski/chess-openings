@@ -24,7 +24,7 @@ const initial = useGameStore.getState()
 // The end screen of a practice run.
 function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof LessonReader>> = {}) {
   useGameStore.setState({
-    mode: 'practice',
+    step: 'recall',
     status: 'completed',
     completion: { quality: 5, xpEarned: 30, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
     completionStatus: 'saved',
@@ -33,7 +33,7 @@ function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof Less
     createElement(
       I18nProvider,
       { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>,
-      createElement(LessonReader, { heading: null, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday, ...more }),
+      createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, backToToday, ...more }),
     ),
   )
 }
@@ -51,7 +51,7 @@ describe('the end screen\'s way back to the day\'s page', () => {
   it("is not repeated after the day's last review, when the main button closes the day there", () => {
     const review = { userId: 'u1', exerciseId: 'ex-1', left: 0 }
     const html = closing(true, { review, nextLessonUrl: '/painel', nextLabel: t.lesson.reader.closeDay })
-    expect(html).toContain('Revisões do dia feitas')
+    expect(html).toContain('Cartões de hoje feitos')
     expect(html).toContain('Fechar o dia')
     expect(html.split('href="/painel"')).toHaveLength(2)
   })

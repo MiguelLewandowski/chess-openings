@@ -4,14 +4,14 @@ import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { openingTitle } from '@/lib/diagnosis'
 import { getI18n } from '@/i18n/server'
-import { formatDate, formatNumber } from '@/i18n/format'
+import { formatDate, formatNumber, type DateOptions } from '@/i18n/format'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
   return { title: t.admin.requests.title }
 }
 
-const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+const DATE: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
 
 // "I want this course" votes from the diagnosis: which course to write next. The admin layout
 // lets only admins in; the API checks the role again.

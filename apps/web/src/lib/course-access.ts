@@ -1,4 +1,4 @@
-import { canOpenLesson, LANGUAGES, type CourseOffer, type Language, type OpeningSummary } from '@chess-openings/domain'
+import { canOpenLesson, LANGUAGES, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
 import { format } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 
@@ -11,6 +11,22 @@ export function paywalledLessonIds(opening: Pick<OpeningSummary, 'access' | 'les
       .filter((lesson) => !canOpenLesson({ status, accessMode: mode, freeLessonCount, lessons: opening.lessons, lessonId: lesson.id, hasAccess: granted }))
       .map((lesson) => lesson.id),
   )
+}
+
+// Where the end of a lesson leads in a course the student does not have: a free lesson still ahead
+// when the next one is closed. With none, `shut` is how many the course keeps closed: the moment to
+// offer it (see courseInvite) instead of that next lesson, which is a door.
+export function afterFreeLesson<L extends LessonSummary>(
+  // `access` is missing from an API that does not send it yet (older deploy).
+  opening: { access?: OpeningSummary['access']; lessons: readonly L[] },
+  lesson: { order: number },
+  next: L | undefined,
+): { next: L | undefined; shut: number } {
+  if (!next || !opening.access) return { next, shut: 0 }
+  const closed = paywalledLessonIds({ access: opening.access, lessons: [...opening.lessons] })
+  if (!closed.has(next.id)) return { next, shut: 0 }
+  const ahead = opening.lessons.find((other) => other.order > lesson.order && !closed.has(other.id))
+  return ahead ? { next: ahead, shut: 0 } : { next, shut: closed.size }
 }
 
 export interface LockedCourse {

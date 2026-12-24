@@ -1,4 +1,5 @@
-import type { GameStatus, SessionMode } from '@/store/GameStore'
+import type { GameStatus } from '@/store/GameStore'
+import type { LessonStep } from './lesson-steps'
 import { sideToMove } from './sparring'
 
 // Always from White's point of view. `moves: 0` means the position on the board is already
@@ -58,6 +59,6 @@ export function parseUciInfo(line: string, fen: string): { depth: number; evalua
 // student answers from memory: a bar that jumps after a wrong move, or that shows who is better
 // in the position to answer, would tell them before the coach does. So it only comes back once
 // the line is complete; the demonstration shows it on every move.
-export function showsEvalBar(mode: SessionMode, status: GameStatus): boolean {
-  return mode === 'watch' || status === 'completed'
+export function showsEvalBar(step: LessonStep, status: GameStatus): boolean {
+  return step !== 'recall' || status === 'completed'
 }

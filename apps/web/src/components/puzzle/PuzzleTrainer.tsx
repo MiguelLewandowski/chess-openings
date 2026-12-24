@@ -16,7 +16,7 @@ import { format, formatNumber } from '@/i18n/format'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { AUTO_ADVANCE_MS } from '@/lib/timing'
 import { cn } from '@/lib/cn'
-import { PuzzleStage, PuzzleCredit, puzzleSourceLabel } from './PuzzleStage'
+import { PuzzleStage, puzzleSourceLabel } from './PuzzleStage'
 
 type Phase = 'playing' | 'saving' | 'done' | 'unsaved'
 
@@ -176,7 +176,6 @@ export function PuzzleTrainer({
       )}
 
       {phase === 'playing' && <KeyboardMove />}
-      <PuzzleCredit />
     </PuzzleStage>
   )
 }

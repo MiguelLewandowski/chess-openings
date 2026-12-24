@@ -544,12 +544,13 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .cg-wrap { touch-action: none; }
 /* MiniBoard: the same ground as the interactive board, and one chessground piece per occupied
    square. The board never moves, so its pieces give up the layer of their own (will-change) that
-   chessground asks for: the landing alone would ask the phone for some 800 of them. */
+   chessground asks for: the landing alone would ask the phone for some 800 of them. They are not
+   absolute either: an absolute piece would run from its square to the far corner of the grid. */
 .mini-pieces {
   height: 100%; display: grid; grid: repeat(8, 12.5%) / repeat(8, 12.5%); touch-action: auto;
   background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
 }
-.mini-pieces piece { width: 100%; height: 100%; will-change: auto; z-index: auto; }
+.mini-pieces piece { position: static; width: 100%; height: 100%; will-change: auto; }
 
 /* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
    the walnut frame evenly around it instead of a light strip on two sides. */
@@ -575,12 +576,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .orientation-black .ranks :nth-child(odd),
 .orientation-black .files :nth-child(odd) { color: var(--board-frame); --halo: var(--board-light); }
 .cg-wrap coords coord { text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
-
-/* A phone on its side, or a page zoomed to 200%: a board that stays on screen would leave two
-   lines for the comment, which is what teaches. There the board scrolls away with the page. */
-@media (max-height: 480px) {
-  [data-lesson-board] { position: static; }
-}
 
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {
@@ -719,15 +714,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 .bookshop .cloth-slate { background-color: var(--cloth-slate); }
 .bookshop .cloth-walnut { background-color: var(--cloth-walnut); }
 .bookshop .cloth-ochre { background-color: var(--cloth-ochre); }
-
-/* The landing's lesson (components/landing/LandingHero). On a phone the lesson page sticks its
-   actions to the bottom of the screen; here, under the title and the board, that bar would cover
-   the comment of each move. It stays at the end of the page instead, under the comment. */
-#hero-licao [data-lesson-actions] { position: static; }
-/* Tighter there too, so "next move" fits the first screen under the board and the comment. */
-@container (width < 56rem) {
-  #hero-licao [data-lesson-actions] { margin-top: .5rem; }
-}
 
 .bookshop .plank {
   background: var(--wood-surface);
@@ -1261,15 +1247,6 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
     border: 1px solid var(--color-border-default);
     border-bottom-width: 2px;
     border-radius: 4px;
-  }
-}
-
-/* The lesson on a phone: the board sticks under the top bar (see the lesson page). Whatever is
-   scrolled into view (keyboard focus, a link target) stops below the board, not under it. The
-   size repeats the board's own: the column width or the screen height minus 26rem. */
-@media (max-width: 1023.98px) {
-  [data-lesson-sheet] :is(a, button, input, select, textarea, [tabindex]) {
-    scroll-margin-top: calc(3.5rem + min(100vw - 2rem, max(13rem, 100dvh - 26rem)) + 4rem);
   }
 }
 

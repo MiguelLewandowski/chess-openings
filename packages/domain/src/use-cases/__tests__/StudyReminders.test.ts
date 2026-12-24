@@ -158,7 +158,7 @@ describe('SendStudyReminders', () => {
   it('writes the e-mail in the language of the course', async () => {
     const { send, outbox } = fakes([candidate({ courseLanguage: 'en', courseName: 'Italian Game' })])
     await run(send)
-    expect(outbox[0].subject).toMatch(/review/i)
+    expect(outbox[0].subject).toMatch(/card/i)
   })
 })
 
@@ -174,7 +174,7 @@ describe('studyReminderEmail', () => {
     })
     expect(mail.html).toContain('&lt;b&gt;Ana&lt;/b&gt;')
     expect(mail.html).toContain('A &amp; B')
-    expect(mail.subject).toContain('1 revisão')
+    expect(mail.subject).toContain('1 cartão')
   })
 })
 

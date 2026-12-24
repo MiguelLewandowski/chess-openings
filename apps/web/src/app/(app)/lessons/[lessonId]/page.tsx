@@ -1,13 +1,9 @@
 import type { Metadata } from "next"
-import { cache, type CSSProperties } from "react"
-import Board from "@/components/chess/Board"
-import BoardFrame from "@/components/chess/BoardFrame"
-import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
+import { cache } from "react"
+import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import { openingGameHref } from "@/lib/sparring"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
-import { SoundToggle } from "@/components/habit/SoundToggle"
-import { NotebookSheet } from "@/components/notebook"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
@@ -22,8 +18,11 @@ import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
-import type { LockedCourse } from "@/lib/course-access"
+import { afterFreeLesson, type LockedCourse } from "@/lib/course-access"
+import { courseInvite, type CourseInviteView } from "@/lib/course-invite"
+import { CourseInvite } from "@/components/course/CourseInvite"
 import { getI18n } from "@/i18n/server"
 import type { Messages } from "@/i18n/messages"
 import { format } from "@/i18n/format"
@@ -92,9 +91,12 @@ export default async function LessonPage({
     if (outcome.status === 'locked') {
         // An API without the course language (older deploy) leaves the screen in the interface one.
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
+        // Sold on a site: the book, its price and one button. Otherwise there is only the code.
+        const opening = outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
+        const invite = opening && courseInvite(opening, 'licao', screen.locale, screen.t)
         return (
             <CourseScreenFrame screen={screen}>
-                <LockedLesson course={outcome.course} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
+                <LockedLesson course={outcome.course} invite={invite} canRedeem={!isGuestEmail(session.email)} t={screen.t.access.lockedLesson} backLabel={screen.nav.access.lockedLesson.back} />
             </CourseScreenFrame>
         )
     }
@@ -106,23 +108,31 @@ export default async function LessonPage({
     const theoryExercise = lesson.exercises.find(e => e.type === 'THEORY' && !e.cardKind)
     const practiceExercise = lesson.exercises.find(e => e.type === 'PRACTICE' && !e.cardKind)
     const cards = lesson.exercises.filter(e => e.cardKind)
-    const requested = resolvedSearch.exercise ? lesson.exercises.find(e => e.id === resolvedSearch.exercise) : undefined
-    // The lesson shows its line first (the theory, which carries the comments) and then asks
-    // for it from memory (the practice). A requested exercise is a review or a card: recall only.
-    const selectedExercise = requested ?? practiceExercise ?? theoryExercise
-    const watchExercise = !requested && practiceExercise ? theoryExercise : undefined
-    const isCard = Boolean(selectedExercise?.cardKind)
-
-    const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const nextLesson = nextLessonAfter(lesson.opening.lessons, lesson.id)
     // The trail as the lesson opens: its end compares with it to name the next step and a phase
     // this lesson closes. Without it (API hiccup) the end still leads to the trail. A lesson of the
     // rules is a step of the trail wherever it was opened from, for whoever follows the trail.
     const trailVisit = isTrailVisit(resolvedSearch)
     const cookieStore = await cookies()
-    const trailRead = trailVisit || (lesson.opening.isTutorial && !requested)
-        ? await apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null)
-        : null
+    // The day's due cards tell a line on its day, its place in the queue and the quick review a
+    // lesson's end may offer. Without the list (API hiccup) the page still works, as a plain lesson.
+    const [trailRead, due] = await Promise.all([
+        trailVisit || (lesson.opening.isTutorial && !resolvedSearch.exercise)
+            ? apiClient.trail.progress(session.apiToken, trailOptions(cookieStore, session.userId)).catch(() => null)
+            : null,
+        apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []),
+    ])
+    // An exercise asked for by its address (a review, a card), or the lesson's own line on its day.
+    const requested = resolvedSearch.exercise
+        ? lesson.exercises.find(e => e.id === resolvedSearch.exercise)
+        : practiceExercise && due.some(r => r.exercise.id === practiceExercise.id) ? practiceExercise : undefined
+    // The lesson plays its line first (the theory, which carries the comments) and then asks
+    // for it from memory (the practice).
+    const selectedExercise = requested ?? practiceExercise ?? theoryExercise
+    const watchExercise = practiceExercise && selectedExercise === practiceExercise ? theoryExercise : undefined
+    const isCard = Boolean(selectedExercise?.cardKind)
+
+    const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
+    const { next: nextLesson } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
     // The end of the lesson's line leads to its critical position, while it was never played: the
@@ -138,10 +148,6 @@ export default async function LessonPage({
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
-    // The day's due cards: for a review, its place in the queue; for a lesson, the quick review
-    // its end may offer. A trail step offers none: the beginner follows the trail.
-    // Without the list (API hiccup) the page still works, as a plain card or lesson.
-    const due = requested || !fromTrail ? await apiClient.progress.dueReviews(session.apiToken).catch((): DueReview[] => []) : []
     const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
@@ -214,153 +220,71 @@ export default async function LessonPage({
         playing: selectedExercise.id,
         back: next.url,
     })
+    const ideas = theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined
+    // Without a promise of its own, a lesson opens with the start of its plan.
+    const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
     const stamp = isCard && selectedExercise.cardKind
         ? t.chess.cardKind[selectedExercise.cardKind]
         : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
 
-    const heading = (
-        <div>
-            {/* From the two-column layout the way back to the course heads the lesson's name; on a
-                phone it sits above the board. The lesson's number, its branch and its moves are not
-                repeated here: the line is under "Ver mais" and the board shows the position. */}
-            <p className="hidden @4xl:flex mb-1 text-caption font-semibold">
-                <Link
-                    href={backHref}
-                    aria-label={backLabel}
-                    className="-ml-1 inline-flex items-center gap-0.5 rounded-[6px] pr-1 text-ink-600 hover:text-ink-900 transition-colors"
-                >
-                    <ChevronLeft className="w-4 h-4" aria-hidden />
-                    {fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}
-                </Link>
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1 className="font-display font-semibold text-sub leading-tight">
-                    <span className="text-ink-900">{titleParts.name}</span>
-                </h1>
-                {stamp && <span className="nb-stamp">{stamp}</span>}
-                {lesson.videoUrl && !isCard && (
-                    <a href={lesson.videoUrl} target="_blank" rel="noopener" className="link-pen text-caption">
-                        {t.access.author.video}
-                    </a>
-                )}
-                {isCard && (
-                    <Link href={`/lessons/${lesson.id}`} className="text-caption font-semibold text-accent hover:underline underline-offset-4">
-                        {t.lesson.backToLesson}
-                    </Link>
-                )}
-            </div>
-        </div>
-    )
+    // A card is a stop inside its lesson: its way out is the lesson, not the course.
+    const back = isCard
+        ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
+        : { href: backHref, label: backLabel }
 
     return (
         <CourseScreenFrame screen={screen}>
-            <div className="flex-1">
-                {/* The board is the page's illustration; beside it (below it on a
-                    phone) the page itself, on plain paper. The board grows with the space but never
-                    past the visible height, so the whole position always fits on screen.
-                    On a phone the board shrinks on short screens so the move and the first lines
-                    of its comment fit above the footer, and it sticks under the top bar while a
-                    long comment scrolls beneath it (as Chessable does): reading never hides it.
-                    On the end screen the phone's board steps back to a thumbnail,
-                    so the result and its buttons fit on one screen. */}
-                <PageBody compact className="w-full">
-                    {/* Above the board only on a phone or a narrow window; from the two-column
-                        layout the way back lives in the lesson's header. */}
-                    <div className="mb-1 sm:mb-4 flex items-center justify-between gap-3 @4xl:hidden">
-                        <Link
-                            href={backHref}
-                            aria-label={backLabel}
-                            className="inline-flex min-h-8 sm:min-h-9 items-center gap-1 rounded-[6px] pr-2 text-caption font-semibold text-ink-600 hover:text-ink-900 transition-colors"
-                        >
-                            <ChevronLeft className="w-4 h-4 shrink-0" aria-hidden />
-                            {/* Beside the guest's note and the sound switch a long name takes two lines at
-                                most, so the board stays where it was. */}
-                            <span className="line-clamp-2">{fromTrail ? t.trail.backToTrail : courseName(lesson.opening.name)}</span>
-                        </Link>
-                        <div className="flex shrink-0 items-center gap-2">
-                            {isGuest && (
-                                <p lang={interfaceLocale} className="text-caption text-ink-600">
-                                    {interfaceT.common.guest.name} ·{' '}
-                                    <Link href="/register" className="link-pen">{interfaceT.common.guest.createAccount}</Link>
-                                </p>
-                            )}
-                            <SoundToggle className="-my-1 -mr-2" />
-                        </div>
-                    </div>
-
-                    {/* From the two-column layout the lesson fits the screen without scrolling, as on
-                        Lichess and Chessable: the board is as large as the height allows (or the width
-                        left beside the page's minimum), the page sits right beside it and takes the
-                        rest, and only the page's text scrolls inside it (see LessonReader). The student
-                        can make the board smaller with the handle at its corner (`--board-pref`, never
-                        under 280px nor past what fits), and the page takes the space it frees. The sheet's
-                        height is the screen minus the body's padding (2rem on a computer, 3rem below
-                        lg), the phone bar below lg (3.5rem) and the course-language notice when there
-                        is one. Nothing else is reserved: nothing sits under
-                        the board, and the page keeps at least 22rem, 20px away from it. */}
-                    <div
-                        data-lesson-sheet
-                        style={screen.notice ? ({ '--lesson-notice': '2.25rem' } as CSSProperties) : undefined}
-                        className="group/sheet grid grid-cols-1 gap-3 sm:gap-6 [--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-2rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] max-lg:[--lesson-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-6.5rem-var(--lesson-notice,0px)),calc(100cqw-22rem-1.25rem))] @4xl:grid-cols-[var(--lesson-board)_minmax(22rem,1fr)] @4xl:grid-rows-[minmax(0,1fr)] @4xl:justify-center @4xl:gap-5 @4xl:h-[calc(100dvh-2rem-var(--lesson-notice,0px))] max-lg:@4xl:h-[calc(100dvh-6.5rem-var(--lesson-notice,0px))]"
-                    >
-                        <figure
-                            data-lesson-board
-                            className="m-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-4 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent"
-                        >
-                            <div className="w-full max-w-[max(13rem,calc(100dvh-26rem))] max-lg:@max-4xl:group-has-[#chapter-closing]/sheet:max-w-60 lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
-                                <div className="relative">
-                                    <BoardFrame inked className="w-full aspect-square">
-                                        <Board />
-                                    </BoardFrame>
-                                    <BoardResizeHandle className="hidden @4xl:flex" />
-                                </div>
-                            </div>
-                        </figure>
-
-                        <NotebookSheet ruled={false} as="section" className="min-w-0 px-5 pt-4 pb-4 sm:px-8 @4xl:flex @4xl:flex-col @4xl:min-h-0 @4xl:overflow-hidden @4xl:px-6 @4xl:pt-5 @4xl:pb-5">
-                            <LessonStartBeacon lessonId={lesson.id} />
-                            {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
-                            <LessonSession
-                                key={selectedExercise.id}
-                                heading={heading}
-                                margin={
-                                    <>
-                                        <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
-                                        <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="self-start" />
-                                    </>
-                                }
-                                watch={watchExercise ? toSession(watchExercise) : null}
-                                practice={toSession(selectedExercise)}
-                                nextUrl={next.url}
-                                nextLabel={next.label}
-                                reviewable={!lesson.opening.isTutorial}
-                                hasPawn={hasPawn}
-                                ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
-                                playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
-                                closingNote={
-                                    isGuest ? (
-                                        <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
-                                    ) : (await askReminder) ? (
-                                        <ReminderQuestion t={interfaceT.reminders.question} />
-                                    ) : undefined
-                                }
-                                review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
-                                trail={trail}
-                                trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
-                                quickReview={quickReview}
-                            />
-                        </NotebookSheet>
-                    </div>
-                </PageBody>
-            </div>
+            <main className="flex-1">
+                <LessonStartBeacon lessonId={lesson.id} />
+                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise || Boolean(requested)}>
+                    {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
+                    <LessonSession
+                        key={selectedExercise.id}
+                        place={{ title: titleParts.name, back, stamp }}
+                        margin={
+                            <>
+                                {lesson.videoUrl && !isCard && (
+                                    <a href={lesson.videoUrl} target="_blank" rel="noopener" className="link-pen">
+                                        {t.access.author.video}
+                                    </a>
+                                )}
+                                <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
+                                <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="mt-3 inline-flex min-h-11 items-center" />
+                            </>
+                        }
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
+                        knownMoves={lesson.knownMoves}
+                        fromMemory={Boolean(requested)}
+                        watch={watchExercise ? toSession(watchExercise) : null}
+                        practice={toSession(selectedExercise)}
+                        nextUrl={next.url}
+                        nextLabel={next.label}
+                        reviewable={!lesson.opening.isTutorial}
+                        hasPawn={hasPawn}
+                        ideas={hasPawn ? ideas : undefined}
+                        playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
+                        closingNote={
+                            isGuest ? (
+                                <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />
+                            ) : (await askReminder) ? (
+                                <ReminderQuestion t={interfaceT.reminders.question} />
+                            ) : undefined
+                        }
+                        review={review ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left } : undefined}
+                        trail={trail}
+                        trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
+                        quickReview={quickReview}
+                    />
+                </LessonFrame>
+            </main>
         </CourseScreenFrame>
     )
 }
 
 // `backLabel` names the header's way out in the interface language; the rest speaks the course's.
-function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
+function LockedLesson({ course, invite, canRedeem, t: lockedLesson, backLabel }: { course: LockedCourse; invite: CourseInviteView | null; canRedeem: boolean; t: Messages['access']['lockedLesson']; backLabel: string }) {
     return (
         <div className="flex-1">
             <PageHeader sticky={false}>
@@ -376,7 +300,14 @@ function LockedLesson({ course, canRedeem, t: lockedLesson, backLabel }: { cours
                 </div>
             </PageHeader>
             <PageBody className="mx-auto w-full max-w-2xl">
-                <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
+                {invite ? (
+                    <>
+                        <h2 className="font-display text-title font-medium leading-tight text-ink-900 text-pretty">{lockedLesson.title}</h2>
+                        <CourseInvite invite={invite} className="mt-5 max-w-md" />
+                    </>
+                ) : (
+                    <UnlockCourse description={lockedLesson.title + '.'} canRedeem={canRedeem} offer={course.offer} place="licao" />
+                )}
                 <Link
                     href={`/openings/${course.slug}`}
                     className="mt-6 inline-flex items-center gap-2 text-accent text-caption font-semibold hover:underline underline-offset-4"

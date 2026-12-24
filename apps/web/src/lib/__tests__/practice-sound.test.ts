@@ -30,7 +30,7 @@ afterEach(() => useGameStore.setState(initial, true))
 
 describe('practiceSound', () => {
   it('answers each move of the practice and closes the line', () => {
-    const heard = hear({ mode: 'practice' }, () => {
+    const heard = hear({ step: 'recall' }, () => {
       play('a2', 'a4')
       play('e2', 'e4')
       reply()
@@ -44,31 +44,13 @@ describe('practiceSound', () => {
     ])
   })
 
-  it('answers the moves the student plays in the guided first lesson, without closing the line', () => {
-    const heard = hear({ mode: 'watch', guided: true }, () => {
+  it('keeps the line along the arrow silent: only the pieces sound', () => {
+    const heard = hear({ step: 'play' }, () => {
       play('a2', 'a4')
       play('e2', 'e4')
       reply()
-      play('g1', 'f3')
+      useGameStore.getState().playNextMove()
     })
-    expect(heard).toEqual([
-      { answer: 'wrong', combo: 0, finish: null },
-      { answer: 'correct', combo: 1, finish: null },
-      null,
-      { answer: 'correct', combo: 2, finish: null },
-    ])
-  })
-
-  it('does not praise a guided move the "next" button played', () => {
-    expect(hear({ mode: 'watch', guided: true }, () => useGameStore.getState().playNextMove())).toEqual([null])
-  })
-
-  it('keeps a plain demonstration and the one that goes half a move at a time silent', () => {
-    expect(hear({ mode: 'watch' }, () => useGameStore.getState().playNextMove())).toEqual([null])
-    const paused = hear({ mode: 'watch', guided: true, pausedReplies: true }, () => {
-      play('a2', 'a4')
-      play('e2', 'e4')
-    })
-    expect(paused).toEqual([null, null])
+    expect(heard).toEqual([null, null, null, null])
   })
 })

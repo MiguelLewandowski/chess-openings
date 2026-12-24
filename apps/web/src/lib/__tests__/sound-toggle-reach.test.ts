@@ -10,20 +10,23 @@ const read = (path: string) => readFileSync(join(__dirname, '../..', path), 'utf
 
 describe('the sound switch', () => {
   it.each([
-    ['the puzzles', 'app/(app)/treino/jogar/page.tsx'],
-    ['the quick puzzles', 'app/(app)/treino/rapido/page.tsx'],
-    ['the mistakes', 'app/(app)/treino/erros/jogar/page.tsx'],
-    ['the lesson, above the board on a phone', 'app/(app)/lessons/[lessonId]/page.tsx'],
-    ['the lesson, beside the board', 'components/chess/LessonReader.tsx'],
+    ['the lesson', 'components/chess/LessonSheet.tsx'],
     ['the game', 'components/chess/SparringBoard.tsx'],
   ])('is on %s', (_name, file) => {
     expect(read(file).match(/<SoundToggle\b/g)).toHaveLength(1)
   })
 
+  it.each([
+    ['the puzzles', 'jogar'],
+    ['the quick puzzles', 'rapido'],
+    ['the mistakes', 'erros/jogar'],
+  ])('is on %s, through the drills\u2019 page', (_name, folder) => {
+    expect(read(`app/(app)/treino/${folder}/page.tsx`)).toMatch(/<DrillPage\b.* sound>/)
+    expect(read('components/drill/DrillPage.tsx').match(/<SoundToggle\b/g)).toHaveLength(1)
+  })
+
   it('is 40 px wide and tall, and no screen makes it smaller', () => {
     expect(read('components/habit/SoundToggle.tsx')).toMatch(/\bh-10 w-10\b/)
-    for (const file of ['app/(app)/lessons/[lessonId]/page.tsx', 'components/chess/LessonReader.tsx']) {
-      expect(read(file)).not.toMatch(/<SoundToggle className="[^"]*\b[hw]-\d/)
-    }
+    expect(read('components/chess/LessonSheet.tsx')).not.toMatch(/<SoundToggle className="[^"]*\b[hw]-\d/)
   })
 })

@@ -1,7 +1,8 @@
+import type { OpeningDetail } from '@chess-openings/domain'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 import { bookLines } from './arrival-text'
-import { clothFor, type Cloth } from './bookshelf'
+import { bookCover, clothFor, shelfCover, type Cloth } from './bookshelf'
 import type { ArrivalBook } from './load-arrival'
 
 /** A book as the diagnosis and the quiz hand it over: plain data, so a client screen can hold it. */
@@ -30,4 +31,10 @@ export function bookOffer(book: ArrivalBook, locale: Locale, t: Messages): BookO
     cloth: clothFor(book),
     board: book.cover ? { fen: book.cover.fen, orientation: book.cover.player, label: '' } : null,
   }
+}
+
+/** The same book, from the course's own page: the only one that shows a draft's. */
+export function openingBook(opening: OpeningDetail, locale: Locale, t: Messages): BookOfferView {
+  const cover = bookCover(opening, shelfCover(opening.cover, opening.language))
+  return bookOffer({ ...opening, lessonCount: opening.lessons.length, cover, startFen: opening.cover?.initialFen ?? null }, locale, t)
 }

@@ -21,7 +21,6 @@ export const auth = defineMessages(
     },
     login: {
       title: 'Entrar',
-      lead: 'Suas lições, revisões e sequência continuam onde você parou.',
       submit: 'Entrar',
       noAccount: 'Não tem uma conta?',
       createOne: 'Crie uma',
@@ -32,7 +31,6 @@ export const auth = defineMessages(
     },
     register: {
       title: 'Criar conta',
-      lead: 'Com uma conta, o progresso e as revisões ficam salvos em qualquer aparelho.',
       submit: 'Criar conta',
       hasAccount: 'Já tem uma conta?',
       login: 'Entrar',
@@ -49,7 +47,7 @@ export const auth = defineMessages(
       lesson: 'Você abriu uma lição de',
       code: 'Seu código libera',
       start: 'Começar agora sem conta',
-      previewText: '{lessons}. Cada lance comentado, treino no tabuleiro e revisão na hora certa.',
+      previewText: '{lessons}. Cada lance comentado, treino no tabuleiro e linhas que voltam na hora certa.',
       codeUsed: 'Este código já foi usado. Se foi você, entre na sua conta: o curso está nela.',
       codeExpired: 'Este código venceu. Se você já o usou, entre na sua conta: o curso está nela. Se não, fale com quem vendeu o curso.',
     },
@@ -101,7 +99,6 @@ export const auth = defineMessages(
       },
       login: {
         title: 'Log in',
-        lead: 'Your lessons, reviews and streak pick up where you left off.',
         submit: 'Log in',
         noAccount: 'No account yet?',
         createOne: 'Create one',
@@ -112,9 +109,8 @@ export const auth = defineMessages(
       },
       register: {
         title: 'Create account',
-        lead: 'With an account, your progress and reviews are saved on any device.',
         submit: 'Create account',
-        hasAccount: 'Already have an account?',
+        hasAccount: 'Have an account?',
         login: 'Log in',
         guestCarry: 'You are browsing as a guest. What you did so far comes along to the new account.',
       },
@@ -128,7 +124,7 @@ export const auth = defineMessages(
         lesson: 'You opened a lesson from',
         code: 'Your code unlocks',
         start: 'Start now without an account',
-        previewText: '{lessons}. Every move explained, practice on the board and reviews at the right time.',
+        previewText: '{lessons}. Every move explained, practice on the board and lines that come back at the right time.',
         codeUsed: 'This code was already used. If that was you, log in to your account: the course is there.',
         codeExpired: 'This code has expired. If you already used it, log in to your account: the course is there. If not, contact whoever sold you the course.',
       },
@@ -179,7 +175,6 @@ export const auth = defineMessages(
       },
       login: {
         title: 'Entrar',
-        lead: 'Tus lecciones, repasos y racha siguen donde los dejaste.',
         submit: 'Entrar',
         noAccount: '¿No tienes cuenta?',
         createOne: 'Crea una',
@@ -190,7 +185,6 @@ export const auth = defineMessages(
       },
       register: {
         title: 'Crear cuenta',
-        lead: 'Con una cuenta, tu progreso y tus repasos quedan guardados en cualquier dispositivo.',
         submit: 'Crear cuenta',
         hasAccount: '¿Ya tienes cuenta?',
         login: 'Entrar',
@@ -206,7 +200,7 @@ export const auth = defineMessages(
         lesson: 'Abriste una lección de',
         code: 'Tu código desbloquea',
         start: 'Empezar ahora sin cuenta',
-        previewText: '{lessons}. Cada jugada comentada, práctica en el tablero y repaso en el momento justo.',
+        previewText: '{lessons}. Cada jugada comentada, práctica en el tablero y líneas que vuelven en el momento justo.',
         codeUsed: 'Este código ya se usó. Si fuiste tú, entra en tu cuenta: el curso está ahí.',
         codeExpired: 'Este código venció. Si ya lo usaste, entra en tu cuenta: el curso está ahí. Si no, habla con quien te vendió el curso.',
       },
