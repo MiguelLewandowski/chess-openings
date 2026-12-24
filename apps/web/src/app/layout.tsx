@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import { siteMetadata } from "@/lib/site-metadata";
-import { getI18n, getPathname } from "@/i18n/server";
-import { I18nProvider } from "@/i18n/client";
+import { getI18n, getLocale, getPathname } from "@/i18n/server";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { LOCALE_TAG } from "@/i18n/locales";
 import { VisitBeacon } from "@/components/metrics/VisitBeacon";
 import { ThemeProvider } from "@/components/ThemeSwitcher";
@@ -79,7 +79,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ locale, t }, cookieStore] = await Promise.all([getI18n(), cookies()]);
+  const [locale, cookieStore] = await Promise.all([getLocale(), cookies()]);
   // The reader's light/dark choice is on <html> in the very first HTML, so the page never paints
   // in the wrong colours first. With "system" there is no attribute and the CSS follows the device.
   const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
@@ -90,9 +90,9 @@ export default async function RootLayout({
       className={`h-full ${ebGaramond.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-surface-app text-ink-900 antialiased font-body">
-        <I18nProvider locale={locale} messages={t}>
+        <ClientMessages areas={["common", "errors"]}>
           <ThemeProvider initial={theme}>{children}</ThemeProvider>
-        </I18nProvider>
+        </ClientMessages>
         <VisitBeacon />
       </body>
     </html>

@@ -12,8 +12,8 @@ type ShelfText = Messages['home']['shelf']
 
 // The catalog as a shelf of cloth-bound books, every one facing out with its cover. Each book is
 // a link to its course; a visitor goes through the login page, which offers to enter as a guest
-// and comes back to the course. The books (ShelfBook, shared with the library) are rendered
-// here, on the server; ShelfCarousel only moves the row.
+// and comes back to the course. The books (ShelfBook, shared with the library) are in the HTML
+// the server sends; ShelfCarousel only moves the row.
 export function Bookshelf({
   shelf,
   covers,
