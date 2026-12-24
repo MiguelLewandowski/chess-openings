@@ -4,6 +4,7 @@ import Board from "@/components/chess/Board"
 import BoardFrame from "@/components/chess/BoardFrame"
 import { BoardResizeHandle } from "@/components/chess/BoardResizeHandle"
 import LessonSession from "@/components/chess/LessonSession"
+import { openingGameHref } from "@/lib/sparring"
 import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import { SoundToggle } from "@/components/habit/SoundToggle"
 import { NotebookSheet } from "@/components/notebook"
@@ -330,6 +331,7 @@ export default async function LessonPage({
                                 hasPawn={hasPawn}
                                 ideas={hasPawn && theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined}
                                 guided={isGuidedVisit(resolvedSearch)}
+                                playHref={hasPawn ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                                 closingNote={
                                     isGuest ? (
                                         <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />

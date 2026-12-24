@@ -469,6 +469,7 @@ export const apiClient = {
   },
   sparring: {
     starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
+    opponent: (token: string) => apiFetch<{ level: string }>('/sparring/opponent', { token }),
     record: (game: SparringReport, token: string) =>
       apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
     review: (gameId: string, token: string) =>

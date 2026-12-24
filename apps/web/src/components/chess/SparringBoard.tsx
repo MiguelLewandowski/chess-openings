@@ -354,7 +354,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   }
 
   const changeOpponentHref = back.target === 'openings' ? '/play' : `/play?from=${encodeURIComponent(back.href)}`
-  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
+  const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   let outcomeTitle: string | null = null
   if (outcome) {
     if (outcome.reason === 'resigned') outcomeTitle = m.resigned
