@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
-import { courseAction, courseIndex, distinctMoves, notebookNotes, parsePlies, type IndexGroup } from '../course-index'
+import { courseAction, courseIndex, courseReviews, distinctMoves, notebookNotes, parsePlies, type IndexGroup } from '../course-index'
 
 const lesson = (id: string, title: string, branch: string | null, state: TrackLesson['state'] = 'OPEN', order = 0): TrackLesson => ({
   id,
@@ -125,6 +125,14 @@ const due = (lessonId: string, exerciseId = `e-${lessonId}`): DueReview => ({
     studentMoves: 6,
     lesson: { id: lessonId, title: 'x', order: 1, opening: { name: 'Abertura do Bispo', slug: 'abertura-do-bispo', language: 'pt' } },
   },
+})
+
+describe('courseReviews', () => {
+  it('counts the due reviews of the course alone, opening the oldest', () => {
+    const queue = [due('other'), due('l1'), due('l2')]
+    expect(courseReviews(['l1', 'l2'], queue)).toEqual({ count: 2, href: '/lessons/l1?exercise=e-l1' })
+    expect(courseReviews(['l3'], queue)).toBeNull()
+  })
 })
 
 describe('courseAction', () => {

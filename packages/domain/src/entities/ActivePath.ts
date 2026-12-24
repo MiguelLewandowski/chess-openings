@@ -1,4 +1,4 @@
-import type { OpeningStyle } from './OpeningStyle'
+import { OPENING_STYLES, type OpeningStyle } from './OpeningStyle'
 
 export interface PathKey {
   family: string
@@ -24,4 +24,13 @@ export function activePaths(chosen: readonly PathKey[], practiced: readonly Path
     if (styles.size === 1) implicit.push({ family, style: [...styles][0] })
   }
   return [...chosen.map(({ family, style }) => ({ family, style })), ...implicit]
+}
+
+// The path that stands for its family on the shelf: the active one or, without a (still
+// available) active path, the calmest.
+export function shelfPath<T extends { style: OpeningStyle | null }>(paths: readonly T[], active: OpeningStyle | null): T | null {
+  const styled = paths
+    .filter((p) => p.style !== null)
+    .sort((a, b) => OPENING_STYLES.indexOf(a.style!) - OPENING_STYLES.indexOf(b.style!))
+  return styled.find((p) => p.style === active) ?? styled[0] ?? paths[0] ?? null
 }

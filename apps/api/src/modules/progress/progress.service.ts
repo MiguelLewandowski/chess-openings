@@ -33,16 +33,24 @@ import {
   type UnlockedAchievement,
   currentStreak,
   byCatalogOrder,
+  deskBook,
   lessonTrack,
   levelFromXp,
-  nextTutorial,
   mainLine,
+  shelfPath,
+  studentSide,
   openingFirstMoves,
   type ContinueLesson,
   type Language,
   type ExerciseCompletion,
   type LineNode,
+  type OpeningStyle,
+  type PathKey,
+  type MissedMove,
+  type MissedMoveEntry,
   type PracticeAttempt,
+  type PracticeDetail,
+  locatePracticeDetail,
   type UserProfile,
 } from '@chess-openings/domain'
 
@@ -53,20 +61,33 @@ const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
 const OPENING_PREVIEW_PLIES = 4
 
+// How far back the missed moves go: practices read, and moves returned.
+const MISSED_MOVES_RUNS = 50
+const MISSED_MOVES_LIMIT = 50
+
 // The achievements screen shows this many milestones "on the way".
 const UPCOMING_ACHIEVEMENTS = 3
+
+export interface ReaderOptions {
+  // Answered that they already know how the pieces move (kept by the web).
+  knowsMoves?: boolean
+  // The language the reader uses the app in.
+  locale?: Language
+}
 
 interface ProfileOpening {
   name: string
   slug: string
   isTutorial: boolean
   language: Language
+  family: string | null
+  style: OpeningStyle | null
   lessons: {
     id: string
     title: string
     order: number
     branch: string | null
-    exercises: { initialFen: string | null; moves: LineNode[] }[]
+    exercises: { initialFen: string | null; moves: (LineNode & { isOpponentResponse: boolean })[] }[]
   }[]
 }
 
@@ -169,14 +190,21 @@ export class ProgressService {
 
   // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
   // a run already recorded returns its first answer without touching SM-2, XP or streak.
-  async complete(userId: string, exerciseId: string, attempt: PracticeAttempt, attemptId?: string): Promise<ExerciseCompletion> {
+  // `detail` (which moves slipped) is kept with the run, so it needs the attemptId too.
+  async complete(
+    userId: string,
+    exerciseId: string,
+    attempt: PracticeAttempt,
+    attemptId?: string,
+    detail: PracticeDetail = {},
+  ): Promise<ExerciseCompletion> {
     if (attemptId) {
       const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
       if (recorded) return recorded
     }
 
     try {
-      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, attemptId), { timeout: 15_000 })
+      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, detail, attemptId), { timeout: 15_000 })
     } catch (error) {
       if (attemptId && isUniqueViolation(error)) {
         const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
@@ -194,6 +222,7 @@ export class ProgressService {
     userId: string,
     exerciseId: string,
     attempt: PracticeAttempt,
+    detail: PracticeDetail,
     attemptId?: string,
   ): Promise<ExerciseCompletion> {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
@@ -207,7 +236,8 @@ export class ProgressService {
       select: {
         cardKind: true,
         lessonId: true,
-        moves: { select: { id: true, parentId: true, isOpponentResponse: true } },
+        initialFen: true,
+        moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
         lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
       },
     })
@@ -273,6 +303,7 @@ export class ProgressService {
     // The submission goes first: a concurrent send of the same run fails on its unique index
     // before touching progress or XP, and the whole transaction rolls back.
     if (attemptId) {
+      const located = locatePracticeDetail({ initialFen: exercise?.initialFen ?? STARTING_FEN, moves: exercise?.moves ?? [] }, detail)
       await tx.practiceSubmission.create({
         data: {
           userId,
@@ -282,6 +313,9 @@ export class ProgressService {
           xpEarned,
           intervalDays: completion.intervalDays,
           nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+          missedMoves: asJson(located.missed),
+          helpedMoves: asJson(located.helped),
+          seconds: detail.seconds,
         },
       })
     }
@@ -321,6 +355,46 @@ export class ProgressService {
       intervalDays: row.intervalDays,
       nextReview: row.nextReview?.toISOString() ?? null,
     }
+  }
+
+  async findMissedMoves(userId: string, lessonId?: string): Promise<MissedMoveEntry[]> {
+    const runs = await this.prisma.practiceSubmission.findMany({
+      where: {
+        userId,
+        // Neither unknown (an older page) nor a clean run.
+        AND: [{ missedMoves: { not: Prisma.DbNull } }, { missedMoves: { not: [] } }],
+        ...(lessonId && { exercise: { lessonId } }),
+      },
+      select: {
+        exerciseId: true,
+        missedMoves: true,
+        createdAt: true,
+        exercise: {
+          select: {
+            cardKind: true,
+            lesson: { select: { id: true, title: true, opening: { select: { name: true, slug: true, language: true } } } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: MISSED_MOVES_RUNS,
+    })
+    return runs
+      .flatMap(({ exerciseId, missedMoves, createdAt, exercise: { cardKind, lesson } }) =>
+        // Written by recordRun alone, from MissedMove[].
+        (missedMoves as unknown as MissedMove[]).map((missed) => ({
+          ...missed,
+          exerciseId,
+          cardKind,
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          openingName: lesson.opening.name,
+          openingSlug: lesson.opening.slug,
+          openingLanguage: lesson.opening.language,
+          at: createdAt.toISOString(),
+        })),
+      )
+      .slice(0, MISSED_MOVES_LIMIT)
   }
 
   // Lessons completed by the user, by the same rule as findCompletedLessonIds.
@@ -383,7 +457,7 @@ export class ProgressService {
     )
   }
 
-  async findProfile(userId: string): Promise<UserProfile> {
+  async findProfile(userId: string, reader: ReaderOptions = {}): Promise<UserProfile> {
     const [user, openings, progress, paths, pomodoros, pomodorosToday, puzzlesSolved, sparring] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -411,6 +485,8 @@ export class ProgressService {
           styleTags: true,
           isTutorial: true,
           language: true,
+          family: true,
+          style: true,
           lessons: {
             select: {
               id: true,
@@ -420,7 +496,7 @@ export class ProgressService {
               // Practice exercises hold only the main line, so this stays small.
               exercises: {
                 where: { type: 'PRACTICE', cardKind: null },
-                select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true } } },
+                select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } } },
               },
             },
             orderBy: { order: 'asc' },
@@ -544,43 +620,58 @@ export class ProgressService {
       achievements,
       nextAchievement: nextAchievement(stats, unlockedKeys),
       upcomingAchievements: achievementsInProgress(stats, unlockedKeys, UPCOMING_ACHIEVEMENTS),
-      continueLesson: this.pickContinueLesson([...openings].sort(byCatalogOrder), progress, completedLessonIds),
+      continueLesson: this.pickContinueLesson([...openings].sort(byCatalogOrder), paths, progress, completedLessonIds, reader),
       openings: openingProgress,
     }
   }
 
-  // The lesson the trail suggests (see lessonTrack) in the opening the user touched most
-  // recently; for a user with no progress, the first lesson of the catalog (the first
-  // tutorial). When every lesson of that opening is done, the most recently studied lesson is
-  // offered again as a review; a finished tutorial hands over to the next one instead.
+  // The next lesson to read: the one the trail suggests (see lessonTrack) in the book that is on
+  // the library's desk (see deskBook), so the dashboard and the library always point to the same
+  // one. Null when every book was read: the plan of the day sends the student to the library.
   private pickContinueLesson(
     openings: ProfileOpening[],
+    activePaths: PathKey[],
     progress: { updatedAt: Date; exercise: { lessonId: string } }[],
     completedLessonIds: Set<string>,
+    { knowsMoves = false, locale }: ReaderOptions,
   ): ContinueLesson | null {
-    const latest = progress.reduce<(typeof progress)[number] | null>(
-      (acc, p) => (!acc || p.updatedAt > acc.updatedAt ? p : acc),
-      null,
-    )
+    // One book per family, as on the shelf.
+    const onShelf = ({ family, slug }: ProfileOpening) => {
+      if (!family) return true
+      const active = activePaths.find((p) => p.family === family)?.style ?? null
+      return shelfPath(openings.filter((o) => o.family === family), active)?.slug === slug
+    }
+    const touched = new Set(progress.map((p) => p.exercise.lessonId))
+    const books = openings
+      .filter((o) => o.lessons.length > 0 && onShelf(o))
+      .map((opening) => {
+        const first = opening.lessons[0].exercises[0]
+        const nextId = lessonTrack(opening.lessons, completedLessonIds).nextLessonId
+        return {
+          slug: opening.slug,
+          language: opening.language,
+          isTutorial: opening.isTutorial,
+          startFen: first?.initialFen ?? null,
+          side: first ? studentSide(first.initialFen ?? STARTING_FEN, mainLine(first.moves)) : null,
+          done: opening.lessons.filter((l) => completedLessonIds.has(l.id)).length,
+          total: opening.lessons.length,
+          opening,
+          next: opening.lessons.find((l) => l.id === nextId) ?? null,
+        }
+      })
 
-    let opening = latest
-      ? openings.find((o) => o.lessons.some((l) => l.id === latest.exercise.lessonId))
-      : openings.find((o) => o.lessons.length > 0)
-    // A finished tutorial leads on to the next one of the sequence; after the last one there is
-    // no suggestion, and the plan of the day sends the student to the catalog to pick an opening.
-    const finished = (o: ProfileOpening) => o.lessons.every((l) => completedLessonIds.has(l.id))
-    while (opening?.isTutorial && finished(opening)) opening = nextTutorial(openings, opening.slug) ?? undefined
-    if (!opening) return null
+    // Reviews touch the progress too, so the last course touched only keeps the desk when its next
+    // lesson was already opened and left halfway.
+    const latest = progress.reduce<(typeof progress)[number] | null>((acc, p) => (!acc || p.updatedAt > acc.updatedAt ? p : acc), null)
+    const last = latest && books.find((b) => b.opening.lessons.some((l) => l.id === latest.exercise.lessonId))
+    const continueSlug = last?.next && touched.has(last.next.id) ? last.slug : null
 
-    const { nextLessonId } = lessonTrack(opening.lessons, completedLessonIds)
-    const lesson =
-      opening.lessons.find((l) => l.id === nextLessonId) ??
-      opening.lessons.find((l) => l.id === latest?.exercise.lessonId) ??
-      opening.lessons[0]
+    const book = deskBook(books, { continueSlug, knowsMoves, locale })
+    if (!book?.next) return null
+    const { opening, next: lesson } = book
 
     const practiceExercise = lesson.exercises[0]
     const line = practiceExercise ? mainLine(practiceExercise.moves) : []
-    const touchedLessonIds = new Set(progress.map((p) => p.exercise.lessonId))
 
     return {
       lessonId: lesson.id,
@@ -589,8 +680,8 @@ export class ProgressService {
       openingSlug: opening.slug,
       openingLanguage: opening.language,
       fen: line[line.length - 1]?.fen ?? practiceExercise?.initialFen ?? STARTING_FEN,
-      hasProgress: touchedLessonIds.has(lesson.id),
-      remainingLessons: opening.lessons.filter((l) => !completedLessonIds.has(l.id)).length,
+      hasProgress: touched.has(lesson.id),
+      remainingLessons: book.total - book.done,
     }
   }
 
@@ -614,6 +705,9 @@ export class ProgressService {
     return [...new Set(rows.map((r) => r.exercise.lessonId))]
   }
 }
+
+// A column left out stays null ("the page did not say"), apart from an empty list ("none").
+const asJson = (moves: object[] | null): Prisma.InputJsonValue | undefined => (moves ? (moves as Prisma.InputJsonArray) : undefined)
 
 interface HabitRow {
   streak: number

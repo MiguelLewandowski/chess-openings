@@ -21,6 +21,15 @@ export interface SubjectCourse {
   side: 'white' | 'black' | null
 }
 
+// The side the student plays in a line: whose turn it is before their first move. Null when the
+// line has none.
+export function studentSide(initialFen: string, line: readonly { fen: string; isOpponentResponse: boolean }[]): 'white' | 'black' | null {
+  const own = line.findIndex((move) => !move.isOpponentResponse)
+  if (own < 0) return null
+  const before = own === 0 ? initialFen : line[own - 1].fen
+  return before.split(' ')[1] === 'b' ? 'black' : 'white'
+}
+
 export function librarySubject(course: SubjectCourse): LibrarySubject {
   if (course.isTutorial) return 'start'
   if (course.startFen && !isStartingPosition(course.startFen)) return 'endgames'
@@ -72,7 +81,8 @@ export function bySubject<T extends LibraryCourse>(books: readonly T[]): { subje
 
 // The book on the desk, in this order:
 //   1. the course studied last (continueSlug, given only when its next lesson was already
-//      opened), unless finished, even with no lesson completed yet;
+//      opened; a review is not a reason to change books), unless finished, even with no lesson
+//      completed yet;
 //   2. else the furthest along of the books being read;
 //   3. else a first book: how the pieces move for whoever does not know them yet, an opening for
 //      whoever answered they do or already completed a lesson of a course (the tutorials stay on

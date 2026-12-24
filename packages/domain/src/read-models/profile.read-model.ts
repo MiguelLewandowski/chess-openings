@@ -62,8 +62,8 @@ export interface ReviewStats {
   nextReview: string | null
 }
 
-// The lesson the user should open next: the first unfinished lesson of the opening they
-// studied most recently, or the very first lesson of the catalog for a new user.
+// The lesson the user should open next, never one already done: the first unfinished lesson of
+// the book on the library's desk (see deskBook).
 export interface ContinueLesson {
   lessonId: string
   lessonTitle: string
@@ -72,7 +72,7 @@ export interface ContinueLesson {
   openingLanguage: Language
   // Position at the end of the lesson's practice line.
   fen: string
-  // Whether the user already attempted any exercise of this lesson.
+  // Whether the user already attempted any exercise of this lesson (one of its cards).
   hasProgress: boolean
   remainingLessons: number
 }

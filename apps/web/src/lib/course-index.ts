@@ -195,13 +195,19 @@ function nextRow(rows: IndexRow[]): IndexRow | null {
   return rows.find((r) => r.state === 'current') ?? rows.find((r) => r.state === 'open') ?? rows.find((r) => r.state === 'paywalled') ?? null
 }
 
+// The reviews of one course that are due: how many, and where the first one opens (the API sends
+// them oldest first). Null when it has none.
+export function courseReviews(lessonIds: Iterable<string>, due: DueReview[]): { count: number; href: string } | null {
+  const ids = new Set(lessonIds)
+  const mine = due.filter((review) => ids.has(review.exercise.lesson.id))
+  return mine.length > 0 ? { count: mine.length, href: reviewHref(mine[0]) } : null
+}
+
 export function courseAction(groups: IndexGroup[], due: DueReview[]): CourseAction {
   const rows = groups.flatMap((g) => g.rows)
-  const ids = new Set(rows.map((r) => r.id))
-  // The API sends the due reviews oldest first.
-  const mine = due.filter((review) => ids.has(review.exercise.lesson.id))
+  const reviews = courseReviews(rows.map((r) => r.id), due)
   const next = nextRow(rows)
-  if (mine.length > 0) return { kind: 'review', count: mine.length, href: reviewHref(mine[0]), next: next?.state === 'paywalled' ? null : next }
+  if (reviews) return { kind: 'review', ...reviews, next: next?.state === 'paywalled' ? null : next }
   if (!next) return { kind: 'finished' }
   if (next.state === 'paywalled') return { kind: 'unlock', row: next }
   return rows.some((r) => r.state === 'done') ? { kind: 'continue', row: next } : { kind: 'start', row: next }

@@ -39,6 +39,17 @@ describe('pending practice report', () => {
     expect(readPendingReport(storage, 'ex-1')?.bestCombo).toBe(6)
   })
 
+  it('keeps which moves slipped and the time, and drops a damaged list without losing the run', () => {
+    const storage = memoryStorage()
+    const detail = { missed: [{ move: 3, played: 'Nc3' }], helped: [{ move: 5, help: 'answer' as const }], seconds: 48 }
+    savePendingReport(storage, { ...report, ...detail })
+    expect(readPendingReport(storage, 'ex-1')).toEqual({ ...report, ...detail })
+
+    const [key] = [...storage.data.keys()]
+    storage.setItem(key, JSON.stringify({ ...report, missed: [{ move: 'x' }], helped: 'no', seconds: -4 }))
+    expect(readPendingReport(storage, 'ex-1')).toEqual(report)
+  })
+
   it('keeps one report per exercise', () => {
     const storage = memoryStorage()
     savePendingReport(storage, report)

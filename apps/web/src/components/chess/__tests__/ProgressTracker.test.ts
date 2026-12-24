@@ -47,7 +47,11 @@ describe('the run id sent with the result', () => {
     expect(readPendingReport(storage, 'ex')?.attemptId).toMatch(UUID)
     await run
 
-    expect(completeExerciseAction).toHaveBeenCalledWith('ex', { mistakes: 1, pieceHints: 0, revealedMoves: 0, bestCombo: 1 }, expect.stringMatching(UUID))
+    expect(completeExerciseAction).toHaveBeenCalledWith(
+      'ex',
+      { mistakes: 1, pieceHints: 0, revealedMoves: 0, bestCombo: 1, missed: [{ move: 1, played: 'd4' }], helped: [], seconds: expect.any(Number) },
+      expect.stringMatching(UUID),
+    )
     expect(store().completionStatus).toBe('saved')
   })
 
@@ -80,6 +84,30 @@ describe('the run id sent with the result', () => {
     expect(first).toMatch(UUID)
     expect(second).toBe(first)
     expect(readPendingReport(storage, 'ex')).toBeNull()
+  })
+
+  it('goes with the same detail (moves missed, seconds) after a reload, however long it took', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1_000_000 })
+    try {
+      completeExerciseAction.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(COMPLETION)
+      store().setupExercise(START, LINE, { exerciseId: 'ex' })
+      vi.setSystemTime(1_042_000)
+      store().handlePlayerMove('d2', 'd4')
+      store().handlePlayerMove('e2', 'e4')
+      await recordPracticeRun('ex')
+
+      vi.setSystemTime(9_000_000)
+      const pending = readPendingReport(storage, 'ex')
+      store().setupExercise(START, LINE, { exerciseId: 'ex' })
+      store().restoreFinishedRun(pending!)
+      await recordPracticeRun('ex')
+
+      const [first, second] = completeExerciseAction.mock.calls.map((call) => call[1])
+      expect(first).toMatchObject({ missed: [{ move: 1, played: 'd4' }], seconds: 42 })
+      expect(second).toEqual(first)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('is new for the next run of the same exercise', async () => {

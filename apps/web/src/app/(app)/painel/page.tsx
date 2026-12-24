@@ -21,7 +21,7 @@ import { MoveText } from '@/components/chess/MoveText'
 import { buttonClasses } from '@/components/ui'
 import { CheckBox, ClothTab, MarginLabel, NotebookSheet, PencilProgress, Tally } from '@/components/notebook'
 import { TrailQuestion, TrailTodayCard } from '@/components/trail/TrailCards'
-import { KNOWS_MOVES_COOKIE, TRAIL_PATH, dashboardTrailEntry, knowsTheMoves, trailOptions } from '@/lib/trail'
+import { KNOWS_MOVES_COOKIE, TRAIL_PATH, dashboardTrailEntry, deskOptions, knowsTheMoves, trailOptions } from '@/lib/trail'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -44,7 +44,7 @@ export default async function TodayPage() {
 
   const cookieStore = await cookies()
   const [profile, due, daily, trail] = await Promise.all([
-    apiClient.progress.profile(session.apiToken),
+    apiClient.progress.profile(session.apiToken, deskOptions(cookieStore, session.userId, locale)),
     apiClient.progress.dueReviews(session.apiToken),
     // A side task: without it (an empty puzzle table, an API hiccup) the plan stays as it is.
     apiClient.puzzles.daily(session.apiToken).catch(() => null),
@@ -210,15 +210,14 @@ function planContent(item: PlanItem, profile: UserProfile, locale: Locale, t: T)
       const { lesson } = item
       const parts = lessonTitleParts(lesson.lessonTitle, lesson.openingName)
       const firstBook = profile.lastStudyDate === null && !lesson.hasProgress
-      const verb = firstBook ? t.lesson.first : lesson.hasProgress ? t.lesson.continue : lesson.remainingLessons === 0 ? t.lesson.again : t.lesson.next
+      const verb = firstBook ? t.lesson.first : lesson.hasProgress ? t.lesson.continue : t.lesson.next
       return {
         title: verb,
         detail: (
           <>
             {/* The lesson name may carry moves: they follow the student's notation choice. */}
             <MoveText text={format(t.lesson.detail, { lesson: parts.name, course: courseName(lesson.openingName) })} language={lesson.openingLanguage} />
-            {/* "Up to 15 XP" is what a new line pays: a lesson already done comes back as a review, worth less. */}
-            {!firstBook && verb !== t.lesson.again && <> · {format(t.lesson.xp, { xp: formatNumber(locale, practiceXp(5)) })}</>}
+            {!firstBook && <> · {format(t.lesson.xp, { xp: formatNumber(locale, practiceXp(5)) })}</>}
           </>
         ),
         href: item.href,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '../TutorialSequence'
-import { bySubject, deskBook, librarySubject, readingState, type LibraryCourse } from '../LibrarySubject'
+import { bySubject, deskBook, librarySubject, readingState, studentSide, type LibraryCourse } from '../LibrarySubject'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const ROOK_ENDING = '8/8/8/8/2k5/8/6R1/K6R w - - 0 1'
@@ -38,6 +38,21 @@ describe('librarySubject', () => {
     expect(librarySubject({ isTutorial: false, startFen: START, side: 'black' })).toBe('black')
     expect(librarySubject({ isTutorial: false, startFen: null, side: 'white' })).toBe('white')
     expect(librarySubject({ isTutorial: false, startFen: null, side: null })).toBe('other')
+  })
+})
+
+describe('studentSide', () => {
+  const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+  const move = (fen: string, isOpponentResponse: boolean) => ({ fen, isOpponentResponse })
+
+  it("is the turn before the student's first move", () => {
+    expect(studentSide(START, [move(BLACK_TO_MOVE, false)])).toBe('white')
+    expect(studentSide(START, [move(BLACK_TO_MOVE, true), move(START, false)])).toBe('black')
+  })
+
+  it('is unknown in a line without a move of the student', () => {
+    expect(studentSide(START, [])).toBeNull()
+    expect(studentSide(START, [move(BLACK_TO_MOVE, true)])).toBeNull()
   })
 })
 
@@ -98,6 +113,12 @@ describe('deskBook, after the review', () => {
 
   it('treats a lesson completed in an opening as knowing the moves, without the cookie', () => {
     const shelf = catalog.map((b) => (b.slug === 'finais-de-torre-classicos' ? { ...b, done: 8, total: 8 } : b))
+    expect(deskBook(shelf, { continueSlug: null, knowsMoves: false })?.slug).toBe('sistema-londres')
+  })
+
+  it('passes a finished course, on to the furthest along of the others', () => {
+    const shelf = [book('finais', { startFen: ROOK_ENDING, done: 5, total: 5 }), book('abertura-do-bispo', { done: 1, total: 15 }), book('sistema-londres', { done: 2, total: 15 })]
+    expect(deskBook(shelf, { continueSlug: 'finais', knowsMoves: false })?.slug).toBe('sistema-londres')
     expect(deskBook(shelf, { continueSlug: null, knowsMoves: false })?.slug).toBe('sistema-londres')
   })
 })

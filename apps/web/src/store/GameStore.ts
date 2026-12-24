@@ -1,7 +1,16 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { newAttemptId, type CompletionFailure } from '@/lib/pending-completion'
-import { judgePracticeMove, type ExerciseCompletion, type MoveSummary, type PracticeAttempt } from '@chess-openings/domain'
+import {
+  judgePracticeMove,
+  PRACTICE_DETAIL_MAX_MOVES,
+  PRACTICE_DETAIL_MAX_SECONDS,
+  studentMoveNumber,
+  type ExerciseCompletion,
+  type MoveSummary,
+  type PracticeAttempt,
+  type PracticeDetail,
+} from '@chess-openings/domain'
 import { create } from 'zustand'
 
 export type ExerciseMove = MoveSummary
@@ -43,6 +52,9 @@ function nextStatus(moves: ExerciseMove[], nodeId: string | null, mode: SessionM
 
 // A guided demonstration plays the other side's replies by itself, unless they wait for "next".
 const answersAlone = (guided: boolean, pausedReplies: boolean) => guided && !pausedReplies
+
+// One more entry of the run's detail; past the limit the list only stops growing.
+const noted = <T>(list: T[], entry: T): T[] => (list.length < PRACTICE_DETAIL_MAX_MOVES ? [...list, entry] : list)
 
 // Narração de um lance jogado: o comentário do coach ou um texto genérico. Ao concluir,
 // o comentário do último lance ainda vence a mensagem de conclusão: num cartão de um lance
@@ -96,6 +108,12 @@ interface GameState {
   mistakes: number
   pieceHints: number
   revealedMoves: number
+  // Which moves those were, and how long the run took. Only kept with the result (see
+  // PracticeDetail). `seconds` is set when the run is first recorded, so a resend says the same.
+  missed: NonNullable<PracticeDetail['missed']>
+  helped: NonNullable<PracticeDetail['helped']>
+  startedAt: number | null
+  seconds: number | null
   // Student moves played right in a row (no mistake, no hint), and the longest such run. The
   // domain pays a small bonus for the best one; the screen shows the current one.
   combo: number
@@ -124,7 +142,7 @@ interface GameState {
   claimAttemptId: () => string
   // A finished run whose result never reached the server (the page was reloaded): back to the
   // end of the line with what it cost, so the result is recorded without playing it again.
-  restoreFinishedRun: (attempt: PracticeAttempt & { attemptId?: string }) => void
+  restoreFinishedRun: (attempt: PracticeAttempt & PracticeDetail & { attemptId?: string }) => void
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -146,6 +164,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   mistakes: 0,
   pieceHints: 0,
   revealedMoves: 0,
+  missed: [],
+  helped: [],
+  startedAt: null,
+  seconds: null,
   combo: 0,
   bestCombo: 0,
   hintLevel: 0,
@@ -193,6 +215,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       mistakes: 0,
       pieceHints: 0,
       revealedMoves: 0,
+      missed: [],
+      helped: [],
+      startedAt: Date.now(),
+      seconds: null,
       combo: 0,
       bestCombo: 0,
       hintLevel: 0,
@@ -231,7 +257,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (judged.kind === 'miss') {
       // Also counted in a guided demonstration, so the board answers each miss; it is never
       // scored there, and the practice starts again from zero.
-      set({ status: 'error', comment: coachLine.move('notTheory', san, result.newFen), moveComments: [], mistakes: s.mistakes + 1, combo: 0 })
+      set({
+        status: 'error',
+        comment: coachLine.move('notTheory', san, result.newFen),
+        moveComments: [],
+        mistakes: s.mistakes + 1,
+        missed: noted(s.missed, { move: studentMoveNumber(s.exerciseMoves, s.currentNodeId), played: san }),
+        combo: 0,
+      })
       return false
     }
 
@@ -268,8 +301,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next || next.isOpponentResponse) return
 
+    const move = studentMoveNumber(s.exerciseMoves, s.currentNodeId)
     if (s.hintLevel === 0) {
-      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, combo: 0, status: 'idle', comment: coachLine.copy('hintPiece'), moveComments: [] })
+      set({ hintLevel: 1, pieceHints: s.pieceHints + 1, helped: noted(s.helped, { move, help: 'piece' }), combo: 0, status: 'idle', comment: coachLine.copy('hintPiece'), moveComments: [] })
     } else if (s.hintLevel === 1) {
       // Revealing the move replaces the piece hint that led to it, so it costs what a
       // revealed move costs, not both.
@@ -277,6 +311,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         hintLevel: 2,
         pieceHints: s.pieceHints - 1,
         revealedMoves: s.revealedMoves + 1,
+        helped: s.helped.map((h) => (h.move === move ? { move, help: 'answer' } : h)),
         status: 'idle',
         comment: coachLine.move('hintMove', next.san, next.fen),
       })
@@ -359,7 +394,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setCompletion: (completion) => set({ completion, completionStatus: 'saved', completionFailure: null }),
 
-  startSavingCompletion: () => set({ completionStatus: 'saving' }),
+  startSavingCompletion: () =>
+    set((s) => ({
+      completionStatus: 'saving',
+      seconds: s.seconds ?? (s.startedAt === null ? null : Math.min(PRACTICE_DETAIL_MAX_SECONDS, Math.max(0, Math.round((Date.now() - s.startedAt) / 1000)))),
+    })),
 
   failCompletion: (reason) =>
     set((s) => ({ completionStatus: 'failed', completionFailure: { reason, count: (s.completionFailure?.count ?? 0) + 1 } })),
@@ -372,7 +411,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     return attemptId
   },
 
-  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, bestCombo = 0, attemptId }) => {
+  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId }) => {
     const s = get()
     if (s.mode !== 'practice') return
     let last: ExerciseMove | undefined
@@ -386,6 +425,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       mistakes,
       pieceHints,
       revealedMoves,
+      missed,
+      helped,
+      // Played before the reload: this page's clock knows nothing about it.
+      startedAt: null,
+      seconds,
       combo: 0,
       bestCombo,
       attemptId: attemptId ?? null,

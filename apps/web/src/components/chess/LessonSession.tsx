@@ -96,11 +96,14 @@ export default function LessonSession({
     if (initializedFor.current === key) return
     initializedFor.current = key
     setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, mode, guided, pausedReplies })
-    if (mode === 'practice' && pending && !restored.current) {
+    // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
+    // while that still holds the server's null, and the guard above lets this run only once.
+    const report = parsePendingReport(readPending(), practice.id)
+    if (mode === 'practice' && report && !restored.current) {
       restored.current = true
-      restoreFinishedRun(pending)
+      restoreFinishedRun(report)
     }
-  }, [mode, exercise, setupExercise, pending, restoreFinishedRun, guided, pausedReplies])
+  }, [mode, exercise, setupExercise, readPending, practice.id, restoreFinishedRun, guided, pausedReplies])
 
   // Changing stage happens from buttons below the board. On a phone the board is then scrolled
   // out of view, and the student would play blind: bring the page back to the top, where the
