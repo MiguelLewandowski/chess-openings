@@ -1,6 +1,5 @@
-import { ScoreRuler, WithMoves } from '@/app/diagnostico/DiagnosisHero'
+import { ScoreRuler, WithMoves } from '@/app/diagnostico/DiagnosisFigures'
 import { getI18n } from '@/i18n/server'
-import { annotatedBoardSvg } from '@/lib/annotated-board'
 import { diagramOf, headline } from '@/lib/diagnosis-reading'
 import { exampleDiagnosis } from '@/lib/example-diagnosis'
 
@@ -11,17 +10,6 @@ export async function DiagnosisExample({ example, note }: { example: string; not
   const text = t.diagnosis
   const diagram = diagramOf(lead, text, locale)
   const { leaves } = diagram
-  const board = annotatedBoardSvg({
-    fen: diagram.fen,
-    size: 520,
-    label: diagram.caption ?? '',
-    orientation: diagram.orientation,
-    played: leaves?.played,
-    course: leaves?.course,
-    pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
-    coords: false,
-    print: true,
-  })
 
   return (
     <figure className="diag-a relative">
@@ -29,7 +17,8 @@ export async function DiagnosisExample({ example, note }: { example: string; not
         {example}
       </span>
       <div className="rounded-[3px] bg-surface-card p-5 pt-7 sm:p-7 shadow-(--shadow-stack) grid grid-cols-1 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-center">
-        <div className="[&>svg]:w-full [&>svg]:h-auto" dangerouslySetInnerHTML={{ __html: board }} />
+        {/* A picture of its own (exemplo.svg/route.ts), fetched when it comes near the screen. */}
+        <img src="/diagnostico/exemplo.svg" alt={diagram.caption ?? ''} width={520} height={520} loading="lazy" decoding="async" className="h-auto w-full" />
         <div>
           <p className="diag-title font-display text-[26px] sm:text-[30px] text-ink-900">{headline(lead, text, locale)}</p>
           {leaves && (
