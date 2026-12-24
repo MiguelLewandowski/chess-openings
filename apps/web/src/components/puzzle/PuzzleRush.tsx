@@ -12,6 +12,7 @@ import { KeyboardMove } from '@/components/chess/KeyboardMove'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { AUTO_ADVANCE_MS } from '@/lib/timing'
+import { sounds } from '@/lib/sound'
 import { INITIAL_RUSH, rushAnswer, watchRushAnswer, type RushState } from '@/lib/rush-run'
 import { cn } from '@/lib/cn'
 import { PuzzleCredit, PuzzleStage } from './PuzzleStage'
@@ -105,11 +106,13 @@ export function PuzzleRush() {
     return () => clearInterval(timer)
   }, [phase, finish])
 
-  // Sent once per run, when the phase turns: the score is final then.
+  // Sent once per run, when the phase turns: the score is final then. The settled chord that ends
+  // a game against the bot closes the run too, so the clock running out is heard.
   const sent = useRef<string | null>(null)
   useEffect(() => {
     if (phase !== 'over' || !run || sent.current === run.id) return
     sent.current = run.id
+    sounds.gameEnd()
     finishRushAction(run.id, score.score)
       .then(setOutcome)
       .catch(() => setOutcome(null))

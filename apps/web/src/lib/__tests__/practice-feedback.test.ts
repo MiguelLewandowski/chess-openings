@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { coachWords, comboOnScreen, practiceFeedback } from '../practice-feedback'
+import { coachWords, comboOnScreen, lastStudentMove, practiceFeedback } from '../practice-feedback'
 import { coachLine } from '../coach-message'
 
 const moves = [
@@ -46,6 +46,20 @@ describe('practiceFeedback', () => {
 
   it('should report the end of the run', () => {
     expect(practiceFeedback({ ...base, status: 'completed', currentNodeId: 'w2' })).toBe('done')
+  })
+})
+
+// The verdict on screen is keyed by this: it must not change when the other side answers, or the
+// "Certo!" and the combo would play their animation twice for one move.
+describe('lastStudentMove', () => {
+  it('should stay the same while the opponent thinks and once they have replied', () => {
+    expect(lastStudentMove(moves, 'b1')).toBe('b1')
+    expect(lastStudentMove(moves, 'w2')).toBe('b1')
+  })
+
+  it('should be null before the student has played', () => {
+    expect(lastStudentMove(moves, null)).toBeNull()
+    expect(lastStudentMove(moves, 'w1')).toBeNull()
   })
 })
 

@@ -76,6 +76,12 @@ describe('closingProgress', () => {
     const reached = { ...base, dailyGoal: { xp: 25, goal: 20, ratio: 1, reached: true, reachedNow: true } }
     expect(closingProgress(reached)).toEqual({ kind: 'goal', xp: 25, goal: 20, ratio: 1, reached: true })
   })
+
+  it('celebrates the goal once a day: a run after it was reached says nothing about it', () => {
+    const later = { ...base, dailyGoal: { xp: 41, goal: 20, ratio: 1, reached: true, reachedNow: false } }
+    expect(closingProgress(later)).toBeNull()
+    expect(closingProgress({ ...later, levelAfter: { level: 2, xpIntoLevel: 5, xpForNextLevel: 200 } })).toEqual({ kind: 'levelUp', level: 2 })
+  })
 })
 
 describe('runCost', () => {
