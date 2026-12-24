@@ -97,6 +97,9 @@ describe('SparringController (e2e)', () => {
     expect(review.body).toMatchObject({ counted: true, xpEarned: 3 })
     expect(review.body.newAchievements).toContain('first-review')
     expect(again.body).toMatchObject({ counted: false, reason: 'already-reviewed' })
+    // The review is study: it counts the day. The game alone does not.
+    expect(review.body.today.streak).toBe(1)
+    expect(await ctx.prisma.user.findFirst()).toMatchObject({ streak: 1, bestStreak: 1, lastStudyDate: expect.any(Date) })
   })
 
   it('pays nothing for a game from a position the student never studied', async () => {

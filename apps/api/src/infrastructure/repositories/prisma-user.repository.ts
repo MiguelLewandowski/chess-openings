@@ -15,7 +15,8 @@ export class PrismaUserRepository implements IUserRepository {
       select: {
         streak: true,
         lastStudyDate: true,
-        streakFreezes: true,
+        bestStreak: true,
+        frozenDays: true,
         xp: true,
         dailyXp: true,
         dailyXpDate: true,

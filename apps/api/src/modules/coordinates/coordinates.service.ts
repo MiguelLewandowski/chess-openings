@@ -15,10 +15,9 @@ import {
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCoordinateRoundRepository } from '../../infrastructure/repositories/prisma-coordinate-round.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 
-// Days saved by a streak freeze kept on the user (as ProgressService does).
-const FROZEN_DAYS_KEPT = 14
 // The last rounds shown beside the drill, so the student sees the progress.
 const RECENT_ROUNDS = 5
 
@@ -80,13 +79,10 @@ export class CoordinatesService {
             xpEarned: result.xpEarned,
           },
         })
-        const stored = await tx.user.findUnique({ where: { id: userId }, select: { frozenDays: true } })
         await tx.user.update({
           where: { id: userId },
           data: {
-            streak: result.streak.streak,
-            streakFreezes: result.streak.freezes,
-            frozenDays: [...(stored?.frozenDays ?? []), ...result.streak.frozenDays].slice(-FROZEN_DAYS_KEPT),
+            ...streakColumns(result.streak),
             lastStudyDate: result.dailyXpDate,
             xp: { increment: result.xpEarned },
             dailyXp: result.dailyXp,

@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
+import { NotebookDto } from '../../progress/dto/notebook.dto'
 import { ACCESS_MODES, LANGUAGES, OPENING_STYLES, type AccessMode, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
@@ -100,6 +101,9 @@ export class OpeningDetailDto extends OpeningResponseDto {
 
   @ApiProperty({ type: [LessonNoteDto], description: 'Plans of the lessons the logged-in student completed, in lesson order; empty without a token.' })
   notes: LessonNoteDto[]
+
+  @ApiProperty({ type: NotebookDto, nullable: true, description: 'The board of pawns of the course, one per lesson, all at home without a token; null for a tutorial.' })
+  notebook: NotebookDto | null
 }
 
 export class CoverMoveDto {

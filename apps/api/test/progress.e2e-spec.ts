@@ -183,20 +183,21 @@ describe('ProgressController (e2e)', () => {
     expect(today.body).toMatchObject({ dailyGoal: { xp: 0, goal: 50, reached: false }, goalChosen: true, streak: 0 })
   })
 
-  it('A missed day is covered by a streak freeze earned before', async () => {
+  it('A missed day is one of the two days off of the week', async () => {
     const http = app.getHttpServer()
     const auth = `Bearer ${token}`
     const user = await ctx.prisma.user.findFirstOrThrow({ where: { email: 'student@example.com' } })
     await ctx.prisma.user.update({
       where: { id: user.id },
-      data: { streak: 5, streakFreezes: 1, lastStudyDate: new Date(Date.now() - 2 * 86_400_000) },
+      data: { streak: 5, lastStudyDate: new Date(Date.now() - 2 * 86_400_000) },
     })
 
     const profileBefore = await request(http).get('/api/progress/profile').set('Authorization', auth)
     const res = await request(http).post(`/api/progress/${exerciseId}`).set('Authorization', auth).send(PERFECT_RUN)
 
     expect(profileBefore.body.streak).toBe(5)
-    expect(res.body.celebration).toMatchObject({ streak: 6, streakFreezes: 0, usedFreezes: 1 })
+    expect(res.body.celebration).toMatchObject({ streak: 6, usedFreezes: 1 })
+    expect(await ctx.prisma.user.findUnique({ where: { id: user.id } })).toMatchObject({ streak: 6, bestStreak: 6, frozenDays: [expect.any(String)] })
   })
 
   it('GET /api/progress/profile lists the milestones and the day\'s goal', async () => {
@@ -206,7 +207,7 @@ describe('ProgressController (e2e)', () => {
 
     const res = await request(http).get('/api/progress/profile').set('Authorization', auth)
 
-    expect(res.body.today).toMatchObject({ dailyGoal: { xp: 15, goal: 20 }, goalChosen: false, streak: 1, streakFreezes: 0 })
+    expect(res.body.today).toMatchObject({ dailyGoal: { xp: 15, goal: 20 }, goalChosen: false, streak: 1, streakFreezes: 2 })
     expect(res.body.achievements.map((a: { key: string }) => a.key)).toEqual(['first-lesson', 'perfect-run', 'course-finished'])
     expect(res.body.nextAchievement).toMatchObject({ key: 'streak-3', current: 1, target: 3 })
     expect(res.body.upcomingAchievements).toHaveLength(3)
@@ -407,15 +408,16 @@ describe('ProgressController (e2e)', () => {
   })
 
   it('GET /api/progress/profile reports a broken streak as 0', async () => {
-    const threeDaysAgo = new Date(Date.now() - 3 * 86_400_000)
+    // Past any two days off a week.
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000)
     await ctx.prisma.user.update({
       where: { email: 'student@example.com' },
-      data: { streak: 5, lastStudyDate: threeDaysAgo },
+      data: { streak: 5, bestStreak: 5, lastStudyDate: eightDaysAgo },
     })
 
     const res = await request(app.getHttpServer()).get('/api/progress/profile').set('Authorization', `Bearer ${token}`)
 
-    expect(res.body.streak).toBe(0)
+    expect(res.body).toMatchObject({ streak: 0, bestStreak: 5 })
   })
 
   it('A failed completion still completes the lesson, so the trail never locks again', async () => {
