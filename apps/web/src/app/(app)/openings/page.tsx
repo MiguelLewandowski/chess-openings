@@ -271,7 +271,7 @@ function LibraryBook({
     const numbers = { done: formatNumber(locale, done), total: formatNumber(locale, total) };
     const language = opening.language !== locale && shelfText.inLanguage[opening.language];
     // The compartment already says the side.
-    const progress = state === "new" ? lessons : state === "finished" ? t.library.finished : format(t.library.progress, numbers);
+    const progress = state === "new" ? lessons : state === "finished" ? t.library.finished : format(t.library.desk.lessons, numbers);
 
     return (
         <ShelfBook

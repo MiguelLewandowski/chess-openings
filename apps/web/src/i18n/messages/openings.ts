@@ -52,7 +52,7 @@ export const openings = defineMessages(
         // Why this book, over its name.
         reason: {
           reading: 'Você está lendo este livro',
-          first: 'Comece por aqui, sem saber nada de xadrez',
+          first: 'Comece por aqui: não precisa saber nada',
           tutorial: 'O próximo livro para quem está começando',
           opening: 'Uma primeira abertura para quem já mexe as peças',
           next: 'O próximo livro da sua estante',
@@ -60,8 +60,6 @@ export const openings = defineMessages(
       },
       trail: 'Trilha Do zero aos 1000',
       finished: 'Lido',
-      // On the cover of a book being read: "5 de 15".
-      progress: '{done} de {total}',
       review: 'Rever',
       blank: {
         title: 'Não achou a sua abertura?',
@@ -208,15 +206,14 @@ export const openings = defineMessages(
           start: 'Start',
           reason: {
             reading: 'You are reading this book',
-            first: 'Start here, no chess needed',
+            first: 'Start here: nothing to know first',
             tutorial: 'The next book for a beginner',
-            opening: 'A first opening for who already moves the pieces',
+            opening: 'A first opening once you can move the pieces',
             next: 'The next book on your shelf',
           },
         },
         trail: 'Zero to 1000 path',
         finished: 'Read',
-        progress: '{done} of {total}',
         review: 'Review',
         blank: {
           title: 'Did not find your opening?',
@@ -361,7 +358,7 @@ export const openings = defineMessages(
           start: 'Empezar',
           reason: {
             reading: 'Estás leyendo este libro',
-            first: 'Empieza aquí, sin saber nada de ajedrez',
+            first: 'Empieza aquí: no hace falta saber nada',
             tutorial: 'El próximo libro para quien está empezando',
             opening: 'Una primera apertura para quien ya mueve las piezas',
             next: 'El próximo libro de tu estantería',
@@ -369,7 +366,6 @@ export const openings = defineMessages(
         },
         trail: 'Camino De cero a 1000',
         finished: 'Leído',
-        progress: '{done} de {total}',
         review: 'Repasar',
         blank: {
           title: '¿No encontraste tu apertura?',

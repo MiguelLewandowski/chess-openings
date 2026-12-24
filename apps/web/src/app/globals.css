@@ -821,12 +821,13 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
    whatever the size of the books (--z, the zoom of the library's). */
 .bookshop .book-caption {
   display: block;
-  margin-top: calc((var(--plank) + 10px) / var(--z, 1));
+  margin-top: calc(var(--plank) + 8px);
   zoom: calc(1 / var(--z, 1));
   font: 400 16px/1.2 var(--font-body);
   text-wrap: balance;
   overflow-wrap: break-word;
 }
+@media (min-width: 640px) { .bookshop .shelf-viewport .book-caption { font-size: 18px; } }
 .bookshop .book:focus-visible .book-caption > :first-child { text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .bookshop .book:hover .book-caption > :first-child { text-decoration: underline; text-underline-offset: 3px; } }
 .bookshop .book-face { position: absolute; display: block; }
@@ -1443,7 +1444,7 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
    The same books, a size smaller, each on its own length of plank with its name under it; a
    compartment's row wraps, so the whole case is in view. --z is the books' size (zoom scales the
    layout with them). The row starts a little in, so the first book's cover has room to swing open. */
-.bookshop .case-row { --z: .62; --gap: 12px; --plank: 18px; position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px var(--gap); padding: 16px 0 0 6px; list-style: none; }
+.bookshop .case-row { --z: .62; --gap: 12px; --plank: 18px; position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px var(--gap); padding: 10px 0 0 6px; list-style: none; }
 @media (min-width: 640px) { .bookshop .case-row { --z: .56; --gap: 20px; row-gap: 32px; padding: 24px 0 0 28px; } }
 .bookshop .case-row .shelf-book { zoom: var(--z); }
 .bookshop .case-row .shelf-book::after {
@@ -1455,7 +1456,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 }
 /* The desk: the wall behind the book and a walnut top under it. */
 .bookshop .desk { padding-top: 24px; background: linear-gradient(var(--wall-back), var(--wall-back)) top / 100% calc(100% - 26px) no-repeat; }
-@media (min-width: 640px) { .bookshop .desk { padding-top: 40px; } }
+/* Room over the book for the open cover, which rises as it swings toward the reader. */
+@media (min-width: 640px) { .bookshop .desk { padding-top: 60px; } }
 .bookshop .desk-top { height: 26px; background: var(--wood-surface); box-shadow: inset 0 1px 0 rgba(255,236,200,.14), inset 0 -5px 0 rgba(0,0,0,.22), 0 18px 30px -12px rgba(60,35,15,.5); }
 .bookshop .desk-book { list-style: none; }
 .bookshop .desk-book .shelf-book { --z: .66; zoom: var(--z); }
@@ -1466,9 +1468,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 }
 /* A phone has no room for the open cover: the book stands closed. */
 @media (max-width: 639.98px) {
-  .bookshop .desk-book .shelf-book .book-3d { transform: translateY(calc(var(--h) / -2)) perspective(900px) rotateX(8deg) rotateY(30deg) translateY(calc(var(--h) / 2)); }
-  .bookshop .desk-book .shelf-book .front-board { transform: none; }
-  .bookshop .desk-book .shelf-book :is(.leaf, .title-page) { visibility: hidden; }
+  .bookshop .desk-book .shelf-book[data-open] .book-3d { transform: translateY(calc(var(--h) / -2)) perspective(900px) rotateX(8deg) rotateY(30deg) translateY(calc(var(--h) / 2)); }
+  .bookshop .desk-book .shelf-book[data-open] .front-board { transform: none; }
+  .bookshop .desk-book .shelf-book[data-open] :is(.leaf, .title-page) { visibility: hidden; }
 }
 
 /* A page with a sheet that goes to paper (the author's month): only the sheet, in ink on white,
