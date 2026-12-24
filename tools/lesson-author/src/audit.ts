@@ -27,6 +27,9 @@ export interface AuditDeps {
 
 const BLOCKING_LOSS_CP = 50
 const SUSPICIOUS_LOSS_CP = 25
+// Another good move blocks a card when people play it and it is not a close call.
+const POPULAR_SHARE = 0.05
+const CLEARLY_AS_GOOD_CP = 20
 const BALANCED = { block: 100, warn: 60 }
 const BETTER = { block: 0, warn: 25 }
 
@@ -130,7 +133,10 @@ async function checkCards(course: Course, deps: AuditDeps, measures: Map<string,
       // The student who plays another good move must hear that it is good.
       const declared = new Set(answer.alternatives?.also.map((a) => a.san))
       const missing = (alternativesOf(measure, answer.san)?.also ?? []).filter((a) => !declared.has(a.san))
-      if (missing.length > 0) found.blocks.push(`${name}: ${missing.map((a) => a.san).join(', ')} também serve e contaria como erro`)
+      const matters = missing.filter((a) => a.share >= POPULAR_SHARE && lossOf(measure, a.san)! <= lossOf(measure, answer.san)! + CLEARLY_AS_GOOD_CP)
+      if (matters.length > 0) found.blocks.push(`${name}: ${matters.map((a) => a.san).join(', ')} também serve e contaria como erro`)
+      const minor = missing.filter((a) => !matters.includes(a))
+      if (minor.length > 0) found.warnings.push(`${name}: ${minor.map((a) => a.san).join(', ')} também serve(m), mas quase ninguém joga ou é por pouco`)
       if (!reach) continue
       const problem = cardProblem(measure, answer.san, reach.get(key) ?? 0)
       if (problem) found.blocks.push(`${name}: não merece cartão, ${problem}`)
@@ -153,7 +159,7 @@ async function checkCoverage(course: Course, deps: AuditDeps, found: Findings): 
 // guesses at the meaning of a sentence raises more false alarms than errors.
 const DECISIVE = /vantagem (?:já )?(?:é |passa a ser )?decisiva|partida (?:está )?(?:praticamente )?decidida|decisive advantage|advantage is decisive|(?:is|position is|are) winning|ventaja decisiva/i
 const BALANCED_TEXT = /posição (?:é |está |fica |segue )?(?:igual|equilibrada)|jogo (?:é |está |fica |segue )?equilibrado|position is (?:equal|balanced|level)|posición (?:es |está |queda )?(?:igual|equilibrada)/i
-const BETTER_TEXT = /(?:estamos|ficamos|seguimos) (?:um pouco |ligeiramente |claramente |nitidamente )?melhor|(?:melhor|vantagem|superior) para nós|nossa vantagem|a nosso favor|we (?:are|stay) (?:slightly |clearly )?better|better for us|our advantage/i
+const BETTER_TEXT = /(?:estamos|ficamos|seguimos) (?:um pouco |ligeiramente |claramente |nitidamente )?melhor|(?:melhor|vantagem|superior) para nós|vantagem a nosso favor|we (?:are|stay) (?:slightly |clearly )?better|better for us/i
 
 async function checkTexts(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
   for (const lesson of course.lessons) {

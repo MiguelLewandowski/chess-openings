@@ -322,7 +322,7 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 | Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
 | Cartão repetido, raro (menos de 0,5% das partidas) ou que quase todos acertam | |
-| Outro lance bom que o cartão contaria como erro (falta em `[%also]`) | |
+| Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
 | "Decisiva" abaixo de 3,00; "equilibrada" acima de 1,00; "melhor" com desvantagem | "Equilibrada" acima de 0,60; "melhor" abaixo de 0,25 |
 | Linha citada no texto que não é legal | |
 | Final com até 7 peças em que o lance muda o resultado | |

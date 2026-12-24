@@ -221,7 +221,7 @@ async function checkFormat(pgn: string, options: IngestOptions): Promise<number>
     console.error(`\nFORMATO: ${problems.length} problema(s)\n${problems.map((p) => `  - ${p}`).join('\n')}`)
     return 1
   }
-  console.log('\nFormato OK: o app importa este PGN como está.')
+  console.log('\nFormato OK.')
   return 0
 }
 
