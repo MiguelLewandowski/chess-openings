@@ -20,7 +20,8 @@ describe('siteMetadata', () => {
 
   it('writes the title, the description and the preview locale in the language of the page', () => {
     expect(en.title).toEqual(expect.objectContaining({ default: 'Casa Philidor · Chess openings that stick' }))
-    expect(en.description).toMatch(/spaced repetition/)
+    expect(en.description).toMatch(/comes back on the day/)
+    expect(JSON.stringify([pt, en, es])).not.toMatch(/SM-2|spaced|espaçada|espaciada/)
     expect(en.openGraph).toEqual(expect.objectContaining({ locale: 'en_US', description: en.description }))
     expect(es.openGraph).toEqual(expect.objectContaining({ locale: 'es_LA' }))
     expect(pt.openGraph).toEqual(expect.objectContaining({ locale: 'pt_BR' }))
@@ -35,13 +36,14 @@ describe('siteMetadata', () => {
     expect(es.alternates?.canonical).toBe('/es')
   })
 
-  it('previews links with the Casa Philidor card from the brand kit (1200x630)', () => {
+  it('previews links with the picture of the landing, in the language of the page (1200x630)', () => {
     expect(pt.openGraph?.images).toEqual([
-      expect.objectContaining({ url: '/og-image.png', width: 1200, height: 630 }),
+      expect.objectContaining({ url: '/imagem', width: 1200, height: 630 }),
     ])
     expect(pt.twitter).toEqual(
-      expect.objectContaining({ card: 'summary_large_image', images: ['/og-image.png'] }),
+      expect.objectContaining({ card: 'summary_large_image', images: ['/imagem'] }),
     )
+    expect(en.twitter).toEqual(expect.objectContaining({ images: ['/en/imagem'] }))
   })
 
   // The old brand, as a name: the English tagline says "chess openings" in plain words.
