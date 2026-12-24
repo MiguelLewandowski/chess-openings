@@ -42,6 +42,7 @@ export interface StoredLesson {
   order: number
   branch: string | null
   quickStart: boolean
+  promise: string | null
   sourceKey: string
   retiredAt: Date | null
   // Ordered by id: the order the import created them in (theory, practice, cards).
@@ -69,7 +70,7 @@ export interface ExerciseChange {
   data: IngestExerciseData
 }
 
-type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart'>
+type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart' | 'promise'>
 
 export interface LessonChange {
   lessonId: string
@@ -135,7 +136,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
 
   pairing.lessons.forEach((lesson, i) => {
     if (!lesson) return
-    const [before, after] = [fieldsOf(lesson), fieldsOf(next.lessons[i])]
+    const [before, after] = [fieldsOf(lesson), fieldsOf({ ...next.lessons[i], promise: next.lessons[i].promise === undefined ? lesson.promise : next.lessons[i].promise })]
     if (lesson.retiredAt || canonical(before) !== canonical(after)) plan.lessons.push({ lessonId: lesson.id, before, after, returns: lesson.retiredAt !== null })
   })
 
@@ -170,7 +171,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
   return plan
 }
 
-const fieldsOf = ({ title, order, branch, quickStart }: LessonFields): LessonFields => ({ title, order, branch, quickStart })
+const fieldsOf = ({ title, order, branch, quickStart, promise }: LessonFields): LessonFields => ({ title, order, branch, quickStart, promise })
 
 function planRetirements(stored: StoredOpening, kept: StoredExercise[]): RetiredExercise[] {
   const all = stored.lessons.flatMap((lesson) => lesson.exercises.map((exercise) => ({ exercise, label: `${lesson.title} › ${exercise.title}` })))
@@ -550,6 +551,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
           order: true,
           branch: true,
           quickStart: true,
+          promise: true,
           sourceKey: true,
           retiredAt: true,
           exercises: {

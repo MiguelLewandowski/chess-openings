@@ -2,12 +2,21 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
-import { canOpenLesson, courseKeyOf, type CourseStatus, type LessonDetail } from '@chess-openings/domain'
+import { canOpenLesson, courseKeyOf, knownStretch, mainLine, practicePathsOf, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 export interface LessonReader {
   userId: string
   role: string
 }
+
+interface StoredLine {
+  initialFen: string | null
+  moves: { id: string; parentId: string | null; san: string }[]
+}
+
+const sameLine = (a: LessonLine, b: LessonLine): boolean => a.initialFen === b.initialFen && a.sans.join(' ') === b.sans.join(' ')
+
+const lineOf = ({ initialFen, moves }: StoredLine): LessonLine => ({ initialFen, sans: mainLine(moves).map((move) => move.san) })
 
 @Injectable()
 export class LessonService {
@@ -48,7 +57,43 @@ export class LessonService {
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
     await this.assertCanOpen(lesson.id, lesson.opening, reader)
     const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, played: progress.length > 0 }))
-    return { ...lesson, exercises } as unknown as LessonDetail
+    const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId)])
+    return { ...lesson, exercises, knownMoves, paths } as unknown as LessonDetail
+  }
+
+  private async knownMoves(
+    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: StoredLine[] },
+    userId: string,
+  ): Promise<number> {
+    const line = lesson.exercises[0]
+    const firstOfCourse = lesson.opening.lessons[0]?.id === lesson.id
+    if (!line || firstOfCourse) return 0
+    const practiced = await this.prisma.exercise.findMany({
+      where: {
+        type: 'PRACTICE',
+        cardKind: null,
+        retiredAt: null,
+        lesson: { openingId: lesson.openingId, retiredAt: null, id: { not: lesson.id } },
+        progress: { some: { userId } },
+      },
+      select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true } } },
+    })
+    return knownStretch({ line: lineOf(line), firstOfCourse, practiced: practiced.map(lineOf) })
+  }
+
+  private async paths(
+    { opening, exercises }: { opening: { isTutorial: boolean }; exercises: (StoredLine & { id: string; type: string; cardKind: string | null; progress: unknown[]; moves: PathNode[] })[] },
+    userId: string,
+  ): Promise<PracticePaths | null> {
+    const theory = exercises.find((exercise) => exercise.type === 'THEORY')
+    const practice = exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
+    if (opening.isTutorial || !theory || !practice || !sameLine(lineOf(theory), lineOf(practice))) return null
+
+    const practiced = practice.progress.length > 0
+    const runs = practiced
+      ? await this.prisma.practiceSubmission.findMany({ where: { userId, exerciseId: practice.id, path: { not: null } }, select: { path: true }, distinct: ['path'] })
+      : []
+    return practicePathsOf(theory.moves, { practiced, runs: runs.flatMap(({ path }) => (path ? [path.split(' ')] : [])) }, Math.random)
   }
 
   private async assertCanOpen(

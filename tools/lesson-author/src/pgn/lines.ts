@@ -1,3 +1,4 @@
+import { readLessonPromise } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
 import { LANGUAGES, moveNumberOf, sanFromPt, type Language } from '../chess/notation'
 import { ratingBuckets } from '../sources/explorer'
@@ -39,7 +40,7 @@ export function readRepertoireText(text: string): Repertoire {
   let ratings: string | undefined
   let language: Language = 'pt'
   let themes: string | undefined
-  const chapters: { title: string; quickStart: boolean; lines: { number: number; text: string }[] }[] = []
+  const chapters: { title: string; quickStart: boolean; promise?: string; lines: { number: number; text: string }[] }[] = []
 
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim()
@@ -60,6 +61,9 @@ export function readRepertoireText(text: string): Repertoire {
     } else if (/^(modulo|módulo|module)\s*:/i.test(line)) {
       if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: módulo antes do primeiro capítulo (## título)`)
       chapters[chapters.length - 1].quickStart = parseModule(line.split(':')[1], number)
+    } else if (/^(promessa|promise)\s*:/i.test(line)) {
+      if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: promessa antes do primeiro capítulo (## título)`)
+      chapters[chapters.length - 1].promise = parsePromise(line.slice(line.indexOf(':') + 1), number)
     } else if (/^(temas|themes)\s*:/i.test(line)) {
       themes = line.split(':')[1].trim() || undefined
     } else {
@@ -71,7 +75,7 @@ export function readRepertoireText(text: string): Repertoire {
   if (chapters.length === 0) throw new RepertoireSyntaxError('nenhum capítulo (## título) encontrado')
   return {
     studyName,
-    chapters: chapters.map((c, index) => ({ ...buildChapter(c.title, c.lines, color, index, studyName), quickStart: c.quickStart })),
+    chapters: chapters.map((c, index) => ({ ...buildChapter(c.title, c.lines, color, index, studyName), quickStart: c.quickStart, promise: c.promise })),
     level,
     ratings,
     language,
@@ -104,6 +108,14 @@ function parseLanguage(value: string, lineNumber: number): Language {
 function parseModule(value: string, lineNumber: number): boolean {
   if (/^come[cç]o r[aá]pido$/i.test(value.trim())) return true
   throw new RepertoireSyntaxError(`linha ${lineNumber}: módulo "${value.trim()}" inválido (use começo rápido)`)
+}
+
+function parsePromise(value: string, lineNumber: number): string | undefined {
+  try {
+    return readLessonPromise(value) ?? undefined
+  } catch (error) {
+    throw new RepertoireSyntaxError(`linha ${lineNumber}: ${(error as Error).message}`)
+  }
 }
 
 function parseColor(value: string, lineNumber: number): Color {

@@ -21,6 +21,8 @@ describe('the copyright notices served at /licencas/avisos.txt', () => {
     ['React', 'Meta Platforms'],
     ['Zustand', 'Paul Henschel'],
     ['jose', 'Filip Skokan'],
+    ['ONNX Runtime', 'onnxruntime-web 1.23.0 (MIT)'],
+    ['what is compiled into ONNX Runtime', 'Eigen'],
     ['scheduler inside Next', 'scheduler (inside Next.js)'],
     ['EB Garamond', 'The EB Garamond Project Authors'],
   ])('carries the notice of %s', (_, notice) => {

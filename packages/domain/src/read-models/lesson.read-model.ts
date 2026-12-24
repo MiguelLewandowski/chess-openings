@@ -5,6 +5,7 @@ import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
+import type { PracticePaths } from '../entities/PracticePath'
 import type { LessonSummary } from './opening.read-model'
 
 export interface MoveSummary {
@@ -44,6 +45,14 @@ export interface LessonDetail {
   order: number
   // The author's video of this lesson, on another site.
   videoUrl: string | null
+  // What the student takes from the lesson, in one sentence; null when nobody wrote it.
+  promise: string | null
+  // How many moves from the start of the line the student already practised in another lesson of
+  // the course (see knownStretch).
+  knownMoves: number
+  // How many ways of the lesson the student has practised, and the one for the next practice. Null
+  // for a tutorial and for a lesson whose practice is not its line.
+  paths: PracticePaths | null
   opening: {
     id: string
     name: string

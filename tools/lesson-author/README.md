@@ -116,6 +116,9 @@ pnpm lessons:draft --inicio "1.e4 e5 2.Bc4" --nome "Abertura do Bispo" --licoes 
 - **Ordem:** da lição 2 em diante, vem primeiro o que mais ajuda (alcance da posição × o que os
   jogadores perdem nela). As lições que levam o aluno à segunda decisão em 80% das partidas saem marcadas com
   `modulo: começo rápido`: no app, ficam abertas a todos.
+- **Promessa:** `promessa: <uma frase>`, embaixo do título da lição, diz o que o aluno leva dela (até 90
+  letras; mais que isso é recusado). Vai para o PGN como `[Promise "..."]`. PGN sem a marca não apaga a
+  promessa do banco; `[Promise ""]` apaga.
 - No topo do arquivo saem a cobertura nas cinco faixas, quantas linhas acabam com o roque e o que ficou
   sem resposta. Mudou o arquivo? `pnpm lessons:coverage <arquivo.txt>` mede de novo.
 - Nenhuma IA escolhe lances; cada linha vem comentada (`//`) com frequência e avaliação para

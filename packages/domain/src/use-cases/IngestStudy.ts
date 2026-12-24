@@ -275,6 +275,7 @@ function buildLesson(
     order: index + 1,
     branch,
     quickStart: lesson.quickStart ?? false,
+    promise: lesson.promise,
     initialFen: lesson.initialFen,
     exercises: [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),
