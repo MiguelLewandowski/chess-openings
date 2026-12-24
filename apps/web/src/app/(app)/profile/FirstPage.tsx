@@ -9,6 +9,7 @@ import { courseName } from '@/lib/course-name'
 import { whenBack } from '@/lib/pawn'
 import { countNotebooks, nextQueen, type NextQueen } from '@/lib/profile-notebook'
 import { TRAIL_FOLLOW_PATH } from '@/lib/trail'
+import { SharePage } from './SharePage'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -41,7 +42,10 @@ export function FirstPage({ name, notebooks, action, now, locale, t: messages }:
       {lead ? (
         <section aria-label={t.notebooks.title} className="board-room mt-4 flex flex-col gap-x-9 gap-y-4 sm:mt-[18px] md:flex-row md:items-start">
           <LeadNotebook notebook={lead} locale={locale} t={messages} />
-          {next && <NextQueenNote next={next} elsewhere={next.notebook !== lead} now={now} locale={locale} t={messages} />}
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-4">
+            {next && <NextQueenNote next={next} elsewhere={next.notebook !== lead} now={now} locale={locale} t={messages} />}
+            <SharePage />
+          </div>
         </section>
       ) : (
         <>
@@ -75,7 +79,7 @@ function NextQueenNote({ next: { notebook, pawn }, elsewhere, now, locale, t }: 
   const words = t.profile.nextQueen
   const file: PrintedFile = { key: pawn.lessonId, rank: pawn.rank, lit: pawn.litSquare }
   return (
-    <div className="nb-clear flex min-w-0 flex-1 gap-5">
+    <div className="nb-clear flex min-w-0 max-w-full gap-5">
       <PrintedBoard files={[file]} side={notebook.side} square={26} path goal className="h-[148px] w-auto shrink-0 sm:h-[192px]" />
       <div className="min-w-0 max-w-[320px]">
         <h2 className="font-display text-[20px] font-semibold leading-9 text-ink-900">{words.title}</h2>

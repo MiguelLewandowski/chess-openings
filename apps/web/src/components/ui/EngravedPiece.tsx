@@ -62,9 +62,9 @@ function Shape({ kind }: { kind: EngravedKind }) {
 }
 
 // The drawing alone, for an <svg> of its own or nested in a board's. `size` is the size it is
-// printed at, in CSS pixels: it picks the cut.
-export function PieceDrawing({ kind, side, size }: { kind: EngravedKind; side: EngravedSide; size: number }) {
-  const clip = useId()
+// printed at, in CSS pixels: it picks the cut. `clip` is an id of the page's own; the drawing asks
+// for it, instead of making one, so that an image on the server can draw it without hooks.
+export function PieceDrawing({ kind, side, size, clip }: { kind: EngravedKind; side: EngravedSide; size: number; clip: string }) {
   const cut = cutFor(size)
   const white = side === 'white'
   return (
@@ -131,9 +131,10 @@ export function EngravedPiece({
   // Holds the piece's own animation (a stamp) until this many milliseconds.
   delay?: number
 }) {
+  const clip = useId()
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} style={delay ? { animationDelay: `${delay}ms` } : undefined} className={cn('shrink-0', className)} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-      <PieceDrawing kind={kind} side={side} size={size} />
+      <PieceDrawing kind={kind} side={side} size={size} clip={clip} />
     </svg>
   )
 }
