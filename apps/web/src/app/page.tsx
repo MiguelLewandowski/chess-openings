@@ -14,6 +14,7 @@ import { BrandLogo, buttonClasses } from "@/components/ui";
 import { PublicHeader, publicHeaderLink } from "@/components/layout/PublicHeader";
 import { GuestEntryButton } from "@/components/GuestButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import DiagnosisForm from "@/app/diagnostico/DiagnosisForm";
 import { getI18n } from "@/i18n/server";
 import type { Locale } from "@/i18n/locales";
@@ -39,7 +40,7 @@ export default async function Home() {
   const [{ t, locale }, { openings, covers }] = await Promise.all([getI18n(), catalog()]);
   const home = t.home;
   const shelf = arrangeShelf(openings, locale);
-  const coverById = new Map(covers.map((cover) => [cover.openingId, shelfCover(cover)]));
+  const coverById = new Map(openings.map((course) => [course.id, shelfCover(covers.find((cover) => cover.openingId === course.id), course.language)]));
   const startFenById = new Map(covers.map((cover) => [cover.openingId, cover.initialFen]));
   const featured = shelf.featured;
   // The main button plays the first lesson of the entry book, guided, with no screen between;
@@ -87,7 +88,7 @@ export default async function Home() {
           <BrandLogo className="h-7" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="font-display italic text-caption">{home.closing.colophon}</span>
-            <Link href="/licencas" className="underline underline-offset-2 hover:text-ink-900">{t.licenses.title}</Link>
+            <LegalLinks t={t} />
             <LanguageSwitcher />
           </div>
         </div>

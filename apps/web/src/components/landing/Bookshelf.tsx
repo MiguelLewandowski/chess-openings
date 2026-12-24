@@ -58,7 +58,7 @@ function Book({ course, cover, startFen, locale, t }: { course: OpeningSummary; 
       name={name}
       subtitle={subtitle}
       language={course.language}
-      cloth={clothFor(course.slug, course.isTutorial)}
+      cloth={clothFor(course)}
       cover={cover}
       side={side}
       badge={badge}

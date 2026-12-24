@@ -29,7 +29,6 @@ export class PrismaContentRepository implements IContentRepository {
           create: {
             name: data.openingName,
             slug: data.openingSlug,
-            description: 'Auto-imported',
             styleTags: data.styleTags,
             isTutorial: data.isTutorial,
             language: data.language,

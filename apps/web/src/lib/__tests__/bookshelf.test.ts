@@ -85,32 +85,38 @@ describe('bookCover', () => {
 })
 
 describe('clothFor', () => {
+  const cloth = (slug: string) => clothFor({ slug, family: null, isTutorial: false })
+
   it('should always give the same cloth to the same slug', () => {
-    expect(clothFor('defesa-francesa')).toBe(clothFor('defesa-francesa'))
-    expect(CLOTHS).toContain(clothFor('qualquer-curso-novo'))
+    expect(cloth('defesa-francesa')).toBe(cloth('defesa-francesa'))
+    expect(CLOTHS).toContain(cloth('qualquer-curso-novo'))
   })
 
   it('should bind the tutorial in its own cloth, whatever its slug', () => {
-    expect(clothFor('primeiros-passos', true)).toBe('ochre')
-    expect(clothFor('outro-tutorial', true)).toBe('ochre')
+    expect(clothFor({ slug: 'primeiros-passos', family: null, isTutorial: true })).toBe('ochre')
+    expect(clothFor({ slug: 'outro-tutorial', family: null, isTutorial: true })).toBe('ochre')
   })
 
   it('should not use the tutorial cloth for a course', () => {
     for (const slug of ['a', 'b', 'abertura-do-bispo', 'defesa-francesa', 'caro-kann-variante-das-trocas', 'x-y-z']) {
-      expect(clothFor(slug)).not.toBe('ochre')
+      expect(cloth(slug)).not.toBe('ochre')
     }
+  })
+
+  it('should bind every path of a family as the family, whichever address was opened', () => {
+    expect(clothFor({ slug: 'abertura-do-bispo-equilibrado', family: 'abertura-do-bispo', isTutorial: false })).toBe(cloth('abertura-do-bispo'))
   })
 
   // The colors Miguel approved in the mock-up (version 9): keep them if the palette changes.
   it('should bind the courses of today in the approved cloths', () => {
-    expect(clothFor('abertura-do-bispo')).toBe('green')
-    expect(clothFor('caro-kann-variante-das-trocas')).toBe('wine')
-    expect(clothFor('defesa-francesa')).toBe('navy')
-    expect(clothFor('caro-kann-exchange-variation')).toBe('plum')
+    expect(cloth('abertura-do-bispo')).toBe('green')
+    expect(cloth('caro-kann-variante-das-trocas')).toBe('wine')
+    expect(cloth('defesa-francesa')).toBe('navy')
+    expect(cloth('caro-kann-exchange-variation')).toBe('plum')
   })
 
   it('should give different cloths to the courses on the shelf today', () => {
-    const cloths = ['abertura-do-bispo', 'caro-kann-variante-das-trocas', 'defesa-francesa', 'caro-kann-exchange-variation'].map((s) => clothFor(s))
+    const cloths = ['abertura-do-bispo', 'caro-kann-variante-das-trocas', 'defesa-francesa', 'caro-kann-exchange-variation'].map((slug) => cloth(slug))
     expect(new Set(cloths).size).toBe(cloths.length)
   })
 })
@@ -120,6 +126,7 @@ describe('shelfCover', () => {
   const bishop = {
     openingId: 'o1',
     initialFen: null,
+    chosen: false,
     branch: '2...Cf6',
     moves: [
       { id: 'a', parentId: null, san: 'e4', isOpponentResponse: false, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1' },
@@ -130,33 +137,38 @@ describe('shelfCover', () => {
   }
 
   it('should stop the cover right before the first lesson branch (after 2.Bc4 for 2...Cf6)', () => {
-    expect(shelfCover(bishop)).toEqual({
+    expect(shelfCover(bishop, 'pt')).toEqual({
       fen: 'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2',
       moves: '1.e4 e5 2.Bc4',
       player: 'white',
     })
   })
 
+  it('should show the last position of a line the sheet chose', () => {
+    expect(shelfCover({ ...bishop, chosen: true }, 'pt')?.moves).toBe('1.e4 e5 2.Bc4 Cf6')
+  })
+
   it('should read a null initial position as the starting one', () => {
-    expect(shelfCover({ ...bishop, initialFen: START })).toEqual(shelfCover(bishop))
+    expect(shelfCover({ ...bishop, initialFen: START }, 'pt')).toEqual(shelfCover(bishop, 'pt'))
   })
 
   it('should turn the board for a course of Black', () => {
     const french = {
       openingId: 'o2',
       initialFen: null,
+      chosen: false,
       branch: '2.d4',
       moves: [
         { id: 'a', parentId: null, san: 'e4', isOpponentResponse: true, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1' },
         { id: 'b', parentId: 'a', san: 'e6', isOpponentResponse: false, fen: 'rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' },
       ],
     }
-    expect(shelfCover(french)).toMatchObject({ moves: '1.e4 e6', player: 'black' })
+    expect(shelfCover(french, 'pt')).toMatchObject({ moves: '1.e4 e6', player: 'black' })
   })
 
   it('should have no cover without a line', () => {
-    expect(shelfCover(undefined)).toBeNull()
-    expect(shelfCover({ ...bishop, moves: [] })).toBeNull()
+    expect(shelfCover(undefined, 'pt')).toBeNull()
+    expect(shelfCover({ ...bishop, moves: [] }, 'pt')).toBeNull()
   })
 })
 

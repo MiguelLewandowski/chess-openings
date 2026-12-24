@@ -7,6 +7,7 @@ import type { AccessMode } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { changeCourseAccess, generateAccessCodes, setCourseAccessMode } from '@/app/actions/access.actions'
 import { accessCodesCsv, type CsvAccessCode } from '@/lib/access-codes-csv'
+import { downloadText } from '@/lib/download'
 import { useI18n } from '@/i18n/client'
 import { plural } from '@/i18n/format'
 
@@ -75,13 +76,7 @@ export function AccessModeForm({ course, mode, freeLessonCount }: { course: stri
 }
 
 function downloadCsv(codes: readonly CsvAccessCode[], fileName: string) {
-  const blob = new Blob([accessCodesCsv(codes, window.location.origin)], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  URL.revokeObjectURL(url)
+  downloadText(accessCodesCsv(codes, window.location.origin), fileName, 'text/csv')
 }
 
 export function CodesCsvButton({ codes, fileName }: { codes: readonly CsvAccessCode[]; fileName: string }) {

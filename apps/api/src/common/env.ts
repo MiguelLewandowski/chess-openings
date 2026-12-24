@@ -72,6 +72,18 @@ export function getSmtpConfig(): SmtpConfig {
 
 export const getMailFrom = (): string => requireEnv('MAIL_FROM', MAIL_SENDER)
 
+// Where the outside world reaches this API, for the address given to the sales platforms. Railway
+// names the service's public domain by itself; PUBLIC_API_URL is for any other host. The web cannot
+// tell: it calls the API by the private network. Null in production when nothing says it, and for an
+// address of that private network: showing one would lose every sale.
+export function getPublicApiUrl(): string | null {
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim()
+  const url = process.env.PUBLIC_API_URL?.trim() || (domain ? `https://${domain}/api` : null)
+  if (!url) return isProduction() ? null : `http://localhost:${process.env.PORT ?? 3001}/api`
+  if (!URL.canParse(url) || new URL(url).hostname.endsWith('.internal')) return null
+  return url.replace(/\/+$/, '')
+}
+
 // The secret each sales platform proves its notices with. Without one, its address does not exist
 // (404), so neither is required to start: only whoever sells on that platform sets it.
 export const getHotmartWebhookToken = (): string | null => process.env.HOTMART_WEBHOOK_TOKEN?.trim() || null
