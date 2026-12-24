@@ -78,7 +78,6 @@ export function CourseNotebook({
   const done = rows.filter((r) => r.state === 'done').length
   const started = done > 0 || (opening.notebook?.pawns.some((pawn) => pawn.rank > 2) ?? false)
   const action = courseAction(groups, due)
-  const playHref = openingGameHref(opening.slug)
   const startFen = opening.cover?.initialFen ?? null
   const cover = bookCover(opening, shelfCover(opening.cover, opening.language))
   const book = bookOffer({ ...opening, lessonCount: total, cover, startFen }, locale, messages)
@@ -141,9 +140,9 @@ export function CourseNotebook({
               locale={locale}
             >
               {outcomes ?? <PawnCount count={opening.notebook.count} t={messages.pawn.count} locale={locale} className="text-title leading-tight max-md:text-sub" />}
-              {playHref && opponent && (
+              {aboutLines && opponent && (
                 // A plain link: the address picks the position at each click, so nothing may prefetch it.
-                <a href={playHref} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                <a href={openingGameHref(opening.slug)} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
                   {format(messages.chess.sparring.playOpeningAgainst, { opponent: messages.chess.sparring.opponents[opponent] })}
                 </a>
               )}
