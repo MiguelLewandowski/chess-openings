@@ -5,6 +5,7 @@ import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
+import type { MoveSource } from '../entities/MoveSource'
 import type { PracticePaths } from '../entities/PracticePath'
 import type { CourseAccessView, LessonSummary } from './opening.read-model'
 
@@ -14,7 +15,8 @@ export interface MoveSummary {
   fen: string
   parentId: string | null
   isOpponentResponse: boolean
-  coachInsights?: { comment?: string; theme?: string } | null
+  // `source`: where the teacher says it in a video.
+  coachInsights?: { comment?: string; theme?: string; source?: MoveSource } | null
   visualMarkers?: { arrows?: string[]; circles?: string[] } | null
   // Engine evaluation of the position after the move, in centipawns from White's point of
   // view. Null when the import had none (older openings, or a mate the cloud reported).

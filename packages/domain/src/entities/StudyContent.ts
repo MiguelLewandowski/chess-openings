@@ -2,6 +2,7 @@ import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
 import type { Language } from './Language'
 import type { MoveAlternatives } from './MoveAlternatives'
+import type { MoveSource } from './MoveSource'
 import type { OpeningStyle } from './OpeningStyle'
 
 export interface IngestMoveNode {
@@ -10,7 +11,7 @@ export interface IngestMoveNode {
   isOpponentResponse: boolean
   absoluteCp?: number | null
   complexity?: string | null
-  coachInsights?: CoachInsight | null
+  coachInsights?: (CoachInsight & { source?: MoveSource }) | null
   visualMarkers?: VisualMarkers | null
   // Only on the student's moves (see MoveAlternatives).
   alternatives?: MoveAlternatives | null

@@ -1,29 +1,42 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { ACCESS_MODES, isGuestEmail, type AccessMode } from '@chess-openings/domain'
 import { apiClient, type AccessCodeRow } from '@/lib/api-client'
-import { getSession } from '@/lib/session'
+import { accountHref, type RedeemErrorCode } from '@/lib/course-access'
+import { ownedCourse, type OwnedCourseView } from '@/lib/owned-course'
+import { getSession, logout } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 
 const accessText = async () => (await getI18n()).t.access
 
 export type RedeemOutcome =
-  | { ok: true; course: string; courseName: string }
-  | { ok: false; error: string; needsAccount?: boolean }
+  // `already`: the course was in the account before, so no use of the code was spent.
+  | { ok: true; already: boolean; course: OwnedCourseView }
+  | { ok: false; code: RedeemErrorCode }
 
-// The student types (or the link brings) a code. A guest is sent to create an account: the API
+// The code of the link or the one typed. The page asks a guest for an account before this: the API
 // refuses guests, since the access would be lost with the guest cookie.
 export async function redeemAccessCode(code: string): Promise<RedeemOutcome> {
-  const { errors } = await accessText()
-  if (!code.trim()) return { ok: false, error: errors.EMPTY }
   const session = await getSession()
-  if (!session || isGuestEmail(session.email)) return { ok: false, error: errors.GUEST_CANNOT_REDEEM, needsAccount: true }
+  if (!session || isGuestEmail(session.email)) return { ok: false, code: 'GUEST_CANNOT_REDEEM' }
 
   const result = await apiClient.access.redeem(code, session.apiToken)
-  if (!result.ok) return { ok: false, error: errors[result.code] }
+  if (!result.ok) return result
   revalidatePath('/openings', 'layout')
-  return { ok: true, course: result.course, courseName: result.courseName }
+
+  // The code is spent by now: not finding the book must not read as a failure.
+  const { t, locale } = await getI18n()
+  const opening = await apiClient.openings.findBySlug(result.course, session.apiToken).catch(() => null)
+  const course = opening ? ownedCourse(opening, locale, t) : { book: null, author: null, action: { label: t.access.redeem.open, href: `/openings/${result.course}`, lesson: null } }
+  return { ok: true, already: result.already, course }
+}
+
+// Whoever spent the code in another account of theirs: out of this one, and back to the code.
+export async function switchAccount(code: string): Promise<void> {
+  await logout()
+  redirect(accountHref('login', code))
 }
 
 // Server actions are public endpoints: the role is checked here too, not only by the page.

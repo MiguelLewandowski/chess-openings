@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { parseMoveAlternatives, positionKey, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
+import { parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { pairContent } from './content-pairing'
 import { collectMoves, insertContent, orderedIds } from './prisma-content.repository'
@@ -58,13 +58,21 @@ export interface StoredOpening {
   lessons: StoredLesson[]
 }
 
+interface TextDiff {
+  at: string
+  before: string | null
+  after: string | null
+}
+
 export interface ExerciseChange {
   exerciseId: string
   label: string
   before: { title: string; description: string | null; initialFen: string | null; moveCount: number; mainLine: string[] }
   after: { title: string; description: string | null; initialFen: string; moveCount: number; mainLine: string[] }
   // Comments that differ, by position in the tree ("1. e4", "1. e4 Kg7 2. Rh7+"…).
-  comments: { at: string; before: string | null; after: string | null }[]
+  comments: TextDiff[]
+  // The videos the moves point to (see MoveSource), as the PGN writes them.
+  sources: TextDiff[]
   // Moves of the tree that carry alternatives, before and after.
   alternatives: { before: number; after: number }
   data: IngestExerciseData
@@ -259,12 +267,20 @@ function assertSameStructure(stored: StoredOpening, next: IngestStudyData): void
 // be identical (same moves, same order of variations, same starting position): a different
 // move is not a text fix, and aborts.
 
+interface MoveText {
+  comment: string | null
+  source: string | null
+  visualMarkers: string
+  alternatives: string
+  share: number | null
+}
+
 export interface MoveTextChange {
   moveId: string
   label: string
   at: string
-  before: { comment: string | null; visualMarkers: string; alternatives: string; share: number | null }
-  after: { comment: string | null; visualMarkers: string; alternatives: string; share: number | null }
+  before: MoveText
+  after: MoveText
   data: Pick<IngestMoveNode, 'coachInsights' | 'visualMarkers' | 'alternatives' | 'share'>
 }
 
@@ -329,8 +345,8 @@ export function planTextUpdate(whole: StoredOpening, revised: IngestStudyData): 
           moveId: s.move.id,
           label,
           at: s.at,
-          before: { comment: commentText(beforeInsights), visualMarkers: beforeMarkers, alternatives: beforeAlternatives, share: s.move.share },
-          after: { comment: commentText(afterInsights), visualMarkers: afterMarkers, alternatives: afterAlternatives, share },
+          before: { comment: commentText(beforeInsights), source: sourceText(beforeInsights), visualMarkers: beforeMarkers, alternatives: beforeAlternatives, share: s.move.share },
+          after: { comment: commentText(afterInsights), source: sourceText(afterInsights), visualMarkers: afterMarkers, alternatives: afterAlternatives, share },
           data: { coachInsights: node.coachInsights ?? null, visualMarkers: node.visualMarkers ?? null, alternatives: node.alternatives ?? null, share },
         })
       })
@@ -415,9 +431,6 @@ function diffExercise(lessonTitle: string, stored: StoredExercise, next: IngestE
     canonical(before) === canonical(after)
   if (same) return null
 
-  const beforeComments = commentsByPosition(before)
-  const afterComments = commentsByPosition(after)
-  const positions = [...new Set([...beforeComments.keys(), ...afterComments.keys()])]
   return {
     exerciseId: stored.id,
     label: `${lessonTitle} › ${next.title}`,
@@ -435,13 +448,8 @@ function diffExercise(lessonTitle: string, stored: StoredExercise, next: IngestE
       moveCount: countNodes(after),
       mainLine: mainLine(after),
     },
-    comments: positions
-      .map((key) => {
-        const b = beforeComments.get(key)
-        const a = afterComments.get(key)
-        return { at: (a ?? b)?.at ?? key, before: b?.comment ?? null, after: a?.comment ?? null }
-      })
-      .filter((c) => c.before !== c.after),
+    comments: diffTexts(before, after, commentText),
+    sources: diffTexts(before, after, sourceText),
     alternatives: { before: countAlternatives(before), after: countAlternatives(after) },
     data: next,
   }
@@ -510,16 +518,28 @@ function mainLine(nodes: ComparableNode[]): string[] {
   return sans
 }
 
-// Comments keyed by the move's place in the tree (child indexes), so a move that only changed
+function diffTexts(before: ComparableNode[], after: ComparableNode[], read: ReadInsight): TextDiff[] {
+  const [old, next] = [textsByPosition(before, read), textsByPosition(after, read)]
+  return [...new Set([...old.keys(), ...next.keys()])]
+    .map((key) => {
+      const [b, a] = [old.get(key), next.get(key)]
+      return { at: (a ?? b)?.at ?? key, before: b?.text ?? null, after: a?.text ?? null }
+    })
+    .filter((c) => c.before !== c.after)
+}
+
+type ReadInsight = (coachInsights: string) => string | null
+
+// Comments (or videos) keyed by the move's place in the tree (child indexes), so a move that only changed
 // its SAN (the king going to h4 instead of f8) still pairs with the one it replaced. Labeled
 // with the moves that lead to it.
-function commentsByPosition(nodes: ComparableNode[], key = '', at = ''): Map<string, { at: string; comment: string | null }> {
-  const out = new Map<string, { at: string; comment: string | null }>()
+function textsByPosition(nodes: ComparableNode[], read: ReadInsight, key = '', at = ''): Map<string, { at: string; text: string | null }> {
+  const out = new Map<string, { at: string; text: string | null }>()
   nodes.forEach((node, i) => {
     const nodeKey = key ? `${key}.${i}` : `${i}`
     const nodeAt = at ? `${at} ${node.san}` : node.san
-    out.set(nodeKey, { at: nodeAt, comment: commentText(node.coachInsights) })
-    for (const [k, v] of commentsByPosition(node.children, nodeKey, nodeAt)) out.set(k, v)
+    out.set(nodeKey, { at: nodeAt, text: read(node.coachInsights) })
+    for (const [k, v] of textsByPosition(node.children, read, nodeKey, nodeAt)) out.set(k, v)
   })
   return out
 }
@@ -528,9 +548,14 @@ function commentText(json: string): string | null {
   const parsed: unknown = JSON.parse(json)
   if (parsed && typeof parsed === 'object' && 'comment' in parsed) {
     const { comment } = parsed as { comment: unknown }
-    return typeof comment === 'string' ? comment : null
+    return typeof comment === 'string' && comment ? comment : null
   }
   return null
+}
+
+function sourceText(json: string): string | null {
+  const source = parseMoveSource((JSON.parse(json) as { source?: unknown } | null)?.source)
+  return source && writeSourceTag(source)
 }
 
 // Everything the course ever had, retired lessons and cards included (see withoutRetired).
