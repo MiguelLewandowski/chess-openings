@@ -9,8 +9,11 @@ import { fileURLToPath } from 'node:url'
 const web = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LICENSE_FILE = /^(licen[sc]e|copying|notice)/i
 const OWN = '@chess-openings/'
-// Ship no licence file and have nothing to protect: an empty module that marks a file as client code.
-const NO_CODE = ['client-only']
+// Ship no licence file and nothing of them reaches the browser: an empty module that marks a file as
+// client code, and a helper of the graphics backend of ONNX Runtime, which is not served.
+const NO_CODE = ['client-only', 'guid-typescript']
+// Ship no licence file, but their repository has one: kept in licenses/, from the version in use.
+const KEPT = { 'onnxruntime-web': 'onnxruntime', 'onnxruntime-common': 'onnxruntime' }
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
@@ -38,7 +41,7 @@ function installed(root) {
       const { version, license } = readJson(join(dependency, 'package.json'))
       const key = `${name} ${version}`
       if (found.has(key)) continue
-      if (!name.startsWith(OWN) && !NO_CODE.includes(name)) found.set(key, { license, texts: licenseTexts(dependency) })
+      if (!name.startsWith(OWN) && !NO_CODE.includes(name)) found.set(key, { license, texts: licenseTexts(KEPT[name] ? join(web, 'licenses', KEPT[name]) : dependency) })
       visit(dependency)
     }
   }

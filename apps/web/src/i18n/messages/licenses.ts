@@ -12,6 +12,13 @@ export const licenses = defineMessages(
       sourceBuild: 'Código-fonte desta versão (stockfish.js 19.0.0)',
       sourceEngine: 'Código-fonte do Stockfish 19',
     },
+    maia: {
+      title: 'Maia-1 (rede 1100)',
+      what: 'A rede neural que faz o adversário das partidas responder como gente na abertura, e na partida inteira contra a Gabi e o Heitor. Foi treinada pelo projeto Maia Chess com partidas da Lichess e roda no seu navegador. O arquivo daqui são os pesos originais, convertidos para o formato ONNX.',
+      license: 'Licença: GNU General Public License, versão 3 (GPL-3.0). Distribuída sem nenhuma garantia.',
+      source: 'Código-fonte e pesos originais (maia-chess, maia-1100)',
+      sourceFormat: 'Programa que lê e converte os pesos (lc0)',
+    },
     chessground: {
       title: 'Chessground 9.2.1',
       what: 'O tabuleiro que você arrasta e clica, feito pelo Lichess.',
@@ -21,7 +28,7 @@ export const licenses = defineMessages(
     gplText: 'Texto completo da licença GPL-3.0',
     others: {
       title: 'Outros componentes',
-      items: 'chess.js (BSD-2-Clause), React, Next.js, Zustand e jose (MIT), ícones Lucide (ISC).',
+      items: 'chess.js (BSD-2-Clause), React, Next.js, Zustand, jose e ONNX Runtime Web (MIT), ícones Lucide (ISC).',
       fonts: 'Fontes EB Garamond, Cormorant SC, Public Sans e JetBrains Mono: SIL Open Font License 1.1.',
       notices: 'Avisos de copyright e licenças de todos eles (texto, em inglês)',
     },
@@ -45,6 +52,13 @@ export const licenses = defineMessages(
         sourceBuild: 'Source code of this version (stockfish.js 19.0.0)',
         sourceEngine: 'Source code of Stockfish 19',
       },
+      maia: {
+        title: 'Maia-1 (1100 network)',
+        what: 'The neural network that makes the opponent answer as people do in the opening, and through the whole game with Gabi and Heitor. It was trained by the Maia Chess project on Lichess games and runs in your browser. The file here holds the original weights, converted to the ONNX format.',
+        license: 'Licence: GNU General Public License, version 3 (GPL-3.0). It comes with no warranty.',
+        source: 'Source code and original weights (maia-chess, maia-1100)',
+        sourceFormat: 'Program that reads and converts the weights (lc0)',
+      },
       chessground: {
         title: 'Chessground 9.2.1',
         what: 'The board you drag and click, made by Lichess.',
@@ -54,7 +68,7 @@ export const licenses = defineMessages(
       gplText: 'Full text of the GPL-3.0 licence',
       others: {
         title: 'Other components',
-        items: 'chess.js (BSD-2-Clause); React, Next.js, Zustand and jose (MIT); Lucide icons (ISC).',
+        items: 'chess.js (BSD-2-Clause); React, Next.js, Zustand, jose and ONNX Runtime Web (MIT); Lucide icons (ISC).',
         fonts: 'EB Garamond, Cormorant SC, Public Sans and JetBrains Mono fonts: SIL Open Font License 1.1.',
         notices: 'Copyright notices and licences of all of them (text)',
       },
@@ -77,6 +91,13 @@ export const licenses = defineMessages(
         sourceBuild: 'Código fuente de esta versión (stockfish.js 19.0.0)',
         sourceEngine: 'Código fuente de Stockfish 19',
       },
+      maia: {
+        title: 'Maia-1 (red 1100)',
+        what: 'La red neuronal que hace que el rival responda como la gente en la apertura, y en toda la partida contra Gabi y Heitor. La entrenó el proyecto Maia Chess con partidas de Lichess y funciona en tu navegador. El archivo de aquí son los pesos originales, convertidos al formato ONNX.',
+        license: 'Licencia: GNU General Public License, versión 3 (GPL-3.0). Se distribuye sin ninguna garantía.',
+        source: 'Código fuente y pesos originales (maia-chess, maia-1100)',
+        sourceFormat: 'Programa que lee y convierte los pesos (lc0)',
+      },
       chessground: {
         title: 'Chessground 9.2.1',
         what: 'El tablero que arrastras y pulsas, hecho por Lichess.',
@@ -86,7 +107,7 @@ export const licenses = defineMessages(
       gplText: 'Texto completo de la licencia GPL-3.0',
       others: {
         title: 'Otros componentes',
-        items: 'chess.js (BSD-2-Clause); React, Next.js, Zustand y jose (MIT); iconos Lucide (ISC).',
+        items: 'chess.js (BSD-2-Clause); React, Next.js, Zustand, jose y ONNX Runtime Web (MIT); iconos Lucide (ISC).',
         fonts: 'Fuentes EB Garamond, Cormorant SC, Public Sans y JetBrains Mono: SIL Open Font License 1.1.',
         notices: 'Avisos de copyright y licencias de todos ellos (texto, en inglés)',
       },

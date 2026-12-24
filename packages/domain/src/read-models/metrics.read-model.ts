@@ -10,7 +10,9 @@ export type FunnelStepKey = 'visitors' | 'startedLesson' | 'completedLesson' | '
 export interface FunnelStep {
   key: FunnelStepKey
   count: number
-  // count / previous step's count; null on the first step or when the previous one is zero.
+  // The share of the previous step; null on the first one, when the previous one is zero, or when
+  // more accounts than visits were counted. Against the visits, only the accounts created since
+  // they are counted.
   rateFromPrevious: number | null
 }
 

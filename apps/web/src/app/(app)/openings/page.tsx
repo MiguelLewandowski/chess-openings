@@ -8,15 +8,16 @@ import {
     readingState,
     type ContinueLesson,
     type LibraryCourse,
+    type Notebook,
     type OpeningCover,
     type OpeningSummary,
-    type TrailProgress,
 } from "@chess-openings/domain";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { getSession } from "@/lib/session";
-import { courseCover, COURSE_LANGUAGE_BADGE, type CourseCover } from "@/lib/course-cover";
-import { bookCover, clothFor, coverSide, shelfCover } from "@/lib/bookshelf";
+import { courseCover, type CourseCover } from "@/lib/course-cover";
+import { bookCover, bookNote, clothFor, coverSide, shelfCover } from "@/lib/bookshelf";
 import { courseReviews } from "@/lib/course-index";
+import { deskReason } from "@/lib/desk-reason";
 import { courseName } from "@/lib/course-name";
 import { deskOptions, TRAIL_PATH } from "@/lib/trail";
 import { getI18n } from "@/i18n/server";
@@ -24,11 +25,10 @@ import { format, formatNumber, plural } from "@/i18n/format";
 import type { Locale } from "@/i18n/locales";
 import type { Messages } from "@/i18n/messages";
 import { buttonClasses } from "@/components/ui";
-import { PageBody, PageHeader, PageTitle } from "@/components/layout/Page";
+import { PawnCount } from "@/components/book/PawnCount";
 import { LibraryShelf } from "@/components/shelf/LibraryShelf";
 import { ShelfBook } from "@/components/shelf/ShelfBook";
 import { DeleteOpeningButton } from "./DeleteOpeningButton";
-import UserProfile from "./UserProfile";
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await getI18n();
@@ -55,18 +55,17 @@ async function coverOf(opening: OpeningSummary, covers: Map<string, OpeningCover
     return theory ? courseCover({ initialFen: theory.initialFen ?? START_FEN, moves: theory.moves }, opening.language, { branch: first.branch ?? null }) : null;
 }
 
-// The library: the book being read open on the desk, with the next lesson and its button; under
-// it, the case, one compartment per subject (to begin with, White, Black, endgames).
+// The library: one book on the desk, the one being read or a suggestion, with why it is there and
+// one button; under it, the case, one compartment per subject (to begin with, White, Black, endgames).
 export default async function OpeningsCatalogPage() {
     const [session, { t: messages, locale }, cookieStore] = await Promise.all([getSession(), getI18n(), cookies()]);
     const t = messages.openings;
     const token = session?.apiToken ?? null;
     const reader = session ? deskOptions(cookieStore, session.userId, locale) : null;
-    const [openings, covers, progress, trail, due] = await Promise.all([
+    const [openings, covers, progress, due] = await Promise.all([
         apiClient.openings.findAll(token ?? undefined),
         apiClient.openings.covers().catch(() => [] as OpeningCover[]),
         token ? apiClient.progress.profile(token, reader ?? {}).catch(() => null) : null,
-        token ? apiClient.trail.progress(token).catch(() => null) : null,
         token ? apiClient.progress.dueReviews(token).catch((): DueReview[] => []) : [],
     ]);
 
@@ -104,52 +103,45 @@ export default async function OpeningsCatalogPage() {
     const isAdmin = session?.role === "ADMIN";
     // "Peça um livro" closes the openings: after the last compartment of openings, else the last one.
     const openingsEnd = [...compartments].reverse().find((c) => c.subject === "white" || c.subject === "black" || c.subject === "other") ?? compartments.at(-1);
-    // The desk already points a beginner to the trail; the shelf's link would repeat it.
-    const trailOnDesk = !!desk && desk.isTutorial && readingState(desk) !== "reading";
+    const notebook = desk && token && !desk.isTutorial ? await notebookOf(desk, continueLesson, token) : null;
 
     return (
         // overflow-x-clip: an open cover near the screen's edge must not widen the page.
-        <div className="bookshop flex-1 overflow-x-clip bg-(--wall)">
-            <PageHeader>
-                <PageTitle>{t.meta.title}</PageTitle>
-                <UserProfile sessionArchetype={session?.styleArchetype || null} />
-            </PageHeader>
-
+        <main className="bookshop flex-1 overflow-x-clip bg-(--wall)">
+            <h1 className="sr-only">{t.meta.title}</h1>
             {books.length === 0 ? (
-                <PageBody>
+                <div className={COLUMN}>
                     <EmptyCatalog isAdmin={isAdmin} t={t} />
-                </PageBody>
+                </div>
             ) : (
                 <>
-                    {desk && <Desk book={desk} continueLesson={continueLesson} due={due} locale={locale} messages={messages} />}
-                    <PageBody>
-                        <section aria-labelledby="na-estante">
-                            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-4 gap-y-1">
-                                <h2 id="na-estante" className="font-display font-semibold text-[24px] sm:text-[28px] leading-tight text-ink-900">
-                                    {t.library.shelf}
-                                </h2>
-                                {!trailOnDesk && <TrailLink trail={trail} t={t} />}
-                            </div>
-                            <div className="mt-2 flex flex-wrap gap-x-4 sm:gap-x-10 gap-y-4">
-                                {compartments.map(({ subject, books: shelf }) => (
-                                    <div key={subject} className="min-w-0">
-                                        <h3 className="font-display italic text-[20px] leading-tight text-ink-700">{t.library.shelves[subject]}</h3>
-                                        <LibraryShelf label={t.library.shelves[subject]}>
-                                            {shelf.map((book) => (
-                                                <LibraryBookItem key={book.opening.id} book={book} canDelete={isAdmin} locale={locale} messages={messages} />
-                                            ))}
-                                            {subject === openingsEnd?.subject && <BlankBook locale={locale} t={t} />}
-                                        </LibraryShelf>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-                    </PageBody>
+                    {desk && <Desk book={desk} books={books} notebook={notebook} continueLesson={continueLesson} due={due} locale={locale} messages={messages} />}
+                    <section aria-labelledby="na-estante" className={`${COLUMN} py-6 sm:py-8`}>
+                        <h2 id="na-estante" className="font-display text-title font-medium leading-tight text-ink-900">
+                            {t.library.shelf}
+                        </h2>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-7 sm:gap-x-10">
+                            {compartments.map(({ subject, books: shelf }) => (
+                                <div key={subject} className="min-w-0">
+                                    <h3 className="font-display text-sub italic leading-tight text-ink-700">{t.library.shelves[subject]}</h3>
+                                    <LibraryShelf label={t.library.shelves[subject]}>
+                                        {shelf.map((book) => (
+                                            <LibraryBook key={book.opening.id} book={book} canDelete={isAdmin} locale={locale} messages={messages} />
+                                        ))}
+                                        {subject === openingsEnd?.subject && <BlankBook locale={locale} t={t} />}
+                                    </LibraryShelf>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
                 </>
             )}
-        </div>
+        </main>
     );
 }
+
+// The course page's column, so the desk and the shelf stand where the book's page does.
+const COLUMN = "mx-auto max-w-[1104px] px-4 sm:px-6 lg:px-8";
 
 type T = Messages["openings"];
 
@@ -164,73 +156,88 @@ function deskHref(book: Book, continueLesson: ContinueLesson | null): string {
     return holdsLesson(book, continueLesson) ? `/lessons/${continueLesson.lessonId}` : `/openings/${book.slug}`;
 }
 
-// The book on the desk, open at its title page, and beside it what to do: its name, how far
-// along, the next lesson and one button. As on the course's page, the reviews that are due come
-// first; the next lesson is then the link above the button.
+// The student's pawns in the desk's course (in the path being studied, when it has several).
+async function notebookOf(book: Book, continueLesson: ContinueLesson | null, token: string): Promise<Notebook | null> {
+    const path = book.opening.paths.find((p) => p.lessons.some((l) => l.id === continueLesson?.lessonId));
+    const detail = await apiClient.openings.findBySlug(path?.slug ?? book.slug, token).catch(() => null);
+    return detail?.notebook ?? null;
+}
+
+// The book on the desk and, beside it, what to do: why it is here, its name, how far along it is
+// and one button. As on the course's page, the reviews that are due come first. Fixed: pointing
+// at the shelf does not change it.
 function Desk({
     book,
+    books,
+    notebook,
     continueLesson,
     due,
     locale,
     messages,
 }: {
     book: Book;
+    books: Book[];
+    notebook: Notebook | null;
     continueLesson: ContinueLesson | null;
     due: DueReview[];
     locale: Locale;
     messages: Messages;
 }) {
     const t = messages.openings.library;
+    const { opening } = book;
     const reviews = courseReviews(lessonIdsOf(book), due);
     const href = reviews?.href ?? deskHref(book, continueLesson);
-    const [name, subtitle] = courseName(book.opening.name).split(/:\s*/, 2);
+    const lesson = holdsLesson(book, continueLesson) ? continueLesson : null;
+    const [name, subtitle] = courseName(opening.name).split(/:\s*/, 2);
     // Opened and left mid-lesson counts as being read, though no lesson is complete yet.
-    const reading = readingState(book) === "reading" || (holdsLesson(book, continueLesson) && continueLesson.hasProgress);
-    const lesson = holdsLesson(book, continueLesson) ? continueLesson.lessonTitle : null;
+    const reading = readingState(book) === "reading" || (lesson?.hasProgress ?? false);
+    const goOn = reading ? messages.book.continue : messages.book.start;
     return (
         <section aria-label={t.desk.label} className="desk">
-            <div className="desk-inner grid items-end gap-x-10 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)]">
-                <ul className="desk-book order-2 sm:order-1" aria-label={name}>
-                    <LibraryBookItem book={book} canDelete={false} locale={locale} messages={messages} open foot={false} href={href} />
+            <div className={`${COLUMN} grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 sm:gap-x-10`}>
+                <ul className="desk-book" aria-label={name}>
+                    <LibraryBook book={book} canDelete={false} locale={locale} messages={messages} open href={href} />
                 </ul>
-                <div className="order-1 sm:order-2 sm:pb-8 max-w-[520px] min-w-0">
-                    <h2 lang={book.opening.language} className="font-display font-semibold leading-tight text-balance text-ink-900 text-[28px] sm:text-[36px]">
+                <div className="min-w-0 pb-5 sm:self-center sm:pb-8">
+                    <p className="text-body text-ink-600">{t.desk.reason[deskReason(book, books, reading)]}</p>
+                    <h2 lang={opening.language} className="mt-1 font-display text-title font-medium leading-[1.06] text-ink-900 [overflow-wrap:anywhere] sm:text-display">
                         {name}
+                        {subtitle && <span className="block text-body sm:text-sub">{subtitle}</span>}
                     </h2>
-                    {!reading && (
-                        <p className="mt-1 text-body text-ink-700">
-                            {[subtitle, plural(locale, book.total, messages.home.shelf.lessons)].filter(Boolean).join(" · ")}
-                        </p>
-                    )}
-                    {reading && (
-                        <div className="mt-2 flex items-center gap-3">
-                            <ThinBar done={book.done} total={book.total} className="w-40" />
-                            <span className="text-caption text-ink-700 tabular-nums">
+                    {reading ? (
+                        notebook ? (
+                            <PawnCount count={notebook.count} t={messages.pawn.count} locale={locale} className="mt-2 text-sub" />
+                        ) : (
+                            <p className="mt-2 text-body text-ink-700">
                                 {format(t.desk.lessons, { done: formatNumber(locale, book.done), total: formatNumber(locale, book.total) })}
-                            </span>
-                        </div>
-                    )}
-                    {lesson && (
-                        <p className="mt-2 text-body text-ink-700">
-                            {reviews ? (
-                                <Link href={deskHref(book, continueLesson)} className="text-accent font-semibold no-underline hover:underline focus-visible:underline">
-                                    {format(t.desk.next, { lesson })}
-                                </Link>
-                            ) : (
-                                format(t.desk.next, { lesson })
-                            )}
+                            </p>
+                        )
+                    ) : (
+                        <p lang={opening.language} className="mt-2 max-w-[34rem] font-display text-body leading-snug text-ink-900 sm:text-sub">
+                            {opening.description ?? messages.book.promise}
                         </p>
                     )}
-                    {!reading && book.isTutorial && (
-                        <p className="mt-2 text-body">
-                            <Link href={TRAIL_PATH} className="text-accent font-semibold no-underline hover:underline focus-visible:underline">
-                                {t.trail} <span aria-hidden>&rarr;</span>
+                    <div className="mt-4 flex flex-col items-start gap-x-5 gap-y-2 sm:flex-row sm:items-center">
+                        <Link href={href} className={buttonClasses({ size: "name" })}>
+                            {reviews
+                                ? plural(locale, reviews.count, messages.openings.course.review)
+                                : lesson
+                                  ? format(goOn, { lesson: lesson.lessonTitle })
+                                  : reading
+                                    ? messages.openings.catalog.continue
+                                    : t.desk.start}
+                        </Link>
+                        {reviews && lesson && (
+                            <Link href={deskHref(book, lesson)} className="py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                                {format(messages.openings.course.orContinue, { number: formatNumber(locale, lesson.lessonOrder) })}
                             </Link>
-                        </p>
-                    )}
-                    <Link href={href} className={buttonClasses({ size: "md", className: "mt-4" })}>
-                        {reviews ? plural(locale, reviews.count, messages.openings.course.review) : reading ? messages.openings.catalog.continue : t.desk.start}
-                    </Link>
+                        )}
+                        {!reading && book.isTutorial && (
+                            <Link href={TRAIL_PATH} className="py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                                {t.trail}
+                            </Link>
+                        )}
+                    </div>
                 </div>
             </div>
             <div aria-hidden className="desk-top" />
@@ -238,78 +245,49 @@ function Desk({
     );
 }
 
-function TrailLink({ trail, t }: { trail: TrailProgress | null; t: T }) {
-    const text = trail?.started ? format(t.library.trailSteps, { done: trail.doneSteps, total: trail.totalSteps }) : t.library.trail;
-    return (
-        <Link href={TRAIL_PATH} className="text-caption font-semibold text-accent no-underline hover:underline focus-visible:underline">
-            {text} <span aria-hidden>&rarr;</span>
-        </Link>
-    );
-}
-
-function ThinBar({ done, total, className }: { done: number; total: number; className?: string }) {
-    return (
-        <span aria-hidden className={`thin-bar ${className ?? ""}`}>
-            <span style={{ width: `${Math.round((100 * done) / Math.max(total, 1))}%` }} />
-        </span>
-    );
-}
-
-function LibraryBookItem({
+function LibraryBook({
     book,
     canDelete,
     locale,
     messages,
     open = false,
-    foot = true,
     href,
 }: {
     book: Book;
     canDelete: boolean;
     locale: Locale;
     messages: Messages;
+    // On the desk: open, and going where its button goes.
     open?: boolean;
-    foot?: boolean;
-    // The desk's book opens where its button goes: the next lesson.
     href?: string;
 }) {
     const { opening, cover, done, total } = book;
     const t = messages.openings;
     const shelfText = messages.home.shelf;
-    const [name, subtitle] = courseName(opening.name).split(/:\s*/, 2);
+    const name = courseName(opening.name).split(":")[0];
     const state = readingState(book);
-    const lessons = plural(locale, total, shelfText.lessons);
-    const counted = format(t.catalog.lessonsDone, { done: formatNumber(locale, done), total: formatNumber(locale, total) });
     const side = coverSide(opening, cover, book.startFen, shelfText);
-    const badge = opening.language !== locale ? COURSE_LANGUAGE_BADGE[opening.language] : null;
+    const lessons = plural(locale, total, shelfText.lessons);
+    const numbers = { done: formatNumber(locale, done), total: formatNumber(locale, total) };
+    const language = opening.language !== locale && shelfText.inLanguage[opening.language];
+    // The compartment already says the side.
+    const progress = state === "new" ? lessons : state === "finished" ? t.library.finished : format(t.library.desk.lessons, numbers);
 
     return (
         <ShelfBook
             href={href ?? `/openings/${opening.slug}`}
             name={name}
-            subtitle={subtitle}
             language={opening.language}
             cloth={clothFor(opening)}
             cover={cover}
-            side={side}
-            badge={badge}
             boardLabel={cover?.moves ? format(shelfText.position, { name, moves: cover.moves }) : name}
-            footer={state === "new" ? lessons : format(t.library.progress, { done: formatNumber(locale, done), total: formatNumber(locale, total) })}
-            pageNote={state === "new" ? lessons : counted}
-            pageAction={state === "new" ? shelfText.start : state === "reading" ? t.catalog.continue : t.library.review}
+            note={state === "finished" ? progress : bookNote([language, progress])}
+            pageAction={open ? undefined : state === "new" ? shelfText.start : state === "reading" ? t.catalog.continue : t.library.review}
             // "Abertura do Bispo, de brancas, 5 de 15 lições feitas".
-            ariaLabel={[name, side?.toLowerCase(), state === "new" ? lessons : counted, badge].filter(Boolean).join(", ")}
+            ariaLabel={`${name}, ${bookNote([language, side, state === "new" ? lessons : format(t.catalog.lessonsDone, numbers)])}`}
             ribbon={state === "reading"}
             open={open}
         >
-            {foot && state !== "new" && (
-                <span aria-hidden className="book-foot">
-                    <ThinBar done={done} total={total} />
-                    <span className="mt-1 block text-caption tabular-nums text-ink-600">
-                        {state === "finished" ? t.library.finished : format(t.library.progress, { done: formatNumber(locale, done), total: formatNumber(locale, total) })}
-                    </span>
-                </span>
-            )}
             {canDelete && <DeleteOpeningButton opening={opening} className="absolute -top-3 -right-2 z-[6]" />}
         </ShelfBook>
     );
@@ -328,19 +306,12 @@ function BlankBook({ locale, t }: { locale: Locale; t: T }) {
             language={locale}
             cloth="walnut"
             cover={null}
-            side={null}
-            badge={null}
             boardLabel=""
-            footer=""
-            pageNote={b.page}
+            note={b.title}
             pageAction={b.go}
             ariaLabel={b.label}
             coverContent={
-                <span className="flex h-full flex-col justify-center text-center px-1">
-                    <span className="font-display italic text-caption sm:text-[20px] leading-snug text-[#6E5A40]">{b.title}</span>
-                    <span className="mt-3 sm:mt-4 mx-auto h-px w-1/3 bg-[#B99A5E]" aria-hidden />
-                    <h3 className="mt-3 sm:mt-4 font-display font-medium text-[19px] sm:text-[26px] leading-[1.05]">{b.action}</h3>
-                </span>
+                <span className="m-auto grid aspect-square w-full place-items-center border-2 border-dashed border-[#B99A5E] font-display text-display italic text-[#6E5A40]">?</span>
             }
         />
     );
