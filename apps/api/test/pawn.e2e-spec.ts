@@ -163,6 +163,29 @@ describe("The lesson's pawn (e2e)", () => {
     expect(brief(offPath.pawns)[0]).toEqual({ rank: 5, due: false, litSquare: null, canWalk: false })
   })
 
+  it('tells the day: each pawn from where it woke up to where it is, and what tomorrow brings', async () => {
+    const italian = await course({ name: 'Italian Game', slug: 'italian-game' })
+    // Yesterday the first two lines left home; today the first is remembered and the third starts.
+    for (const n of [1, 2]) await play(italian.line(n))
+    await prisma.practiceSubmission.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - DAY_MS) } })
+    await schedule(italian.line(1), 1, -1)
+    await schedule(italian.line(2), 1, 3)
+    await play(italian.line(1))
+    await play(italian.line(3), { ...PERFECT_RUN, revealedMoves: 1 })
+    await play(italian.line(3))
+    // Played before its day: it stays, so the day does not mention it.
+    await play(italian.line(2))
+    await play(italian.trap(1))
+
+    const { body } = await get('/api/progress/day').expect(200)
+
+    expect(body.walks.map((w: { order: number; from: number; to: number }) => [w.order, w.from, w.to])).toEqual([[1, 5, 6], [3, 2, 5]])
+    expect(body.walks[0]).toMatchObject({ slug: 'italian-game', name: 'Italian Game', side: 'white', title: 'Lesson 1' })
+    // The third line and the trap card, both new: they come back tomorrow.
+    expect(body.backTomorrow).toBeGreaterThanOrEqual(2)
+    await http().get('/api/progress/day').expect(401)
+  })
+
   it('GET /api/progress/notebooks without a token → 401', () => http().get('/api/progress/notebooks').expect(401))
 
   describe('migration', () => {

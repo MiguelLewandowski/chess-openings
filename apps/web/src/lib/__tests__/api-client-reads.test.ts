@@ -35,7 +35,7 @@ describe('apiClient reads', () => {
   it('does not cut a write: what it recorded would be unknown', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response('{}'))
     vi.stubGlobal('fetch', fetchMock)
-    await apiClient.progress.setDailyGoal(20, 't')
+    await apiClient.progress.finishPomodoro('2026-12-14T12:00:00Z', '2026-12-14T12:25:00Z', 't')
     expect(fetchMock.mock.calls[0][1]?.signal).toBeUndefined()
   })
 

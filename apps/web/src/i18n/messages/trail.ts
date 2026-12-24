@@ -71,7 +71,6 @@ export const trail = defineMessages(
     },
     today: {
       title: 'Sua trilha: fase {number}, {phase}',
-      detail: 'Próximo passo: {step} · {minutes}',
     },
     ask: {
       title: 'Você já sabe mexer as peças?',
@@ -82,7 +81,6 @@ export const trail = defineMessages(
     },
     backToTrail: 'Voltar à trilha',
     seeTrail: 'Ver a trilha',
-    dashboardLink: 'Trilha do zero aos 1000',
     nextNamed: 'Próximo: {step}',
     phaseClosed: 'Fase {number} concluída: {phase}',
     phaseClosedNext: 'Agora: {phase}',
@@ -162,7 +160,6 @@ export const trail = defineMessages(
       },
       today: {
         title: 'Your path: phase {number}, {phase}',
-        detail: 'Next step: {step} · {minutes}',
       },
       ask: {
         title: 'Do you already know how the pieces move?',
@@ -173,7 +170,6 @@ export const trail = defineMessages(
       },
       backToTrail: 'Back to the path',
       seeTrail: 'See the path',
-      dashboardLink: 'Path from zero to 1000',
       nextNamed: 'Next: {step}',
       phaseClosed: 'Phase {number} complete: {phase}',
       phaseClosedNext: 'Now: {phase}',
@@ -252,7 +248,6 @@ export const trail = defineMessages(
       },
       today: {
         title: 'Tu camino: fase {number}, {phase}',
-        detail: 'Próximo paso: {step} · {minutes}',
       },
       ask: {
         title: '¿Ya sabes mover las piezas?',
@@ -263,7 +258,6 @@ export const trail = defineMessages(
       },
       backToTrail: 'Volver al camino',
       seeTrail: 'Ver el camino',
-      dashboardLink: 'Camino de cero a 1000',
       nextNamed: 'Siguiente: {step}',
       phaseClosed: 'Fase {number} completada: {phase}',
       phaseClosedNext: 'Ahora: {phase}',

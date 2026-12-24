@@ -90,7 +90,7 @@ export function PieceDrawing({ kind, side, size }: { kind: EngravedKind; side: E
       {/* On dark paper a white piece is all light, its outline included, and only the seams between
           its parts are cut. On white paper the seams are the outline itself. */}
       {white && (
-        <g fill="none" stroke="var(--engrave-white-line)" strokeWidth={Math.min(1.3, OUTLINE[cut])}>
+        <g fill="none" stroke="var(--engrave-white-line)" strokeWidth={OUTLINE[cut] / 2}>
           {SHAPES[kind].paths.map((d) => <path key={d} d={d} />)}
         </g>
       )}
