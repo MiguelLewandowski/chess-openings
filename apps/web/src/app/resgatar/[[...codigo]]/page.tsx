@@ -20,17 +20,29 @@ interface RedeemPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+// A hand-made link may carry a stray "%", which is not worth an error page.
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export default async function RedeemPage({ params, searchParams }: RedeemPageProps) {
   const [{ codigo: segments }, query, session, { t }] = await Promise.all([params, searchParams, getSession(), getI18n()])
   const { redeem } = t.access
-  const typed = segments?.[0] ?? (typeof query.codigo === 'string' ? query.codigo : '')
-  const code = normalizeAccessCode(decodeURIComponent(typed)) ?? typed
+  const typed = decoded(segments?.[0] ?? (typeof query.codigo === 'string' ? query.codigo : ''))
+  const code = normalizeAccessCode(typed) ?? typed
 
   // A paid course belongs to an account, never to a guest cookie: sign up first, then back here.
+  // The sign-up page names the course the code opens, or says the code is wrong. This route has no
+  // loading.tsx on purpose: with one, the redirect comes after the page started streaming and the
+  // browser logs React error #310.
   if (!session || isGuestEmail(session.email)) {
-    const normalized = normalizeAccessCode(code)
-    const back = normalized ? `/resgatar/${normalized}` : '/resgatar'
-    redirect(`/register?next=${encodeURIComponent(back)}`)
+    // Only what fits a safe path (see safeNextPath): enough for the page to refuse a wrong code.
+    const kept = code.replace(/[^A-Za-z0-9-]/g, '')
+    redirect(`/register?next=${encodeURIComponent(kept ? `/resgatar/${kept}` : '/resgatar')}`)
   }
 
   return (
