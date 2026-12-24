@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator'
 
 // The browser reports the game as it was played; the server replays it (see ISparringReplayer).
 export class RecordSparringGameDto {
@@ -30,6 +30,31 @@ export class RecordSparringGameDto {
   @IsOptional()
   @Matches(/^l\d{3,4}$/)
   level?: string
+
+  @ApiPropertyOptional({ description: 'Hints asked during the game. A win with help does not count for the beginner trail.', example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  hints?: number
+
+  @ApiPropertyOptional({ description: 'Moves taken back during the game.', example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  undos?: number
+
+  @ApiPropertyOptional({ description: 'The evaluation bar was on at some moment of the game.' })
+  @IsOptional()
+  @IsBoolean()
+  evalShown?: boolean
+
+  @ApiPropertyOptional({ description: 'The lesson the game was opened from.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  lessonId?: string
 }
 
 export class SparringRewardDto {

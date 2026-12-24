@@ -46,4 +46,10 @@ describe('lessonTitleParts', () => {
   it('should not capitalize a name that starts with a move', () => {
     expect(lessonTitleParts('4...Cf6 5.c3 Bg4 6.Db3 Dc7: h3 e Ce2', opening).name).toBe('h3 e Ce2')
   })
+
+  it('should start a trap name with a capital, dash or not', () => {
+    expect(lessonTitleParts('Armadilha: o cavalo em b4', opening)).toMatchObject({ kind: 'trap', name: 'O cavalo em b4' })
+    expect(lessonTitleParts('Armadilha: o cavalo em b4 (4...Cb4)', opening).name).toBe('O cavalo em b4')
+    expect(lessonTitleParts('h3 pergunta ao bispo', opening).name).toBe('h3 pergunta ao bispo')
+  })
 })

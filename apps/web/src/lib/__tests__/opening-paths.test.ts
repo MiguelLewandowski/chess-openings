@@ -13,6 +13,8 @@ function opening(overrides: Partial<OpeningSummary> = {}): OpeningSummary {
     name: 'Abertura Teste',
     slug: 'abertura-teste',
     description: null,
+    audience: null,
+    outcomes: [],
     styleTags: [],
     isTutorial: false,
     family: 'abertura-teste',

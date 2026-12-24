@@ -220,7 +220,7 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
   // Back-rank mate in one: what "Play from here" on a lesson, "Redo from this move" or
   // /play?fen=... hand the student. Ra8# is one move: never a game.
   const CORRIDOR = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'
-  const full = { startFen: START, moveCount: 21, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 11 }
+  const full = { startFen: START, moveCount: 21, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 11, hints: 0, undos: 0, evalShown: false }
 
   it('counts a full game from the starting position, won or lost', () => {
     expect(trailBotGame(full)).toEqual({ level: 'l600', won: true })
@@ -228,8 +228,20 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
     expect(trailBotGame({ ...full, ending: 'draw' })).toEqual({ level: 'l600', won: false })
   })
 
+  it('counts a win with help as a game played, not as a bot beaten', () => {
+    expect(trailBotGame({ ...full, hints: 1 })).toEqual({ level: 'l600', won: false })
+    expect(trailBotGame({ ...full, undos: 2 })).toEqual({ level: 'l600', won: false })
+    expect(trailBotGame({ ...full, evalShown: true })).toEqual({ level: 'l600', won: false })
+    // One move taken back forgives a slip of the mouse.
+    expect(trailBotGame({ ...full, undos: 1 })).toEqual({ level: 'l600', won: true })
+  })
+
+  it('keeps the wins stored before the help was counted', () => {
+    expect(trailBotGame({ ...full, hints: null, undos: null, evalShown: null })).toEqual({ level: 'l600', won: true })
+  })
+
   it('never counts a mate in one from a set-up position (the corridor mate, a1a8)', () => {
-    const corridor = { startFen: CORRIDOR, moveCount: 1, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 1 }
+    const corridor = { startFen: CORRIDOR, moveCount: 1, player: 'white', level: 'l600', ending: 'checkmate' as const, studentMoves: 1, hints: 0, undos: 0, evalShown: false }
     expect(trailBotGame(corridor)).toBeNull()
     const trail = beginnerTrailProgress(facts({ botGames: [corridor].flatMap((g) => trailBotGame(g) ?? []) }))
     const steps = trail.phases.flatMap((p) => p.steps)

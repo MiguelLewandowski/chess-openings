@@ -354,6 +354,29 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 depois dela. Tutorial (`--tutorial`) é dispensado. Um lance ruim mostrado de propósito leva `?` no
 PGN (`4. g4?`).
 
+### A ficha do curso
+
+`lessons:import` (e o `--check`) também recusa o curso sem ficha: `content/fichas/<slug>.json`, ou o
+arquivo de `--ficha` para um curso que não pode ficar neste repositório.
+
+```json
+{
+  "promise": "Um esquema só contra as quatro respostas mais comuns a 1.d4.",
+  "audience": "Quem joga de brancas contra adversários de 1000 a 1600 na Lichess",
+  "outcomes": ["Montar a pirâmide c3, d4 e e3", "Levar o cavalo a e5", "Punir erros comuns"],
+  "cover": "1.d4 d5 2.Bf4"
+}
+```
+
+São exatamente três resultados, no idioma do curso, e só o que as lições ensinam. `cover` é opcional,
+em inglês (SAN) desde o primeiro lance: a última posição vai para a capa. Sem ela, a capa sai da
+primeira lição. Para mudar o texto de um curso que já está no ar, sem tocar nas lições:
+
+```bash
+pnpm lessons:update-in-place --fichas            # mostra o que muda em todos os cursos de content/fichas
+pnpm lessons:update-in-place --fichas --apply    # grava
+```
+
 Importar de novo um curso que já tem aluno também é recusado: trocar as lições apagaria o progresso.
 Use `lessons:update-in-place`; o erro mostra o comando.
 

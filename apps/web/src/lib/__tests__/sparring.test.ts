@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorStatus, gameReport, moveRows, parseBestMove, playBackLink, playHref, redoFrom, sideToMove, sparringOutcome, type Ply } from '../sparring'
+import { NO_HELP, apiErrorStatus, gameReport, moveRows, parseBestMove, playBackLink, playHref, redoFrom, sideToMove, sparringOutcome, type Ply } from '../sparring'
 
 describe('moveRows', () => {
   it('pairs the moves under the numbers of the starting position', () => {
@@ -127,21 +127,29 @@ describe('gameReport and redoFrom', () => {
   ]
 
   it('reports the game from its first position with every move', () => {
-    expect(gameReport({ gameId: 'g', plies, player: 'white', resigned: true, level: 'l400' })).toEqual({
+    expect(gameReport({ gameId: 'g', plies, player: 'white', resigned: true, level: 'l400', help: NO_HELP, lessonId: null })).toEqual({
       gameId: 'g',
       startFen: start,
       moves: ['e2e4', 'e7e5', 'g1f3'],
       player: 'white',
       resigned: true,
       level: 'l400',
+      hints: 0,
+      undos: 0,
+      evalShown: false,
     })
+  })
+
+  it('tells the help taken and the lesson the game came from', () => {
+    const report = gameReport({ gameId: 'g', plies, player: 'white', resigned: false, level: 'l400', help: { hints: 2, undos: 1, evalShown: true }, lessonId: 'abc' })
+    expect(report).toMatchObject({ hints: 2, undos: 1, evalShown: true, lessonId: 'abc' })
   })
 
   it('starts a redo at the position before the mistake, so the new game reports only the new moves', () => {
     const redo = redoFrom(plies, 2)
     expect(redo).toEqual([{ fen: afterE5, san: null, uci: null, lastMove: ['e7', 'e5'] }])
     const replayed: Ply[] = [...redo, { fen: 'x', san: 'Bc4', uci: 'f1c4', lastMove: ['f1', 'c4'] }]
-    expect(gameReport({ gameId: 'g2', plies: replayed, player: 'white', resigned: true, level: 'l400' })).toMatchObject({
+    expect(gameReport({ gameId: 'g2', plies: replayed, player: 'white', resigned: true, level: 'l400', help: NO_HELP, lessonId: null })).toMatchObject({
       startFen: afterE5,
       moves: ['f1c4'],
     })

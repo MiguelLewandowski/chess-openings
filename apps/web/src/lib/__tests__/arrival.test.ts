@@ -6,10 +6,10 @@ import type { ArrivalBook } from '../load-arrival'
 import { messagesFor } from '@/i18n/messages'
 
 const lesson = (id: string, order: number) => ({ id, title: `Título secreto ${id}`, order, branch: null })
-const base = { styleTags: [], chosenStyle: null, access: { status: 'PUBLISHED' as const, mode: 'PAID' as const, freeLessonCount: 1, granted: false } }
+const base = { audience: null, outcomes: [], styleTags: [], chosenStyle: null, access: { status: 'PUBLISHED' as const, mode: 'PAID' as const, freeLessonCount: 1, granted: false } }
 
 const london: OpeningSummary = {
-  ...base, id: 'o1', name: 'Sistema Londres', slug: 'sistema-londres', description: 'Auto-imported', isTutorial: false,
+  ...base, id: 'o1', name: 'Sistema Londres', slug: 'sistema-londres', description: null, isTutorial: false,
   language: 'pt', family: null, style: null, paths: [], lessons: [lesson('l1', 1), lesson('l2', 2)],
 }
 const bishop: OpeningSummary = {
@@ -65,13 +65,16 @@ describe('the course in the sign-in page and in the link preview', () => {
     expect(bookLines(book, 'es', messagesFor('es').home.shelf).details).toBe('2 lecciones, con blancas')
   })
 
-  it('previews the course by name, description and cover, without the importer placeholder or any lesson', () => {
+  it('previews the course by name, description and cover, without any lesson', () => {
     const preview = bookPreview({ book, canonical: '/openings/sistema-londres', locale: 'pt', t: messagesFor('pt') })
     expect(preview.title).toEqual({ absolute: 'Sistema Londres · Casa Philidor' })
     expect(preview.description).toMatch(/^2 lições, de brancas\. /)
     expect(preview.openGraph?.images).toEqual([expect.objectContaining({ url: '/openings/sistema-londres/capa', width: 1200, height: 630 })])
     expect(preview.twitter?.images).toEqual(['/openings/sistema-londres/capa'])
-    expect(JSON.stringify(preview)).not.toMatch(/Auto-imported|Título secreto/)
+    expect(JSON.stringify(preview)).not.toMatch(/Título secreto/)
+
+    const written = bookPreview({ book: { ...book, description: 'Uma promessa.' }, canonical: '/openings/sistema-londres', locale: 'pt', t: messagesFor('pt') })
+    expect(written.description).toBe('Uma promessa.')
   })
 
   it('keeps the language in the addresses, for a robot that carries no cookie', () => {
