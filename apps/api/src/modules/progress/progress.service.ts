@@ -46,7 +46,11 @@ import {
   type LineNode,
   type OpeningStyle,
   type PathKey,
+  type MissedMove,
+  type MissedMoveEntry,
   type PracticeAttempt,
+  type PracticeDetail,
+  locatePracticeDetail,
   type UserProfile,
 } from '@chess-openings/domain'
 
@@ -56,6 +60,10 @@ const FROZEN_DAYS_KEPT = 14
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // Plies of the first lesson shown on each opening card ("1.c4 e5 2.Nc3 Nf6").
 const OPENING_PREVIEW_PLIES = 4
+
+// How far back the missed moves go: practices read, and moves returned.
+const MISSED_MOVES_RUNS = 50
+const MISSED_MOVES_LIMIT = 50
 
 // The achievements screen shows this many milestones "on the way".
 const UPCOMING_ACHIEVEMENTS = 3
@@ -182,14 +190,21 @@ export class ProgressService {
 
   // With an attemptId the call is idempotent: the web resends a run whose answer was lost, and
   // a run already recorded returns its first answer without touching SM-2, XP or streak.
-  async complete(userId: string, exerciseId: string, attempt: PracticeAttempt, attemptId?: string): Promise<ExerciseCompletion> {
+  // `detail` (which moves slipped) is kept with the run, so it needs the attemptId too.
+  async complete(
+    userId: string,
+    exerciseId: string,
+    attempt: PracticeAttempt,
+    attemptId?: string,
+    detail: PracticeDetail = {},
+  ): Promise<ExerciseCompletion> {
     if (attemptId) {
       const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
       if (recorded) return recorded
     }
 
     try {
-      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, attemptId), { timeout: 15_000 })
+      return await this.prisma.$transaction((tx) => this.recordRun(tx, userId, exerciseId, attempt, detail, attemptId), { timeout: 15_000 })
     } catch (error) {
       if (attemptId && isUniqueViolation(error)) {
         const recorded = await this.findSubmission(this.prisma, userId, attemptId, exerciseId)
@@ -207,6 +222,7 @@ export class ProgressService {
     userId: string,
     exerciseId: string,
     attempt: PracticeAttempt,
+    detail: PracticeDetail,
     attemptId?: string,
   ): Promise<ExerciseCompletion> {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
@@ -220,7 +236,8 @@ export class ProgressService {
       select: {
         cardKind: true,
         lessonId: true,
-        moves: { select: { id: true, parentId: true, isOpponentResponse: true } },
+        initialFen: true,
+        moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
         lesson: { select: { opening: { select: { id: true, isTutorial: true, _count: { select: { lessons: true } } } } } },
       },
     })
@@ -286,6 +303,7 @@ export class ProgressService {
     // The submission goes first: a concurrent send of the same run fails on its unique index
     // before touching progress or XP, and the whole transaction rolls back.
     if (attemptId) {
+      const located = locatePracticeDetail({ initialFen: exercise?.initialFen ?? STARTING_FEN, moves: exercise?.moves ?? [] }, detail)
       await tx.practiceSubmission.create({
         data: {
           userId,
@@ -295,6 +313,9 @@ export class ProgressService {
           xpEarned,
           intervalDays: completion.intervalDays,
           nextReview: completion.nextReview ? new Date(completion.nextReview) : null,
+          missedMoves: asJson(located.missed),
+          helpedMoves: asJson(located.helped),
+          seconds: detail.seconds,
         },
       })
     }
@@ -334,6 +355,46 @@ export class ProgressService {
       intervalDays: row.intervalDays,
       nextReview: row.nextReview?.toISOString() ?? null,
     }
+  }
+
+  async findMissedMoves(userId: string, lessonId?: string): Promise<MissedMoveEntry[]> {
+    const runs = await this.prisma.practiceSubmission.findMany({
+      where: {
+        userId,
+        // Neither unknown (an older page) nor a clean run.
+        AND: [{ missedMoves: { not: Prisma.DbNull } }, { missedMoves: { not: [] } }],
+        ...(lessonId && { exercise: { lessonId } }),
+      },
+      select: {
+        exerciseId: true,
+        missedMoves: true,
+        createdAt: true,
+        exercise: {
+          select: {
+            cardKind: true,
+            lesson: { select: { id: true, title: true, opening: { select: { name: true, slug: true, language: true } } } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: MISSED_MOVES_RUNS,
+    })
+    return runs
+      .flatMap(({ exerciseId, missedMoves, createdAt, exercise: { cardKind, lesson } }) =>
+        // Written by recordRun alone, from MissedMove[].
+        (missedMoves as unknown as MissedMove[]).map((missed) => ({
+          ...missed,
+          exerciseId,
+          cardKind,
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          openingName: lesson.opening.name,
+          openingSlug: lesson.opening.slug,
+          openingLanguage: lesson.opening.language,
+          at: createdAt.toISOString(),
+        })),
+      )
+      .slice(0, MISSED_MOVES_LIMIT)
   }
 
   // Lessons completed by the user, by the same rule as findCompletedLessonIds.
@@ -644,6 +705,9 @@ export class ProgressService {
     return [...new Set(rows.map((r) => r.exercise.lessonId))]
   }
 }
+
+// A column left out stays null ("the page did not say"), apart from an empty list ("none").
+const asJson = (moves: object[] | null): Prisma.InputJsonValue | undefined => (moves ? (moves as Prisma.InputJsonArray) : undefined)
 
 interface HabitRow {
   streak: number

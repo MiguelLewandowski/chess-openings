@@ -310,6 +310,13 @@ model PracticeSubmission {
   nextReview   DateTime?
   createdAt    DateTime  @default(now())
 
+  // O que escapou na prática (PracticeDetail, no domínio). Só registro: não entra na nota nem no
+  // XP. Nulo quando a página não informou (deploy antigo); lista vazia é prática sem erro ou dica.
+  // missedMoves: [{ move, fen, expected, played }] · helpedMoves: [{ move, fen, expected, help }]
+  missedMoves  Json?
+  helpedMoves  Json?
+  seconds      Int?
+
   @@unique([userId, attemptId])
   @@index([exerciseId])
 }

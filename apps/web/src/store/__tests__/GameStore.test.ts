@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { coachLine } from '@/lib/coach-message'
+import { PRACTICE_DETAIL_MAX_MOVES } from '@chess-openings/domain'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -380,6 +381,43 @@ describe('recording the result', () => {
     expect(store().completionStatus).toBe('idle')
     expect(store().completionFailure).toBeNull()
     expect(store().completion).toBeNull()
+  })
+})
+
+describe('which moves slipped', () => {
+  beforeEach(() => store().setupExercise(START, LINE, { exerciseId: 'ex' }))
+
+  it('notes the number of the move and what was played instead, each time', () => {
+    store().handlePlayerMove('d2', 'd4')
+    reachNf3()
+    store().handlePlayerMove('b1', 'c3')
+    store().handlePlayerMove('b1', 'c3')
+    store().handlePlayerMove('g1', 'f3')
+    expect(store().missed).toEqual([{ move: 1, played: 'd4' }, { move: 2, played: 'Nc3' }, { move: 2, played: 'Nc3' }])
+    expect(store().mistakes).toBe(3)
+  })
+
+  it('notes one hint per move, and the answer takes the place of the piece hint', () => {
+    store().requestHint()
+    reachNf3()
+    store().requestHint()
+    expect(store().helped).toEqual([{ move: 1, help: 'piece' }, { move: 2, help: 'piece' }])
+    store().requestHint()
+    store().requestHint()
+    expect(store().helped).toEqual([{ move: 1, help: 'piece' }, { move: 2, help: 'answer' }])
+  })
+
+  it('stops listing at the limit the API takes, and keeps counting', () => {
+    for (let i = 0; i < PRACTICE_DETAIL_MAX_MOVES + 5; i++) store().handlePlayerMove('d2', 'd4')
+    expect(store().missed).toHaveLength(PRACTICE_DETAIL_MAX_MOVES)
+    expect(store().mistakes).toBe(PRACTICE_DETAIL_MAX_MOVES + 5)
+  })
+
+  it('starts empty on a new run', () => {
+    store().handlePlayerMove('d2', 'd4')
+    store().requestHint()
+    store().restartExercise()
+    expect(store()).toMatchObject({ missed: [], helped: [], seconds: null })
   })
 })
 

@@ -1,9 +1,9 @@
-import type { PracticeAttempt } from '@chess-openings/domain'
+import type { PracticeAttempt, PracticeDetail } from '@chess-openings/domain'
 
 // A finished practice run whose result the server has not confirmed yet. It is kept in the
 // tab's sessionStorage so that a reload (the way out of a page left behind by a new deploy)
 // sends it again instead of making the student play the lesson over.
-export interface PendingReport extends PracticeAttempt {
+export interface PendingReport extends PracticeAttempt, PracticeDetail {
   exerciseId: string
   // Names the run, so the server records it once however many times it is sent. Absent in a
   // report saved by an older deploy.
@@ -21,6 +21,11 @@ export const COMPLETION_TIMEOUT_MS = 10_000
 const keyFor = (exerciseId: string) => `casa-philidor:pending-practice:${exerciseId}`
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+
+// The two lists were written by this page's store; storage can only have been damaged. A bad one is
+// dropped: the run still counts without it.
+const isMoveList = (value: unknown, field: 'played' | 'help'): boolean =>
+  Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null && isCount(item.move) && typeof item[field] === 'string')
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isAttemptId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value)
@@ -63,7 +68,7 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo } = value as Record<string, unknown>
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo, missed, helped, seconds } = value as Record<string, unknown>
   if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
   return {
     exerciseId,
@@ -71,6 +76,9 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     pieceHints,
     revealedMoves,
     ...(isCount(bestCombo) ? { bestCombo } : {}),
+    ...(isMoveList(missed, 'played') ? { missed: missed as PracticeDetail['missed'] } : {}),
+    ...(isMoveList(helped, 'help') ? { helped: helped as PracticeDetail['helped'] } : {}),
+    ...(isCount(seconds) ? { seconds } : {}),
     ...(isAttemptId(attemptId) ? { attemptId } : {}),
   }
 }
