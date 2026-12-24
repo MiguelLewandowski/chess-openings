@@ -79,13 +79,28 @@ describe('computeProductMetrics', () => {
       ['visitors', 15],
       ['startedLesson', 3], // A, B, C
       ['completedLesson', 2], // A, B
-      ['registered', 1], // A (C signed up but never finished a lesson)
-      ['returnedDay1', 1], // A, on 12-02
+      ['returnedDay1', 2], // A on 12-02, and B on 12-04 without ever signing up
       ['returnedWeek1', 1], // A, on 12-09 (day 8)
     ])
     expect(funnel[1].rateFromPrevious).toBeCloseTo(0.2)
     expect(funnel[2].rateFromPrevious).toBeCloseTo(2 / 3)
-    expect(funnel[3].rateFromPrevious).toBeCloseTo(0.5)
+    expect(funnel[4].rateFromPrevious).toBeCloseTo(0.5)
+  })
+
+  it('counts who signed up apart from the funnel, with or without a finished lesson', () => {
+    // A signed up after a lesson, C without finishing one; B and D stayed guests.
+    expect(computeProductMetrics(fixture()).registration).toEqual({ accounts: 4, registered: 2 })
+  })
+
+  it('counts demonstrations and diagnoses by day, and the sources with the most first', () => {
+    const { totals, sources } = computeProductMetrics({
+      ...fixture(),
+      demosByDay: [{ day: '2026-11-01', visitors: 9 }, { day: '2026-12-01', visitors: 4 }],
+      diagnosesByDay: [{ day: '2026-12-03', visitors: 2 }],
+      sources: [{ source: 'search', visitors: 3 }, { source: 'youtube', visitors: 8 }],
+    })
+    expect(totals).toMatchObject({ visitors: 15, demosDone: 4, diagnoses: 2 })
+    expect(sources.map((row) => row.source)).toEqual(['youtube', 'search'])
   })
 
   it('has no conversion rate when the previous step is zero', () => {
@@ -97,6 +112,8 @@ describe('computeProductMetrics', () => {
     const { totals, daily } = computeProductMetrics(fixture())
     expect(totals).toEqual({
       visitors: 15,
+      demosDone: 0,
+      diagnoses: 0,
       guestAccounts: 3, // A, B, D (A started as a guest)
       signups: 2, // A on 12-02, C on 12-05
       lessonsCompleted: 4, // A and B lesson 1, F lesson 1 (on 11-20, from progress) and lesson 2

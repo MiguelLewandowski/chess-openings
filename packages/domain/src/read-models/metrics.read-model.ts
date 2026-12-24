@@ -1,9 +1,11 @@
 // The owner's numbers (/admin/numeros). Days are Brasília calendar days, YYYY-MM-DD.
 
+import type { VisitSource } from '../metrics/ProductEvent'
+
 export const METRICS_PERIODS = [7, 30, 90] as const
 export type MetricsPeriod = (typeof METRICS_PERIODS)[number]
 
-export type FunnelStepKey = 'visitors' | 'startedLesson' | 'completedLesson' | 'registered' | 'returnedDay1' | 'returnedWeek1'
+export type FunnelStepKey = 'visitors' | 'startedLesson' | 'completedLesson' | 'returnedDay1' | 'returnedWeek1'
 
 export interface FunnelStep {
   key: FunnelStepKey
@@ -15,6 +17,9 @@ export interface FunnelStep {
 export interface DailyMetrics {
   day: string
   visitors: number
+  // Visitors who played the landing's lesson to its end, and who got a diagnosis.
+  demosDone: number
+  diagnoses: number
   guestAccounts: number
   signups: number
   lessonsCompleted: number
@@ -60,6 +65,11 @@ export interface ProductMetrics {
   from: string
   to: string
   funnel: FunnelStep[]
+  // Apart from the funnel: people sign up before, after or without finishing a lesson, and a guest
+  // comes back without it. Of the accounts created in the period, how many have an e-mail.
+  registration: { accounts: number; registered: number }
+  // Visitors by where they came from, the most first; visits recorded before this existed are out.
+  sources: { source: VisitSource; visitors: number }[]
   daily: DailyMetrics[]
   totals: MetricsTotals
   retention: RetentionCohort[]

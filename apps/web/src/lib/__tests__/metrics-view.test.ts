@@ -16,7 +16,7 @@ describe('parsePeriod', () => {
 
 describe('biggestDrop', () => {
   it('points at the step that keeps the smallest share of the previous one', () => {
-    const funnel = [step('visitors', 100, null), step('startedLesson', 40, 0.4), step('completedLesson', 10, 0.25), step('registered', 8, 0.8)]
+    const funnel = [step('visitors', 100, null), step('startedLesson', 40, 0.4), step('completedLesson', 10, 0.25), step('returnedDay1', 8, 0.8)]
     expect(biggestDrop(funnel)).toBe('completedLesson')
   })
 

@@ -66,7 +66,7 @@ describe('the course in the sign-in page and in the link preview', () => {
   })
 
   it('previews the course by name, description and cover, without the importer placeholder or any lesson', () => {
-    const preview = bookPreview({ book, next: '/openings/sistema-londres', locale: 'pt', t: messagesFor('pt') })
+    const preview = bookPreview({ book, canonical: '/openings/sistema-londres', locale: 'pt', t: messagesFor('pt') })
     expect(preview.title).toEqual({ absolute: 'Sistema Londres · Casa Philidor' })
     expect(preview.description).toMatch(/^2 lições, de brancas\. /)
     expect(preview.openGraph?.images).toEqual([expect.objectContaining({ url: '/openings/sistema-londres/capa', width: 1200, height: 630 })])
@@ -75,13 +75,13 @@ describe('the course in the sign-in page and in the link preview', () => {
   })
 
   it('keeps the language in the addresses, for a robot that carries no cookie', () => {
-    const preview = bookPreview({ book, next: '/openings/sistema-londres', locale: 'en', t: messagesFor('en') })
+    const preview = bookPreview({ book, canonical: '/en/login?next=%2Fopenings%2Fsistema-londres', locale: 'en', t: messagesFor('en') })
     expect(preview.openGraph?.images).toEqual([expect.objectContaining({ url: '/en/openings/sistema-londres/capa' })])
     expect(preview.alternates?.canonical).toBe('/en/login?next=%2Fopenings%2Fsistema-londres')
   })
 
   it("uses the course's own description when it has one", () => {
     const described = { ...book, description: 'Um plano simples contra tudo.' }
-    expect(bookPreview({ book: described, next: '/x', locale: 'pt', t: messagesFor('pt') }).description).toBe('Um plano simples contra tudo.')
+    expect(bookPreview({ book: described, canonical: '/x', locale: 'pt', t: messagesFor('pt') }).description).toBe('Um plano simples contra tudo.')
   })
 })

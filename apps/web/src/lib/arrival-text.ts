@@ -30,10 +30,10 @@ export function bookLines(book: ArrivalBook, locale: Locale, t: Messages['home']
 
 export const BOOK_IMAGE = { width: 1200, height: 630 }
 
-// The preview of a course link (WhatsApp, YouTube, Google). A robot has no session, so it follows
-// the redirect to the sign-in page and reads this there. `canonical` stays that page's own
-// address: pointing back to the course would send the robot around in circles.
-export function bookPreview({ book, next, locale, t }: { book: ArrivalBook; next: string; locale: Locale; t: Messages }): Metadata {
+// The preview of a course link (WhatsApp, YouTube, Google), on the course's public page and on the
+// sign-in page a lesson link leads a robot to. `canonical` is each page's own address: a sign-in
+// page pointing back to the lesson would send the robot around in circles.
+export function bookPreview({ book, canonical, locale, t }: { book: ArrivalBook; canonical: string; locale: Locale; t: Messages }): Metadata {
   const name = courseName(book.name)
   const title = `${name} · ${BRAND_NAME}`
   const description = ownDescription(book.description) ?? format(t.auth.arrival.previewText, { lessons: bookLines(book, locale, t.home.shelf).details })
@@ -41,7 +41,7 @@ export function bookPreview({ book, next, locale, t }: { book: ArrivalBook; next
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: localizedPath(`/login?next=${encodeURIComponent(next)}`, locale) },
+    alternates: { canonical },
     openGraph: {
       siteName: BRAND_NAME,
       title,
