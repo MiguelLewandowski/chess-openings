@@ -23,7 +23,9 @@ export default async function DiagnosisPage({ searchParams }: { searchParams: Se
   const text = t.diagnosis.page
   const query = parseDiagnosisParams(params)
   const typed = typeof params.usuario === 'string' ? params.usuario : ''
-  // The form is a plain GET; the result lives at its permanent, shareable address.
+  // The form is a plain GET; the result lives at its permanent, shareable address. No loading.tsx
+  // here on purpose: with one, the redirect comes after the page started streaming and the visitor
+  // sees the browser's error screen (React #310) before the result.
   if (query) redirect(localizedPath(diagnosisPath(query.platform, query.username), locale))
 
   return (
