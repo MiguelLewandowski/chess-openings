@@ -1,10 +1,11 @@
-import { Controller, Post, Get, Patch, Param, Body, UseGuards, Request, HttpCode } from '@nestjs/common'
+import { Controller, Post, Get, Patch, Param, Body, Query, UseGuards, Request, HttpCode } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
 import { ApiTags, ApiOperation, ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger'
 import { ProgressService } from './progress.service'
 import { CompleteExerciseDto, DailyGoalDto, ExerciseCompletionDto, FinishPomodoroDto } from './dto/complete-exercise.dto'
 import { DueReviewDto, ReviewDeckDto } from './dto/due-review.dto'
 import { UserProfileDto } from './dto/user-profile.dto'
+import { ProfileQueryDto } from './dto/profile-query.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 
 interface AuthenticatedRequest extends Request {
@@ -96,12 +97,12 @@ export class ProgressController {
   @Get('profile')
   @ApiOperation({
     summary: 'Get the gamified profile of the authenticated user',
-    description: 'XP, effective streak, study style and aggregates of the SM-2 progress.',
+    description: 'XP, effective streak, study style, aggregates of the SM-2 progress and the next lesson to read (the book on the library desk).',
   })
   @ApiResponse({ status: 200, description: 'User profile.', type: UserProfileDto })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
-  profile(@Request() req: AuthenticatedRequest) {
-    return this.progressService.findProfile(req.user.userId)
+  profile(@Request() req: AuthenticatedRequest, @Query() query: ProfileQueryDto) {
+    return this.progressService.findProfile(req.user.userId, { knowsMoves: query.skip === 'rules', locale: query.locale })
   }
 
   @Get('openings/:openingId/completed-lessons')

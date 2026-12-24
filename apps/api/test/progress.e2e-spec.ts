@@ -313,8 +313,66 @@ describe('ProgressController (e2e)', () => {
     expect(res.body.reviews.nextReview).not.toBeNull()
     expect(res.body.level).toEqual({ level: 1, xpIntoLevel: 15, xpForNextLevel: 100 })
     expect(res.body.lastRunLength).toBe(1)
-    // Every lesson is done, so the last one studied comes back as a review.
-    expect(res.body.continueLesson).toMatchObject({ openingSlug: 'italian-game', hasProgress: true, remainingLessons: 0 })
+    // Every lesson of the only course is done: nothing to read next, the plan sends to the library.
+    expect(res.body.continueLesson).toBeNull()
+  })
+
+  describe('the next lesson (the book on the library desk)', () => {
+    const ROOK_ENDING = '6k1/8/8/8/8/8/8/R5K1 w - - 0 1'
+    // A course whose lessons are one white move from `initialFen`.
+    async function course(slug: string, lessons: number, initialFen: string | null = null) {
+      const opening = await ctx.prisma.opening.create({
+        data: {
+          name: slug,
+          slug,
+          styleTags: [],
+          lessons: {
+            create: Array.from({ length: lessons }, (_, i) => ({
+              title: `${slug} ${i + 1}`,
+              order: i + 1,
+              exercises: { create: { title: 'Practice', type: 'PRACTICE' as const, initialFen, moves: { create: { san: 'e4', fen: 'after e4' } } } },
+            })),
+          },
+        },
+        include: { lessons: { include: { exercises: true }, orderBy: { order: 'asc' } } },
+      })
+      return opening.lessons.map((l) => l.exercises[0].id)
+    }
+    const play = (id: string) => request(app.getHttpServer()).post(`/api/progress/${id}`).set('Authorization', `Bearer ${token}`).send(PERFECT_RUN).expect(201)
+    const next = async (query = '') => (await request(app.getHttpServer()).get(`/api/progress/profile${query}`).set('Authorization', `Bearer ${token}`)).body.continueLesson
+
+    it('passes a finished course, on to the one furthest along, and never offers a lesson already done', async () => {
+      const bishop = await course('abertura-do-bispo', 15)
+      const london = await course('sistema-londres', 15)
+      const endgames = await course('finais-de-bispo-e-cavalo', 5, ROOK_ENDING)
+      for (const id of [bishop[0], london[0], london[1], ...endgames]) await play(id)
+
+      expect(await next()).toMatchObject({ openingSlug: 'sistema-londres', lessonTitle: 'sistema-londres 3', hasProgress: false, remainingLessons: 13 })
+    })
+
+    it('does not change the course because an old line was reviewed', async () => {
+      const bishop = await course('abertura-do-bispo', 15)
+      const london = await course('sistema-londres', 15)
+      for (const id of [bishop[0], london[0], london[1]]) await play(id)
+      expect(await next()).toMatchObject({ lessonTitle: 'sistema-londres 3' })
+
+      await play(bishop[0])
+      expect(await next()).toMatchObject({ lessonTitle: 'sistema-londres 3' })
+    })
+
+    it('offers an opening, in the language of the reader, to whoever already knows how the pieces move', async () => {
+      await course('finais-que-todo-mundo-deveria-conhecer', 3, ROOK_ENDING)
+      await ctx.prisma.opening.create({
+        data: { name: 'Primeiros passos', slug: FIRST_STEPS_SLUG, styleTags: [], isTutorial: true, lessons: { create: { title: 'O peão', order: 1, exercises: { create: { title: 'Practice' } } } } },
+      })
+      await ctx.prisma.opening.create({
+        data: { name: 'Caro-Kann', slug: 'zz-caro-kann', styleTags: [], language: 'en', lessons: { create: { title: 'Exchange', order: 1, exercises: { create: { title: 'Practice' } } } } },
+      })
+
+      expect(await next()).toMatchObject({ openingSlug: FIRST_STEPS_SLUG })
+      expect(await next('?skip=rules&locale=pt')).toMatchObject({ openingSlug: 'italian-game' })
+      expect(await next('?skip=rules&locale=en')).toMatchObject({ openingSlug: 'zz-caro-kann' })
+    })
   })
 
   it('GET /api/progress/profile points a new user to the first lesson, showing its final position', async () => {
@@ -563,9 +621,9 @@ describe('ProgressController (e2e)', () => {
     await request(http).post(`/api/progress/${firstSteps.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
     expect(await continueSlug()).toBe(FUNDAMENTALS_SLUG)
 
-    // After the last tutorial there is no suggestion: the plan of the day sends to the catalog.
+    // After the last tutorial, an opening: the same book the library puts on the desk.
     await request(http).post(`/api/progress/${fundamentals.lessons[0].exercises[0].id}`).set('Authorization', auth).send(PERFECT_RUN)
-    expect(await continueSlug()).toBeNull()
+    expect(await continueSlug()).toBe('italian-game')
   })
 })
 
