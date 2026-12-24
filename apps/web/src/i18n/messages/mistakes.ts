@@ -7,7 +7,7 @@ export const mistakes = defineMessages(
   {
     meta: { title: 'Aprenda com seus erros', play: 'Treinar meus erros' },
     heading: 'Aprenda com seus erros',
-    intro: 'Os lances que mais custaram nas suas partidas viram exercícios. Cada um volta pela revisão espaçada até você acertar de primeira.',
+    intro: 'Os lances que mais custaram nas suas partidas viram exercícios. Cada um volta de tempos em tempos até você acertar de primeira.',
     entry: {
       title: 'Aprenda com seus erros',
       detail: 'Seus próprios lances ruins da Lichess ou do Chess.com, de volta como exercício.',
@@ -41,7 +41,7 @@ export const mistakes = defineMessages(
       stop: 'Parar e guardar o que achei',
       saving: 'Guardando os exercícios…',
       saved: { one: '1 exercício novo', other: '{count} exercícios novos' },
-      noneNew: 'Nenhum erro novo nessas partidas. Os que já estavam guardados seguem na sua revisão.',
+      noneNew: 'Nenhum erro novo nessas partidas. Os que já estavam guardados continuam voltando no dia marcado.',
       stoppedNone: 'Você parou antes de aparecer algum erro. Busque de novo quando quiser.',
       noneFound: 'Não achamos lances que perderam muito com uma resposta clara. Boa notícia: jogue mais e volte depois.',
       noGames: 'Esse usuário não tem partidas recentes de blitz, rápidas ou clássicas valendo rating.',
@@ -93,7 +93,7 @@ export const mistakes = defineMessages(
     en: {
       meta: { title: 'Learn from your mistakes', play: 'Train my mistakes' },
       heading: 'Learn from your mistakes',
-      intro: 'The moves that cost you the most in your games become exercises. Each one comes back by spaced repetition until you get it right the first time.',
+      intro: 'The moves that cost you the most in your games become exercises. Each one comes back from time to time until you get it right the first time.',
       entry: {
         title: 'Learn from your mistakes',
         detail: 'Your own bad moves from Lichess or Chess.com, back as exercises.',
@@ -127,7 +127,7 @@ export const mistakes = defineMessages(
         stop: 'Stop and keep what was found',
         saving: 'Saving the exercises…',
         saved: { one: '1 new exercise', other: '{count} new exercises' },
-        noneNew: 'No new mistakes in these games. The ones already saved stay in your reviews.',
+        noneNew: 'No new mistakes in these games. The ones already saved keep coming back on their day.',
         stoppedNone: 'You stopped before any mistake showed up. Look up again whenever you like.',
         noneFound: 'We found no move that lost a lot with one clear answer. Good news: play more and come back later.',
         noGames: 'This user has no recent rated blitz, rapid or classical games.',
@@ -178,7 +178,7 @@ export const mistakes = defineMessages(
     es: {
       meta: { title: 'Aprende de tus errores', play: 'Entrenar mis errores' },
       heading: 'Aprende de tus errores',
-      intro: 'Las jugadas que más te costaron en tus partidas se vuelven ejercicios. Cada una vuelve por repetición espaciada hasta que aciertes a la primera.',
+      intro: 'Las jugadas que más te costaron en tus partidas se vuelven ejercicios. Cada una vuelve de vez en cuando hasta que aciertes a la primera.',
       entry: {
         title: 'Aprende de tus errores',
         detail: 'Tus propias jugadas malas de Lichess o Chess.com, de vuelta como ejercicio.',
@@ -187,7 +187,7 @@ export const mistakes = defineMessages(
       },
       noAccount: {
         title: '¿No juegas en otro sitio?',
-        text: 'Juega con un rival de aquí y, al final, revisa la partida con el entrenador. Tres partidas revisadas también cierran este paso del camino.',
+        text: 'Juega con un rival de aquí y, al final, revisa la partida con el entrenador. Tres partidas revisadas también cierran este paso de la ruta.',
         play: 'Jugar y revisar una partida',
       },
       summary: {
@@ -212,7 +212,7 @@ export const mistakes = defineMessages(
         stop: 'Parar y guardar lo encontrado',
         saving: 'Guardando los ejercicios…',
         saved: { one: '1 ejercicio nuevo', other: '{count} ejercicios nuevos' },
-        noneNew: 'No hay errores nuevos en estas partidas. Los ya guardados siguen en tu repaso.',
+        noneNew: 'No hay errores nuevos en estas partidas. Los ya guardados siguen volviendo en su día.',
         stoppedNone: 'Paraste antes de que apareciera algún error. Busca de nuevo cuando quieras.',
         noneFound: 'No encontramos jugadas que perdieran mucho con una respuesta clara. Buena noticia: juega más y vuelve después.',
         noGames: 'Este usuario no tiene partidas recientes de blitz, rápidas o clásicas con rating.',

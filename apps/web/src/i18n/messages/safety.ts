@@ -188,7 +188,7 @@ export const safety = defineMessages(
       empty: '{square}, vacía',
       markedSquare: 'marcada',
       lastMove: 'última jugada',
-      credit: 'Posiciones de los puzzles de Lichess (dominio público)',
+      credit: 'Posiciones de los problemas de Lichess (dominio público)',
     },
   },
 )

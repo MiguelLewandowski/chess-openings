@@ -34,10 +34,7 @@ const SAME_EVERYWHERE = new Set([
   'E-mail',
   'E-mails',
   'Cookies',
-  'XP',
   'SM-2',
-  'Combo',
-  'Combo ×{count}',
   '{focus} + {pause} min',
   '{minutes} min',
   '{phase} {clock}',
@@ -56,7 +53,28 @@ const SAME_EVERYWHERE = new Set([
   'Rating {from} → {to}',
 ])
 
+// Words of the old game layer. The site has one idea, the pawn that walks to become a queen, and
+// one name for each thing: these came out of the screens and do not come back.
+const RETIRED = {
+  pt: /\bXP\b|\bn[íi]vel\b|\bmetas?\b|ofensiva|protetor|conquista|\bcombo|dominad|pomodoro/i,
+  en: /\bXP\b|\blevel \d|\byour level\b|\bgoals?\b|streak|\bfreezes?\b|achievement|\bcombo|mastered|pomodoro/i,
+  es: /\bXP\b|\bnivel\b|\bmetas?\b|racha|protector|\blogros?\b|\bcombo|dominad|pomodoro/i,
+}
+
+// The folded "Ver tudo" of the profile keeps the old points; the diagnosis explains the Elo
+// formula, which speaks of the strength of an opponent.
+const RETIRED_ALLOWED = new Set(['profile.all.xp', 'diagnosis.result.how1'])
+
 describe('messages', () => {
+  it.each(['pt', 'en', 'es'] as const)('%s: no retired word on any screen', (locale) => {
+    const found = Object.entries(MESSAGE_AREAS)
+      .filter(([area]) => area !== 'admin')
+      .flatMap(([area, byLocale]) => leaves(byLocale[locale], area))
+      .filter(({ path, text }) => RETIRED[locale].test(text) && !RETIRED_ALLOWED.has(path))
+    expect(found).toEqual([])
+  })
+
+
   for (const [area, byLocale] of Object.entries({ ...MESSAGE_AREAS, 'legal-pages': LEGAL_PAGES })) {
     const pt = leaves(byLocale.pt)
 

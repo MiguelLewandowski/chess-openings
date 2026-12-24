@@ -388,7 +388,7 @@ const es: LegalPages = {
         reviewedToday: 'Contar los repasos que ya hiciste hoy',
         dayDone: 'No repetir la página de día terminado',
         knowsMoves: 'Recordar que ya sabes mover las piezas',
-        skipRules: 'Recordar que saltaste las reglas en el camino',
+        skipRules: 'Recordar que saltaste las reglas en la ruta',
       },
       lives: {
         session: '7 días desde la última visita; 30 para un invitado',

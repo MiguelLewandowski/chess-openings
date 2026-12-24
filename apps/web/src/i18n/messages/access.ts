@@ -28,7 +28,7 @@ export const access = defineMessages(
     },
     lockedLesson: {
       title: 'Esta lição faz parte do curso completo',
-      back: 'Voltar à trilha',
+      back: 'Voltar ao curso',
     },
     redeem: {
       pageTitle: 'Usar código',
@@ -106,7 +106,7 @@ export const access = defineMessages(
       },
       lockedLesson: {
         title: 'This lesson is part of the full course',
-        back: 'Back to the track',
+        back: 'Back to the course',
       },
       redeem: {
         pageTitle: 'Use a code',
@@ -183,7 +183,7 @@ export const access = defineMessages(
       },
       lockedLesson: {
         title: 'Esta lección es parte del curso completo',
-        back: 'Volver al recorrido',
+        back: 'Volver al curso',
       },
       redeem: {
         pageTitle: 'Usar código',
