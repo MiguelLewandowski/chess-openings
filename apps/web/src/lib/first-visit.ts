@@ -30,7 +30,7 @@ export interface EntryCatalogCourse {
 const firstOf = (lessons: readonly OrderedLesson[]) => [...lessons].sort((a, b) => a.order - b.order)[0]
 
 // The first lesson of these lessons, if a visitor may open it (a free course, or the free sample).
-function openFirstLesson(course: EntryCatalogCourse, lessons: readonly OrderedLesson[]): string | undefined {
+export function openFirstLesson(course: EntryCatalogCourse, lessons: readonly OrderedLesson[]): string | undefined {
   const first = firstOf(lessons)
   if (!first) return undefined
   const open = canOpenLesson({

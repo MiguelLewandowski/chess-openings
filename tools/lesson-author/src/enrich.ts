@@ -30,6 +30,7 @@ export interface NodeDossier {
   engineAfter: EngineResult | null
   evalStudentCp: number | null
   explorerBefore: { masters: ExplorerResult | null; amateurs: ExplorerResult | null }
+  players: string // the rating band of `amateurs`, e.g. "1000–1599"
   alternatives: Alternative[]
   opponentOptions: ExplorerMove[] // popular replies the repertoire does not cover
   continuation: string[] // next main-line moves, SAN
@@ -101,6 +102,7 @@ export class Enricher {
       engineAfter,
       evalStudentCp,
       explorerBefore,
+      players: this.explorer.ratings,
       alternatives,
       opponentOptions,
       continuation: continuationOf(node),

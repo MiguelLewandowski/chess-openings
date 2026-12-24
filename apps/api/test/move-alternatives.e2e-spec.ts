@@ -19,7 +19,7 @@ const coach: ICoachService = { generateExplanationsBatch: async () => ({}) }
 
 async function parse(pgn: string): Promise<IngestStudyData> {
   const captured: IngestStudyData[] = []
-  const repo: IContentRepository = { upsertStudy: async (data) => (captured.push(data), { id: 'x', name: data.openingName }) }
+  const repo: IContentRepository = { countProgress: async () => 0, upsertStudy: async (data) => (captured.push(data), { id: 'x', name: data.openingName }) }
   await new IngestStudy(new PgnParserService(), engine, coach, repo).execute(pgn, { useAuthorComments: true })
   return captured[0]
 }

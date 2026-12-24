@@ -52,7 +52,7 @@ describe('processChapter', () => {
     ])
     const usage = new UsageTracker()
     const result = await processChapter(chapter, {
-      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test')), DEFAULT_ENRICH),
+      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
       explorerAvailable: false,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage },
@@ -83,7 +83,7 @@ describe('processChapter', () => {
     const bad = annotation('Depois 2.b4 ganha espaço.')
     const { client } = fakeClient([bad, bad])
     const result = await processChapter(chapter, {
-      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test')), DEFAULT_ENRICH),
+      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
       explorerAvailable: false,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },
@@ -113,7 +113,7 @@ describe('processChapter', () => {
       cleanReview,
     ])
     const result = await processChapter(chapter, {
-      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test')), DEFAULT_ENRICH),
+      enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
       explorerAvailable: false,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },

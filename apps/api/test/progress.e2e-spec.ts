@@ -304,6 +304,11 @@ describe('ProgressController (e2e)', () => {
     expect(profile.body.reviews.due).toBe(1)
   })
 
+  it('POST /api/progress/:exerciseId for an exercise that does not exist → 404', async () => {
+    const res = await request(app.getHttpServer()).post('/api/progress/nope').set('Authorization', `Bearer ${token}`).send(PERFECT_RUN)
+    expect(res.status).toBe(404)
+  })
+
   it('GET /api/progress/profile without token → 401', async () => {
     const res = await request(app.getHttpServer()).get('/api/progress/profile')
     expect(res.status).toBe(401)

@@ -1,7 +1,7 @@
 import type { IPgnParser, ParsedChapter, ParsedNode } from '../services/IPgnParser'
 import type { IEngineService, EngineEvaluation } from '../services/IEngineService'
 import type { ICoachService, CoachInsight, CoachRequest } from '../services/ICoachService'
-import type { IContentRepository } from '../repositories/IContentRepository'
+import type { IContentRepository, StudyIdentity } from '../repositories/IContentRepository'
 import { pathOpeningName, type OpeningStyle } from '../entities/OpeningStyle'
 import { DEFAULT_LANGUAGE, type Language } from '../entities/Language'
 import { branchOf, type LessonLine } from '../entities/LessonBranch'
@@ -24,6 +24,9 @@ export interface IngestOptions {
   style?: OpeningStyle
   // The course language. Wins over the PGN's [Language] header; without either, Portuguese.
   language?: Language
+  // Replacing an opening's lessons erases the students' progress on them. The import only goes
+  // on when this is the exact number of records it would erase.
+  eraseProgress?: number
 }
 
 // Left in a comment by the lesson-authoring pipeline for everything a person still has to
@@ -36,12 +39,18 @@ export class ContentNotReviewedError extends Error {
   }
 }
 
+export class ProgressAtRiskError extends Error {
+  constructor(readonly openingSlug: string, readonly records: number) {
+    super(`Importar de novo "${openingSlug}" apagaria ${records} registro(s) de progresso dos alunos.`)
+  }
+}
+
 // A lesson and the chapters that belong to it: its cards and, optionally, its own practice.
-export interface LessonChapters {
-  lesson: ParsedChapter
-  cards: { chapter: ParsedChapter; kind: CardKind; title: string }[]
+export interface LessonChapters<T extends { title: string } = ParsedChapter> {
+  lesson: T
+  cards: { chapter: T; kind: CardKind; title: string }[]
   // Replaces the default practice (replaying the lesson line) with tasks of its own.
-  practice?: ParsedChapter
+  practice?: T
 }
 
 export class IngestStudy {
@@ -61,6 +70,10 @@ export class IngestStudy {
     const groups = applyFilters(groupLessons(parsed), options)
     if (groups.length === 0) throw new Error('No chapters found after filtering.')
 
+    const identity = studyIdentity(groups, options)
+    const records = await this.contentRepo.countProgress(identity)
+    if (records > 0 && options.eraseProgress !== records) throw new ProgressAtRiskError(identity.openingSlug, records)
+
     const allChapters = groups.flatMap((g) => [g.lesson, ...(g.practice ? [g.practice] : []), ...g.cards.map((c) => c.chapter)])
     const fensToEvaluate = allChapters.flatMap((c) => [c.initialFen, ...collectFens(c.rootNodes)])
     const coachRequests = options.useAuthorComments ? [] : groups.flatMap((g) => coachRequestsFor(g.lesson))
@@ -79,9 +92,9 @@ export class IngestStudy {
 // "<lesson title> | Armadilha: ...", and a lesson's own practice as
 // "<lesson title> | Prática: ...". They attach to the lesson with that title; anything else
 // (including a card whose lesson is missing) is a lesson of its own.
-export function groupLessons(chapters: ParsedChapter[]): LessonChapters[] {
-  const groups: LessonChapters[] = []
-  const byTitle = new Map<string, LessonChapters>()
+export function groupLessons<T extends { title: string }>(chapters: T[]): LessonChapters<T>[] {
+  const groups: LessonChapters<T>[] = []
+  const byTitle = new Map<string, LessonChapters<T>>()
 
   for (const chapter of chapters) {
     const separator = chapter.title.lastIndexOf(' | ')
@@ -98,7 +111,7 @@ export function groupLessons(chapters: ParsedChapter[]): LessonChapters[] {
       owner.practice = chapter
       continue
     }
-    const group: LessonChapters = { lesson: chapter, cards: [] }
+    const group: LessonChapters<T> = { lesson: chapter, cards: [] }
     groups.push(group)
     byTitle.set(chapter.title, group)
   }
@@ -188,14 +201,8 @@ function authorInsights(chapters: ParsedChapter[]): Record<string, CoachInsight>
   return insights
 }
 
-function buildStudyData(
-  groups: LessonChapters[],
-  evaluations: Record<string, EngineEvaluation | null>,
-  insights: Record<string, CoachInsight>,
-  options: IngestOptions,
-): IngestStudyData {
+function studyIdentity(groups: LessonChapters[], options: IngestOptions): StudyIdentity & Pick<IngestStudyData, 'openingName' | 'language'> {
   const first = groups[0].lesson
-  const branches = branchOf(groups.map((g) => lessonLine(g.lesson)))
   const path = options.family && options.style ? { family: options.family, style: options.style } : null
   const language = options.language ?? first.language ?? DEFAULT_LANGUAGE
   const openingName = path
@@ -204,11 +211,23 @@ function buildStudyData(
   return {
     openingName,
     openingSlug: slugify(openingName),
-    styleTags: options.styleTags ?? [],
-    isTutorial: options.tutorial ?? false,
     language,
     family: path ? slugify(path.family) : null,
     style: path?.style ?? null,
+  }
+}
+
+function buildStudyData(
+  groups: LessonChapters[],
+  evaluations: Record<string, EngineEvaluation | null>,
+  insights: Record<string, CoachInsight>,
+  options: IngestOptions,
+): IngestStudyData {
+  const branches = branchOf(groups.map((g) => lessonLine(g.lesson)))
+  return {
+    ...studyIdentity(groups, options),
+    styleTags: options.styleTags ?? [],
+    isTutorial: options.tutorial ?? false,
     lessons: groups.map((group, i) => buildLesson(group, i, branches[i], evaluations, insights)),
   }
 }

@@ -34,7 +34,7 @@ export function createEngine(options: { stockfish?: string; depth: number; log: 
   return new CachedEngine(engines, cache)
 }
 
-export function createExplorer(log: (m: string) => void, amateurRatings?: number[]): LichessExplorer {
+export function createExplorer(log: (m: string) => void, amateurRatings: number[]): LichessExplorer {
   const explorer = new LichessExplorer(process.env.LICHESS_TOKEN, cache, amateurRatings)
   if (!explorer.available) log('Aviso: sem LICHESS_TOKEN, sem estatísticas de partidas.')
   return explorer
@@ -43,3 +43,6 @@ export function createExplorer(log: (m: string) => void, amateurRatings?: number
 export function resolveUserPath(p: string): string {
   return path.resolve(userCwd, p)
 }
+
+// Holes a course leaves open on purpose, written by hand next to its PGN.
+export const waiversPath = (pgnFile: string): string => pgnFile.replace(/\.pgn$/i, '') + '.dispensas.txt'

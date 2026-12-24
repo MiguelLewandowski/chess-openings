@@ -12,14 +12,13 @@ import { format, formatNumber } from '@/i18n/format'
 import { localizedPath } from '@/i18n/negotiate'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
-import { siteUrl } from '@/lib/site-metadata'
-import { footerLayout, shortLink, textWidth, titleSize } from '@/lib/card-footer'
+import { OG_PALETTE, printedLink } from '@/lib/og-preview'
+import { footerLayout, textWidth, titleSize } from '@/lib/card-footer'
 import { cardDiagnosis } from '@/lib/card-diagnosis'
 import { dataUri, fromPublic, ogFonts, ogPieces } from '@/lib/og-assets'
 
-// The share card in direction A ("editorial lab"), drawn on the server: portrait for Instagram
-// (1080x1350), landscape for link previews (1200x630). Always the light palette of the kit: an
-// image does not follow the viewer's theme.
+// The share card of the diagnosis, a page of a chess book drawn on the server: portrait for Instagram
+// (1080x1350), landscape for link previews (1200x630).
 // Portrait geometry. The board leaves room under the ruler for the footnotes and a footer
 // that may take two lines (a production address is long).
 const PORTRAIT_BOARD = 580
@@ -31,16 +30,7 @@ const NOTES_LEFT = 72 + PORTRAIT_BOARD + 30
 const TITLE_ROOM = 356 - 136 - 30
 const TITLE_SIZES = [76, 68, 64, 60, 56]
 
-const C = {
-  paper: '#fbfbfa',
-  ink: '#16181d',
-  ink2: '#4a4d55',
-  ink3: '#85878d',
-  rule: '#d8d4ca',
-  green: '#0f8460',
-  loss: '#a8402e',
-  band: '#e7e2d6',
-}
+const C = OG_PALETTE
 
 type DiagnosisText = Messages['diagnosis']
 
@@ -60,13 +50,9 @@ async function boardImage(diagram: Pick<Diagram, 'fen' | 'line' | 'orientation' 
     course: diagram.leaves?.course,
     pieceArt,
     coords: false,
+    print: true,
   })
   return dataUri(svg)
-}
-
-// The address printed on the card: host and path only ("app.example.com/diagnostico/...").
-function printedLink(request: Request, path: string): string {
-  return shortLink((siteUrl() ?? new URL(request.url)).toString(), path)
 }
 
 type Params = Promise<{ plataforma: string; usuario: string }>
@@ -142,17 +128,13 @@ function Who({ username, text, size }: { username: string; text: string; size: n
   )
 }
 
-/** A sentence with {played} and {course} set apart. */
-function Moves({ template, played, course }: { template: string; played: string; course: string }) {
-  return (
-    <>
-      {template.split(/(\{played\}|\{course\})/).map((piece, i) => {
-        if (piece === '{played}') return <span key={i} style={{ color: C.ink, fontWeight: 600 }}>{played}</span>
-        if (piece === '{course}') return <span key={i} style={{ color: C.green, fontWeight: 600 }}>{course}</span>
-        return <span key={i}>{keepEdges(piece)}</span>
-      })}
-    </>
-  )
+/** A sentence with {played} and {course} set apart, word by word: the renderer wraps whole boxes, not a <span>'s text. */
+function movesInText(template: string, played: string, course: string): ReactElement[] {
+  return template.split(' ').map((piece, i) => {
+    const [, mark, rest = ''] = /^(\{played\}|\{course\})?(.*)$/.exec(piece) ?? []
+    if (!mark) return <span key={i} style={{ marginRight: 6 }}>{piece}</span>
+    return <span key={i} style={{ marginRight: 6, fontWeight: 600, color: mark === '{played}' ? C.ink : C.green }}>{`${mark === '{played}' ? played : course}${rest}`}</span>
+  })
 }
 
 // Color is a claim: only a gap beyond luck gets one.
@@ -226,17 +208,18 @@ function Portrait({ logo, diagnosis, lead, diagram, board, username, platform, l
             {`${expectation(lead, t, locale)} ${verdictSentence(stat, diagnosis.minGames, t, locale)}`}
           </div>
         )}
+        {/* Two conditions, not a fragment: the renderer lays a fragment's children out in a row. */}
         {leaves && (
-          <>
-            <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
-              <span style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{leaves.played.label}</span>
-              <span>{leaves.notePlayed}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2, marginTop: 34 }}>
-              <span style={{ fontSize: 34, fontWeight: 600, color: C.green }}>{leaves.course.label}</span>
-              <span>{leaves.noteCourse}</span>
-            </div>
-          </>
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2 }}>
+            <span style={{ fontSize: 34, fontWeight: 600, color: C.ink }}>{leaves.played.label}</span>
+            <span>{leaves.notePlayed}</span>
+          </div>
+        )}
+        {leaves && (
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.25, color: C.ink2, marginTop: 34 }}>
+            <span style={{ fontSize: 34, fontWeight: 600, color: C.green }}>{leaves.course.label}</span>
+            <span>{leaves.noteCourse}</span>
+          </div>
         )}
       </div>
 
@@ -305,7 +288,7 @@ function Landscape({ logo, lead, diagram, board, username, platform, t, locale }
         </div>
         <div style={{ display: 'flex', marginTop: 34, fontSize: 52, fontWeight: 500, lineHeight: 1.06, letterSpacing: -0.6 }}>{headline(lead, t, locale)}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: 18, fontSize: 24, lineHeight: 1.3, color: C.ink2 }}>
-          {leaves ? <Moves template={leaves.lede} played={leaves.played.label} course={leaves.course.label} /> : expectation(lead, t, locale)}
+          {leaves ? movesInText(leaves.lede, leaves.played.label, leaves.course.label) : expectation(lead, t, locale)}
         </div>
         <div style={{ display: 'flex', marginTop: 'auto' }}>
           <Ruler stat={lead.opening} width={526} compact t={t} locale={locale} />

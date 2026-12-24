@@ -17,6 +17,10 @@ export const BOARD_COLORS = {
   course: '#0f8460',
 }
 
+// The same diagram in ink: dark squares hatched at 45 degrees, a double rule around the board and
+// the coordinates in the margin between them.
+const PRINT = { paper: '#fbf6ea', ink: '#2a2118', hatch: '#9a8362', coord: '#6e5a40', played: '#2a2118', course: '#1f5a43' }
+
 type PieceSource = (color: 'w' | 'b', role: string) => string
 
 interface BoardOptions {
@@ -31,6 +35,8 @@ interface BoardOptions {
   coords?: boolean
   // The side at the bottom; White by default.
   orientation?: 'white' | 'black'
+  // Printed in a book instead of made of wood.
+  print?: boolean
 }
 
 // A page links each piece, a file the browser caches. The share image carries the drawing itself
@@ -74,29 +80,73 @@ function handArrow(from: string, to: string, s: number, flip: boolean, opts: { c
   )
 }
 
-export function annotatedBoardSvg(board: AnnotatedBoard): string {
-  const { size } = board
-  const s = size / 8
-  const c = BOARD_COLORS
-  const font = board.coordFont ?? 'monospace'
-  const coord = round(size / 46)
-  const flip = board.orientation === 'black'
-  const files = flip ? 'hgfedcba' : 'abcdefgh'
-  let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${board.label}">`
+// The hatching of the dark squares as one path, so the drawing needs no pattern id (two diagrams
+// on a page would share it).
+function hatching(s: number): string {
+  const step = s / 6
+  let d = ''
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      if ((r + f) % 2 === 0) continue
+      for (let k = step / 2; k < 2 * s; k += step) {
+        // From the left or bottom edge up to the top or right one.
+        const [x1, y1] = k <= s ? [0, k] : [k - s, s]
+        const [x2, y2] = k <= s ? [k, 0] : [s, k - s]
+        d += `M${round(f * s + x1)} ${round(r * s + y1)}L${round(f * s + x2)} ${round(r * s + y2)}`
+      }
+    }
+  }
+  return d
+}
 
+function printedGround(size: number, margin: number, s: number, coords: { files: string; flip: boolean; font: string } | null): string {
+  const inner = size - 2 * margin
+  const thin = size / 400
+  let out = `<rect width="${size}" height="${size}" fill="${PRINT.paper}"/>`
+  out += `<rect x="${round(thin)}" y="${round(thin)}" width="${round(size - 2 * thin)}" height="${round(size - 2 * thin)}" fill="none" stroke="${PRINT.ink}" stroke-width="${round(2 * thin)}"/>`
+  if (coords) {
+    const font = round(margin * 0.62)
+    for (let i = 0; i < 8; i++) {
+      const at = margin + i * s + s / 2
+      out += `<text x="${round(at)}" y="${round(size - margin * 0.3)}" text-anchor="middle" font-family="${coords.font}" font-size="${font}" fill="${PRINT.coord}">${coords.files[i]}</text>`
+      out += `<text x="${round(margin / 2)}" y="${round(at + font * 0.34)}" text-anchor="middle" font-family="${coords.font}" font-size="${font}" fill="${PRINT.coord}">${coords.flip ? i + 1 : 8 - i}</text>`
+    }
+  }
+  out += `<g transform="translate(${round(margin)} ${round(margin)})">`
+  out += `<path class="hatch" d="${hatching(s)}" fill="none" stroke="${PRINT.hatch}" stroke-width="${round(s / 26)}"/>`
+  return `${out}<rect width="${round(inner)}" height="${round(inner)}" fill="none" stroke="${PRINT.ink}" stroke-width="${round(1.4 * thin)}"/>`
+}
+
+function woodenGround(size: number, s: number, coords: { files: string; flip: boolean; font: string } | null): string {
+  const c = BOARD_COLORS
+  let out = ''
   for (let r = 0; r < 8; r++) {
     for (let f = 0; f < 8; f++) {
       out += `<rect class="sq" x="${round(f * s)}" y="${round(r * s)}" width="${round(s)}" height="${round(s)}" fill="${(r + f) % 2 === 0 ? c.light : c.dark}"/>`
     }
   }
+  if (!coords) return out
+  const coord = round(size / 46)
+  for (let i = 0; i < 8; i++) {
+    out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${coords.font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${coords.files[i]}</text>`
+    out += `<text x="4" y="${round(i * s + coord + 2)}" font-family="${coords.font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnLight : c.coordOnDark}">${coords.flip ? i + 1 : 8 - i}</text>`
+  }
+  return out
+}
+
+export function annotatedBoardSvg(board: AnnotatedBoard): string {
+  const { size } = board
+  const flip = board.orientation === 'black'
+  const coords = board.coords === false ? null : { files: flip ? 'hgfedcba' : 'abcdefgh', flip, font: board.coordFont ?? 'monospace' }
+  const margin = board.print ? size * (coords ? 0.05 : 0.016) : 0
+  const s = (size - 2 * margin) / 8
+  const c = board.print ? PRINT : BOARD_COLORS
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${board.label}">`
+  out += board.print ? printedGround(size, margin, s, coords) : woodenGround(size, s, coords)
+
   if (board.played) {
     const [hx, hy] = center(board.played.from, s, flip)
     out += `<rect x="${round(hx - s / 2)}" y="${round(hy - s / 2)}" width="${round(s)}" height="${round(s)}" fill="${c.played}" opacity="0.22"/>`
-  }
-
-  for (let i = 0; board.coords !== false && i < 8; i++) {
-    out += `<text x="${round(i * s + s - 4)}" y="${round(size - 5)}" text-anchor="end" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnDark : c.coordOnLight}">${files[i]}</text>`
-    out += `<text x="4" y="${round(i * s + coord + 2)}" font-family="${font}" font-size="${coord}" fill="${i % 2 === 0 ? c.coordOnLight : c.coordOnDark}">${flip ? i + 1 : 8 - i}</text>`
   }
 
   const pad = s * 0.04
@@ -120,5 +170,5 @@ export function annotatedBoardSvg(board: AnnotatedBoard): string {
   if (board.course) {
     out += handArrow(board.course.from, board.course.to, s, flip, { color: c.course, width: size / 80, bow: 0.1, dashed: false, cls: 'arrow-course' })
   }
-  return `${out}</svg>`
+  return `${out}${board.print ? '</g>' : ''}</svg>`
 }

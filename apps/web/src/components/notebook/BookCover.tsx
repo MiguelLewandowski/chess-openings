@@ -41,6 +41,9 @@ export function BookCover({
   small?: boolean
   className?: string
 }) {
+  const foot = badge ?? lessons
+  // "15 lecciones" and the mark do not share a narrow foot: the words win, until not even they fit.
+  const long = foot.length > 10
   return (
     <div
       aria-hidden
@@ -56,11 +59,13 @@ export function BookCover({
         ) : (
           <div className="aspect-square w-full border-2 border-(--cover-gold)/40" />
         )}
-        <div className="mt-1.5 sm:mt-2.5 flex items-center justify-between gap-1 font-body text-caption sm:text-caption font-medium text-(--cover-gold)">
-          <span className="[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5">
-            <BrandSymbol label="" small />
-          </span>
-          <span className="truncate">{badge ?? lessons}</span>
+        <div className="@container mt-1.5 sm:mt-2.5">
+          <div className="flex items-center justify-between gap-1 font-body text-caption font-medium text-(--cover-gold)">
+            <span className={cn('[&_path]:fill-(--cover-gold) [&_svg]:h-3 [&_svg]:w-3 sm:[&_svg]:h-3.5 sm:[&_svg]:w-3.5', long && '@min-[84px]:@max-[108px]:hidden')}>
+              <BrandSymbol label="" small />
+            </span>
+            <span className={cn('truncate', long && '@max-[84px]:hidden')}>{foot}</span>
+          </div>
         </div>
       </div>
     </div>

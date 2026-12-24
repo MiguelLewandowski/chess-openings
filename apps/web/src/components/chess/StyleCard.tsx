@@ -26,6 +26,7 @@ export function StyleCard({
     course: card.arrow,
     pieceHref: (color, role) => `/pieces/cburnett/${color}${role}.svg`,
     coords: false,
+    print: true,
     // From the side that plays the card's move, as the quiz showed it.
     orientation: card.orientation,
   })
@@ -37,7 +38,7 @@ export function StyleCard({
       data-thumbnail={compact || undefined}
       aria-hidden={compact || undefined}
       className={cn(
-        'bg-surface-card text-ink-900 shadow-(--shadow-board) rounded-[3px]',
+        'bg-paper-live text-ink-900 shadow-(--shadow-stack) rounded-[3px]',
         compact ? 'p-1.5 w-[148px]' : 'p-2.5 w-full max-w-[400px]',
         className,
       )}
@@ -53,7 +54,7 @@ export function StyleCard({
           {labels.playsLike} <b className="not-italic font-semibold text-ink-900">{card.champion}</b>
         </p>
         <div
-          className={cn('border border-border-strong bg-surface-raised [&>svg]:block [&>svg]:h-auto [&>svg]:w-full', compact ? 'mt-1.5 p-0.5' : 'mt-4 p-1')}
+          className={cn('[&>svg]:block [&>svg]:h-auto [&>svg]:w-full', compact ? 'mt-1.5' : 'mt-3.5')}
           dangerouslySetInnerHTML={{ __html: board }}
         />
         {!compact && <figcaption className="font-display italic text-caption leading-snug text-ink-500 mt-1.5">{card.caption}</figcaption>}
@@ -77,10 +78,11 @@ export function StyleCard({
             </div>
           ))}
         </dl>
-        <div className={cn('flex items-baseline justify-between gap-2 border-t border-border-default font-display', compact ? 'mt-1.5 pt-1 text-[8px]' : 'mt-3 pt-2.5 text-caption')}>
-          <span className="font-semibold text-accent">{card.path}</span>
-          {name && <i className="text-ink-500 truncate">{name}</i>}
-        </div>
+        {name && (
+          <p className={cn('truncate border-t border-border-default text-right font-display italic text-ink-600', compact ? 'mt-1.5 pt-1 text-[8px]' : 'mt-3 pt-2.5 text-caption')}>
+            {name}
+          </p>
+        )}
       </div>
     </figure>
   )

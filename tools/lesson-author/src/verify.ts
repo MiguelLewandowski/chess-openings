@@ -117,13 +117,16 @@ export function checkClaim(claim: Claim, d: NodeDossier): string | null {
   return null
 }
 
+// From here the game is won with normal play; between 150 and this it is "grande vantagem".
+export const DECISIVE_CP = 300
+
 function checkEvaluation(claim: Claim, cp: number | null): string | null {
   if (cp === null) return 'avaliação afirmada sem dado de engine para esta posição'
   const ok =
     (claim.verdict === 'student_better' && cp >= 40) ||
     (claim.verdict === 'balanced' && Math.abs(cp) < 60) ||
     (claim.verdict === 'student_worse' && cp <= -40) ||
-    (claim.verdict === 'decisive_for_student' && cp >= 200)
+    (claim.verdict === 'decisive_for_student' && cp >= DECISIVE_CP)
   return ok ? null : `a avaliação "${claim.verdict}" não bate com a engine (${cp} centésimos para o aluno)`
 }
 

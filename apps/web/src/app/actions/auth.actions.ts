@@ -8,19 +8,23 @@ import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
 import { guestTokenOf } from '@/lib/account';
+import { sessionOf } from '@/lib/session-of';
 import { guidedPath } from '@/lib/first-visit';
 import { trailLessonPath } from '@/lib/trail';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 
-async function startSession({ token, user }: AuthResponse) {
-  await createSession({
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    styleArchetype: user.styleArchetype,
-    apiToken: token,
-  });
+async function startSession(auth: AuthResponse) {
+  await createSession(sessionOf(auth));
+}
+
+// How a guest's first page opens, and what they bring from before the session.
+export interface GuestEntry {
+  // Opens a lesson guided, as the first lesson of a first visit (see first-visit).
+  guided?: boolean;
+  // The landing's "start from zero": the lesson opens guided and as a trail step.
+  trail?: boolean;
+  // The style quiz's result, taken without a session, kept in the new guest's profile.
+  archetype?: string;
 }
 
 export async function registerAction(formData: FormData) {
@@ -75,11 +79,17 @@ export async function loginAction(formData: FormData) {
 
 // `next` brings the visitor back to what they clicked (e.g. a course recommended by the
 // diagnosis) instead of the catalog.
-// `trail`: the landing's "start from zero" opens the first lesson guided and as a trail step.
-export async function guestAction(next?: string, guided = false, trail = false) {
+export async function guestAction(next?: string, { guided = false, trail = false, archetype }: GuestEntry = {}) {
   const { t } = await getI18n();
   try {
-    await startSession(await apiClient.auth.guest());
+    const auth = await apiClient.auth.guest();
+    if (archetype && isStyleArchetype(archetype)) {
+      // The style card is a bonus: a failure here must not close the door.
+      const user = await apiClient.auth.updateProfile(archetype, auth.token).catch(() => auth.user);
+      await startSession({ ...auth, user });
+    } else {
+      await startSession(auth);
+    }
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 429')) {
       return { error: t.auth.errors.tooManyGuests };

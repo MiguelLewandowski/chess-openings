@@ -2,24 +2,25 @@ import { randomBytes } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
-import type { IContentRepository, IngestStudyData, IngestMoveNode } from '@chess-openings/domain'
+import type { IContentRepository, IngestStudyData, IngestMoveNode, StudyIdentity } from '@chess-openings/domain'
 
 @Injectable()
 export class PrismaContentRepository implements IContentRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  async countProgress(study: StudyIdentity): Promise<number> {
+    const opening = await this.prisma.opening.findUnique({ where: openingKey(study), select: { id: true } })
+    if (!opening) return 0
+    return this.prisma.userProgress.count({ where: { exercise: { lesson: { openingId: opening.id } } } })
+  }
 
   // One transaction: a re-import replaces the opening's lessons, and a failure halfway
   // must not leave the opening with none.
   async upsertStudy(data: IngestStudyData): Promise<{ id: string; name: string }> {
     return this.prisma.$transaction(
       async (tx) => {
-        // A path of a family is found by family and style, so each path keeps its own lessons
-        // and a re-import of one never touches its sisters.
         const opening = await tx.opening.upsert({
-          where:
-            data.family && data.style
-              ? { family_style: { family: data.family, style: data.style } }
-              : { slug: data.openingSlug },
+          where: openingKey(data),
           create: {
             name: data.openingName,
             slug: data.openingSlug,
@@ -81,6 +82,13 @@ export class PrismaContentRepository implements IContentRepository {
     )
   }
 }
+
+// A path of a family is found by family and style, so each path keeps its own lessons and a
+// re-import of one never touches its sisters.
+function openingKey({ family, style, openingSlug }: StudyIdentity): Prisma.OpeningWhereUniqueInput {
+  return family && style ? { family_style: { family, style } } : { slug: openingSlug }
+}
+
 export function collectMoves(
   nodes: IngestMoveNode[],
   exerciseId: string,

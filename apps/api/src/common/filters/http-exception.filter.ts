@@ -1,4 +1,5 @@
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger } from '@nestjs/common'
+import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common'
+import { Prisma } from '@prisma/client'
 import type { Request, Response } from 'express'
 
 interface RequestWithUser extends Request {
@@ -11,6 +12,23 @@ function bodyParserStatus(exception: unknown): number | null {
   if (!(exception instanceof Error)) return null
   const { type, status } = exception as Error & { type?: unknown; status?: unknown }
   return typeof type === 'string' && typeof status === 'number' && status >= 400 && status < 500 ? status : null
+}
+
+// The database is out of reach or has no connection to spare. It passes, so the answer is "come
+// back in a moment" (503) and not "this is broken" (500): cannot connect, timed out, connection
+// closed, too many connections, no free connection in the pool, no transaction started in time.
+const DATABASE_BUSY_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2028', 'P2037'])
+const RETRY_AFTER_SECONDS = 5
+
+function fromDatabase(exception: unknown): unknown {
+  const busy =
+    exception instanceof Prisma.PrismaClientInitializationError ||
+    (exception instanceof Prisma.PrismaClientKnownRequestError && DATABASE_BUSY_CODES.has(exception.code))
+  if (!busy) return exception
+  return new ServiceUnavailableException(
+    { code: 'DATABASE_UNAVAILABLE', message: 'The service is busy. Try again in a few seconds.', retryAfterSeconds: RETRY_AFTER_SECONDS },
+    { cause: exception },
+  )
 }
 
 /**
@@ -57,7 +75,8 @@ function extractDetails(exception: unknown): Record<string, unknown> {
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name)
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(thrown: unknown, host: ArgumentsHost) {
+    const exception = fromDatabase(thrown)
     const ctx = host.switchToHttp()
     const response = ctx.getResponse<Response>()
     const request = ctx.getRequest<RequestWithUser>()
@@ -77,14 +96,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // carry credentials that would then live in the deployment's log retention.
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       const who = request.user?.userId ?? 'anonymous'
-      const stack = exception instanceof Error ? exception.stack : String(exception)
+      const stack = thrown instanceof Error ? thrown.stack : String(thrown)
       this.logger.error(`${request.method} ${request.url} → ${status} (user: ${who})`, stack)
     }
+
+    const details = extractDetails(exception)
+    if (typeof details.retryAfterSeconds === 'number') response.setHeader('Retry-After', details.retryAfterSeconds)
 
     response.status(status).json({
       statusCode: status,
       message,
-      ...extractDetails(exception),
+      ...details,
       path: request.url,
       timestamp: new Date().toISOString(),
     })
