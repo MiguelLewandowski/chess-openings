@@ -54,5 +54,7 @@ export interface IngestStudyData {
   // without paths.
   family: string | null
   style: OpeningStyle | null
+  // A partner teacher's course: created as a paid draft. A house course is created free and published.
+  authored: boolean
   lessons: IngestLessonData[]
 }

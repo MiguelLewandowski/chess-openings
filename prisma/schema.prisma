@@ -117,6 +117,11 @@ model Opening {
   // `freeLessonCount` lições ficam abertas para todos; o resto exige um CourseAccess.
   accessMode      AccessMode @default(FREE)
   freeLessonCount Int        @default(2)
+  // Rascunho não existe para ninguém além de quem tem acesso ao curso (o link secreto dá um, de
+  // origem PREVIEW). Vale para o curso inteiro: os caminhos de uma família mudam juntos.
+  status          CourseStatus @default(PUBLISHED)
+  // O segredo do link de prévia; nulo no curso que nunca foi rascunho.
+  previewKey      String?
   lessons     Lesson[]
   releases    CourseRelease[]
 
@@ -128,10 +133,16 @@ enum AccessMode {
   PAID
 }
 
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
 enum AccessSource {
   CODE     // resgatou um código (venda no checkout do criador)
   ADMIN    // concedido à mão no painel
   PURCHASE // reservado para o checkout próprio, ainda não existe
+  PREVIEW  // abriu o link secreto de um rascunho; some quando o segredo troca ou o curso é publicado
 }
 
 // O direito de um aluno a um curso. `course` é a família da abertura (vale para todos os

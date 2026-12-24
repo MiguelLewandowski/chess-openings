@@ -4,7 +4,7 @@
 import type { Language } from '../entities/Language'
 import type { OpeningStyle } from '../entities/OpeningStyle'
 import type { Notebook } from './pawn.read-model'
-import type { AccessMode } from '../entities/CourseAccess'
+import type { AccessMode, CourseStatus } from '../entities/CourseAccess'
 
 export interface LessonSummary {
   id: string
@@ -65,6 +65,8 @@ export interface OpeningSummary {
 // PAID one opens its free sample, and the rest only when `granted` (the logged-in student has
 // the course: bought, redeemed a code or got it from an admin).
 export interface CourseAccessView {
+  // A DRAFT only reaches who holds an access to it (see visibleTo in the API).
+  status: CourseStatus
   mode: AccessMode
   freeLessonCount: number
   granted: boolean
@@ -90,6 +92,8 @@ export interface OpeningDetail extends OpeningSummary {
   notes: LessonNote[]
   // The board of the course's pawns; without a student every pawn is at home. Null for a tutorial.
   notebook: Notebook | null
+  // The same line GET /openings/covers gives, and the only way to a draft's.
+  cover: OpeningCover | null
 }
 
 // A completed lesson's plan (see lessonPlanOf) and the position where it applies: the end of the

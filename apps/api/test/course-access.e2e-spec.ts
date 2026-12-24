@@ -83,7 +83,7 @@ describe('Course access (e2e)', () => {
   it('shows on the course page whether the student has the paid course', async () => {
     await createCourse('defesa-siciliana', 'PAID')
     const res = await request(http()).get('/api/openings/defesa-siciliana')
-    expect(res.body.access).toEqual({ mode: 'PAID', freeLessonCount: 2, granted: false })
+    expect(res.body.access).toEqual({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: false })
   })
 
   it('opens the whole paid course after redeeming a code, without spending a second use', async () => {

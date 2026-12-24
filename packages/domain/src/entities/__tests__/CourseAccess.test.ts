@@ -34,7 +34,7 @@ describe('freeSampleLessonIds', () => {
 })
 
 describe('canOpenLesson', () => {
-  const paid = { accessMode: 'PAID' as const, freeLessonCount: 2, lessons: LESSONS }
+  const paid = { status: 'PUBLISHED' as const, accessMode: 'PAID' as const, freeLessonCount: 2, lessons: LESSONS }
 
   it('opens every lesson of a free course, even without access', () => {
     expect(canOpenLesson({ ...paid, accessMode: 'FREE', lessonId: 'l4', hasAccess: false })).toBe(true)
@@ -50,5 +50,14 @@ describe('canOpenLesson', () => {
 
   it('opens every lesson of a paid course for someone with access', () => {
     expect(canOpenLesson({ ...paid, lessonId: 'l4', hasAccess: true })).toBe(true)
+  })
+
+  it('opens nothing of a draft without access, not even the sample or a free course', () => {
+    expect(canOpenLesson({ ...paid, status: 'DRAFT', lessonId: 'l1', hasAccess: false })).toBe(false)
+    expect(canOpenLesson({ ...paid, status: 'DRAFT', accessMode: 'FREE', lessonId: 'l1', hasAccess: false })).toBe(false)
+  })
+
+  it('opens every lesson of a draft for whoever holds an access', () => {
+    expect(canOpenLesson({ ...paid, status: 'DRAFT', lessonId: 'l4', hasAccess: true })).toBe(true)
   })
 })
