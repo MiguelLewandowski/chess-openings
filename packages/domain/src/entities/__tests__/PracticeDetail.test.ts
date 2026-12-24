@@ -38,4 +38,18 @@ describe('locatePracticeDetail', () => {
     expect(locatePracticeDetail(line, { missed: [] })).toEqual({ missed: [], helped: null })
     expect(locatePracticeDetail(line, {})).toEqual({ missed: null, helped: null })
   })
+
+  it('follows the path of the run, so a move missed in a deviation keeps its own position', () => {
+    const moves = [...LINE, node('6', 'd6', '3', true), node('7', 'd4', '6')]
+    const missed = [{ move: 2, played: 'Nf3' }, { move: 3, played: 'Nc3' }]
+    expect(locatePracticeDetail({ initialFen: 'start', moves }, { missed, path: ['e4', 'e5', 'Bc4', 'd6', 'd4'] }).missed).toEqual([
+      { move: 2, fen: 'after e5', expected: 'Bc4', played: 'Nf3' },
+      { move: 3, fen: 'after d6', expected: 'd4', played: 'Nc3' },
+    ])
+  })
+
+  it('drops what was missed after the path leaves the lesson', () => {
+    const missed = [{ move: 1, played: 'd4' }, { move: 3, played: 'Nc3' }]
+    expect(locatePracticeDetail(line, { missed, path: ['e4', 'e5', 'Bc4', 'h6', 'Nf3'] }).missed).toEqual([{ move: 1, fen: 'start', expected: 'e4', played: 'd4' }])
+  })
 })

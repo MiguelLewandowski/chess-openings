@@ -1,4 +1,5 @@
 import { mainLine, type LineNode } from './MoveLine'
+import { walkPath } from './PracticePath'
 
 // Which moves of a finished run slipped, beyond the counts that score it (PracticeAttempt). It is
 // only kept: neither the SM-2 grade nor the XP looks at it. Moves are numbered as the student
@@ -14,11 +15,15 @@ export interface PracticeDetail {
   helped?: { move: number; help: MoveHelp }[]
   // From the start of the practice to its last move, by the clock on the wall.
   seconds?: number
+  // The moves of the lesson the run went through, both sides, in SAN and in order. Without it (an
+  // older page) the run was the main line.
+  path?: string[]
 }
 
 // The browser stops listing past this, so a run of random clicks is still accepted.
 export const PRACTICE_DETAIL_MAX_MOVES = 50
 export const PRACTICE_DETAIL_MAX_SECONDS = 3600
+export const PRACTICE_PATH_MAX_MOVES = 100
 
 // A move of the line as it was when it was practised: a later edition of the lesson does not
 // change what the student faced.
@@ -49,12 +54,13 @@ export function studentMoveNumber(moves: readonly (Pick<LineNode, 'id' | 'parent
 }
 
 // Puts the position and the line's move beside each reported number. A number the line does not
-// have (a page open while the lesson was edited) is dropped. Null when the browser said nothing.
+// have (a page open while the lesson was edited) is dropped, and so is what comes after the path
+// leaves the lesson. Null when the browser said nothing.
 export function locatePracticeDetail(
   line: { initialFen: string; moves: (LineNode & { isOpponentResponse: boolean })[] },
-  { missed, helped }: PracticeDetail,
+  { missed, helped, path }: PracticeDetail,
 ): { missed: MissedMove[] | null; helped: HelpedMove[] | null } {
-  const played = mainLine(line.moves)
+  const played = path ? walkPath(line.moves, path) : mainLine(line.moves)
   const faced = played.flatMap((node, i) => (node.isOpponentResponse ? [] : [{ fen: i === 0 ? line.initialFen : played[i - 1].fen, expected: node.san }]))
   const at = (move: number): FacedMove[] => (faced[move - 1] ? [{ move, ...faced[move - 1] }] : [])
   return {
