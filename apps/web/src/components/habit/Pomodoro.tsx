@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Coffee, Timer, X } from 'lucide-react'
-import { POMODORO_BONUS_XP, type PomodoroOutcome, type PomodoroSettings } from '@chess-openings/domain'
+import type { PomodoroOutcome, PomodoroSettings } from '@chess-openings/domain'
 import { finishPomodoroAction } from '@/app/actions/progress.actions'
 import { useI18n } from '@/i18n/client'
 import { format, formatNumber, plural } from '@/i18n/format'
@@ -74,7 +74,7 @@ export function PomodoroEngine() {
           .catch(() => null)
           .then((outcome) => {
             setNotice({ kind: 'focus-done', outcome, breakMinutes })
-            notify(outcome?.counted ? format(texts.counted, { xp: outcome.xpEarned, minutes: breakMinutes }) : format(texts.notCounted, { minutes: breakMinutes }))
+            notify(format(texts.done, { minutes: breakMinutes }))
             nav.refresh()
           })
       } else if (step.breakOver) {
@@ -99,11 +99,7 @@ export function PomodoroEngine() {
   const text =
     notice.kind === 'break-over'
       ? p.breakOver
-      : notice.outcome?.counted
-        ? format(p.counted, { xp: formatNumber(locale, notice.outcome.xpEarned), minutes: formatNumber(locale, notice.breakMinutes) })
-        : notice.outcome?.reason === 'no-practice'
-          ? p.noPractice
-          : format(p.notCounted, { minutes: formatNumber(locale, notice.breakMinutes) })
+      : format(p.done, { minutes: formatNumber(locale, notice.breakMinutes) })
 
   return (
     <div role="status" aria-live="polite" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rise-in">
@@ -111,13 +107,6 @@ export function PomodoroEngine() {
         {notice.kind === 'break-over' ? <Timer className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden /> : <Coffee className="mt-0.5 h-5 w-5 shrink-0 text-reward-strong" aria-hidden />}
         <div className="min-w-0 flex-1">
           <p className="text-caption font-semibold text-ink-900">{text}</p>
-          {notice.kind === 'focus-done' && notice.outcome && notice.outcome.newAchievements.length > 0 && (
-            <p className="mt-1">
-              {notice.outcome.newAchievements.map((key) => (
-                <span key={key} className="nb-stamp habit-stamp-in mr-2 !text-reward-strong">{t.habit.achievements.items[key].name}</span>
-              ))}
-            </p>
-          )}
           {notice.kind === 'break-over' && <PomodoroStartButton className="mt-2" onStarted={() => setNotice(null)} label={p.again} />}
         </div>
         <button type="button" onClick={() => setNotice(null)} aria-label={p.dismiss} className="-mr-1 h-7 w-7 shrink-0 rounded-full text-ink-500 hover:bg-surface-sunken hover:text-ink-900 flex items-center justify-center">
@@ -221,7 +210,7 @@ export function PomodoroCard({ pomodorosToday }: { pomodorosToday: number }) {
 
   return (
     <div>
-      <p className="text-caption text-ink-700">{format(p.intro, { xp: formatNumber(locale, POMODORO_BONUS_XP) })}</p>
+      <p className="text-caption text-ink-700">{p.intro}</p>
       <div role="group" aria-label={p.title} className="mt-3 flex flex-wrap gap-2">
         {POMODORO_PRESETS.map((preset) => {
           const selected = preset.focusMinutes === settings.focusMinutes && preset.breakMinutes === settings.breakMinutes

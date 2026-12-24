@@ -253,12 +253,7 @@ function Result({ outcome, card, t, locale }: { outcome: SafetyAttemptOutcome; c
           </li>
         ))}
       </ul>
-      {outcome.xpEarned > 0 ? (
-        <p className="mt-3 text-[17px] font-semibold text-brass-ink">{format(s.xp, { xp: outcome.xpEarned })}</p>
-      ) : (
-        outcome.dailyCapReached && <p className="mt-3 text-[17px] text-ink-600">{t.puzzle.rushPlay.dailyCap}</p>
-      )}
-      <p className="mt-2 text-[17px] text-ink-600">{plural(locale, outcome.intervalDays, s.comesBack)}</p>
+      <p className="mt-3 text-[17px] text-ink-600">{plural(locale, outcome.intervalDays, s.comesBack)}</p>
       <p className="mt-3 border-l-2 border-accent pl-3 text-[17px] leading-relaxed text-ink-800">
         {s.tip}: {s.tips[card.kind]}
       </p>

@@ -445,6 +445,16 @@ export const sounds = {
       mallet(ctx, to, now, 329.63, 0.09, 0.35, 0.12)
       mallet(ctx, to, now, 392, 0.18, 0.6, 0.13)
     }),
+  // The lesson's pawn set down on its square: the wood of a move, smaller and farther.
+  pawnStep: () => play('pawn-step', (ctx, to, now) => knock(ctx, to, now, { pitch: 1.12, gain: 0.4, weight: 0.2, muffle: 2200 })),
+  // It becomes a queen: a stamp on paper (a low, muffled wood and a breath) over a deep fifth.
+  queen: () =>
+    play('queen', (ctx, to, now) => {
+      knock(ctx, to, now, { pitch: 0.7, gain: 1.05, weight: 1, muffle: 1100 })
+      softNoise(ctx, to, now, 900, 0.6, 0.05, 0.006, 0.12)
+      mallet(ctx, to, now, 130.81, 0.05, 0.9, 0.12)
+      mallet(ctx, to, now, 196, 0.05, 1, 0.1)
+    }),
   // A level, a goal or a milestone: a longer run.
   fanfare: () =>
     play('fanfare', (ctx, to, now) => {
