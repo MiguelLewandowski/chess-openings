@@ -2,6 +2,7 @@ import { GuestEntryButton } from '@/components/GuestButton'
 import { GuestSaveInvite } from '@/components/GuestSaveInvite'
 import { loginPathFor } from '@/lib/safe-next-path'
 import type { Messages } from '@/i18n/messages'
+import { GuestDoor } from './GuestDoor'
 import { HeroLesson } from './HeroLesson'
 
 type HomeText = Messages['home']
@@ -15,10 +16,12 @@ const BOARD = 'max(300px, min(calc(100dvh - 13.5rem), calc(100cqw - 23.25rem), 6
 
 // Where the closing's main button leads: the next lesson of the course the landing's lesson comes
 // from, when it exists in the visitor's language; otherwise the main button's own lesson, under
-// its own words. A visitor goes through the login page, which lets them in as a guest.
-export function landingClosing(home: HomeText, demoNext: string | undefined, firstLesson: string | undefined): { url: string; label: string } {
-  if (demoNext) return { url: loginPathFor(demoNext), label: home.heroLesson.next }
-  return { url: firstLesson ? loginPathFor(firstLesson) : '/register', label: home.hero.open }
+// its own words. `door` is the lesson the button enters as a guest (see GuestDoor); `url` is the
+// same way through the login page, for a click the browser handles by itself (a new tab).
+export function landingClosing(home: HomeText, demoNext: string | undefined, firstLesson: string | undefined): { url: string; label: string; door: { next: string; guided: boolean } | null } {
+  if (demoNext) return { url: loginPathFor(demoNext), label: home.heroLesson.next, door: { next: demoNext, guided: false } }
+  if (firstLesson) return { url: loginPathFor(firstLesson), label: home.hero.open, door: { next: firstLesson, guided: true } }
+  return { url: '/register', label: home.hero.open, door: null }
 }
 
 const BEGINNER_BUTTON =
@@ -67,15 +70,17 @@ export function LandingHero({
           )}
         </div>
       </div>
-      <HeroLesson
-        className="mt-3 sm:mt-4"
-        board={BOARD}
-        nextUrl={closing.url}
-        nextLabel={closing.label}
-        closingNote={
-          <GuestSaveInvite t={{ ...guest, saveBody: home.heroLesson.saveBody }} next={demoNext ?? firstLesson ?? '/openings'} />
-        }
-      />
+      <GuestDoor href={closing.url} door={closing.door}>
+        <HeroLesson
+          className="mt-3 sm:mt-4"
+          board={BOARD}
+          nextUrl={closing.url}
+          nextLabel={closing.label}
+          closingNote={
+            <GuestSaveInvite t={{ ...guest, saveBody: home.heroLesson.saveBody }} next={demoNext ?? firstLesson ?? '/openings'} />
+          }
+        />
+      </GuestDoor>
     </section>
   )
 }

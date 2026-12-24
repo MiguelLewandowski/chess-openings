@@ -15,6 +15,7 @@ import {
   ResetPassword,
   currentStreak,
   guestEmail,
+  isGuestEmail,
   type IMailer,
   type Language,
 } from '@chess-openings/domain'
@@ -28,6 +29,11 @@ import { MetricsService } from '../metrics/metrics.service'
 import type { RegisterDto } from './dto/register.dto'
 import type { LoginDto } from './dto/login.dto'
 import type { AuthResponseDto, UserDto } from './dto/auth-response.dto'
+
+// Counted from the last visit: the web trades the token for a fresh one while it is in use (see
+// AuthController.renew). A guest gets longer, because there is no password to come back with.
+const ACCOUNT_SESSION = '7d'
+const GUEST_SESSION = '30d'
 
 type UserRecord = {
   id: string
@@ -135,6 +141,12 @@ export class AuthService {
     return this.buildAuthResponse(user)
   }
 
+  async renew(userId: string): Promise<AuthResponseDto> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } })
+    if (!user) throw new UnauthorizedException('User not found.')
+    return this.buildAuthResponse(user)
+  }
+
   // Answers before the e-mail goes out and the same way for every address: how long the
   // request takes must not tell whether the account exists. A failed send is only logged.
   forgotPassword(email: string, language: Language = DEFAULT_LANGUAGE): Promise<void> {
@@ -170,7 +182,10 @@ export class AuthService {
 
   // `sv` ties the token to the password it was issued under (see JwtStrategy).
   private buildAuthResponse(user: UserRecord): AuthResponseDto {
-    const token = this.jwt.sign({ sub: user.id, email: user.email, role: user.role, sv: user.sessionVersion })
+    const token = this.jwt.sign(
+      { sub: user.id, email: user.email, role: user.role, sv: user.sessionVersion },
+      { expiresIn: isGuestEmail(user.email) ? GUEST_SESSION : ACCOUNT_SESSION },
+    )
     return { token, user: this.toUserDto(user) }
   }
 
