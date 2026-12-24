@@ -26,6 +26,9 @@ export interface PracticePaths {
   seen: number
   total: number
   next: string[]
+  // `next` takes a deviation the student has not practised yet: its answers have to be taught
+  // before they are asked.
+  isNew: boolean
 }
 
 // A reply nobody measured is a rare one.
@@ -103,6 +106,17 @@ export function drawPracticePath(paths: readonly PracticePath[], seen: readonly 
   let left = random() * pool.reduce((sum, path) => sum + path.weight, mainWeight) - mainWeight
   if (left < 0) return main
   return pool.find((path) => (left -= path.weight) < 0) ?? main
+}
+
+export function practicePathsOf(
+  moves: readonly PathNode[],
+  history: { practiced: boolean; runs: readonly (readonly string[])[] },
+  random: () => number,
+): PracticePaths {
+  const paths = practicePaths(moves)
+  const seen = seenPaths(paths, history)
+  const next = drawPracticePath(paths, seen, random)
+  return { seen: seen.length, total: paths.length, next: next?.sans ?? [], isNew: next !== null && next.deviations.length > 0 && !seen.includes(next) }
 }
 
 const goesThrough = (sans: readonly string[], start: readonly string[]): boolean => start.every((san, ply) => sans[ply] === san)

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
-import { canOpenLesson, courseKeyOf, drawPracticePath, knownStretch, mainLine, practicePaths, seenPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
+import { canOpenLesson, courseKeyOf, knownStretch, mainLine, practicePathsOf, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 export interface LessonReader {
   userId: string
@@ -89,13 +89,11 @@ export class LessonService {
     const practice = exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
     if (opening.isTutorial || !theory || !practice || !sameLine(lineOf(theory), lineOf(practice))) return null
 
-    const all = practicePaths(theory.moves)
     const practiced = practice.progress.length > 0
-    const runs = practiced && all.length > 1
+    const runs = practiced
       ? await this.prisma.practiceSubmission.findMany({ where: { userId, exerciseId: practice.id, path: { not: null } }, select: { path: true }, distinct: ['path'] })
       : []
-    const seen = seenPaths(all, { practiced, runs: runs.flatMap(({ path }) => (path ? [path.split(' ')] : [])) })
-    return { seen: seen.length, total: all.length, next: drawPracticePath(all, seen, Math.random)?.sans ?? [] }
+    return practicePathsOf(theory.moves, { practiced, runs: runs.flatMap(({ path }) => (path ? [path.split(' ')] : [])) }, Math.random)
   }
 
   private async assertCanOpen(

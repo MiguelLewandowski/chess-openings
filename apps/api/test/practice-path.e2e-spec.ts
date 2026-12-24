@@ -52,13 +52,13 @@ describe('Practice that takes a deviation (e2e)', () => {
 
   it('counts the paths and draws the next one: the main line, then one new deviation at a time', async () => {
     jest.spyOn(Math, 'random').mockReturnValue(0.99)
-    expect(await paths()).toEqual({ seen: 0, total: 3, next: MAIN })
+    expect(await paths()).toEqual({ seen: 0, total: 3, next: MAIN, isNew: false })
 
     await send({ path: MAIN }).expect(201)
-    expect(await paths()).toEqual({ seen: 1, total: 3, next: BISHOP })
+    expect(await paths()).toEqual({ seen: 1, total: 3, next: BISHOP, isNew: true })
 
     await send({ path: BISHOP }).expect(201)
-    expect(await paths()).toEqual({ seen: 2, total: 3, next: ['e4', 'e5', 'Bc4', 'd6', 'd4'] })
+    expect(await paths()).toEqual({ seen: 2, total: 3, next: ['e4', 'e5', 'Bc4', 'd6', 'd4'], isNew: true })
   })
 
   it('keeps a move missed in a deviation with its own position and the move expected there', async () => {

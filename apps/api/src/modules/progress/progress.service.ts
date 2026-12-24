@@ -97,13 +97,8 @@ interface ProfileOpening {
   }[]
 }
 
-// The main practice of a lesson.
+// The moves of an exercise, and where they start.
 interface PracticeLine {
-  initialFen: string | null
-  moves: (LineNode & { isOpponentResponse: boolean })[]
-}
-
-interface PracticedLine {
   initialFen: string | null
   moves: (LineNode & { isOpponentResponse: boolean })[]
 }
@@ -401,9 +396,9 @@ export class ProgressService {
   // The main practice has only the main line: a run that took a deviation walked the lesson's theory.
   private async practicedLine(
     tx: Prisma.TransactionClient,
-    exercise: PracticedLine & { lessonId: string; type: string; cardKind: string | null },
+    exercise: PracticeLine & { lessonId: string; type: string; cardKind: string | null },
     path?: string[],
-  ): Promise<PracticedLine> {
+  ): Promise<PracticeLine> {
     if (!path || exercise.type !== 'PRACTICE' || exercise.cardKind !== null || walkPath(exercise.moves, path).length === path.length) return exercise
     const theory = await tx.exercise.findFirst({
       where: { lessonId: exercise.lessonId, type: 'THEORY', retiredAt: null },

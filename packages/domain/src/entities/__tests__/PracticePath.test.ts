@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drawPracticePath, practicePaths, seenPaths, walkPath, type PathNode } from '../PracticePath'
+import { drawPracticePath, practicePaths, practicePathsOf, seenPaths, walkPath, type PathNode } from '../PracticePath'
 
 const MEASURED = { also: [], miss: [] }
 let ids = 0
@@ -115,5 +115,17 @@ describe('drawPracticePath', () => {
     const rare = practicePaths(tree([MAIN, LINES[1]], { Nf6: 0.01, Bc5: 0.8 }))
     expect(sans(drawPracticePath(rare, rare, () => 0.49))).toBe(MAIN)
     expect(sans(drawPracticePath(rare, rare, () => 0.51))).toBe(LINES[1])
+  })
+})
+
+describe('practicePathsOf', () => {
+  const nodes = tree(LINES, SHARES)
+  const of = (practiced: boolean, runs: string[], at: number) => practicePathsOf(nodes, { practiced, runs: runs.map(moves) }, () => at)
+
+  it('should say when the next practice takes a deviation the student has not seen', () => {
+    expect(of(false, [], 0.99)).toEqual({ seen: 0, total: 4, next: moves(MAIN), isNew: false })
+    expect(of(true, [], 0.99)).toEqual({ seen: 1, total: 4, next: moves(LINES[1]), isNew: true })
+    expect(of(true, [], 0)).toEqual({ seen: 1, total: 4, next: moves(MAIN), isNew: false })
+    expect(of(true, [LINES[1]], 0.6)).toEqual({ seen: 2, total: 4, next: moves(LINES[1]), isNew: false })
   })
 })
