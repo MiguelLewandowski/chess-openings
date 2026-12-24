@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { BrandLogo, EmptyState, buttonClasses } from '@/components/ui'
+import { PublicHeader } from '@/components/layout/PublicHeader'
+import { MessageSheet } from '@/components/notebook'
+import { buttonClasses } from '@/components/ui'
 import { getI18n } from '@/i18n/server'
 import { getSession } from '@/lib/session'
 import { notFoundHome } from '@/lib/account'
@@ -10,22 +12,13 @@ export default async function NotFound() {
   const [{ t }, session] = await Promise.all([getI18n(), getSession()])
   const home = notFoundHome(Boolean(session))
   return (
-    <div className="flex-1 min-h-[60vh] flex flex-col items-center justify-center gap-7 px-4 py-10">
-      <Link href="/" className="no-underline hover:no-underline">
-        <BrandLogo className="h-9" />
-      </Link>
-      <div className="w-full max-w-lg rounded-[2px] bg-surface-card shadow-(--shadow-paper)">
-      <EmptyState
-        className="py-9! sm:px-8"
-        title={t.errors.notFound.title}
-        description={t.errors.notFound.description}
-        action={
-          <Link href={home} className={buttonClasses()}>
-            {home === '/painel' ? t.errors.notFound.toDashboard : t.errors.notFound.toHome}
-          </Link>
-        }
-      />
-      </div>
+    <div className="flex min-h-dvh flex-col bg-surface-app">
+      <PublicHeader homeLabel={t.home.header.home} />
+      <MessageSheet title={t.errors.notFound.title} detail={t.errors.notFound.description}>
+        <Link href={home} className={buttonClasses({ size: 'lg', className: 'w-full sm:w-fit sm:min-w-[260px]' })}>
+          {home === '/painel' ? t.errors.notFound.toDashboard : t.errors.notFound.toHome}
+        </Link>
+      </MessageSheet>
     </div>
   )
 }

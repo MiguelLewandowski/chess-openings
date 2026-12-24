@@ -78,7 +78,7 @@ export function LoginForm({
 
       <ArrivalEntry {...arrival} next={next} />
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         {next && <input type="hidden" name="next" value={next} />}
         <AuthField
           label={t.auth.fields.email}
@@ -118,7 +118,7 @@ export function LoginForm({
       {/* A guest entering as another guest would leave the first one's progress behind. */}
       {!redeeming && !isGuest && !arrival.startNow && <GuestButton next={next || undefined} />}
 
-      <p className="text-center mt-6 text-ink-600 text-caption">
+      <p className="text-center mt-4 text-ink-600 text-caption">
         {t.auth.login.noAccount}{' '}
         <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="link-pen">
           {t.auth.login.createOne}

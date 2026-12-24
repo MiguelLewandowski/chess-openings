@@ -72,7 +72,7 @@ export default function GuestButton({ next, legal = true }: { next?: string; leg
   const { t } = useI18n();
   return (
     <div>
-      <div className="flex items-center gap-3 my-5 text-caption text-ink-400" aria-hidden>
+      <div className="flex items-center gap-3 my-3 text-caption text-ink-400" aria-hidden>
         <span className="h-px flex-1 bg-border-default" />
         {t.auth.guest.or}
         <span className="h-px flex-1 bg-border-default" />

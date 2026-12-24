@@ -17,7 +17,8 @@ const SPINES = [
 // top, then a split screen. On the left, from 900px up, the shop's welcome on walnut with a row
 // of books; on the right, the form on a sheet of paper. On a phone only the form shows, so the
 // fields are on the first screen.
-export async function AuthScreen({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
+// `book`: the course the visitor was opening stands on the shelf, in the place of the welcome.
+export async function AuthScreen({ title, lead, book, children }: { title: string; lead?: string; book?: React.ReactNode; children: React.ReactNode }) {
   const { t } = await getI18n();
   const hero = t.home.hero;
   const [before, after] = hero.title.split('{play}');
@@ -31,9 +32,10 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
 
       <div className="grid flex-1 min-[900px]:grid-cols-2">
         <div
-          aria-hidden
-          className="wood-side relative hidden flex-col justify-between gap-10 overflow-hidden px-12 pt-14 min-[900px]:flex"
+          aria-hidden={book ? undefined : true}
+          className={`wood-side relative hidden flex-col justify-between overflow-hidden px-12 min-[900px]:flex ${book ? 'pt-8' : 'gap-10 pt-14'}`}
         >
+          {book ?? (
           <div className="max-w-[26em]">
             <p className="font-display text-display font-semibold leading-[1.05] tracking-[-0.01em] text-on-wood">
               {before}
@@ -42,8 +44,9 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
             </p>
             <p className="mt-4 text-body leading-relaxed text-on-wood-muted">{hero.lead}</p>
           </div>
+          )}
           <div>
-            <div className="flex items-end gap-1 px-1.5">
+            {!book && <div className="flex items-end gap-1 px-1.5">
               {SPINES.map((spine, index) => (
                 <span
                   key={index}
@@ -51,17 +54,17 @@ export async function AuthScreen({ title, lead, children }: { title: string; lea
                   style={{ height: spine.h, width: spine.w }}
                 />
               ))}
-            </div>
+            </div>}
             <div className="-mx-12 h-3.5 bg-wood-deep shadow-[inset_0_2px_0_rgba(195,154,74,.35)]" />
           </div>
         </div>
 
-        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-12">
-          <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-6 pb-7 shadow-(--shadow-stack) sm:px-7">
-            <div className="mb-5 border-b border-ribbon pb-3">
+        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-5">
+          <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-5 pb-6 shadow-(--shadow-stack) sm:px-7">
+            <div className="mb-4 border-b border-ribbon pb-2.5">
               <h1 className="font-display text-title font-semibold leading-[1.05] text-ink-900">{title}</h1>
             </div>
-            {lead && <p className="mb-6 text-body leading-snug text-ink-600">{lead}</p>}
+            {lead && <p className="mb-4 text-body leading-snug text-ink-600">{lead}</p>}
             {children}
           </main>
         </div>
