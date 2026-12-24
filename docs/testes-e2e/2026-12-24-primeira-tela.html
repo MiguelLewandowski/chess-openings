@@ -45,7 +45,7 @@
 {
  "id": "primeira-tela",
  "titulo": "A página inicial cabe na primeira tela do celular e ficou mais curta",
- "pr": "",
+ "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/210",
  "ambiente": "Local: web em http://localhost:3000 e API em http://localhost:3001",
  "geradoEm": "24/12/2026",
  "oQueMudou": "No celular, o tabuleiro e o botão \"Próximo lance\" aparecem inteiros sem rolar, e o tabuleiro já vem desenhado antes de a página terminar de carregar. Saíram os textos repetidos sobre revisão; ficou a ficha de devolução no fim. A imagem e a descrição que aparecem ao mandar o link são novas. A ordem lição, estante, diagnóstico não mudou, nem a lição em si.",
@@ -66,6 +66,19 @@
    ],
    "esperado": "O tabuleiro e o botão ficam inteiros na tela em todos os passos, e \"Grátis e sem cadastro.\" está à vista.",
    "verificadoPeloAgente": "Medido no navegador em 390x664 e 360x640, em português, inglês e espanhol."
+  },
+  {
+   "nome": "A demonstração termina no peão",
+   "tipo": "principal",
+   "quem": "Visitante, sem entrar",
+   "preCondicao": "Página inicial em português, no celular.",
+   "passos": [
+    "Avance até \"Agora é sua vez\" e clique",
+    "Jogue e4, Bc4 e d3",
+    "Clique em \"Continuar o curso\""
+   ],
+   "esperado": "Aparecem \"De memória!\", a coluna com o peão que saiu de casa e o botão, tudo à vista. O botão abre a lição 2 sem pedir senha.",
+   "verificadoPeloAgente": "Rodado no navegador em 390x664 e 1280x720."
   },
   {
    "nome": "Página inteira, sem buraco",
@@ -89,7 +102,7 @@
     "Volte e clique em \"Comece do zero\""
    ],
    "esperado": "O primeiro abre o curso da casa; o segundo, a trilha de quem nunca jogou. Nenhum pede senha.",
-   "verificadoPeloAgente": ""
+   "verificadoPeloAgente": "Clicados no navegador em 390x844: cada um abriu a sua lição, sem tela de senha."
   },
   {
    "nome": "Imagem do link",
