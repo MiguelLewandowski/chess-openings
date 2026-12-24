@@ -14,6 +14,11 @@ export const mistakes = defineMessages(
       action: 'Ver meus erros',
       due: { one: '1 para revisar hoje', other: '{count} para revisar hoje' },
     },
+    noAccount: {
+      title: 'Não joga em outro site?',
+      text: 'Jogue com um adversário daqui e, no fim, reveja a partida com o treinador. Três partidas revisadas também fecham este passo da trilha.',
+      play: 'Jogar e rever uma partida',
+    },
     summary: {
       title: 'Seus erros mais comuns',
       total: { one: '1 exercício guardado', other: '{count} exercícios guardados' },
@@ -95,6 +100,11 @@ export const mistakes = defineMessages(
         action: 'See my mistakes',
         due: { one: '1 to review today', other: '{count} to review today' },
       },
+      noAccount: {
+        title: 'Not playing anywhere else?',
+        text: 'Play an opponent here and, at the end, review the game with the coach. Three games reviewed also close this step of the trail.',
+        play: 'Play and review a game',
+      },
       summary: {
         title: 'Your most common mistakes',
         total: { one: '1 exercise saved', other: '{count} exercises saved' },
@@ -174,6 +184,11 @@ export const mistakes = defineMessages(
         detail: 'Tus propias jugadas malas de Lichess o Chess.com, de vuelta como ejercicio.',
         action: 'Ver mis errores',
         due: { one: '1 para repasar hoy', other: '{count} para repasar hoy' },
+      },
+      noAccount: {
+        title: '¿No juegas en otro sitio?',
+        text: 'Juega con un rival de aquí y, al final, revisa la partida con el entrenador. Tres partidas revisadas también cierran este paso del camino.',
+        play: 'Jugar y revisar una partida',
       },
       summary: {
         title: 'Tus errores más comunes',

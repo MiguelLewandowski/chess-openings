@@ -187,11 +187,14 @@ export default async function LessonPage({
         )
     }
 
+    const leftBook = requested ? due.find(r => r.exercise.id === requested.id)?.leftBook : null
     const toSession = (exercise: typeof selectedExercise) => ({
         id: exercise.id,
         initialFen: exercise.initialFen ?? ChessWrapper.STARTING_FEN,
         moves: exercise.moves,
-        intro: exercise.description,
+        // A line a game brought back says so as it opens. It names no move: the page would mark its
+        // square on the board, as if it were the one to play.
+        intro: exercise.id === requested?.id && leftBook ? t.chess.sparring.book.cameBack : exercise.description,
     })
 
     // A line from the first move, long enough to start a game from (two moves of the student).

@@ -67,7 +67,7 @@ export default async function TrainingPage() {
                 // With its margin, whole lines of the sheet: the words under it stay on the rules.
                 'w-(--room) supports-[width:round(down,1px,1px)]:w-[calc(round(down,var(--room),36px)-12px)]',
                 // What is left of a phone once the rest of the page has its place; a guest has a line more on top.
-                isGuestEmail(session.email) ? '[--room:clamp(160px,100dvh-565px,100%)]' : '[--room:clamp(170px,100dvh-520px,100%)]',
+                isGuestEmail(session.email) ? '[--room:clamp(160px,100dvh-565px,100%)]' : '[--room:clamp(170px,100dvh-520px,100%)] [@media(max-height:780px)]:max-sm:[--room:clamp(160px,100dvh-540px,100%)]',
               )}
             >
               {/* The position the student answers: after the opponent's move. */}

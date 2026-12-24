@@ -1,7 +1,7 @@
 // The beginner's trail on the web side: where each step's button leads, and the marks that make
 // a lesson, a training or a game opened from the trail lead back to it when done.
 
-import { trailNextFrom, type TrailOptions, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
+import { trailNextFrom, type TrailPhaseView, type TrailProgress, type TrailStepTarget } from '@chess-openings/domain'
 
 export const TRAIL_PATH = '/trilha'
 // On the trail: another phase than the current one, opened by its name.
@@ -71,16 +71,23 @@ export interface TrailAnswers {
   skippedRules: boolean
 }
 
+// The answer given on this browser, or on any other: the account keeps it (absent in an older API).
+function answersOf(trail: TrailProgress | null, { knowsMoves, skippedRules }: TrailAnswers): TrailAnswers {
+  return { knowsMoves: knowsMoves || trail?.knowsMoves === 'library', skippedRules: skippedRules || trail?.knowsMoves === 'trail' }
+}
+
 // Whether the trail is this student's way on. An account has one next step, and Today, the trail,
 // the library's desk and the end of a lesson all point to it: the trail's for a beginner, the
 // notebooks' for whoever studies an opening or went to choose one.
-export function followsTrail(trail: TrailProgress | null, { knowsMoves, skippedRules }: TrailAnswers): trail is TrailProgress {
+export function followsTrail(trail: TrailProgress | null, answers: TrailAnswers): trail is TrailProgress {
+  const { knowsMoves, skippedRules } = answersOf(trail, answers)
   return trail !== null && trail.next !== null && !trail.studiesOpenings && (skippedRules || !knowsMoves)
 }
 
 // What the dashboard shows of the trail: its next step for a beginner on it; the one question on a
 // first visit; nothing for everyone else, who finds the trail in the menu.
-export function dashboardTrailEntry({ firstVisit, trail, ...answers }: TrailAnswers & { firstVisit: boolean; trail: TrailProgress | null }): 'question' | 'card' | 'none' {
+export function dashboardTrailEntry({ firstVisit, trail, ...browser }: TrailAnswers & { firstVisit: boolean; trail: TrailProgress | null }): 'question' | 'card' | 'none' {
+  const answers = answersOf(trail, browser)
   if (followsTrail(trail, answers) && (trail.started || answers.skippedRules)) return 'card'
   return firstVisit && !answers.knowsMoves ? 'question' : 'none'
 }
@@ -131,7 +138,7 @@ export function trailAnswers(cookies: CookieJar, userId: string): TrailAnswers {
 }
 
 // The trail as this student set it: either answer starts it past the rules (the API's skip=rules).
-export function trailOptions(cookies: CookieJar, userId: string): Required<TrailOptions> {
+export function trailOptions(cookies: CookieJar, userId: string): { skipRules: boolean } {
   const { knowsMoves, skippedRules } = trailAnswers(cookies, userId)
   return { skipRules: knowsMoves || skippedRules }
 }

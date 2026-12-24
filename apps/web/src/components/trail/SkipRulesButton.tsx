@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { answerKnowsMovesAction } from '@/app/actions/trail.actions'
 import { skipRulesCookie } from '@/lib/trail'
 
 // "I already know how the pieces move": remembered for this student; the page reads the trail again
@@ -12,6 +13,7 @@ export function SkipRulesButton({ userId, label }: { userId: string; label: stri
       type="button"
       onClick={() => {
         document.cookie = skipRulesCookie(userId)
+        void answerKnowsMovesAction('trail')
         router.refresh()
       }}
       className="link-pen w-fit text-left text-body leading-9 whitespace-nowrap"
