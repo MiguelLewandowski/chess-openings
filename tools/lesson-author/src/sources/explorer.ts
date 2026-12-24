@@ -1,3 +1,4 @@
+import { positionKey } from '@chess-openings/domain'
 import { sideToMove } from '../chess/notation'
 import type { DiskCache } from './cache'
 import { fetchWithBackoff, sleep } from './engine'
@@ -28,6 +29,15 @@ interface RawExplorer {
 // Rating buckets the Lichess explorer accepts; each one is a lower bound (1600 = 1600–1799).
 export const RATING_BUCKETS = [400, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const
 
+// Who the lessons are written for, when the repertoire does not say ("faixa: 1200-1400").
+export const DEFAULT_RATING_RANGE = '1000-1600'
+
+// "1000–1599": the players a set of buckets covers, as people read it.
+export function ratingLabel(buckets: number[]): string {
+  const next = RATING_BUCKETS.find((b) => b > buckets[buckets.length - 1])
+  return next ? `${buckets[0]}–${next - 1}` : `${buckets[0]}+`
+}
+
 // "1000-1600" -> [1000, 1200, 1400]: the buckets whose lower bound falls in [from, to).
 export function ratingBuckets(range: string): number[] {
   const [from, to] = range.split('-').map((n) => Number(n.trim()))
@@ -45,12 +55,15 @@ export class LichessExplorer {
   constructor(
     private readonly token: string | undefined,
     private readonly cache: DiskCache,
-    // Default 1600–2000: the level of the students the lessons are written for.
-    private readonly amateurRatings: number[] = [1600, 1800, 2000],
+    private readonly amateurRatings: number[],
   ) {}
 
   // Set when the service stops answering: the rest of the run uses only the cache.
   private down = false
+
+  get ratings(): string {
+    return ratingLabel(this.amateurRatings)
+  }
 
   get available(): boolean {
     return Boolean(this.token)
@@ -59,8 +72,10 @@ export class LichessExplorer {
   async query(fen: string, db: ExplorerDb): Promise<ExplorerResult | null> {
     if (!this.token) return null
     const ratings = this.amateurRatings.join(',')
-    const namespace = db === 'masters' ? 'explorer-masters' : ratings === '1600,1800,2000' ? 'explorer-amateurs' : `explorer-amateurs-${ratings}`
-    const cached = await this.cache.get<ExplorerResult | null>(namespace, fen)
+    const namespace = db === 'masters' ? 'explorer-masters' : `explorer-amateurs-${ratings}`
+    // The move counters do not change the answer: every move order to a position asks once.
+    const key = positionKey(fen)
+    const cached = await this.cache.get<ExplorerResult | null>(namespace, key)
     // A cached null is a failure saved by an older version: ask again.
     if (cached) return cached
     if (this.down) return null
@@ -80,7 +95,7 @@ export class LichessExplorer {
     // it, or every later run silently sees "no games" there.
     if (!response?.ok) return null
     const result = normalizeExplorer((await response.json()) as RawExplorer, fen)
-    await this.cache.set(namespace, fen, result)
+    await this.cache.set(namespace, key, result)
     return result
   }
 }

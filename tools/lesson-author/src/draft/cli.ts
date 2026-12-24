@@ -1,12 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { Chess } from 'chess.js'
-import { sanFromPt } from '../chess/notation'
 import type { Color } from '../chess/types'
-import { readRepertoireText, tokenize } from '../pgn/lines'
+import { playLine, readRepertoireText } from '../pgn/lines'
 import { allNodes } from '../pgn/read'
-import { ratingBuckets } from '../sources/explorer'
+import { DEFAULT_RATING_RANGE, ratingBuckets, ratingLabel as labelOfBand } from '../sources/explorer'
 import { cache, createEngine, createExplorer, packageDir, resolveUserPath } from '../setup'
 import { DEFAULT_DRAFT, positionKey, RepertoireBuilder } from './build'
 import { splitChapters } from './chapters'
@@ -58,7 +56,7 @@ async function main(): Promise<void> {
       cor: { type: 'string' },
       nome: { type: 'string' },
       licoes: { type: 'string', default: '15' },
-      rating: { type: 'string', default: '1000-1600' },
+      rating: { type: 'string', default: DEFAULT_RATING_RANGE },
       base: { type: 'string' },
       'ate-lance': { type: 'string', default: '10' },
       'min-freq': { type: 'string', default: String(DEFAULT_DRAFT.minShare) },
@@ -86,7 +84,7 @@ async function main(): Promise<void> {
   const student: Color = values.cor ? parseColor(values.cor) : start.lastColor
   const name = values.nome ?? values.inicio
   const buckets = ratingBuckets(values.rating)
-  const ratingLabel = `${buckets[0]}–${buckets[buckets.length - 1] + 199}`
+  const ratingLabel = labelOfBand(buckets)
   const base = values.base ? await loadBase(resolveUserPath(values.base), student) : new Map<string, string>()
 
   const engine = createEngine({ stockfish: values.stockfish, depth: Number(values.depth), log })
@@ -128,6 +126,7 @@ async function main(): Promise<void> {
   const text = renderRepertoire({
     name,
     student,
+    ratings: values.rating,
     chapters,
     settings: [
       `início: ${values.inicio} | adversários: ${ratingLabel} (Lichess, blitz/rápidas/clássicas)`,
@@ -157,21 +156,7 @@ async function main(): Promise<void> {
 }
 
 function parseStart(text: string): { sans: string[]; lastColor: Color } {
-  const chess = new Chess()
-  const sans: string[] = []
-  for (const { move: token } of tokenize(text)) {
-    let move
-    for (const candidate of [sanFromPt(token), token]) {
-      try {
-        move = chess.move(candidate)
-        break
-      } catch {
-        // try the other notation
-      }
-    }
-    if (!move) throw new Error(`"${token}" não é um lance legal em --inicio`)
-    sans.push(move.san)
-  }
+  const { sans } = playLine(text)
   if (sans.length === 0) throw new Error('--inicio precisa de pelo menos um lance')
   return { sans, lastColor: sans.length % 2 === 1 ? 'w' : 'b' }
 }

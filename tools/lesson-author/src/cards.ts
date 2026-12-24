@@ -51,7 +51,7 @@ export const DEFAULT_CARDS: CardOptions = {
   solutionPlies: 3,
 }
 
-// Critical positions: the student's moves that 1600–2000 players most often miss. They are
+// Critical positions: the student's moves that players of their level most often miss. They are
 // the moments the repertoire actually has to be remembered, not played on general principles.
 export function mineCriticalPositions(chapter: Chapter, main: NodeDossier[], options = DEFAULT_CARDS): Card[] {
   const candidates = main
@@ -72,7 +72,7 @@ export function mineCriticalPositions(chapter: Chapter, main: NodeDossier[], opt
       id: `c${chapter.index + 1}-crit${i + 1}`,
       kind: 'CRITICAL',
       title: `Crítica: após ${previous.label}`,
-      reason: `Só ${Math.round(share * 100)}% dos jogadores de 1600–2000 jogam ${d.label} nesta posição.`,
+      reason: `Só ${Math.round(share * 100)}% dos jogadores de ${d.players} jogam ${d.label} nesta posição.`,
       initialFen: d.node.fenBefore,
       studentColor: chapter.studentColor,
       roots: chainFromSans(d.node.fenBefore, sans, `c${chapter.index + 1}-crit${i + 1}`),
@@ -132,7 +132,7 @@ export async function mineTraps(
         sourceNodeId: d.node.id,
         title: `Armadilha: ${label}?`,
         reason:
-          `${Math.round(mistake.share * 100)}% dos jogadores de 1600–2000 jogam ${label}; depois dele a engine dá ` +
+          `${Math.round(mistake.share * 100)}% dos jogadores de ${d.players} jogam ${label}; depois dele a engine dá ` +
           `${formatCp(evalAfter)} para o aluno (contra ${formatCp(d.evalStudentCp)} no lance do repertório).`,
         initialFen,
         // The engine's line, cut to a length a student can remember.

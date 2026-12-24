@@ -8,7 +8,7 @@ import { readRepertoireText } from '../pgn/lines'
 import { mainline } from '../pgn/read'
 import type { EngineResult } from '../sources/engine'
 import type { ExplorerResult } from '../sources/explorer'
-import { ratingBuckets } from '../sources/explorer'
+import { ratingBuckets, ratingLabel } from '../sources/explorer'
 import { FakeEngine } from './helpers'
 
 const fenAfter = (...sans: string[]) => {
@@ -107,11 +107,12 @@ describe('splitChapters + renderRepertoire', () => {
 
   it('should write a .txt the generator reads back, lines and colour included', async () => {
     const chapters = splitChapters(await buildTree(), START.length, 3, names, '1000–1399')
-    const text = renderRepertoire({ name: 'Abertura do Bispo', student: 'w', chapters, settings: ['teste'] })
+    const text = renderRepertoire({ name: 'Abertura do Bispo', student: 'w', ratings: '1200-1400', chapters, settings: ['teste'] })
     expect(text).toContain('1.e4 e5 2.Bc4 Dh4 3.Cf3')
 
     const back = readRepertoireText(text)
     expect(back.studyName).toBe('Abertura do Bispo')
+    expect(back.ratings).toBe('1200-1400')
     expect(back.chapters).toHaveLength(3)
     expect(mainline(back.chapters[0]).map((n) => n.san)).toEqual(['e4', 'e5', 'Bc4', 'Nf6', 'd3'])
   })
@@ -128,6 +129,8 @@ describe('ratingBuckets', () => {
     expect(ratingBuckets('1000-1600')).toEqual([1000, 1200, 1400])
     expect(ratingBuckets('1600-2200')).toEqual([1600, 1800, 2000])
     expect(() => ratingBuckets('1600-1000')).toThrow()
+    expect(ratingLabel(ratingBuckets('1000-1600'))).toBe('1000–1599')
+    expect(ratingLabel([400])).toBe('400–999')
   })
 })
 

@@ -65,7 +65,7 @@ describe('LichessExplorer', () => {
     const responses = [new Response('', { status: 503 }), new Response(JSON.stringify(ok), { status: 200 })]
     vi.stubGlobal('fetch', async () => responses.shift())
     try {
-      const explorer = new LichessExplorer('token', new DiskCache(dir))
+      const explorer = new LichessExplorer('token', new DiskCache(dir), [1000, 1200, 1400])
       expect(await explorer.query(STARTING_FEN, 'masters')).toBeNull()
       expect((await explorer.query(STARTING_FEN, 'masters'))?.total).toBe(10)
       // ...and a success is cached: no third request.
@@ -84,7 +84,7 @@ describe('LichessExplorer', () => {
       throw new TypeError('fetch failed')
     })
     try {
-      const explorer = new LichessExplorer('token', new DiskCache(dir))
+      const explorer = new LichessExplorer('token', new DiskCache(dir), [1000, 1200, 1400])
       expect(await explorer.query(STARTING_FEN, 'masters')).toBeNull()
       const callsAfterFirst = calls
       const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'

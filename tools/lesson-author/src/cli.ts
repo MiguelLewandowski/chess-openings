@@ -13,6 +13,7 @@ import { LEVELS, renderTeaching } from './author/teaching'
 import { loadPgnSource, readChapters } from './pgn/read'
 import { writePgn, type ChapterOutput } from './pgn/write'
 import { renderReport } from './report'
+import { DEFAULT_RATING_RANGE, ratingBuckets } from './sources/explorer'
 import { createEngine, createExplorer, packageDir, repoRoot, userCwd } from './setup'
 
 const HELP = `
@@ -34,7 +35,8 @@ Opções:
   --max-traps <n>           cartões de armadilha por capítulo (padrão: 2)
   --stockfish <caminho>     executável do Stockfish (ou STOCKFISH_PATH)
   --depth <n>               profundidade do Stockfish (padrão: 20)
-  (nível, idioma e temas vêm do cabeçalho do .txt: "nivel: 1-5", "idioma: pt|en|es",
+  --rating <de-até>         faixa dos jogadores nas estatísticas (padrão: a "faixa" do .txt, senão 1000-1600)
+  (nível, faixa, idioma e temas vêm do cabeçalho do .txt: "nivel: 1-5", "idioma: pt|en|es",
    "temas: <slug>" de tools/lesson-author/temas/; o nível define os cartões por padrão)
   --style <arquivo.md>      exemplos de estilo (padrão: tools/lesson-author/style/exemplos.md)
   --dry-run                 faz tudo menos chamar a IA: dossiês, cartões e estimativa de custo
@@ -62,6 +64,7 @@ async function main(): Promise<void> {
       'max-traps': { type: 'string' },
       stockfish: { type: 'string' },
       depth: { type: 'string', default: '20' },
+      rating: { type: 'string' },
       style: { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
       agente: { type: 'string' },
@@ -83,13 +86,13 @@ async function main(): Promise<void> {
 
   const lichessToken = process.env.LICHESS_TOKEN
   const engine = createEngine({ stockfish: values.stockfish, depth: Number(values.depth), log })
-  const explorer = createExplorer(log)
-
   const source = /lichess\.org/.test(values.source) ? values.source : path.resolve(userCwd, values.source)
   log(`Lendo ${source}...`)
   // A .txt is a repertoire typed as plain lines (see pgn/lines.ts); anything else is PGN.
   const repertoire = source.toLowerCase().endsWith('.txt') ? readRepertoireText(await readFile(source, 'utf8')) : null
   const allChapters = repertoire ? repertoire.chapters : readChapters(await loadPgnSource(source, lichessToken))
+  // The numbers the comments and cards quote must be about the players the course is for.
+  const explorer = createExplorer(log, ratingBuckets(values.rating ?? repertoire?.ratings ?? DEFAULT_RATING_RANGE))
   const language: Language = repertoire?.language ?? 'pt'
   const level = repertoire?.level
   const themesText = repertoire?.themes
