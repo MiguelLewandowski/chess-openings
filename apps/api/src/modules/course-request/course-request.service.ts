@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { createHash } from 'crypto'
 import {
   InvalidCourseRequestError,
   RequestCourse,
@@ -8,7 +7,7 @@ import {
 } from '@chess-openings/domain'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCourseRequestRepository } from '../../infrastructure/repositories/prisma-course-request.repository'
-import { getClientIpSecret } from '../../common/env'
+import { DailyVisitorHasher } from '../../infrastructure/services/daily-visitor-hasher'
 import type { CreateCourseRequestDto } from './dto/course-request.dto'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -20,15 +19,15 @@ export class CourseRequestService {
   constructor(
     private readonly prisma: PrismaService,
     requests: PrismaCourseRequestRepository,
+    visitors: DailyVisitorHasher,
   ) {
-    this.requestCourse = new RequestCourse(requests)
+    this.requestCourse = new RequestCourse(requests, visitors)
   }
 
-  // `tracker` is the visitor's address (see trackerFor): only its keyed hash is stored.
-  async request(dto: CreateCourseRequestDto, userId: string | null, tracker: string): Promise<{ created: boolean }> {
-    const visitor = createHash('sha256').update(`${getClientIpSecret()}|${tracker}`).digest('hex').slice(0, 32)
+  // `address` is the visitor's (see trackerFor): only a code of the day is stored.
+  async request(dto: CreateCourseRequestDto, userId: string | null, address: string): Promise<{ created: boolean }> {
     try {
-      return await this.requestCourse.execute({ ...dto, userId, visitor })
+      return await this.requestCourse.execute({ ...dto, userId, address })
     } catch (error) {
       if (error instanceof InvalidCourseRequestError) throw new BadRequestException(error.message)
       throw error

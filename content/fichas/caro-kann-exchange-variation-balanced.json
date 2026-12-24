@@ -5,5 +5,11 @@
     "Bring the pieces out in the right order: bishop to d3, pawn to c3, bishop to f4",
     "Bring the knight to e5, its best square in this structure",
     "Take advantage when the black queen comes out early to b6"
-  ]
+  ],
+  "replies": {
+    "4...Cc6": 53,
+    "4...Cf6": 35,
+    "4...e6": 5,
+    "4...g6": 1
+  }
 }

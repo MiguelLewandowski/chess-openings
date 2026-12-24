@@ -5,5 +5,11 @@
     "Tirar as peças na ordem certa: bispo em d3, peão em c3, bispo em f4",
     "Levar o cavalo a e5, a melhor casa dele nesta estrutura",
     "Aproveitar quando a dama preta sai cedo para b6"
-  ]
+  ],
+  "replies": {
+    "4...Cc6": 53,
+    "4...Cf6": 35,
+    "4...e6": 5,
+    "4...g6": 1
+  }
 }

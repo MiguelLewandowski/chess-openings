@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { openingStart } from '@chess-openings/domain'
+import { hasOpeningStart } from '@chess-openings/domain'
 import { ChessWrapper } from './chess'
 
 export type SparringColor = 'white' | 'black'
@@ -89,10 +89,21 @@ export function playBackLink(from: string | undefined): PlayBackLink {
   return from && lessonOfPath(from) ? { href: from, target: 'lesson' } : { href: '/openings', target: 'openings' }
 }
 
+// The position a line of moves leads to; null when one of them cannot be played.
+export function fenAfter(line: readonly string[]): string | null {
+  const chess = new Chess()
+  try {
+    for (const san of line) chess.move(san)
+  } catch {
+    return null
+  }
+  return chess.fen()
+}
+
 // The link that starts a game of the course's opening in one click: the server picks the position,
 // the side and the opponent, and leads to the game's own address. Null for a course that has none.
 export function openingGameHref(slug: string, lessonId?: string): string | null {
-  if (!openingStart(slug)) return null
+  if (!hasOpeningStart(slug)) return null
   return `/play/abertura/${slug}${lessonId ? `?licao=${encodeURIComponent(lessonId)}` : ''}`
 }
 

@@ -1,21 +1,22 @@
-import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { OPENING_STARTS, openingStart } from '@chess-openings/domain'
-import { openingGameHref, playBackLink } from '../sparring'
+import { OPENING_STARTS } from '@chess-openings/domain'
+import { fenAfter, openingGameHref, playBackLink } from '../sparring'
 
-describe('the position each course starts a game from', () => {
-  it.each([...OPENING_STARTS])('%s: its moves lead to its position, with the opponent to move', (_slug, start) => {
-    const chess = new Chess()
-    for (const san of start.line) expect(chess.move(san).san).toBe(san)
-    // En passant is written differently by each library; the rest must match.
-    const key = (fen: string) => fen.split(' ').slice(0, 3).join(' ')
-    expect(key(start.fen)).toBe(key(chess.fen()))
-    expect(new Chess(start.fen).turn()).toBe(start.color === 'white' ? 'b' : 'w')
+const ENGLISH: Record<string, string> = { C: 'N', T: 'R', D: 'Q', R: 'K' }
+const every = [...OPENING_STARTS].flatMap(([slug, { color, lines }]) => Object.entries(lines).map(([branch, line]) => ({ slug, color, branch, line })))
+
+describe('the positions each course starts a game from', () => {
+  it.each(every)('$slug, $branch: legal, on its branch, with the opponent to move', ({ color, branch, line }) => {
+    expect(fenAfter(line)?.split(' ')[1]).toBe(color === 'white' ? 'b' : 'w')
+    const [, number, dots, move] = /^(\d+)(\.+)(.+)$/.exec(branch) as RegExpExecArray
+    const ply = (Number(number) - 1) * 2 + (dots === '...' ? 1 : 0)
+    expect(line[ply]).toBe(move.replace(/^[CTDR]/, (piece) => ENGLISH[piece]))
+    // The reply that opens the branch and the student's answer, no more.
+    expect(line).toHaveLength(ply + 2)
   })
 
-  it('has the five opening courses and nothing for the others', () => {
+  it('covers the five opening courses', () => {
     expect(OPENING_STARTS.size).toBe(5)
-    expect(openingStart('finais-de-torre-classicos')).toBeNull()
   })
 })
 

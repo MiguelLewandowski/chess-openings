@@ -39,10 +39,10 @@ export const common = defineMessages(
     guest: {
       name: 'Visitante',
       notice: 'Você está como visitante',
-      noticeDetail: ': o progresso fica só neste navegador',
+      noticeDetail: ': o progresso fica só neste navegador e some depois de 30 dias sem entrar',
       createAccount: 'Criar conta',
       // The invitation at the end of a guest's lesson.
-      saveBody: 'Seu progresso está só neste navegador.',
+      saveBody: 'Sem conta, seu progresso some depois de 30 dias sem entrar.',
       save: 'Criar conta grátis e guardar',
     },
     language: {
@@ -100,9 +100,9 @@ export const common = defineMessages(
       guest: {
         name: 'Guest',
         notice: 'You are browsing as a guest',
-        noticeDetail: ': your progress stays in this browser only',
+        noticeDetail: ': your progress stays in this browser only and is deleted after 30 days without a visit',
         createAccount: 'Create account',
-        saveBody: 'Your progress lives in this browser only.',
+        saveBody: 'Without an account, your progress is deleted after 30 days without a visit.',
         save: 'Create a free account to keep it',
       },
       language: {
@@ -157,9 +157,9 @@ export const common = defineMessages(
       guest: {
         name: 'Invitado',
         notice: 'Estás como invitado',
-        noticeDetail: ': tu progreso queda solo en este navegador',
+        noticeDetail: ': tu progreso queda solo en este navegador y se borra tras 30 días sin entrar',
         createAccount: 'Crear cuenta',
-        saveBody: 'Tu progreso está solo en este navegador.',
+        saveBody: 'Sin cuenta, tu progreso se borra tras 30 días sin entrar.',
         save: 'Crear cuenta gratis y guardarlo',
       },
       language: {

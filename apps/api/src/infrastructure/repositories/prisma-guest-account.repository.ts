@@ -27,7 +27,7 @@ export class PrismaGuestAccountRepository implements IGuestAccountRepository {
 
   async convertGuest(userId: string, { email, passwordHash, name }: GuestConversion): Promise<void> {
     try {
-      await this.prisma.user.update({ where: { id: userId }, data: { email, password: passwordHash, name } })
+      await this.prisma.user.update({ where: { id: userId }, data: { email, password: passwordHash, name, guestSeenAt: null } })
     } catch (error) {
       // Someone signed up with the same e-mail between the check and this write.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new EmailTakenError()

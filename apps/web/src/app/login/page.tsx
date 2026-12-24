@@ -11,7 +11,7 @@ import { ArrivalBookCard } from '@/components/auth/ArrivalBookCard';
 import { LoginForm } from './LoginForm';
 
 interface LoginPageProps {
-  searchParams: Promise<{ next?: string; senha?: string }>;
+  searchParams: Promise<{ next?: string; senha?: string; conta?: string }>;
 }
 
 // A lesson link lands here without a session, so this page answers with the course's preview. Out
@@ -38,6 +38,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         next={next}
         isGuest={isGuest}
         passwordReset={params.senha === 'redefinida'}
+        accountDeleted={params.conta === 'apagada'}
         arrival={{ startNow: Boolean(book) && arrival?.kind !== 'code' && !isGuest, codeStatus: arrival?.code ?? null }}
       />
     </AuthScreen>
