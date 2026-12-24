@@ -54,7 +54,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
@@ -85,7 +85,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
@@ -115,7 +115,7 @@ describe('processChapter', () => {
     const result = await processChapter(chapter, {
       enricher: new Enricher(new FakeEngine({}), new LichessExplorer(undefined, new DiskCache('.cache-test'), [1000, 1200, 1400]), DEFAULT_ENRICH),
       engine: new FakeEngine({}),
-      explorerAvailable: false,
+      cardSource: null,
       claude: { client, config: { model: 'claude-opus-5', reviewModel: 'claude-opus-5', effort: 'high' }, usage: new UsageTracker() },
       styleExamples: '',
       cardOptions: DEFAULT_CARDS,
