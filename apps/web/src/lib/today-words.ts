@@ -40,7 +40,7 @@ export function todayWords(t: T, locale: Locale, page: TodayPage, next: { dueNow
         ? { title: format(t.first.opened, { order: lesson.lessonOrder }), label: t.first.resume }
         : { title: t.first.title, label: t.start }
       return lesson
-        ? { title, ...lessonLine(t, lesson), note: null, action: { label, href: lessonHref(lesson.lessonId) } }
+        ? { title, ...lessonLine(t, lesson, lesson.hasProgress ? t.first.openedDetail : t.lesson.detail), note: null, action: { label, href: lessonHref(lesson.lessonId) } }
         : { title, detail: null, note: null, action: { label: t.free.action, href: '/openings' } }
     }
     case 'comeback': {
@@ -82,9 +82,9 @@ export function todayWords(t: T, locale: Locale, page: TodayPage, next: { dueNow
   }
 }
 
-function lessonLine(t: T, lesson: Extract<TodayPage, { kind: 'lesson' }>['lesson']): Pick<TodayWords, 'detail' | 'detailLanguage'> {
+function lessonLine(t: T, lesson: Extract<TodayPage, { kind: 'lesson' }>['lesson'], line = t.lesson.detail): Pick<TodayWords, 'detail' | 'detailLanguage'> {
   const { name } = lessonTitleParts(lesson.lessonTitle, lesson.openingName)
-  return { detail: format(t.lesson.detail, { order: lesson.lessonOrder, course: courseName(lesson.openingName), lesson: name }), detailLanguage: lesson.openingLanguage }
+  return { detail: format(line, { order: lesson.lessonOrder, course: courseName(lesson.openingName), lesson: name }), detailLanguage: lesson.openingLanguage }
 }
 
 // "Dois em Abertura do Bispo e um em Sistema Londres.": at most two courses by name.

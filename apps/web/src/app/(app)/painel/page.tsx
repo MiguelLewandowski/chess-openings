@@ -11,6 +11,7 @@ import { daysOffBefore, reviewHref, todayPage } from '@/lib/today-plan'
 import { todayWords, type TodayWords } from '@/lib/today-words'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { DAY_DONE_COOKIE, sawDayDone } from '@/lib/day-done'
+import { cn } from '@/lib/cn'
 import { courseName } from '@/lib/course-name'
 import { MoveText } from '@/components/chess/MoveText'
 import { PawnBoard, buttonClasses } from '@/components/ui'
@@ -74,7 +75,7 @@ export default async function TodayPage() {
 
   return (
     <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className="mx-auto max-w-[1180px]">
+      <NotebookSheet className="mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]">
         <p className="nb-ink text-[20px] sm:text-[22px] leading-9 first-letter:uppercase">
           {formatDate(locale, now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: REMINDER_TIME_ZONE })}
         </p>
@@ -104,7 +105,7 @@ export default async function TodayPage() {
         )}
         {/* Two other ways in, for who has not started: a line at the foot, never a task. */}
         {page.kind === 'first' && !onlyTrail && (
-          <p className="mt-9 flex flex-wrap gap-x-6 gap-y-1 text-caption">
+          <p className="nb-clear mt-5 flex w-fit flex-wrap gap-x-6 gap-y-1 text-caption">
             <Link href="/quiz" className="link-pen">{t.today.first.quiz}</Link>
             <Link href="/diagnostico" className="link-pen">{t.today.first.diagnosis}</Link>
           </p>
@@ -128,13 +129,13 @@ function Headline({ words }: { words: TodayWords }) {
     <>
       <h1 className="font-display font-medium text-[34px] sm:text-[46px] leading-[1.12] tracking-[-0.015em] text-ink-900 text-balance">{title}</h1>
       {detail && (
-        <p className="mt-1.5 max-w-[62ch] text-[19px] sm:text-[21px] leading-snug text-ink-700">
+        <p className="mt-1.5 max-w-[780px] text-pretty text-[19px] sm:text-[21px] leading-snug text-ink-700">
           {detailLanguage ? <MoveText text={detail} language={detailLanguage} /> : detail}
         </p>
       )}
       {action && (
         <p className="mt-5 flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-center">
-          <Link href={action.href} className={buttonClasses({ size: 'lg', variant: action.quiet ? 'secondary' : 'primary', className: 'w-full sm:w-auto sm:min-w-[260px]' })}>
+          <Link href={action.href} className={buttonClasses({ size: 'lg', variant: action.quiet ? 'secondary' : 'primary', className: cn('w-full sm:w-auto sm:min-w-[260px]', action.quiet && 'not-hover:bg-paper!') })}>
             {action.label}
           </Link>
           {note && <span className="text-center text-body text-ink-600">{note}</span>}
@@ -164,7 +165,7 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
         className="min-w-0"
       />
-      <div className="min-w-[150px] flex-1 basis-[150px]">
+      <div className="min-w-[150px] flex-1 basis-[150px] nb-clear">
         <h2 lang={notebook.language} className="font-display text-[21px] font-semibold leading-snug text-ink-900">
           <Link href={course} className="hover:text-accent">{courseName(notebook.name)}</Link>
         </h2>
@@ -186,7 +187,7 @@ function StudyDays({ profile, now, locale, t, className }: { profile: UserProfil
   const off = daysOffBefore(streak, lastStudyDate, now)
   const label = plural(locale, streak, t.count)
   return (
-    <div className={className}>
+    <div className={cn('nb-clear w-fit', className)}>
       <Tally count={streak} label={label} more={(hidden) => `+${formatNumber(locale, hidden)}`} />
       <p aria-hidden className="nb-ink mt-1 text-[18px] leading-7">{label}</p>
       {off > 0 && <p className="text-caption text-ink-600">{plural(locale, off, t.off)}</p>}

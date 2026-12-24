@@ -1222,6 +1222,8 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
     pointer-events: none;
   }
   /* A rubber stamp in the margin's ink ("Armadilha"): a note to the reader, not an error. */
+  /* Print on ruled paper: the lines fade out around the text instead of crossing it. */
+  .nb-clear { background: var(--color-paper); box-shadow: 0 0 10px 10px var(--color-paper); }
   .nb-stamp {
     display: inline-block;
     font: 700 16px/1 var(--font-body);

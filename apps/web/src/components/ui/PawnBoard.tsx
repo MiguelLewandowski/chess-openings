@@ -82,7 +82,7 @@ export function PawnBoard({
 
 function FileNumber({ order, current }: { order: number; current: boolean }) {
   return (
-    <span className={cn('block pt-1 text-center text-caption leading-tight tabular-nums', current ? 'font-bold text-ink-900' : 'text-ink-600')}>
+    <span className={cn('block pt-1 text-center text-caption leading-tight tabular-nums max-[380px]:tracking-[-0.06em]', current ? 'font-bold text-ink-900' : 'text-ink-600')}>
       {order}
     </span>
   )

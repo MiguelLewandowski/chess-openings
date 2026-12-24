@@ -6,6 +6,7 @@ import { recordSessionDone } from '@/app/actions/metrics.actions'
 import { PrintedBoard, landingTimes } from '@/components/ui/PrintedBoard'
 import { useI18n } from '@/i18n/client'
 import { format, formatDate, plural } from '@/i18n/format'
+import { cn } from '@/lib/cn'
 import { courseName } from '@/lib/course-name'
 import { dayDoneCookie } from '@/lib/day-done'
 import { sounds } from '@/lib/sound'
@@ -38,9 +39,15 @@ export function DoneForToday({ walks, userId, seen }: { walks: PawnWalkedToday[]
 
   // The courses of the day, in the order they were played.
   const courses = [...new Map(shown.map((w) => [w.slug, w])).values()]
+  // On a phone the date falls in the room beside the board, so it is seen without scrolling.
+  const stamp = (className: string) => (
+    <p className={cn(seen ? '' : 'stamp-down', className)} style={seen ? undefined : { animationDelay: `${stampAt}ms` }}>
+      <span className="nb-stamp text-center text-[17px] leading-tight sm:text-[21px]">{formatDate(locale, new Date(), { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}</span>
+    </p>
+  )
   return (
     <>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 max-sm:w-full">
         <div role="img" aria-label={plural(locale, walks.length, words.walked)}>
           <PrintedBoard
             square={SQUARE}
@@ -51,8 +58,9 @@ export function DoneForToday({ walks, userId, seen }: { walks: PawnWalkedToday[]
             style={{ width: shown.length * SQUARE + 10 }}
           />
         </div>
+        {stamp('min-w-[112px] flex-1 text-center sm:hidden')}
       </div>
-      <div className="min-w-[220px] max-w-[420px] flex-1 basis-[220px]">
+      <div className="nb-clear min-w-[220px]">
         {courses.map((course) => (
           <div key={course.slug} className="mb-3">
             <h2 lang={course.language} className="font-display text-[21px] font-semibold leading-snug text-ink-900">{courseName(course.name)}</h2>
@@ -65,9 +73,7 @@ export function DoneForToday({ walks, userId, seen }: { walks: PawnWalkedToday[]
             </ul>
           </div>
         ))}
-        <p className={seen ? 'mt-4' : 'stamp-down mt-4'} style={seen ? undefined : { animationDelay: `${stampAt}ms` }}>
-          <span className="nb-stamp">{formatDate(locale, new Date(), { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}</span>
-        </p>
+        {stamp('mt-6 max-sm:hidden')}
       </div>
     </>
   )
