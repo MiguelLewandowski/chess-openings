@@ -98,7 +98,6 @@ function NextStepOffer({
       href={nextStepHref(step)}
       action={step.lesson ? n.play : n.open}
       free={n.free}
-      guided={step.lesson !== null}
       signedIn={signedIn}
     >
       {!ownBook && (

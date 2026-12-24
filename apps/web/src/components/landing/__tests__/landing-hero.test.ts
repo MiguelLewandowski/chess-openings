@@ -54,7 +54,7 @@ describe('landingClosing', () => {
     expect(landingClosing(t.home, '/lessons/bispo-2', '/lessons/bispo-1')).toEqual({
       url: loginPathFor('/lessons/bispo-2'),
       label: t.home.heroLesson.next,
-      door: { next: '/lessons/bispo-2', guided: false },
+      door: '/lessons/bispo-2',
     })
   })
 
@@ -63,7 +63,7 @@ describe('landingClosing', () => {
     expect(landingClosing(home, undefined, '/lessons/caro-1')).toEqual({
       url: loginPathFor('/lessons/caro-1'),
       label: home.hero.open,
-      door: { next: '/lessons/caro-1', guided: true },
+      door: '/lessons/caro-1',
     })
   })
 

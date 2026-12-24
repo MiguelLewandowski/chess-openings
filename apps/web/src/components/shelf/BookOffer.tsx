@@ -18,7 +18,6 @@ export function BookOffer({
   href,
   action,
   free,
-  guided,
   signedIn,
   archetype,
   children,
@@ -33,7 +32,6 @@ export function BookOffer({
   href: string
   action: string
   free: string
-  guided: boolean
   signedIn: boolean
   // The style quiz's result, which a visitor entering here keeps.
   archetype?: string
@@ -73,7 +71,7 @@ export function BookOffer({
             </Link>
           ) : (
             <>
-              <GuestEntryButton label={action} variant="primary" size="lg" next={href} guided={guided} archetype={archetype} />
+              <GuestEntryButton label={action} variant="primary" size="lg" next={href} archetype={archetype} />
               <p className="text-caption text-ink-600">{free}</p>
             </>
           )}

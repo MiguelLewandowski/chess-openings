@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Chessground } from 'chessground'
 import { Api } from 'chessground/api'
 import { ChessWrapper } from '@/lib/chess'
-import { circledSquares, hintShapes, toBoardShapes } from '@/lib/board-shapes'
+import { circledSquares, hintShapes, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
 import { commentHighlights } from '@/lib/comment-squares'
 import { lastMoveSquares } from '@/lib/last-move'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -66,7 +66,8 @@ export default function Board() {
     const canMove = (mode === 'practice' || guided) && color === playerColor && (status === 'idle' || status === 'error')
     const currentMove = exerciseMoves.find((m) => m.id === currentNodeId)
     const nextMove = exerciseMoves.find((m) => m.parentId === currentNodeId)
-    const arrowLevel = mode === 'watch' && guided && canMove && !nextMove?.isOpponentResponse ? 2 : hintLevel
+    const followsArrow = mode === 'watch' && guided && canMove && !nextMove?.isOpponentResponse
+    const markers = toBoardShapes(currentMove?.visualMarkers)
 
     cgRef.current.set({
       fen,
@@ -84,7 +85,9 @@ export default function Board() {
       drawable: {
         enabled: true,
         visible: true,
-        autoShapes: [...toBoardShapes(currentMove?.visualMarkers), ...hintShapes(fen, nextMove?.san, arrowLevel)],
+        autoShapes: followsArrow
+          ? [...withoutPlayableArrows(markers, fen), ...hintShapes(fen, nextMove?.san, 2)]
+          : [...markers, ...hintShapes(fen, nextMove?.san, hintLevel)],
       },
     })
   }, [fen, status, mode, guided, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel])
