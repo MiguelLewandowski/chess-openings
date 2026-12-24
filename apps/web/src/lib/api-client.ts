@@ -35,6 +35,7 @@ import type {
   OpeningSummary,
   PieceColor,
   PracticeAttempt,
+  PracticeDetail,
   ProductMetrics,
   MetricsPeriod,
   UserProfile,
@@ -360,7 +361,7 @@ export const apiClient = {
       apiFetch<void>(`/admin/course-access?${new URLSearchParams({ email, course }).toString()}`, { method: 'DELETE', token }),
   },
   progress: {
-    complete: (exerciseId: string, attempt: PracticeAttempt, token: string, attemptId?: string) =>
+    complete: (exerciseId: string, attempt: PracticeAttempt & PracticeDetail, token: string, attemptId?: string) =>
       apiFetch<ExerciseCompletion>(`/progress/${exerciseId}`, {
         method: 'POST',
         body: JSON.stringify({ ...attempt, attemptId }),
