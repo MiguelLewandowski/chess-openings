@@ -64,6 +64,12 @@ export function isEarlyPractice(current: SM2Result | null, now: Date = new Date(
   return current !== null && !isReviewDue(current.nextReview, now)
 }
 
+// The student had met the item before, its day had come and the last practice is far enough back:
+// this practice is a review of the day. A first practice is learning, an early one is training.
+export function countsAsReview(current: SM2Result | null, now: Date = new Date()): boolean {
+  return current !== null && !isEarlyPractice(current, now)
+}
+
 export interface ScheduledPractice {
   sm2Result: SM2Result
   early: boolean

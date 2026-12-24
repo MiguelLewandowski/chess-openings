@@ -26,7 +26,7 @@ export interface WeekDay {
   isFuture: boolean
 }
 
-// The current week (Brasília calendar, like the streak), Monday first, with the day names of the interface language. No daily
+// The current week (Brasília calendar), Monday first, with the day names of the interface language. No daily
 // history is stored, but the last run of study days is exact: `runLength` consecutive days
 // ending on `lastStudyDate`, where the days a streak freeze saved (`frozenDays`, Brasília dates)
 // sit inside the run without counting as studied.

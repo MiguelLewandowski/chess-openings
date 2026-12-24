@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { studyDayStart } from '../StudyDay'
-import { isEarlyPractice, isReviewDue, reviewDueFrom, schedulePractice, type SM2Result } from '../UserProgress'
+import { countsAsReview, isEarlyPractice, isReviewDue, reviewDueFrom, schedulePractice, type SM2Result } from '../UserProgress'
 
 // Instants written on the Brasília clock, whatever the machine's time zone.
 const brasilia = (day: number, time: string) => new Date(`2026-12-${day}T${time}:00-03:00`)
@@ -39,6 +39,14 @@ describe('the review day (Brasília calendar)', () => {
     const rehearsed = schedulePractice(learned, 5, brasilia(14, '23:50')).sm2Result
     expect(schedulePractice(rehearsed, 5, brasilia(15, '00:10'))).toMatchObject({ early: true, sm2Result: { interval: 1 } })
     expect(schedulePractice(rehearsed, 5, brasilia(15, '08:00'))).toMatchObject({ early: false, sm2Result: { interval: 6 } })
+  })
+
+  it('counts as a review of the day only what had been learned and is due', () => {
+    expect(countsAsReview(null, brasilia(14, '10:00'))).toBe(false)
+    const learned = learnedAt(brasilia(14, '23:50'))
+    expect(countsAsReview(learned, brasilia(14, '23:55'))).toBe(false)
+    expect(countsAsReview(learned, brasilia(15, '00:10'))).toBe(false)
+    expect(countsAsReview(learned, brasilia(15, '07:50'))).toBe(true)
   })
 
   it('brings a longer interval back from the first minute of its day', () => {
