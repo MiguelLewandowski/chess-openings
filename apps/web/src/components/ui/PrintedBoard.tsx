@@ -44,7 +44,7 @@ export function landingTimes(from: TrailPawnRank, to: TrailPawnRank): number[] {
   return stopsBetween(from, to).slice(1).map((_, i) => WALK_START_MS + (i + 1) * STEP_MS + i * PAUSE_MS)
 }
 
-export function PrintedBoard({ files, side, square, path = false, goal = false, className, style }: {
+interface PrintedBoardProps {
   files: PrintedFile[]
   side: EngravedSide
   // The square's size in CSS pixels at full width; the drawing shrinks with its box.
@@ -55,8 +55,15 @@ export function PrintedBoard({ files, side, square, path = false, goal = false, 
   goal?: boolean
   className?: string
   style?: CSSProperties
-}) {
-  const hatch = useId()
+}
+
+export function PrintedBoard(props: PrintedBoardProps) {
+  return <BoardDrawing {...props} id={useId()} />
+}
+
+// The same without hooks, for an image drawn on the server.
+export function BoardDrawing({ id, files, side, square, path = false, goal = false, className, style }: PrintedBoardProps & { id: string }) {
+  const hatch = `${id}h`
   const width = files.length * square
   const height = BOARD_RANKS * square
   const y = (rank: number) => (PAWN_QUEEN - rank) * square
@@ -86,7 +93,7 @@ export function PrintedBoard({ files, side, square, path = false, goal = false, 
             </Placed>
           )}
           {path && <Path from={file.from ?? file.rank} to={file.rank} square={square} />}
-          <Pawn file={file} side={file.side ?? side} square={square} />
+          <Pawn file={file} side={file.side ?? side} square={square} clip={`${id}${i}`} />
         </g>
       ))}
     </svg>
@@ -101,7 +108,7 @@ function Placed({ x, y, size, className, opacity, children }: { x: number; y: nu
   )
 }
 
-function Pawn({ file, side, square }: { file: PrintedFile; side: EngravedSide; square: number }) {
+function Pawn({ file, side, square, clip }: { file: PrintedFile; side: EngravedSide; square: number; clip: string }) {
   const { rank, from = rank } = file
   const at = (PAWN_QUEEN - rank) * square
   const queen = isQueen(rank)
@@ -110,7 +117,7 @@ function Pawn({ file, side, square }: { file: PrintedFile; side: EngravedSide; s
     const size = square * (kind === 'queen' ? 0.96 : 0.94)
     return (
       <Placed x={(square - size) / 2} y={at + (square - size) / 2} size={size} className={className} opacity={rank === PAWN_HOME ? 0.42 : undefined}>
-        <PieceDrawing kind={kind} side={side} size={size} />
+        <PieceDrawing kind={kind} side={side} size={size} clip={`${clip}${kind}`} />
       </Placed>
     )
   }
