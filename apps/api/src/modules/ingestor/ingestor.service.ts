@@ -36,6 +36,7 @@ export class IngestorService {
         specificChapter: dto.specificChapter,
         styleTags: dto.styleTags,
         useAuthorComments: dto.useAuthorComments,
+        authored: dto.authored,
       })
     } catch (error) {
       // Unreviewed content is the admin's to fix, not a server failure.

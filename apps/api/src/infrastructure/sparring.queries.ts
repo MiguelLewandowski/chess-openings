@@ -27,6 +27,7 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
             name: true,
             slug: true,
             family: true,
+            status: true,
             accessMode: true,
             freeLessonCount: true,
             lessons: { select: { id: true, order: true } },
@@ -50,6 +51,7 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
   for (const lesson of lessons) {
     const { opening } = lesson
     const open = canOpenLesson({
+      status: opening.status,
       accessMode: opening.accessMode,
       freeLessonCount: opening.freeLessonCount,
       lessons: opening.lessons,

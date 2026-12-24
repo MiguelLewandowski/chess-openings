@@ -8,15 +8,15 @@ const course = (access: CourseAccessView) => ({ access, lessons })
 
 describe('paywalledLessonIds', () => {
   it('locks nothing in a free course', () => {
-    expect(paywalledLessonIds(course({ mode: 'FREE', freeLessonCount: 2, granted: false })).size).toBe(0)
+    expect(paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'FREE', freeLessonCount: 2, granted: false })).size).toBe(0)
   })
 
   it('locks the lessons past the free sample of a paid course', () => {
-    expect([...paywalledLessonIds(course({ mode: 'PAID', freeLessonCount: 2, granted: false }))]).toEqual(['l3', 'l4'])
+    expect([...paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: false }))]).toEqual(['l3', 'l4'])
   })
 
   it('locks nothing once the student has the course', () => {
-    expect(paywalledLessonIds(course({ mode: 'PAID', freeLessonCount: 2, granted: true })).size).toBe(0)
+    expect(paywalledLessonIds(course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount: 2, granted: true })).size).toBe(0)
   })
 })
 

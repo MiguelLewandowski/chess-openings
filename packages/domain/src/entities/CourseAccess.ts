@@ -7,8 +7,14 @@ export const ACCESS_MODES: readonly AccessMode[] = ['FREE', 'PAID']
 
 export const DEFAULT_FREE_LESSON_COUNT = 2
 
-// Where an access came from. PURCHASE is reserved for the in-app checkout, not built yet.
-export type AccessSource = 'CODE' | 'ADMIN' | 'PURCHASE'
+// A DRAFT is not on sale yet: it exists only for whoever holds an access to it.
+export type CourseStatus = 'DRAFT' | 'PUBLISHED'
+
+export const COURSE_STATUSES: readonly CourseStatus[] = ['DRAFT', 'PUBLISHED']
+
+// Where an access came from. PURCHASE is reserved for the in-app checkout, not built yet. PREVIEW
+// is the draft's secret link: it lasts while the draft and its link do, and is not a sale.
+export type AccessSource = 'CODE' | 'ADMIN' | 'PURCHASE' | 'PREVIEW'
 
 // A course is the family (one access covers every path of an opening) or, for an opening
 // without paths, its own slug.
@@ -29,6 +35,7 @@ export function freeSampleLessonIds(lessons: readonly OrderedLesson[], freeLesso
 }
 
 export interface LessonAccessQuery {
+  status: CourseStatus
   accessMode: AccessMode
   freeLessonCount: number
   // Every lesson of the opening, to tell where the free sample ends.
@@ -37,7 +44,10 @@ export interface LessonAccessQuery {
   hasAccess: boolean
 }
 
-export function canOpenLesson({ accessMode, freeLessonCount, lessons, lessonId, hasAccess }: LessonAccessQuery): boolean {
-  if (accessMode === 'FREE' || hasAccess) return true
+export function canOpenLesson({ status, accessMode, freeLessonCount, lessons, lessonId, hasAccess }: LessonAccessQuery): boolean {
+  if (hasAccess) return true
+  // A draft has no free sample, whatever its price.
+  if (status === 'DRAFT') return false
+  if (accessMode === 'FREE') return true
   return freeSampleLessonIds(lessons, freeLessonCount).includes(lessonId)
 }

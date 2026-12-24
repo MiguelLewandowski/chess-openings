@@ -34,6 +34,7 @@ import {
   type PuzzleSource,
   type ThemeStats,
 } from '@chess-openings/domain'
+import { visibleTo } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
@@ -419,7 +420,7 @@ export class PuzzleService {
   // The courses the student has practiced, by name.
   private async studiedOpenings(userId: string): Promise<string[]> {
     const openings = await this.prisma.opening.findMany({
-      where: { isTutorial: false, lessons: { some: { exercises: { some: { progress: { some: { userId } } } } } } },
+      where: { AND: await visibleTo(this.prisma, userId), isTutorial: false, lessons: { some: { exercises: { some: { progress: { some: { userId } } } } } } },
       select: { name: true },
     })
     // The paths of one family ("Abertura do Bispo — Tático") share its puzzles: list it once.

@@ -40,7 +40,7 @@ import { PrismaContentRepository } from '../src/infrastructure/repositories/pris
 
 const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "Nome da abertura"]
                           [--familia "Nome da abertura" --estilo posicional|equilibrado|tatico]
-                          [--idioma pt|en|es] [--apagar-progresso <n>] [--check]
+                          [--idioma pt|en|es] [--autor] [--apagar-progresso <n>] [--check]
 
   --tutorial   conteúdo de tutorial: aparece no catálogo, mas fica fora das revisões
   --nome       nome da abertura (padrão: o StudyName do PGN)
@@ -49,6 +49,8 @@ const USAGE = `Uso: pnpm lessons:import <arquivo.pgn>... [--tutorial] [--nome "N
   --estilo     o caminho: posicional, equilibrado ou tatico
   --idioma     idioma em que o curso foi escrito (padrão: o cabeçalho [Language] do PGN, senão pt);
                o conteúdo não é traduzido, só a galeria mostra primeiro os cursos do idioma do aluno
+  --autor      curso de um professor parceiro: se for novo, entra como rascunho e pago, e só abre
+               pelo link secreto (o que já existe continua como está)
   --apagar-progresso
                reimportar troca as lições e apaga o progresso dos alunos nelas; com progresso
                gravado, a importação só segue se <n> for o número exato de registros
@@ -68,6 +70,7 @@ async function main(): Promise<void> {
       familia: { type: 'string' },
       estilo: { type: 'string' },
       idioma: { type: 'string' },
+      autor: { type: 'boolean', default: false },
       'apagar-progresso': { type: 'string' },
       check: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -105,6 +108,7 @@ async function main(): Promise<void> {
   const options: IngestOptions = {
     useAuthorComments: true,
     tutorial: values.tutorial,
+    authored: values.autor,
     openingName: values.nome,
     family: values.familia,
     style,
@@ -139,6 +143,12 @@ async function main(): Promise<void> {
     })
     console.log(`\n${name}${values.tutorial ? ' (tutorial)' : ''}: ${lessons.length} lição(ões)`)
     for (const lesson of lessons) console.log(`  ${lesson.title} — ${lesson._count.exercises} exercício(s)`)
+
+    const { status, accessMode } = await prisma.opening.findUniqueOrThrow({ where: { id }, select: { status: true, accessMode: true } })
+    console.log(`\nEstado: ${status === 'DRAFT' ? 'rascunho' : 'publicado'}, ${accessMode === 'PAID' ? 'pago' : 'livre'}.`)
+    if (values.autor && (status === 'PUBLISHED' || accessMode === 'FREE')) {
+      console.warn('O curso já existia, e --autor só vale para curso novo. Mude o estado em /admin/cursos.')
+    }
   } catch (error) {
     if (error instanceof ContentNotReviewedError) {
       console.error(`\n${error.message}\n${error.pending.map((p) => `  - ${p}`).join('\n')}`)
