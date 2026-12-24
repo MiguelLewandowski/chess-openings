@@ -2,16 +2,19 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { routeRequest } from '@/i18n/negotiate'
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, LOCALE_HEADER } from '@/i18n/locales'
 import { PATHNAME_HEADER } from '@/lib/request-path'
+import { renewedSessionCookie } from '@/lib/session-renewal'
 import { REPORT_ONLY_HEADER, reportOnlyPolicy } from '@/lib/security-headers'
 
 // Picks the language of every page. /en/... and /es/... are served from the same routes
 // (rewrite, the address keeps the prefix); /pt/... redirects to the address without prefix;
 // without prefix the saved choice wins, else Portuguese (never the browser language).
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const decision = routeRequest({
     pathname: request.nextUrl.pathname,
     cookie: request.cookies.get(LOCALE_COOKIE)?.value,
   })
+
+  const renewal = renewedSessionCookie(request)
 
   const url = request.nextUrl.clone()
   url.pathname = decision.pathname
@@ -35,6 +38,8 @@ export function proxy(request: NextRequest) {
   if (decision.setCookie) {
     response.cookies.set(LOCALE_COOKIE, decision.locale, { path: '/', maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: 'lax' })
   }
+  const session = await renewal
+  if (session) response.cookies.set(session)
   return response
 }
 

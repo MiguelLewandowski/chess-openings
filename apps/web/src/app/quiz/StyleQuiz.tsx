@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
 import {
   STYLE_QUIZ,
   optionOrder,
@@ -19,6 +18,7 @@ import type { Messages } from '@/i18n/messages'
 import { buttonClasses } from '@/components/ui'
 import { BookOffer } from '@/components/shelf/BookOffer'
 import { StyleCard } from '@/components/chess/StyleCard'
+import { GuestEntryButton } from '@/components/GuestButton'
 import { saveUserArchetype } from '@/app/actions/auth.actions'
 import { ShareActions } from '@/app/diagnostico/ShareActions'
 import { cleanCardName, quizMove, styleCard, styleCardImagePath, styleCardPath } from '@/lib/style-card'
@@ -420,7 +420,7 @@ function QuizResult({
   onAnswerSkipped: () => void
   headingRef: React.RefObject<HTMLHeadingElement | null>
 }) {
-  const { locale } = useI18n()
+  const { t, locale } = useI18n()
   const [name, setName] = useState(defaultName)
   const style = result.archetype
   const archetype = text.archetypes[style]
@@ -467,6 +467,7 @@ function QuizResult({
             free={text.result.book.free}
             guided={offer.playable}
             signedIn={signedIn}
+            archetype={style}
           />
         )}
 
@@ -478,9 +479,7 @@ function QuizResult({
           {signedIn ? (
             saved && <p className="text-caption text-ink-600">{text.result.saved}</p>
           ) : (
-            <Link href="/register" className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'max-sm:-ml-3' })}>
-              {text.result.guestSave}
-            </Link>
+            <GuestEntryButton label={t.common.guest.save} next="/register" archetype={style} />
           )}
         </div>
       </div>
