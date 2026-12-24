@@ -259,6 +259,19 @@ describe('IngestStudy', () => {
   })
 })
 
+describe('IngestStudy: the key of each lesson', () => {
+  it('should take it from the PGN, or from the title of a new lesson', async () => {
+    const { useCase, saved } = setup([
+      chapter('Defesa Francesa', 'WHITE', chain('a', 'e4 e6')),
+      { ...chapter('Avanço', 'WHITE', chain('b', 'e4 e6 d4')), sourceKey: 'defesa-francesa' },
+      chapter('Defesa Francesa!', 'WHITE', chain('c', 'e4 e6 d3')),
+    ])
+    await useCase.execute('pgn', { useAuthorComments: true })
+    // The key written in the PGN names a lesson students may know: a title never takes it.
+    expect(saved().lessons.map((l) => l.sourceKey)).toEqual(['defesa-francesa-2', 'defesa-francesa', 'defesa-francesa-3'])
+  })
+})
+
 describe('IngestStudy over an opening students already practice', () => {
   const chapters = () => [chapter('Lição 1', 'WHITE', chain('a', 'e4 e5'))]
 

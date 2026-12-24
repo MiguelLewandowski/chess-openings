@@ -7,6 +7,7 @@ import {
   StructureMismatchError,
   applyInPlaceUpdate,
   applyTextUpdate,
+  isEmptyPlan,
   loadStoredOpening,
   planInPlaceUpdate,
   planTextUpdate,
@@ -92,7 +93,7 @@ describe('Course update in place (e2e)', () => {
     expect(plan.exercises[0].comments).toEqual([{ at: 'e4 Kg7 e5', before: 'Uma casa.', after: 'Uma casa. O peão de f4 o protege.' }])
 
     const untouched = before.lessons[1].exercises.map((e) => e.moves.map((m) => m.id))
-    await applyInPlaceUpdate(ctx.prisma, plan)
+    await applyInPlaceUpdate(ctx.prisma, plan, { pgn: NEW, current: OLD })
 
     const after = await stored()
     expect(after.lessons.map((l) => l.id)).toEqual(before.lessons.map((l) => l.id))
@@ -113,33 +114,29 @@ describe('Course update in place (e2e)', () => {
 
   it('finds nothing to do the second time', async () => {
     const next = await parse(NEW)
-    await applyInPlaceUpdate(ctx.prisma, planInPlaceUpdate(await stored(), next))
+    await applyInPlaceUpdate(ctx.prisma, planInPlaceUpdate(await stored(), next), { pgn: NEW, current: OLD })
 
     const again = planInPlaceUpdate(await stored(), next)
-    expect(again.exercises).toEqual([])
-    expect(again.branches).toEqual([])
+    expect(isEmptyPlan(again)).toBe(true)
     expect(again.unchanged).toBe(6)
   })
 
   it('finds nothing to do when the PGN is the one already imported', async () => {
     const plan = planInPlaceUpdate(await stored(), await parse(OLD))
-    expect(plan.exercises).toEqual([])
+    expect(isEmptyPlan(plan)).toBe(true)
   })
 
-  it('refuses a study whose lessons no longer pair up, without writing anything', async () => {
-    const current = await stored()
-    const swapped = await parse([NEW_CHAPTERS[1], NEW_CHAPTERS[2], NEW_CHAPTERS[0], NEW_CHAPTERS[3], NEW_CHAPTERS[4]].join('\n'))
-    expect(() => planInPlaceUpdate(current, swapped)).toThrow(StructureMismatchError)
-
-    const extraCard = await parse(`${NEW}\n${chapter('O rei | Crítica: e agora?', '7k/8/8/8/8/8/8/4K3 w - - 0 1', '{E agora?} 1. Kd1 {Isso.}')}`)
+  it('text only: refuses a study whose lessons no longer pair up', async () => {
+    const extraCard = await parse(`${OLD}\n${chapter('O rei | Crítica: e agora?', '7k/8/8/8/8/8/8/4K3 w - - 0 1', '{E agora?} 1. Kd1 {Isso.}')}`)
     let problems: string[] = []
     try {
-      planInPlaceUpdate(current, extraCard)
+      planTextUpdate(await stored(), extraCard)
     } catch (error) {
       if (error instanceof StructureMismatchError) problems = error.problems
     }
     expect(problems).toEqual(['"O rei": 2 exercício(s) no banco, 3 no PGN'])
   })
+
   describe('text only (--texto)', () => {
     // Same moves as OLD; one comment reworded, one arrow added and a card-less exercise's
     // comment removed.

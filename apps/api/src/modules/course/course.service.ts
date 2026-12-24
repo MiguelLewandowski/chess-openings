@@ -63,7 +63,7 @@ export class CourseService {
         orderBy: { name: 'asc' },
         select: {
           name: true, slug: true, family: true, language: true, isTutorial: true, status: true, previewKey: true,
-          accessMode: true, freeLessonCount: true, _count: { select: { lessons: true } },
+          accessMode: true, freeLessonCount: true, _count: { select: { lessons: { where: { retiredAt: null } } } },
         },
       }),
       this.prisma.courseAccess.groupBy({ by: ['course'], where: { source: { not: 'PREVIEW' } }, _count: { _all: true } }),
@@ -95,7 +95,7 @@ export class CourseService {
     const [offer, lessons] = await Promise.all([
       findCourseOffer(this.prisma, course),
       this.prisma.lesson.findMany({
-        where: { opening: courseWhere(course) },
+        where: { retiredAt: null, opening: courseWhere(course) },
         orderBy: [{ opening: { name: 'asc' } }, { order: 'asc' }],
         select: { id: true, title: true, videoUrl: true },
       }),
@@ -119,7 +119,7 @@ export class CourseService {
     const opening = await this.prisma.opening.findFirstOrThrow({
       where: courseWhere(draft.course),
       orderBy: { name: 'asc' },
-      select: { name: true, family: true, language: true, _count: { select: { lessons: true } } },
+      select: { name: true, family: true, language: true, _count: { select: { lessons: { where: { retiredAt: null } } } } },
     })
     return { course: draft.course, status: draft.status, name: nameOf(opening), language: opening.language, lessonCount: opening._count.lessons }
   }

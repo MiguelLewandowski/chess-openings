@@ -2,7 +2,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
-import { DEFAULT_CARDS } from './cards'
+import { DEFAULT_CARDS, positionHomes, type CardSource } from './cards'
+import { bookOf, openingMoves, repertoireCourse } from './course'
+import { coverageOf } from './coverage'
 import { DEFAULT_ENRICH, Enricher } from './enrich'
 import { UsageTracker, type Effort } from './author/claude'
 import { processChapterWithAgent, renderAuthorInstructions, renderReviewerInstructions, type AgentStatus } from './agent'
@@ -13,7 +15,9 @@ import { LEVELS, renderTeaching } from './author/teaching'
 import { loadPgnSource, readChapters } from './pgn/read'
 import { writePgn, type ChapterOutput } from './pgn/write'
 import { renderReport } from './report'
-import { DEFAULT_RATING_RANGE, ratingBuckets } from './sources/explorer'
+import type { Chapter } from './chess/types'
+import type { Engine } from './sources/engine'
+import { DEFAULT_RATING_RANGE, ratingBuckets, type LichessExplorer } from './sources/explorer'
 import { createEngine, createExplorer, packageDir, repoRoot, userCwd } from './setup'
 
 const HELP = `
@@ -35,7 +39,7 @@ Opções:
   --max-traps <n>           cartões de armadilha por capítulo (padrão: 2)
   --stockfish <caminho>     executável do Stockfish (ou STOCKFISH_PATH)
   --depth <n>               profundidade do Stockfish (padrão: 20)
-  --rating <de-até>         faixa dos jogadores nas estatísticas (padrão: a "faixa" do .txt, senão 1000-1600)
+  --rating <de-até>         faixa dos jogadores nas estatísticas (padrão: a "faixa" do .txt, senão ${DEFAULT_RATING_RANGE})
   (nível, faixa, idioma e temas vêm do cabeçalho do .txt: "nivel: 1-5", "idioma: pt|en|es",
    "temas: <slug>" de tools/lesson-author/temas/; o nível define os cartões por padrão)
   --style <arquivo.md>      exemplos de estilo (padrão: tools/lesson-author/style/exemplos.md)
@@ -111,7 +115,7 @@ async function main(): Promise<void> {
   const deps = {
     enricher: new Enricher(engine, explorer, DEFAULT_ENRICH),
     engine,
-    explorerAvailable: explorer.available,
+    cardSource: explorer.available ? await cardSourceOf(allChapters, engine, explorer) : null,
     claude: dryRun
       ? null
       : {
@@ -127,8 +131,6 @@ async function main(): Promise<void> {
       maxCritical: Number(values['max-critical'] ?? (level ? LEVELS[level].maxCritical : DEFAULT_CARDS.maxCritical)),
       maxTraps: Number(values['max-traps'] ?? (level ? LEVELS[level].maxTraps : DEFAULT_CARDS.maxTraps)),
     },
-    // One run is one course: a position drilled in one lesson is not drilled again in another.
-    seenCards: new Set<string>(),
     fixRounds: Number(values['fix-rounds']),
     review: !values['no-review'],
     reviewFixRounds: Number(values['review-fix-rounds']),
@@ -199,6 +201,16 @@ async function main(): Promise<void> {
     log(`${ready}/${statuses.length} prontos. Detalhes em ${path.join(agentDir, 'capNN.problemas.md')}`)
   }
   log(`\nPGN: ${outPath}\nRelatório: ${reportPath}\nDossiê (o que a IA recebe): ${dossierPath}`)
+}
+
+// Always from the whole course, even when only some chapters are being generated: how often a
+// position comes up, and which lesson may drill it, does not depend on what this run writes.
+async function cardSourceOf(chapters: Chapter[], engine: Engine, explorer: LichessExplorer): Promise<CardSource> {
+  const course = repertoireCourse({ studyName: undefined, chapters })
+  const opening = openingMoves(course)
+  const start = opening?.[opening.length - 1]
+  const coverage = start && (await coverageOf(bookOf(course, 'written'), start.fenAfter, course.student, (fen) => explorer.query(fen, 'amateurs')))
+  return { engine, explorer, players: explorer.ratings, reach: coverage?.reach ?? new Map(), homes: positionHomes(chapters) }
 }
 
 // Authors write moves in Portuguese notation (that is what the verifier reads); an English or

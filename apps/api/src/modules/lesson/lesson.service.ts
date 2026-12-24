@@ -17,16 +17,17 @@ export class LessonService {
   // from calling the API.
   async findById(id: string, reader: LessonReader): Promise<LessonDetail> {
     const lesson = await this.prisma.lesson.findUnique({
-      where: { id },
+      where: { id, retiredAt: null },
       include: {
         opening: {
           // The secret of the preview link never leaves by a public route.
           omit: { previewKey: true },
           include: {
-            lessons: { select: { id: true, title: true, order: true, branch: true }, orderBy: { order: 'asc' } },
+            lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
           },
         },
         exercises: {
+          where: { retiredAt: null },
           // Scalars (including cardKind and description) come with include; cards sort after
           // the lesson's theory and main practice.
           include: {

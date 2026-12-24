@@ -1,14 +1,17 @@
+import { positionKey } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
-import { formatCp, studentCp, type Engine } from './sources/engine'
+import { percent } from './coverage'
 import { moveLabel, moveNumberOf } from './chess/notation'
 import type { Chapter, Color, LineNode } from './chess/types'
-import type { NodeDossier } from './enrich'
+import { cardProblem, clampedCp, measurePosition, type Explorer, type PositionMeasure } from './measure'
+import { allNodes } from './pgn/read'
+import { formatCp, type Engine } from './sources/engine'
 
 export type CardKind = 'CRITICAL' | 'TRAP'
 
-// A short drill attached to a lesson. It starts on the student's move, from a position
-// taken from the lesson (CRITICAL) or reached by a common amateur mistake (TRAP), and
-// becomes its own spaced-repetition item in the app.
+// A short drill attached to a lesson. It starts on the student's move, from a position the
+// lesson teaches or one reached by a common mistake it does not cover, and becomes its own
+// spaced-repetition item in the app. TRAP when the opponent has just gone wrong.
 export interface Card {
   id: string
   kind: CardKind
@@ -18,21 +21,13 @@ export interface Card {
   studentColor: Color
   roots: LineNode[]
   sourceNodeId: string
-  score: number
+  score: number // how much the drill is worth: reach × what players lose there
 }
 
 export interface CardOptions {
   maxCritical: number
   maxTraps: number
-  // Earlier moves are the choice of opening itself ("2.Bc4 instead of 2.Cf3"), not a
-  // moment where the student has to remember the repertoire.
-  minCriticalPly: number
-  minCriticalScore: number // 1 - share of amateurs who find the repertoire move
-  // A position where masters play another move this often has two good answers; a drill
-  // there would mark a good move wrong.
-  maxMasterAlternativeShare: number
   minMistakeShare: number
-  minMistakeGames: number
   minTrapGainCp: number
   minTrapEvalCp: number
   solutionPlies: number
@@ -41,141 +36,128 @@ export interface CardOptions {
 export const DEFAULT_CARDS: CardOptions = {
   maxCritical: 2,
   maxTraps: 2,
-  minCriticalPly: 5,
-  minCriticalScore: 0.5,
-  maxMasterAlternativeShare: 0.25,
   minMistakeShare: 0.05,
-  minMistakeGames: 100,
   minTrapGainCp: 150,
   minTrapEvalCp: 150,
   solutionPlies: 3,
 }
 
-// Critical positions: the student's moves that players of their level most often miss. They are
-// the moments the repertoire actually has to be remembered, not played on general principles.
-export function mineCriticalPositions(chapter: Chapter, main: NodeDossier[], options = DEFAULT_CARDS): Card[] {
-  const candidates = main
-    .map((d, i) => ({ d, previous: main[i - 1] }))
-    .filter(({ d, previous }) => d.mover === 'student' && d.node.ply >= options.minCriticalPly && previous && d.explorerBefore.amateurs)
-    .map(({ d, previous }) => {
-      const share = d.explorerBefore.amateurs!.moves.find((m) => m.san === d.node.san)?.share ?? 0
-      return { d, previous: previous!, share, score: 1 - share }
-    })
-    .filter((c) => c.score >= options.minCriticalScore)
-    .filter(({ d }) => !hasMasterAlternative(d, options.maxMasterAlternativeShare))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, options.maxCritical)
-
-  return candidates.map(({ d, previous, share, score }, i) => {
-    const sans = [d.node.san, ...d.continuation].slice(0, options.solutionPlies)
-    return {
-      id: `c${chapter.index + 1}-crit${i + 1}`,
-      kind: 'CRITICAL',
-      title: `Crítica: após ${previous.label}`,
-      reason: `Só ${Math.round(share * 100)}% dos jogadores de ${d.players} jogam ${d.label} nesta posição.`,
-      initialFen: d.node.fenBefore,
-      studentColor: chapter.studentColor,
-      roots: chainFromSans(d.node.fenBefore, sans, `c${chapter.index + 1}-crit${i + 1}`),
-      sourceNodeId: d.node.id,
-      score,
-    }
-  })
+// What the whole course knows and a single lesson does not.
+export interface CardSource {
+  engine: Engine
+  explorer: Explorer
+  players: string // "1200–1399"
+  // Share of the opening's games that reach each position the course answers (see coverageOf).
+  reach: ReadonlyMap<string, number>
+  // The lesson each position shows up in first: the only one that may drill it. A second copy
+  // would come back in the reviews as if it were a different card.
+  homes: ReadonlyMap<string, number>
 }
 
-function hasMasterAlternative(d: NodeDossier, maxShare: number): boolean {
-  const masters = d.explorerBefore.masters
-  return !!masters && masters.moves.some((m) => m.san !== d.node.san && m.share >= maxShare)
-}
-
-// Traps: an opponent move that amateurs play often and that the engine punishes. The card
-// starts right after the mistake and asks for the punishment.
-interface TrapCandidate {
-  sourceNodeId: string
-  title: string
-  reason: string
-  initialFen: string
-  solution: string[]
-  gain: number
-}
-
-export async function mineTraps(
-  chapter: Chapter,
-  main: NodeDossier[],
-  engine: Engine,
-  options = DEFAULT_CARDS,
-): Promise<Card[]> {
-  const found: TrapCandidate[] = []
-
-  for (const d of main) {
-    if (d.mover !== 'opponent' || !d.explorerBefore.amateurs || d.evalStudentCp === null) continue
-    const mistakes = d.explorerBefore.amateurs.moves.filter(
-      (m) => m.san !== d.node.san && m.share >= options.minMistakeShare && m.games >= options.minMistakeGames,
-    )
-
-    for (const mistake of mistakes) {
-      const chess = new Chess(d.node.fenBefore)
-      try {
-        chess.move(mistake.san)
-      } catch {
-        continue
-      }
-      const initialFen = chess.fen()
-      const best = (await engine.analyse(initialFen, 1))?.lines[0]
-      const evalAfter = studentCp(best, chapter.studentColor)
-      if (!best || evalAfter === null) continue
-
-      const gain = evalAfter - d.evalStudentCp
-      if (evalAfter < options.minTrapEvalCp || gain < options.minTrapGainCp) continue
-
-      const label = moveLabel(d.node.moveNumber, d.node.color, mistake.san)
-      found.push({
-        sourceNodeId: d.node.id,
-        title: `Armadilha: ${label}?`,
-        reason:
-          `${Math.round(mistake.share * 100)}% dos jogadores de ${d.players} jogam ${label}; depois dele a engine dá ` +
-          `${formatCp(evalAfter)} para o aluno (contra ${formatCp(d.evalStudentCp)} no lance do repertório).`,
-        initialFen,
-        // The engine's line, cut to a length a student can remember.
-        solution: best.san.slice(0, options.solutionPlies),
-        gain,
-      })
+// Every position on the course's lines, by the first chapter that has it.
+export function positionHomes(chapters: Chapter[]): Map<string, number> {
+  const homes = new Map<string, number>()
+  for (const chapter of chapters) {
+    for (const node of allNodes(chapter.roots)) {
+      for (const key of [positionKey(node.fenBefore), positionKey(node.fenAfter)]) if (!homes.has(key)) homes.set(key, chapter.index)
     }
   }
-
-  return found
-    .sort((a, b) => b.gain - a.gain)
-    .slice(0, options.maxTraps)
-    .map((trap, i) => {
-      const id = `c${chapter.index + 1}-trap${i + 1}`
-      return {
-        id,
-        kind: 'TRAP' as const,
-        title: trap.title,
-        reason: trap.reason,
-        initialFen: trap.initialFen,
-        studentColor: chapter.studentColor,
-        roots: chainFromSans(trap.initialFen, trap.solution, id),
-        sourceNodeId: trap.sourceNodeId,
-        score: trap.gain,
-      }
-    })
+  return homes
 }
 
-// Builds a single-line tree (no variations) from SAN moves.
-// A course reaches the same position from several lessons (every line of a chapter passes
-// through its opening moves), so the miner finds the same critical moment again and again.
-// One drill per position is enough: a second copy would come back in the reviews as if it
-// were a different card. `seen` is shared by all the chapters of one run; the move counters
-// are ignored, since the same position can be reached by different move orders.
-export function dropRepeatedCards(cards: Card[], seen: Set<string>): Card[] {
-  return cards.filter((card) => {
-    const position = card.initialFen.split(' ').slice(0, 4).join(' ')
-    if (seen.has(position)) return false
-    seen.add(position)
-    return true
+interface Candidate {
+  fen: string
+  reach: number
+  sourceNodeId: string
+  opponent: LineNode | { san: string; color: Color; moveNumber: number; fenBefore: string } // the move before it
+  solution: string[] // our answer and what follows; empty: the engine's line
+}
+
+// A position earns a card when it comes up in real games and people get it wrong (cardProblem).
+// Good moves for free: a position most players solve on their own would only fill the reviews.
+export async function mineCards(chapter: Chapter, source: CardSource, options = DEFAULT_CARDS): Promise<Card[]> {
+  const candidates = [...lessonPositions(chapter, source), ...(await missedMistakes(chapter, source, options))]
+  const cards: Card[] = []
+  for (const candidate of candidates) {
+    if (candidate.reach === 0) continue
+    const measure = await measurePosition(candidate.fen, chapter.studentColor, source.engine, source.explorer, candidate.solution.slice(0, 1))
+    if (!measure) continue
+    const solution = candidate.solution.length > 0 ? candidate.solution : [measure.moves[0].san, ...measure.moves[0].line].slice(0, options.solutionPlies)
+    if (cardProblem(measure, solution[0], candidate.reach)) continue
+    cards.push(await toCard(chapter, candidate, solution, measure, source, options))
+  }
+  const best = (kind: CardKind, max: number) => cards.filter((c) => c.kind === kind).sort((a, b) => b.score - a.score).slice(0, max)
+  return [...best('CRITICAL', options.maxCritical), ...best('TRAP', options.maxTraps)].map((card, i) => {
+    const id = `c${chapter.index + 1}-card${i + 1}`
+    return { ...card, id, roots: chainFromSans(card.initialFen, sansOf(card.roots), id) }
   })
 }
 
+// The student's turns in the lesson, variations included: the app only replays the main line,
+// so for the others a card is the only practice there is.
+function lessonPositions(chapter: Chapter, { reach, homes }: CardSource): Candidate[] {
+  const seen = new Set<string>()
+  return allNodes(chapter.roots).flatMap((opponent) => {
+    const ours = opponent.children[0]
+    const key = positionKey(opponent.fenAfter)
+    if (opponent.color === chapter.studentColor || !ours || homes.get(key) !== chapter.index || seen.has(key)) return []
+    seen.add(key)
+    const solution = [ours, ...(ours.children[0] ? [ours.children[0], ...ours.children[0].children.slice(0, 1)] : [])]
+    return [{ fen: ours.fenBefore, reach: reach.get(key) ?? 0, sourceNodeId: ours.id, opponent, solution: solution.map((n) => n.san) }]
+  })
+}
+
+// Popular replies the course has no line for and that the engine punishes.
+async function missedMistakes(chapter: Chapter, { engine, explorer, reach, homes }: CardSource, options: CardOptions): Promise<Candidate[]> {
+  const found: Candidate[] = []
+  const seen = new Set<string>()
+  for (const ours of allNodes(chapter.roots)) {
+    const key = positionKey(ours.fenAfter)
+    if (ours.color !== chapter.studentColor || homes.get(key) !== chapter.index || seen.has(key)) continue
+    seen.add(key)
+    const here = reach.get(positionKey(ours.fenBefore)) ?? 0
+    if (here === 0) continue
+    for (const reply of (await explorer.query(ours.fenAfter, 'amateurs'))?.moves ?? []) {
+      if (reply.share < options.minMistakeShare) continue
+      const chess = new Chess(ours.fenAfter)
+      const { san, color } = chess.move(reply.san)
+      const opponent = { san, color, moveNumber: moveNumberOf(ours.fenAfter), fenBefore: ours.fenAfter }
+      if (homes.has(positionKey(chess.fen())) || chess.isGameOver()) continue
+      if (!(await isMistake(opponent.fenBefore, chess.fen(), chapter.studentColor, engine, options))) continue
+      found.push({ fen: chess.fen(), reach: here * reply.share, sourceNodeId: ours.id, opponent, solution: [] })
+    }
+  }
+  return found
+}
+
+async function isMistake(before: string, after: string, student: Color, engine: Engine, options: CardOptions): Promise<boolean> {
+  const cp = async (fen: string) => clampedCp((await engine.analyse(fen, 1))?.lines[0], student)
+  const [was, is] = [await cp(before), await cp(after)]
+  return was !== null && is !== null && is >= options.minTrapEvalCp && is - was >= options.minTrapGainCp
+}
+
+async function toCard(chapter: Chapter, candidate: Candidate, solution: string[], measure: PositionMeasure, source: CardSource, options: CardOptions): Promise<Card> {
+  const { opponent, reach, fen } = candidate
+  const label = moveLabel(opponent.moveNumber, opponent.color, opponent.san)
+  const trap = await isMistake(opponent.fenBefore, fen, chapter.studentColor, source.engine, options)
+  return {
+    id: '',
+    kind: trap ? 'TRAP' : 'CRITICAL',
+    title: trap ? `Armadilha: ${label}?` : `Crítica: após ${label}`,
+    reason:
+      `Aparece em ${percent(reach)} das partidas, e ${percent(measure.errorRate ?? 0)} dos jogadores de ${source.players} erram o lance` +
+      (trap ? `; a posição vale ${formatCp(measure.moves[0].cp)} para o aluno.` : '.'),
+    initialFen: fen,
+    studentColor: chapter.studentColor,
+    roots: chainFromSans(fen, solution, 'card'),
+    sourceNodeId: candidate.sourceNodeId,
+    score: reach * (measure.meanLossCp ?? 0),
+  }
+}
+
+const sansOf = (roots: LineNode[]): string[] => (roots[0] ? [roots[0].san, ...sansOf(roots[0].children)] : [])
+
+// Builds a single-line tree (no variations) from SAN moves.
 export function chainFromSans(fen: string, sans: string[], idPrefix: string): LineNode[] {
   const chess = new Chess(fen)
   const nodes: LineNode[] = []

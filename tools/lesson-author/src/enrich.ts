@@ -1,7 +1,9 @@
+import type { MoveAlternatives } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
 import { computeFacts, materialFor, type PositionFacts } from './chess/facts'
 import { moveLabel } from './chess/notation'
 import type { Chapter, LineNode } from './chess/types'
+import { alternativesOf, measurePosition } from './measure'
 import { allNodes, mainline } from './pgn/read'
 import { studentCp, type Engine, type EngineResult } from './sources/engine'
 import type { ExplorerMove, ExplorerResult, LichessExplorer } from './sources/explorer'
@@ -32,6 +34,9 @@ export interface NodeDossier {
   explorerBefore: { masters: ExplorerResult | null; amateurs: ExplorerResult | null }
   players: string // the rating band of `amateurs`, e.g. "1000–1599"
   alternatives: Alternative[]
+  // Where the app asks for the student's move: the others that are as good and the popular
+  // mistakes, written to the PGN so that a good move is never marked wrong.
+  otherMoves: MoveAlternatives | null
   opponentOptions: ExplorerMove[] // popular replies the repertoire does not cover
   continuation: string[] // next main-line moves, SAN
 }
@@ -62,13 +67,13 @@ export class Enricher {
     const nodes = allNodes(chapter.roots)
     const dossiers: NodeDossier[] = []
     for (const node of nodes) {
-      dossiers.push(await this.node(node, chapter.studentColor, main.has(node.id)))
+      dossiers.push(await this.node(node, chapter.studentColor, { mainline: main.has(node.id), asked: main.has(node.id) }))
       onProgress?.(dossiers.length, nodes.length)
     }
     return dossiers
   }
 
-  async node(node: LineNode, student: Chapter['studentColor'], isMainline: boolean): Promise<NodeDossier> {
+  async node(node: LineNode, student: Chapter['studentColor'], { mainline: isMainline, asked }: { mainline: boolean; asked: boolean }): Promise<NodeDossier> {
     const mover = node.color === student ? 'student' : 'opponent'
     const engineAfter = await this.engine.analyse(node.fenAfter, this.options.engineLines)
     const evalStudentCp = studentCp(engineAfter?.lines[0], student)
@@ -87,6 +92,8 @@ export class Enricher {
         ? await this.alternatives(node, student, evalStudentCp, explorerBefore)
         : []
 
+    const measure = asked && mover === 'student' ? await measurePosition(node.fenBefore, student, this.engine, this.explorer, [node.san]) : null
+
     const opponentOptions =
       isMainline && mover === 'opponent'
         ? (explorerBefore.amateurs?.moves ?? []).filter(
@@ -104,6 +111,7 @@ export class Enricher {
       explorerBefore,
       players: this.explorer.ratings,
       alternatives,
+      otherMoves: measure && alternativesOf(measure, node.san),
       opponentOptions,
       continuation: continuationOf(node),
     }
