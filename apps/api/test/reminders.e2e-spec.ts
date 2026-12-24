@@ -49,7 +49,7 @@ describe('Study reminders (e2e)', () => {
   async function studentWithDueReview(email = 'ana@example.com') {
     const res = await request(http()).post('/api/auth/register').send({ email, password: 'securepass123', name: 'Ana' })
     const userId = res.body.user.id as string
-    await ctx.prisma.user.update({ where: { id: userId }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })
+    await ctx.prisma.user.update({ where: { id: userId }, data: { lastStudyDate: new Date(Date.now() - DAY_MS), studyReminders: true } })
     await ctx.prisma.userProgress.create({ data: { userId, exerciseId, nextReview: new Date(Date.now() - 60_000) } })
     return { userId, token: res.body.token as string }
   }
@@ -96,9 +96,18 @@ describe('Study reminders (e2e)', () => {
     expect(await reminders.sendDue()).toEqual({ sent: 1, failed: 0 })
   })
 
+  it('sends nothing to a new account until the student asks for it', async () => {
+    const { userId, token } = await studentWithDueReview()
+    await ctx.prisma.user.update({ where: { id: userId }, data: { studyReminders: false } })
+    expect(await reminders.sendDue()).toEqual({ sent: 0, failed: 0 })
+
+    await request(http()).put('/api/reminders/preference').set({ Authorization: `Bearer ${token}` }).send({ enabled: true })
+    expect(await reminders.sendDue()).toEqual({ sent: 1, failed: 0 })
+  })
+
   it('never mails a guest account', async () => {
     const guest = await request(http()).post('/api/auth/guest')
-    await ctx.prisma.user.update({ where: { id: guest.body.user.id }, data: { lastStudyDate: new Date(Date.now() - DAY_MS) } })
+    await ctx.prisma.user.update({ where: { id: guest.body.user.id }, data: { lastStudyDate: new Date(Date.now() - DAY_MS), studyReminders: true } })
     await ctx.prisma.userProgress.create({ data: { userId: guest.body.user.id, exerciseId, nextReview: new Date(Date.now() - 60_000) } })
 
     await reminders.sendDue()
@@ -157,6 +166,37 @@ describe('Study reminders (e2e)', () => {
     })
   })
 
+  describe('the question after the first lesson', () => {
+    const switchBefore = process.env.STUDY_REMINDERS_ENABLED
+    beforeEach(() => {
+      process.env.STUDY_REMINDERS_ENABLED = 'true'
+    })
+    afterEach(() => {
+      if (switchBefore === undefined) delete process.env.STUDY_REMINDERS_ENABLED
+      else process.env.STUDY_REMINDERS_ENABLED = switchBefore
+    })
+
+    const preference = async (token: string) => (await request(http()).get('/api/reminders/preference').set({ Authorization: `Bearer ${token}` })).body
+    const signUp = async () => (await request(http()).post('/api/auth/register').send({ email: 'ana@example.com', password: 'securepass123' })).body.token as string
+
+    it.each([true, false])('a new account starts off and is asked once; the answer %s is kept', async (enabled) => {
+      const token = await signUp()
+      expect(await preference(token)).toEqual({ enabled: false, ask: true })
+
+      await request(http()).put('/api/reminders/preference').set({ Authorization: `Bearer ${token}` }).send({ enabled })
+      expect(await preference(token)).toEqual({ enabled, ask: false })
+    })
+
+    it('is not asked of a guest, who has no e-mail, nor where the reminder does not run', async () => {
+      const guest = await request(http()).post('/api/auth/guest')
+      expect((await preference(guest.body.token)).ask).toBe(false)
+
+      const token = await signUp()
+      delete process.env.STUDY_REMINDERS_ENABLED
+      expect((await preference(token)).ask).toBe(false)
+    })
+  })
+
   describe('preference in the profile', () => {
     it('reads and switches the preference of the signed-in student', async () => {
       const { token } = await studentWithDueReview()
@@ -166,9 +206,9 @@ describe('Study reminders (e2e)', () => {
       const off = await request(http()).put('/api/reminders/preference').set(auth).send({ enabled: false })
       const after = await request(http()).get('/api/reminders/preference').set(auth)
 
-      expect(before.body).toEqual({ enabled: true })
-      expect(off.body).toEqual({ enabled: false })
-      expect(after.body).toEqual({ enabled: false })
+      expect(before.body).toEqual({ enabled: true, ask: false })
+      expect(off.body).toEqual({ enabled: false, ask: false })
+      expect(after.body).toEqual({ enabled: false, ask: false })
     })
 
     it('requires login', async () => {

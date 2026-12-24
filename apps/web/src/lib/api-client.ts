@@ -469,6 +469,7 @@ export const apiClient = {
   },
   sparring: {
     starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
+    opponent: (token: string) => apiFetch<{ level: string }>('/sparring/opponent', { token }),
     record: (game: SparringReport, token: string) =>
       apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
     review: (gameId: string, token: string) =>
@@ -479,7 +480,7 @@ export const apiClient = {
     // back on is from the profile.
     unsubscribe: (token: string) =>
       apiFetch<void>('/reminders/unsubscribe', { method: 'POST', body: JSON.stringify({ token }) }),
-    preference: (token: string) => apiFetch<{ enabled: boolean }>('/reminders/preference', { token }),
+    preference: (token: string) => apiFetch<{ enabled: boolean; ask: boolean }>('/reminders/preference', { token }),
     setPreference: (enabled: boolean, token: string) =>
       apiFetch<{ enabled: boolean }>('/reminders/preference', { method: 'PUT', body: JSON.stringify({ enabled }), token }),
   },

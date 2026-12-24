@@ -23,6 +23,13 @@ export class SparringController {
     return this.sparringService.findStarts(req.user.userId)
   }
 
+  @Get('opponent')
+  @ApiOperation({ summary: 'Who to play next', description: 'The opponent for a game started without the picker, from the results of the last games.' })
+  @ApiResponse({ status: 200, description: 'The level.' })
+  opponent(@Request() req: AuthenticatedRequest) {
+    return this.sparringService.suggestedOpponent(req.user.userId)
+  }
+
   @Post('games')
   @HttpCode(200)
   // A game takes minutes: more than a few a minute is a script.

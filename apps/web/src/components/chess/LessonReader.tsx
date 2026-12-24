@@ -88,6 +88,8 @@ interface LessonReaderProps {
   review?: ReviewRun
   // At the foot of the end screen (the guest's invitation to keep the progress).
   closingNote?: ReactNode
+  // Starts a game of the course's opening; absent for a course that has no opening to play.
+  playHref?: string | null
   trail?: TrailProgress | null
   trailStep?: string | null
   quickReview?: QuickReviewInvite
@@ -100,7 +102,7 @@ interface LessonReaderProps {
   compactPhone?: boolean
 }
 
-export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, trail, trailStep = null, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
+export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, closingNote, playHref, trail, trailStep = null, quickReview, onStartPractice, onRewatch, backToToday = true, compactPhone = false }: LessonReaderProps) {
   const { comment, status, mode, exerciseMoves, currentNodeId, initialFen, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
@@ -156,6 +158,7 @@ export default function LessonReader({ heading, margin, nextLessonUrl, nextLabel
           nextLessonUrl={nextLessonUrl}
           nextLabel={nextLabel}
           note={closingNote}
+          playHref={playHref}
           trail={trail}
           trailStep={trailStep}
           quickReview={quickReview}
@@ -486,6 +489,7 @@ function ChapterClosing({
   nextLessonUrl,
   nextLabel,
   note,
+  playHref,
   trail,
   trailStep,
   quickReview,
@@ -501,6 +505,7 @@ function ChapterClosing({
   nextLessonUrl: string
   nextLabel: string
   note?: ReactNode
+  playHref?: string | null
   trail?: TrailProgress | null
   trailStep: string | null
   quickReview?: QuickReviewInvite
@@ -597,7 +602,7 @@ function ChapterClosing({
             </Button>
           </div>
         ) : hasPawn ? (
-          <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[190px] @4xl:flex-1">
+          <div className="mt-4 @4xl:flex @4xl:flex-col @4xl:min-h-[170px] @4xl:flex-1">
             <PawnWalk completion={completion} side={run.playerColor} className="h-[241px] @4xl:h-auto @4xl:min-h-[170px] @4xl:max-h-[320px] @4xl:flex-1" />
           </div>
         ) : (
@@ -623,6 +628,13 @@ function ChapterClosing({
             {nextLabel}
             <ChevronRight className="w-5 h-5" aria-hidden />
           </Link>
+        )}
+        {/* A review session goes on to its next card, and the trail to its next step: no fork there. */}
+        {playHref && !onTrail && !review && completionStatus !== 'failed' && (
+          // A plain link: the address is a redirect made on the server, not a page of the app.
+          <a href={playHref} className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'mt-2 w-full' })}>
+            {t.chess.sparring.playOpening}
+          </a>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 text-caption font-semibold text-ink-600">
           {onTrail && completionStatus !== 'failed' && <SeeTrailLink className="py-1.5 text-ink-600 hover:text-ink-900" />}

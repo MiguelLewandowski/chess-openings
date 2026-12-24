@@ -151,6 +151,19 @@ describe('SparringController (e2e)', () => {
     expect(await ctx.prisma.sparringGame.count()).toBe(0)
   })
 
+  it('GET /api/sparring/opponent offers the next one to who beat an opponent twice without help', async () => {
+    const opponent = async () => (await request(app.getHttpServer()).get('/api/sparring/opponent').set('Authorization', auth).expect(200)).body
+    expect(await opponent()).toEqual({ level: 'l600' })
+
+    const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
+    // 21 half-moves from the start: the last one, and so the mate, is White's.
+    const won = (hints: number) => ({ userId: user.id, gameId: randomUUID(), startFen: START, moves: quietGame(21), player: 'white', level: 'l1000', ending: 'checkmate', studentMoves: 11, xpEarned: 0, hints, undos: 0, evalShown: false })
+    await ctx.prisma.sparringGame.createMany({ data: [won(0), won(4)] })
+    expect(await opponent()).toEqual({ level: 'l1000' })
+    await ctx.prisma.sparringGame.create({ data: won(0) })
+    expect(await opponent()).toEqual({ level: 'l1200' })
+  })
+
   it('a review of a game never sent → 404', async () => {
     const res = await request(app.getHttpServer()).post(`/api/sparring/games/${randomUUID()}/review`).set('Authorization', auth)
     expect(res.status).toBe(404)
