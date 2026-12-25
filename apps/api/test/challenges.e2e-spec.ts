@@ -127,6 +127,7 @@ describe('what stops the import', () => {
     ['a request missing', challenge(CORRIDOR, mate, ''), /falta o pedido/],
     ['a last sentence too long', challenge(CORRIDOR, { ...mate, Takeaway: 'uma palavra '.repeat(13) }, '{Dê o mate.}'), /\[Takeaway\] tem 26 palavras/],
     ['a tag of another kind', challenge(CORRIDOR, { ...mate, Goal: 'mate' }, '{Dê o mate.}'), /\[Goal\] não vale/],
+    ['a guided game that does not say 1', challenge('8/8/4k3/R7/1R6/8/8/6K1 w - - 0 1', { Challenge: 'play', Goal: 'mate', Limit: '6', Guided: 'sim' }, '{Siga a seta.}'), /\[Guided "sim"\] não existe/],
     ['a tag forgotten', challenge(CORRIDOR, {}, '{Dê o mate.}'), /\[Challenge ""\] não existe/],
     ['a right move marked as a mistake', challenge(CORRIDOR, mate, '{Dê o mate.} 1. Ra8# $2 {Não.}'), /a regra aceita/],
   ])('%s', (_, pgn, reason) => {

@@ -327,7 +327,7 @@ O pedido é o comentário antes do primeiro lance (até 25 palavras), com as mar
 | `move` | um lance | `[Accept]`: `mate`, `check`, `capture`, `safe-capture`, `flee`, `block` ou `to:e4,e5`. Sem `[Accept]`, os lances certos são os escritos (com variantes) |
 | `verdict` | diz se é mate | `[Choices "mate,check,stalemate"]` (padrão `mate,check`); pode ter um lance, jogado antes da pergunta |
 | `squares` | toca em 1 a 8 casas | `[Accept]`: `king-flights`, `hanging`, `checker`, `attacked-by:e4` ou as casas (`e4,d5`) |
-| `play` | joga até a meta | `[Goal]`: `mate`, `promote`, `capture-all`; `[Limit "15"]`; `[Rival]`: `still`, `random`, `defends` |
+| `play` | joga até a meta | `[Goal]`: `mate`, `promote`, `capture-all`; `[Limit "15"]`; `[Rival]`: `still`, `random`, `defends`; `[Guided "1"]`: a seta mostra cada lance, desde o primeiro, e não conta como ajuda |
 
 - `[After "..."]` é a frase depois do acerto.
 - Erro conhecido: o lance marcado com `$2` (ou `?`) e um comentário, que vale mais que o motivo calculado.
@@ -360,7 +360,8 @@ Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
 - `chave` é a identidade da lição (`[LessonKey]`): nova, ou a da lição que ela substitui, para o
   progresso ficar. `promessa` tem até 90 letras e `fica`, a frase do fim da lição, até 25 palavras.
 - `aceita` é uma regra da tabela acima, os lances ou as casas. `verdict` usa `lance`, `resposta` e
-  `opcoes`; `play` usa `meta`, `limite` e `rival`.
+  `opcoes`; `play` usa `meta`, `limite`, `rival` e `guiado` (`true`: a seta
+  antes de cada lance; o `pede` diz que é para seguir a seta).
 - Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
 - `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
 
@@ -379,6 +380,8 @@ O que ele confere em cada desafio:
   que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
   fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
 - **confira**: o programa não tem certeza, e uma pessoa olha.
+- Em cada `play` ele joga três partidas seguindo a seta de ajuda. Se ela não chega à meta dentro do
+  limite, é **confira**; com `guiado`, é **ERRO**.
 - O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").
   Se nenhum serve, ele só avisa quando há outro lance tão bom quanto os aceitos.
 - Das frases ele confere só fatos: peça e casa, fileira e coluna, fuga do rei, quem captura, quem entra

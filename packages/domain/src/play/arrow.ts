@@ -1,4 +1,4 @@
-import type { PlayChallenge } from '@chess-openings/domain'
+import type { PlayChallenge } from '../entities/Challenge'
 import {
   apart,
   attacked,
@@ -22,7 +22,7 @@ import {
   undoStep,
   type CoachBoard,
   type Step,
-} from './challenge-board'
+} from './board'
 
 // The arrow for who is stuck in a game to a goal. The rival is simple and its rule is known, so
 // looking a few moves ahead against that rule finds the way without an engine. Null when there is
@@ -48,15 +48,43 @@ const CIRCLE = 200
 const UNLUCKY = 15
 // Where looking ahead stops: positions looked at, and time, whichever comes first.
 const MAX_POSITIONS = 12_000
+// What a slow phone gets through in that time.
+const FEW_POSITIONS = 3_000
 const MAX_MS = 28
 const MAX_DEPTH = 8
 
 // `seen`: the positions the student has already left, not to walk in circles.
-export function adviseMove(terms: Terms, fen: string, seen: readonly string[], clock = () => performance.now()): Advice | null {
+export function adviseMove(terms: Terms, fen: string, seen: readonly string[], clock = Date.now): Advice | null {
   const student = fen.split(' ')[1] as 'w' | 'b'
   const board = readBoard(fen, student)
-  const left = new Set(seen.map((position) => keyOf(readBoard(position, student))))
-  const search = new Search(terms, board, clock)
+  const step = findWay(terms, board, new Set(seen.map((position) => keyOf(readBoard(position, student)))), clock)
+  return step && { from: nameOf(board, step.from), to: nameOf(board, step.to) }
+}
+
+// Follows the arrow from the start to the goal: how many moves it took, or null when it did not
+// get there. `random` returns numbers in [0, 1), and draws what the rival answers.
+export function followArrow(terms: Terms, fen: string, limit: number, random: () => number): number | null {
+  const board = readBoard(fen, fen.split(' ')[1] as 'w' | 'b')
+  const left = new Set<string>()
+  for (let moves = 1; moves <= limit; moves++) {
+    // The clock stands still: a busy machine must not change the verdict.
+    const step = findWay(terms, board, left, () => 0, FEW_POSITIONS)
+    if (!step) return null
+    doStep(board, step)
+    left.add(keyOf(board))
+    const options = legalSteps(board, -1)
+    const end = endOf(board, terms, step, options)
+    if (end) return end === 'won' ? moves : null
+    const answers = rivalSteps(board, terms.rival, options)
+    const answer = answers[Math.floor(random() * answers.length)]
+    if (answer && kingTakes(board, answer)) return null
+    if (answer) doStep(board, answer)
+  }
+  return null
+}
+
+function findWay(terms: Terms, board: CoachBoard, left: ReadonlySet<string>, clock: () => number, most = MAX_POSITIONS): Step | null {
+  const search = new Search(terms, board, clock, most)
   const options = legalSteps(board, 1).map((step) => {
     doStep(board, step)
     const circle = left.has(keyOf(board)) ? CIRCLE : 0
@@ -78,8 +106,21 @@ export function adviseMove(terms: Terms, fen: string, seen: readonly string[], c
     // The most promising first: the others are then given up on sooner.
     options.sort((a, b) => a.worth - b.worth)
   }
-  return best && best.worth < CIRCLE ? { from: nameOf(board, best.step.from), to: nameOf(board, best.step.to) } : null
+  return best && best.worth < CIRCLE ? best.step : null
 }
+
+// How the student's move ends the game, if it does. `options`: what the rival has to answer with.
+function endOf(board: CoachBoard, { goal, rival }: Terms, step: Step, options: readonly Step[]): 'won' | 'lost' | null {
+  if (options.length === 0) {
+    if (inCheck(board, -1)) return 'won'
+    if (goal === 'mate' || rival !== 'still') return 'lost'
+  }
+  if (goal === 'promote') return step.promotes ? 'won' : null
+  return goal === 'capture-all' && !board.squares.some((piece) => piece < 0 && piece !== -KING) ? 'won' : null
+}
+
+// The king taking a piece ends the game, as the page has it.
+const kingTakes = (board: CoachBoard, answer: Step) => answer.taken !== 0 && answer.from === board.prey
 
 class Search {
   isOver = false
@@ -91,6 +132,7 @@ class Search {
     private readonly terms: Terms,
     private readonly board: CoachBoard,
     private readonly clock: () => number,
+    private readonly most: number,
   ) {
     this.end = clock() + MAX_MS
   }
@@ -98,9 +140,9 @@ class Search {
   // Moves to the goal once this one is played, against the answer that spoils it most. A result
   // of `bound` or more only says that there is something as good.
   after(step: Step, depth: number, bound: number): number {
-    const { board, terms } = this
+    const { board } = this
     doStep(board, step)
-    const worth = this.judge(step, terms, depth, bound)
+    const worth = this.judge(step, depth, bound)
     undoStep(board, step)
     return worth
   }
@@ -111,15 +153,12 @@ class Search {
     return this.terms.rival === 'random' && this.terms.goal !== 'mate'
   }
 
-  private judge(step: Step, { goal, rival }: Terms, depth: number, bound: number): number {
-    const { board } = this
+  private judge(step: Step, depth: number, bound: number): number {
+    const { board, terms } = this
     const options = legalSteps(board, -1)
-    if (options.length === 0) {
-      if (inCheck(board, -1)) return 1
-      if (goal === 'mate' || rival !== 'still') return LOST
-    }
-    if (goal === 'promote' ? step.promotes : goal === 'capture-all' && !board.squares.some((piece) => piece < 0 && piece !== -KING)) return 1
-    const answers = rivalSteps(board, rival, options)
+    const end = endOf(board, terms, step, options)
+    if (end) return end === 'won' ? 1 : LOST
+    const answers = rivalSteps(board, terms.rival, options)
     let worst = 0
     let sum = 0
     for (const answer of answers) {
@@ -133,8 +172,7 @@ class Search {
 
   private reply(answer: Step, depth: number, bound: number): number {
     const { board } = this
-    // The king taking a piece ends the game, as the page has it.
-    if (answer.taken !== 0 && answer.from === board.prey) return LOST
+    if (kingTakes(board, answer)) return LOST
     doStep(board, answer)
     const worth = this.best(depth - 1, this.byLuck ? Infinity : bound)
     undoStep(board, answer)
@@ -145,7 +183,7 @@ class Search {
   private best(depth: number, bound: number): number {
     const { board, terms } = this
     if (this.isOver) return LOST
-    if (++this.positions >= MAX_POSITIONS || (this.positions % 64 === 0 && this.clock() > this.end)) this.isOver = true
+    if (++this.positions >= this.most || (this.positions % 64 === 0 && this.clock() > this.end)) this.isOver = true
     const key = depth + keyOf(board)
     const known = this.known.get(key)
     if (known !== undefined) return known

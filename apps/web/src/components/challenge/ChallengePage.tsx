@@ -27,7 +27,7 @@ import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
 import { answerMove, impossibleReason, moveByHand, positionStatus, shutSquares, squareReason, verdictReason, wayOut, wrongReason, type ShutSquare } from '@/lib/challenge-proof'
 import { markDrawings } from '@/lib/challenge-run'
-import { drawReason, sayImpossible, sayRightMove, sayShut, sayStatus, sayWrong } from '@/lib/challenge-words'
+import { sayRightMove, tellImpossible, tellShut, tellSquare, tellStatus, tellWrong } from '@/lib/challenge-words'
 import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
 import { ChallengeFrame, boardSide } from './ChallengeFrame'
@@ -97,35 +97,34 @@ export function ChallengePage(props: ChallengePageProps) {
     const board = { fen: move.after, lastMove: [from, to] as [Square, Square] }
     if (isRightMove(ask, move.san)) {
       if (!move.san.endsWith('#')) return right({ ...board, said: withAfter(sayRightMove(c, ask, move)) })
-      const proof = sayShut(c, locale, move.after)
-      return right({ ...board, title: c.right.checkmate, said: challenge.after ?? proof, proof: challenge.after ? proof : undefined, shut: shutSquares(move.after) })
+      const { said: proof, where } = tellShut(c, locale, move.after)
+      return right({ ...board, title: c.right.checkmate, said: challenge.after ?? proof, proof: challenge.after ? proof : undefined, where, shut: shutSquares(move.after) })
     }
-    const reason = wrongReason(ask.rule, move)
-    wrong({ ...board, said: ask.misses[move.san] ?? sayWrong(c, reason), drawings: drawReason(reason), stop: 'wrong' })
+    const told = tellWrong(c, move.after, wrongReason(ask.rule, move))
+    wrong({ ...board, ...told, said: ask.misses[move.san] ?? told.said, stop: 'wrong' })
   }
 
   function refuse(from: Square, to: Square) {
     const reason = impossibleReason(challenge.fen, from, to)
-    if (reason) wrong({ said: sayImpossible(c, reason), stop: null, drawings: reason.kind === 'in-the-way' ? [{ from: reason.at, ink: 'red' }] : [] }, true)
+    if (reason) wrong({ ...tellImpossible(c, reason), stop: null }, true)
   }
 
   function judge(ask: VerdictChallenge, said: Verdict) {
     const status = positionStatus(asked)
     if (said === status) {
-      const out = wayOut(asked)
-      return right({ said: withAfter(sayStatus(c, locale, status, asked)), shut: out ? undefined : shutSquares(asked), drawings: out ? drawReason(out, 'green') : [] })
+      const told = tellStatus(c, locale, status, asked)
+      return right({ ...told, said: withAfter(told.said), shut: wayOut(asked) ? undefined : shutSquares(asked) })
     }
-    const reason = verdictReason(asked, said)
     setRuledOut((now) => [...now, said])
-    wrong({ said: sayWrong(c, reason), drawings: drawReason(reason), stop: null })
+    wrong({ ...tellWrong(c, asked, verdictReason(asked, said)), stop: null })
   }
 
   function grade(ask: SquaresChallenge) {
     const { missed, extra } = gradeSafetyAnswer(ask.squares, chosen)
     if (missed.length + extra.length === 0) return right({ said: withAfter(c.right.other) })
     setChosen(chosen.filter((square) => !extra.includes(square)))
-    const reason = extra.length > 0 ? squareReason(ask.fen, ask.rule, extra[0] as Square) : null
-    wrong({ said: reason ? sayWrong(c, reason) : plural(locale, missed.length, c.missing), drawings: reason ? drawReason(reason) : [], stop: null })
+    const first = extra[0] as Square | undefined
+    wrong({ ...(first ? tellSquare(c, ask.fen, first, squareReason(ask.fen, ask.rule, first)) : { said: plural(locale, missed.length, c.missing) }), stop: null })
   }
 
   const toggle = (square: Square) => {
@@ -141,11 +140,10 @@ export function ChallengePage(props: ChallengePageProps) {
     event.preventDefault()
   }
 
-  const drawings = [
-    ...(again || stop ? [] : markDrawings(challenge.marks)),
-    ...(stop ? [] : helpDrawings(challenge, help, chosen)),
-    ...(reply?.drawings ?? []),
-  ]
+  // One mark at a time: while a reason shows its own, "the marked square" can only be that one.
+  const drawings = reply?.drawings?.length
+    ? reply.drawings
+    : [...(again || stop ? [] : markDrawings(challenge.marks)), ...(stop ? [] : helpDrawings(challenge, help, chosen))]
   const marks = new Map<Square, string>(challenge.kind === 'squares' ? (stop ? challenge.squares.map((s) => [s as Square, 'right']) : chosen.map((s) => [s, 'chosen'])) : [])
   shutMarks(reply?.shut).forEach((mark, square) => marks.set(square, mark))
 

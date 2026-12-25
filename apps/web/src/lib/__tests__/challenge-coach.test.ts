@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlayGoal, PlayRival } from '@chess-openings/domain'
-import { adviseMove } from '../challenge-coach'
+import { adviseMove } from '@chess-openings/domain/play/arrow'
 import { gameAfterMove, gameAfterReply, rivalReply } from '../challenge-game'
 import { moveByHand } from '../challenge-proof'
 

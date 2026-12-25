@@ -1,61 +1,87 @@
 import { LOCALE_TAG, type Locale } from '@/i18n/locales'
-import { format } from '@/i18n/format'
+import { format, plural } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
+import { Chess, type Move, type Square } from 'chess.js'
 import type { MoveChallenge, PositionStatus } from '@chess-openings/domain'
-import type { Move } from 'chess.js'
 import { capturedPiece, shutSquares, shutters, wayOut, type ImpossibleReason, type PieceAt, type SquareReason, type VerdictReason, type WrongReason } from './challenge-proof'
 import type { Drawing, Ink } from './board/drawing'
+import type { PieceType } from './fen'
 
-// How the screen says what challenge-proof found.
+// How the screen says what challenge-proof found: a sentence that names no square, the one mark
+// on the board that shows it, and the name of the square for who cannot see the mark.
 
 type T = Messages['challenge']
 
+export interface Told {
+  said: string
+  where?: string
+  drawings: Drawing[]
+}
+
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const pieceAt = (t: T, { piece, square }: PieceAt) => format(t.pieceAt, { piece: t.piece[piece], square })
+const whereIs = (t: T, square: Square, by?: PieceAt) => [by && `${capital(pieceAt(t, by))}.`, format(t.where, { square })].filter(Boolean).join(' ')
 
-export function sayWrong(t: T, reason: WrongReason | VerdictReason | SquareReason): string {
-  switch (reason.kind) {
-    case 'flees':
-      return format(t.wrong.flees, { at: reason.to })
-    case 'king-takes':
-      return format(t.wrong['king-takes'], { piece: t.piece[reason.piece], at: reason.at })
-    case 'captured':
-    case 'blocked':
-    case 'square-attacked':
-      return format(t.wrong[reason.kind], { by: pieceAt(t, reason.by), at: reason.at })
-    case 'not-reached':
-      return format(t.wrong['not-reached'], { by: t.piece[reason.by.piece], from: reason.by.square, at: reason.at })
-    case 'loses':
-      return format(t.wrong.loses, { wins: t.onePiece[reason.wins], loses: t.piece[reason.loses] })
-    case 'not-free':
-    case 'not-checker':
-      return format(t.wrong[reason.kind], { at: reason.at })
-    default:
-      return t.wrong[reason.kind]
+// Whether another piece on the board has the same name and colour.
+function hasTwin(fen: string, square: Square): boolean {
+  const chess = new Chess(fen)
+  const piece = chess.get(square)
+  return piece !== undefined && chess.findPiece(piece).length > 1
+}
+
+// The piece that does it, going to the marked square. When another one looks the same, the mark is
+// the arrow that comes from it, and the sentence says "a rook".
+function doer(t: T, fen: string, by: PieceAt, at: Square, ink: Ink): Pick<Told, 'where' | 'drawings'> & { by: string } {
+  const twin = hasTwin(fen, by.square)
+  return {
+    by: (twin ? t.onePiece : t.piece)[by.piece],
+    where: whereIs(t, at, by),
+    drawings: [twin ? { from: by.square, to: at, ink } : { from: at, ink }],
   }
 }
 
-export function sayImpossible(t: T, reason: ImpossibleReason): string {
-  if (reason.kind === 'walks') return t.impossible[reason.piece]
-  if (reason.kind === 'in-the-way') return format(t.impossible['in-the-way'], { at: reason.at })
-  return t.impossible[reason.kind]
-}
-
-// The arrow of the reason: the way out, or who takes back.
-export function drawReason(reason: WrongReason | VerdictReason | SquareReason, ink: Ink = 'red'): Drawing[] {
+// What is wrong with an answer. `fen` is the position the reason was read from.
+export function tellWrong(t: T, fen: string, reason: WrongReason | VerdictReason): Told {
   switch (reason.kind) {
     case 'flees':
-      return [{ from: reason.from, to: reason.to, ink }]
     case 'king-takes':
-      return [{ from: reason.from, to: reason.at, ink }]
     case 'captured':
     case 'blocked':
+      return tellWayOut(t, t.wrong, fen, reason, 'red')
     case 'loses':
-    case 'square-attacked':
-      return [{ from: reason.by.square, to: reason.at, ink }]
+      return {
+        said: format(t.wrong.loses, { wins: t.onePiece[reason.wins], loses: t.piece[reason.loses] }),
+        where: whereIs(t, reason.at, reason.by),
+        drawings: [{ from: reason.by.square, to: reason.at, ink: 'red' }],
+      }
     default:
-      return []
+      return { said: t.wrong[reason.kind], drawings: [] }
   }
+}
+
+function tellWayOut(t: T, says: T['wrong'] | T['right'], fen: string, reason: Extract<WrongReason, { kind: 'flees' | 'king-takes' | 'captured' | 'blocked' }>, ink: Ink): Told {
+  if (reason.kind === 'flees') return { said: says.flees, where: whereIs(t, reason.to), drawings: [{ from: reason.to, ink }] }
+  if (reason.kind === 'king-takes') {
+    return { said: format(says['king-takes'], { piece: t.piece[reason.piece] }), where: whereIs(t, reason.at), drawings: [{ from: reason.at, ink }] }
+  }
+  const { by, ...shown } = doer(t, fen, reason.by, reason.at, ink)
+  return { said: format(says[reason.kind], { by }), ...shown }
+}
+
+// Why the square that was chosen is not one of those asked for.
+export function tellSquare(t: T, fen: string, square: Square, reason: SquareReason): Told {
+  if (reason.kind === 'square-attacked') {
+    const { by, ...shown } = doer(t, fen, reason.by, square, 'red')
+    return { said: format(t.wrong['square-attacked'], { by }), ...shown }
+  }
+  const said = reason.kind === 'not-reached' ? capital(format(t.wrong['not-reached'], { by: t.piece[reason.by.piece] })) : t.wrong[reason.kind]
+  return { said, where: whereIs(t, square), drawings: [{ from: square, ink: 'red' }] }
+}
+
+export function tellImpossible(t: T, reason: ImpossibleReason): Told {
+  if (reason.kind === 'walks') return { said: t.impossible[reason.piece], drawings: [] }
+  if (reason.kind === 'in-the-way') return { said: t.impossible['in-the-way'], where: whereIs(t, reason.at), drawings: [{ from: reason.at, ink: 'red' }] }
+  return { said: t.impossible[reason.kind], drawings: [] }
 }
 
 export function sayRightMove(t: T, { rule }: Pick<MoveChallenge, 'rule'>, move: Move): string {
@@ -68,22 +94,34 @@ export function sayRightMove(t: T, { rule }: Pick<MoveChallenge, 'rule'>, move: 
 }
 
 // What stands on the board, with its proof: who shuts each square, or the way out.
-export function sayStatus(t: T, locale: Locale, status: PositionStatus, fen: string): string {
-  if (status === 'mate' || status === 'stalemate') return [t.right[status], sayShut(t, locale, fen)].filter(Boolean).join(' ')
+export function tellStatus(t: T, locale: Locale, status: PositionStatus, fen: string): Told {
+  if (status === 'mate' || status === 'stalemate') {
+    const shut = tellShut(t, locale, fen)
+    return { ...shut, said: [t.right[status], shut.said].filter(Boolean).join(' ') }
+  }
   const out = wayOut(fen)
-  if (!out) return t.right.other
-  if (out.kind === 'flees') return format(t.right.flees, { at: out.to })
-  if (out.kind === 'king-takes') return format(t.right['king-takes'], { piece: t.piece[out.piece], at: out.at })
-  return format(t.right[out.kind], { by: pieceAt(t, out.by), at: out.at })
+  return out ? tellWayOut(t, t.right, fen, out, 'green') : { said: t.right.other, drawings: [] }
 }
 
-// Who shuts each square around a king with nowhere to go.
-export function sayShut(t: T, locale: Locale, fen: string): string {
+// Who shuts the squares around a king with nowhere to go. The board lights them, so the sentence
+// only has to say which pieces they are.
+export function tellShut(t: T, locale: Locale, fen: string): Told {
   const list = new Intl.ListFormat(LOCALE_TAG[locale], { type: 'conjunction' })
-  return shutters(shutSquares(fen))
-    .map(({ by, squares }) => {
-      const names = list.format([...squares].sort())
-      return by === 'own' ? format(t.ownPieces, { squares: names }) : capital(format(t.shuts, { by: pieceAt(t, by), squares: names }))
-    })
-    .join(' ')
+  const groups = shutters(shutSquares(fen))
+  const own = groups.find(({ by }) => by === 'own')?.squares.length ?? 0
+  const rivals = groups.flatMap(({ by }) => (by === 'own' ? [] : [by]))
+  const lit = groups.reduce((sum, { by, squares }) => sum + (by === 'own' ? 0 : squares.length), 0)
+
+  const kinds = new Map<PieceType, PieceAt[]>()
+  for (const by of rivals) kinds.set(by.piece, [...(kinds.get(by.piece) ?? []), by])
+  const names = [...kinds].map(([piece, same]) => (same.length > 1 ? t.pieces : hasTwin(fen, same[0].square) ? t.onePiece : t.piece)[piece])
+  const said = [
+    rivals.length > 0 && capital(plural(locale, rivals.length, t.shuts, { by: list.format(names), squares: plural(locale, lit, t.marked) })),
+    own > 0 && (rivals.length > 0 ? plural(locale, own, t.ownPieces) : t.onlyOwnPieces),
+  ]
+  const where = groups.map(({ by, squares }) => {
+    const named = list.format([...squares].sort())
+    return by === 'own' ? format(t.ownPiecesAt, { squares: named }) : capital(format(t.shutsAt, { by: pieceAt(t, by), squares: named }))
+  })
+  return { said: said.filter(Boolean).join(' '), where: where.join(' '), drawings: [] }
 }

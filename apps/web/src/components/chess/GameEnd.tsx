@@ -150,6 +150,8 @@ export function GameEnd({
             <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 mt-1 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
           </>
         )}
+        {/* Lost where there is no easier game to go back to. */}
+        {ladder && !change && outcome.result === 'loss' && <p>{m.ladder.tryAgain}</p>}
         {moment && !gained && (
           <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
             {format(moment.decided ? m.decided : m.look, {
