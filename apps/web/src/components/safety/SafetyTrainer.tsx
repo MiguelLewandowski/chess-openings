@@ -7,7 +7,7 @@ import { answerSafetyAction, nextSafetyAction } from '@/app/actions/safety.actio
 import type { TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { buttonClasses } from '@/components/ui'
-import { DrillStage } from '@/components/drill/DrillStage'
+import { DrillAction, DrillStage } from '@/components/drill/DrillStage'
 import { LichessCredit } from '@/components/puzzle/PuzzleStage'
 import { SafetyBoard, type SquareMark } from './SafetyBoard'
 import { useI18n } from '@/i18n/client'
@@ -19,6 +19,7 @@ import { answerDelayMs } from '@/lib/mistake-timing'
 import { dangerReason, safeReason, safetyArrows } from '@/lib/safety-board'
 import { sanToLanguage } from '@/lib/notation-words'
 import { boardFromFen } from '@/lib/fen'
+import { sendTwice } from '@/lib/server-action'
 import { cn } from '@/lib/cn'
 
 type Phase = 'choosing' | 'checking' | 'done' | 'unsaved'
@@ -71,12 +72,10 @@ export function SafetyTrainer({
     setPhase('checking')
     const squares = [...selected]
     const send = () => answerSafetyAction(card.id, squares, attemptId.current)
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
     try {
-      // A quick answer waits out the API's minimum time instead of being refused; one more try
-      // (same attempt id, never paid twice) covers a clock a little off.
-      await wait(answerDelayMs(shownAt.current, Date.now()))
-      const answer = await send().catch(() => wait(1000).then(send))
+      // A quick answer waits out the API's minimum time instead of being refused.
+      await new Promise((resolve) => setTimeout(resolve, answerDelayMs(shownAt.current, Date.now())))
+      const answer = await sendTwice(send)
       if (!answer) throw new Error('no session')
       setOutcome(answer)
       setPhase('done')
@@ -154,7 +153,8 @@ export function SafetyTrainer({
           {s.kinds[card.kind]}
           <span className="font-normal text-ink-500"> · {s.playAs[card.playerColor]}</span>
         </p>
-        <p className="mt-1 font-display font-semibold text-[26px] @4xl:text-[30px] leading-tight text-ink-900">{question}</p>
+        {/* Answered, a phone gives the question's room to the explanation: the line above still names it. */}
+        <p className={cn('mt-1 font-display font-semibold text-[26px] @4xl:text-[30px] leading-tight text-ink-900', done && '@max-4xl:hidden')}>{question}</p>
 
         <div aria-live="polite" className="mt-3 min-h-7 @4xl:mt-4 @4xl:min-h-[4.5rem]">
           {phase === 'done' && outcome ? (
@@ -169,32 +169,38 @@ export function SafetyTrainer({
         </div>
 
         {phase === 'done' ? (
-          <div className="mt-6 flex flex-col gap-3">
+          <>
             {goalMet && (
-              <>
+              <div className="mt-4">
                 <StepGoalNote read={trailRead} />
                 <PhaseClosedNote read={trailRead} />
-                <TrailNextButton read={trailRead} className="w-full" />
-              </>
+              </div>
             )}
-            <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
-              {noAnswer ? t.errors.route.retry : s.next}
-            </button>
-            {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+            <DrillAction className="mt-2 @4xl:mt-4">
+              {noAnswer && <p role="alert" className="mb-2 text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+              <div className="flex flex-col gap-2">
+                {goalMet && <TrailNextButton read={trailRead} className="w-full" />}
+                <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
+                  {noAnswer ? t.errors.route.retry : s.next}
+                </button>
+              </div>
+            </DrillAction>
             <p className="text-[17px] text-ink-500">
               {s.nextKey}
               {dueLeft > 0 && <> · {plural(locale, dueLeft, s.dueLeft)}</>}
             </p>
-          </div>
+          </>
         ) : (
-          <button
-            type="button"
-            onClick={() => void check()}
-            disabled={phase === 'checking' || selected.size === 0}
-            className={buttonClasses({ size: 'lg', className: 'mt-4 w-full @4xl:mt-6' })}
-          >
-            {phase === 'checking' ? s.checking : phase === 'unsaved' ? s.retry : s.check}
-          </button>
+          <DrillAction className="mt-2 @4xl:mt-4">
+            <button
+              type="button"
+              onClick={() => void check()}
+              disabled={phase === 'checking' || selected.size === 0}
+              className={buttonClasses({ size: 'lg', className: 'w-full' })}
+            >
+              {phase === 'checking' ? s.checking : phase === 'unsaved' ? s.retry : s.check}
+            </button>
+          </DrillAction>
         )}
     </DrillStage>
   )
@@ -240,7 +246,7 @@ function Result({ outcome, card, t, locale }: { outcome: SafetyAttemptOutcome; c
   return (
     <>
       <p className={cn('font-display text-[22px] @4xl:text-[24px] leading-snug', outcome.result === 'failed' ? 'text-margin-ink' : 'text-accent')}>{s.result[outcome.result]}</p>
-      <ul className="mt-3 flex flex-col gap-3">
+      <ul className="mt-2 flex flex-col gap-3 @4xl:mt-3">
         {lines.map((line) => (
           <li key={line.label} className={cn('border-l-2 pl-3', line.tone === 'good' && 'border-accent', line.tone === 'bad' && 'border-margin-ink', line.tone === 'muted' && 'border-ink-300')}>
             <p className={cn('text-[17px] font-semibold', line.tone === 'good' && 'text-accent', line.tone === 'bad' && 'text-margin-ink', line.tone === 'muted' && 'text-ink-700')}>{line.label}</p>
