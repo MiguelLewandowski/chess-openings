@@ -109,7 +109,7 @@ export interface LadderPlace extends LadderRung {
   rung: number
   // Wins in a row still missing to go up; 0 on the last rung.
   winsToGo: number
-  // The first win of all is over: who falls back to the first rung is not told it again.
+  // The first win of all is over, and is not told again to who plays it once more.
   hasWon: boolean
   // What comes with them: more pieces for the same opponent, or another opponent.
   next: { key: string; level: LadderLevel; receives: LadderPiece[] } | null
@@ -134,7 +134,8 @@ const winsAsked = (rung: number) => (rung === 0 ? 1 : WINS_TO_CLIMB)
 //
 // It begins at the first win, except for who only ever played the listed opponents, or knows the game
 // and has not played yet: they begin where the list did and never go below it. For who is learning
-// the moves, losing to the list is what sends them to the first win.
+// the moves, losing to the list is what sends them to the first win. Once it is won nobody goes back
+// to it: that would take away what the student has just proved.
 export function ladderPlace(games: readonly LadderGame[], { from }: { from: PlayerStart }): LadderPlace {
   const played = games.flatMap((game) => {
     const rung = rungOf(game)
@@ -142,18 +143,20 @@ export function ladderPlace(games: readonly LadderGame[], { from }: { from: Play
   })
   const onTheList = played.length > 0 ? played.every((game) => game.rung >= FIRST_LISTED) : from === 'knows'
   const listed = from !== 'zero' && onTheList
-  const floor = listed ? FIRST_LISTED : 0
+  const floor = (won: boolean) => (listed ? FIRST_LISTED : won ? 1 : 0)
   const top = GAME_LADDER.length - 1
 
   let rung = listed ? FIRST_FOR_PLAYERS : 0
   let wins = 0
+  let hasWon = false
   for (const game of played) {
+    hasWon ||= game.outcome === 'win' && game.unaided
     if (game.outcome === 'win' && game.unaided && game.rung >= rung) {
       if (game.rung > rung) [rung, wins] = [game.rung, 0]
       wins += 1
       if (wins >= winsAsked(rung)) [rung, wins] = [Math.min(top, rung + 1), 0]
     } else if (game.outcome === 'loss' && game.rung <= rung) {
-      ;[rung, wins] = [Math.max(floor, rung - 1), 0]
+      ;[rung, wins] = [Math.max(floor(hasWon), rung - 1), 0]
     }
   }
 
@@ -162,7 +165,7 @@ export function ladderPlace(games: readonly LadderGame[], { from }: { from: Play
     ...GAME_LADDER[rung],
     rung,
     winsToGo: next ? winsAsked(rung) - wins : 0,
-    hasWon: played.some((game) => game.outcome === 'win' && game.unaided),
+    hasWon,
     next: next ? { key: next.key, level: next.level, receives: piecesReceived(rung + 1) } : null,
   }
 }

@@ -122,9 +122,10 @@ describe('playerStart', () => {
     expect(place([], start)).toEqual([rung, rung === FIRST_WIN ? 1 : 2])
   })
 
-  it('remembers the first win for who falls back to its rung', () => {
-    expect(ladderPlace([], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: false })
-    expect(ladderPlace([win(FIRST_WIN), loss(PAWNS)], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: true })
+  it('never goes back to the first win once it is won', () => {
+    expect(ladderPlace([loss(FIRST_WIN)], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: false })
+    expect(ladderPlace([win(FIRST_WIN), loss(PAWNS)], { from: 'zero' })).toMatchObject({ rung: PAWNS, winsToGo: 2, hasWon: true })
+    expect(place([win(FIRST_WIN), win(PAWNS), win(PAWNS), loss(MINOR), loss(PAWNS), loss(PAWNS)])).toEqual([PAWNS, 2])
   })
 
   it('lets who knows the moves climb from the first win once they choose to play it', () => {
@@ -153,7 +154,7 @@ describe('ladderPlace', () => {
 
   it('goes down after one loss, and never below the first win', () => {
     expect(place([win(0), win(1), win(1), loss(2)])).toEqual([PAWNS, 2])
-    expect(place([win(0), loss(1), loss(0), loss(0)])).toEqual([FIRST_WIN, 1])
+    expect(place([loss(0), loss(0)])).toEqual([FIRST_WIN, 1])
   })
 
   it('starts the count of wins again after a loss', () => {
@@ -204,7 +205,8 @@ describe('ladderChange', () => {
     expect(change([win(FIRST_WIN)])).toBe('up')
     expect(change([win(FIRST_WIN), win(PAWNS)])).toBeNull()
     expect(change([win(FIRST_WIN), win(PAWNS), win(PAWNS)])).toBe('up')
-    expect(change([win(FIRST_WIN), loss(PAWNS)])).toBe('down')
+    expect(change([win(FIRST_WIN), loss(PAWNS)])).toBeNull()
+    expect(change([win(FIRST_WIN), win(PAWNS), win(PAWNS), loss(MINOR)])).toBe('down')
     expect(change([loss(FIRST_WIN)])).toBeNull()
   })
 
