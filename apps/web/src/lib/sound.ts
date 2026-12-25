@@ -183,5 +183,6 @@ export const sounds = {
   fanfare: () => play('fanfare', (from) => from.fanfare()),
   mate: () => play('mate', (from) => from.mate()),
   pageTurn: (riffle?: Riffle) => play('page-turn', (from) => from.pageTurn(riffle)),
+  page: () => play('page', (from) => from.page()),
   gameEnd: () => play('game-end', (from) => from.gameEnd()),
 }
