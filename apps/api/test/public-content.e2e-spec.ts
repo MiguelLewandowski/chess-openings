@@ -125,6 +125,7 @@ describe('Lesson content without an account (e2e)', () => {
     const res = await request(http()).get('/api/diagnosis').query({ platform: 'lichess', username: 'curioso' }).expect(200)
     const [weak] = res.body.weaknesses
     expect(weak.course).toMatchObject({ slug: COURSE, coveredGames: 16, deviation: null })
-    expect(JSON.stringify(res.body)).not.toContain('a6')
+    // As a word: the random ids of the body may well have an "a6" inside.
+    expect(JSON.stringify(res.body)).not.toMatch(/\ba6\b/)
   })
 })
