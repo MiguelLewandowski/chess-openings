@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Request, Res, UseGuards } from '@nestjs/common'
+import { Body, Controller, HttpCode, Post, Request, Res, UseGuards } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import type { Response } from 'express'
@@ -17,14 +17,6 @@ interface AuthenticatedRequest {
 @UseGuards(AssistantKeyGuard, JwtAuthGuard)
 export class AssistantController {
   constructor(private readonly assistant: AssistantService) {}
-
-  @Get('lessons/:lessonId')
-  @ApiOperation({ summary: 'Whether the lesson offers the course assistant now' })
-  @ApiResponse({ status: 200, description: '{ available }: off for the course, or past its monthly ceiling, is false.' })
-  @ApiResponse({ status: 404, description: 'No such lesson, or no assistant in this environment.' })
-  async availability(@Param('lessonId') lessonId: string, @Request() req: AuthenticatedRequest): Promise<{ available: boolean }> {
-    return { available: await this.assistant.isAvailable(lessonId, req.user) }
-  }
 
   // Each question costs money: the limits of the day and of the month are in the use case.
   @Post('ask')

@@ -142,6 +142,44 @@ describe('auditCourse', () => {
   })
 })
 
+// A course is more than its lines: what an opening is, positions to solve, a whole game.
+describe('auditCourse of a course in parts', () => {
+  const inPart = (part: string, game: string) => game.replace('[Orientation', `[Part "${part}"]\n[Orientation`)
+  const TWO = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 d6 3. d3')}`
+  const GAME = inPart('games', chapter('Partida', '1. e4 c5 2. Nf3 d6 3. h4'))
+  const AFTER_D6 = '1.e4 c5 2.Cf3 d6'
+
+  it('should measure the opening on the lines alone', async () => {
+    const start = inPart('start', chapter('O que é', '1. e4'))
+    const position = inPart('middlegame', chapter('O plano', '1. Rad1', '6k1/5ppp/8/8/8/8/5PPP/R4RK1 w - - 0 1'))
+    const challenge = inPart('middlegame', chapter('Garfo | Desafio 1', '{Dê o mate.} 1. Ra8#', '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1').replace('[Orientation', '[Challenge "move"]\n[Orientation'))
+    const explorer = gamesOf({ '1.e4': { e5: 1 }, '1.e4 e5 2.Bc4': { Nf6: 0.1, Nc6: 0.5, d6: 0.4 } })
+    const { blocks, warnings } = await audit([start, TWO, position, challenge, GAME].join('\n'), { explorer })
+    expect(blocks).toEqual(['sem resposta para 1.e4 e5 2.Bc4 Cf6: 10,0% das partidas'])
+    expect(warnings).toEqual(['lição 5: 1 desafio(s), que esta conferência não lê (use lessons:challenges)'])
+  })
+
+  it('should stop a model game only for a real mistake', async () => {
+    const losing = (cp: number) => ({ engine: engineOf({ [AFTER_D6]: [['d4', cp], ['h4', 0]] }) })
+    const of = async (cp: number) => {
+      const { blocks, warnings } = await audit(`${TWO}\n${GAME}`, losing(cp))
+      return [blocks.length, warnings.length]
+    }
+    expect(await of(45)).toEqual([0, 0])
+    expect(await of(80)).toEqual([0, 1])
+    expect(await of(130)).toEqual([1, 0])
+  })
+
+  it('should let the question of a model game have another good answer', async () => {
+    const card = chapter('Partida | Crítica: o ataque', '{Qual?} 3. h4', fenAfter(AFTER_D6))
+    const engine = engineOf({ [AFTER_D6]: [['d4', 30], ['h4', 25]] })
+    const explorer = gamesOf({ ...ALWAYS, [AFTER_D6]: { d4: 0.6, h4: 0.4 } })
+    const about = async (pgn: string) => (await audit(pgn, { engine, explorer })).blocks.filter((block) => block.includes('cartão'))
+    expect(await about(`${TWO}\n${GAME}\n${card}`)).toEqual([])
+    expect(await about(`${TWO}\n${GAME.replace('games', 'middlegame')}\n${card}`)).not.toEqual([])
+  })
+})
+
 describe('illegalQuotes', () => {
   const before = fenAfter('1.e4 e5 2.Bc4')
   const after = fenAfter(AFTER_NC6)

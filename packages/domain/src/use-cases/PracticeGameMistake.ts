@@ -1,10 +1,7 @@
 import { GAME_MISTAKE_QUALITY, gameMistakeXp } from '../entities/GameMistake'
 import { puzzleResult, type PuzzleResult, type PuzzleRun } from '../entities/PuzzleRating'
-import { capPuzzleXp, judgePuzzleAnswer, puzzleXpToday, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
-import { isEarlyPractice, schedulePractice, type SM2Result } from '../entities/UserProgress'
-import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
-import { levelFromXp, type LevelProgress } from '../entities/Level'
+import { judgePuzzleAnswer, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
+import { practiceCard, XP_LOOKBACK_MS, type CardPractice } from '../entities/CardPractice'
 import type { IGameMistakeRepository } from '../repositories/IGameMistakeRepository'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
@@ -23,22 +20,8 @@ export class GameMistakeAnswerRefusedError extends Error {
   }
 }
 
-// How far back the XP of the day is read: more than a Brasília day, whatever the hour.
-const XP_LOOKBACK_MS = 36 * 3_600_000
-
-export interface PracticeGameMistakeResult {
+export interface PracticeGameMistakeResult extends CardPractice {
   result: PuzzleResult
-  quality: number
-  // The card's next SM-2 state, to persist.
-  sm2: SM2Result
-  early: boolean
-  xpEarned: number
-  dailyCapReached: boolean
-  streak: StreakAdvance
-  dailyXp: number
-  dailyXpDate: Date
-  dailyGoal: DailyGoalProgress
-  levelAfter: LevelProgress
 }
 
 // One answer to a card made from the student's own mistake. Like SolvePuzzle it only computes:
@@ -63,29 +46,6 @@ export class PracticeGameMistake {
     if (verdict !== 'ok') throw new GameMistakeAnswerRefusedError(verdict)
 
     const result = puzzleResult(run)
-    const quality = GAME_MISTAKE_QUALITY[result]
-    const early = isEarlyPractice(card.sm2, now)
-    const { sm2Result } = schedulePractice(card.sm2, quality, now)
-    const base = gameMistakeXp(result, !early)
-    const xpEarned = capPuzzleXp(base, puzzleXpToday(paid, now))
-
-    const streak = advanceStreak(streakStateOf(user), now)
-    const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
-    const xpBefore = xpEarnedToday(day, now)
-    const { dailyXp, dailyXpDate } = addDailyXp(day, xpEarned, now)
-
-    return {
-      result,
-      quality,
-      sm2: sm2Result,
-      early,
-      xpEarned,
-      dailyCapReached: xpEarned < base,
-      streak,
-      dailyXp,
-      dailyXpDate,
-      dailyGoal: dailyGoalProgress(dailyXp, effectiveDailyGoal(user?.dailyGoal ?? null), xpBefore),
-      levelAfter: levelFromXp((user?.xp ?? 0) + xpEarned),
-    }
+    return { result, ...practiceCard({ sm2: card.sm2, quality: GAME_MISTAKE_QUALITY[result], xp: (due) => gameMistakeXp(result, due) }, { user, paid }, now) }
   }
 }

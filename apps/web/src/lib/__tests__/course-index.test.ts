@@ -14,8 +14,9 @@ const lesson = (id: string, title: string, branch: string | null, state: TrackLe
 // The Bishop's Opening as the local database has it: one name repeated across the 2...Cf6 branch
 // and a branch of lessons named only by their moves.
 const BISHOP: TrackBranch[] = [
-  { branch: '2...Bc5', lessons: [lesson('l1', '2...Bc5 — Variante Boi', '2...Bc5', 'DONE')] },
+  { part: 'LINES', branch: '2...Bc5', lessons: [lesson('l1', '2...Bc5 — Variante Boi', '2...Bc5', 'DONE')] },
   {
+    part: 'LINES',
     branch: '2...Cf6',
     lessons: [
       lesson('l3', '2...Cf6 3.d3 Cc6 — Defesa Berlinense', '2...Cf6', 'DONE'),
@@ -25,6 +26,7 @@ const BISHOP: TrackBranch[] = [
     ],
   },
   {
+    part: 'LINES',
     branch: '2...Cc6',
     lessons: [
       lesson('l4', '2...Cc6 3.d3 Bc5', '2...Cc6'),
@@ -109,7 +111,7 @@ describe('courseIndex', () => {
   })
 
   it('reads the Caro-Kann titles "<moves>: <name>"', () => {
-    const groups = index([{ branch: '4...Cc6', lessons: [lesson('c2', '6...Bg4 7.Db3 Db6: a troca de damas', '4...Cc6')] }])
+    const groups = index([{ part: 'LINES', branch: '4...Cc6', lessons: [lesson('c2', '6...Bg4 7.Db3 Db6: a troca de damas', '4...Cc6')] }])
     expect(groups[0].rows[0]).toMatchObject({ title: 'A troca de damas', titleIsMoves: false })
   })
 

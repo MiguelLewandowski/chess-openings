@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { cache } from "react"
 import { ChallengeLesson } from "@/components/challenge/ChallengeLessonLoader"
 import { LessonFrame } from "@/components/chess/LessonFrame"
+import { LessonAssistant } from "@/components/assistant/LessonAssistantLoader"
 import LessonSession from "@/components/chess/LessonSession"
 import { FirstPosition } from "@/components/chess/FirstPosition"
 import { MemoryStart } from "@/components/chess/MemorySheet"
@@ -10,6 +11,7 @@ import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { notFound, redirect } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
@@ -91,8 +93,8 @@ export default async function LessonPage({
     if (outcome.status === 'locked') {
         // An API without the course language (older deploy) leaves the screen in the interface one.
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
-        // Sold on a site: the book, its price and one button. Otherwise there is only the code.
-        const opening = outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
+        // On sale: the book, its price and one button. Otherwise there is only the code.
+        const opening = outcome.course.price || outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
         const invite = opening && courseInvite(opening, 'licao', screen.locale, screen.t)
         return (
             <CourseScreenFrame screen={screen}>
@@ -345,6 +347,11 @@ export default async function LessonPage({
                         // A page that opens from memory is already drawn by the server.
                         loading={line.watch && fromMemory && <MemoryStart place={place} {...line} instructed={lesson.opening.isTutorial} review={run} />}
                     />
+                    {lesson.assistant && (
+                        <ClientMessages locale={screen.locale} areas={['assistant']}>
+                            <LessonAssistant />
+                        </ClientMessages>
+                    )}
                 </LessonFrame>
             </main>
         </CourseScreenFrame>

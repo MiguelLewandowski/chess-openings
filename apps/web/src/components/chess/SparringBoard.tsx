@@ -39,7 +39,7 @@ import { ChessBoard } from './board/ChessBoard'
 import { NO_ANSWER, ReviewComment, ReviewFinish, useMomentArrows, useSparringReview } from './SparringReview'
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
-import { GameEnd, endWords, useEndMoment, type TrailGame } from './GameEnd'
+import { GameEnd, endWords, useBoardLessons, useEngineLessons, type TrailGame } from './GameEnd'
 import { LadderSheet } from './LadderSheet'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
@@ -111,10 +111,10 @@ export default function SparringBoard(props: SparringBoardProps) {
     return props.ladder && game?.reward ? null : game
   })
   const saved = useSyncExternalStore(nothingToWatch, () => kept, () => null)
-  return <SparringGame key={saved ? 'kept' : 'new'} saved={saved} {...props} />
+  return <SparringGame key={saved ? 'kept' : 'new'} saved={saved} standsIn={saved !== kept} {...props} />
 }
 
-function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, ladder, saved }: SparringBoardProps & { saved: SavedGame | null }) {
+function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, ladder, saved, standsIn }: SparringBoardProps & { saved: SavedGame | null; standsIn: boolean }) {
   const [plies, setPlies] = useState<Ply[]>(saved?.plies ?? [{ fen: startFen, san: null, uci: null, lastMove: null }])
   const [resigned, setResigned] = useState(saved?.resigned ?? false)
   const [help, setHelp] = useState<GameHelpCount>(saved?.help ?? NO_HELP)
@@ -156,23 +156,29 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // A game that was already over when the page opened (a reload) does not take the focus.
   const [openedOver] = useState(outcome ? gameId : null)
   const phase: Phase = outcome ? 'over' : sideToMove(fen) === player ? 'player' : 'engine'
-  // Before the review's own effect: a game already over when the page opens is read right away.
+  // Warm for the opponent's first move. A page opened on a finished game downloads neither until
+  // something asks for them, and nor does the new game that stands in for a kept one.
+  const getEngine = useCallback(() => (engineRef.current ??= new StockfishEngine()), [])
+  const getNetwork = useCallback(() => (networkRef.current ??= new MaiaPlayer()), [])
   useEffect(() => {
-    const engine = new StockfishEngine()
-    const network = withNetwork ? new MaiaPlayer() : null
-    engineRef.current = engine
-    networkRef.current = network
-    return () => {
-      engine.terminate()
-      network?.terminate()
+    if (!openedOver && !standsIn) {
+      getEngine()
+      if (withNetwork) getNetwork()
     }
-  }, [withNetwork])
+    return () => {
+      engineRef.current?.terminate()
+      networkRef.current?.terminate()
+      engineRef.current = null
+      networkRef.current = null
+    }
+  }, [withNetwork, openedOver, standsIn, getEngine, getNetwork])
 
-  const getEngine = useCallback(() => engineRef.current, [])
-  // Read as soon as the game ends, for the move its last page shows; the marks and the arrows wait
-  // for the student to open the whole game.
-  const reading = useSparringReview({ plies, player, getEngine, enabled: outcome !== null })
-  const moment = useEndMoment(reading, plies, outcome)
+  // The lesson of the game, at once, by plain rules. The engine reads a game that was not won only
+  // when they find nothing, and any game whose moves the student opens.
+  const { found, praise } = useBoardLessons(plies, player, outcome?.result ?? null, outcome?.reason ?? null)
+  const asksEngine = outcome !== null && outcome.result !== 'win' && found.length === 0
+  const reading = useSparringReview({ plies, player, getEngine, enabled: outcome !== null && (reviewOn || asksEngine) })
+  const read = useEngineLessons(asksEngine ? reading : null, plies)
   const review = reviewOn ? reading : null
   // On a costly move of the review, the board shows the position before it, with both arrows.
   const focus = useMomentArrows(review, viewedPly)
@@ -236,7 +242,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   // The bot's move (see botReply).
   useEffect(() => {
-    if (phase !== 'engine') return
+    if (phase !== 'engine' || standsIn) return
     let current = true
     const started = Date.now()
     const reply = async () => {
@@ -246,8 +252,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
         level,
         fromLesson,
         random: Math.random,
-        network: async (temperature) => (await networkRef.current?.move(fens, temperature, Math.random)) ?? null,
-        candidates: async (search) => (current && (await engineRef.current?.candidates(fen, search))) || null,
+        network: async (temperature) => getNetwork().move(fens, temperature, Math.random),
+        candidates: async (search) => (current && (await getEngine().candidates(fen, search))) || null,
       })
       if (!current || !move) return
       const wait = MIN_REPLY_MS - (Date.now() - started)
@@ -262,7 +268,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       current = false
       engineRef.current?.cancel()
     }
-  }, [phase, fen, plies, level, fromLesson, play, locale, m.opponentMoved])
+  }, [phase, fen, plies, level, fromLesson, play, locale, m.opponentMoved, standsIn, getEngine, getNetwork])
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
@@ -322,7 +328,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   }, [])
 
   const askHint = async () => {
-    if (phase !== 'player' || !engineRef.current) return
+    if (phase !== 'player') return
     setViewed(null)
     if (hint && hint.stage === 'piece') {
       setHint({ stage: 'move', move: hint.move })
@@ -331,7 +337,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       return
     }
     setHint({ stage: 'thinking' })
-    const analysis = await engineRef.current.analyzeWithMove(fen, { depth: HINT_DEPTH })
+    const analysis = await getEngine().analyzeWithMove(fen, { depth: HINT_DEPTH })
     if (!analysis?.bestMove) {
       setHint(null)
       return
@@ -495,7 +501,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             key={gameId}
             words={words}
             outcome={outcome}
-            moment={moment}
+            lessons={asksEngine ? read : found}
+            praise={praise}
             reward={reward}
             trailGame={trailGame}
             onTrail={onTrail}

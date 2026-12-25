@@ -25,8 +25,13 @@ export interface CourseOnSale {
   firstPaid: string[]
 }
 
-export function coursesOnSale(openings: readonly LadderOpening[], offers: readonly { course: string; buyUrl: string | null }[]): CourseOnSale[] {
-  const sold = new Set(offers.filter((offer) => offer.buyUrl).map((offer) => offer.course))
+// Sold on the author's site (`offers`) or by the house (`soldHere`).
+export function coursesOnSale(
+  openings: readonly LadderOpening[],
+  offers: readonly { course: string; buyUrl: string | null }[],
+  soldHere: readonly string[] = [],
+): CourseOnSale[] {
+  const sold = new Set([...soldHere, ...offers.filter((offer) => offer.buyUrl).map((offer) => offer.course)])
   const courses = new Map<string, CourseOnSale>()
   for (const opening of openings) {
     const course = courseKeyOf(opening)

@@ -58,12 +58,12 @@ describe('offerAtEnd', () => {
 describe('lockedCourseFrom', () => {
   it('reads the course from the API refusal', () => {
     const body = { statusCode: 403, code: 'COURSE_LOCKED', course: { slug: 'defesa-siciliana', name: 'Defesa Siciliana' } }
-    expect(lockedCourseFrom(body)).toEqual({ slug: 'defesa-siciliana', name: 'Defesa Siciliana', language: null, offer: null })
+    expect(lockedCourseFrom(body)).toEqual({ slug: 'defesa-siciliana', name: 'Defesa Siciliana', language: null, offer: null, price: null })
   })
 
   it('reads the course language, so the locked screen speaks it', () => {
     const body = { code: 'COURSE_LOCKED', course: { slug: 'caro-kann', name: 'Caro-Kann', language: 'en' } }
-    expect(lockedCourseFrom(body)).toEqual({ slug: 'caro-kann', name: 'Caro-Kann', language: 'en', offer: null })
+    expect(lockedCourseFrom(body)).toEqual({ slug: 'caro-kann', name: 'Caro-Kann', language: 'en', offer: null, price: null })
     expect(lockedCourseFrom({ ...body, course: { ...body.course, language: 'klingon' } })?.language).toBeNull()
   })
 

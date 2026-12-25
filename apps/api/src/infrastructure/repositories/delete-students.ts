@@ -9,6 +9,10 @@ export async function deleteStudents(tx: Prisma.TransactionClient, ids: string[]
     where: { OR: [{ email: { in: users.map((user) => user.email), mode: 'insensitive' } }, { code: { accesses: { some: { userId: { in: ids } } } } }] },
     data: { email: null },
   })
+  await tx.coursePurchase.updateMany({
+    where: { OR: [{ email: { in: users.map((user) => user.email.toLowerCase()) } }, { userId: { in: ids } }] },
+    data: { email: null },
+  })
   const requesters = ids.map((id) => `user:${id}`)
   await tx.courseRequest.deleteMany({ where: { OR: [{ userId: { in: ids } }, { requester: { in: requesters } }] } })
   await tx.enrollment.deleteMany({ where: { studentId: { in: ids } } })

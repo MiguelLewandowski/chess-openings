@@ -25,12 +25,15 @@ import { licenses } from './licenses'
 import { courses } from './courses'
 import { pawn } from './pawn'
 import { sales } from './sales'
+import { checkoutAdmin } from './checkout-admin'
+import { purchase } from './purchase'
 import { appErrors } from './app-errors'
 import { book } from './book'
 import { legal } from './legal'
 import { play } from './play'
 import { challenge } from './challenge'
 import { gameEnd } from './gameEnd'
+import { assistant } from './assistant'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -60,12 +63,15 @@ const AREAS = {
   courses,
   pawn,
   sales,
+  checkoutAdmin,
+  purchase,
   appErrors,
   book,
   legal,
   play,
   challenge,
   gameEnd,
+  assistant,
 }
 
 type Areas = typeof AREAS

@@ -9,13 +9,13 @@ import { shrinkPhoto } from '@/lib/shrink-photo'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 
-const fieldClass =
+export const fieldClass =
   'w-full rounded-[6px] border border-border-default bg-surface-app px-3 py-2 text-body text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent'
 const labelClass = 'block text-caption font-semibold text-ink-900 mb-1.5'
 
 type Message = { ok: boolean; text: string }
 
-function Feedback({ message }: { message: Message | null }) {
+export function Feedback({ message }: { message: Message | null }) {
   if (!message) return null
   return (
     <p role={message.ok ? 'status' : 'alert'} className={`text-caption font-medium ${message.ok ? 'text-success-strong' : 'text-danger'}`}>
@@ -24,7 +24,7 @@ function Feedback({ message }: { message: Message | null }) {
   )
 }
 
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className={labelClass}>

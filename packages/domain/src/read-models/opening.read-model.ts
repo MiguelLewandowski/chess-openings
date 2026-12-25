@@ -3,9 +3,11 @@ import type { BranchReplies } from '../entities/CourseSheet'
 // Reads query the database directly; only commands go through use cases + repositories.
 
 import type { Language } from '../entities/Language'
+import type { LessonPart } from '../entities/LessonPart'
 import type { OpeningStyle } from '../entities/OpeningStyle'
 import type { Notebook } from './pawn.read-model'
 import type { AccessMode, CourseStatus } from '../entities/CourseAccess'
+import type { PriceNow } from '../entities/CoursePrice'
 
 export interface LessonSummary {
   id: string
@@ -16,10 +18,12 @@ export interface LessonSummary {
   branch: string | null
   // Part of the course's quick start: open from the start, whatever its branch.
   quickStart?: boolean
+  // Absent: a line (see LessonPart).
+  part?: LessonPart
 }
 
 // DONE: completed · OPEN: can be studied (quick start, first of its branch, or the lesson before
-// it in the branch is done) · LOCKED: the lesson before it in the branch is not done yet.
+// it in the branch is done, or not a line) · LOCKED: the lesson before it in the branch is not done yet.
 export type LessonState = 'DONE' | 'OPEN' | 'LOCKED'
 
 export interface TrackLesson extends LessonSummary {
@@ -27,7 +31,9 @@ export interface TrackLesson extends LessonSummary {
 }
 
 export interface TrackBranch {
-  // Same as the branch of its lessons; null for the single branch of an opening without them.
+  part: LessonPart
+  // Same as the branch of its lessons; null for the single branch of an opening without them, and
+  // outside the lines.
   branch: string | null
   lessons: TrackLesson[]
 }
@@ -79,7 +85,7 @@ export interface CourseAuthor {
   links: string[]
 }
 
-// Who wrote a course and where it is sold: outside the app, for now. A house course has none.
+// Who wrote a course and where the author sells it, outside the app. A house course has none.
 export interface CourseOffer {
   author: CourseAuthor | null
   buyUrl: string | null
@@ -117,6 +123,8 @@ export interface OpeningDetail extends OpeningSummary {
   // The same line GET /openings/covers gives, and the only way to a draft's.
   cover: OpeningCover | null
   offer: CourseOffer | null
+  // What the house itself charges today; null when this reader cannot buy it here.
+  price: PriceNow | null
   // How long one of its lessons takes, on average (see minutesPerLesson).
   minutesPerLesson: number | null
 }

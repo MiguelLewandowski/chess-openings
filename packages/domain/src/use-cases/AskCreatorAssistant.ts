@@ -214,14 +214,16 @@ export class AskCreatorAssistant {
     const phrases = assistantPhrases(language)
     const board = questionBoard(facts)
     const [named, best] = [facts.judged[0], facts.best[0]]
+    // A line of one move is the move already said.
+    const continued = (moves: string, san: string[]) => (san.length > 1 ? [phrases.line(moves)] : [])
     const sentences: string[] = proven ? [] : [phrases.notWritten]
     if (named) {
       const line = reader.numbered(named.fen, named.line.san.slice(0, 5))
       const worse = priceOf(named) > BEST_MAX_PRICE
       if (worse) sentences.push(phrases.prefers(moveLabel(named.fen, named.best.san[0])), phrases.judged(named.label, verdictText(named, language)), phrases.lineWith(line, balanceText(named.line.cp, language)))
-      else sentences.push(phrases.agrees(named.label), phrases.line(line))
+      else sentences.push(phrases.agrees(named.label), ...continued(line, named.line.san))
     } else if (best && facts.concept) sentences.push(phrases.onlyThisMove(moveLabel(board, best.san[0])))
-    else if (best) sentences.push(phrases.prefers(moveLabel(board, best.san[0])), phrases.line(reader.numbered(board, best.san.slice(0, 5))))
+    else if (best) sentences.push(phrases.prefers(moveLabel(board, best.san[0])), ...continued(reader.numbered(board, best.san.slice(0, 5)), best.san))
     for (const move of facts.illegal) sentences.push(phrases.impossible(move))
 
     const first = proven?.[0]

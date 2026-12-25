@@ -19,6 +19,8 @@ const lessonSchema = z.strictObject({
   titulo: line.pipe(z.string().min(1).refine((title) => !title.includes(' | '), 'não pode ter " | "')),
   promessa: line.nullish(),
   fica: line.nullish(),
+  // The lesson that teaches what the squares are called: before it, no sentence may name one.
+  ensinaCasas: z.boolean().nullish(),
   desafios: z.array(z.record(z.string(), z.unknown())),
 })
 

@@ -40,20 +40,20 @@ export class PrismaPuzzleRepository implements IPuzzleRepository {
     return serve?.servedAt ?? null
   }
 
-  // Cards from the student's own mistakes and the safety drill are the same tactics training: their
+  // Cards from the student's own mistakes, the moves of their repertoire and the safety drill are the same tactics training: their
   // XP shares the cap.
   async puzzleXpSince(userId: string, since: Date): Promise<PuzzleXpEntry[]> {
-    const [attempts, runs, mistakes, safety] = await Promise.all([
+    const [attempts, runs, mistakes, safety, repertoire] = await Promise.all([
       this.prisma.puzzleAttempt.findMany({ where: { userId, xpEarned: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true, xpEarned: true } }),
       this.prisma.puzzleRushRun.findMany({ where: { userId, xpEarned: { gt: 0 }, finishedAt: { gte: since } }, select: { finishedAt: true, xpEarned: true } }),
       this.prisma.gameMistakeAttempt.findMany({ where: { userId, xpEarned: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true, xpEarned: true } }),
       this.prisma.safetyAttempt.findMany({ where: { userId, xpEarned: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true, xpEarned: true } }),
+      this.prisma.repertoireAttempt.findMany({ where: { userId, xpEarned: { gt: 0 }, createdAt: { gte: since } }, select: { createdAt: true, xpEarned: true } }),
     ])
     return [
       ...attempts.map((a) => ({ at: a.createdAt, xp: a.xpEarned, rush: false })),
       ...runs.flatMap((r) => (r.finishedAt ? [{ at: r.finishedAt, xp: r.xpEarned, rush: true }] : [])),
-      ...mistakes.map((a) => ({ at: a.createdAt, xp: a.xpEarned, rush: false })),
-      ...safety.map((a) => ({ at: a.createdAt, xp: a.xpEarned, rush: false })),
+      ...[...mistakes, ...safety, ...repertoire].map((a) => ({ at: a.createdAt, xp: a.xpEarned, rush: false })),
     ]
   }
 

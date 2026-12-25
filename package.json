@@ -26,6 +26,8 @@
     "lessons:measure": "pnpm --filter @chess-openings/lesson-author run measure",
     "lessons:challenges": "pnpm --filter @chess-openings/lesson-author run challenges",
     "lessons:livro": "pnpm --filter @chess-openings/lesson-author livro",
+    "repertoire:count": "pnpm --filter @chess-openings/lesson-author run repertoire",
+    "repertoire:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-positions.ts",
     "lessons:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-lessons.ts",
     "lessons:branches": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-branches.ts",
     "lessons:alternatives": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-alternatives.ts",

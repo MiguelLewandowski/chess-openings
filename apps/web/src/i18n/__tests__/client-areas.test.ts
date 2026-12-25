@@ -31,7 +31,9 @@ describe('the texts each screen sends to its Client Components', () => {
     const pages = found.screens.filter(({ screen }) => /^app\/\(app\)\/(lessons|openings)\/\[\w+\]\/page\.tsx$/.test(screen))
     expect(pages).toHaveLength(2)
     const sender = { file: 'components/chess/CourseScreenFrame.tsx', areas: [...found.courseFrame] }
-    const missing = pages.map((page) => missingAreas({ ...page, provided: found.courseFrame, sender })).filter((message) => message !== null)
+    // The lesson sends the assistant's itself, in the language of the course, and only when it is on.
+    const provided = new Set([...found.courseFrame, 'assistant'])
+    const missing = pages.map((page) => missingAreas({ ...page, provided, sender })).filter((message) => message !== null)
     if (missing.length > 0) throw new Error(`\n\n${missing.join('\n\n')}\n`)
   })
 })

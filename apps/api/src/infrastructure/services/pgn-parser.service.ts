@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, readTakeaway, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
+import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPart, readLessonPromise, readShareTag, readSourceTag, readTakeaway, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
 import { ChessChallengeBoard } from './chess-challenge-board.service'
 
 // `also`, `miss`, `slip`, `why`, `share` and `src` are not standard commands: they are the course's
@@ -55,6 +55,7 @@ export class PgnParserService implements IPgnParser {
         language: tags.Language ? (parseLanguage(tags.Language) ?? undefined) : undefined,
         sourceKey: tags.LessonKey?.trim() || undefined,
         quickStart: tags.Module === 'quick-start',
+        part: this.orReport(report, () => readLessonPart(tags.Part)),
         promise: readLessonPromise(tags.Promise),
         takeaway: this.orReport(report, () => readTakeaway(tags.Takeaway)),
         studentColor,

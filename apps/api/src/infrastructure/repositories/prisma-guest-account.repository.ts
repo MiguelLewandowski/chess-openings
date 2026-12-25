@@ -69,10 +69,13 @@ async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promi
       dailyXpDate: true,
       dailyGoal: true,
       styleArchetype: true,
+      ratingBand: true,
+      ratingBandSource: true,
       puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
       progress: { select: { exerciseId: true, updatedAt: true, rank: true } },
       gameMistakes: { select: { id: true, platform: true, gameId: true, ply: true, attempts: lastAnswer } },
       safetyCards: { select: { id: true, puzzleId: true, kind: true, attempts: lastAnswer } },
+      repertoireMoves: { select: { id: true, color: true, positionKey: true, san: true, chosenAt: true, attempts: lastAnswer } },
       openingChoices: { select: { family: true } },
       courseAccesses: { select: { course: true } },
     },
@@ -90,6 +93,8 @@ async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promi
     dailyXpDate: user.dailyXpDate,
     dailyGoal: user.dailyGoal,
     styleArchetype: user.styleArchetype,
+    ratingBand: user.ratingBand,
+    ratingBandSource: user.ratingBandSource,
     puzzleProfile: user.puzzleProfile,
     progress: user.progress.map((p) => ({ ...p, rank: toPawnRank(p.rank) })),
     mistakeCards: user.gameMistakes.map((c) => ({
@@ -98,6 +103,13 @@ async function loadSnapshot(tx: Prisma.TransactionClient, userId: string): Promi
       answeredAt: c.attempts[0]?.createdAt ?? null,
     })),
     safetyCards: user.safetyCards.map((c) => ({ id: c.id, key: `${c.puzzleId}/${c.kind}`, answeredAt: c.attempts[0]?.createdAt ?? null })),
+    repertoireMoves: user.repertoireMoves.map((m) => ({
+      id: m.id,
+      key: `${m.color}/${m.positionKey}`,
+      san: m.san,
+      chosenAt: m.chosenAt,
+      answeredAt: m.attempts[0]?.createdAt ?? null,
+    })),
     choiceFamilies: user.openingChoices.map((c) => c.family),
     courses: user.courseAccesses.map((a) => a.course),
   }
@@ -116,6 +128,7 @@ const HISTORY = [
   ['UserAchievement', 'key'],
   ['GameMistakeAttempt', 'attemptId'],
   ['SafetyAttempt', 'attemptId'],
+  ['RepertoireAttempt', 'attemptId'],
 ] as const
 
 async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): Promise<void> {
@@ -129,6 +142,13 @@ async function applyMerge(tx: Prisma.TransactionClient, plan: GuestMergePlan): P
   }
   await moveCards(tx, plan, plan.mistakeCards, { cards: 'GameMistake', answers: 'GameMistakeAttempt', cardId: 'mistakeId' })
   await moveCards(tx, plan, plan.safetyCards, { cards: 'SafetyCard', answers: 'SafetyAttempt', cardId: 'cardId' })
+  await moveCards(tx, plan, plan.repertoireMoves, { cards: 'RepertoireMove', answers: 'RepertoireAttempt', cardId: 'moveId' })
+  for (const { guestCardId, accountCardId } of plan.repertoireMoves.takeMove) {
+    await tx.$executeRaw`
+      UPDATE "RepertoireMove" AS a
+      SET "san" = g."san", "nextKey" = g."nextKey", "line" = g."line", "source" = g."source", "chosenAt" = g."chosenAt"
+      FROM "RepertoireMove" AS g WHERE a.id = ${accountCardId} AND g.id = ${guestCardId}`
+  }
 
   // The account's row for an exercise the guest studied later gives way to the guest's.
   await tx.userProgress.deleteMany({ where: { userId: accountId, exerciseId: { in: plan.progressFromGuest } } })

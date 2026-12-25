@@ -5,7 +5,9 @@ import { ChessWrapper } from '../../infrastructure/chess'
 import { coverMoves } from '../../infrastructure/course-sheets'
 import { PUBLISHED, openableBy } from '../../infrastructure/course-visibility.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { findPriceNow } from '../../infrastructure/repositories/prisma-course-price.repository'
 import { commentOf } from '../../infrastructure/coach-insights'
+import { LINE_LESSON } from '../../infrastructure/line-lesson.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
@@ -17,6 +19,7 @@ import {
   OpeningStyleNotAvailableError,
   canOpenLesson,
   courseKeyOf,
+  isPlayedOnce,
   drawOpeningStart,
   familyNameOf,
   isStartingPosition,
@@ -59,7 +62,7 @@ const OPENING_SELECT = {
   status: true,
   accessMode: true,
   freeLessonCount: true,
-  lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
+  lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true, part: true }, orderBy: { order: 'asc' } },
 } as const
 
 interface OpeningRow {
@@ -129,7 +132,7 @@ export class OpeningService {
   }
 
   // The line of each course's cover: the sheet's or, without one, the main line of its first
-  // lesson. A paid course without a free sample shows nothing of its lessons.
+  // line lesson. A paid course without a free sample shows nothing of its lessons.
   findCovers(): Promise<OpeningCover[]> {
     return this.catalog.remember('covers', () => this.readCovers())
   }
@@ -152,10 +155,11 @@ export class OpeningService {
         accessMode: true,
         freeLessonCount: true,
         lessons: {
-          where: { retiredAt: null },
+          where: { part: LINE_LESSON.part, retiredAt: null },
           orderBy: { order: 'asc' },
           take: 1,
           select: {
+            order: true,
             branch: true,
             exercises: {
               where: { type: 'THEORY', cardKind: null, retiredAt: null },
@@ -180,7 +184,7 @@ export class OpeningService {
         const moves = coverMoves(opening.coverLine, side)
         if (moves) return [{ openingId: opening.id, initialFen: null, chosen: true, branch: null, moves }]
       }
-      const sampled = opening.status === 'DRAFT' || opening.accessMode === 'FREE' || opening.freeLessonCount > 0
+      const sampled = opening.status === 'DRAFT' || opening.accessMode === 'FREE' || (lesson !== undefined && lesson.order <= opening.freeLessonCount)
       if (opening.isTutorial || !theory || !sampled) return []
       return [{ openingId: opening.id, initialFen: theory.initialFen, chosen: false, branch: lesson.branch, moves: line }]
     })
@@ -188,8 +192,8 @@ export class OpeningService {
 
   // A family slug answers with the family entry; any other slug with that opening. Either way
   // with the trail of the opening it describes, and the student's progress on it.
-  async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
-    return this.detail(await this.findSummaryBySlug(slug, userId), userId)
+  async findBySlug(slug: string, userId?: string, role?: string): Promise<OpeningDetail> {
+    return this.detail(await this.findSummaryBySlug(slug, userId), userId, role)
   }
 
   // A draft for the page of its secret link, which has checked the secret. Whole: the link opens it all.
@@ -197,12 +201,14 @@ export class OpeningService {
     return this.detail(await this.findSummaryBySlug(course, undefined, { status: 'DRAFT' }))
   }
 
-  private async detail(summary: OpeningSummary, userId?: string): Promise<OpeningDetail> {
-    const [completed, notebook, cover, offer, minutes] = await Promise.all([
+  private async detail(summary: OpeningSummary, userId?: string, role?: string): Promise<OpeningDetail> {
+    const { status, mode } = summary.access
+    const [completed, notebook, cover, offer, price, minutes] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
       this.findCover(summary),
       findCourseOffer(this.prisma, courseKeyOf(summary)),
+      status === 'PUBLISHED' && mode === 'PAID' ? findPriceNow(this.prisma, courseKeyOf(summary), role) : null,
       this.findMinutes(summary),
     ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
@@ -216,7 +222,7 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, minutesPerLesson: minutes }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, price, minutesPerLesson: minutes }
   }
 
   // Where a game of the course begins: a position chosen by hand for the courses of the house, or
@@ -229,11 +235,13 @@ export class OpeningService {
     const played =
       lessonId !== undefined &&
       canOpenLesson({ status: access.status, accessMode: access.mode, freeLessonCount: access.freeLessonCount, lessons, lessonId, hasAccess: access.granted })
-    const studied = lessons.filter((lesson) => done.includes(lesson.id) || (played && lesson.id === lessonId)).map((lesson) => lesson.branch)
+    // A model game or a middlegame position is not an opening to start from.
+    const lines = lessons.filter(({ part }) => !isPlayedOnce({ isTutorial: false, part }))
+    const studied = lines.filter((lesson) => done.includes(lesson.id) || (played && lesson.id === lessonId)).map((lesson) => lesson.branch)
     // A family answers with the course of the path it follows, under the family's own slug.
     const courseSlug = course.paths.find((path) => path.id === course.id)?.slug ?? course.slug
     // Only from the branches the reader has been through: the lines of the others are the course's.
-    const starts = OPENING_STARTS.get(courseSlug) ?? (course.isTutorial ? null : await this.readStarts(lessons.filter((lesson) => studied.includes(lesson.branch))))
+    const starts = OPENING_STARTS.get(courseSlug) ?? (course.isTutorial ? null : await this.readStarts(lines.filter((lesson) => studied.includes(lesson.branch))))
     if (!starts) throw new NotFoundException('This course has no position to start a game from.')
     return drawOpeningStart(starts, { studied, replies: course.replies }, Math.random)
   }

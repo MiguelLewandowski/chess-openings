@@ -31,6 +31,8 @@ import type {
   CourseLadder,
   CourseMonth,
   CourseOffer,
+  CoursePriceInput,
+  PresaleTally,
   CourseOfferInput, CoursePreview,
   CourseStatus,
   SaleKey,
@@ -66,6 +68,9 @@ import { redirect } from 'next/navigation'
 import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
+import { reportError } from './report-error'
+import type { AdminCheckout, AdminPrice } from './money-back'
+import type { PurchaseOutcome } from './purchase'
 import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
@@ -249,6 +254,24 @@ async function redeemCode(code: string, token: string): Promise<RedeemResult> {
   return { ok: false, code: redeemErrorCode(res.status, body) }
 }
 
+// The API gives up writing at 25 s.
+const ASSISTANT_TIMEOUT_MS = 35_000
+
+// Handed over as it arrives: the first line comes seconds before the last one.
+async function askAssistant(body: string, token: string, signal: AbortSignal): Promise<Response> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  headers.set('Content-Type', 'application/json')
+  try {
+    const res = await fetch(`${apiBase()}/assistant/ask`, { method: 'POST', cache: 'no-store', headers, body, signal: AbortSignal.any([signal, AbortSignal.timeout(ASSISTANT_TIMEOUT_MS)]) })
+    // The reason of a refusal is for the logs of the API, not for the page.
+    return res.ok ? new Response(res.body, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' } }) : new Response(null, { status: res.status })
+  } catch (error) {
+    if (!signal.aborted) reportError('assistant: ask', error)
+    return new Response(null, { status: 504 })
+  }
+}
+
 export interface AccessCodeRow {
   code: string
   course: string
@@ -413,6 +436,13 @@ export const apiClient = {
     preview: (code: string) =>
       apiFetchNullable<{ course: string; status: AccessCodeStatus }>('/access/preview', { method: 'POST', body: JSON.stringify({ code }) }),
   },
+  checkout: {
+    // The address of the page to pay on. The API sets the price and says who it does not sell to.
+    open: (input: { course: string; country: string; language: Language }, token?: string) =>
+      apiFetch<{ url: string }>('/checkout', { method: 'POST', body: JSON.stringify(input), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
+    comeBack: (checkoutId: string) =>
+      apiFetch<PurchaseOutcome>('/checkout/return', { method: 'POST', body: JSON.stringify({ checkoutId }), timeoutMs: OUTSIDE_TIMEOUT_MS }),
+  },
   courseRequests: {
     // A signed-in player's token keeps their account on the request, to tell them when it is out.
     create: (input: { family: string; color: PieceColor; platform: GamePlatform; language: Language }, token?: string) =>
@@ -464,6 +494,16 @@ export const apiClient = {
       apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
+    checkout: (token: string) => apiFetch<AdminCheckout>('/admin/checkout', { token }),
+    checkoutPrices: (token: string) => apiFetch<AdminPrice[]>('/admin/checkout/prices', { token }),
+    savePrice: (course: string, price: CoursePriceInput & { delivered: boolean }, token: string) =>
+      apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'PUT', body: JSON.stringify(price), token }),
+    removePrice: (course: string, token: string) => apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'DELETE', token }),
+    callOffPresale: (course: string, agreed: PresaleTally, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/call-off`, { method: 'POST', body: JSON.stringify(agreed), token }),
+    tellBuyers: (course: string, unsure: boolean, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/tell-buyers`, { method: 'POST', body: JSON.stringify({ unsure }), token }),
+    retryReturns: (token: string) => apiFetch<{ retried: number }>('/admin/checkout/returns/retry', { method: 'POST', token }),
     errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
     solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
@@ -566,6 +606,9 @@ export const apiClient = {
         token,
       }),
     me: (token: string) => apiFetch<ApiUser>('/auth/me', { token }),
+  },
+  assistant: {
+    ask: askAssistant,
   },
   ingestor: {
     study: (dto: IngestStudyInput, token: string) =>

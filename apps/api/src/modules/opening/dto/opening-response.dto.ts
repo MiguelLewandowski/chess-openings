@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { NotebookDto } from '../../progress/dto/notebook.dto'
-import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, OPENING_STYLES, type AccessMode, type CourseStatus, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
+import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, LESSON_PARTS, OPENING_STYLES, type AccessMode, type CourseStatus, type Language, type LessonPart, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
   @ApiProperty() id: string
@@ -12,6 +12,9 @@ export class LessonSummaryDto {
     description: "The opponent move that opens the lesson's branch of the trail; null when the lessons form a single branch.",
   })
   branch: string | null
+
+  @ApiProperty({ required: false, enum: LESSON_PARTS, description: 'The part of the course. Only LINES is asked from memory, comes back for review and locks the next lesson of its branch; the others are played once.' })
+  part?: LessonPart
 }
 
 const LESSON_STATES: LessonState[] = ['DONE', 'OPEN', 'LOCKED']
@@ -19,12 +22,14 @@ const LESSON_STATES: LessonState[] = ['DONE', 'OPEN', 'LOCKED']
 export class TrackLessonDto extends LessonSummaryDto {
   @ApiProperty({
     enum: LESSON_STATES,
-    description: 'DONE: completed · OPEN: first of its branch, or the lesson before it in the branch is done · LOCKED: otherwise.',
+    description: 'DONE: completed · OPEN: first of its branch, the lesson before it in the branch is done, or not a line · LOCKED: otherwise.',
   })
   state: LessonState
 }
 
 export class TrackBranchDto {
+  @ApiProperty({ enum: LESSON_PARTS }) part: LessonPart
+
   @ApiProperty({ nullable: true, example: '2...Cf6', description: 'Null for the single branch of an opening without branches.' })
   branch: string | null
 
@@ -143,6 +148,14 @@ export class CourseOfferDto {
   @ApiProperty({ type: String, nullable: true, example: 'R$ 10' }) priceText: string | null
 }
 
+export class PriceNowDto {
+  @ApiProperty({ example: 'USD' }) currency: 'USD'
+  @ApiProperty({ example: 2000, description: "In the currency's smallest unit." }) amount: number
+  @ApiProperty({ type: Number, nullable: true, description: 'During a presale, the price after it.' }) laterAmount: number | null
+  @ApiProperty({ type: String, nullable: true, example: '2027-01-31', description: 'Last day of the presale price.' }) presaleEndsOn: string | null
+  @ApiProperty({ type: String, nullable: true, example: '2027-03-15', description: 'The day the course is promised for; null once it is ready.' }) arrivesOn: string | null
+}
+
 export class OpeningDetailDto extends OpeningResponseDto {
   @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
   track: LessonTrackDto
@@ -158,6 +171,9 @@ export class OpeningDetailDto extends OpeningResponseDto {
 
   @ApiProperty({ type: CourseOfferDto, nullable: true, description: 'Who wrote the course and where it is sold; null for a house course.' })
   offer: CourseOfferDto | null
+
+  @ApiProperty({ type: PriceNowDto, nullable: true, description: 'What the house charges today; null when this reader cannot buy the course here.' })
+  price: PriceNowDto | null
 
   @ApiProperty({ type: Number, nullable: true, description: 'How long one of its lessons takes, on average; an estimate from what is in them.' })
   minutesPerLesson: number | null

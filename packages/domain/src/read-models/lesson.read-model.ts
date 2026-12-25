@@ -5,6 +5,7 @@ import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
+import type { LessonPart } from '../entities/LessonPart'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
 import type { PracticePaths } from '../entities/PracticePath'
@@ -48,6 +49,7 @@ export interface LessonDetail {
   id: string
   title: string
   order: number
+  part: LessonPart
   // The author's video of this lesson, on another site.
   videoUrl: string | null
   // What the student takes from the lesson, in one sentence; null when nobody wrote it.
@@ -56,11 +58,13 @@ export interface LessonDetail {
   // the course (see knownStretch).
   knownMoves: number
   // How many ways of the lesson the student has seen, the one for the next practice and the next
-  // deviation to show. Null for a tutorial and for a lesson whose practice is not its line.
+  // deviation to show. Null for what is played once and for a lesson whose practice is not its line.
   paths: PracticePaths | null
   // The student practised this lesson, its line changed since and they have not played the new one yet:
   // it is shown again before being asked from memory.
   changed: boolean
+  // The course's assistant takes questions now. Absent while it is off: the lesson is then the same as ever.
+  assistant?: true
   opening: {
     id: string
     name: string

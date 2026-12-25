@@ -1,4 +1,4 @@
-import { STARTING_FEN, parseChallenges, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeChallengeTags, writeShareTag, writeSourceTag, type Challenge, type Language, type VisualMarkers } from '@chess-openings/domain'
+import { DEFAULT_LESSON_PART, STARTING_FEN, parseChallenges, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeChallengeTags, writeLessonPart, writeShareTag, writeSourceTag, type Challenge, type Language, type LessonPart, type VisualMarkers } from '@chess-openings/domain'
 import { canonical, withoutRetired, type StoredExercise, type StoredLesson, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
@@ -13,7 +13,7 @@ export function writeCoursePgn(opening: StoredOpening): string {
     const orientation = studentSide(theory.moves)
     const header = { study: opening.name, language: opening.language, orientation }
     return lesson.exercises.flatMap((exercise) => {
-      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, promise: lesson.promise }, exercise)]
+      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise }, exercise)]
       if (exercise.cardKind) return [writeGame({ ...header, chapter: `${lesson.title} | ${exercise.title}` }, exercise)]
       // A practice that only replays the line is made by the import, not written.
       if (isDefaultPractice(theory, exercise)) return []
@@ -36,6 +36,7 @@ interface GameTags {
   chapter: string
   key?: string
   quickStart?: boolean
+  part?: LessonPart
   promise?: string | null
   takeaway?: string | null
 }
@@ -54,7 +55,7 @@ function writeChallenge(challenge: Challenge, index: number, lesson: StoredLesso
     language: opening.language,
     orientation: side.toLowerCase(),
     chapter: `${lesson.title} | Desafio ${index + 1}`,
-    ...(index === 0 && { key: lesson.sourceKey, quickStart: lesson.quickStart, promise: lesson.promise, takeaway: lesson.exercises.find((e) => e.challenges)?.description }),
+    ...(index === 0 && { key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise, takeaway: lesson.exercises.find((e) => e.challenges)?.description }),
   }
   const question = [ask, ...writeMarkers(marks)].join(' ')
   return `${writeTags(tags, fen, writeChallengeTags(challenge))}\n\n${[`{${question}}`, writeAnswers(challenge)].filter(Boolean).join(' ')} *`
@@ -80,6 +81,7 @@ function writeTags(tags: GameTags, fen: string, more: [string, string][] = []): 
     `[Language "${tags.language}"]`,
     ...(tags.key ? [`[LessonKey "${tag(tags.key)}"]`] : []),
     ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
+    ...(tags.part && tags.part !== DEFAULT_LESSON_PART ? [`[Part "${writeLessonPart(tags.part)}"]`] : []),
     ...(tags.promise ? [`[Promise "${tag(tags.promise)}"]`] : []),
     ...(tags.takeaway ? [`[Takeaway "${tag(tags.takeaway)}"]`] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),

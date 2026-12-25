@@ -14,6 +14,7 @@
     "tutorial": "tsx src/tutorial/cli.ts",
     "tutorial:check": "tsx src/tutorial/check-cli.ts",
     "livro": "tsx src/livro/cli.ts",
+    "repertoire": "tsx src/repertoire/cli.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run"

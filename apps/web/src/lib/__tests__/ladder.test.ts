@@ -43,9 +43,9 @@ describe('what the end of the game says when the rung changed', () => {
   })
 
   it('down', () => {
-    expect(changeWords(pt, 3, at(2))).toBe('O Bento devolve as torres. Tente de novo.')
-    expect(changeWords(pt, 5, at(4))).toBe('O Bento volta a se distrair mais. Tente de novo.')
-    expect(changeWords(pt, 6, at(5))).toBe('Agora é contra o Bento. Tente de novo.')
+    expect(changeWords(pt, 3, at(2))).toBe('O Bento devolve as torres.')
+    expect(changeWords(pt, 5, at(4))).toBe('O Bento volta a se distrair mais.')
+    expect(changeWords(pt, 6, at(5))).toBe('Agora é contra o Bento.')
   })
 })
 

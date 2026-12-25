@@ -21,6 +21,21 @@ export class ChessGamePositions implements IGamePositions {
     }
   }
 
+  replay(sanMoves: readonly string[]): { fen: string; moves: string[] } | null {
+    const game = new Chess()
+    try {
+      for (const san of sanMoves) game.move(san)
+      return { fen: game.fen(), moves: game.history() }
+    } catch {
+      return null
+    }
+  }
+
+  // Every move of the side to play and the position each leads to.
+  movesFrom(fen: string): { san: string; fen: string }[] {
+    return new Chess(fen).moves({ verbose: true }).map(({ san, after }) => ({ san, fen: after }))
+  }
+
   legalMove(fen: string, uci: string): { uci: string; san: string } | null {
     const match = UCI.exec(uci)
     if (!match) return null

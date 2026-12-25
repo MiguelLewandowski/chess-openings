@@ -104,6 +104,12 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     await prisma.safetyCard.create({
       data: { userId, puzzleId: puzzleIds[0], kind: 'win', attempts: { create: { userId, attemptId: randomUUID(), result: 'solved', quality: 5, xpEarned: 3 } } },
     })
+    await prisma.repertoireMove.create({
+      data: {
+        userId, color: 'black', positionKey: 'after d4', nextKey: 'after d4 d5', line: 'd4', san: 'd5', source: 'SUGGESTED', nextReview: now,
+        attempts: { create: { userId, attemptId: randomUUID(), result: 'solved', quality: 5, xpEarned: 3 } },
+      },
+    })
     await prisma.userAchievement.create({ data: { userId, key: 'first-lesson' } })
     await prisma.userOpeningChoice.create({ data: { userId, family: 'bispo', style: 'TACTICAL' } })
     await prisma.courseAccess.create({ data: { userId, course: 'bispo', source: 'ADMIN' } })
@@ -112,7 +118,7 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     })
     await prisma.user.update({
       where: { id: userId },
-      data: { xp: 36, dailyXp: 36, dailyXpDate: now, dailyGoal: 30, streak: 1, lastStudyDate: now, bestStreak: 4, frozenDays: ['2026-12-20'], styleArchetype: 'tactical' },
+      data: { xp: 36, dailyXp: 36, dailyXpDate: now, dailyGoal: 30, streak: 1, lastStudyDate: now, bestStreak: 4, frozenDays: ['2026-12-20'], styleArchetype: 'tactical', ratingBand: 'FROM_1400', ratingBandSource: 'CHOSEN' },
     })
   }
 
@@ -129,6 +135,8 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
         bestStreak: true,
         frozenDays: true,
         styleArchetype: true,
+        ratingBand: true,
+        ratingBandSource: true,
         puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true } },
         progress: { select: { id: true, nextReview: true, rank: true } },
         practiceSubmissions: { select: { id: true, rank: true, missedMoves: true, seconds: true, path: true, shown: true } },
@@ -142,6 +150,8 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
         gameMistakeAttempts: { select: { id: true } },
         safetyCards: { select: { id: true, attempts: { select: { id: true } } } },
         safetyAttempts: { select: { id: true } },
+        repertoireMoves: { select: { id: true, san: true, line: true, attempts: { select: { id: true } } } },
+        repertoireAttempts: { select: { id: true } },
         achievements: { select: { key: true, unlockedAt: true } },
         openingChoices: { select: { family: true, style: true } },
         courseAccesses: { select: { id: true } },
@@ -193,6 +203,22 @@ describe('Signing in to an account while browsing as a guest (e2e)', () => {
     expect(merged.safetyCards).toHaveLength(1)
     expect(merged.safetyCards[0].attempts).toHaveLength(2)
     expect(await prisma.gameMistake.findFirst({ where: { userId: ana.id } })).toMatchObject({ interval: 9, nextReview })
+  })
+
+  it('keeps one move for each position of the repertoire: the last one chosen', async () => {
+    const ana = await account()
+    const visitor = await guest()
+    await fill(ana.id)
+    await fill(visitor.id)
+    const chosenAt = new Date(Date.now() + 60_000)
+    const nextReview = new Date(Date.now() + DAY_MS)
+    await prisma.repertoireMove.updateMany({ where: { userId: visitor.id }, data: { san: 'Nf6', nextKey: 'after d4 Nf6', chosenAt, nextReview } })
+
+    await signIn(visitor).expect(200)
+
+    const moves = await prisma.repertoireMove.findMany({ where: { userId: ana.id }, include: { attempts: true } })
+    expect(moves).toMatchObject([{ san: 'Nf6', nextKey: 'after d4 Nf6', chosenAt, nextReview }])
+    expect(moves[0].attempts).toHaveLength(2)
   })
 
   it("keeps the account's pawn when the guest's schedule wins", async () => {

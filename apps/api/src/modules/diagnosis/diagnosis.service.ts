@@ -5,6 +5,7 @@ import {
   GameSourceUnavailableError,
   PlayerNotFoundError,
   canOpenLesson,
+  isPlayedOnce,
   DEFAULT_LANGUAGE,
   type CatalogCourse,
   type OpeningDiagnosis,
@@ -98,7 +99,7 @@ export class DiagnosisService {
   }
 
   // Read side (CQRS-lite): the courses and every line their lessons teach from the initial
-  // position. Training cards and set-up positions (the tutorial) are left out.
+  // position. Training cards, set-up positions and what is played once are left out.
   private async catalog(): Promise<CatalogCourse[]> {
     const openings = await this.prisma.opening.findMany({
       where: { ...PUBLISHED, isTutorial: false },
@@ -117,6 +118,7 @@ export class DiagnosisService {
             id: true,
             order: true,
             title: true,
+            part: true,
             exercises: {
               where: { cardKind: null, retiredAt: null, OR: [{ initialFen: null }, { initialFen: { startsWith: START_PLACEMENT } }] },
               select: { moves: { select: { id: true, san: true, parentId: true, isOpponentResponse: true } } },
@@ -135,7 +137,7 @@ export class DiagnosisService {
           id: lesson.id,
           number: index + 1,
           title: lesson.title,
-          lines: lesson.exercises.flatMap((exercise) => linesOf(exercise.moves)),
+          lines: isPlayedOnce({ isTutorial: false, part: lesson.part }) ? [] : lesson.exercises.flatMap((exercise) => linesOf(exercise.moves)),
           open: canOpenLesson({ ...opening, lessonId: lesson.id, hasAccess: false }),
         }))
         .filter((lesson) => lesson.lines.length > 0)

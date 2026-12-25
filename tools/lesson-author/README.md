@@ -312,6 +312,17 @@ O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
 quebrado de propósito.
 
+## As partes de um curso de abertura
+
+`[Part "..."]`, no capítulo da lição (ou no primeiro desafio de uma série), diz em que parte do curso
+ela fica: `start` (o que é uma abertura e a ideia desta), `lines` (as linhas; é o padrão, e não
+precisa ser escrito), `middlegame`, `endgames` ou `games` (partidas modelo). Só as linhas são pedidas
+de memória, voltam na revisão e trancam a próxima do mesmo ramo; o resto se joga uma vez. Exemplo
+completo: `apps/api/test/fixtures/curso-completo.pgn`.
+
+`lessons:audit` mede a cobertura só nas linhas. Numa partida modelo, o lance do aluno reprova quando
+perde mais de um peão e avisa acima de meio, e a pergunta pode ter outro lance bom fora da lista.
+
 ## Lições de desafios
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
@@ -364,6 +375,7 @@ Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
   antes de cada lance; o `pede` diz que é para seguir a seta).
 - Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
 - `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+- `ensinaCasas: true` marca a lição que ensina o nome das casas. Antes dela, frase que diz "e4" é aviso.
 
 O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou
 pulada, chave ou título repetido, promessa ou `fica` acima do limite. Menos de 3 ou mais de 12 desafios
@@ -379,7 +391,14 @@ O que ele confere em cada desafio:
 - **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
   que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
   fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
-- **confira**: o programa não tem certeza, e uma pessoa olha.
+- Com o motor, também é **ERRO**: lance aceito que fica 2 peões ou mais abaixo do melhor sem ganhar a
+  partida, que entrega uma peça de graça ou que leva mate em até 6; lance em `erros` tão bom quanto o
+  aceito em posição sem vantagem decidida, ou que dá mate em até 3 quando o aceito não dá mate mais rápido.
+- **confira**: o programa não tem certeza, e uma pessoa olha. Aqui entram o lance aceito 1,5 a 2 peões
+  abaixo do melhor, ou que ganha, mas longe do melhor, e o lance em `erros` que também ganha: a frase precisa dizer isso.
+- Partida (`play`) contra `defends` que acaba em um lance é **ERRO**.
+- De cada lição ele avisa: quantos mates pedidos têm o mate como único xeque, três ou mais vereditos
+  seguidos com a mesma resposta, frases com nome de casa antes da hora e posição repetida.
 - Em cada `play` ele joga três partidas seguindo a seta de ajuda. Se ela não chega à meta dentro do
   limite, é **confira**; com `guiado`, é **ERRO**.
 - O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").
@@ -524,6 +543,30 @@ pnpm lessons:update-in-place --fichas --apply    # grava
 
 Importar de novo um curso que já tem aluno também é recusado: trocar as lições apagaria o progresso.
 Use `lessons:update-in-place`; o erro mostra o comando.
+
+## O que se joga em cada posição (`repertoire:count`)
+
+O "Meu repertório" do site diz a cada aluno o lance que ele mais vai encontrar e para o qual não tem
+resposta. Os números vêm de uma tabela lida aqui, offline: nenhum clique no site pergunta à Lichess.
+
+```powershell
+pnpm repertoire:count <curso.pgn> <outro.pgn> --saida posicoes.json
+pnpm repertoire:import posicoes.json --check   # só confere o arquivo
+pnpm repertoire:import posicoes.json           # grava no banco do DATABASE_URL
+```
+
+- **Que posições entram:** nas quatro faixas de rating, as que o aluno de cada curso encontra em 1 de
+  cada 100 partidas ou mais, e as de quem não segue curso (respostas com 1 em 30 ou mais, contra cada
+  lance que pelo menos 10% das pessoas escolhem).
+- **Faixa:** o explorer usa a média do rating dos dois jogadores da partida.
+- **Custo de um lance:** a diferença para o melhor, em peões. O melhor vem da avaliação em nuvem da
+  Lichess; o lance que não está entre os cinco primeiros passa pelo Stockfish. Sem avaliação de 80% das
+  partidas, a posição fica sem custo médio.
+- **O que o lance faz** ("vigia e4", "abre o bispo de f8") sai de regras que jogam o lance no tabuleiro
+  (`src/repertoire/move-facts.ts`). Cada regra tem teste de uma posição em que vale e de outra em que não.
+- **Tempo:** uma requisição por vez. O que já foi lido fica no cache, então uma rodada interrompida
+  continua de onde parou. `--sem-motor` lê só as partidas.
+- Importar de novo troca as posições do arquivo e deixa as outras como estão.
 
 ## Cartões
 

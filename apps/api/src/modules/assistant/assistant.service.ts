@@ -1,8 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import {
   AskCreatorAssistant,
-  assistantIsOn,
-  assistantMonth,
   courseKeyOf,
   mainLine,
   sideToMove,
@@ -35,23 +33,13 @@ export class AssistantService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly usage: PrismaAssistantUsageRepository,
+    usage: PrismaAssistantUsageRepository,
     reader: PositionReaderService,
     writer: ClaudeAssistantService,
     checker: AnswerCheckerService,
     material: PrismaLessonMaterialRepository,
   ) {
     this.askAssistant = new AskCreatorAssistant({ reader, writer, checker, material, usage })
-  }
-
-  // Whether the lesson shows the field.
-  async isAvailable(lessonId: string, reader: LessonReader): Promise<boolean> {
-    const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId, retiredAt: null }, select: { opening: OPENING } })
-    if (!lesson) throw new NotFoundException(`Lesson '${lessonId}' not found.`)
-    await assertCanOpenLesson(this.prisma, lessonId, lesson.opening, reader)
-    const course = courseKeyOf(lesson.opening)
-    const settings = await this.usage.settings(course)
-    return settings !== null && settings.enabled && assistantIsOn(settings, await this.usage.spentInMonth(course, assistantMonth(new Date())))
   }
 
   async ask({ exerciseId, moves, question, language, quick }: AskAssistantDto, reader: LessonReader, onPreview: (preview: AssistantPreview) => void): Promise<AssistantReply> {
