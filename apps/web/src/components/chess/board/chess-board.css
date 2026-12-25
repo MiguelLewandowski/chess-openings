@@ -1,0 +1,84 @@
+/* The board of ChessBoard.tsx. Its box can have any width and height: the board is the largest
+   square that fits, rounded down to whole pixels per square, so no square is a pixel wider than its
+   neighbour. `--grain` is eight pixels of the screen, at the zoom in use. */
+.board { width: 100%; height: 100%; container-type: size; display: grid; place-items: center; --grain: 8px; }
+@media (min-resolution: 1.2dppx) { .board { --grain: 6.4px; } }
+@media (min-resolution: 1.45dppx) { .board { --grain: calc(8px / 1.5); } }
+@media (min-resolution: 1.7dppx) { .board { --grain: calc(8px / 1.75); } }
+@media (min-resolution: 1.95dppx) { .board { --grain: 4px; } }
+@media (min-resolution: 2.9dppx) { .board { --grain: calc(8px / 3); } }
+
+.board-face {
+  position: relative; isolation: isolate; aspect-ratio: 1;
+  width: 100cqmin;
+  width: round(down, 100cqmin, var(--grain));
+  display: grid; grid: repeat(8, 12.5%) / repeat(8, 12.5%);
+  /* One 2 by 2 tile, light on the top left, four times each way. */
+  background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.board-row { display: contents; }
+
+/* A finger scrolls the page from any square but those where it plays. */
+.board-cell { position: relative; }
+.board-cell[data-own], .board-cell[data-to] { touch-action: none; }
+.board-cell[data-own] { cursor: grab; }
+.board-cell[data-to] { cursor: pointer; }
+.board-face[data-carrying], .board-face[data-carrying] .board-cell { cursor: grabbing; }
+
+.board-cell[data-lit='last'] { background-color: var(--move-last); }
+.board-cell[data-lit='from'] { background-color: var(--move-from); }
+.board-cell[data-check] { background-image: radial-gradient(circle, rgba(196,32,28,.85) 0, rgba(176,24,22,.55) 45%, rgba(160,20,20,0) 72%); }
+.board-cell[data-to='free'] { background-image: radial-gradient(circle closest-side, rgba(20,22,26,.28) 30%, rgba(20,22,26,0) 33%); }
+.board-cell[data-to='taken'] { background-image: radial-gradient(circle farthest-corner, transparent 78%, rgba(20,22,26,.3) 80%); }
+.board-cell[data-over] { background: var(--move-to); }
+@media (hover: hover) { .board-cell[data-to]:hover { background: var(--move-to); } }
+/* The finger hides its own square: the light around it shows where the piece will land. */
+.board-face[data-carrying='touch'] .board-cell[data-over]::after { content: ''; position: absolute; inset: -55%; border-radius: 50%; background: rgba(20,22,26,.18); }
+
+/* The squares a comment cites: a dashed frame, the same dash as under the word in the text; a
+   cited file, a light wash; the one pointed at in the text, a solid frame and a fill. */
+.board-cell[data-mark~='cited'] { outline: 2px dashed rgba(var(--square-cite),.78); outline-offset: -4px; }
+.board-cell[data-mark~='line'] { background-color: rgba(var(--square-cite),.10); }
+.board-cell[data-mark~='pointed'] { outline: 3px solid rgba(var(--square-cite),.9); outline-offset: -3px; background-color: rgba(var(--square-cite),.22); }
+.board-cell[data-mark~='line'][data-mark~='pointed'] { outline: none; background-color: rgba(var(--square-cite),.24); }
+.board-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+/* A piece is one square in size and stands on column --c and row --r; a new square, and it slides. */
+[data-piece] { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.board-piece {
+  position: absolute; left: 0; top: 0; z-index: 1; width: 12.5%; height: 12.5%; pointer-events: none;
+  transform: translate(calc(var(--c) * 100%), calc(var(--r) * 100%));
+  transition: transform 200ms ease-in-out;
+}
+.board-piece[data-moved] { z-index: 2; }
+.board-piece[data-carried] { z-index: 5; transition: none; will-change: transform; }
+.board-ghost { opacity: .4; visibility: hidden; }
+.board-face[data-carrying] .board-ghost { visibility: visible; }
+.board-taken { opacity: 0; animation: board-taken 200ms ease-in; }
+@keyframes board-taken { from { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .board-piece { transition: none; }
+  .board-taken { animation: none; }
+}
+
+.board-drawings { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.board-drawings > * { fill: var(--ink); opacity: .6; }
+.board-drawings > circle { fill: none; stroke: var(--ink); }
+.board-drawings > [data-ink='green'] { --ink: #15781b; }
+.board-drawings > [data-ink='red'] { --ink: #882020; }
+.board-drawings > [data-ink='blue'] { --ink: #003088; }
+.board-drawings > [data-ink='yellow'] { --ink: #e68f00; }
+
+/* The names of ranks and files, inside the squares of the edge and over the pieces. Each takes the
+   ink that reads on its own square, with a thin halo of the square's colour. */
+.board-names {
+  position: absolute; left: 0; bottom: 0; z-index: 4; display: flex; pointer-events: none;
+  font-family: var(--font-body); font-weight: 700; font-size: clamp(11px, 2.3cqmin, 14px); line-height: 1;
+}
+.board-ranks { height: 100%; flex-direction: column; }
+.board-files { width: 100%; text-align: right; }
+.board-names span { flex: 0 0 12.5%; color: var(--board-frame); --halo: var(--board-light); text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
+.board-ranks span { padding: .15em 0 0 .2em; }
+.board-files span { padding: 0 .2em .15em 0; }
+.board-ranks span:nth-child(even), .board-files span:nth-child(odd) { color: var(--piece-white); --halo: var(--board-dark); }
