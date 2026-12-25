@@ -167,7 +167,7 @@ export const repertoire = defineMessages(
       climb: {
         title: 'Você subiu para {band}.',
         to: { UP_TO_1000: 'até 1000', FROM_1000: '1000 a 1400', FROM_1400: '1400 a 1800', FROM_1800: 'mais de 1800' },
-        became: { one: '1 resposta ficou comum.', other: '{count} respostas ficaram comuns.' },
+        became: { one: '1 lance sem resposta ficou comum.', other: '{count} lances sem resposta ficaram comuns.' },
         noAnswer: 'Você não tem resposta para',
         after: '{side}, depois de {line}',
         here: 'você está aqui',
@@ -344,7 +344,7 @@ export const repertoire = defineMessages(
         climb: {
           title: 'You moved up to {band}.',
           to: { UP_TO_1000: '1000', FROM_1000: '1000–1400', FROM_1400: '1400–1800', FROM_1800: '1800 and above' },
-          became: { one: '1 answer became common.', other: '{count} answers became common.' },
+          became: { one: '1 move you have no answer to is now common.', other: '{count} moves you have no answer to are now common.' },
           noAnswer: 'You have no answer to',
           after: '{side}, after {line}',
           here: 'you are here',
@@ -520,7 +520,7 @@ export const repertoire = defineMessages(
         climb: {
           title: 'Subiste a la franja de {band}.',
           to: { UP_TO_1000: 'hasta 1000', FROM_1000: '1000 a 1400', FROM_1400: '1400 a 1800', FROM_1800: 'más de 1800' },
-          became: { one: '1 respuesta se volvió común.', other: '{count} respuestas se volvieron comunes.' },
+          became: { one: 'Ahora es común 1 jugada para la que no tienes respuesta.', other: 'Ahora son comunes {count} jugadas para las que no tienes respuesta.' },
           noAnswer: 'No tienes respuesta a',
           after: '{side}, después de {line}',
           here: 'estás aquí',
