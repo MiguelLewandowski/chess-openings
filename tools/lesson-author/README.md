@@ -229,6 +229,23 @@ As regras estão em `packages/domain/src/entities/MoveAlternatives.ts` e `MoveSh
 cursos que já estão no banco, sem reimportar: `pnpm lessons:alternatives <medidas.json> [--lances] [--apply]`.
 Ele não apaga os motivos já escritos. Um PGN sem nenhuma marca não apaga as que o banco já tem.
 
+## O minuto da aula de onde a ideia saiu
+
+Num curso feito a partir das aulas de um professor, o comentário de um lance pode levar o vídeo e o
+segundo em que a explicação começa, com ou sem uma frase curta dele. Uma marca por lance:
+
+```
+{Texto do lance. [%src https://video.exemplo.com/watch?v=abc 246 "a frase dele"]}
+```
+
+- O endereço é `https`, sem usuário e senha, de até 300 letras; o tempo é em segundos inteiros (246 é 4:06).
+- A frase tem até 160 letras. Aspas, colchetes, chaves e o sinal de porcentagem dentro dela vão em
+  código: `%22`, `%5B`, `%5D`, `%7B`, `%7D` e `%25`. O export escreve assim sozinho.
+- O importador recusa a marca que não consegue ler e diz em que lance ela está.
+
+Ela vale como o comentário: na atualização no lugar o PGN manda, e um PGN sem a marca tira o vídeo do
+lance (o diff mostra cada um). As regras estão em `packages/domain/src/entities/MoveSource.ts`.
+
 ## Corrigir ou ampliar um curso publicado
 
 Para mudar um curso que já tem alunos, atualize-o no lugar:

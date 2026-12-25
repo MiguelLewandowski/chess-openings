@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { isGuestEmail } from "@chess-openings/domain";
 import { getSession } from "@/lib/session";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { openingView } from "@/lib/opening-paths";
@@ -64,7 +63,6 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
         opening={opening}
         due={due}
         opponent={opponent}
-        canRedeem={Boolean(session) && !isGuestEmail(session?.email ?? "")}
         interfaceLocale={screen.interfaceLocale}
         locale={locale}
         messages={t}

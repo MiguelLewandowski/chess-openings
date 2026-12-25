@@ -343,12 +343,17 @@ function buildMoveNodes(
       isOpponentResponse: node.player !== studentColor,
       absoluteCp: evaluations[node.fen]?.cp ?? null,
       complexity: evaluations[node.fen]?.complexity ?? null,
-      coachInsights: withComments ? (insights[node.id] ?? null) : null,
+      coachInsights: withComments ? withSource(insights[node.id] ?? null, node) : null,
       visualMarkers: node.visualMarkers,
       alternatives: node.player === studentColor ? (node.alternatives ?? null) : null,
       share: node.share ?? null,
       children: buildMoveNodes(node.children, studentColor, evaluations, insights, mainLineOnly, withComments),
     }))
+}
+
+// The video stays with the move whoever wrote its comment.
+function withSource(insight: CoachInsight | null, { source }: ParsedNode): IngestMoveNode['coachInsights'] {
+  return source ? { ...(insight ?? { comment: '', theme: 'Autor' }), source } : insight
 }
 
 function slugify(text: string): string {
