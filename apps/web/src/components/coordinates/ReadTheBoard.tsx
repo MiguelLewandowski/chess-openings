@@ -15,12 +15,13 @@ import {
 import { finishCoordinateRoundAction } from '@/app/actions/coordinates.actions'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { buttonClasses } from '@/components/ui'
-import { DrillStage } from '@/components/drill/DrillStage'
+import { DrillAction, DrillStage } from '@/components/drill/DrillStage'
 import { CoordinateBoard, type CoordinateMark } from './CoordinateBoard'
 import { INTRO_SCREENS } from '@/lib/coordinates'
 import { COORDINATES_PATH } from '@/lib/trail'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
+import { sendTwice } from '@/lib/server-action'
 import { cn } from '@/lib/cn'
 
 type Stage = { kind: 'intro'; index: number; solved: boolean } | { kind: 'warmup'; index: number } | { kind: 'saving' } | { kind: 'done'; outcome: CoordinateRoundOutcome } | { kind: 'unsaved' }
@@ -55,7 +56,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
     setStage({ kind: 'saving' })
     try {
       const send = () => finishCoordinateRoundAction(roundId.current, { kind: 'warmup', mode: 'find', side: 'white', answers: answers.current })
-      const outcome = await send().catch(() => new Promise((resolve) => setTimeout(resolve, 1000)).then(send))
+      const outcome = await sendTwice(send)
       if (!outcome) throw new Error('no session')
       setStage({ kind: 'done', outcome })
       void readTrail()
@@ -162,9 +163,11 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
             <p aria-live="polite" className={cn('mt-2 min-h-[3.2rem] text-[17px] leading-snug', stage.solved ? 'font-semibold text-accent' : 'text-margin-ink')}>
               {stage.solved ? c.intro.screens[intro.key].done : hint ? c.intro.hint : feedback === 'miss' ? c.intro.miss : ''}
             </p>
-            <button ref={continueButton} type="button" onClick={nextIntro} disabled={!stage.solved} className={buttonClasses({ size: 'lg', className: 'mt-2 w-full' })}>
-              {stage.index + 1 >= INTRO_SCREENS.length ? c.intro.start : c.intro.next}
-            </button>
+            <DrillAction>
+              <button ref={continueButton} type="button" onClick={nextIntro} disabled={!stage.solved} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+                {stage.index + 1 >= INTRO_SCREENS.length ? c.intro.start : c.intro.next}
+              </button>
+            </DrillAction>
             {stage.index === 0 && (
               <button type="button" onClick={startWarmup} className="mt-3 min-h-11 w-full text-[17px] text-accent underline-offset-4 hover:underline">
                 {c.intro.skip}

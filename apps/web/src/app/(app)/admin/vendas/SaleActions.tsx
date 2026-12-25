@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { redeemLink, SALES_PLATFORMS, type SalesPlatform } from '@chess-openings/domain'
+import { PLATFORM_NAMES, redeemLink, SALES_PLATFORMS, type SalesPlatform } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { linkProduct, sendSaleCode, unlinkProduct } from '@/app/actions/sale.actions'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
-import { PLATFORM_NAMES, type AdminSale, type SalesPage } from '@/lib/sale-state'
+import type { AdminSale, SalesPage } from '@/lib/sale-state'
 
 const fieldClass =
   'w-full rounded-[6px] border border-border-default bg-surface-app px-3 py-2 text-body text-ink-900 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent'

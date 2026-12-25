@@ -44,7 +44,7 @@ const open = (exercise: SessionExercise, step: 'play' | 'recall' = 'play') => st
 
 const render = (screen: ReactElement) =>
   renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, screen))
-const page = (demo = false) => render(createElement(PlayAlong, { place: { title: 'Lição' }, demo, onRecall: () => {} }))
+const page = (demo = false, applied = false) => render(createElement(PlayAlong, { place: { title: 'Lição' }, demo, applied, onRecall: () => {} }))
 const memory = () => render(createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/x', nextLabel: 'x', reviewable: true }))
 
 // The page's own words, without tags.
@@ -78,6 +78,9 @@ describe('the line played along the arrow', () => {
     const html = page()
     expect(text(html)).toContain(t.play.along.memory)
     expect(greens(html)).toBe(1)
+    // Before a position the line never showed there is nothing to remember.
+    expect(text(page(false, true))).toContain(t.play.along.apply)
+    expect(text(page(false, true))).not.toContain(t.play.along.memory)
   })
 
   it('works on an endgame that starts from its own position', () => {

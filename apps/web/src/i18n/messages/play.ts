@@ -22,6 +22,8 @@ export const play = defineMessages(
       theirs: { white: 'Lance das brancas', black: 'Lance das pretas' },
       back: 'Lance anterior',
       memory: 'Agora de memória',
+      // The practice starts from a position the line never showed (see isApplied).
+      apply: 'Agora é com você',
       more: 'Ver mais',
       less: 'Ver menos',
       soFar: 'A linha até aqui',
@@ -53,7 +55,7 @@ export const play = defineMessages(
       yourTurnHere: 'sua vez',
       paths: '{seen} de {total} caminhos',
       // Said after each move of the student to a screen reader, in place of its colour.
-      marks: { ink: 'lembrou', pencil: 'com pista', failed: 'escapou' },
+      marks: { ink: 'sem ajuda', pencil: 'com pista', failed: 'escapou' },
     },
     // What stays at the end of the lesson.
     close: {
@@ -68,6 +70,8 @@ export const play = defineMessages(
       retry: 'Tentar de novo',
       offline: 'Sem internet. O resultado está guardado neste aparelho.',
       sheet: 'A linha que você jogou',
+      // The verdict on a position never seen before: there was nothing to remember.
+      applied: { fromMemory: 'Sem nenhum erro!', remembered: 'Conseguiu.' },
     },
     // The teacher's video at the minute the move is explained: "4:06".
     source: { hear: 'Ouça na aula, {minute}', title: 'Vídeo da aula, a partir de {minute}', openOn: 'Abrir no {site}', close: 'Fechar o vídeo', newTab: '(abre em outra aba)' },
@@ -99,6 +103,7 @@ export const play = defineMessages(
         theirs: { white: 'White’s move', black: 'Black’s move' },
         back: 'Previous move',
         memory: 'Now from memory',
+        apply: 'Now it’s your turn',
         more: 'See more',
         less: 'See less',
         soFar: 'The line so far',
@@ -126,7 +131,7 @@ export const play = defineMessages(
         yourTurn: 'Your move.',
         yourTurnHere: 'your move',
         paths: '{seen} of {total} paths',
-        marks: { ink: 'remembered', pencil: 'with a hint', failed: 'got away' },
+        marks: { ink: 'no help', pencil: 'with a hint', failed: 'got away' },
       },
       close: {
         slipped: 'What got away',
@@ -140,6 +145,7 @@ export const play = defineMessages(
         retry: 'Try again',
         offline: 'No internet. The result is kept on this device.',
         sheet: 'The line you played',
+        applied: { fromMemory: 'Not a single mistake!', remembered: 'You did it.' },
       },
       source: { hear: 'Hear it in the video, {minute}', title: 'The teacher’s video, from {minute}', openOn: 'Open on {site}', close: 'Close the video', newTab: '(opens in another tab)' },
       playThis: 'Your move: play {move}.',
@@ -168,6 +174,7 @@ export const play = defineMessages(
         theirs: { white: 'Jugada de las blancas', black: 'Jugada de las negras' },
         back: 'Jugada anterior',
         memory: 'Ahora de memoria',
+        apply: 'Ahora te toca a ti',
         more: 'Ver más',
         less: 'Ver menos',
         soFar: 'La línea hasta aquí',
@@ -195,7 +202,7 @@ export const play = defineMessages(
         yourTurn: 'Tu turno.',
         yourTurnHere: 'tu turno',
         paths: '{seen} de {total} caminos',
-        marks: { ink: 'recordada', pencil: 'con pista', failed: 'se escapó' },
+        marks: { ink: 'sin ayuda', pencil: 'con pista', failed: 'se escapó' },
       },
       close: {
         slipped: 'Lo que se escapó',
@@ -209,6 +216,7 @@ export const play = defineMessages(
         retry: 'Intentar de nuevo',
         offline: 'Sin internet. El resultado está guardado en este dispositivo.',
         sheet: 'La línea que jugaste',
+        applied: { fromMemory: '¡Sin ningún error!', remembered: 'Lo lograste.' },
       },
       source: { hear: 'Escúchalo en la clase, {minute}', title: 'Video de la clase, desde {minute}', openOn: 'Abrir en {site}', close: 'Cerrar el video', newTab: '(se abre en otra pestaña)' },
       playThis: 'Tu turno: juega {move}.',

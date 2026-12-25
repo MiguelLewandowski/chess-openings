@@ -228,6 +228,12 @@
   .ls-book[data-step=close] { grid-template-rows: minmax(130px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
   .ls-book[data-step=close] .ls-sheet { max-height: calc(100cqh - 135px); }
 }
+/* The task of a new position stays, smaller, and gives its room to the answers below the page. A taller
+   phone needs it too under the strip that says the book is in another language. */
+@container ls (max-aspect-ratio: 11/10) and (max-height: 760px) {
+  .ls-memory .ls-task[data-read] { margin-bottom: 4px; font-size: 16px; line-height: 1.26; }
+  .ls-memory:has(.ls-answer > p) [data-near=before] { display: none; }
+}
 
 /* Side by side: two pages, the sheet as tall as the window. The board is as large as the height
    allows, or the width left beside a page of at least 364px; the student can make it smaller with
