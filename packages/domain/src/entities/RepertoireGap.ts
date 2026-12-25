@@ -118,7 +118,8 @@ export function readRepertoire(params: {
     }
     ready.push(answered)
     stops = after
-    if (color === 'white') theirMoves()
+    // What comes after the last move looked at is nobody's gap.
+    if (color === 'white' && moveNumber < depth) theirMoves()
   }
 
   return { ready, gaps: rankGaps([...gaps.values()].map(({ lineReach: _lineReach, ...gap }) => gap)), uncounted: [...uncounted] }
