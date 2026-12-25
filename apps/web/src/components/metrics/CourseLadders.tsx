@@ -22,7 +22,7 @@ function Ladder({ ladder, text, sources, locale }: { ladder: CourseLadder; text:
             key={key}
             className={cn(
               'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2 @4xl:flex @4xl:flex-1 @4xl:basis-0 @4xl:flex-col @4xl:justify-start @4xl:gap-1 @4xl:border-t-2 @4xl:py-3',
-              key === worst ? 'border-warning-strong max-@4xl:-mx-3 max-@4xl:rounded-[6px] max-@4xl:bg-warning-soft max-@4xl:px-3' : '@4xl:border-border-default',
+              key === worst ? '-mx-2 bg-warning-soft px-2 @4xl:border-warning-strong' : '@4xl:border-border-default',
             )}
           >
             <span className="text-caption leading-snug text-ink-800 @4xl:order-2">{text.steps[key]}</span>

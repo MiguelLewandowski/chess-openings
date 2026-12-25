@@ -17,6 +17,8 @@ export const RECALL_INTRO_MS = 1500
 // A refused move stays on its square long enough to be seen; one that also works, to be read about.
 export const REFUSED_MS = 440
 export const ALSO_SERVES_MS = 1900
+// How long a move that does not work stands before the other side answers it.
+export const REFUTE_MS = 420
 // Still on the same move for this long: the hint button offers itself.
 export const WANT_HINT_MS = 20_000
 // The last move lands before the page turns.

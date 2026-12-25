@@ -12,7 +12,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { demoCompletion } from '@/lib/demo-completion'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { useGameStore } from '@/store/GameStore'
-import { useMoveLabel } from '@/components/chess/PlayAlong'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 

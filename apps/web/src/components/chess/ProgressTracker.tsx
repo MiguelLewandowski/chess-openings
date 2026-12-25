@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useGameStore } from '@/store/GameStore';
 import { completeExerciseAction } from '@/app/actions/progress.actions';
 import { pathTo } from '@/lib/lesson-steps';
@@ -69,19 +69,11 @@ export default function ProgressTracker() {
     const status = useGameStore(state => state.status);
     const step = useGameStore(state => state.step);
     const exerciseId = useGameStore(state => state.exerciseId);
-    const hasTracked = useRef(false);
 
     useEffect(() => {
-        // Reset tracker when a new exercise starts
-        if (status !== 'completed') {
-            hasTracked.current = false;
-            return;
-        }
-
-        if (step !== 'recall' || !exerciseId || hasTracked.current) return;
-        // The end of a run already recorded, back on screen after a reload.
-        if (useGameStore.getState().completionStatus === 'saved') return;
-        hasTracked.current = true;
+        if (status !== 'completed' || step !== 'recall' || !exerciseId) return;
+        // Sent once: the end comes back on screen after a reload and after the training.
+        if (useGameStore.getState().completionStatus !== 'idle') return;
         void recordPracticeRun(exerciseId);
     }, [status, step, exerciseId]);
 

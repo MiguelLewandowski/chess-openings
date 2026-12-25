@@ -135,6 +135,62 @@ describe('a move off the arrow', () => {
   it('is still judged from memory', () => {
     open(LONDON, 'recall')
     store().handlePlayerMove('a2', 'a3')
-    expect(memory()).toContain(t.chess.coach.wrong)
+    expect(text(memory())).toContain('1.a3 não é o lance da lição.')
+  })
+})
+
+describe('a question in the line', () => {
+  const [first, second, third] = LONDON.moves
+  const ASKED = {
+    ...LONDON,
+    moves: [first, second, { ...third, share: 0.33, alternatives: { also: [], miss: [{ san: 'Nh3', share: 0.1, loss: 90, line: ['Bxh3'], why: 'o cavalo cai de graça.' }] } }],
+  }
+  const reach = (questions: Record<string, string | null>) => {
+    store().setupExercise(ASKED.initialFen, ASKED.moves, { step: 'play', coached: true, questions })
+    store().playNextMove()
+    store().playNextMove()
+  }
+
+  it('asks how to answer the reply, with no arrow and no green button', () => {
+    reach({ [third.fen]: null })
+    const html = page()
+    expect(text(html)).toContain('Como você responde a 1...d5?')
+    expect(html).toContain('ls-card')
+    expect(html).toContain('data-hint')
+    expect(greens(html)).toBe(0)
+  })
+
+  it('uses the words of the author when there is a card', () => {
+    reach({ [third.fen]: 'O bispo ainda está em casa. Onde ele fica melhor?' })
+    expect(page()).toMatch(/<h2 class="ls-question">(<[^>]+>)*Onde ele fica melhor\?/)
+  })
+
+  it('says what the other side answers to a move that does not work, and why', () => {
+    reach({ [third.fen]: null })
+    store().handlePlayerMove('g1', 'h3')
+    const html = page()
+    expect(html).toContain('<s>2.Ch3</s>')
+    expect(text(html)).toContain('As pretas respondem 2...Bxh3. o cavalo cai de graça.')
+    expect(text(html)).toContain(t.play.ask.again)
+    expect(html).not.toContain('data-typed')
+    expect(greens(html)).toBe(1)
+  })
+
+  it('does not make a slower move sound like a losing one', () => {
+    const slip = [{ san: 'c4', share: 0.1, loss: 0.4, line: ['e6'] }]
+    const moves = [first, second, { ...third, alternatives: { also: [], miss: [], slip } }]
+    store().setupExercise(LONDON.initialFen, moves, { step: 'play', coached: true, questions: { [third.fen]: null } })
+    store().playNextMove()
+    store().playNextMove()
+    store().handlePlayerMove('c2', 'c4')
+    expect(text(page())).toContain(`As pretas respondem 2...e6. ${t.play.ask.mild}`)
+  })
+
+  it('tells how rare the move found is', () => {
+    reach({ [third.fen]: null })
+    store().handlePlayerMove('c1', 'f4')
+    const html = page()
+    expect(text(html)).toContain('sobre Bf4')
+    expect(text(html)).toContain('Em partidas online, 1 em cada 3 acha este lance.')
   })
 })
