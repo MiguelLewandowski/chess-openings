@@ -114,8 +114,17 @@ export default function Board() {
     cgRef.current?.set({ highlight: { custom } })
   }, [sources, focused, drawing, quiet])
 
+  // Whoever already goes for another move does not wait for the refused one: it returns before the
+  // board reads the touch, which would otherwise be lost.
+  const takeBack = () => {
+    if (!refused.current) return
+    clearTimeout(refused.current)
+    refused.current = null
+    settle.current()
+  }
+
   return (
-    <div className="flex flex-col items-center w-full h-full">
+    <div className="flex flex-col items-center w-full h-full" onPointerDownCapture={takeBack}>
       <div ref={boardRef} className="w-full h-full mx-auto" />
     </div>
   )
