@@ -41,11 +41,11 @@ export type ImpossibleReason =
 // Why a square is not one of those asked for.
 export type SquareReason =
   | { kind: 'square-taken' }
-  | { kind: 'square-attacked'; by: PieceAt; at: Square }
+  | { kind: 'square-attacked'; by: PieceAt }
   | { kind: 'square-far' }
-  | { kind: 'not-reached'; by: PieceAt; at: Square }
-  | { kind: 'not-free'; at: Square }
-  | { kind: 'not-checker'; at: Square }
+  | { kind: 'not-reached'; by: PieceAt }
+  | { kind: 'not-free' }
+  | { kind: 'not-checker' }
   | { kind: 'elsewhere' }
 
 // Why the answer to "is it mate?" is another one.
@@ -138,12 +138,12 @@ export function squareReason(fen: string, rule: SquareRule | null, square: Squar
     if (chess.get(square)?.color === color) return { kind: 'square-taken' }
     chess.remove(king)
     const [attacker] = chess.attackers(square, other(color))
-    return attacker ? { kind: 'square-attacked', by: at(chess, attacker), at: square } : { kind: 'elsewhere' }
+    return attacker ? { kind: 'square-attacked', by: at(chess, attacker) } : { kind: 'elsewhere' }
   }
-  if (rule === 'hanging') return { kind: 'not-free', at: square }
-  if (rule === 'checker') return { kind: 'not-checker', at: square }
+  if (rule === 'hanging') return { kind: 'not-free' }
+  if (rule === 'checker') return { kind: 'not-checker' }
   const from = rule?.slice('attacked-by:'.length) as Square | undefined
-  return from && chess.get(from) ? { kind: 'not-reached', by: at(chess, from), at: square } : { kind: 'elsewhere' }
+  return from && chess.get(from) ? { kind: 'not-reached', by: at(chess, from) } : { kind: 'elsewhere' }
 }
 
 // What the capture wins, when nothing is lost for it.
