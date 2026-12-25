@@ -78,6 +78,7 @@ export const ACCOUNT_DATA = {
     select: { kind: true, mode: true, side: true, correct: true, total: true, bestCombo: true, xpEarned: true, createdAt: true },
     orderBy: oldestFirst,
   },
+  assistantUsage: { select: { day: true, count: true }, orderBy: { day: 'asc' } },
   productEvents: { select: { type: true, day: true, lessonId: true, createdAt: true }, orderBy: oldestFirst },
   studyRemindersSent: { select: { day: true }, orderBy: { day: 'asc' } },
 } satisfies Prisma.UserSelect
