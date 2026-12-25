@@ -12,8 +12,8 @@ import { NotationToggle } from './NotationToggle'
 import { PlayFromHere } from './PlayFromHere'
 
 // What "Ver mais" opens under a move of the line. Fetched after the page (see PlayAlong): only types
-// may be imported from here.
-export function PlayAlongMore({ played, branch, demo, onKnown }: { played: ExerciseMove[]; branch: boolean; demo: boolean; onKnown: () => void }) {
+// may be imported from here. `onKnown`: absent where the line is never asked from memory.
+export function PlayAlongMore({ played, branch, demo, onKnown }: { played: ExerciseMove[]; branch: boolean; demo: boolean; onKnown?: () => void }) {
   const { t } = useI18n()
   const m = t.play.along
   const restartExercise = useGameStore((s) => s.restartExercise)
@@ -31,9 +31,11 @@ export function PlayAlongMore({ played, branch, demo, onKnown }: { played: Exerc
       </div>
       {!branch && (
         <div className="flex flex-wrap">
-          <button type="button" className="ls-link" onClick={onKnown}>
-            {t.play.open.known}
-          </button>
+          {onKnown && (
+            <button type="button" className="ls-link" onClick={onKnown}>
+              {t.play.open.known}
+            </button>
+          )}
           <button type="button" className="ls-link" data-soft onClick={restartExercise}>
             {m.restart}
           </button>

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Lightbulb } from 'lucide-react'
 import {
@@ -18,6 +19,7 @@ import {
   type VerdictChallenge,
 } from '@chess-openings/domain'
 import { ChessBoard } from '@/components/chess/board/ChessBoard'
+import type { LessonSkip } from '@/components/chess/LessonOpening'
 import { LessonSheet, type LessonPlace } from '@/components/chess/LessonSheet'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
@@ -53,6 +55,8 @@ export interface ChallengePageProps<C extends Challenge = AnswerChallenge> {
   takeFocus: boolean
   place: LessonPlace
   notice?: boolean
+  // Under the answer, on the first page only (see LessonOpening).
+  skip?: LessonSkip | null
   onRun: (change: (run: ChallengeRun) => ChallengeRun) => void
   onNext: (board: { fen: string; lastMove: [string, string] | null }) => void
 }
@@ -63,7 +67,7 @@ const POSE_MS = 500
 
 // One challenge with an answer: one request, the board, and an answer to everything the student tries.
 export function ChallengePage(props: ChallengePageProps) {
-  const { challenge, run, again, takeFocus, place, notice, onRun, onNext } = props
+  const { challenge, run, again, takeFocus, place, notice, skip, onRun, onNext } = props
   const { t, locale } = useI18n()
   const c = t.challenge
   const [reply, setReply] = useState<Reply | null>(null)
@@ -171,31 +175,40 @@ export function ChallengePage(props: ChallengePageProps) {
         place={place}
         page={String(run.at)}
         foot={
-          stop ? (
-            <button type="button" className="ls-button" data-go data-onward onClick={() => (stop === 'right' ? onNext({ fen, lastMove: lastMove ? [lastMove[0], lastMove[1]] : null }) : setReply(null))}>
-              {stop === 'right' ? c.next : c.tryAgain}
-            </button>
-          ) : challenge.kind === 'verdict' ? (
-            challenge.choices.map((choice) => (
-              <button key={choice} type="button" className="ls-button ch-choice" disabled={ruledOut.includes(choice)} onClick={() => judge(challenge, choice)}>
-                {c.verdicts[choice]}
+          <>
+            {stop ? (
+              <button type="button" className="ls-button" data-go data-onward onClick={() => (stop === 'right' ? onNext({ fen, lastMove: lastMove ? [lastMove[0], lastMove[1]] : null }) : setReply(null))}>
+                {stop === 'right' ? c.next : c.tryAgain}
               </button>
-            ))
-          ) : (
-            <>
-              {help !== 'answer' && (
-                <button type="button" className="ls-button" data-hint onClick={() => onRun(askHelp)}>
-                  <Lightbulb aria-hidden />
-                  {c.help[help]}
+            ) : challenge.kind === 'verdict' ? (
+              challenge.choices.map((choice) => (
+                <button key={choice} type="button" className="ls-button ch-choice" disabled={ruledOut.includes(choice)} onClick={() => judge(challenge, choice)}>
+                  {c.verdicts[choice]}
                 </button>
-              )}
-              {challenge.kind === 'squares' && (
-                <button type="button" className="ls-button" data-go data-onward disabled={chosen.length === 0} onClick={() => grade(challenge)}>
-                  {c.check}
-                </button>
-              )}
-            </>
-          )
+              ))
+            ) : (
+              <>
+                {help !== 'answer' && (
+                  <button type="button" className="ls-button" data-hint onClick={() => onRun(askHelp)}>
+                    <Lightbulb aria-hidden />
+                    {c.help[help]}
+                  </button>
+                )}
+                {challenge.kind === 'squares' && (
+                  <button type="button" className="ls-button" data-go data-onward disabled={chosen.length === 0} onClick={() => grade(challenge)}>
+                    {c.check}
+                  </button>
+                )}
+              </>
+            )}
+            {skip && !stop && (
+              <div className="ls-second">
+                <Link href={skip.href} className="ls-link" data-soft>
+                  {skip.label}
+                </Link>
+              </div>
+            )}
+          </>
         }
       >
         <ChallengeText run={run} ask={challenge.ask} again={again && !stop} takeFocus={takeFocus} reply={reply}>

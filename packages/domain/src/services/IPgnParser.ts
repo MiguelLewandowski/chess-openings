@@ -43,7 +43,7 @@ export interface ParsedChapter {
   part?: LessonPart
   // [Promise]: see LessonPromise. Null when the tag is there and empty.
   promise?: string | null
-  // [Takeaway]: the sentence at the end of a lesson of challenges, on its first one.
+  // [Takeaway]: the sentence at the end of a lesson that is played once, on its first chapter.
   takeaway?: string
   // The side the student plays: the chapter's board orientation on Lichess.
   studentColor: 'WHITE' | 'BLACK'

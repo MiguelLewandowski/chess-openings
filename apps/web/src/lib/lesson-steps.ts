@@ -11,7 +11,8 @@ import { mainLine } from './lesson-reader'
 //   branch  that reply, along the arrow like the line
 //   recall  the same line from memory. Puzzles, cards and the student's own mistakes are only this
 //   train   after the end, one by one, the moves that got away
-export type LessonStep = 'open' | 'known' | 'play' | 'offer' | 'branch' | 'recall' | 'train'
+//   close   the end of a lesson played once, which comes right after the line
+export type LessonStep = 'open' | 'known' | 'play' | 'offer' | 'branch' | 'recall' | 'train' | 'close'
 
 // Whether the arrow shows the student each move.
 export const isGuided = (step: LessonStep) => step === 'play' || step === 'branch'
@@ -76,7 +77,7 @@ export function arriveAt({ exerciseMoves, startNodeId, card }: LessonLineRun, st
   }
   const next = firstChild(exerciseMoves, nodeId)
   const at = { step, currentNodeId: nodeId }
-  if (step === 'offer') return { ...at, status: 'completed' }
+  if (step === 'offer' || step === 'close') return { ...at, status: 'completed' }
   if (step === 'train') return { ...at, status: next && !next.isOpponentResponse ? 'idle' : 'waiting' }
   if (!next) return { ...at, status: 'completed' }
   if (!next.isOpponentResponse) return { ...at, status: 'idle' }

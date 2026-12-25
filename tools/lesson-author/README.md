@@ -375,6 +375,7 @@ Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
   antes de cada lance; o `pede` diz que é para seguir a seta).
 - Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
 - `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+- `parte` diz em que parte de um curso de abertura a lição fica (`start`, `middlegame`, `endgames`…; ver "As partes de um curso de abertura").
 - `ensinaCasas: true` marca a lição que ensina o nome das casas. Antes dela, frase que diz "e4" é aviso.
 
 O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou

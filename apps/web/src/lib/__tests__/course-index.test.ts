@@ -178,6 +178,16 @@ describe('courseAction', () => {
     expect(courseAction(index(BISHOP, 'l6', paywalled), [])).toMatchObject({ kind: 'unlock', row: { id: 'l6' } })
   })
 
+  it('never sends back to what an opening is whoever is past it', () => {
+    const start: TrackBranch = { part: 'START', branch: null, lessons: [lesson('s0', 'O que é uma abertura', null, 'OPEN', 0)] }
+    const finished = BISHOP.map((b) => ({ ...b, lessons: b.lessons.map((l) => ({ ...l, state: 'DONE' as const })) }))
+    expect(courseAction(index([start, ...finished], null), [])).toEqual({ kind: 'finished' })
+    // The next line is not theirs yet: what is offered is the rest of the course.
+    expect(courseAction(index([start, ...BISHOP], 'l6', new Set(['l6', 'l8', 'l14', 'l4', 'l5', 'l9'])), [])).toMatchObject({ kind: 'unlock' })
+    const fresh = BISHOP.map((b) => ({ ...b, lessons: b.lessons.map((l) => ({ ...l, state: 'OPEN' as const })) }))
+    expect(courseAction(index([start, ...fresh], 's0'), [])).toMatchObject({ kind: 'start', row: { id: 's0' } })
+  })
+
   it('has nothing to push once every lesson is done and nothing is due', () => {
     const done = BISHOP.map((b) => ({ ...b, lessons: b.lessons.map((l) => ({ ...l, state: 'DONE' as const })) }))
     expect(courseAction(index(done, null), [])).toEqual({ kind: 'finished' })

@@ -1,6 +1,7 @@
-import type { ReactElement, ReactNode } from 'react'
+import type { ComponentType, ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LessonDetail } from '@chess-openings/domain'
+import { ChallengeLesson } from '@/components/challenge/ChallengeLessonLoader'
 import LessonSession from '@/components/chess/LessonSession'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import LessonPage from '../[lessonId]/page'
@@ -29,12 +30,13 @@ const lesson = {
 } as unknown as LessonDetail
 const due = (id: string, lessonId: string) => ({ nextReview: '2026-12-20T00:00:00.000Z', easinessFactor: 2.5, daysAway: 9, exercise: { id, title: id, cardKind: null, studentMoves: 2, lesson: { id: lessonId, title: lessonId, order: 1, opening: { name: 'Curso', slug: 'curso', language: 'pt' } } } }) as DueReview
 
-function findSession(node: ReactNode): Parameters<typeof LessonSession>[0] | null {
-  if (Array.isArray(node)) return node.map(findSession).find(Boolean) ?? null
+function find<P>(component: ComponentType<P>, node: ReactNode): P | null {
+  if (Array.isArray(node)) return node.map((child) => find(component, child)).find(Boolean) ?? null
   if (!node || typeof node !== 'object' || !('props' in node)) return null
   const { type, props } = node as ReactElement<{ children?: ReactNode }>
-  return type === LessonSession ? (props as Parameters<typeof LessonSession>[0]) : findSession(props.children)
+  return type === component ? (props as P) : find(component, props.children)
 }
+const findSession = (node: ReactNode) => find(LessonSession, node)
 const open = async (id: string) => findSession(await LessonPage({ params: Promise.resolve({ lessonId: id }), searchParams: Promise.resolve({ exercise: 'practice' }) }))
 
 describe('the page of a lesson asked for as a review', () => {
@@ -53,5 +55,46 @@ describe('the page of a lesson asked for as a review', () => {
   it('asks for it from memory otherwise', async () => {
     serve(false)
     expect(await open('same')).toMatchObject({ fromMemory: true, nextUrl: '/lessons/l1?exercise=other', opening: { changed: false, again: true } })
+  })
+})
+
+describe('the page of a lesson that is played once', () => {
+  const card = { ...exercise('card', 'PRACTICE'), cardKind: 'CRITICAL', description: 'Onde fica o bispo?', initialFen: MOVES[1].fen, moves: [{ ...MOVES[2], parentId: null }] }
+  const welcome = {
+    ...lesson,
+    id: 'l1',
+    changed: true,
+    part: 'START',
+    paths: null,
+    exercises: [exercise('theory', 'THEORY'), { ...exercise('practice', 'PRACTICE'), description: 'Peças prontas ganham.' }, card],
+  } as unknown as LessonDetail
+  const visit = async (served: LessonDetail) => {
+    vi.spyOn(apiClient.progress, 'dueReviews').mockResolvedValue([])
+    vi.spyOn(apiClient.reminders, 'preference').mockResolvedValue({ ask: true } as never)
+    vi.spyOn(apiClient.lessons, 'open').mockResolvedValue({ status: 'ok', lesson: served })
+    return LessonPage({ params: Promise.resolve({ lessonId: `${served.id}-${served.part}-${Math.random()}` }), searchParams: Promise.resolve({}) })
+  }
+
+  it('plays the line once, asks what the author wrote and records the practice', async () => {
+    const session = findSession(await visit(welcome))
+    expect(session).toMatchObject({ once: { takeaway: 'Peças prontas ganham.' }, watch: { id: 'practice' }, fromMemory: false, hasPawn: false, reviewable: false, questions: { [MOVES[2].fen]: 'Onde fica o bispo?' } })
+    expect(session?.invites?.email).toBeFalsy()
+    expect(session?.nextUrl).toBe('/lessons/l2')
+  })
+
+  it('lets whoever knows what an opening is go to the next lesson, from the first one only', async () => {
+    const skip = { href: '/lessons/l2', label: 'Já sei o que é uma abertura' }
+    expect(findSession(await visit(welcome))?.opening).toMatchObject({ skip })
+    expect(findSession(await visit({ ...welcome, id: 'l2' }))?.opening?.skip).toBeNull()
+    expect(findSession(await visit({ ...welcome, part: 'GAMES' }))?.opening?.skip).toBeNull()
+    const series = { ...exercise('practice', 'PRACTICE'), moves: [], challenges: [{ kind: 'move' }] }
+    expect(find(ChallengeLesson, await visit({ ...welcome, exercises: [series] } as unknown as LessonDetail))).toMatchObject({ skip })
+  })
+
+  it('leaves the lines as they are', async () => {
+    const session = findSession(await visit({ ...welcome, part: 'LINES', changed: false }))
+    expect(session).toMatchObject({ watch: { id: 'theory' }, practice: { id: 'practice' }, hasPawn: true, reviewable: true })
+    expect(session?.once).toBeUndefined()
+    expect(session?.opening?.skip).toBeNull()
   })
 })

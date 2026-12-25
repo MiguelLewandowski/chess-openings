@@ -12,11 +12,13 @@ export function writeCoursePgn(opening: StoredOpening): string {
     if (!theory) throw new Error(`A lição "${lesson.title}" não tem demonstração.`)
     const orientation = studentSide(theory.moves)
     const header = { study: opening.name, language: opening.language, orientation }
+    // Outside the lines the practice is always the line itself, and what it says is the takeaway.
+    const takeaway = lesson.part === DEFAULT_LESSON_PART ? null : lesson.exercises.find((e) => e.type === 'PRACTICE' && !e.cardKind)?.description
     return lesson.exercises.flatMap((exercise) => {
-      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise }, exercise)]
+      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise, takeaway }, exercise)]
       if (exercise.cardKind) return [writeGame({ ...header, chapter: `${lesson.title} | ${exercise.title}` }, exercise)]
       // A practice that only replays the line is made by the import, not written.
-      if (isDefaultPractice(theory, exercise)) return []
+      if (lesson.part !== DEFAULT_LESSON_PART || isDefaultPractice(theory, exercise)) return []
       return [writeGame({ ...header, chapter: `${lesson.title} | Prática` }, exercise)]
     })
   })

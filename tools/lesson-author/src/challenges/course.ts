@@ -1,4 +1,4 @@
-import { CHALLENGE_MAX_WORDS, LESSON_PROMISE_MAX_LENGTH } from '@chess-openings/domain'
+import { CHALLENGE_MAX_WORDS, LESSON_PARTS, LESSON_PROMISE_MAX_LENGTH, writeLessonPart } from '@chess-openings/domain'
 import { z } from 'zod'
 import type { Finding } from './claims'
 import { readChallenges, type ChallengeEntry } from './read'
@@ -21,6 +21,8 @@ const lessonSchema = z.strictObject({
   fica: line.nullish(),
   // The lesson that teaches what the squares are called: before it, no sentence may name one.
   ensinaCasas: z.boolean().nullish(),
+  // The part of an opening course it belongs to, as [Part] says it. A course of the rules has none.
+  parte: z.enum(LESSON_PARTS.map(writeLessonPart)).nullish(),
   desafios: z.array(z.record(z.string(), z.unknown())),
 })
 

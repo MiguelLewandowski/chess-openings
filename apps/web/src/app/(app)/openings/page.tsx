@@ -71,7 +71,7 @@ export default async function OpeningsCatalogPage() {
     ]);
 
     const coverById = new Map(covers.map((cover) => [cover.openingId, cover]));
-    const doneById = new Map((progress?.openings ?? []).map((o) => [o.id, o.completedLessons]));
+    const progressById = new Map((progress?.openings ?? []).map((o) => [o.id, o]));
     const books: Book[] = await Promise.all(
         openings.map(async (opening) => {
             const cover = await coverOf(opening, coverById, token);
@@ -83,8 +83,8 @@ export default async function OpeningsCatalogPage() {
                 isTutorial: opening.isTutorial,
                 startFen: coverById.get(opening.id)?.initialFen ?? null,
                 side: opening.isTutorial ? null : (cover?.player ?? null),
-                done: doneById.get(opening.id) ?? 0,
-                total: opening.lessons.length,
+                done: progressById.get(opening.id)?.completedLessons ?? 0,
+                total: progressById.get(opening.id)?.totalLessons ?? opening.lessons.length,
             };
         }),
     );

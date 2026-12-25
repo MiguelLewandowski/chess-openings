@@ -27,6 +27,7 @@ import { PlayedMove, Voice, useDrawnSentence } from './PlayAlong'
 import { retryRecording } from './ProgressTracker'
 
 export { LessonOffer } from './LessonOffer'
+export { OnceEnd } from './OnceEnd'
 
 // What the student plays without the arrow: the line from memory, its end and the training after it,
 // or an author's card. Only presentation: the state machine and the scoring live in the store and the domain.
