@@ -26,19 +26,19 @@ const CARO_KANN_EXCHANGE: OpeningStarts = {
   },
 }
 
+const BISHOPS_OPENING: OpeningStarts = {
+  color: 'white',
+  lines: {
+    '2...Bc5': ['e4', 'e5', 'Bc4', 'Bc5', 'Nf3'],
+    '2...d6': ['e4', 'e5', 'Bc4', 'd6', 'Nf3'],
+    '2...Cc6': ['e4', 'e5', 'Bc4', 'Nc6', 'Nf3'],
+    '2...Cf6': ['e4', 'e5', 'Bc4', 'Nf6', 'd3'],
+  },
+}
+
 export const OPENING_STARTS: ReadonlyMap<string, OpeningStarts> = new Map<string, OpeningStarts>([
-  [
-    'abertura-do-bispo-equilibrado',
-    {
-      color: 'white',
-      lines: {
-        '2...Bc5': ['e4', 'e5', 'Bc4', 'Bc5', 'Nf3'],
-        '2...d6': ['e4', 'e5', 'Bc4', 'd6', 'Nf3'],
-        '2...Cc6': ['e4', 'e5', 'Bc4', 'Nc6', 'Nf3'],
-        '2...Cf6': ['e4', 'e5', 'Bc4', 'Nf6', 'd3'],
-      },
-    },
-  ],
+  ['abertura-do-bispo-equilibrado', BISHOPS_OPENING],
+  ['bishops-opening-balanced', BISHOPS_OPENING],
   ['caro-kann-variante-das-trocas-equilibrado', CARO_KANN_EXCHANGE],
   ['caro-kann-exchange-variation-balanced', CARO_KANN_EXCHANGE],
   [

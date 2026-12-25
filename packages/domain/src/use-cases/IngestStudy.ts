@@ -420,6 +420,8 @@ function slugify(text: string): string {
   return text.toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    // "Bishop's Opening" is bishops-opening, not bishop-s-opening.
+    .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '')
 }

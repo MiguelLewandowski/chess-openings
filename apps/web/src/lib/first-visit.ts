@@ -6,7 +6,7 @@ import { byTutorialSequence, canOpenLesson, type CourseAccessView, type Language
 // language without one (Spanish has no course yet) falls back to the first open course.
 export const ENTRY_COURSE: Partial<Record<Language, string>> = {
   pt: 'abertura-do-bispo-equilibrado',
-  en: 'caro-kann-exchange-variation-balanced',
+  en: 'bishops-opening-balanced',
 }
 
 interface OrderedLesson {
@@ -60,16 +60,18 @@ export function entryLessonPath(catalog: readonly EntryCatalogCourse[], locale: 
   return undefined
 }
 
-// The course of the landing's lesson (the Bishop's Opening, the Portuguese entry course): the
-// lesson after the first, where the landing's closing leads, when the course exists in the
-// visitor's language and a visitor may open that lesson. Otherwise undefined: the landing then
-// leads to its main button's lesson instead.
-export const DEMO_COURSE = ENTRY_COURSE.pt
+// The course of the landing's lesson (the Bishop's Opening, the entry course): the lesson after
+// the first, where the landing's closing leads, when the course exists in the visitor's language
+// and a visitor may open that lesson. Otherwise undefined: the landing then leads to its main
+// button's lesson instead.
+const DEMO_COURSE = ENTRY_COURSE
 
 export function demoCourseNextLesson(catalog: readonly EntryCatalogCourse[], locale: Language): string | undefined {
+  const wanted = DEMO_COURSE[locale]
+  if (!wanted) return undefined
   for (const course of catalog) {
     if (course.isTutorial || course.language !== locale) continue
-    const lessons = course.slug === DEMO_COURSE ? course.lessons : course.paths.find((path) => path.slug === DEMO_COURSE)?.lessons
+    const lessons = course.slug === wanted ? course.lessons : course.paths.find((path) => path.slug === wanted)?.lessons
     if (!lessons?.length) continue
     const ordered = [...lessons].sort((a, b) => a.order - b.order)
     const next = ordered[1] ?? ordered[0]

@@ -38,8 +38,10 @@ describe('entryLessonPath', () => {
   })
 
   it('opens the chosen course of each language', () => {
-    const catalog = [entry('caro-kann-variante-das-trocas', 'pt'), entry('caro-kann-exchange-variation', 'en', FREE, [{ slug: 'caro-kann-exchange-variation-balanced', prefix: 'en' }])]
+    const catalog = [entry('caro-kann-variante-das-trocas', 'pt'), entry('caro-kann-exchange-variation', 'en'), entry('bishops-opening', 'en', FREE, [{ slug: 'bishops-opening-balanced', prefix: 'en' }])]
     expect(entryLessonPath(catalog, 'en')).toBe('/lessons/en1')
+    // Until that course is in, the other one in English.
+    expect(entryLessonPath(catalog.slice(0, 2), 'en')).toBe('/lessons/caro-kann-exchange-variation1')
   })
 
   it('falls back to the first course a visitor can open when the chosen one is missing', () => {
@@ -93,6 +95,11 @@ describe('demoCourseNextLesson', () => {
   it('leads to the second lesson of the Bishop\'s Opening path, in Portuguese', () => {
     const catalog = [entry('caro-kann-exchange-variation-balanced', 'en'), bishop('pt')]
     expect(demoCourseNextLesson(catalog, 'pt')).toBe('/lessons/eq2')
+  })
+
+  it('leads to it in English too', () => {
+    const catalog = [bishop('pt'), entry('bishops-opening', 'en', FREE, [{ slug: 'bishops-opening-balanced', prefix: 'en' }])]
+    expect(demoCourseNextLesson(catalog, 'en')).toBe('/lessons/en2')
   })
 
   it('has no lesson in a language without the Bishop\'s Opening (the landing then uses its main button)', () => {
