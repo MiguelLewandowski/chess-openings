@@ -16,7 +16,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { gameAfterMove, gameAfterReply, leavesNoMove, rivalReply, type GameState } from '@/lib/challenge-game'
 import { impossibleReason, moveByHand, shutSquares, type ShutSquare } from '@/lib/challenge-proof'
 import { markDrawings } from '@/lib/challenge-run'
-import { sayImpossible, sayShut } from '@/lib/challenge-words'
+import { tellImpossible, tellShut } from '@/lib/challenge-words'
 import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
 import { ChallengeFrame, boardSide } from './ChallengeFrame'
@@ -32,6 +32,7 @@ interface Standing {
 }
 
 interface Reply extends Spoken {
+  drawings?: Drawing[]
   shut?: ShutSquare[]
 }
 
@@ -67,8 +68,9 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
     if (next !== 'won') {
       onRun((now) => missChallenge(now))
       sounds.wrong()
-      const at = move?.captured ? { piece: c.piece[move.captured], at: move.to } : { piece: '', at: '' }
-      return setReply({ said: format(c.play[next], { ...at, limit: challenge.limit }), shut: next === 'stalemate' && move ? shutSquares(move.after) : undefined })
+      const said = format(c.play[next], { piece: move?.captured ? c.piece[move.captured] : '', limit: challenge.limit })
+      if (next === 'stalemate' && move) return setReply({ said, where: tellShut(c, locale, move.after).where, shut: shutSquares(move.after) })
+      return setReply({ said, ...(next === 'taken' && move && { where: format(c.where, { square: move.to }), drawings: [{ from: move.to, ink: 'red' }] }) })
     }
     onRun(solveChallenge)
     if (!move?.san.endsWith('#')) {
@@ -76,8 +78,8 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
       return setReply({ said: [goal === 'promote' ? c.play.promoted : c.play.cleared, challenge.after].filter(Boolean).join(' ') })
     }
     sounds.mate()
-    const proof = sayShut(c, locale, move.after)
-    setReply({ title: c.right.checkmate, said: challenge.after ?? proof, proof: challenge.after ? proof : undefined, shut: shutSquares(move.after) })
+    const { said: proof, where } = tellShut(c, locale, move.after)
+    setReply({ title: c.right.checkmate, said: challenge.after ?? proof, proof: challenge.after ? proof : undefined, where, shut: shutSquares(move.after) })
   }
 
   function play(from: Square, to: Square) {
@@ -124,10 +126,12 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
 
   const moves = useMemo<Moves>(() => (myTurn ? (ChessWrapper.getLegalMovesMap(game.fen) as unknown as Moves) : NO_MOVES), [myTurn, game.fen])
   const advice = useMemo(() => (help === 'none' || !myTurn ? null : adviseMove({ goal, rival }, game.fen, past.map(({ after }) => after))), [help, myTurn, goal, rival, game.fen, past])
-  const drawings: Drawing[] = [
+  const hint: Drawing[] = [
     ...(game.moves === 0 && !again ? markDrawings(challenge.marks) : []),
     ...(advice ? [{ from: advice.from as Square, ...(help === 'answer' && { to: advice.to as Square }), ink: 'yellow' as const }] : []),
   ]
+  // One mark at a time. The arrow stays: who follows it must not lose it for a slip of the hand.
+  const drawings = !advice && reply?.drawings?.length ? reply.drawings : hint
   const lost = state !== 'on' && state !== 'won'
   // Nobody is left in front of a game with no way on.
   const mayLeave = help === 'answer' && myTurn && !advice
@@ -143,7 +147,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
           onMove={play}
           onRefused={(from, to) => {
             const reason = impossibleReason(game.fen, from, to)
-            if (reason) setReply({ said: sayImpossible(c, reason) })
+            if (reason) setReply(tellImpossible(c, reason))
           }}
           lastMove={game.lastMove}
           check={ChessWrapper.isCheck(game.fen)}

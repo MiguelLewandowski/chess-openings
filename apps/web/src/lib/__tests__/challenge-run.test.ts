@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { missChallenge, nextChallenge, solveChallenge, startRun } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
-import { drawReason, sayImpossible, sayShut, sayStatus, sayWrong } from '../challenge-words'
-import { impossibleReason, moveByHand, wrongReason } from '../challenge-proof'
+import { tellImpossible, tellShut, tellSquare, tellStatus, tellWrong } from '../challenge-words'
+import { impossibleReason, moveByHand, squareReason, wrongReason } from '../challenge-proof'
 import { clearKeptRun, markDrawings, newRun, readKeptRun, runMarks, saveKeptRun } from '../challenge-run'
 
 function memory() {
@@ -44,17 +44,54 @@ describe('what the screen says', () => {
   const CORRIDOR = '6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1'
   const WINDOW = '6k1/5pp1/7p/8/8/8/5PPP/3R2K1 w - - 0 1'
 
-  it('names who shuts each square of a mate', () => {
+  it('says who shuts the squares of a mate, and names them only to the screen reader', () => {
     const mate = moveByHand(CORRIDOR, 'a1', 'a8')!
-    expect(sayShut(t, 'pt', mate.after)).toBe('A torre de a8 fecha f8 e h8. As próprias peças dele fecham f7, g7 e h7.')
-    expect(sayStatus(messagesFor('en').challenge, 'en', 'mate', mate.after)).toBe('It is mate. The rook on a8 covers f8 and h8. Its own pieces block f7, g7, and h7.')
+    expect(tellShut(t, 'pt', mate.after)).toEqual({
+      said: 'Uma torre fecha as casas marcadas. As próprias peças dele ocupam as outras.',
+      where: 'A torre de a8 fecha f8 e h8. As próprias peças dele fecham f7, g7 e h7.',
+      drawings: [],
+    })
+    expect(tellStatus(messagesFor('en').challenge, 'en', 'mate', mate.after).said).toBe("It is mate. A rook covers the marked squares. The king's own pieces stand on the others.")
+    expect(tellShut(t, 'pt', '1R2k3/R7/8/8/8/8/6K1/8 b - - 0 1').said).toBe('As torres fecham as casas marcadas.')
+    expect(tellShut(t, 'pt', '6k1/6Q1/5K2/8/8/8/8/8 b - - 0 1').said).toBe('A dama e o rei fecham as casas marcadas.')
+    expect(tellShut(t, 'pt', '6rk/5Npp/8/8/8/8/8/6K1 b - - 0 1').said).toBe('As próprias peças dele ocupam as casas em volta.')
   })
 
-  it('says why, with the arrow of the way out', () => {
-    const reason = wrongReason('mate', moveByHand(WINDOW, 'd1', 'd8')!)
-    expect(sayWrong(t, reason)).toBe('É xeque, mas o rei foge para h7.')
-    expect(drawReason(reason)).toEqual([{ from: 'g8', to: 'h7', ink: 'red' }])
-    expect(sayWrong(t, wrongReason('safe-capture', moveByHand('2b3k1/1p3ppp/8/8/8/8/5PPP/1R4K1 w - - 0 1', 'b1', 'b7')!))).toBe('A peça está defendida: você ganha um peão e perde a torre.')
-    expect(sayImpossible(t, impossibleReason(CORRIDOR, 'a1', 'b2')!)).toBe('A torre anda só em linha reta: para a frente, para trás e para os lados.')
+  it('says why, and marks one square', () => {
+    const flees = moveByHand(WINDOW, 'd1', 'd8')!
+    expect(tellWrong(t, flees.after, wrongReason('mate', flees))).toEqual({ said: 'É xeque, mas o rei foge para a casa marcada.', where: 'Casa: h7.', drawings: [{ from: 'h7', ink: 'red' }] })
+    const loses = moveByHand('2b3k1/1p3ppp/8/8/8/8/5PPP/1R4K1 w - - 0 1', 'b1', 'b7')!
+    expect(tellWrong(t, loses.after, wrongReason('safe-capture', loses))).toEqual({
+      said: 'A peça está defendida: você ganha um peão e perde a torre.',
+      where: 'O bispo de c8. Casa: b7.',
+      drawings: [{ from: 'c8', to: 'b7', ink: 'red' }],
+    })
+    expect(tellImpossible(t, impossibleReason(CORRIDOR, 'a1', 'b2')!).said).toBe('A torre anda só em linha reta: para a frente, para trás e para os lados.')
+    expect(tellImpossible(t, impossibleReason(CORRIDOR, 'd1', 'h1')!)).toEqual({ said: 'Tem uma peça no caminho.', where: 'Casa: g1.', drawings: [{ from: 'g1', ink: 'red' }] })
+  })
+
+  it('shows which piece it is only when another one looks the same', () => {
+    // One rook gets in the way; with a second one elsewhere, the arrow says which.
+    const one = moveByHand('6k1/5ppp/4r3/8/8/8/8/3R2K1 w - - 0 1', 'd1', 'd8')!
+    expect(tellWrong(t, one.after, wrongReason('mate', one))).toMatchObject({ said: 'É xeque, mas a torre entra na frente, na casa marcada.', drawings: [{ from: 'e8', ink: 'red' }] })
+    const two = moveByHand('6k1/5ppp/4r3/8/8/8/r7/3R2K1 w - - 0 1', 'd1', 'd8')!
+    const told = tellWrong(t, two.after, wrongReason('mate', two))
+    expect(told.said).toBe('É xeque, mas uma torre entra na frente, na casa marcada.')
+    expect(told.drawings).toEqual([{ from: 'e6', to: 'e8', ink: 'red' }])
+  })
+
+  it('answers a wrong square with a mark on it', () => {
+    const fen = '4k3/8/8/8/8/8/3r4/6K1 w - - 0 1'
+    const tell = (square: 'f2' | 'g3') => tellSquare(t, fen, square, squareReason(fen, 'king-flights', square))
+    expect(tell('f2')).toEqual({ said: 'O rei não pode ir aí: a torre ataca essa casa.', where: 'A torre de d2. Casa: f2.', drawings: [{ from: 'f2', ink: 'red' }] })
+    expect(tell('g3')).toEqual({ said: 'O rei anda só uma casa por vez.', where: 'Casa: g3.', drawings: [{ from: 'g3', ink: 'red' }] })
+  })
+
+  it('never names a square on the screen, in any language', () => {
+    const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Object.values(value as object).flatMap(texts))
+    for (const locale of ['pt', 'en', 'es'] as const) {
+      const c = messagesFor(locale).challenge
+      expect(texts([c.wrong, c.right, c.impossible, c.play, c.shuts, c.ownPieces]).filter((text) => /\{(at|from|to|square)\}|\b[a-h][1-8]\b/.test(text))).toEqual([])
+    }
   })
 })
