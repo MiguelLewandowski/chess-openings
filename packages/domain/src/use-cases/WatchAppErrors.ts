@@ -41,6 +41,10 @@ export class RecordAppError {
 
 // Tells the owner what broke, a few minutes after. Safe to repeat and to run twice at the same time.
 export class TellHouseOfErrors {
+  // A mail server may deliver the e-mail and still answer with a failure. Each try counts as an e-mail
+  // sent, so trying again never becomes a flood.
+  private tries: Date[] = []
+
   constructor(
     private readonly errors: IAppErrorRepository,
     private readonly mailer: IMailer,
@@ -52,7 +56,9 @@ export class TellHouseOfErrors {
     const now = this.now()
     const untold = (await this.errors.findUntold()).filter((error) => needsTelling(error, now))
     if (untold.length === 0) return 0
-    if (!mayTellNow(await this.errors.alertsSince(new Date(now.getTime() - DAY_MS)), now)) return 0
+    const dayAgo = new Date(now.getTime() - DAY_MS)
+    this.tries = this.tries.filter((at) => at > dayAgo)
+    if (!mayTellNow([...(await this.errors.alertsSince(dayAgo)), ...this.tries], now)) return 0
 
     const mine: UntoldError[] = []
     for (const error of untold) if (await this.errors.claimAlert(error, now)) mine.push(error)
@@ -60,6 +66,7 @@ export class TellHouseOfErrors {
     try {
       await this.mailer.send({ to: CONTACT_EMAIL, ...errorAlertEmail(mine, `${webOrigin.replace(/\/+$/, '')}/admin/erros`) })
     } catch (error) {
+      this.tries.push(now)
       for (const claimed of mine) await this.errors.releaseAlert(claimed, now)
       throw error
     }

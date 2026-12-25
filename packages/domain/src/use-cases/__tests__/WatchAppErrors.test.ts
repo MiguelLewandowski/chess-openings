@@ -55,7 +55,7 @@ beforeEach(() => {
 const reported = (failure: Partial<ReportedFailure> = {}): ReportedFailure => ({ origin: 'action', place: 'registerAction', kind: 'Error', message: 'boom', at: now, who: '1.1.1.1', ...failure })
 const hash = async (day: string, who: string) => ({ visitor: `${day}-${who}`, address: '' })
 const record = (failure: Partial<ReportedFailure> = {}) => new RecordAppError(errors, { hash }).execute(reported(failure))
-const tell = () =>
+const house = () =>
   new TellHouseOfErrors(
     errors,
     {
@@ -65,7 +65,8 @@ const tell = () =>
       },
     },
     () => now,
-  ).execute('https://site.example/')
+  )
+const tell = (teller = house()) => teller.execute('https://site.example/')
 
 describe('RecordAppError', () => {
   it('counts the same failure once in the list, with its times and different people', async () => {
@@ -146,12 +147,57 @@ describe('TellHouseOfErrors', () => {
   })
 
   it('tries again when the e-mail did not leave', async () => {
+    const teller = house()
     await record()
     mailDown = true
-    await expect(tell()).rejects.toThrow('no mail server')
+    await expect(tell(teller)).rejects.toThrow('no mail server')
     mailDown = false
     now = at(5)
-    expect(await tell()).toBe(1)
+    expect(await tell(teller)).toBe(0)
+    now = at(60)
+    expect(await tell(teller)).toBe(1)
+  })
+
+  // The scheduler runs every five minutes: a whole bad day is 288 chances of sending.
+  const allDay = async (each: (minute: number) => Promise<void>, teller = house()) => {
+    const midnight = at(-12 * 60).getTime()
+    for (let minute = 0; minute < 24 * 60; minute += 5) {
+      now = new Date(midnight + minute * 60_000)
+      await each(minute)
+      await tell(teller).catch(() => 0)
+    }
+  }
+
+  it('one error that repeats all day long is one e-mail', async () => {
+    await allDay(() => record().then(() => {}))
+    expect(errors.rows[0].total).toBe(288)
+    expect(outbox).toHaveLength(1)
+  })
+
+  it('a hundred different errors at once are one short e-mail', async () => {
+    const letters = [...'abcdefghij']
+    await allDay(async (minute) => {
+      if (minute === 0) for (const a of letters) for (const b of letters) await record({ kind: `Error${a}${b}` })
+      if (minute === 5) await record({ kind: 'ErrorLate' })
+    })
+    expect(errors.rows).toHaveLength(100)
+    expect(outbox.map(({ subject }) => subject)).toEqual(['100 coisas quebraram no site'])
+    expect(outbox[0].text).toContain('E mais 95 na lista.')
+    expect(outbox[0].text.split('\n').filter(Boolean).length).toBeLessThanOrEqual(10)
+  })
+
+  it('a new error every five minutes, all day, is five e-mails', async () => {
+    await allDay(async (minute) => void (await record({ kind: `Error${String.fromCharCode(97 + Math.floor(minute / 130))}${String.fromCharCode(97 + ((minute / 5) % 26))}` })))
+    expect(errors.rows).toHaveLength(MAX_NEW_ERRORS_PER_DAY)
+    expect(outbox).toHaveLength(5)
+  })
+
+  it('a mail server that delivers and answers with a failure does not repeat the e-mail all day', async () => {
+    let sent = 0
+    const broken = new TellHouseOfErrors(errors, { send: async () => { sent++; throw new Error('timeout') } }, () => now)
+    await record()
+    await allDay(async () => {}, broken)
+    expect(sent).toBe(5)
   })
 
   it('two at the same time send one', async () => {

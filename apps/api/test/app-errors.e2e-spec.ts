@@ -13,7 +13,7 @@ import { AppErrorService } from '../src/modules/app-error/app-error.service'
 import { ErrorInbox } from '../src/modules/app-error/error-inbox'
 import { PrismaDataRetentionRepository } from '../src/infrastructure/repositories/prisma-data-retention.repository'
 
-const WEB = { [CLIENT_IP_SECRET_HEADER]: getClientIpSecret(), [CLIENT_IP_HEADER]: '203.0.113.7' }
+const from = (visitor: number) => ({ [CLIENT_IP_SECRET_HEADER]: getClientIpSecret(), [CLIENT_IP_HEADER]: `203.0.113.${visitor}` })
 
 // The box, end to end: what breaks in each of the four places, the owner's list and their e-mail.
 describe('error box (e2e)', () => {
@@ -23,14 +23,17 @@ describe('error box (e2e)', () => {
   let mailer: DevMailer
   let admin: string
   let student: string
+  // Another address in each test: the limit per visitor is on.
+  let visitor = 0
 
   beforeAll(async () => {
-    ;({ app, prisma } = await createTestApp())
+    ;({ app, prisma } = await createTestApp(undefined, { rateLimit: true }))
     inbox = app.get(ErrorInbox, { strict: false })
     mailer = app.get<DevMailer>(MAILER, { strict: false })
   })
 
   beforeEach(async () => {
+    visitor += 1
     await inbox.settled()
     await resetDatabase(prisma)
     mailer.outbox.length = 0
@@ -46,7 +49,7 @@ describe('error box (e2e)', () => {
   afterAll(() => app.close())
 
   const http = () => request(app.getHttpServer())
-  const report = (body: Record<string, unknown> = {}, headers: Record<string, string> = WEB) =>
+  const report = (body: Record<string, unknown> = {}, headers: Record<string, string> = from(visitor)) =>
     http().post('/api/errors').set(headers).send({ origin: 'action', place: 'registerAction', kind: 'Error', message: 'boom', ...body })
   const list = async (): Promise<AppErrorList> => {
     await inbox.settled()
@@ -66,7 +69,7 @@ describe('error box (e2e)', () => {
   it('keeps what the web reports, one line per failure, with the different people', async () => {
     await report().expect(204)
     await report().expect(204)
-    await report({}, { ...WEB, [CLIENT_IP_HEADER]: '203.0.113.8' }).expect(204)
+    await report({}, from(200)).expect(204)
     await report({ origin: 'web', place: '/lessons/[lessonId]', kind: 'TimeoutError', message: 'The operation was aborted due to timeout' }).expect(204)
     await report({ origin: 'browser', place: '/painel', stack: 'TypeError: x\n    at f (https://site.example/_next/static/chunks/a.js:1:2)', userAgent: 'Mozilla/5.0 Safari/605' }).expect(204)
     await report({ origin: 'browser', message: 'Script error.' }).expect(204)
@@ -85,6 +88,14 @@ describe('error box (e2e)', () => {
     await report({ origin: 'api' }).expect(400)
     await report({ message: 'x'.repeat(4_001) }).expect(400)
     expect((await list()).errors).toEqual([])
+  })
+
+  it('stops listening to a visitor who reports without end', async () => {
+    const answers: number[] = []
+    for (let i = 0; i < 22; i++) answers.push((await report()).status)
+    expect(answers.filter((status) => status === 204)).toHaveLength(20)
+    expect(answers.slice(20)).toEqual([429, 429])
+    expect((await list()).errors[0].total).toBe(20)
   })
 
   it('is for the owner only', async () => {
@@ -116,6 +127,17 @@ describe('error box (e2e)', () => {
     expect(await service.tell()).toBe(0)
     expect(mailer.outbox).toHaveLength(1)
     expect(mailer.outbox[0].text).toContain(`${getWebOrigin()}/admin/erros`)
+  })
+
+  it('sends one e-mail for thirty different errors, and none in the runs that follow', async () => {
+    const service = app.get(AppErrorService, { strict: false })
+    for (let i = 0; i < 30; i++) await report({ kind: `Error${String.fromCharCode(65 + i)}` }, from(100 + i)).expect(204)
+    await inbox.settled()
+    expect(await service.tell()).toBe(30)
+    await report({ kind: 'ErrorLate' })
+    await inbox.settled()
+    for (let i = 0; i < 5; i++) expect(await service.tell()).toBe(0)
+    expect(mailer.outbox).toHaveLength(1)
   })
 
   it('does not make the answer wait for the write', async () => {
