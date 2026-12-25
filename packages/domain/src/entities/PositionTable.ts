@@ -35,7 +35,19 @@ export function parseCountedMoves(value: unknown): CountedMove[] | null {
 export function parsePositionTable(value: unknown): PositionTable {
   if (!isRecord(value) || !Array.isArray(value.positions) || !Array.isArray(value.answers)) throw new Error('o arquivo não é uma tabela de posições')
   if (typeof value.readAt !== 'string' || Number.isNaN(Date.parse(value.readAt))) throw new Error('falta a data da leitura (readAt)')
-  return { readAt: value.readAt, positions: value.positions.map(readPosition), answers: value.answers.map(readAnswer) }
+  const table = { readAt: value.readAt, positions: value.positions.map(readPosition), answers: value.answers.map(readAnswer) }
+  refuseRepeated('posição', table.positions.map((p) => `${p.band} ${p.key}`))
+  refuseRepeated('resposta', table.answers.map((a) => `${a.key} ${a.san}`))
+  return table
+}
+
+// The database takes one row for each and would refuse the file halfway, after the check said yes.
+function refuseRepeated(what: string, ids: readonly string[]): void {
+  const seen = new Set<string>()
+  ids.forEach((id, i) => {
+    if (seen.has(id)) throw new Error(`${what} ${i + 1} repetida: ${id}`)
+    seen.add(id)
+  })
 }
 
 function readPosition(value: unknown, i: number): PositionTable['positions'][number] {

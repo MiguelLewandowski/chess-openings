@@ -12,6 +12,13 @@ describe('parsePositionTable', () => {
     expect(parsePositionTable(table())).toEqual(table())
   })
 
+  it('should refuse the same position or the same answer twice', () => {
+    const { positions, answers } = table()
+    expect(() => parsePositionTable({ ...table(), positions: [...positions, ...positions] })).toThrow('posição 2 repetida')
+    expect(() => parsePositionTable({ ...table(), answers: [...answers, ...answers] })).toThrow('resposta 2 repetida')
+    expect(parsePositionTable({ ...table(), positions: [...positions, { ...positions[0], band: 'FROM_1400' }] }).positions).toHaveLength(2)
+  })
+
   it('should name the entry that is wrong', () => {
     const position = (over: object) => ({ ...table(), positions: [{ ...table().positions[0], ...over }] })
     const answer = (over: object) => ({ ...table(), answers: [{ ...table().answers[0], ...over }] })

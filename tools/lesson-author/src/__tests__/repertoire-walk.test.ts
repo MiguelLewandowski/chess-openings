@@ -74,6 +74,13 @@ describe('evaluatePosition', () => {
     expect(engine.calls).toEqual([fen('d4 e5'), fen('d4 a5')])
   })
 
+  it('should take a move the cloud repeats only once', async () => {
+    const at = fen('d4')
+    const best = new FakeEngine({ [at]: { source: 'x', depth: 1, lines: [line(20, 'd5', 'c4'), line(35, 'e6', 'e4'), line(36, 'e6', 'c4')] } })
+    const answers = await evaluatePosition(at, ['d5', 'e6'], { best, engine: new FakeEngine({}) })
+    expect(answers.map(({ san, loss, reply }) => [san, loss, reply])).toEqual([['d5', 0, 'c4'], ['e6', 0.15, 'e4']])
+  })
+
   it('should say nothing about a position nobody evaluated', async () => {
     expect(await evaluatePosition(fen('d4'), ['d5'], { best: new FakeEngine({}), engine: new FakeEngine({}) })).toEqual([])
   })
