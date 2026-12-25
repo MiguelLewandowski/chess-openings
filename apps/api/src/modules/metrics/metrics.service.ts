@@ -48,6 +48,7 @@ export class MetricsService {
         UNION ALL SELECT "userId", "createdAt" FROM "CoordinateRound"
         UNION ALL SELECT "userId", "createdAt" FROM "SafetyAttempt"
         UNION ALL SELECT "userId", "createdAt" FROM "GameMistakeAttempt"
+        UNION ALL SELECT "userId", "createdAt" FROM "RepertoireAttempt"
       ) study
       WHERE "at" >= ${since}`
   }

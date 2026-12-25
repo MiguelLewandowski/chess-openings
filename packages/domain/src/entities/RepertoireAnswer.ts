@@ -88,3 +88,6 @@ export function offerAnswers<T extends AnswerCandidate>(candidates: readonly T[]
 
 // Whether to ask before keeping the student's own move, with the reason at hand.
 export const isCostlyMove = (loss: number): boolean => loss >= MISS_MIN_LOSS
+
+// Each new answer comes back for review: too many in a day become a pile the week after.
+export const NEW_ANSWERS_PER_DAY = 3

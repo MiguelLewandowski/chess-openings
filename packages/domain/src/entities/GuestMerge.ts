@@ -1,4 +1,5 @@
 import { addDailyXp, xpEarnedToday, type DailyXp } from './DailyGoal'
+import type { RatingBand, RatingBandSource } from './RatingBand'
 import type { PawnRank } from './LessonPawn'
 import { keepRestDays, restDaysCover, type StreakState } from './Streak'
 import { studyDaysBetween, studyDaysMissed } from './StudyDay'
@@ -11,6 +12,13 @@ export interface MergeableCard {
   key: string
   // Null while it was never answered.
   answeredAt: Date | null
+}
+
+// A move of the student's own repertoire. The key is the side and the position, so the other account
+// may have answered it with another move.
+export interface MergeableRepertoireMove extends MergeableCard {
+  san: string
+  chosenAt: Date
 }
 
 export interface MergeablePuzzleProfile {
@@ -33,6 +41,9 @@ export interface AccountSnapshot extends StreakState, DailyXp {
   progress: { exerciseId: string; updatedAt: Date; rank: PawnRank }[]
   mistakeCards: MergeableCard[]
   safetyCards: MergeableCard[]
+  repertoireMoves: MergeableRepertoireMove[]
+  ratingBand: RatingBand | null
+  ratingBandSource: RatingBandSource | null
   choiceFamilies: string[]
   courses: string[]
 }
@@ -45,18 +56,24 @@ export interface CardMergePlan {
   fold: { guestCardId: string; accountCardId: string; takeSchedule: boolean }[]
 }
 
+export interface RepertoireMergePlan extends CardMergePlan {
+  // The account's cards that take the guest's move, chosen later. Its schedule goes with it.
+  takeMove: { guestCardId: string; accountCardId: string }[]
+}
+
 // The guest's rows listed here change owner to the account (replacing the account's row for the
 // same exercise); a row of the guest that lost to the account's is deleted together with it.
 export interface GuestMergePlan {
   guestId: string
   accountId: string
-  user: StreakState & DailyXp & { xp: number; dailyGoal: number | null; styleArchetype: string | null }
+  user: StreakState & DailyXp & { xp: number; dailyGoal: number | null; styleArchetype: string | null; ratingBand: RatingBand | null; ratingBandSource: RatingBandSource | null }
   puzzleProfile: MergeablePuzzleProfile | null
   progressFromGuest: string[]
   // Exercises whose surviving row is behind the other one's pawn: a pawn never goes back.
   pawns: { exerciseId: string; rank: PawnRank }[]
   mistakeCards: CardMergePlan
   safetyCards: CardMergePlan
+  repertoireMoves: RepertoireMergePlan
   choicesFromGuest: string[]
   coursesFromGuest: string[]
 }
@@ -106,16 +123,34 @@ function mergePuzzleProfile(guest: MergeablePuzzleProfile | null, account: Merge
   return { rating, ratedAttempts, rushBest: Math.max(guest.rushBest, account.rushBest) }
 }
 
+const answeredLast = (card: MergeableCard, other: MergeableCard): boolean => card.answeredAt !== null && (other.answeredAt === null || card.answeredAt > other.answeredAt)
+
 function mergeCards(guest: MergeableCard[], account: MergeableCard[]): CardMergePlan {
   const mine = new Map(account.map((card) => [card.key, card]))
   const plan: CardMergePlan = { move: [], fold: [] }
   for (const card of guest) {
     const same = mine.get(card.key)
     if (!same) plan.move.push(card.id)
-    else {
-      const takeSchedule = card.answeredAt !== null && (same.answeredAt === null || card.answeredAt > same.answeredAt)
-      plan.fold.push({ guestCardId: card.id, accountCardId: same.id, takeSchedule })
+    else plan.fold.push({ guestCardId: card.id, accountCardId: same.id, takeSchedule: answeredLast(card, same) })
+  }
+  return plan
+}
+
+// The same move on both sides is one card, like the others. Two moves for the same position: the last
+// one chosen, as everywhere in the repertoire (see buildRepertoire).
+function mergeRepertoire(guest: MergeableRepertoireMove[], account: MergeableRepertoireMove[]): RepertoireMergePlan {
+  const mine = new Map(account.map((move) => [move.key, move]))
+  const plan: RepertoireMergePlan = { move: [], fold: [], takeMove: [] }
+  for (const move of guest) {
+    const same = mine.get(move.key)
+    if (!same) {
+      plan.move.push(move.id)
+      continue
     }
+    const cards = { guestCardId: move.id, accountCardId: same.id }
+    const chosenLast = move.chosenAt > same.chosenAt
+    plan.fold.push({ ...cards, takeSchedule: move.san === same.san ? answeredLast(move, same) : chosenLast })
+    if (chosenLast) plan.takeMove.push(cards)
   }
   return plan
 }
@@ -128,7 +163,8 @@ function mergeCards(guest: MergeableCard[], account: MergeableCard[]): CardMerge
  *   guest is deleted in the same transaction), so nothing is counted twice.
  * - Pawns: the one further ahead, whichever schedule won.
  * - Streak: the two runs joined on the calendar, days off included (see mergeHabit).
- * - Choices, courses, style, daily goal and puzzle rating: the account's own win; the guest only
+ * - Repertoire: one move for each position, the last one chosen (see mergeRepertoire).
+ * - Choices, courses, style, rating band, daily goal and puzzle rating: the account's own win; the guest only
  *   fills gaps.
  */
 export function planGuestMerge(guest: AccountSnapshot, account: AccountSnapshot): GuestMergePlan {
@@ -156,12 +192,15 @@ export function planGuestMerge(guest: AccountSnapshot, account: AccountSnapshot)
       ...mergeDailyXp(guest, account),
       dailyGoal: account.dailyGoal ?? guest.dailyGoal,
       styleArchetype: account.styleArchetype ?? guest.styleArchetype,
+      ratingBand: (account.ratingBand ? account : guest).ratingBand,
+      ratingBandSource: (account.ratingBand ? account : guest).ratingBandSource,
     },
     puzzleProfile: mergePuzzleProfile(guest.puzzleProfile, account.puzzleProfile),
     progressFromGuest,
     pawns,
     mistakeCards: mergeCards(guest.mistakeCards, account.mistakeCards),
     safetyCards: mergeCards(guest.safetyCards, account.safetyCards),
+    repertoireMoves: mergeRepertoire(guest.repertoireMoves, account.repertoireMoves),
     choicesFromGuest: missing(guest.choiceFamilies, account.choiceFamilies),
     coursesFromGuest: missing(guest.courses, account.courses),
   }
