@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CourseAccessView, LessonSummary } from '@chess-openings/domain'
-import { accountHref, afterFreeLesson, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
+import { accountHref, afterFreeLesson, codeProblem, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
 import { messagesFor } from '@/i18n/messages'
 
 const lessons: LessonSummary[] = [1, 2, 3, 4].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
@@ -70,6 +70,7 @@ describe('redeemErrorCode', () => {
   it('names each refusal by the code the API sent', () => {
     expect(redeemErrorCode(404, { code: 'ACCESS_CODE_INVALID' })).toBe('ACCESS_CODE_INVALID')
     expect(redeemErrorCode(410, { code: 'ACCESS_CODE_EXPIRED' })).toBe('ACCESS_CODE_EXPIRED')
+    expect(redeemErrorCode(410, { code: 'ACCESS_CODE_REFUNDED' })).toBe('ACCESS_CODE_REFUNDED')
     expect(redeemErrorCode(409, { code: 'ACCESS_CODE_EXHAUSTED' })).toBe('ACCESS_CODE_EXHAUSTED')
     expect(redeemErrorCode(403, { code: 'GUEST_CANNOT_REDEEM' })).toBe('GUEST_CANNOT_REDEEM')
   })
@@ -84,6 +85,15 @@ describe('redeemErrorCode', () => {
 
   it('falls back to a generic refusal for anything else', () => {
     expect(redeemErrorCode(500, { code: 'SOMETHING_NEW' })).toBe('UNKNOWN')
+  })
+})
+
+describe('codeProblem', () => {
+  it('says why the code opens nothing, and nothing about a good one', () => {
+    expect(codeProblem('ready')).toBeNull()
+    expect(codeProblem('used')).toBe('ACCESS_CODE_EXHAUSTED')
+    expect(codeProblem('expired')).toBe('ACCESS_CODE_EXPIRED')
+    expect(codeProblem('refunded')).toBe('ACCESS_CODE_REFUNDED')
   })
 })
 
