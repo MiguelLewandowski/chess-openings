@@ -23,6 +23,7 @@
     "lessons:draft": "pnpm --filter @chess-openings/lesson-author draft",
     "lessons:coverage": "pnpm --filter @chess-openings/lesson-author coverage",
     "lessons:audit": "pnpm --filter @chess-openings/lesson-author run audit",
+    "lessons:measure": "pnpm --filter @chess-openings/lesson-author run measure",
     "lessons:livro": "pnpm --filter @chess-openings/lesson-author livro",
     "lessons:import": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/import-lessons.ts",
     "lessons:branches": "tsx --tsconfig apps/api/tsconfig.json apps/api/scripts/backfill-branches.ts",

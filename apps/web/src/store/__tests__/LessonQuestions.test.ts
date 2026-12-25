@@ -56,7 +56,7 @@ describe('a question in the middle of the line', () => {
   it('shows the answer to a move that does not work, and goes back to the position', () => {
     expect(store().handlePlayerMove('a2', 'a3')).toBe(false)
     expect(isRefuted(store())).toBe(true)
-    expect(store().refutation).toMatchObject({ san: 'a3', reply: 'd5', replySquares: ['d7', 'd5'], why: 'as pretas tomam o centro.' })
+    expect(store().refutation).toMatchObject({ san: 'a3', reply: { san: 'd5', squares: ['d7', 'd5'] }, why: 'as pretas tomam o centro.' })
     // The board belongs to the answer until the student goes back.
     expect(store().handlePlayerMove('g1', 'f3')).toBe(false)
     store().tryAgain()
@@ -125,6 +125,41 @@ describe('from memory', () => {
     store().playNextMove()
     expect(store()).toMatchObject({ step: 'recall', status: 'completed', currentNodeId: 'm4', trained: true })
     expect(costs()).toEqual(cost)
+  })
+})
+
+// 1.Qc7 leaves the king without a move: there is no reply to show, only why.
+describe('a move that ends the game', () => {
+  const CORNER = 'k7/8/8/1K6/8/8/8/2Q5 w - - 0 1'
+  const why = 'Afoga o rei preto: é empate.'
+  const mate = (() => {
+    const game = new Chess(CORNER)
+    return ['Kb6', 'Kb8', 'Qc7+'].map((san, i): ExerciseMove => {
+      game.move(san)
+      return { id: `q${i}`, parentId: i === 0 ? null : `q${i - 1}`, san, fen: game.fen(), isOpponentResponse: i === 1, coachInsights: null, visualMarkers: null, alternatives: i === 0 ? { also: [], miss: [{ san: 'Qc7', share: 0, loss: 10, line: [], why }] } : null }
+    })
+  })()
+  const told = () => {
+    store().handlePlayerMove('c1', 'c7')
+    expect(isRefuted(store())).toBe(true)
+    expect(store().refutation).toMatchObject({ san: 'Qc7', squares: ['c1', 'c7'], reply: null, why })
+    store().tryAgain()
+    expect(store()).toMatchObject({ status: 'idle', fen: CORNER, currentNodeId: null })
+  }
+
+  it('stays on the board with its reason, from memory and in the training after it', () => {
+    store().setupExercise(CORNER, mate, { step: 'recall', coached: true })
+    told()
+    store().handlePlayerMove('b5', 'b6')
+    store().commitOpponentMove()
+    store().handlePlayerMove('c1', 'c7')
+    store().train()
+    told()
+  })
+
+  it('and in a question of the line', () => {
+    store().setupExercise(CORNER, mate, { step: 'play', coached: true, questions: { [mate[0].fen]: null } })
+    told()
   })
 })
 

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BuyLink } from '@/components/metrics/BuyLink'
 import { BookCover } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
 import type { CourseInviteView } from '@/lib/course-invite'
@@ -11,6 +12,7 @@ import { cn } from '@/lib/cn'
  */
 export function CourseInvite({ invite, className }: { invite: CourseInviteView; className?: string }) {
   const { book, rest, how, action, code } = invite
+  const button = buttonClasses({ size: 'lg', className: 'mt-4 w-full' })
   return (
     <section data-course-invite className={cn('w-full', className)}>
       <div className="flex items-center gap-4">
@@ -20,9 +22,15 @@ export function CourseInvite({ invite, className }: { invite: CourseInviteView; 
           {how && <p className="mt-1.5 text-body leading-snug text-ink-700">{how}</p>}
         </div>
       </div>
-      <a href={action.href} {...(action.external && { target: '_blank', rel: 'noopener' })} className={buttonClasses({ size: 'lg', className: 'mt-4 w-full' })}>
-        {action.label}
-      </a>
+      {action.buy ? (
+        <BuyLink href={action.href} {...action.buy} className={button}>
+          {action.label}
+        </BuyLink>
+      ) : (
+        <a href={action.href} className={button}>
+          {action.label}
+        </a>
+      )}
       {code && (
         <Link href={code.href} className="mt-2 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
           {code.label}

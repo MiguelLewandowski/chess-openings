@@ -72,6 +72,8 @@ export default async function CourseReportPage({ searchParams }: { searchParams:
                   [text.sales, report.sales],
                   [text.refunds, report.refunds],
                   [text.kept, report.kept],
+                  [text.viewers, report.viewers],
+                  [text.buyers, report.buyers],
                   [text.redemptions, report.redemptions],
                   [text.students, report.students],
                   [text.lessonsDone, report.lessonsDone],

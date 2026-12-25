@@ -15,7 +15,6 @@
   "dependencies": {
     "@chess-openings/domain": "workspace:*",
     "chess.js": "^1.4.0",
-    "chessground": "^9.2.1",
     "jose": "^6.2.2",
     "lucide-react": "^1.7.0",
     "next": "16.5.3",

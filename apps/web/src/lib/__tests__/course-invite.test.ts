@@ -42,7 +42,7 @@ describe('courseInvite', () => {
     expect(rest).toBe('As outras 2 lições abrem com o curso completo.')
     expect(how).toBe('Você paga no site de Professor Exemplo e recebe o código por e-mail.')
     expect(action.label).toBe('Comprar por R$ 10')
-    expect(action.external).toBe(true)
+    expect(action.buy).toEqual({ course: 'finais-de-exemplo', place: 'fim' })
     expect(new URL(action.href).searchParams.get('sck')).toBe('casaphilidor_fim')
     expect(code?.href).toBe('/resgatar')
   })
@@ -54,6 +54,6 @@ describe('courseInvite', () => {
   })
 
   it('leads to the course page when the course is not sold on a site', () => {
-    expect(invite(null)).toMatchObject({ how: null, code: null, action: { label: 'Ver o curso completo', href: '/openings/finais-de-exemplo', external: false } })
+    expect(invite(null)).toMatchObject({ how: null, code: null, action: { label: 'Ver o curso completo', href: '/openings/finais-de-exemplo', buy: null } })
   })
 })

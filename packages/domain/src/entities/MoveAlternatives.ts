@@ -6,16 +6,19 @@
 
 export interface AlsoGoodMove {
   san: string
-  // How often players of the course's level play it in this position, 0–1.
+  // How often players of the course's level play it in this position, 0–1. 0 also where nobody
+  // counted: an endgame or a position set up for the lesson.
   share: number
 }
 
 export interface PopularMistake {
   san: string
   share: number
-  // Pawns given away against the course's move.
+  // Pawns given away against the course's move. 0 when the result is the same and the move is only
+  // slower (a solved endgame).
   loss: number
-  // What happens next, SAN, starting with the opponent's reply.
+  // What happens next, SAN, starting with the opponent's reply. Empty when the move ends the game:
+  // stalemate.
   line: string[]
   // What goes wrong, in one sentence of the course's language, when somebody wrote it.
   why?: string
@@ -155,10 +158,10 @@ export function readAlternativeTags(tags: AlternativeTags): MoveAlternatives | n
   const mistakes = (name: 'miss' | 'slip'): PopularMistake[] =>
     entriesOf(tags[name]).map((entry) => {
       const [san, share, loss, line, ...rest] = entry.split(':')
-      if (!san || !isNumber(share) || !isNumber(loss) || !line || rest.length > 0) throw new Error(`Marca [%${name}] ilegível: "${entry}"`)
+      if (!san || !isNumber(share) || !isNumber(loss) || line === undefined || rest.length > 0) throw new Error(`Marca [%${name}] ilegível: "${entry}"`)
       const why = reasons.get(san)
       reasons.delete(san)
-      return { san, share: Number(share), loss: Number(loss), line: line.split('/'), ...(why ? { why } : {}) }
+      return { san, share: Number(share), loss: Number(loss), line: line.split('/').filter(Boolean), ...(why ? { why } : {}) }
     })
   const also = entriesOf(tags.also?.trim() === NOTHING ? '' : tags.also).map((entry) => {
     const [san, share, ...rest] = entry.split(':')

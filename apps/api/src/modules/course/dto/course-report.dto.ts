@@ -29,6 +29,8 @@ export class SaleTallyDto implements SaleTally {
 
 export class CourseMonthDto extends SaleTallyDto implements CourseMonth {
   @ApiProperty() name: string
+  @ApiProperty({ type: Number, nullable: true, description: `Visitors of the course page, one a day each. ${FEW}` }) viewers: number | null
+  @ApiProperty({ type: Number, nullable: true, description: `Visitors who touched Buy. ${FEW}` }) buyers: number | null
   @ApiProperty() redemptions: number
   @ApiProperty({ type: Number, nullable: true, description: FEW }) students: number | null
   @ApiProperty({ type: Number, nullable: true, description: FEW }) lessonsDone: number | null

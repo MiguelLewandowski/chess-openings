@@ -30,8 +30,11 @@ export class CourseReportService {
       opening.lessons.map(({ id, title }) => ({ id, title: openings.length > 1 ? `${opening.name}: ${title}` : title })))
     const lessonIds = lessons.map((lesson) => lesson.id)
 
-    const [sales, redemptions, starts, practices] = await Promise.all([
+    const [sales, viewers, touches, redemptions, starts, practices] = await Promise.all([
       tallySales(this.prisma, { course, createdAt: inMonth }),
+      this.prisma.productEvent.count({ where: { type: 'COURSE_VIEW', course, day: { startsWith: month } } }),
+      // The same visitor may have touched Buy in more than one place.
+      this.prisma.productEvent.groupBy({ by: ['visitor'], where: { type: 'BUY_CLICK', course, day: { startsWith: month } } }),
       this.prisma.courseAccess.count({ where: { course, source: 'CODE', grantedAt: inMonth } }),
       this.prisma.productEvent.findMany({
         where: { type: 'LESSON_START', lessonId: { in: lessonIds }, createdAt: inMonth },
@@ -49,6 +52,8 @@ export class CourseReportService {
     })
     const report = courseMonth({
       sales,
+      viewers,
+      buyers: touches.length,
       redemptions,
       lessons,
       accounts,

@@ -20,6 +20,13 @@ describe('visitSource', () => {
     expect(from('', '?utm_source=Whats')).toBe('other')
   })
 
+  it('takes the short form, for who comes from the app of the video with no page before', () => {
+    expect(from('', '?de=youtube')).toBe('youtube')
+    expect(from('https://www.google.com/', '?de=whatsapp')).toBe('whatsapp')
+    expect(from('', '?de=trilha')).toBe('direct')
+    expect(from('', '?de=youtube&utm_source=instagram')).toBe('instagram')
+  })
+
   it('is direct without a page before, or coming from the site itself', () => {
     expect(from('')).toBe('direct')
     expect(from('https://casaphilidor.com/quiz')).toBe('direct')
