@@ -32,3 +32,12 @@ export function visitSource({ referrer, search, host }: { referrer: string; sear
   if (!before || before === host.toLowerCase()) return 'direct'
   return sourceOf(before.split('.'))
 }
+
+let landing: VisitSource | null = null
+
+// The same word for the whole visit: it is read on the first page, because the address loses the
+// link's own words as the visitor moves around.
+export function landingSource(): VisitSource {
+  const { search, host } = window.location
+  return (landing ??= visitSource({ referrer: document.referrer, search, host }))
+}

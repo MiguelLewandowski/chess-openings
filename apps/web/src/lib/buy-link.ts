@@ -1,6 +1,4 @@
-// Where the student was when they went to buy: the course page, a locked lesson or the end of the
-// last free one.
-export type BuyPlace = 'curso' | 'licao' | 'fim'
+import type { BuyPlace } from '@chess-openings/domain'
 
 const ORIGIN = 'casaphilidor'
 

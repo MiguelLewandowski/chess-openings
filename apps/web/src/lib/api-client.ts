@@ -25,7 +25,9 @@ import type {
   AccessMode,
   CourseRequestRanking,
   VisitorEventType,
+  BuyPlace,
   VisitSource,
+  CourseLadder,
   CourseMonth,
   CourseOffer,
   CourseOfferInput, CoursePreview,
@@ -404,7 +406,7 @@ export const apiClient = {
   },
   events: {
     // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
-    record: (input: { type: VisitorEventType | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string; source?: VisitSource }, token?: string) =>
+    record: (input: { type: VisitorEventType | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string; source?: VisitSource; course?: string; place?: BuyPlace }, token?: string) =>
       // Server actions of one page run one after another: a slow API must not hold the rest.
       apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, timeoutMs: EVENT_TIMEOUT_MS }),
   },
@@ -445,6 +447,7 @@ export const apiClient = {
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
+    courseLadders: (days: MetricsPeriod, token: string) => apiFetch<CourseLadder[]>(`/admin/metrics/courses?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
     generateCodes: (
       input: { course: string; count: number; maxUses: number; expiresAt?: string; note?: string },

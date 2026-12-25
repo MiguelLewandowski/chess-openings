@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { METRICS_PERIODS } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
+import { CourseLadders } from '@/components/metrics/CourseLadders'
 import { CoursesTable, DailyTable, DropOffTable, Funnel, RetentionTable, SourcesTable, StatTile, dayLabel } from '@/components/metrics/MetricsSections'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
@@ -26,7 +27,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
   if (session?.role !== 'ADMIN') redirect('/painel')
   const text = t.admin.metrics
   const days = parsePeriod(query.dias)
-  const metrics = await apiClient.admin.metrics(days, session.apiToken)
+  const [metrics, ladders] = await Promise.all([apiClient.admin.metrics(days, session.apiToken), apiClient.admin.courseLadders(days, session.apiToken)])
   const tracking = metrics.trackingSince.visits
 
   return (
@@ -68,6 +69,8 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
             {format(text.registration, { registered: formatNumber(locale, metrics.registration.registered), accounts: formatNumber(locale, metrics.registration.accounts) })}
           </p>
         </section>
+
+        <CourseLadders ladders={ladders} t={t.admin} locale={locale} />
 
         <section aria-labelledby="dia-a-dia" className="space-y-3">
           <h2 id="dia-a-dia" className="font-display text-sub font-semibold text-ink-900">{text.dailyTitle}</h2>

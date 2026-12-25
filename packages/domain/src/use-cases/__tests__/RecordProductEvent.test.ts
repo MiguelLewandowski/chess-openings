@@ -13,8 +13,10 @@ function fakes({ lessons = ['l1', 'l2'], saltAvailable = true }: { lessons?: str
       stored.push(event)
       return true
     },
-    countVisitors: async (type, day, address) => stored.filter((s) => s.type === type && s.day === day && s.address === address).length,
+    countVisitors: async (about) =>
+      stored.filter((s) => (['type', 'day', 'address', 'course', 'place'] as const).every((field) => s[field] === about[field])).length,
     lessonExists: async (lessonId) => lessons.includes(lessonId),
+    publishedCourse: async (slug) => ({ francesa: 'francesa', 'bispo-tatico': 'bispo', caro: 'caro' })[slug] ?? null,
   }
   const hasher: IVisitorHasher = {
     hash: async (day, ip, userAgent) => {
@@ -43,6 +45,47 @@ describe('RecordProductEvent', () => {
     expect(stored[0]).toMatchObject({ type: 'visit', day: '2026-12-14', userId: null, lessonId: null })
     expect(stored[0].address).toBe('a-2026-12-14-11')
     expect(JSON.stringify(stored[0])).not.toContain('203.0.113.5')
+  })
+
+  it('counts the page of a course once a day per visitor and course, and the touch in Buy also per place', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher, at('2026-12-25T15:00:00Z'))
+    const visitor = { ip: '203.0.113.5', userAgent: CHROME, userId: 'u1' }
+    for (const course of ['francesa', 'francesa', 'bispo-tatico', 'caro']) await record.execute({ type: 'course_view', course, source: 'youtube', ...visitor })
+    for (const place of ['fim', 'fim', 'curso']) await record.execute({ type: 'buy_click', course: 'francesa', place, source: 'youtube', ...visitor })
+
+    expect(stored.map((s) => [s.type, s.course, s.place, s.source, s.userId])).toEqual([
+      ['course_view', 'francesa', null, 'youtube', null],
+      ['course_view', 'bispo', null, 'youtube', null],
+      ['course_view', 'caro', null, 'youtube', null],
+      ['buy_click', 'francesa', 'fim', null, null],
+      ['buy_click', 'francesa', 'curso', null, null],
+    ])
+  })
+
+  it('does not record a course or a place that does not exist, nor a robot, without an error', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher)
+    const visitor = { ip: '203.0.113.5', userAgent: CHROME }
+    const attempts = [
+      { type: 'course_view', course: 'nao-existe', ...visitor },
+      { type: 'course_view', ...visitor },
+      { type: 'buy_click', course: 'francesa', place: 'rodape', ...visitor },
+      { type: 'buy_click', course: 'nao-existe', place: 'fim', ...visitor },
+      { type: 'course_view', course: 'francesa', ip: '203.0.113.5', userAgent: 'Googlebot/2.1' },
+    ] as const
+    for (const attempt of attempts) expect(await record.execute(attempt)).toEqual({ recorded: false })
+    expect(stored).toEqual([])
+  })
+
+  it('counts at most five browsers of one address on the page of a course, whatever else they opened', async () => {
+    const { events, hasher, stored } = fakes()
+    const record = new RecordProductEvent(events, hasher)
+    for (let i = 0; i < 7; i++) {
+      for (const course of ['francesa', 'caro']) await record.execute({ type: 'course_view', course, ip: '203.0.113.5', userAgent: `${CHROME} ${i}` })
+    }
+    expect(stored.filter((s) => s.course === 'francesa')).toHaveLength(5)
+    expect(stored.filter((s) => s.course === 'caro')).toHaveLength(5)
   })
 
   it('does not link a visit to the account, even when the visitor is signed in', async () => {
