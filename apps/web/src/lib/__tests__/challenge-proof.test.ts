@@ -15,6 +15,15 @@ describe('why a move is not the answer', () => {
     expect(wayOut('R5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1')).toBeNull()
   })
 
+  it('says that the king takes the piece nobody guards, before any square to run to', () => {
+    // The bishop on d3 looks at h7, not at the queen.
+    expect(wayOut('6k1/5pQp/8/8/8/3B4/8/6K1 b - - 0 1')).toEqual({ kind: 'king-takes', piece: 'q', from: 'g8', at: 'g7' })
+    // It could also run to d7.
+    expect(wayOut('4kQ2/8/8/8/8/8/8/6K1 b - - 0 1')).toEqual({ kind: 'king-takes', piece: 'q', from: 'e8', at: 'f8' })
+    // Taking a pawn on the way out is still running away.
+    expect(wayOut('R5k1/5pPp/8/8/8/8/5PP1/6K1 b - - 0 1')).toEqual({ kind: 'flees', from: 'g8', to: 'g7' })
+  })
+
   it('tells the move that does not attack the king and the one that draws', () => {
     expect(wrongReason('mate', hand(CORRIDOR, 'd1', 'd7'))).toEqual({ kind: 'no-check' })
     expect(wrongReason('mate', hand('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1', 'g6'))).toEqual({ kind: 'stalemate' })

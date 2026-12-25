@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { readCourse } from '../course'
 import { measureCourse, type MeasureDeps } from '../course-measure'
+import type { Explorer } from '../measure'
 import type { Engine } from '../sources/engine'
 import type { Tablebase } from '../sources/tablebase'
 
@@ -68,6 +69,57 @@ describe('a position set up by hand', () => {
     expect([...answer.also, ...popularMistakes(answer)].every((m) => m.share === 0)).toBe(true)
     expect(positions[0].moves).toEqual([])
     expect(popularMistakes(answer).length).toBeLessThanOrEqual(6)
+  })
+})
+
+// How often people play each move of the position, as the explorer would tell.
+const played = (shares: Record<string, number>): Explorer => ({
+  query: async (fen) => (fen === TAKE ? { total: 1000, opening: null, moves: Object.entries(shares).map(([san, share]) => ({ san, share, games: share * 1000, scoreForMover: 0.5 })) } : null),
+})
+
+// The second look: the position after each move, worth `cps` to White. Keeps which moves it saw.
+function deepEngineOf(cps: Record<string, number>) {
+  const seen: string[] = []
+  const engine: Engine = {
+    name: 'fundo',
+    analyse: async (fen) => {
+      const { san } = new Chess(TAKE).moves({ verbose: true }).find((m) => m.after === fen)!
+      seen.push(san)
+      return { source: 'fundo', depth: 20, lines: [{ san: new Chess(fen).moves().slice(0, 1), cp: cps[san], mate: null }] }
+    },
+    close: async () => {},
+  }
+  return { engine, seen }
+}
+
+describe('a position people play', () => {
+  const quick = { Nxd5: 300, Rxd5: 267, h3: 100, Kf1: 255 }
+  const shares = { Nxd5: 0.4, Rxd5: 0.3, h3: 0.2, Kf1: 0.1 }
+  const look = async (deep: Record<string, number>, over = shares) => {
+    const { engine, seen } = deepEngineOf(deep)
+    const { positions } = await measure(lesson('Livre', TAKE, '1. Nxd5'), quick, { explorer: played(over), deepEngine: engine })
+    return { answer: onlyAnswer(positions, 'Nxd5'), seen }
+  }
+
+  it('should take a popular move the quick measure called a mistake by a hair', async () => {
+    const { answer } = await look({ Nxd5: 310, Rxd5: 302, Kf1: 250 })
+    expect(answer.also).toEqual([{ san: 'Rxd5', share: 0.3 }])
+    expect(answer.slip?.map((m) => [m.san, m.loss])).toEqual([['Kf1', 0.6]])
+  })
+
+  it('should not look again at a move that is clearly worse, nor change what it lost', async () => {
+    const { answer, seen } = await look({ Nxd5: 310, Rxd5: 302, Kf1: 250 })
+    expect(sans(seen.map((san) => ({ san })))).toEqual(['Kf1', 'Nxd5', 'Rxd5'])
+    expect(answer.miss.map((m) => [m.san, m.loss])).toEqual([['h3', 2]])
+  })
+
+  it('should look further where the move would be the only answer', async () => {
+    const rare = { Nxd5: 0.7, h3: 0.2, Kf1: 0.1 }
+    const cps = { ...quick, Kf1: 230 }
+    const { engine, seen } = deepEngineOf({ Nxd5: 300, Kf1: 290 })
+    const { positions } = await measure(lesson('Livre', TAKE, '1. Nxd5'), cps, { explorer: played(rare), deepEngine: engine })
+    expect(seen).toContain('Kf1')
+    expect(sans(onlyAnswer(positions, 'Nxd5').also)).toContain('Kf1')
   })
 })
 

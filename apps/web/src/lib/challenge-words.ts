@@ -17,6 +17,8 @@ export function sayWrong(t: T, reason: WrongReason | VerdictReason | SquareReaso
   switch (reason.kind) {
     case 'flees':
       return format(t.wrong.flees, { at: reason.to })
+    case 'king-takes':
+      return format(t.wrong['king-takes'], { piece: t.piece[reason.piece], at: reason.at })
     case 'captured':
     case 'blocked':
     case 'square-attacked':
@@ -44,6 +46,8 @@ export function drawReason(reason: WrongReason | VerdictReason | SquareReason, i
   switch (reason.kind) {
     case 'flees':
       return [{ from: reason.from, to: reason.to, ink }]
+    case 'king-takes':
+      return [{ from: reason.from, to: reason.at, ink }]
     case 'captured':
     case 'blocked':
     case 'loses':
@@ -68,7 +72,9 @@ export function sayStatus(t: T, locale: Locale, status: PositionStatus, fen: str
   if (status === 'mate' || status === 'stalemate') return [t.right[status], sayShut(t, locale, fen)].filter(Boolean).join(' ')
   const out = wayOut(fen)
   if (!out) return t.right.other
-  return out.kind === 'flees' ? format(t.right.flees, { at: out.to }) : format(t.right[out.kind], { by: pieceAt(t, out.by), at: out.at })
+  if (out.kind === 'flees') return format(t.right.flees, { at: out.to })
+  if (out.kind === 'king-takes') return format(t.right['king-takes'], { piece: t.piece[out.piece], at: out.at })
+  return format(t.right[out.kind], { by: pieceAt(t, out.by), at: out.at })
 }
 
 // Who shuts each square around a king with nowhere to go.
