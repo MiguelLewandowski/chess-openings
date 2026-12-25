@@ -1,5 +1,5 @@
 import type { RandomBytes } from '../entities/AccessCode'
-import { applyNotice, courseDeliveryEmail, courseLink, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type NoticePlatform } from '../entities/CourseSale'
+import { applyNotice, courseDeliveryEmail, courseLink, linkSale, redeemLink, siteIn, type CourseSale, type SaleKey, type SaleNotice, type NoticePlatform } from '../entities/CourseSale'
 import { CONTACT_EMAIL } from '../entities/PreviewNote'
 import { saleAlertEmail, unreadableNoticeEmail, type SaleAlertReason, type UnreadableNotice } from '../entities/SaleAlert'
 import type { ICourseSaleRepository } from '../repositories/ICourseSaleRepository'
@@ -73,12 +73,15 @@ export class SendCourseCode {
     const course = sale.course ? await this.sales.courseTitle(sale.course) : null
     if (!to || !sale.code || !course || sale.status === 'REVERSED') throw new SaleNotDeliverableError()
 
-    const opened = await this.sales.isOpened(key)
-    const mail = courseDeliveryEmail(course.language, {
+    const [opened, bought] = await Promise.all([this.sales.isOpened(key), this.sales.boughtHere(key)])
+    // Sold elsewhere, all that is known of the buyer's language is the course's.
+    const site = bought ? siteIn(bought.language, webOrigin) : webOrigin
+    const mail = courseDeliveryEmail(bought?.language ?? course.language, {
       courseName: course.name,
       code: opened ? null : sale.code,
-      link: opened && sale.course ? courseLink(webOrigin, sale.course) : redeemLink(webOrigin, sale.code),
-      arrivesOn: course.arrivesOn,
+      link: opened && sale.course ? courseLink(site, sale.course) : redeemLink(site, sale.code),
+      // Another presale may be open by now: this buyer has the whole course.
+      arrivesOn: bought?.delivered ? null : course.arrivesOn,
       soldByHouse: key.platform === 'STRIPE',
     })
     await this.mailer.send({ to, ...mail })

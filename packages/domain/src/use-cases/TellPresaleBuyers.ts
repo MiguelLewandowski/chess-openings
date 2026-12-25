@@ -1,6 +1,5 @@
 import { NOTICE_ASKED_MS, NOTICE_RETRY_MS, NOTICE_TURN_MS } from '../entities/ArrivalNotice'
-import { courseArrivedEmail, courseLink, redeemLink } from '../entities/CourseSale'
-import type { Language } from '../entities/Language'
+import { courseArrivedEmail, courseLink, redeemLink, siteIn } from '../entities/CourseSale'
 import type { IArrivalNoticeRepository } from '../repositories/IArrivalNoticeRepository'
 import { MailNotSentError, type IMailer } from '../services/IMailer'
 
@@ -10,9 +9,6 @@ export class CourseNotReadyError extends Error {
     this.name = 'CourseNotReadyError'
   }
 }
-
-// The e-mail may be opened on a device that never chose a language. Portuguese has no prefix.
-const siteIn = (language: Language, webOrigin: string): string => webOrigin.replace(/\/+$/, '') + (language === 'pt' ? '' : `/${language}`)
 
 // Tells whoever bought a course in its presale that it arrived, once per purchase. The administrator
 // asks; the e-mails leave one by one after that, and what failed is tried again later.

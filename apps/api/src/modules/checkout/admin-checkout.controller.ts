@@ -34,7 +34,7 @@ export class AdminCheckoutController {
   @ApiResponse({ status: 200, type: CoursePriceDto })
   @ApiResponse({ status: 400, description: 'PRICE_INVALID, with `problem`.' })
   @ApiResponse({ status: 404, description: 'COURSE_NOT_FOUND.' })
-  @ApiResponse({ status: 409, description: 'PRESALE_BEING_RETURNED.' })
+  @ApiResponse({ status: 409, description: 'PRESALE_BEING_RETURNED. PRESALE_DELIVERY: buyers wait for the course, and clearing its day needs `delivered`.' })
   setPrice(@Param('course') course: string, @Body() dto: EditPriceDto) {
     return this.checkout.setPrice(course, dto)
   }

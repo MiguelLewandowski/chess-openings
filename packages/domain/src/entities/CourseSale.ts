@@ -67,6 +67,9 @@ export function linkSale(sale: CourseSale, course: string | null, randomBytes: R
   return { ...sale, course, code: generateAccessCode(randomBytes) }
 }
 
+// The house's own e-mails may be opened on a device that never chose a language. Portuguese has no prefix.
+export const siteIn = (language: Language, webOrigin: string): string => webOrigin.replace(/\/+$/, '') + (language === 'pt' ? '' : `/${language}`)
+
 export const courseLink = (base: string, course: string): string => `${base.replace(/\/+$/, '')}/openings/${course}`
 
 export const redeemLink = (base: string, code: string): string => `${base.replace(/\/+$/, '')}/resgatar/${code}`
