@@ -13,7 +13,7 @@ import type { Messages } from '@/i18n/messages'
 import { cn } from '@/lib/cn'
 import { endMoment, wayOn, type EndMoment } from '@/lib/game-end'
 import type { Ply, SparringOutcome } from '@/lib/sparring'
-import type { BotLevelKey } from '@/lib/sparring-bot'
+import { opponentKey, type GameLevelKey } from '@/lib/sparring-bot'
 import { TRAIL_PATH, trailFollowHref, trailFollowPath } from '@/lib/trail'
 import { GameBookNoteText } from './GameBookNoteText'
 import { SparringRewardNote, type ReviewState } from './SparringReview'
@@ -43,12 +43,12 @@ export function useEndMoment(review: ReviewState | null, plies: Ply[], outcome: 
 const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 // What happened, in one or two short sentences.
-export function endWords(t: Messages, outcome: SparringOutcome, level: BotLevelKey): { title: string; why: string | null } {
+export function endWords(t: Messages, outcome: SparringOutcome, level: GameLevelKey): { title: string; why: string | null } {
   const { result, why } = t.gameEnd
   const { reason } = outcome
   if (reason === 'checkmate' || reason === 'resigned') {
     const title = reason === 'resigned' ? result.resigned : outcome.result === 'win' ? result.mate : result.mated
-    return { title: format(title, { opponent: capital(t.chess.sparring.opponents[level]) }), why: null }
+    return { title: format(title, { opponent: capital(t.chess.sparring.opponents[opponentKey(level)]) }), why: null }
   }
   return { title: result[reason], why: why[reason] }
 }

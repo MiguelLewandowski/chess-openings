@@ -77,7 +77,7 @@ async function makePlayer(spec: string, engine: Engine, network: ort.InferenceSe
   const level = botLevel(key)
   return async (history, legal) => {
     const fen = history[history.length - 1]
-    const temperature = alone ? null : networkTemperature(fen, level)
+    const temperature = alone ? null : networkTemperature(fen, level, true)
     if (temperature !== null) {
       const input = new ort.Tensor('float32', encodePositions(history), [...MAIA_INPUT_SHAPE])
       const { '/output/policy': policy } = await network.run({ '/input/planes': input }, ['/output/policy'])

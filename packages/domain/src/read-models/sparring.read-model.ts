@@ -1,5 +1,6 @@
 import type { AchievementKey } from '../entities/Achievement'
 import type { BookDeparture } from '../entities/GameBook'
+import type { LadderPlace } from '../entities/GameLadder'
 import type { TodaySummary } from './profile.read-model'
 
 // Where a game against the engine can start: the end of a lesson the student already finished,
@@ -16,6 +17,13 @@ export interface SparringCourse {
   openingName: string
   openingSlug: string
   starts: SparringStart[]
+}
+
+// The next game to offer (see findNextOpponent).
+export interface NextOpponent {
+  // Who to play away from the ladder, by the name the student knows: never the light Bento.
+  level: string
+  ladder: LadderPlace
 }
 
 // The answer to a finished game or to a finished review.

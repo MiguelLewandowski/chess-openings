@@ -26,7 +26,7 @@ export class RecordSparringGameDto {
   @IsBoolean()
   resigned: boolean
 
-  @ApiPropertyOptional({ description: 'Bot level key (l400…l1600). Stored for the numbers; never changes the XP.', example: 'l600' })
+  @ApiPropertyOptional({ description: 'Bot level key (l300, the light Bento, to l1600). Stored for the numbers; never changes the XP.', example: 'l600' })
   @IsOptional()
   @Matches(/^l\d{3,4}$/)
   level?: string

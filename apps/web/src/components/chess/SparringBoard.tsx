@@ -18,7 +18,8 @@ import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, t
 import { browserSessionStorage } from '@/lib/pending-completion'
 import { answerOr } from '@/lib/server-action'
 import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
-import { botLevel, chooseBotMove, networkTemperature, slipRateAt, type BotLevelKey } from '@/lib/sparring-bot'
+import { botReply } from '@/lib/bot-reply'
+import { botLevel, needsNetwork, opponentKey, type GameLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { MaiaPlayer } from '@/lib/maia-player'
@@ -78,7 +79,7 @@ interface SparringBoardProps {
   address: string
   startFen: string
   player: SparringColor
-  level: BotLevelKey
+  level: GameLevelKey
   // The lesson the game came from, stored with it.
   lessonId: string | null
   // The page's way out: the lesson it came from, or the openings.
@@ -123,6 +124,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const m = t.chess.sparring
   const g = m.game
   const level = botLevel(levelKey)
+  const fromLesson = lessonId !== null
+  const withNetwork = needsNetwork(level, fromLesson)
   const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
 
   const last = plies.length - 1
@@ -136,14 +139,14 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // Before the review's own effect: a game already over when the page opens is read right away.
   useEffect(() => {
     const engine = new StockfishEngine()
-    const network = new MaiaPlayer()
+    const network = withNetwork ? new MaiaPlayer() : null
     engineRef.current = engine
     networkRef.current = network
     return () => {
       engine.terminate()
-      network.terminate()
+      network?.terminate()
     }
-  }, [])
+  }, [withNetwork])
 
   const getEngine = useCallback(() => engineRef.current, [])
   // Read as soon as the game ends, for the move its last page shows; the marks and the arrows wait
@@ -192,23 +195,21 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
         ? endDrawings(shownFen, player)
         : undefined
 
-  // The bot's move: the network that plays like people where the level uses it; otherwise, or when
-  // it is late, the engine lists its candidates and the level picks one.
+  // The bot's move (see botReply).
   useEffect(() => {
     if (phase !== 'engine') return
     let current = true
     const started = Date.now()
-    const engineMove = async () => {
-      const candidates = await engineRef.current?.candidates(fen, { depth: level.depth, multiPv: level.multiPv })
-      if (!candidates) return null
-      const legalMoves = new Chess(fen).moves({ verbose: true }).map((mv) => mv.from + mv.to + (mv.promotion ?? ''))
-      return chooseBotMove({ candidates, legalMoves, level: { ...level, slipRate: slipRateAt(fen, level) }, random: Math.random })
-    }
     const reply = async () => {
-      const temperature = networkTemperature(fen, level)
-      const network = temperature === null ? null : await networkRef.current?.move(plies.map((p) => p.fen), temperature, Math.random)
-      if (!current) return
-      const move = network ?? (await engineMove())
+      const fens = plies.map((p) => p.fen)
+      const move = await botReply({
+        fens,
+        level,
+        fromLesson,
+        random: Math.random,
+        network: async (temperature) => (await networkRef.current?.move(fens, temperature, Math.random)) ?? null,
+        candidates: async (search) => (current && (await engineRef.current?.candidates(fen, search))) || null,
+      })
       if (!current || !move) return
       const wait = MIN_REPLY_MS - (Date.now() - started)
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
@@ -222,7 +223,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       current = false
       engineRef.current?.cancel()
     }
-  }, [phase, fen, plies, level, play, locale, m.opponentMoved])
+  }, [phase, fen, plies, level, fromLesson, play, locale, m.opponentMoved])
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
@@ -339,7 +340,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setAnnouncement(format(t.gameEnd.backAt, { number: plies[index].fen.split(' ')[5] }))
   }
 
-  const changeOpponentHref = `/play?trocar&level=${level.key}${back.target === 'openings' ? '' : `&from=${encodeURIComponent(back.href)}`}`
+  const changeOpponentHref = `/play?trocar&level=${opponentKey(level.key)}${back.target === 'openings' ? '' : `&from=${encodeURIComponent(back.href)}`}`
   const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
   const words = outcome && endWords(t, outcome, levelKey)
   // One region says it all, once: the opponent's last move, then how the game ended.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '../TutorialSequence'
 import { PUZZLE_THEMES } from '../PuzzleTheme'
+import { ODDS_STARTS } from '../GameStart'
 import { FIRST_STEPS, FUNDAMENTALS } from '../TrailLessons'
 import {
   BEGINNER_TRAIL,
@@ -365,6 +366,23 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
 
   it('never counts a long game that began away from the starting position', () => {
     expect(trailBotGame({ ...full, startFen: CORRIDOR })).toBeNull()
+  })
+
+  it('counts a win where the bot gave pieces away as the first game, not as a bot beaten', () => {
+    const odds = { ...full, level: 'l300', startFen: ODDS_STARTS.firstWin, moveCount: 15, studentMoves: 8 }
+    expect(trailBotGame(odds)).toEqual({ level: 'l400', won: true, odds: true })
+    expect(trailBotGame({ ...odds, hints: 3 })).toEqual({ level: 'l400', won: false, odds: true })
+    // One more try at the same step.
+    expect(trailBotGame({ ...odds, moveCount: 60, studentMoves: 30 })).toBeNull()
+    expect(trailBotGame({ ...odds, ending: 'draw', studentMoves: 40 })).toBeNull()
+
+    const steps = beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: true, odds: true }] })).phases.flatMap((p) => p.steps)
+    expect(steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true })
+    expect(steps.filter((s) => s.to.kind === 'bot' && s.key !== 'first-game' && s.done)).toEqual([])
+  })
+
+  it('takes a game against the light Bento with all his pieces as a game against Bento', () => {
+    expect(trailBotGame({ ...full, level: 'l300' })).toEqual({ level: 'l400', won: true })
   })
 
   it('counts a mate the student gave from the start, in however few moves', () => {
