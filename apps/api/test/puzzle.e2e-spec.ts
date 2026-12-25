@@ -133,6 +133,33 @@ describe('PuzzleController (e2e)', () => {
     expect(bad.status).toBe(400)
   })
 
+  it('trains hanging pieces without mates, widening the range instead of repeating, and keeps the theme', async () => {
+    const hanging = ['hangingPiece', 'advantage']
+    for (let i = 0; i < 12; i++) await puzzle(`free${i}`, i < 4 ? 560 + i : 1100 + i * 40, { themes: hanging, seed: i * 1000 })
+    for (let i = 0; i < 12; i++) await puzzle(`mate${i}`, 555 + i, { themes: ['hangingPiece', 'mate', 'mateIn1'], seed: i * 1000 + 1 })
+    // One handed out before the rule existed does not come back.
+    const user = await ctx.prisma.user.findFirstOrThrow({ select: { id: true } })
+    const old = await ctx.prisma.puzzle.findUniqueOrThrow({ where: { lichessId: 'mate0' } })
+    await ctx.prisma.puzzleServe.create({ data: { userId: user.id, puzzleId: old.id, source: 'theme:hangingPiece' } })
+
+    const seen = new Set<string>()
+    for (let i = 0; i < 12; i++) {
+      const { body } = await request(app.getHttpServer()).get('/api/puzzles/next?source=theme&theme=hangingPiece').set('Authorization', auth()).expect(200)
+      expect(body.puzzle.themes).not.toContain('mate')
+      seen.add(body.puzzle.id)
+      await served(body.puzzle.id)
+      await request(app.getHttpServer()).post(`/api/puzzles/${body.puzzle.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID(), source: 'theme' }).expect(200)
+    }
+    expect(seen.size).toBe(12)
+    expect(await ctx.prisma.puzzleAttempt.count({ where: { theme: 'hangingPiece' } })).toBe(12)
+
+    // The training without a theme keeps none.
+    const { body } = await request(app.getHttpServer()).get('/api/puzzles/next').set('Authorization', auth())
+    await served(body.puzzle.id)
+    await request(app.getHttpServer()).post(`/api/puzzles/${body.puzzle.id}/attempts`).set('Authorization', auth()).send({ ...CLEAN, attemptId: randomUUID() }).expect(200)
+    expect(await ctx.prisma.puzzleAttempt.count({ where: { theme: null } })).toBe(1)
+  })
+
   it('serves puzzles of the openings the student practices, by the whole family', async () => {
     await puzzle('italian', 560, { openingTags: ['Italian_Game', 'Italian_Game_Classical_Variation'] })
     await puzzle('sicilian', 560, { openingTags: ['Sicilian_Defense'], seed: 0 })

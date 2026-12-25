@@ -4,6 +4,7 @@ import { PUZZLE_THEMES } from '../PuzzleTheme'
 import { FIRST_STEPS, FUNDAMENTALS } from '../TrailLessons'
 import {
   BEGINNER_TRAIL,
+  TRAIL_BLOCK_SINCE,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
@@ -12,7 +13,9 @@ import {
   trailAdvance,
   trailBotGame,
   trailNextFrom,
+  trailPuzzleFacts,
   trailStepOfLesson,
+  type RecordedPuzzleAnswer,
   type TrailFacts,
 } from '../BeginnerTrail'
 
@@ -200,6 +203,43 @@ describe('beginnerTrailProgress', () => {
     it('keeps the step of who solved twelve under the old rule', () => {
       expect(block('-+---'.repeat(12), 12)).toMatchObject({ done: true, current: 10 })
       expect(block('-+---'.repeat(12), 11)).toMatchObject({ done: false })
+    })
+  })
+
+  describe('one answer, one step', () => {
+    const after = new Date(TRAIL_BLOCK_SINCE.getTime() + 60_000)
+    const before = new Date(TRAIL_BLOCK_SINCE.getTime() - 60_000)
+    const answer = (tags: string[], theme: string | null = null, extra: Partial<RecordedPuzzleAnswer> = {}): RecordedPuzzleAnswer => ({ puzzleId: 'p', right: true, at: after, theme, tags, ...extra })
+    const counted = (...answers: RecordedPuzzleAnswer[]) => trailPuzzleFacts(answers).answersByTheme
+
+    it('counts the theme the student chose, whatever else the puzzle is tagged with', () => {
+      expect(counted(answer(['hangingPiece', 'fork', 'pin', 'middlegame'], 'fork'))).toEqual({ fork: [true] })
+    })
+
+    it('counts the first theme of the trail when none was chosen', () => {
+      expect(counted(answer(['pin', 'fork', 'short']))).toEqual({ fork: [true] })
+      expect(counted(answer(['endgame', 'short']))).toEqual({})
+    })
+
+    it('counts nowhere a theme that is no step, or that the puzzle does not have', () => {
+      expect(counted(answer(['promotion', 'fork'], 'promotion'))).toEqual({})
+      expect(counted(answer(['fork'], 'pin'))).toEqual({})
+    })
+
+    it('never counts a mate as a hanging piece', () => {
+      expect(counted(answer(['hangingPiece', 'mate', 'mateIn1'], 'hangingPiece'))).toEqual({})
+      expect(counted(answer(['hangingPiece', 'mate', 'mateIn1']))).toEqual({ mateIn1: [true] })
+    })
+
+    it('keeps the old count for the answers given before', () => {
+      const facts = trailPuzzleFacts([answer(['hangingPiece', 'mate', 'mateIn1'], null, { at: before })])
+      expect(facts.answersByTheme).toMatchObject({ hangingPiece: [true], mateIn1: [true] })
+      expect(facts.solvedBefore).toMatchObject({ hangingPiece: 1, mateIn1: 1 })
+      expect(trailPuzzleFacts([answer(['fork'], 'fork')]).solvedBefore).toEqual({})
+    })
+
+    it('takes the first answer to each puzzle only', () => {
+      expect(counted(answer(['fork'], 'fork', { right: false }), answer(['fork'], 'fork'), answer(['fork'], 'fork', { puzzleId: 'q' }))).toEqual({ fork: [false, true] })
     })
   })
 
