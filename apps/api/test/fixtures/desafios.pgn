@@ -1,0 +1,58 @@
+[Event "O mate do corredor | Desafio 1"]
+[StudyName "Desafios de exemplo"]
+[ChapterName "O mate do corredor | Desafio 1"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "mate-do-corredor"]
+[Promise "Dar o mate na última fileira."]
+[Takeaway "Rei preso atrás dos peões leva mate na última fileira."]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1"]
+[Challenge "move"]
+[Accept "mate"]
+[After "O rei ficou preso atrás dos próprios peões."]
+[Result "*"]
+
+{O rei preto está preso atrás dos peões. Dê o mate. [%cal Ga1a8] [%csl Gg8]} 1. Rd7 $2 {A torre avançou, mas não ataca o rei.} *
+
+[Event "O mate do corredor | Desafio 2"]
+[StudyName "Desafios de exemplo"]
+[ChapterName "O mate do corredor | Desafio 2"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "6k1/5pp1/7p/8/8/8/5PPP/3R2K1 w - - 0 1"]
+[Challenge "verdict"]
+[Choices "mate,check"]
+[After "O peão andou para h6 e abriu uma janela."]
+[Result "*"]
+
+{É mate ou não é?} 1. Rd8+ *
+
+[Event "O mate do corredor | Desafio 3"]
+[StudyName "Desafios de exemplo"]
+[ChapterName "O mate do corredor | Desafio 3"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "6k1/1b3ppp/2n5/8/8/8/5PPP/1R4K1 w - - 0 1"]
+[Challenge "move"]
+[Accept "safe-capture"]
+[Result "*"]
+
+{Capture a peça que está de graça.} *
+
+[Event "O mate do corredor | Desafio 4"]
+[StudyName "Desafios de exemplo"]
+[ChapterName "O mate do corredor | Desafio 4"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "8/8/8/3k4/8/8/1Q6/4K3 w - - 0 1"]
+[Challenge "play"]
+[Goal "mate"]
+[Limit "15"]
+[Rival "defends"]
+[Result "*"]
+
+{Agora termine a partida: dê o mate em até 15 lances.} *

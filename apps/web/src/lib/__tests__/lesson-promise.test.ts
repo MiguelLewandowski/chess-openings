@@ -15,13 +15,13 @@ describe('the square a promise is about', () => {
 
   it('is circled on the board, with the arrow the author drew to it', () => {
     expect(promiseShapes([move('a', END, ['Gh1h7']), move('b', END)], 'A torre mira h7.')).toEqual([
-      { orig: 'h7', brush: 'red' },
-      { orig: 'h1', dest: 'h7', brush: 'green' },
+      { from: 'h7', ink: 'red' },
+      { from: 'h1', to: 'h7', ink: 'green' },
     ])
   })
 
   it('leaves out an arrow whose piece is no longer there', () => {
-    expect(promiseShapes([move('a', END, ['Gd3h7'])], 'O bispo mira h7.')).toEqual([{ orig: 'h7', brush: 'red' }])
+    expect(promiseShapes([move('a', END, ['Gd3h7'])], 'O bispo mira h7.')).toEqual([{ from: 'h7', ink: 'red' }])
   })
 
   it('draws nothing for a promise without a square', () => {

@@ -1,4 +1,4 @@
-import { canOpenLesson, LANGUAGES, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
+import { canOpenLesson, LANGUAGES, type AccessCodeStatus, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
 import { format } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 
@@ -13,20 +13,28 @@ export function paywalledLessonIds(opening: Pick<OpeningSummary, 'access' | 'les
   )
 }
 
-// Where the end of a lesson leads in a course the student does not have: a free lesson still ahead
-// when the next one is closed. With none, `shut` is how many the course keeps closed: the moment to
-// offer it (see courseInvite) instead of that next lesson, which is a door.
+export type CourseOfferSize = 'whole' | 'line'
+
+// Where the end of a lesson leads in a course the student does not have, and how the end offers the
+// rest: one line while a free lesson is still ahead (see courseLine); with none, the whole offer in
+// the place of the next lesson, which is a door (see courseInvite).
 export function afterFreeLesson<L extends LessonSummary>(
   // `access` is missing from an API that does not send it yet (older deploy).
   opening: { access?: OpeningSummary['access']; lessons: readonly L[] },
   lesson: { order: number },
   next: L | undefined,
-): { next: L | undefined; shut: number } {
-  if (!next || !opening.access) return { next, shut: 0 }
+): { next: L | undefined; offer: CourseOfferSize | null } {
+  if (!next || !opening.access) return { next, offer: null }
   const closed = paywalledLessonIds({ access: opening.access, lessons: [...opening.lessons] })
-  if (!closed.has(next.id)) return { next, shut: 0 }
+  if (!closed.has(next.id)) return { next, offer: closed.size > 0 ? 'line' : null }
   const ahead = opening.lessons.find((other) => other.order > lesson.order && !closed.has(other.id))
-  return ahead ? { next: ahead, shut: 0 } : { next, shut: closed.size }
+  return ahead ? { next: ahead, offer: 'line' } : { next, offer: 'whole' }
+}
+
+// Only the lesson itself sells: never a review or a card, opened by their own address, nor a step of
+// the trail.
+export function offerAtEnd(rest: CourseOfferSize | null, { requested, fromTrail }: { requested: boolean; fromTrail: boolean }): CourseOfferSize | null {
+  return requested || fromTrail ? null : rest
 }
 
 export interface LockedCourse {
@@ -52,11 +60,12 @@ export type RedeemErrorCode =
   | 'ACCESS_CODE_INVALID'
   | 'ACCESS_CODE_EXPIRED'
   | 'ACCESS_CODE_EXHAUSTED'
+  | 'ACCESS_CODE_REFUNDED'
   | 'GUEST_CANNOT_REDEEM'
   | 'TOO_MANY'
   | 'UNKNOWN'
 
-const API_CODES = ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'GUEST_CANNOT_REDEEM'] as const
+const API_CODES = ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'ACCESS_CODE_REFUNDED', 'GUEST_CANNOT_REDEEM'] as const
 
 // Why a redeem failed, from the API's status and error code; the screen writes it in its language.
 export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode {
@@ -67,6 +76,17 @@ export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode 
   // 400: the validation refused the text before looking it up, so it is not a code either.
   if (status === 400) return 'ACCESS_CODE_INVALID'
   return 'UNKNOWN'
+}
+
+const STATUS_PROBLEM = {
+  used: 'ACCESS_CODE_EXHAUSTED',
+  expired: 'ACCESS_CODE_EXPIRED',
+  refunded: 'ACCESS_CODE_REFUNDED',
+} as const satisfies Record<Exclude<AccessCodeStatus, 'ready'>, RedeemErrorCode>
+
+/** Why a code looked up before there is an account opens nothing; null when it is good. */
+export function codeProblem(status: AccessCodeStatus): RedeemErrorCode | null {
+  return status === 'ready' ? null : STATUS_PROBLEM[status]
 }
 
 /** The account pages, coming back to the code. Only what fits a safe path (see safeNextPath). */

@@ -40,11 +40,10 @@ function smallSmallCaps(source: string): string[] {
   return found
 }
 
-// font-size (or the font shorthand) in px under 16 in a stylesheet, outside the board's coordinates.
+// font-size (or the font shorthand) in px under 16 in a stylesheet.
 function smallCssSizes(css: string): string[] {
   const found: string[] = []
   for (const line of css.split('\n')) {
-    if (/coords/.test(line)) continue
     const m = /font(?:-size)?\s*:\s*(?:[^;]*?\s)?(\d+(?:\.\d+)?)px/.exec(line)
     if (m && Number(m[1]) < 16) found.push(line.trim())
   }
@@ -77,7 +76,6 @@ describe('the detectors (golden cases)', () => {
 
   it('catch small font sizes in the stylesheet', () => {
     expect(smallCssSizes('  font: 700 11px/1 var(--font-body);\n  font-size: 9.5px;\n  font-size: 16px;')).toHaveLength(2)
-    expect(smallCssSizes('.cg-wrap coords { font-size: clamp(9px, 1.6cqi, 12px); }')).toEqual([])
   })
 })
 

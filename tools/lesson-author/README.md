@@ -280,7 +280,7 @@ abertura: valor das peças, xeque, mates básicos, táticas, princípios de aber
 finais de peão). Cada lição tem uma demonstração e um capítulo `<lição> | Prática: ...` com
 tarefas; no último passo, todas as respostas em `accept` valem (viram variações). `orientation:
 'black'` faz o aluno jogar de pretas. O gerador joga cada lance no chess.js antes de escrever o
-PGN — o importador corta a linha em silêncio no primeiro lance inválido. A ordem em que o aluno
+PGN — o importador para no primeiro lance inválido. A ordem em que o aluno
 faz os tutoriais está em `TUTORIAL_SEQUENCE` (`packages/domain`), pelo slug do curso.
 
 Nenhuma lição pode ensinar errado, e isso é conferido em duas camadas
@@ -311,6 +311,80 @@ pnpm lessons:import content/fundamentos.pgn --tutorial
 O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine só com
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
 quebrado de propósito.
+
+## Lições de desafios
+
+Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
+demonstração e da prática: capítulos `Lição | Desafio 1`, `Lição | Desafio 2`… O primeiro leva
+`[LessonKey]`, `[Module]`, `[Promise]` e `[Takeaway]`, a frase que fica no fim da lição (até 25
+palavras). Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
+
+O pedido é o comentário antes do primeiro lance (até 25 palavras), com as marcas `[%csl]`/`[%cal]`.
+**A resposta certa sai das regras do xadrez na importação**, não do autor.
+
+| `[Challenge]` | O que a pessoa faz | Tags |
+|---|---|---|
+| `move` | um lance | `[Accept]`: `mate`, `check`, `capture`, `safe-capture`, `flee`, `block` ou `to:e4,e5`. Sem `[Accept]`, os lances certos são os escritos (com variantes) |
+| `verdict` | diz se é mate | `[Choices "mate,check,stalemate"]` (padrão `mate,check`); pode ter um lance, jogado antes da pergunta |
+| `squares` | toca em 1 a 8 casas | `[Accept]`: `king-flights`, `hanging`, `checker`, `attacked-by:e4` ou as casas (`e4,d5`) |
+| `play` | joga até a meta | `[Goal]`: `mate`, `promote`, `capture-all`; `[Limit "15"]`; `[Rival]`: `still`, `random`, `defends` |
+
+- `[After "..."]` é a frase depois do acerto.
+- Erro conhecido: o lance marcado com `$2` (ou `?`) e um comentário, que vale mais que o motivo calculado.
+- O importador para, com o número do capítulo, quando a posição é impossível, a regra não aceita
+  nenhum lance ou aceita todos, ou a pergunta não tem resposta. `lessons:import <arquivo> --check`
+  mostra cada resposta calculada, sem banco.
+
+### Do JSON ao PGN (`lessons:challenges`)
+
+```bash
+pnpm lessons:challenges <pasta> --pgn curso.pgn        # confere o curso e escreve o PGN
+pnpm lessons:challenges desafios.json                  # motor, base de finais e tabuleiro
+pnpm lessons:challenges desafios.json --so-tabuleiro   # sem motor e sem internet
+pnpm lessons:challenges desafios.json --frases         # lista também as frases que ele não sabe conferir
+```
+
+Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
+[`src/__tests__/fixtures/curso-de-desafios`](src/__tests__/fixtures/curso-de-desafios).
+
+```json
+{ "curso": "Primeiros passos", "ordem": 1, "chave": "mate-com-duas-torres",
+  "titulo": "O mate com duas torres", "promessa": "Dar o seu primeiro mate.",
+  "fica": "Uma torre fecha a fileira, a outra dá o mate.",
+  "desafios": [
+    { "tipo": "move", "fen": "...", "pede": "Dê o mate.", "aceita": "mate",
+      "erros": { "Td7": "A torre não ataca o rei." }, "acerto": "...",
+      "casas": ["Gg8"], "setas": ["Ga1a8"] } ] }
+```
+
+- `chave` é a identidade da lição (`[LessonKey]`): nova, ou a da lição que ela substitui, para o
+  progresso ficar. `promessa` tem até 90 letras e `fica`, a frase do fim da lição, até 25 palavras.
+- `aceita` é uma regra da tabela acima, os lances ou as casas. `verdict` usa `lance`, `resposta` e
+  `opcoes`; `play` usa `meta`, `limite` e `rival`.
+- Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
+- `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+
+O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou
+pulada, chave ou título repetido, promessa ou `fica` acima do limite. Menos de 3 ou mais de 12 desafios
+na lição é só aviso. As respostas não vão no PGN: o importador calcula de novo, e um teste compara as
+duas contas.
+
+O comando também confere um arquivo de lição sozinho, ou uma lista solta (`[...]` ou
+`{ "desafios": [...] }`, com `id`, `licao` e `ordem` em cada desafio). Os nomes do app (`kind`, `ask`,
+`rule`, `accept`, `after`, `misses`...) também servem nos desafios.
+
+O que ele confere em cada desafio:
+
+- **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
+  que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
+  fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
+- **confira**: o programa não tem certeza, e uma pessoa olha.
+- O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").
+  Se nenhum serve, ele só avisa quando há outro lance tão bom quanto os aceitos.
+- Das frases ele confere só fatos: peça e casa, fileira e coluna, fuga do rei, quem captura, quem entra
+  na frente, defesa, xeque, mate e afogamento. As outras são contadas, não aprovadas.
+
+As regras são lidas do tabuleiro de novo, sem usar o código do importador.
 
 ## Livros de finais (`lessons:livro`)
 
@@ -371,7 +445,7 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 |---|---|
 | Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
-| Cartão repetido, raro (menos de 0,5% das partidas) ou que quase todos acertam | |
+| Cartão repetido ou que quase todos acertam; cartão que volta na revisão (Armadilha) em posição rara, menos de 0,5% das partidas e fora das dispensas | |
 | Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
 | "Decisiva" abaixo de 3,00; "equilibrada" acima de 1,00; "melhor" com desvantagem | "Equilibrada" acima de 0,60; "melhor" abaixo de 0,25 |
 | Linha citada no texto que não é legal | |
@@ -381,6 +455,42 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 `lessons:import` (e o `--check`) recusa o curso sem conferência, com bloqueio, ou com o PGN mudado
 depois dela. Tutorial (`--tutorial`) é dispensado. Um lance ruim mostrado de propósito leva `?` no
 PGN (`4. g4?`).
+
+### Medindo os lances
+
+Nenhum lance bom do aluno pode ser chamado de erro. `lessons:measure` mede toda posição em que o aluno
+joga (teoria, prática e cartões) e grava `<curso>.medidas.json`, que `lessons:alternatives` leva ao
+banco sem mexer em lição nem em progresso:
+
+```bash
+pnpm lessons:measure <curso.pgn>                         # finais e linhas jogadas em partidas
+pnpm lessons:measure <curso.pgn> --sem-partidas          # posições montadas para a aula
+pnpm lessons:alternatives <curso>.medidas.json --slug <slug>            # ensaio, não grava
+pnpm lessons:alternatives <curso>.medidas.json --slug <slug> --apply
+```
+
+| Posição | Também serve | Deslize (ainda ganha) | Erro, com a linha que prova |
+|---|---|---|---|
+| Até 7 peças (base de finais) | mesmo resultado, até 2 lances mais lento | mesmo resultado, bem mais lento, ou entrega material | muda o resultado; até 6 por posição, os mais tentadores primeiro |
+| Mais peças, com partidas | perde até 0,30 | perde até 1,00 | perde mais de 1,00 |
+| Mais peças, `--sem-partidas` | perde até 0,30 | perde até 1,00 | perde mais de 1,00; até 6, os mais tentadores |
+
+- **O enunciado manda.** Se ele pede mate, todo mate vale. Se pede captura, xeque, promoção, roque ou um
+  lance de certa peça, vale todo lance que cumpre o pedido e mantém o resultado, e outro lance bom vira
+  deslize, com o que foi pedido no motivo. Com "qualquer" ("leve a torre a qualquer casa da coluna"),
+  vale tudo o que cumpre o pedido.
+- Havendo mate em 1, ganhar de outro jeito é deslize: "Ainda ganha, mas havia mate agora."
+- A demonstração de uma lição que tem exercício próprio só recebe os lances que também servem.
+- Lance popular que passa do limite por pouco (perde até 0,50, ou até 0,80 onde o do curso seria a única
+  resposta) é medido de novo, mais fundo, antes de virar erro.
+- **Motivos**: saem do tabuleiro, só em português. Para trocar algum, `--motivos <arquivo>` com
+  `[{ "fen", "san", "why" }]`. Num lance que também serve, o motivo passa a recusá-lo neste exercício.
+  Motivo sem lugar é avisado, e a saída é com erro.
+- **Frequência**: numa posição sem partidas é sempre 0. Ela nunca é inventada.
+- Erro que acaba a partida na hora (afogamento) tem a linha vazia.
+- O resumo lista o que ficou sem resposta, onde o curso joga um lance que rende menos e as **brigas**:
+  uma lição cobrar um lance e chamar de erro o que outra ensina na mesma posição.
+- Um tutorial só é gravado com `--slug`: as posições dele também existem nas aberturas.
 
 ### A ficha do curso
 

@@ -326,6 +326,9 @@ model Lesson {
   promise   String?
   // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
   sourceKey String     @default(cuid())
+  // Quando a linha da prática passou a pedir lances que ela não tinha (ver lineChanged, no domínio): quem
+  // só praticou antes vê a linha nova antes de ser cobrado. Null = a linha é a mesma desde o começo.
+  lineChangedAt DateTime?
   // Saiu do curso: some das telas e das revisões, mas o progresso dos alunos fica guardado.
   retiredAt DateTime?
   openingId String
@@ -356,6 +359,9 @@ model Exercise {
   type        ExerciseType @default(PRACTICE)
   cardKind    CardKind?
   initialFen  String?      // FEN da posição inicial (antes do primeiro lance)
+  // Na prática de uma lição feita de desafios, a lista deles em ordem (Challenge, no domínio); não há lances.
+  // Nulo: exercício jogado como linha.
+  challenges  Json?
   lessonId    String
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   // Saiu do curso, sozinho ou com a lição (ver Lesson.retiredAt).
@@ -588,6 +594,9 @@ model PuzzleAttempt {
   solvedInARow Int      @default(0)
   // De onde veio: adaptive | theme | openings | daily
   source       String
+  // O tema que o aluno escolheu treinar; nulo no puzzle do dia e no treino adaptativo. A trilha
+  // conta a resposta num passo só, o deste tema.
+  theme        String?
   createdAt    DateTime @default(now())
 
   @@unique([userId, attemptId])
@@ -786,6 +795,8 @@ enum ProductEventType {
   DEMO_DONE    // a lição da página inicial jogada até o fim, por visitante e dia, sem conta
   DIAGNOSIS_READY // um diagnóstico na tela, por visitante e dia, sem conta nem nome do jogador
   SESSION_DONE // a conta terminou o que tinha para o dia (uma vez por dia)
+  COURSE_VIEW  // a página de um curso, por visitante, curso e dia, sem conta
+  BUY_CLICK    // um toque em Comprar, por visitante, curso, lugar e dia, sem conta
 }
 
 // O mínimo para o painel de números: o que o resto do banco não registra (visita, início de
@@ -796,7 +807,9 @@ model ProductEvent {
   day       String           // YYYY-MM-DD no horário de Brasília
   key       String           @unique // dedupe: ver metrics/ProductEvent.ts no domínio
   visitor   String?          // só nos eventos de visitante: hash com o sal do dia
-  source    String?          // só na visita: de onde veio, uma palavra de VISIT_SOURCES no domínio
+  source    String?          // na visita e na página do curso: de onde veio, uma palavra de VISIT_SOURCES no domínio
+  course    String?          // na página do curso e no toque em Comprar: o curso (courseKeyOf)
+  place     String?          // só no toque em Comprar: onde estava o botão, uma palavra de BUY_PLACES
   address   String?          // só na visita: hash do sal do dia com o endereço, para o limite por endereço
   userId    String?
   lessonId  String?          // sem chave estrangeira: um curso reimportado não apaga o histórico

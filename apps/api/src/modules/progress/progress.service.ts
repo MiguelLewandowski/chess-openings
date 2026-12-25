@@ -5,12 +5,13 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findReviewScope } from '../../infrastructure/due-reviews.query'
-import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-access.query'
+import { courseLocked, findLockedLessonIds, opensCourse } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
 import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
 import { findStudentRecord } from '../../infrastructure/student-record.query'
 import { findStudyDay } from '../../infrastructure/study-day.query'
+import { playedSinceChange } from '../../infrastructure/line-change.query'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
@@ -44,6 +45,7 @@ import {
   lessonTrack,
   levelFromXp,
   mainLine,
+  parseChallenges,
   shelfPath,
   studentSide,
   type ContinueLesson,
@@ -292,9 +294,11 @@ export class ProgressService {
         cardKind: true,
         lessonId: true,
         initialFen: true,
+        challenges: true,
         moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
         lesson: {
           select: {
+            lineChangedAt: true,
             opening: {
               select: {
                 id: true,
@@ -314,18 +318,21 @@ export class ProgressService {
     })
     if (!exercise) throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
     const { status, accessMode } = exercise.lesson.opening
-    if ((status === 'DRAFT' || accessMode === 'PAID') && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+    if ((status === 'DRAFT' || accessMode === 'PAID') && (await findLockedLessonIds(tx, userId, opensCourse)).has(exercise.lessonId)) {
       if (status === 'DRAFT') throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
       throw courseLocked(exercise.lesson.opening)
     }
     const isTutorial = exercise.lesson.opening.isTutorial
+    const hasPawn = exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial
     const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
     const result = await completeExercise.execute({
       userId,
       exerciseId,
       attempt,
-      studentMoves: !isTutorial ? studentMoveCount(exercise.moves) : undefined,
-      hasPawn: exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
+      // In a series, each challenge is one thing asked.
+      studentMoves: !isTutorial ? (parseChallenges(exercise.challenges)?.length ?? studentMoveCount(exercise.moves)) : undefined,
+      hasPawn,
+      lineChanged: hasPawn && !(await playedSinceChange(tx, { userId, exerciseId, lineChangedAt: exercise.lesson.lineChangedAt })),
     }, now)
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })

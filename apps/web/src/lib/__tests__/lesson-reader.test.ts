@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseMove } from '@/store/GameStore'
-import { evaluationWords, isTypingTarget, linePosition, lineMoves, mainLine } from '../lesson-reader'
+import { evaluationWords, isTypingTarget, linePosition, mainLine } from '../lesson-reader'
 
 const move = (id: string, san: string, fen: string, parentId: string | null, isOpponentResponse = false): ExerciseMove => ({
   id, san, fen, parentId, isOpponentResponse, coachInsights: null, visualMarkers: null,
@@ -33,35 +33,6 @@ describe('linePosition', () => {
 
   it('is at zero before the first move', () => {
     expect(linePosition(line, null)).toEqual({ current: 0, total: 3 })
-  })
-})
-
-describe('lineMoves', () => {
-  const line = mainLine(LINE)
-
-  it('numbers White moves only, like a book', () => {
-    const { moves } = lineMoves(line, 'm3', 'play', 'pt')
-    expect(moves.map((m) => m.label)).toEqual(['1.e4', 'e5', '2.Cf3'])
-  })
-
-  it('marks the current move and, in the demonstration, shows what comes next', () => {
-    const { moves, hidden } = lineMoves(line, 'm1', 'play', 'pt')
-    expect(moves.map((m) => m.state)).toEqual(['current', 'upcoming', 'upcoming'])
-    expect(hidden).toBe(0)
-  })
-
-  it('hides the moves still to be played in practice, so the line is not given away', () => {
-    const { moves, hidden } = lineMoves(line, 'm1', 'recall', 'pt')
-    expect(moves.map((m) => m.label)).toEqual(['1.e4'])
-    expect(hidden).toBe(2)
-  })
-
-  it('opens a line that starts with Black with its number', () => {
-    const fromBlack = [
-      move('b1', 'a6', 'rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6', null),
-      move('b2', 'Be2', 'rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP1BPPP/R1BQK2R b KQkq - 1 6', 'b1', true),
-    ]
-    expect(lineMoves(fromBlack, 'b2', 'play', 'pt').moves.map((m) => m.label)).toEqual(['5...a6', '6.Be2'])
   })
 })
 

@@ -9,9 +9,9 @@ import { useNarration } from '@/hooks/useNarration'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { coachLine } from '@/lib/coach-message'
-import { closingInvite, moveToKeep, type LessonIdeas } from '@/lib/lesson-closing'
+import { closingInvite, mateWords, type LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
-import { closingRows, memoryRows, moveMark } from '@/lib/memory-page'
+import { closingRows, failedMoves, memoryRows, moveMark } from '@/lib/memory-page'
 import { pawnClosing } from '@/lib/pawn'
 import {
   browserLocalStorage,
@@ -31,7 +31,7 @@ import { LessonSheet, type LessonPlace } from './LessonSheet'
 import type { QuickReviewInvite, ReviewRun } from './LessonReader'
 import { MemoryPage, bareLabel } from './MemorySheet'
 import { PawnWalk, usePawnLanding } from './PawnWalk'
-import { useMoveLabel } from './PlayAlong'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
 import { retryRecording } from './ProgressTracker'
 
 // As many rows as the pawn's file has squares.
@@ -72,6 +72,7 @@ export function LessonEnd(props: LessonEndProps) {
   const { place, nextUrl, nextLabel, reviewable, applied, hasPawn, ideas, review, invites, offer, playHref, trail, trailStep } = props
   const { t, locale } = useI18n()
   const c = t.play.close
+  const label = useMoveLabel()
   const run = useGameStore()
   const { completion, completionStatus } = run
   const failed = completionStatus === 'failed' && !completion
@@ -84,25 +85,40 @@ export function LessonEnd(props: LessonEndProps) {
   // reader's eyes. A tutorial teaches the rules: how long its line is does not matter.
   const quality = completion?.quality ?? reviewQuality(run, reviewable ? studentMoveCount(run.exerciseMoves) : undefined)
   const verdict = lessonVerdict({ quality, revealedMoves: run.revealedMoves }, { isTutorial: !reviewable })
-  const toKeep = verdict === 'almost' ? moveToKeep(run.exerciseMoves, run) : null
+  // One thing to take home: the moves that got away, while they wait to be trained; then the lesson's idea.
+  const toTrain = useMemo(() => failedMoves(run.exerciseMoves, run).filter((move) => !run.trained.includes(move.id)), [run])
+  const shown = toTrain[0]?.id ?? null
+  const last = line.at(-1)
+  const mate = last !== undefined && practiceFinishSound(last) === 'mate'
+  // The board goes back to what got away, unless the page is telling the mate that is on it.
+  const { lookAt } = run
+  const seen = mate ? null : shown
+  useEffect(() => {
+    lookAt(seen)
+    return () => lookAt(null)
+  }, [lookAt, seen])
   const pawn = completion && pawnClosing(t.pawn, locale, completion)
-  const mate = line.length > 0 && practiceFinishSound(line[line.length - 1]) === 'mate'
-  const landed = usePawnLanding(hasPawn ? completion : null, !mate)
+  // Why it is mate is worth more than the lesson's idea.
+  const why = mate ? mateWords(last) : !offer && !shown ? ideas?.idea : null
+  const landed = usePawnLanding(hasPawn ? completion : null, !mate, run.closed)
   const queen = Boolean(pawn?.promoted) && landed
 
   // The page turns. Without a pawn to walk, the chord closes the lesson at once.
   useEffect(() => {
+    // Back from the training the lesson had already closed.
+    if (useGameStore.getState().closed) return
     sounds.page()
     if (hasPawn || mate) return
     const chord = window.setTimeout(sounds.complete, 260)
     return () => window.clearTimeout(chord)
   }, [hasPawn, mate])
 
-  // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
+  // Playing from the keyboard, the field the student typed in is gone, or the focus is on the whole lesson: take it to the verdict,
   // so the screen reader reads it and Tab goes on from here instead of from the top of the page.
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (document.activeElement === document.body || document.activeElement === null) heading.current?.focus({ preventScroll: true })
+    const focused = document.activeElement
+    if (!focused || focused.contains(heading.current)) heading.current?.focus({ preventScroll: true })
   }, [])
 
   const saved = completion !== null
@@ -184,21 +200,30 @@ export function LessonEnd(props: LessonEndProps) {
     >
       <section className="ls-close ls-enter" aria-labelledby="chapter-closing">
         <h2 id="chapter-closing" ref={heading} tabIndex={-1} className="ls-title">
-          {queen ? t.pawn.queen.title : { ...t.chess.result.verdict, ...(applied && c.applied) }[verdict]}
+          {queen ? t.pawn.queen.title : mate ? c.mate : { ...t.chess.result.verdict, ...(applied && c.applied) }[verdict]}
         </h2>
         {queen ? (
           <p className="ls-voice">
             {pawn?.headline} {t.pawn.queen.kept}
           </p>
-        ) : toKeep ? (
-          <MissingMove move={toKeep} />
         ) : (
           // The offer of the course needs this room; the whole plan is still in the details.
-          !offer && ideas?.idea && <Said text={ideas.idea} />
+          why && <Said text={why} />
+        )}
+        {shown && (
+          <button type="button" className="ls-again" onClick={run.train}>
+            <small>
+              {c.slipped}: <i>{toTrain.map(label).join(', ')}</i>
+            </small>{' '}
+            <b>
+              {toTrain.length > 1 ? format(c.trainMany, { n: toTrain.length }) : format(c.train, { move: label(toTrain[0]) })}
+              <ChevronRight aria-hidden />
+            </b>
+          </button>
         )}
         <div className="ls-stays" data-alone={!hasPawn || undefined}>
           <MemoryPage rows={rows} label={c.sheet} />
-          {hasPawn && !failed && <PawnWalk completion={completion} side={run.playerColor} />}
+          {hasPawn && !failed && <PawnWalk completion={completion} side={run.playerColor} still={run.closed} />}
         </div>
         <p className="ls-tidings" role="status">
           {failed ? (
@@ -241,19 +266,6 @@ function Said({ text, className = 'ls-voice' }: { text: string; className?: stri
   return (
     <p className={className} data-long={said.text.length > LONG || undefined}>
       <GlossaryText text={said.text} language={said.language} />
-    </p>
-  )
-}
-
-function MissingMove({ move }: { move: ExerciseMove }) {
-  const { t } = useI18n()
-  const label = useMoveLabel()
-  const [before, after] = t.chess.result.missingMove.split('{move}')
-  return (
-    <p className="ls-voice">
-      {before}
-      <strong className="font-semibold">{label(move)}</strong>
-      {after}
     </p>
   )
 }

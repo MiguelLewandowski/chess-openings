@@ -670,7 +670,7 @@ export const FUNDAMENTOS: Tutorial = {
           {
             san: 'e4',
             comment:
-              'Agora você está pronto para uma abertura. Cada livro da estante ensina uma, lição por lição. Primeiro você assiste a linha com os comentários.',
+              'Agora você está pronto para uma abertura. Cada livro da estante ensina uma, lição por lição. Primeiro você joga a linha seguindo a seta, um lance por vez.',
           },
           { san: 'e5', comment: 'Depois joga a mesma linha de memória, e o tabuleiro avisa quando errar.' },
           {

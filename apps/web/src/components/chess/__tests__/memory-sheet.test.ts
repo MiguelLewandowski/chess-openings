@@ -53,6 +53,19 @@ describe('the page from memory', () => {
     expect(page()).not.toContain('Segredo')
   })
 
+  it('says when the other side leaves the line, on a path already seen', () => {
+    const [first, second, ...rest] = line()
+    const other = { ...second, id: 'm9', san: 'c5', fen: ChessWrapper.playMove(first.fen, 'c5')!.newFen }
+    const answer = { ...rest[0], id: 'n1', parentId: 'm9', fen: ChessWrapper.playMove(other.fen, 'Nf3')!.newFen }
+    store().setupExercise(ChessWrapper.STARTING_FEN, [first, other, answer, second, ...rest], { step: 'recall', coached: true })
+    expect(page()).not.toContain('mudaram')
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    expect(page()).toContain('As pretas mudaram para 1...c5. Este caminho você já viu.')
+    store().handlePlayerMove('g1', 'f3')
+    expect(page()).not.toContain('mudaram')
+  })
+
   // What the server sends must already be the page the script draws: anything else would jump.
   it('starts from the server as the very page the script then draws', () => {
     const body = (html: string) => html.match(/<div class="ls-memory">.*<div class="ls-answer">.*?<\/div>/)?.[0]

@@ -38,6 +38,10 @@ describe('Course report (e2e)', () => {
     const lessons = await ctx.prisma.lesson.findMany({ orderBy: { order: 'asc' }, include: { exercises: { where: { type: 'PRACTICE', cardKind: null } } } })
     // On the last evening of December in Brasília, already January in UTC.
     const at = new Date('2027-01-01T02:00:00Z')
+    // Six saw the course page and one of them touched Buy twice.
+    for (const [type, visitor, place] of [...[0, 1, 2, 3, 4, 5].map((i) => ['COURSE_VIEW', `v${i}`, null] as const), ['BUY_CLICK', 'v0', 'fim'], ['BUY_CLICK', 'v0', 'curso']] as const) {
+      await ctx.prisma.productEvent.create({ data: { type, day: '2026-12-31', key: `${type}-${visitor}-${place}`, visitor, course: COURSE, place, createdAt: at } })
+    }
     for (let i = 0; i < 6; i++) {
       const user = await ctx.prisma.user.create({ data: { email: `aluno${i}@escola.com.br` } })
       await ctx.prisma.productEvent.create({ data: { type: 'LESSON_START', day: '2026-12-31', key: `start-${i}`, userId: user.id, lessonId: lessons[0].id, createdAt: at } })
@@ -60,6 +64,9 @@ describe('Course report (e2e)', () => {
       name: 'Defesa do Professor',
       sales: 2,
       refunds: 1,
+      kept: 1,
+      viewers: 6,
+      buyers: null,
       redemptions: 1,
       students: 6,
       lessonsDone: 5,

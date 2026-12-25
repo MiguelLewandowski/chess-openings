@@ -8,7 +8,7 @@ import { PublicHeader } from '@/components/layout/PublicHeader'
 import { buttonClasses } from '@/components/ui'
 import { apiClient } from '@/lib/api-client'
 import { openingBook } from '@/lib/book-offer'
-import { accountHref, type RedeemErrorCode } from '@/lib/course-access'
+import { accountHref, codeProblem, type RedeemErrorCode } from '@/lib/course-access'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 import { CodeProblem } from './CodeProblem'
@@ -36,16 +36,17 @@ function decoded(value: string): string {
   }
 }
 
-// What the code opens, for who has no account yet. Without an answer (API hiccup, too many tries)
-// the account comes first all the same, and the code is judged after it.
+// What the code opens, for who has no account yet. Without an answer the page says so: promising the
+// course here would be a lie to whoever typed a wrong code.
 async function lookUp(code: string): Promise<{ problem: RedeemErrorCode } | { opening: OpeningDetail | null }> {
   try {
     const found = await apiClient.access.preview(code)
     if (!found) return { problem: 'ACCESS_CODE_INVALID' }
-    if (found.status !== 'ready') return { problem: found.status === 'used' ? 'ACCESS_CODE_EXHAUSTED' : 'ACCESS_CODE_EXPIRED' }
+    const problem = codeProblem(found.status)
+    if (problem) return { problem }
     return { opening: await apiClient.openings.findBySlug(found.course).catch(() => null) }
-  } catch {
-    return { opening: null }
+  } catch (error) {
+    return { problem: error instanceof Error && error.message.startsWith('API error 429') ? 'TOO_MANY' : 'UNKNOWN' }
   }
 }
 

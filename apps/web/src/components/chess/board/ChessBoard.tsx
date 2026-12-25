@@ -25,6 +25,8 @@ interface ChessBoardProps {
   moves?: Moves
   // A move made by hand. The board always shows `fen`: if this does not change it, the piece goes back.
   onMove?: (from: Square, to: Square) => void
+  // The student tried to go to a square that is not in `moves`.
+  onRefused?: (from: Square, to: Square) => void
   lastMove?: readonly Square[] | null
   // The side to move is in check.
   check?: boolean
@@ -40,7 +42,7 @@ const place = ({ column, row }: { column: number; row: number }) => ({ '--c': co
 
 // The board of every screen. It draws the position it is given and tells what the hand did; it
 // knows no rule of chess.
-export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, lastMove, check = false, marks, drawings = NO_DRAWINGS, drawable = false, label }: ChessBoardProps) {
+export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, onRefused, lastMove, check = false, marks, drawings = NO_DRAWINGS, drawable = false, label }: ChessBoardProps) {
   const t = useI18n().t.board
   const [said, setSaid] = useState('')
 
@@ -58,7 +60,7 @@ export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, lastMove, chec
     },
     [t],
   )
-  const { face, under, color, picked, cursor, on } = useHand({ position, fen, side, moves, onMove, onEvent: tell })
+  const { face, under, color, picked, cursor, on } = useHand({ position, fen, side, moves, onMove, onRefused, onEvent: tell })
   const pen = usePen(fen, drawable)
 
   const targets = picked ? (moves.get(picked) ?? []) : []

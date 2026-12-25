@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ExerciseMove } from '@/store/GameStore'
-import { closingInvite, lessonIdeas, moveToKeep } from '@/lib/lesson-closing'
+import { closingInvite, lessonIdeas, mateWords } from '@/lib/lesson-closing'
 
-const move = (id: string, parentId: string | null, san: string, isOpponentResponse = false) =>
-  ({ id, parentId, san, fen: `fen-${id}`, isOpponentResponse, isMainLine: true }) as unknown as ExerciseMove
-const line = [move('1', null, 'e4'), move('2', '1', 'e5', true), move('3', '2', 'Bc4'), move('4', '3', 'Nf6', true), move('5', '4', 'd3')]
 
 describe('lessonIdeas', () => {
   it('keeps the first sentence of the plan and one reason per move, the plan apart', () => {
@@ -22,11 +18,22 @@ describe('lessonIdeas', () => {
   })
 })
 
-describe('moveToKeep', () => {
-  it('is the first move missed, else the first one shown', () => {
-    expect(moveToKeep(line, { missed: [{ move: 2 }, { move: 3 }], helped: [] })?.san).toBe('Bc4')
-    expect(moveToKeep(line, { missed: [], helped: [{ move: 1, help: 'piece' }, { move: 3, help: 'answer' }] })?.san).toBe('d3')
-    expect(moveToKeep(line, { missed: [], helped: [] })).toBeNull()
+describe('mateWords', () => {
+  const said = (comment: string) => mateWords({ coachInsights: { comment } } as never)
+
+  it('says why it is mate, without repeating that it is', () => {
+    expect(said('Xeque-mate! Os próprios peões pretos prendem o rei.')).toBe('Os próprios peões pretos prendem o rei.')
+    expect(said('Mate: uma torre fecha a 7ª e a outra dá o xeque na 8ª.')).toBe('Uma torre fecha a 7ª e a outra dá o xeque na 8ª.')
+    expect(said('Mate, com a dama protegida pelo rei.')).toBe('Com a dama protegida pelo rei.')
+  })
+
+  it('keeps a mate that has a name, and what follows it', () => {
+    expect(said('Mate do louco! A diagonal até o rei branco estava vazia.')).toBe('Mate do louco! A diagonal até o rei branco estava vazia.')
+  })
+
+  it('has nothing to add when the author only said that it is mate', () => {
+    expect(said('Mate.')).toBeNull()
+    expect(mateWords({ coachInsights: null } as never)).toBeNull()
   })
 })
 

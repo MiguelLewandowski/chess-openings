@@ -1,0 +1,39 @@
+{
+  "curso": "Curso de exemplo",
+  "ordem": 2,
+  "chave": "exemplo-casas-do-rei",
+  "titulo": "As casas do rei",
+  "promessa": "Ver para onde o rei pode ir.",
+  "fica": "Antes de mover o rei, olhe quais casas a outra cor ataca.",
+  "desafios": [
+    {
+      "tipo": "squares",
+      "fen": "7k/8/8/8/8/8/8/R5K1 b - - 0 12",
+      "vez": "pretas",
+      "pede": "Para onde o rei pode ir?",
+      "aceita": "king-flights",
+      "acerto": "O rei anda uma casa."
+    },
+    {
+      "tipo": "squares",
+      "fen": "6k1/8/8/8/8/4P3/8/6K1 w - - 0 1",
+      "pede": "Que casas o peão ataca?",
+      "aceita": ["d4", "f4"]
+    },
+    {
+      "tipo": "move",
+      "fen": "8/8/8/4k3/8/8/8/R5K1 b - - 0 12",
+      "pede": "Vá com o rei até e4.",
+      "aceita": ["Re4"],
+      "erros": { "Rd4": "O rei foi para d4, a casa ao lado." },
+      "acerto": "O rei em e4 chegou mais perto do outro."
+    },
+    {
+      "tipo": "verdict",
+      "fen": "7k/8/5KQ1/8/8/8/8/8 b - - 0 12",
+      "pede": "O que aconteceu aqui?",
+      "opcoes": ["Mate", "Só xeque", "Afogamento"],
+      "resposta": "Afogamento"
+    }
+  ]
+}

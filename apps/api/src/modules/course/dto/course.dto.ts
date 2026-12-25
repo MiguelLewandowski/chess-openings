@@ -85,5 +85,6 @@ export class CoursePreviewDto extends CourseStatusDto {
 export class PreviewNoteDto {
   @ApiProperty() @IsString() @MaxLength(60) lessonId: string
   @ApiPropertyOptional({ example: '4.Cf3', description: 'The move on the board, as the page writes it.' }) @IsOptional() @IsString() @MaxLength(20) move?: string
+  @ApiPropertyOptional({ description: 'The position on the board, to quote what the lesson says there.' }) @IsOptional() @IsString() @MaxLength(100) fen?: string
   @ApiProperty() @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value)) @IsString() @MinLength(1) @MaxLength(MAX_PREVIEW_NOTE) text: string
 }

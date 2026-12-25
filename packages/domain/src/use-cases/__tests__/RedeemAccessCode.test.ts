@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   RedeemAccessCode,
   AccessCodeInvalidError,
+  AccessCodeRefundedError,
   AccessCodeExpiredError,
   AccessCodeExhaustedError,
   GuestCannotRedeemError,
@@ -85,6 +86,13 @@ describe('RedeemAccessCode', () => {
     const { useCase } = fakes([code({ expiresAt: new Date('2026-12-01T00:00:00Z') })])
     await expect(useCase.execute({ userId: 'u1', isGuest: false, code: 'ABCD-EFGH-JKMN' })).rejects.toBeInstanceOf(
       AccessCodeExpiredError,
+    )
+  })
+
+  it('says the purchase was refunded instead of calling the code expired', async () => {
+    const { useCase } = fakes([code({ maxUses: 0, usedCount: 1, expiresAt: new Date('2026-12-01T00:00:00Z') })])
+    await expect(useCase.execute({ userId: 'u1', isGuest: false, code: 'ABCD-EFGH-JKMN' })).rejects.toBeInstanceOf(
+      AccessCodeRefundedError,
     )
   })
 

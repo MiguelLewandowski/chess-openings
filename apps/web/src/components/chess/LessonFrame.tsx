@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { useLineEnded } from '@/hooks/useLineEnded'
-import { useGameStore } from '@/store/GameStore'
+import { isRefuted, useGameStore } from '@/store/GameStore'
 import { mainLine, linePosition } from '@/lib/lesson-reader'
 import { cn } from '@/lib/cn'
 import Board from './Board'
@@ -11,7 +11,7 @@ import { BoardResizeHandle } from './BoardResizeHandle'
 import './lesson.css'
 
 // Where the ribbon starts and ends in each part of the lesson, in percent of the board's height.
-const RIBBON = { open: [0, 0], known: [0, 0], play: [4, 58], recall: [64, 98], close: [100, 100] } as const
+const RIBBON = { open: [0, 0], known: [0, 0], play: [4, 58], offer: [58, 58], branch: [58, 64], recall: [64, 98], train: [100, 100], close: [100, 100] } as const
 const RIBBON_ALONE = [6, 94] as const
 
 // The lesson's screen: the board, the ribbon that tells how far the line goes and the page
@@ -25,10 +25,14 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
   const part = useGameStore((s) => (s.exerciseId ? s.step : recallOnly ? 'recall' : embedded ? 'play' : 'open'))
   const status = useGameStore((s) => s.status)
   const step = useLineEnded() ? 'close' : part
-  const watching = part !== 'recall'
+  // What is offered after memory is already past the line.
+  const recalled = useGameStore((s) => s.todo !== null)
+  // A card, too, stops after a move to be read.
+  const watching = useGameStore((s) => s.card) || part !== 'recall'
+  const refuted = useGameStore(isRefuted)
   // The hand is already on the board: while the page waits, a tap there is the green button.
-  const waits = watching && (status === 'waiting' || status === 'completed' || part === 'known')
-  const still = watching && status !== 'idle' && status !== 'error'
+  const waits = refuted || (watching && (status === 'waiting' || (status === 'completed' && part !== 'recall') || part === 'known'))
+  const still = refuted || (watching && status !== 'idle' && status !== 'error')
 
   // A part of the lesson ends with a button that leaves the page: the focus stays in the sheet.
   const previous = useRef(step)
@@ -55,7 +59,7 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
           </BoardFrame>
           <BoardResizeHandle className="ls-grip" />
         </figure>
-        <Ribbon step={step} recallOnly={recallOnly} />
+        <Ribbon step={recalled ? 'close' : step} recallOnly={recallOnly} />
         <section ref={sheet} className="ls-sheet" data-lesson-sheet tabIndex={-1}>
           {children}
         </section>

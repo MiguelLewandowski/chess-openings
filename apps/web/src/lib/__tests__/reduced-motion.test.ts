@@ -38,7 +38,9 @@ describe('reduced motion', () => {
     expect(read('components/chess/LessonReader.tsx')).not.toMatch(/habit-pop habit-glow/)
   })
 
-  it.each(['components/chess/Board.tsx', 'components/chess/SparringBoard.tsx'])('puts the pieces on their square without sliding in %s', (file) => {
-    expect(read(file)).toMatch(/animation: \{ enabled: !prefersReducedMotion\(\) \}/)
+  it('puts the pieces on their square without sliding', () => {
+    const still = reducedRules(read('components/chess/board/chess-board.css'))
+    expect(still).toMatch(/\.board-piece \{ transition: none; \}/)
+    expect(still).toMatch(/\.board-taken \{ animation: none; \}/)
   })
 })

@@ -43,6 +43,19 @@ describe('Owner numbers (e2e)', () => {
     return opening.lessons[0].id
   }
 
+  // Three lessons, the first two free, on sale at an example shop.
+  async function courseOnSale(): Promise<{ lessons: string[]; practices: string[] }> {
+    const opening = await ctx.prisma.opening.create({
+      data: {
+        name: 'Defesa do Professor', slug: 'defesa-do-professor', accessMode: 'PAID', freeLessonCount: 2,
+        lessons: { create: [1, 2, 3].map((order) => ({ title: `Lição ${order}`, order, exercises: { create: [{ title: 'Prática' }] } })) },
+      },
+      include: { lessons: { orderBy: { order: 'asc' }, include: { exercises: true } } },
+    })
+    await ctx.prisma.courseOffer.create({ data: { course: opening.slug, buyUrl: 'https://loja.example/curso', priceText: 'R$ 10' } })
+    return { lessons: opening.lessons.map((each) => each.id), practices: opening.lessons.map((each) => each.exercises[0].id) }
+  }
+
   describe('POST /api/events', () => {
     it('counts a visit once a day per visitor and keeps neither the IP nor the browser', async () => {
       expect((await send({ type: 'visit', userAgent: CHROME }, fromVisitor('203.0.113.5'))).status).toBe(204)
@@ -86,6 +99,42 @@ describe('Owner numbers (e2e)', () => {
       expect(rows.map((row) => [row.type, row.userId])).toEqual([['DEMO_DONE', null], ['DIAGNOSIS_READY', null]])
     })
 
+    it('counts the page of a course and the touch in Buy once a day, linked to no account', async () => {
+      await courseOnSale()
+      const { token } = await account('aluno@gmail.com')
+      const headers = { ...fromVisitor('203.0.113.5'), Authorization: `Bearer ${token}` }
+      const course = 'defesa-do-professor'
+      const bodies = [
+        { type: 'course_view', course, source: 'youtube' },
+        { type: 'course_view', course },
+        { type: 'buy_click', course, place: 'fim' },
+        { type: 'buy_click', course, place: 'fim' },
+        { type: 'buy_click', course, place: 'curso' },
+      ]
+      for (const body of bodies) expect((await send({ ...body, userAgent: CHROME }, headers)).status).toBe(204)
+
+      const rows = await ctx.prisma.productEvent.findMany({ where: { course: { not: null } }, orderBy: { createdAt: 'asc' } })
+      expect(rows.map((row) => [row.type, row.course, row.place, row.source, row.userId])).toEqual([
+        ['COURSE_VIEW', course, null, 'youtube', null],
+        ['BUY_CLICK', course, 'fim', null, null],
+        ['BUY_CLICK', course, 'curso', null, null],
+      ])
+    })
+
+    it('does not record a course that does not exist, a draft or an unknown place, and bothers nobody', async () => {
+      await courseOnSale()
+      await ctx.prisma.opening.create({ data: { name: 'Rascunho', slug: 'rascunho', status: 'DRAFT' } })
+      const bodies = [
+        { type: 'course_view', course: 'nao-existe' },
+        { type: 'course_view', course: 'rascunho' },
+        { type: 'course_view' },
+        { type: 'buy_click', course: 'defesa-do-professor', place: 'rodape' },
+        { type: 'buy_click', course: 'nao-existe', place: 'fim' },
+      ]
+      for (const body of bodies) expect((await send({ ...body, userAgent: CHROME }, fromVisitor('203.0.113.5'))).status).toBe(204)
+      expect(await ctx.prisma.productEvent.count()).toBe(0)
+    })
+
     it('does not count robots', async () => {
       expect((await send({ type: 'visit', userAgent: 'Googlebot/2.1' }, fromVisitor('203.0.113.5'))).status).toBe(204)
       expect(await ctx.prisma.productEvent.count()).toBe(0)
@@ -127,6 +176,61 @@ describe('Owner numbers (e2e)', () => {
 
       const signups = await ctx.prisma.productEvent.findMany({ where: { type: 'SIGNUP' }, orderBy: { createdAt: 'asc' } })
       expect(signups.map((row) => row.userId)).toEqual([id, guest.body.user.id])
+    })
+  })
+
+  describe('GET /api/admin/metrics/courses', () => {
+    const read = (token: string, query = '') => request(http()).get(`/api/admin/metrics/courses${query}`).set('Authorization', `Bearer ${token}`)
+
+    it('is only for the admin, and empty while nothing is on sale', async () => {
+      const { token: student } = await account('aluno@gmail.com')
+      expect((await read(student)).status).toBe(403)
+      const { token } = await account('dono@gmail.com', 'ADMIN')
+      await lesson()
+      expect((await read(token).expect(200)).body).toEqual([])
+    })
+
+    it('follows one person from the course page to the first paid lesson', async () => {
+      const { token, id: owner } = await account('dono@gmail.com', 'ADMIN')
+      const { id } = await account('aluna@gmail.com')
+      const { lessons, practices } = await courseOnSale()
+      const course = 'defesa-do-professor'
+      const old = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000)
+      const practice = (userId: string, exerciseId: string, attemptId: string, createdAt = new Date()) =>
+        ctx.prisma.practiceSubmission.create({ data: { userId, attemptId, exerciseId, quality: 5, xpEarned: 10, createdAt } })
+
+      await send({ type: 'course_view', course, source: 'youtube', userAgent: CHROME }, fromVisitor('203.0.113.5'))
+      await send({ type: 'buy_click', course, place: 'fim', userAgent: CHROME }, fromVisitor('203.0.113.5'))
+      await send({ type: 'buy_click', course, place: 'curso', userAgent: CHROME }, fromVisitor('203.0.113.5'))
+      await ctx.prisma.productEvent.create({ data: { type: 'LESSON_START', day: '2026-12-25', key: 's1', userId: id, lessonId: lessons[0] } })
+      for (const [i, exercise] of practices.entries()) await practice(id, exercise, `a${i}`)
+      await practice(id, practices[1], 'de-novo')
+      // The owner trying it out, and who finished it 20 days ago and is only reviewing.
+      await practice(owner, practices[1], 'dono')
+      const { id: veteran } = await account('veterana@gmail.com')
+      await practice(veteran, practices[1], 'antes', old)
+      await practice(veteran, practices[1], 'agora')
+      for (const [orderId, status] of [['HP1', 'APPROVED'], ['HP2', 'REVERSED']] as const) {
+        await ctx.prisma.courseSale.create({ data: { platform: 'HOTMART', orderId, productId: '1', course, status } })
+      }
+      await ctx.prisma.courseAccess.create({ data: { userId: id, course, source: 'CODE' } })
+
+      const { body } = await read(token, '?days=7').expect(200)
+      expect(body).toHaveLength(1)
+      expect(body[0]).toMatchObject({ course, name: 'Defesa do Professor', refunds: 1, enough: false, worst: null })
+      expect(body[0].steps.map((step: { key: string; count: number }) => [step.key, step.count])).toEqual([
+        ['viewed', 1],
+        ['started', 1],
+        ['finishedFree', 1],
+        ['touchedBuy', 1],
+        ['bought', 2],
+        ['redeemed', 1],
+        ['playedPaid', 1],
+      ])
+      expect(body[0].places).toEqual([{ place: 'curso', people: 1 }, { place: 'fim', people: 1 }])
+      expect(body[0].sources).toEqual([{ source: 'youtube', visitors: 1 }])
+      // In 30 days the veteran's first time counts too.
+      expect((await read(token)).body[0].steps[2]).toMatchObject({ key: 'finishedFree', count: 2 })
     })
   })
 

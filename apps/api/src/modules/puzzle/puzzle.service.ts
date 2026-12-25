@@ -19,7 +19,9 @@ import {
   reachedAchievements,
   rushLadder,
   isPuzzleTheme,
+  puzzleTrains,
   PUZZLE_THEMES,
+  PUZZLE_THEME_LEAVES_OUT,
   type AchievementKey,
   type PuzzleAttemptOutcome,
   type PuzzleCard,
@@ -32,6 +34,7 @@ import {
   type PuzzleRushOutcome,
   type PuzzleRushStart,
   type PuzzleSource,
+  type PuzzleTheme,
   type ThemeStats,
 } from '@chess-openings/domain'
 import { visibleTo } from '../../infrastructure/course-visibility.query'
@@ -48,6 +51,8 @@ const DAILY_RATING = { min: 600, max: 1200 }
 const DAILY_MIN_POPULARITY = 90
 // Each widening of the band when it holds nothing new for the student; the last one is "any".
 const WIDEN_STEPS = [0, 150, 400]
+// Where a puzzle of a chosen theme was handed out from, as PuzzleServe keeps it.
+const THEME_ORIGIN = 'theme:'
 
 interface PuzzleRow {
   id: string
@@ -76,20 +81,22 @@ export class PuzzleService {
   // The next puzzle near the student's rating that they have not played, from the chosen source.
   // One already handed out and not answered comes back first: reloading is not a way to swap it.
   async next(userId: string, filter: NextPuzzleFilter): Promise<PuzzleNext> {
-    if (filter.source === 'theme' && (!filter.theme || !isPuzzleTheme(filter.theme))) {
-      throw new BadRequestException(`Unknown theme. Use one of: ${PUZZLE_THEMES.join(', ')}.`)
-    }
+    const theme = filter.source === 'theme' ? knownTheme(filter.theme) : null
     const player = await this.player(userId)
-    const origin = filter.source === 'theme' ? `theme:${filter.theme}` : filter.source
+    const origin = theme ? `${THEME_ORIGIN}${theme}` : filter.source
     const waiting = await this.waitingPuzzle(userId, origin)
-    if (waiting && waiting.id !== filter.after) {
+    if (waiting && waiting.id !== filter.after && (!theme || puzzleTrains(theme, waiting.themes))) {
       await this.serve(userId, waiting.id, origin)
       return { puzzle: waiting, player }
     }
 
     const where: Prisma.Sql[] = [Prisma.sql`NOT EXISTS (SELECT 1 FROM "PuzzleAttempt" a WHERE a."userId" = ${userId} AND a."puzzleId" = p.id)`]
     if (filter.after) where.push(Prisma.sql`p.id <> ${filter.after}`)
-    if (filter.source === 'theme' && filter.theme) where.push(Prisma.sql`p.themes @> ARRAY[${filter.theme}]::text[]`)
+    if (theme) {
+      where.push(Prisma.sql`p.themes @> ARRAY[${theme}]::text[]`)
+      const leftOut = PUZZLE_THEME_LEAVES_OUT[theme]
+      if (leftOut) where.push(Prisma.sql`NOT p.themes @> ARRAY[${leftOut}]::text[]`)
+    }
     if (filter.source === 'openings') {
       const tags = await this.studiedOpeningTags(userId)
       if (tags.length === 0) return { puzzle: null, player }
@@ -307,6 +314,7 @@ export class PuzzleService {
         comboBonus: result.comboBonus,
         solvedInARow: result.solvedInARow,
         source,
+        theme: source === 'theme' ? await servedTheme(tx, userId, puzzleId) : null,
       },
     })
     await tx.puzzleProfile.upsert({
@@ -450,6 +458,17 @@ export class PuzzleService {
     const names = await this.studiedOpenings(userId)
     return [...new Set(names.flatMap(lichessOpeningTags))]
   }
+}
+
+function knownTheme(theme: string | undefined): PuzzleTheme {
+  if (!theme || !isPuzzleTheme(theme)) throw new BadRequestException(`Unknown theme. Use one of: ${PUZZLE_THEMES.join(', ')}.`)
+  return theme
+}
+
+// The theme the student was training, from what the API handed out rather than from the client.
+async function servedTheme(tx: Prisma.TransactionClient, userId: string, puzzleId: string): Promise<string | null> {
+  const serve = await tx.puzzleServe.findUnique({ where: { userId_puzzleId: { userId, puzzleId } }, select: { source: true } })
+  return serve?.source?.startsWith(THEME_ORIGIN) ? serve.source.slice(THEME_ORIGIN.length) : null
 }
 
 function toCard(row: PuzzleRow): PuzzleCard | null {

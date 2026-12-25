@@ -5,7 +5,9 @@ import { canOpenLesson, courseKeyOf, familyNameOf, type CourseOffer, type Course
 // The lessons this student cannot open now: of a paid course (bought and lost, or never bought) and
 // of a draft. Almost always empty, so every read that must respect the access can afford it: with
 // every course free and published it stops at the first query.
-export async function findLockedLessonIds(db: Prisma.TransactionClient, userId: string): Promise<Set<string>> {
+//
+// `holds`: the lists leave an admin's drafts out; a lesson opened by its address does not.
+export async function findLockedLessonIds(db: Prisma.TransactionClient, userId: string, holds: typeof holdsCourse = holdsCourse): Promise<Set<string>> {
   const closed = await db.opening.findMany({
     where: { OR: [{ accessMode: 'PAID' }, { status: 'DRAFT' }] },
     select: {
@@ -23,19 +25,32 @@ export async function findLockedLessonIds(db: Prisma.TransactionClient, userId: 
   const owned = new Set(user?.courseAccesses.map((access) => access.course))
   return new Set(
     closed.flatMap(({ lessons, ...opening }) => {
-      const hasAccess = holdsCourse({ role: user?.role, owned }, opening)
+      const hasAccess = holds({ role: user?.role, owned }, opening)
       return lessons.map((lesson) => lesson.id).filter((lessonId) => !canOpenLesson({ ...opening, lessons, lessonId, hasAccess }))
     }),
   )
 }
 
-// An admin opens any published course without buying it. A draft they open by its link, like
-// everyone: it then stays out of an admin's own library and dashboard.
-export function holdsCourse(
-  { role, owned }: { role?: string; owned: ReadonlySet<string> },
-  opening: { slug: string; family: string | null; status: CourseStatus },
-): boolean {
+interface CourseReader {
+  role?: string
+  owned: ReadonlySet<string>
+}
+
+interface HeldCourse {
+  slug: string
+  family: string | null
+  status: CourseStatus
+}
+
+// An admin has any published course without buying it. A draft stays out of an admin's own library
+// and dashboard, unless opened by its link.
+export function holdsCourse({ role, owned }: CourseReader, opening: HeldCourse): boolean {
   return owned.has(courseKeyOf(opening)) || (role === 'ADMIN' && opening.status === 'PUBLISHED')
+}
+
+// By its address an admin opens every lesson, drafts included.
+export function opensCourse(reader: CourseReader, opening: HeldCourse): boolean {
+  return reader.role === 'ADMIN' || holdsCourse(reader, opening)
 }
 
 // The 403 names the course, so the page can offer to unlock it, in the course's own language, and

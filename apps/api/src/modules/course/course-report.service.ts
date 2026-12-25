@@ -5,6 +5,7 @@ import { writeCoursePgn } from '../../infrastructure/course-pgn'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { loadStoredOpening } from '../../infrastructure/repositories/content-in-place'
 import { courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
+import { tallySales } from '../../infrastructure/sale-tally.query'
 import type { CourseMonthDto, CoursePgnDto } from './dto/course-report.dto'
 
 // What belongs to the author: the numbers of each month and the course itself, as a file.
@@ -29,8 +30,11 @@ export class CourseReportService {
       opening.lessons.map(({ id, title }) => ({ id, title: openings.length > 1 ? `${opening.name}: ${title}` : title })))
     const lessonIds = lessons.map((lesson) => lesson.id)
 
-    const [sales, redemptions, starts, practices] = await Promise.all([
-      this.prisma.courseSale.groupBy({ by: ['status'], where: { course, createdAt: inMonth }, _count: { _all: true } }),
+    const [sales, viewers, touches, redemptions, starts, practices] = await Promise.all([
+      tallySales(this.prisma, { course, createdAt: inMonth }),
+      this.prisma.productEvent.count({ where: { type: 'COURSE_VIEW', course, day: { startsWith: month } } }),
+      // The same visitor may have touched Buy in more than one place.
+      this.prisma.productEvent.groupBy({ by: ['visitor'], where: { type: 'BUY_CLICK', course, day: { startsWith: month } } }),
       this.prisma.courseAccess.count({ where: { course, source: 'CODE', grantedAt: inMonth } }),
       this.prisma.productEvent.findMany({
         where: { type: 'LESSON_START', lessonId: { in: lessonIds }, createdAt: inMonth },
@@ -46,10 +50,10 @@ export class CourseReportService {
       where: { id: { in: [...new Set([...opened, ...practices].map((row) => row.userId))] } },
       select: { id: true, email: true, role: true },
     })
-    const refunds = sales.find((row) => row.status === 'REVERSED')?._count._all ?? 0
     const report = courseMonth({
-      sales: refunds + (sales.find((row) => row.status === 'APPROVED')?._count._all ?? 0),
-      refunds,
+      sales,
+      viewers,
+      buyers: touches.length,
       redemptions,
       lessons,
       accounts,

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { COURSE_STATUSES, type CourseOfferInput, type CourseStatus } from '@chess-openings/domain'
+import { COURSE_STATUSES, missingOfferField, type CourseOfferInput, type CourseStatus } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { createSession, getSession } from '@/lib/session'
 import { sessionOf } from '@/lib/session-of'
@@ -38,8 +38,11 @@ export async function renewPreviewLink(course: string): Promise<Result> {
 }
 
 export async function saveCourseOffer(course: string, offer: CourseOfferInput): Promise<Result> {
+  const { t } = await getI18n()
+  const missing = missingOfferField(offer)
+  if (missing) return { ok: false, text: t.courses.offer.missing[missing] }
   const result = await asAdmin('saved', (token) => apiClient.admin.saveOffer(course, offer, token))
-  return result.ok ? result : { ok: false, text: (await getI18n()).t.courses.offer.failed }
+  return result.ok ? result : { ok: false, text: t.courses.offer.failed }
 }
 
 export async function saveLessonVideos(videos: readonly { id: string; videoUrl: string }[]): Promise<Result> {
@@ -84,11 +87,11 @@ export async function openPreviewAction(key: string, _previous: string | null, f
 }
 
 // Whether it left. The text stays with whoever wrote it when it did not.
-export async function sendPreviewNote({ lessonId, move, text }: { lessonId: string; move: string | null; text: string }): Promise<boolean> {
+export async function sendPreviewNote({ lessonId, move, fen, text }: { lessonId: string; move: string | null; fen: string | null; text: string }): Promise<boolean> {
   const session = await getSession()
   if (!session) return false
   try {
-    await apiClient.previews.note({ lessonId, move: move ?? undefined, text }, session.apiToken)
+    await apiClient.previews.note({ lessonId, move: move ?? undefined, fen: fen ?? undefined, text }, session.apiToken)
     return true
   } catch (error) {
     reportError('sendPreviewNote', error)

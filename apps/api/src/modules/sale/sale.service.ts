@@ -9,6 +9,8 @@ import {
   SendCourseCode,
   SettleSale,
   WarnUnreadableNotice,
+  metricsDay,
+  monthRange,
   type IMailer,
   type ISaleNoticeReader,
   type RawNotice,
@@ -17,6 +19,7 @@ import {
 } from '@chess-openings/domain'
 import { getHotmartWebhookToken, getKiwifyWebhookToken, getPublicApiUrl, getWebOrigin } from '../../common/env'
 import { PrismaService } from '../../infrastructure/prisma.service'
+import { tallySales } from '../../infrastructure/sale-tally.query'
 import { PrismaCourseSaleRepository } from '../../infrastructure/repositories/prisma-course-sale.repository'
 import { MAILER } from '../../infrastructure/services/mailer'
 import { HotmartNoticeReader, KiwifyNoticeReader } from '../../infrastructure/services/sale-notice-readers'
@@ -134,7 +137,11 @@ export class SaleService {
   }
 
   async list(): Promise<SalesDto> {
-    const [products, sales] = await Promise.all([
+    const month = metricsDay(new Date()).slice(0, 7)
+    const { from, to } = monthRange(month)
+    const [waiting, tally, products, sales] = await Promise.all([
+      this.prisma.courseSale.count({ where: { status: 'APPROVED', course: null } }),
+      tallySales(this.prisma, { createdAt: { gte: from, lt: to } }),
       this.prisma.courseProduct.findMany({ orderBy: { createdAt: 'asc' }, select: { platform: true, productId: true, course: true } }),
       this.prisma.courseSale.findMany({
         orderBy: { createdAt: 'desc' },
@@ -147,6 +154,8 @@ export class SaleService {
     ])
     const api = getPublicApiUrl()
     return {
+      waiting,
+      month: { month, ...tally },
       platforms: [
         { platform: 'HOTMART', ready: getHotmartWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/hotmart` },
         { platform: 'KIWIFY', ready: getKiwifyWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/kiwify` },

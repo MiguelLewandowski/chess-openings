@@ -51,6 +51,7 @@ function closing(quickReview: QuickReviewInvite | undefined, { attemptId = 'run-
   useGameStore.setState({
     step: 'recall',
     status: 'completed',
+    todo: [],
     attemptId,
     completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
     completionStatus: 'saved',
@@ -103,6 +104,26 @@ describe('the quick review at the end of a lesson', () => {
     const html = closing(undefined, { applied: true })
     expect(html).toContain(t.play.close.applied.fromMemory)
     expect(html).not.toContain(t.chess.result.verdict.fromMemory)
+  })
+
+  it('names the mate and says why, in a lesson of the rules too', () => {
+    const line = [{ id: 'm1', parentId: null, san: 'Ra8#', fen: 'R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1', isOpponentResponse: false, coachInsights: { comment: 'Xeque-mate! Os próprios peões pretos prendem o rei.' } }]
+    useGameStore.setState({ exerciseMoves: line as never })
+    for (const hasPawn of [true, false]) {
+      const html = closing(undefined, { hasPawn, reviewable: hasPawn })
+      expect(html).toContain(t.play.close.mate)
+      expect(html).toContain('Os próprios peões pretos prendem o rei.')
+      expect(html).not.toContain(t.chess.result.verdict.fromMemory)
+    }
+  })
+
+  it('puts what got away first, without a second green button', () => {
+    const moves = ['e4', 'e5', 'Nf3'].map((san, i) => ({ id: `m${i}`, parentId: i ? `m${i - 1}` : null, san, fen: `8/8/8/8/8/8/8/8 ${i % 2 ? 'w' : 'b'} - - 0 ${i > 0 ? 2 : 1}`, isOpponentResponse: i === 1 }))
+    useGameStore.setState({ exerciseMoves: moves as never, missed: [{ move: 1, played: 'd4' }, { move: 2, played: 'd3' }] as never })
+    const html = closing(undefined)
+    expect(html).toContain('Treinar os 2 lances de novo')
+    expect(html).toContain('1.e4, 2.Cf3')
+    expect(html.split('data-go=')).toHaveLength(2)
   })
 
   it('stays away when nothing is due: the next lesson as always', () => {

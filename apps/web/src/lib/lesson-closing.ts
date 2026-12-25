@@ -1,7 +1,6 @@
 import { firstSentence, lessonPlanOf, type MoveSummary } from '@chess-openings/domain'
-import type { ExerciseMove } from '@/store/GameStore'
 import { coachComment } from './coach-message'
-import { mainLine } from './lesson-reader'
+import { coachVoice } from './coach-voice'
 
 // What a lesson leaves at its end: the idea to keep, and why each of its moves is played, in one
 // sentence each. Both come from the theory (the practice carries no comments), so the server
@@ -30,14 +29,12 @@ export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachIns
   return { idea: whole && firstSentence(whole), plan: whole, reasons }
 }
 
-// The move to look at after a run that failed: the first one missed, or else the first one shown.
-export function moveToKeep(
-  moves: ExerciseMove[],
-  { missed, helped }: { missed: readonly { move: number }[]; helped: readonly { move: number; help: 'piece' | 'answer' }[] },
-): ExerciseMove | null {
-  const number = missed[0]?.move ?? helped.find((h) => h.help === 'answer')?.move
-  if (number === undefined) return null
-  return mainLine(moves).filter((move) => !move.isOpponentResponse)[number - 1] ?? null
+// What the author says of the move that mates. The title already says that it is mate.
+const MATE_CRY = /^(?:xeque-?mate|mate|checkmate|¡?jaque mate)\s*[!.:,]\s*/i
+
+export function mateWords(move: Pick<MoveSummary, 'coachInsights'>): string | null {
+  const words = coachComment(move)?.replace(MATE_CRY, '').trim()
+  return words ? words[0].toUpperCase() + coachVoice(words).said.slice(1) : null
 }
 
 export type ClosingInvite = 'email' | 'quick' | 'account' | 'play'

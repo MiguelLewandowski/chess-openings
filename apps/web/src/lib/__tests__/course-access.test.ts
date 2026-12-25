@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { CourseAccessView, LessonSummary } from '@chess-openings/domain'
-import { accountHref, afterFreeLesson, lockedCourseFrom, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
+import { accountHref, afterFreeLesson, codeProblem, lockedCourseFrom, offerAtEnd, paywalledLessonIds, redeemErrorCode, unlockSample } from '../course-access'
 import { messagesFor } from '@/i18n/messages'
 
 const lessons: LessonSummary[] = [1, 2, 3, 4].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
@@ -24,22 +24,34 @@ describe('afterFreeLesson', () => {
   const paid = (granted: boolean, freeLessonCount = 1) => course({ status: 'PUBLISHED', mode: 'PAID', freeLessonCount, granted })
   const [l1, l2, , l4] = lessons
 
-  it('offers the course when the next lesson is closed, and counts what it opens', () => {
-    expect(afterFreeLesson(paid(false), l1, l2)).toEqual({ next: l2, shut: 3 })
+  it('offers the whole course when the next lesson is closed', () => {
+    expect(afterFreeLesson(paid(false), l1, l2)).toEqual({ next: l2, offer: 'whole' })
   })
 
-  it('goes to a free lesson still ahead before offering anything', () => {
+  it('offers it in one line while the next lesson is free', () => {
+    expect(afterFreeLesson(paid(false, 2), l1, l2)).toEqual({ next: l2, offer: 'line' })
+  })
+
+  it('goes to a free lesson still ahead before offering it whole', () => {
     // The next lesson of the branch is the 4th, closed; the 2nd is free, in another branch.
-    expect(afterFreeLesson(paid(false, 2), l1, l4)).toEqual({ next: l2, shut: 0 })
+    expect(afterFreeLesson(paid(false, 2), l1, l4)).toEqual({ next: l2, offer: 'line' })
   })
 
   it('goes on to the next lesson with an API that does not send the access yet', () => {
-    expect(afterFreeLesson({ lessons }, l1, l2)).toEqual({ next: l2, shut: 0 })
+    expect(afterFreeLesson({ lessons }, l1, l2)).toEqual({ next: l2, offer: null })
   })
 
   it('leaves the way on as it is for who has the course, and at its last lesson', () => {
-    expect(afterFreeLesson(paid(true), l1, l2)).toEqual({ next: l2, shut: 0 })
-    expect(afterFreeLesson(paid(true), l4, undefined)).toEqual({ next: undefined, shut: 0 })
+    expect(afterFreeLesson(paid(true), l1, l2)).toEqual({ next: l2, offer: null })
+    expect(afterFreeLesson(paid(true), l4, undefined)).toEqual({ next: undefined, offer: null })
+  })
+})
+
+describe('offerAtEnd', () => {
+  it.each(['whole', 'line'] as const)('sells (%s) at the end of the lesson, never in a review nor on the trail', (rest) => {
+    expect(offerAtEnd(rest, { requested: false, fromTrail: false })).toBe(rest)
+    expect(offerAtEnd(rest, { requested: true, fromTrail: false })).toBeNull()
+    expect(offerAtEnd(rest, { requested: false, fromTrail: true })).toBeNull()
   })
 })
 
@@ -70,6 +82,7 @@ describe('redeemErrorCode', () => {
   it('names each refusal by the code the API sent', () => {
     expect(redeemErrorCode(404, { code: 'ACCESS_CODE_INVALID' })).toBe('ACCESS_CODE_INVALID')
     expect(redeemErrorCode(410, { code: 'ACCESS_CODE_EXPIRED' })).toBe('ACCESS_CODE_EXPIRED')
+    expect(redeemErrorCode(410, { code: 'ACCESS_CODE_REFUNDED' })).toBe('ACCESS_CODE_REFUNDED')
     expect(redeemErrorCode(409, { code: 'ACCESS_CODE_EXHAUSTED' })).toBe('ACCESS_CODE_EXHAUSTED')
     expect(redeemErrorCode(403, { code: 'GUEST_CANNOT_REDEEM' })).toBe('GUEST_CANNOT_REDEEM')
   })
@@ -84,6 +97,15 @@ describe('redeemErrorCode', () => {
 
   it('falls back to a generic refusal for anything else', () => {
     expect(redeemErrorCode(500, { code: 'SOMETHING_NEW' })).toBe('UNKNOWN')
+  })
+})
+
+describe('codeProblem', () => {
+  it('says why the code opens nothing, and nothing about a good one', () => {
+    expect(codeProblem('ready')).toBeNull()
+    expect(codeProblem('used')).toBe('ACCESS_CODE_EXHAUSTED')
+    expect(codeProblem('expired')).toBe('ACCESS_CODE_EXPIRED')
+    expect(codeProblem('refunded')).toBe('ACCESS_CODE_REFUNDED')
   })
 })
 

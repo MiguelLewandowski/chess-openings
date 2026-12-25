@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/roles.guard'
 import { Roles } from '../auth/roles.decorator'
 import { trackerFor } from '../../common/client-ip-throttler.guard'
 import { getClientIpSecret } from '../../common/env'
+import { CourseLadderService } from './course-ladder.service'
 import { MetricsService } from './metrics.service'
 import { MetricsQueryDto, RecordEventDto } from './dto/metrics.dto'
 
@@ -21,14 +22,14 @@ interface MaybeAuthenticatedRequest {
 export class EventsController {
   constructor(private readonly metrics: MetricsService) {}
 
-  // One visit per page load, one start per lesson opened, a demonstration, a diagnosis: 10 a minute is plenty for a person.
+  // One visit per page load, one per course page or lesson opened, a touch in Buy: 20 a minute is plenty for a person.
   @Post()
   @HttpCode(204)
   @UseGuards(OptionalJwtAuthGuard)
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @ApiOperation({
-    summary: 'Record a visit, a finished demonstration, a diagnosis, a lesson start or a finished day, for the owner numbers',
-    description: 'The first three are counted once a day per visitor, as a hash with a salt of the day (no IP kept). A lesson start and a finished day need a session.',
+    summary: 'Record a visit, a finished demonstration, a diagnosis, a course page, a touch in Buy, a lesson start or a finished day, for the owner numbers',
+    description: 'All but the last two are counted once a day per visitor, as a hash with a salt of the day (no IP kept). An unknown course or place is not recorded and is no error. A lesson start and a finished day need a session.',
   })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 400, description: 'Unknown type, or an event that needs a session or a lesson without it.' })
@@ -41,6 +42,8 @@ export class EventsController {
       ip: dto.type === 'lesson_start' ? null : trackerFor(req, getClientIpSecret()),
       userAgent: dto.userAgent ?? null,
       source: dto.source ?? null,
+      course: dto.course ?? null,
+      place: dto.place ?? null,
     })
   }
 }
@@ -51,7 +54,10 @@ export class EventsController {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('ADMIN')
 export class AdminMetricsController {
-  constructor(private readonly metrics: MetricsService) {}
+  constructor(
+    private readonly metrics: MetricsService,
+    private readonly ladders: CourseLadderService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Funnel, retention and usage numbers of the last 7, 30 or 90 days (ADMIN only)' })
@@ -59,5 +65,13 @@ export class AdminMetricsController {
   @ApiResponse({ status: 403, description: 'Forbidden — ADMIN role required.' })
   read(@Query() query: MetricsQueryDto) {
     return this.metrics.read(query.days ?? 30)
+  }
+
+  @Get('courses')
+  @ApiOperation({ summary: 'From the course page to the first paid lesson, for each course on sale (ADMIN only)' })
+  @ApiResponse({ status: 200, description: 'CourseLadder[] read-model.' })
+  @ApiResponse({ status: 403, description: 'Forbidden: ADMIN role required.' })
+  courses(@Query() query: MetricsQueryDto) {
+    return this.ladders.read(query.days ?? 30)
   }
 }

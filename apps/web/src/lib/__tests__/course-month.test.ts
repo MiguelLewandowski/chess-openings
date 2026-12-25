@@ -27,12 +27,12 @@ it('does not work out who stopped from a small group', () => {
 
 it('writes the page as a spreadsheet', () => {
   const report = {
-    name: 'Defesa; do "Professor"', sales: 2, refunds: 1, redemptions: 1, students: 6, lessonsDone: 5,
+    name: 'Defesa; do "Professor"', sales: 2, refunds: 1, kept: 1, viewers: 9, buyers: null, redemptions: 1, students: 6, lessonsDone: 5,
     lessons: [{ title: 'Um', started: 6, completed: 5 }, { title: 'Dois', started: null, completed: null }],
   }
   expect(courseMonthCsv(report, '2026-12', messagesFor('pt').courses.report)).toBe(
     '\uFEFF' +
-      ['Curso;"Defesa; do ""Professor"""', 'Mês;2026-12', 'Vendas;2', 'Devolvidas;1', 'Códigos usados;1', 'Alunos no mês;6', 'Lições feitas;5', '',
+      ['Curso;"Defesa; do ""Professor"""', 'Mês;2026-12', 'Compras aprovadas;2', 'Devolvidas;1', 'Vendas que contam;1', 'Viram a página do curso;9', 'Tocaram em Comprar;poucos ainda', 'Códigos usados;1', 'Alunos no mês;6', 'Lições feitas;5', '',
         'Lição;Abriram;Terminaram;Pararam', 'Um;6;5;1', 'Dois;poucos ainda;poucos ainda;poucos ainda', ''].join('\r\n'),
   )
 })

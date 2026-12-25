@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { notices } from '../../../scripts/third-party-notices.mjs'
+import { installed, notices } from '../../../scripts/third-party-notices.mjs'
 
 const root = join(__dirname, '..', '..', '..')
 
@@ -28,6 +28,15 @@ describe('the copyright notices served at /licencas/avisos.txt', () => {
     ['EB Garamond', 'The EB Garamond Project Authors'],
   ])('carries the notice of %s', (_, notice) => {
     expect(text).toContain(notice)
+  })
+
+  // The code of the site is not free software: a library under these licences, even one that came in
+  // through another, would ask for all of it to be. Stockfish and Maia are files served whole from
+  // public/, each with its own section at /licencas.
+  it('has no library under a GPL licence among them', () => {
+    // A choice, as in "(MIT OR GPL-3.0)", is fine while one of its sides is.
+    const copyleft = ([, { license }]: [string, { license?: string }]) => !license || license.split(/ OR /i).every((one) => /GPL|GNU/i.test(one))
+    expect([...(installed() as Map<string, { license?: string }>)].filter(copyleft).map(([name]) => name)).toEqual([])
   })
 
   it('is written by the build', () => {

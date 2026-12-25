@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
+import { lineChanged, parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { pairContent } from './content-pairing'
 import { collectMoves, insertContent, orderedIds } from './prisma-content.repository'
@@ -32,6 +32,8 @@ export interface StoredExercise {
   description: string | null
   initialFen: string | null
   retiredAt: Date | null
+  // See Challenge.
+  challenges: Prisma.JsonValue
   // Ordered by id, as the lesson endpoint orders them: the first child is the main line.
   moves: StoredMove[]
 }
@@ -73,6 +75,8 @@ export interface ExerciseChange {
   comments: TextDiff[]
   // The videos the moves point to (see MoveSource), as the PGN writes them.
   sources: TextDiff[]
+  // The series, for a lesson made of them.
+  challenges: { before: number; after: number; changed: number[] }
   // Moves of the tree that carry alternatives, before and after.
   alternatives: { before: number; after: number }
   data: IngestExerciseData
@@ -111,6 +115,8 @@ export interface InPlacePlan {
   newLessons: IngestLessonData[] // without the exercises that already exist
   newExercises: { lessonId: string; label: string; data: IngestExerciseData }[]
   exercises: ExerciseChange[]
+  // Lessons whose practice now asks for moves it did not have: who practised before sees them first.
+  lineChanges: { lessonId: string; title: string }[]
   placements: ExercisePlacement[]
   retiredLessons: { lessonId: string; title: string }[]
   retiredExercises: RetiredExercise[]
@@ -136,6 +142,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
     newLessons: isNew.map((lesson) => ({ ...lesson, exercises: pairing.exercises.filter((e) => next.lessons[e.lesson] === lesson && !e.stored).map((e) => e.data) })),
     newExercises: [],
     exercises: [],
+    lineChanges: [],
     placements: [],
     retiredLessons: [],
     retiredExercises: [],
@@ -170,6 +177,9 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
     const change = diffExercise(title, exercise, data)
     if (change) plan.exercises.push(change)
     else if (placed) plan.unchanged++
+    if (change && home && data.type === 'PRACTICE' && data.cardKind === null && lineChanged(change.before.mainLine, change.after.mainLine)) {
+      plan.lineChanges.push({ lessonId: home.id, title })
+    }
   }
 
   plan.retiredLessons = stored.lessons
@@ -323,6 +333,10 @@ export function planTextUpdate(whole: StoredOpening, revised: IngestStudyData): 
         problems.push(`${label}: lances diferentes a partir de "${storedKeys[where] ?? '(fim)'}" no banco / "${nextKeys[where] ?? '(fim)'}" no PGN`)
         return
       }
+      if (canonical(exercise.challenges) !== canonical(nextExercise.challenges)) {
+        problems.push(`${label}: desafio mudou; atualize sem --texto`)
+        return
+      }
       if (exercise.title !== nextExercise.title || exercise.description !== nextExercise.description) {
         exercises.push({
           exerciseId: exercise.id,
@@ -428,6 +442,7 @@ function diffExercise(lessonTitle: string, stored: StoredExercise, next: IngestE
     stored.title === next.title &&
     stored.description === next.description &&
     stored.initialFen === next.initialFen &&
+    canonical(stored.challenges) === canonical(next.challenges) &&
     canonical(before) === canonical(after)
   if (same) return null
 
@@ -450,9 +465,16 @@ function diffExercise(lessonTitle: string, stored: StoredExercise, next: IngestE
     },
     comments: diffTexts(before, after, commentText),
     sources: diffTexts(before, after, sourceText),
+    challenges: diffChallenges(parseChallenges(stored.challenges) ?? [], next.challenges ?? []),
     alternatives: { before: countAlternatives(before), after: countAlternatives(after) },
     data: next,
   }
+}
+
+// By place in the series, from 1.
+function diffChallenges(before: Challenge[], after: Challenge[]): ExerciseChange['challenges'] {
+  const longest = before.length > after.length ? before : after
+  return { before: before.length, after: after.length, changed: longest.flatMap((_, i) => (canonical(before[i]) === canonical(after[i]) ? [] : [i + 1])) }
 }
 
 function storedTree(moves: StoredMove[]): ComparableNode[] {
@@ -589,6 +611,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
               description: true,
               initialFen: true,
               retiredAt: true,
+              challenges: true,
               moves: {
                 orderBy: { id: 'asc' },
                 select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true, coachInsights: true, visualMarkers: true, alternatives: true, share: true },
@@ -620,8 +643,8 @@ export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePla
 
       const moves: Prisma.MoveCreateManyInput[] = []
       for (const { exerciseId, data } of plan.exercises) {
-        const { title, description, initialFen } = data
-        await tx.exercise.update({ where: { id: exerciseId }, data: { title, description, initialFen } })
+        const { title, description, initialFen, challenges } = data
+        await tx.exercise.update({ where: { id: exerciseId }, data: { title, description, initialFen, challenges: jsonOrNull(challenges) } })
         await tx.move.deleteMany({ where: { exerciseId } })
         collectMoves(data.moves, exerciseId, null, moves, nextId)
       }
@@ -630,6 +653,7 @@ export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePla
       for (const { exerciseId, heir } of plan.retiredExercises) if (heir) await shareReviews(tx, exerciseId, heir.exerciseId)
       await tx.exercise.updateMany({ where: { id: { in: plan.retiredExercises.map((e) => e.exerciseId) } }, data: { retiredAt: now } })
       await tx.lesson.updateMany({ where: { id: { in: plan.retiredLessons.map((l) => l.lessonId) } }, data: { retiredAt: now } })
+      await tx.lesson.updateMany({ where: { id: { in: plan.lineChanges.map((l) => l.lessonId) } }, data: { lineChangedAt: now } })
       await recordRelease(tx, plan.openingId, release)
     },
     { timeout: 120_000 },

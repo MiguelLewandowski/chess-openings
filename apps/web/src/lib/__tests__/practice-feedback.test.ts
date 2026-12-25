@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { coachWords, lastStudentMove, practiceFeedback } from '../practice-feedback'
+import { practiceFeedback } from '../practice-feedback'
 import { coachLine } from '../coach-message'
 
 const moves = [
@@ -48,47 +48,3 @@ describe('practiceFeedback', () => {
 
 // The verdict on screen is keyed by this: it must not change when the other side answers, or the
 // "Certo!" and the combo would play their animation twice for one move.
-describe('lastStudentMove', () => {
-  it('should stay the same while the opponent thinks and once they have replied', () => {
-    expect(lastStudentMove(moves, 'b1')).toBe('b1')
-    expect(lastStudentMove(moves, 'w2')).toBe('b1')
-  })
-
-  it('should be null before the student has played', () => {
-    expect(lastStudentMove(moves, null)).toBeNull()
-    expect(lastStudentMove(moves, 'w1')).toBeNull()
-  })
-})
-
-describe('coachWords', () => {
-  const said = coachLine.text('O peão do rei no centro.')
-  const reply = coachLine.text('As pretas espelham.')
-
-  it('should say only the comment when there is no move comment', () => {
-    expect(coachWords({ comment: reply, moveComments: [] })).toEqual([reply])
-  })
-
-  it('should put the comment on the student move first and the reply after it', () => {
-    expect(coachWords({ comment: reply, moveComments: [said] })).toEqual([said, reply])
-  })
-
-  it('should say the move comment once while the opponent is still thinking', () => {
-    expect(coachWords({ comment: said, moveComments: [said] })).toEqual([said])
-    expect(coachWords({ comment: coachLine.text('O peão do rei no centro.'), moveComments: [said] })).toEqual([said])
-  })
-
-  it('should keep the alternative notice and the book comment above the reply', () => {
-    const notice = coachLine.move('alsoGood', 'e4', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')
-    expect(coachWords({ comment: said, moveComments: [notice, said] })).toEqual([notice, said])
-    expect(coachWords({ comment: reply, moveComments: [notice, said] })).toEqual([notice, said, reply])
-  })
-
-  it('should not repeat the generic end line under the closing words', () => {
-    const done = coachLine.copy('lessonCompleted')
-    expect(coachWords({ comment: done, moveComments: [] })).toEqual([done])
-    expect(coachWords({ comment: done, moveComments: [said] })).toEqual([said])
-  })
-})
-
-// The owner (17/12/2026): during the lesson the panel shows the move's comment, what to do now
-// and the controls; the combo only when it goes up, beside the "Certo!" that made it go up.

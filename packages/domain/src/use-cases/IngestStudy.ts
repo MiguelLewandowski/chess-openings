@@ -1,9 +1,10 @@
-import type { IPgnParser, ParsedChapter, ParsedNode } from '../services/IPgnParser'
+import { StudyFileError, type IPgnParser, type ParsedChapter, type ParsedNode } from '../services/IPgnParser'
 import type { IEngineService, EngineEvaluation } from '../services/IEngineService'
 import type { ICoachService, CoachInsight, CoachRequest } from '../services/ICoachService'
 import type { IContentRepository, StudyIdentity } from '../repositories/IContentRepository'
 import { pathOpeningName, type OpeningStyle } from '../entities/OpeningStyle'
 import { DEFAULT_LANGUAGE, type Language } from '../entities/Language'
+import { isChallengeTitle } from '../entities/Challenge'
 import { branchOf, type LessonLine } from '../entities/LessonBranch'
 import type { CardKind, IngestStudyData, IngestLessonData, IngestExerciseData, IngestMoveNode } from '../entities/StudyContent'
 
@@ -53,6 +54,9 @@ export interface LessonChapters<T extends { title: string } = ParsedChapter> {
   cards: { chapter: T; kind: CardKind; title: string }[]
   // Replaces the default practice (replaying the lesson line) with tasks of its own.
   practice?: T
+  // The lesson is this series of challenges and nothing else: `lesson` is the first of them, under
+  // the title of the lesson.
+  challenges?: T[]
 }
 
 export class IngestStudy {
@@ -71,14 +75,18 @@ export class IngestStudy {
 
     const groups = applyFilters(groupLessons(parsed), options)
     if (groups.length === 0) throw new Error('No chapters found after filtering.')
+    const mixed = groups.flatMap(seriesProblem)
+    if (mixed.length > 0) throw new StudyFileError(mixed)
 
     const identity = studyIdentity(groups, options)
     const records = await this.contentRepo.countProgress(identity)
     if (records > 0 && options.eraseProgress !== records) throw new ProgressAtRiskError(identity.openingSlug, records)
 
-    const allChapters = groups.flatMap((g) => [g.lesson, ...(g.practice ? [g.practice] : []), ...g.cards.map((c) => c.chapter)])
+    // Nobody evaluates or comments a challenge: its answers and reasons come from the rules.
+    const lines = groups.filter((g) => !g.challenges)
+    const allChapters = lines.flatMap((g) => [g.lesson, ...(g.practice ? [g.practice] : []), ...g.cards.map((c) => c.chapter)])
     const fensToEvaluate = allChapters.flatMap((c) => [c.initialFen, ...collectFens(c.rootNodes)])
-    const coachRequests = options.useAuthorComments ? [] : groups.flatMap((g) => coachRequestsFor(g.lesson))
+    const coachRequests = options.useAuthorComments ? [] : lines.flatMap((g) => coachRequestsFor(g.lesson))
 
     const [evaluations, coachInsights] = await Promise.all([
       this.engineService.getEvaluationsBatch(fensToEvaluate, 20),
@@ -93,7 +101,8 @@ export class IngestStudy {
 // Cards are exported as chapters named "<lesson title> | Crítica: ..." or
 // "<lesson title> | Armadilha: ...", and a lesson's own practice as
 // "<lesson title> | Prática: ...". They attach to the lesson with that title; anything else
-// (including a card whose lesson is missing) is a lesson of its own.
+// (including a card whose lesson is missing) is a lesson of its own. The chapters named
+// "<lesson title> | Desafio N" are a whole lesson, a series of challenges.
 export function groupLessons<T extends { title: string }>(chapters: T[]): LessonChapters<T>[] {
   const groups: LessonChapters<T>[] = []
   const byTitle = new Map<string, LessonChapters<T>>()
@@ -105,6 +114,16 @@ export function groupLessons<T extends { title: string }>(chapters: T[]): Lesson
     const kind = cardKindOf(cardTitle)
     const owner = lessonTitle ? byTitle.get(lessonTitle) : undefined
 
+    if (lessonTitle && isChallengeTitle(chapter.title)) {
+      if (owner) {
+        owner.challenges = [...(owner.challenges ?? []), chapter]
+        continue
+      }
+      const series: LessonChapters<T> = { lesson: { ...chapter, title: lessonTitle }, cards: [], challenges: [chapter] }
+      groups.push(series)
+      byTitle.set(lessonTitle, series)
+      continue
+    }
     if (owner && kind) {
       owner.cards.push({ chapter, kind, title: cardTitle })
       continue
@@ -118,6 +137,14 @@ export function groupLessons<T extends { title: string }>(chapters: T[]): Lesson
     byTitle.set(chapter.title, group)
   }
   return groups
+}
+
+// A series is played on a screen of its own, which shows nothing else.
+function seriesProblem({ lesson, challenges, cards, practice }: LessonChapters): string[] {
+  const lost = (challenges?.slice(1) ?? [lesson]).find((chapter) => chapter.takeaway)
+  if (lost) return [`capítulo "${lost.title}": [Takeaway] só vale no primeiro desafio de uma lição de desafios`]
+  if (!challenges || (lesson.challenge && cards.length === 0 && !practice)) return []
+  return [`lição "${lesson.title}": tem desafios e também demonstração, prática ou cartão. Uma lição de desafios só tem desafios`]
 }
 
 function cardKindOf(title: string): CardKind | null {
@@ -136,6 +163,8 @@ export function findReviewMarkers(chapters: ParsedChapter[]): string[] {
   }
   for (const chapter of chapters) {
     if (chapter.intro.includes(REVIEW_MARKER)) found.push(`${chapter.title}: pergunta do cartão`)
+    if (chapter.challenge?.after?.includes(REVIEW_MARKER)) found.push(`${chapter.title}: frase depois do acerto`)
+    if (chapter.takeaway?.includes(REVIEW_MARKER)) found.push(`${chapter.title}: frase que fica`)
     visit(chapter, chapter.rootNodes)
   }
   return found
@@ -225,7 +254,7 @@ function buildStudyData(
   insights: Record<string, CoachInsight>,
   options: IngestOptions,
 ): IngestStudyData {
-  const branches = branchOf(groups.map((g) => lessonLine(g.lesson)))
+  const branches = branchOf(groups.map((g) => (g.challenges ? { initialFen: g.lesson.initialFen, sans: [] } : lessonLine(g.lesson))))
   const keys = lessonKeys(groups)
   return {
     ...studyIdentity(groups, options),
@@ -277,13 +306,27 @@ function buildLesson(
     quickStart: lesson.quickStart ?? false,
     promise: lesson.promise,
     initialFen: lesson.initialFen,
-    exercises: [
+    exercises: group.challenges ? [buildSeries(lesson, group.challenges)] : [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),
       group.practice
         ? buildTaskPractice(group.practice, `${lesson.title} - Practice`, evaluations, insights)
         : buildExercise(lesson, `${lesson.title} - Practice`, 'PRACTICE', null, evaluations, insights),
       ...group.cards.map((card) => buildExercise(card.chapter, card.title, 'PRACTICE', card.kind, evaluations, insights)),
     ],
+  }
+}
+
+// One exercise for the whole series: the lesson is done, and scored, once, at the end.
+function buildSeries(lesson: ParsedChapter, chapters: ParsedChapter[]): IngestExerciseData {
+  return {
+    title: `${lesson.title} - Practice`,
+    type: 'PRACTICE',
+    cardKind: null,
+    // Said at the end, since a series has no introduction of its own.
+    description: lesson.takeaway ?? null,
+    initialFen: lesson.initialFen,
+    moves: [],
+    challenges: chapters.flatMap((chapter) => chapter.challenge ?? []),
   }
 }
 

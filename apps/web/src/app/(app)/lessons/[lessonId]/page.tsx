@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { cache } from "react"
+import { ChallengeLesson } from "@/components/challenge/ChallengeLessonLoader"
 import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import { FirstPosition } from "@/components/chess/FirstPosition"
@@ -18,12 +19,14 @@ import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
+import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { alongPath } from "@/lib/lesson-steps"
+import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
-import { afterFreeLesson, type LockedCourse } from "@/lib/course-access"
-import { courseInvite, type CourseInviteView } from "@/lib/course-invite"
+import { afterFreeLesson, offerAtEnd, type LockedCourse } from "@/lib/course-access"
+import { courseInvite, courseLine, type CourseInviteView } from "@/lib/course-invite"
 import { CourseInvite } from "@/components/course/CourseInvite"
 import { getI18n } from "@/i18n/server"
 import type { Messages } from "@/i18n/messages"
@@ -55,12 +58,6 @@ async function afterTutorial(slug: string, token: string, t: Messages): Promise<
     return end.kind === 'tutorial' ? { url: end.url, label: format(t.lesson.nextCourse, { name: end.name }) } : { url: end.url, label: t.lesson.chooseOpening }
 }
 
-// Where the end of the run leads.
-interface WayOn {
-    url: string
-    label: string
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
     const session = await getSession()
     if (!session) return {}
@@ -78,9 +75,8 @@ export default async function LessonPage({
     params: Promise<{ lessonId: string }>
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
     // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
-    // `seguir` marks a card opened from the lesson's end: its own end goes on to the next lesson.
     // `relampago` and `volta` carry a quick review between lessons (see quick-review).
-    searchParams: Promise<{ exercise?: string; trilha?: string; relampago?: string; volta?: string; seguir?: string }>
+    searchParams: Promise<{ exercise?: string; trilha?: string; relampago?: string; volta?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -136,15 +132,12 @@ export default async function LessonPage({
     const isCard = Boolean(selectedExercise?.cardKind)
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const { next: nextLesson, shut } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
+    const { next: nextLesson, offer: rest } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
-    // The end of the lesson's line leads to its critical position, while it was never played: the
-    // moment the line prepares. The card's end then goes on to the next lesson.
-    // Not after the last free lesson of a course the student does not have, whose end offers the rest.
-    const sells = shut > 0 && !requested && !fromTrail
-    const critical = !requested && !fromTrail && !sells ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
-    const leadsOn = isCard && resolvedSearch.seguir === '1'
+    // The last free lesson of a course the student does not have ends offering the rest.
+    const offers = offerAtEnd(rest, { requested: Boolean(requested), fromTrail })
+    const sells = offers === 'whole'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
@@ -154,15 +147,15 @@ export default async function LessonPage({
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
-    const offer = sells
-        ? apiClient.openings.findBySlug(lesson.opening.slug, session.apiToken).then(opening => opening && courseInvite(opening, 'fim', screen.locale, t), () => null)
-        : null
+    // Read together with the rest; without an answer (API hiccup) the lesson ends as usual.
+    const onSale = offers ? apiClient.openings.findBySlug(lesson.opening.slug, session.apiToken).catch(() => null) : null
     const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
         ? reviewQueueAfter(quickRun ? shortestFirst(due) : due, requested.id, [...reviewedToday, requested.id])
         : null
     const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
+    const afterLesson = wayOnToNextLesson({ next: nextLesson, closed: rest === 'whole', queue: reviewQueueAfter(due, selectedExercise?.id ?? '', reviewedToday), locale: screen.locale, t })
     const next: WayOn = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
         : quickNext
@@ -173,14 +166,12 @@ export default async function LessonPage({
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
             : { url: '/painel', label: t.lesson.reader.closeDay }
-        : critical
-        ? { url: `/lessons/${lesson.id}?exercise=${critical.id}&seguir=1`, label: t.lesson.critical }
-        : isCard && !leadsOn
+        : isCard
         ? nextCard
             ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
             : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
-        : nextLesson
-        ? { url: `/lessons/${nextLesson.id}`, label: t.lesson.nextLesson }
+        : afterLesson
+        ? afterLesson
         : lesson.opening.isTutorial
         ? await afterTutorial(lesson.opening.slug, session.apiToken, t)
         : { url: `/openings/${lesson.opening.slug}`, label: t.lesson.nextLesson }
@@ -219,11 +210,10 @@ export default async function LessonPage({
     // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
     // never the lesson just played (the list was read before its run is saved). A guest is not
     // offered one: their end screen invites them to keep the progress.
-    // Nor before the lesson's critical position: it waits for the end of that card.
-    const quickReview = critical ? undefined : lessonQuickReview({
+    const quickReview = lessonQuickReview({
         userId: session.userId,
         isGuest,
-        requested: Boolean(requested) && !leadsOn,
+        requested: Boolean(requested),
         fromTrail,
         due,
         reviewedToday,
@@ -235,9 +225,7 @@ export default async function LessonPage({
     const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
-    const stamp = isCard && selectedExercise.cardKind
-        ? t.chess.cardKind[selectedExercise.cardKind]
-        : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
+    const stamp = titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
 
     // The author of a draft writes what they would change on the strip above the board.
     const isDraft = lesson.opening.access?.status === 'DRAFT'
@@ -248,25 +236,63 @@ export default async function LessonPage({
         ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
         : { href: backHref, label: backLabel }
 
+    // A lesson with other replies is asked for on its whole tree, so the line from memory can take one
+    // of them: on its day, the way drawn among those already seen; else, the lesson's own line.
+    const paths = watchExercise ? lesson.paths : null
+    const watch = watchExercise ? toSession(watchExercise) : null
+    const practice = toSession(selectedExercise)
     const line = {
-        watch: watchExercise ? toSession(watchExercise) : null,
-        practice: toSession(selectedExercise),
+        watch,
+        practice: watch && paths ? { ...practice, moves: review ? alongPath(watch.moves, paths.next) : watch.moves } : practice,
         knownMoves: lesson.knownMoves,
     }
-    const fromMemory = Boolean(requested)
+    // The moves worth thinking about are asked in the middle of the line, with the author's card if any.
+    const questions = watchExercise && Object.fromEntries(
+        lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards })
+            .map(({ move, card }) => [move.fen, card?.description ?? null]),
+    )
+    // A line that changed since the student practised it is new to them, on its day too: shown first.
+    const changed = lesson.changed && watchExercise !== undefined
+    const fromMemory = Boolean(requested) && !changed
     const opensByEnd = line.watch !== null && !fromMemory
-    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
+    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: { seen: (lesson.paths?.seen ?? 1) + Number(changed && lesson.paths !== null), total: lesson.paths?.total ?? 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
-    const invite = await offer
+    const opening = await onSale
+    const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
+    const teaser = opening && !sells ? courseLine(opening, screen.locale, t) : null
+
+    const strip = isDraft && (
+        <PreviewStrip>
+            <PreviewNote course={courseName(lesson.opening.name)} lessonId={lesson.id} lesson={lessonName} />
+        </PreviewStrip>
+    )
+    if (selectedExercise.challenges?.length) {
+        return (
+            <CourseScreenFrame screen={screen} strip={strip}>
+                <main className="flex-1">
+                    <LessonStartBeacon lessonId={lesson.id} />
+                    <ChallengeLesson
+                        key={selectedExercise.id}
+                        exerciseId={selectedExercise.id}
+                        challenges={selectedExercise.challenges}
+                        takeaway={selectedExercise.description}
+                        place={place}
+                        nextUrl={next.url}
+                        nextLabel={next.label}
+                        trail={trail}
+                        trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
+                        invite={isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />}
+                        notice={isDraft || Boolean(screen.notice)}
+                    />
+                </main>
+            </CourseScreenFrame>
+        )
+    }
 
     return (
         <CourseScreenFrame
             screen={screen}
-            strip={isDraft && (
-                <PreviewStrip>
-                    <PreviewNote course={courseName(lesson.opening.name)} lessonId={lesson.id} lesson={lessonName} />
-                </PreviewStrip>
-            )}
+            strip={strip}
         >
             <main className="flex-1">
                 <LessonStartBeacon lessonId={lesson.id} />
@@ -290,8 +316,10 @@ export default async function LessonPage({
                                 {!isDraft && <ReportMistake course={courseName(lesson.opening.name)} lesson={lessonName} className="mt-3 inline-flex min-h-11 items-center" />}
                             </>
                         }
-                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) && !changed, changed }}
                         {...line}
+                        questions={questions}
+                        deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}
                         fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}
@@ -301,13 +329,19 @@ export default async function LessonPage({
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                         invites={{
                             account: isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />,
-                            email: (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
+                            // The first place of all: the rest of the course goes there, before any other.
+                            email: teaser ? (
+                                <Link href={teaser.href} className="ls-link">
+                                    {teaser.label}
+                                </Link>
+                            ) : (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
                         }}
                         offer={invite && <CourseInvite invite={invite} />}
                         review={run}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
-                        quickReview={quickReview}
+                        // Not even decided when the course takes its place: it would count as offered.
+                        quickReview={teaser ? undefined : quickReview}
                         // A page that opens from memory is already drawn by the server.
                         loading={line.watch && fromMemory && <MemoryStart place={place} {...line} instructed={lesson.opening.isTutorial} review={run} />}
                     />
