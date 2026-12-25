@@ -2,7 +2,7 @@ import { STARTING_FEN, positionKey } from '@chess-openings/domain'
 import { describe, expect, it } from 'vitest'
 import { readCourse } from '../course'
 import { averageCost, evaluatePosition, worthEvaluating } from '../repertoire/evaluate'
-import { countPositions, courseAnswers, fenAfter } from '../repertoire/walk'
+import { addWalk, countPositions, courseAnswers, fenAfter } from '../repertoire/walk'
 import { ENGLISH_PGN, FakeEngine } from './helpers'
 
 const fen = (line: string) => line.split(' ').filter(Boolean).reduce(fenAfter, STARTING_FEN)
@@ -48,6 +48,28 @@ describe('countPositions', () => {
     const found = await countPositions({ color: 'b', depth: 2, book: new Map(), count })
     // c4 (1 in 50) is a gap worth showing, not a tree worth growing; c6 (9%) is not a likely choice.
     expect([...found.keys()]).toEqual(['', 'e4', 'c4', 'e4 e5', 'e4 e5 Nf3', 'e4 e5 Nc3'].map(key))
+  })
+})
+
+describe('countPositions, by what the page offers', () => {
+  it('should go on from a move few choose when the page offers it', async () => {
+    const { count } = counter({ '': { e4: 600, c4: 40 }, e4: { e5: 900 }, c4: { e5: 900 } })
+    const walk = async (offered?: (at: string) => string[]) => [...(await countPositions({ color: 'w', depth: 2, book: new Map(), count, offered })).keys()]
+    expect(await walk()).toEqual(['', 'e4', 'e4 e5'].map(key))
+    expect(await walk((at) => (at === key('') ? ['c4'] : []))).toEqual(['', 'e4', 'c4', 'e4 e5', 'c4 e5'].map(key))
+  })
+})
+
+describe('addWalk', () => {
+  it('should keep asking the student about a position that both colours get to, in any order of walks', async () => {
+    const { count } = counter({ '': { e4: 1000 }, e4: { e5: 1000 } })
+    const [white, black] = await Promise.all((['w', 'b'] as const).map((color) => countPositions({ color, depth: 2, book: new Map(), count })))
+    expect([white, black].map((walk) => walk.get(key('e4'))?.studentToMove)).toEqual([false, true])
+    for (const walks of [[white, black], [black, white]]) {
+      const table = new Map<string, { studentToMove: boolean }>()
+      for (const walk of walks) for (const [id, position] of walk) addWalk(table, id, position)
+      expect(['', 'e4', 'e4 e5'].map((line) => table.get(key(line))?.studentToMove)).toEqual([true, true, true])
+    }
   })
 })
 
