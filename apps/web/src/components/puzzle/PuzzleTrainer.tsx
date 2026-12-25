@@ -184,7 +184,7 @@ export function PuzzleTrainer({
             </div>
           </DrillAction>
           <p className="text-caption text-ink-500">
-            {p.nextKey} ·{' '}
+            {!goalMet && <>{p.nextKey} · </>}
             <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
               {p.lichess}
             </a>
