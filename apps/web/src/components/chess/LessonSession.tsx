@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove, type GameState } from '@/store/GameStore'
+import { walkPath } from '@chess-openings/domain'
+import { clearRun, pageCameBack, readRun, saveRun, type LessonRun } from '@/lib/lesson-run'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
-import { knownInPractice, type LessonStep } from '@/lib/lesson-steps'
+import { knownInPractice, pathTo, type LessonStep } from '@/lib/lesson-steps'
 import { KnownStart, LessonOpening, type LessonOpeningCopy } from './LessonOpening'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { PlayAlong } from './PlayAlong'
@@ -106,6 +108,14 @@ export default function LessonSession({
   const readPending = useMemo(() => latchedReader(() => readPendingRaw(browserSessionStorage(), practice.id)), [practice.id])
   const pendingRaw = useSyncExternalStore(subscribeNothing, readPending, () => null)
   const pending = useMemo(() => parsePendingReport(pendingRaw, practice.id), [pendingRaw, practice.id])
+  // Where a reload left the student, read once: from here on the tab's copy follows the lesson.
+  const readKept = useMemo(() => {
+    let kept: LessonRun | null | undefined
+    return () => (kept === undefined ? (kept = demo ? null : keptRun({ watch: fromMemory ? null : watch, practice })) : kept)
+    // The page hands over new objects when it refreshes; the lesson is still the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [practice.id, demo])
+  const kept = useSyncExternalStore(subscribeNothing, readKept, () => null)
   // The part of the lesson chosen by a button. Saving the run refreshes the page, which then sees a
   // line no longer due: how the lesson opened is the one of when it opened.
   const [chosen, setChosen] = useState<LessonStep | null>(null)
@@ -113,9 +123,9 @@ export default function LessonSession({
   // Saving the review refreshes the page, and the refreshed page no longer sees the line as due:
   // the way on is the one computed when the review opened.
   const [reviewWay] = useState(() => (review ? { review, nextUrl, nextLabel } : null))
-  const step: LessonStep = chosen ?? (pending ? 'recall' : firstStep)
+  const step: LessonStep = chosen ?? (pending ? 'recall' : (kept?.step ?? firstStep))
   const setupExercise = useGameStore((s) => s.setupExercise)
-  const restoreFinishedRun = useGameStore((s) => s.restoreFinishedRun)
+  const resumeRun = useGameStore((s) => s.resumeRun)
   useOpponentReveal()
   usePracticeSounds()
   const initializedFor = useRef<string | null>(null)
@@ -135,11 +145,30 @@ export default function LessonSession({
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
-    if (step === 'recall' && report && !restored.current) {
+    const run = report ? { step: 'recall', run: report } : { step: readKept()?.step, run: readKept() }
+    if (run.run && run.step === step && !restored.current) {
       restored.current = true
-      restoreFinishedRun(report)
+      resumeRun(run.run)
     }
-  }, [step, exercise, known, watch, setupExercise, readPending, practice.id, restoreFinishedRun])
+  }, [step, exercise, known, watch, setupExercise, readPending, readKept, practice.id, resumeRun])
+
+  const watchId = watch?.id
+  useEffect(() => {
+    if (demo) return
+    const storage = browserSessionStorage()
+    const keep = (state: GameState) => {
+      if (state.exerciseId !== practice.id && state.exerciseId !== watchId) return
+      const run = runOf(state, practice.id)
+      if (run) saveRun(storage, run)
+    }
+    keep(useGameStore.getState())
+    const stop = useGameStore.subscribe(keep)
+    return () => {
+      stop()
+      // Leaving a recorded lesson by the app's own links closes it; a reload never gets here.
+      if (useGameStore.getState().completionStatus === 'saved') clearRun(storage, practice.id)
+    }
+  }, [demo, practice.id, watchId])
 
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
@@ -201,4 +230,21 @@ export default function LessonSession({
       />
     </>
   )
+}
+
+// The lesson as the tab should remember it: nothing before the first move is worth keeping.
+function runOf(s: GameState, exerciseId: string): LessonRun | null {
+  if ((s.step !== 'play' && s.step !== 'recall') || s.startedAt === null) return null
+  const { step, mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, seconds, attemptId, completion } = s
+  const path = pathTo(s.exerciseMoves, s.currentNodeId)
+  return { exerciseId, step, path, mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, completion, ...(seconds !== null && { seconds }), ...(attemptId && { attemptId }) }
+}
+
+// The run this tab was in, when the lesson still has its moves. A recorded one only comes back with
+// the page itself.
+function keptRun({ watch, practice }: { watch: SessionExercise | null; practice: SessionExercise }): LessonRun | null {
+  const run = readRun(browserSessionStorage(), practice.id, Date.now())
+  const moves = run && (run.step === 'recall' ? practice : watch)?.moves
+  if (!run || !moves || walkPath(moves, run.path).length < run.path.length) return null
+  return run.completion && !pageCameBack() ? null : run
 }
