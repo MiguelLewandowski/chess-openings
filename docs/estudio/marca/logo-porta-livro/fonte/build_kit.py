@@ -136,17 +136,21 @@ og = svg(f'<rect width="1200" height="630" fill="{PAPER}"/>'
          f'{p(SYMBOL, INK)}<path fill="{INK}" d="{WD}"/></g>', '0 0 1200 630', (1200, 630))
 write('og-image.svg', og)
 
-# modulo de paths do app (gerado)
-ts = f'''// Gerado por docs/estudio/marca/logo-porta-livro/fonte/build_kit.py: nao edite a mao.
-// The "Porta-livro" mark: a round ex-libris seal with a rook whose door is an open book. One
-// evenodd path each (seal, rook hole, book pages). WORDMARK is "Casa Philidor" in EB Garamond
-// SemiBold converted to curves, placed for the lockup viewBox.
+# modulos de paths do app (gerados)
+GERADO = '// Gerado por docs/estudio/marca/logo-porta-livro/fonte/build_kit.py: nao edite a mao.\n'
+paths = GERADO + f'''// The "Porta-livro" mark: a round ex-libris seal with a rook whose door is an open book. One
+// evenodd path each (seal, rook hole, book pages). The name is in brand-wordmark.ts.
 
 export const SYMBOL_PATH = '{SYMBOL}'
 export const SYMBOL_SMALL_PATH = '{SMALL}'
-export const WORDMARK_PATH = '{G.compact(WD)}'
 export const LOCKUP_WIDTH = {LOCK_W}
 '''
-with open(os.path.join(ROOT, 'apps', 'web', 'src', 'components', 'ui', 'brand-paths.ts'), 'w', encoding='utf-8', newline='\n') as fh:
-    fh.write(ts)
+wordmark = GERADO + f'''// "Casa Philidor" in EB Garamond SemiBold converted to curves, placed for the lockup viewBox. A file
+// of its own: it is heavy, and most screens draw only the seal.
+
+export const WORDMARK_PATH = '{G.compact(WD)}'
+'''
+for name, ts in (('brand-paths.ts', paths), ('brand-wordmark.ts', wordmark)):
+    with open(os.path.join(ROOT, 'apps', 'web', 'src', 'components', 'ui', name), 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(ts)
 print('ok', LOCK_W, len(SYMBOL), len(SMALL))
