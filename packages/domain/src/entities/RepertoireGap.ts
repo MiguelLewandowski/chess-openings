@@ -41,6 +41,8 @@ export interface RepertoireReading {
   // ready[n]: the part of the games in which the first n moves of the student have an answer.
   ready: readonly number[]
   gaps: readonly RepertoireGap[]
+  // chosen[n]: what the student plays as their nth move, each with the commonest position it answers.
+  chosen: readonly ReadonlyMap<string, string>[]
   // Positions the walk stopped at because nobody counted what is played there.
   uncounted: readonly string[]
 }
@@ -77,6 +79,7 @@ export function readRepertoire(params: {
   const ready = [1]
   const gaps = new Map<string, RepertoireGap & { lineReach: number }>()
   const uncounted = new Set<string>()
+  const chosen: ReadonlyMap<string, string>[] = [new Map()]
   let stops = new Map<string, Stop>([[positionKey(STARTING_FEN), { reach: 1, line: [], lineReach: 1 }]])
 
   const theirMoves = () => {
@@ -95,11 +98,13 @@ export function readRepertoire(params: {
   for (let moveNumber = 1; moveNumber <= depth; moveNumber++) {
     if (color === 'black') theirMoves()
     const after = new Map<string, Stop>()
+    const here = new Map<string, string>()
     let answered = 0
-    for (const [key, stop] of stops) {
+    for (const [key, stop] of [...stops].sort(([, a], [, b]) => b.reach - a.reach)) {
       const answer = answers.get(key)
       if (answer) {
         answered += stop.reach
+        if (!here.has(answer.san)) here.set(answer.san, key)
         meet(after, answer.next, stop, answer.san, 1)
         continue
       }
@@ -117,12 +122,13 @@ export function readRepertoire(params: {
       })
     }
     ready.push(answered)
+    chosen.push(here)
     stops = after
     // What comes after the last move looked at is nobody's gap.
     if (color === 'white' && moveNumber < depth) theirMoves()
   }
 
-  return { ready, gaps: rankGaps([...gaps.values()].map(({ lineReach: _lineReach, ...gap }) => gap)), uncounted: [...uncounted] }
+  return { ready, gaps: rankGaps([...gaps.values()].map(({ lineReach: _lineReach, ...gap }) => gap)), chosen, uncounted: [...uncounted] }
 }
 
 function meet(stops: Map<string, Stop>, key: string, from: Stop, san: string, share: number): void {
@@ -186,4 +192,17 @@ export function gapPawns(ready: readonly number[], { moveNumber, reach }: Pick<R
   const climbs = after > before
   const last = climbs ? after : Math.min(before + 1, OPPONENTS)
   return { pawns: Array.from({ length: last - before }, (_, i) => before + i), climbs }
+}
+
+// The side a page opens on: the one the student already plays, since a hole in it is what they
+// notice; then the heavier gap. Who has nothing yet starts with Black, where the first question is
+// about the opponents and not about taste.
+export function sideToOpen(sides: Readonly<Record<PieceColor, { started: boolean; gap: Pick<RepertoireGap, 'reach' | 'cost'> | undefined }>>): PieceColor {
+  const { white, black } = sides
+  if (white.started !== black.started) {
+    const [mine, other]: PieceColor[] = white.started ? ['white', 'black'] : ['black', 'white']
+    return sides[mine].gap ? mine : other
+  }
+  if (!white.started || !white.gap) return 'black'
+  return black.gap && gapWeight(black.gap) >= gapWeight(white.gap) ? 'black' : 'white'
 }

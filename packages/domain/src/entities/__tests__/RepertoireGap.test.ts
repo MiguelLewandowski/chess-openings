@@ -9,7 +9,7 @@ import {
   isEssential,
   opponentPawns,
   rankGaps,
-  readRepertoire,
+  readRepertoire, sideToOpen,
   type PositionFrequency,
   type RepertoireGap,
 } from '../RepertoireGap'
@@ -93,11 +93,12 @@ describe('readRepertoire', () => {
       counted('e4 e6', { d4: [0.33033, 'e4 e6 d4'], Nf3: [0.35495, 'e4 e6 Nf3'] }),
     ])
     const answers = new Map([['e4', answer('e6', 'e4 e6')], ['e4 e6 d4', answer('d5', 'french')]])
-    const { ready, gaps, uncounted } = readRepertoire({ color: 'black', depth: 2, frequencies, answers })
+    const { ready, gaps, chosen, uncounted } = readRepertoire({ color: 'black', depth: 2, frequencies, answers })
     expect(ready[1]).toBeCloseTo(0.66424, 5)
     // 0.66424 x 0.33033
     expect(ready[2]).toBeCloseTo(0.21942, 5)
     expect(gaps.map((g) => [g.line.join(' '), g.moveNumber])).toEqual([['e4 e6 Nf3', 2], ['d4', 1]])
+    expect(chosen.map((moves) => [...moves])).toEqual([[], [['e6', 'e4']], [['d5', 'e4 e6 d4']]])
     expect(uncounted).toEqual([])
   })
 
@@ -167,5 +168,26 @@ describe('the pawns', () => {
 
   it('should not run past the last opponent', () => {
     expect(gapPawns([1, 1], gap({ moveNumber: 1, reach: 0 }))).toEqual({ pawns: [], climbs: false })
+  })
+})
+
+describe('sideToOpen', () => {
+  const side = (started: boolean, reach?: number) => ({ started, gap: reach === undefined ? undefined : { reach, cost: 0.2 } })
+
+  it('should open on the side the student already plays', () => {
+    // The French against 1.d4, though who has no first move with White meets that in every game.
+    expect(sideToOpen({ white: side(false, 1), black: side(true, 0.21659) })).toBe('black')
+    expect(sideToOpen({ white: side(true, 0.0337), black: side(false, 0.66424) })).toBe('white')
+  })
+
+  it('should move on to the other side when that one has no hole', () => {
+    expect(sideToOpen({ white: side(true), black: side(false, 0.66424) })).toBe('black')
+    expect(sideToOpen({ white: side(false, 1), black: side(true) })).toBe('white')
+  })
+
+  it('should start with Black who has nothing, and with the heavier hole who has both', () => {
+    expect(sideToOpen({ white: side(false, 1), black: side(false, 0.66424) })).toBe('black')
+    expect(sideToOpen({ white: side(true, 0.0337), black: side(true, 0.21659) })).toBe('black')
+    expect(sideToOpen({ white: side(true, 0.3), black: side(true, 0.21659) })).toBe('white')
   })
 })

@@ -40,6 +40,7 @@ function sourcesWith(games: PlayedGame[]): { sources: GameSources; source: IGame
 // A fake board: ply n is "fen-n" with the played move "p<n>"; legal moves start with "x".
 const positions: IGamePositions = {
   positionBefore: (moves, ply) => (ply < moves.length ? { fen: `fen-${ply}`, uci: `p${ply}`, san: moves[ply] } : null),
+  replay: () => null,
   legalMove: (_fen, uci) => (uci.startsWith('x') || uci.startsWith('p') ? { uci, san: `S${uci}` } : null),
 }
 

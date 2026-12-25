@@ -177,4 +177,34 @@ describe('planGuestMerge', () => {
     const plan = planGuestMerge(snapshot({ userId: 'g', styleArchetype: 'tactical' }), snapshot())
     expect(plan.user.styleArchetype).toBe('tactical')
   })
+
+  describe('the repertoire', () => {
+    const move = (id: string, san: string, chosen: string, answered: string | null = null) => ({
+      id, key: 'black/after 1.d4', san, chosenAt: day(chosen), answeredAt: answered ? day(answered) : null,
+    })
+    const merge = (guest: ReturnType<typeof move>, account?: ReturnType<typeof move>) =>
+      planGuestMerge(snapshot({ userId: 'g', repertoireMoves: [guest] }), snapshot({ repertoireMoves: account ? [account] : [] })).repertoireMoves
+    const pair = { guestCardId: 'g1', accountCardId: 'a1' }
+
+    it('brings the moves the account lacks', () => {
+      expect(merge(move('g1', 'd5', '2026-12-14'))).toEqual({ move: ['g1'], fold: [], takeMove: [] })
+    })
+
+    it('makes one card of the same move, with the schedule of who practised last', () => {
+      expect(merge(move('g1', 'd5', '2026-12-01', '2026-12-14'), move('a1', 'd5', '2026-12-02', '2026-12-10'))).toEqual({ move: [], fold: [{ ...pair, takeSchedule: true }], takeMove: [] })
+      // Chosen again as a guest, never practised there: the dates of the account stay.
+      expect(merge(move('g1', 'd5', '2026-12-14'), move('a1', 'd5', '2026-12-02', '2026-12-10')).fold).toEqual([{ ...pair, takeSchedule: false }])
+    })
+
+    it('keeps the move chosen last when they differ', () => {
+      expect(merge(move('g1', 'Nf6', '2026-12-14'), move('a1', 'd5', '2026-12-02', '2026-12-15'))).toEqual({ move: [], fold: [{ ...pair, takeSchedule: true }], takeMove: [pair] })
+      expect(merge(move('g1', 'Nf6', '2026-12-01', '2026-12-15'), move('a1', 'd5', '2026-12-02'))).toEqual({ move: [], fold: [{ ...pair, takeSchedule: false }], takeMove: [] })
+    })
+
+    it("fills in the rating band only where the account has none", () => {
+      const guest = snapshot({ userId: 'g', ratingBand: 'FROM_1400', ratingBandSource: 'GAMES' })
+      expect(planGuestMerge(guest, snapshot()).user).toMatchObject({ ratingBand: 'FROM_1400', ratingBandSource: 'GAMES' })
+      expect(planGuestMerge(guest, snapshot({ ratingBand: 'UP_TO_1000', ratingBandSource: 'CHOSEN' })).user).toMatchObject({ ratingBand: 'UP_TO_1000', ratingBandSource: 'CHOSEN' })
+    })
+  })
 })

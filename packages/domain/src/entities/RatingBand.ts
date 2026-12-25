@@ -5,6 +5,9 @@ import type { GamePlatform, GameSpeed } from '../services/IGameHistorySource'
 export const RATING_BANDS = ['UP_TO_1000', 'FROM_1000', 'FROM_1400', 'FROM_1800'] as const
 export type RatingBand = (typeof RATING_BANDS)[number]
 
+// CHOSEN: the student said it. GAMES: read from their games.
+export type RatingBandSource = 'CHOSEN' | 'GAMES'
+
 // Who has not said anything yet: the band can be changed on the same page.
 export const DEFAULT_RATING_BAND: RatingBand = 'FROM_1000'
 
