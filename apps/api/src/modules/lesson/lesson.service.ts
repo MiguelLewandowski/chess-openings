@@ -6,7 +6,7 @@ import { PrismaAssistantUsageRepository } from '../../infrastructure/repositorie
 import { assertCanOpenLesson, type LessonReader } from '../../infrastructure/lesson-access.query'
 import { playedSinceChange } from '../../infrastructure/line-change.query'
 import { LINE_LESSON } from '../../infrastructure/line-lesson.query'
-import { courseKeyOf, isPlayedOnce, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type LessonPart, type PathNode, type PracticePaths } from '@chess-openings/domain'
+import { courseKeyOf, isPlayedOnce, knownStretch, mainLine, parseChallenges, parseLessonNext, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type LessonPart, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 interface StoredLine {
   initialFen: string | null
@@ -72,7 +72,7 @@ export class LessonService {
     ])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
-    return { ...lesson, opening, exercises, knownMoves, paths, changed, ...(assistant && { assistant }) } as unknown as LessonDetail
+    return { ...lesson, next: parseLessonNext(lesson.next), opening, exercises, knownMoves, paths, changed, ...(assistant && { assistant }) } as unknown as LessonDetail
   }
 
   private async knownMoves(

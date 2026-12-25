@@ -10,6 +10,8 @@ export interface LessonIdeas {
   idea: string | null
   // The plan in full, for whoever opens the details.
   plan: string | null
+  // The normal move, for a game where the idea never comes (see LessonNext).
+  otherwise?: string | null
   // By the position after the move.
   reasons: Record<string, string>
 }
@@ -28,6 +30,8 @@ export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachIns
   }
   return { idea: whole && firstSentence(whole), plan: whole, reasons }
 }
+
+export const castleSide = (san: string): 'castle' | 'castleLong' | null => (san.startsWith('O-O-O') ? 'castleLong' : san.startsWith('O-O') ? 'castle' : null)
 
 // What the author says of the move that mates. The title already says that it is mate.
 const MATE_CRY = /^(?:xeque-?mate|mate|checkmate|¡?jaque mate)\s*[!.:,]\s*/i

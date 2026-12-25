@@ -17,6 +17,9 @@
 [Language "pt"]
 [LessonKey "exemplo-gambito"]
 [Promise "Oferecer um peão e abrir o centro."]
+[Next "O centro abriu, e o rei preto ainda está no meio | O-O: o rei sai do centro | Qb3: a dama mira f7"]
+[NextReply "Bb6"]
+[NextElse "Se o bispo preto não tomar em b4, jogue c3 e d4."]
 [Result "*"]
 
 1. e4 {Ocupa o centro.} 1... e5 2. Nf3 {Ataca e5.} 2... Nc6 3. Bc4 {Mira f7.} 3... Bc5 4. b4 {Oferece um peão para ganhar tempo.} 4... Bxb4 5. c3 {Ataca o bispo e prepara d4.} 5... Ba5 6. d4 {Abre o centro com o rei preto ainda no meio.} *

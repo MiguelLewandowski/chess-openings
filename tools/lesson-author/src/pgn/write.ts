@@ -1,4 +1,4 @@
-import { writeAlternativeTags, writeLessonPart, writeShareTag, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
+import { writeAlternativeTags, writeLessonPart, writeShareTag, type LessonNextTags, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
 import { STARTING_FEN, type Color, type LineNode } from '../chess/types'
 
 export interface NoteOutput {
@@ -23,6 +23,7 @@ export interface ChapterOutput {
   quickStart?: boolean // open to every student from the start; written as [Module]
   part?: LessonPart // the part of the course, a line when absent; written as [Part]
   promise?: string // what the student takes from the lesson; written as [Promise]
+  next?: LessonNextTags // what to do once the line is over; written as [Next], [NextReply] and [NextElse]
   language?: string // course language ("en", "es"); written as [Language] when not Portuguese
 }
 
@@ -47,6 +48,10 @@ function writeChapter(chapter: ChapterOutput): string {
   if (chapter.quickStart) headers.push(['Module', 'quick-start'])
   if (chapter.part) headers.push(['Part', writeLessonPart(chapter.part)])
   if (chapter.promise) headers.push(['Promise', chapter.promise])
+  const { next, reply, otherwise } = chapter.next ?? {}
+  if (next) headers.push(['Next', next])
+  if (reply) headers.push(['NextReply', reply])
+  if (otherwise) headers.push(['NextElse', otherwise])
   if (chapter.initialFen !== STARTING_FEN) headers.push(['SetUp', '1'], ['FEN', chapter.initialFen])
 
   const tokens: string[] = []

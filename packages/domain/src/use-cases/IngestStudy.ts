@@ -147,6 +147,8 @@ function lessonProblem(group: LessonChapters): string[] {
   const lines = partOf(group) === 'LINES'
   const lost = (challenges?.slice(1) ?? (lines ? [lesson] : [])).find((chapter) => chapter.takeaway)
   if (lost) return [`capítulo "${lost.title}": [Takeaway] só vale no começo de uma lição que se joga uma vez, nunca numa linha`]
+  const planned = [...(challenges ?? (lines ? [] : [lesson])), ...(practice ? [practice] : []), ...cards.map((c) => c.chapter)].find((chapter) => chapter.next)
+  if (planned) return [`capítulo "${planned.title}": [Next] só vale na demonstração de uma linha`]
   if (practice && !lines) return [`lição "${lesson.title}": só uma linha tem prática. Fora das linhas a lição se joga uma vez`]
   if (!challenges || (lesson.challenge && cards.length === 0 && !practice)) return []
   return [`lição "${lesson.title}": tem desafios e também demonstração, prática ou cartão. Uma lição de desafios só tem desafios`]
@@ -321,6 +323,7 @@ function buildLesson(
     quickStart: lesson.quickStart ?? false,
     part: partOf(group),
     promise: lesson.promise,
+    next: lesson.next,
     initialFen: lesson.initialFen,
     exercises: group.challenges ? [buildSeries(lesson, group.challenges)] : [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),
@@ -420,6 +423,8 @@ function slugify(text: string): string {
   return text.toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    // "Bishop's Opening" is bishops-opening, not bishop-s-opening.
+    .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '')
 }

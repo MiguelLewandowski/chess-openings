@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { LessonPart, TrackBranch } from '@chess-openings/domain'
 import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
-import { courseIndex } from '@/lib/course-index'
+import { courseIndex, teachesWholeOpening } from '@/lib/course-index'
 import { BookContents } from '../BookContents'
 
 let order = 0
@@ -14,11 +14,12 @@ const group = (part: LessonPart, branch: string | null, ...titles: string[]): Tr
   lessons: titles.map((title) => ({ id: title, title, branch, order: ++order, state: 'OPEN' as const })),
 })
 
+const index = (branches: TrackBranch[], nextLessonId: string) => courseIndex({ branches, nextLessonId, paywalled: new Set(), openingName: 'Curso', tutorial: false, replies: {} })
 const contents = (branches: TrackBranch[], nextLessonId: string) => {
-  const groups = courseIndex({ branches, nextLessonId, paywalled: new Set(), openingName: 'Curso', tutorial: false, replies: {} })
+  const groups = index(branches, nextLessonId)
   const t = messagesFor('en')
-  const index = createElement(BookContents, { groups, language: 'en', locale: 'en', student: true, t })
-  return renderToStaticMarkup(createElement(I18nProvider, { locale: 'en', messages: t } as ComponentProps<typeof I18nProvider>, index))
+  const list = createElement(BookContents, { groups, language: 'en', locale: 'en', student: true, t })
+  return renderToStaticMarkup(createElement(I18nProvider, { locale: 'en', messages: t } as ComponentProps<typeof I18nProvider>, list))
 }
 // The titles of the index, in order, with their level.
 const headings = (html: string) => [...html.matchAll(/<h([2-4])[^>]*>(.*?)<\/h\1>/g)].map(([, level, body]) => `${level} ${body.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()}`)
@@ -45,5 +46,11 @@ describe('the table of contents of a course in parts', () => {
   it('stays as it was for a course with only lines', () => {
     expect(headings(contents(LINES, 'One'))).toEqual(['2 Contents', '3 Against 2...Nf6', '3 Against 2...Bc5'])
     expect(headings(contents([group('LINES', null, 'One')], 'One'))).toEqual(['2 Contents'])
+  })
+
+  it('promises tactics, endgames and games only when the course has them all', () => {
+    expect(teachesWholeOpening(index(WHOLE, 'One'))).toBe(true)
+    expect(teachesWholeOpening(index(LINES, 'One'))).toBe(false)
+    expect(teachesWholeOpening(index(WHOLE.slice(0, -1), 'One'))).toBe(false)
   })
 })

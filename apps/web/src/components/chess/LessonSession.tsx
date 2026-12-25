@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { useGameStore, type Deviation, type ExerciseMove, type GameState } from '@/store/GameStore'
-import { walkPath } from '@chess-openings/domain'
+import { toOffer, useGameStore, type Deviation, type ExerciseMove, type GameState } from '@/store/GameStore'
+import { walkPath, type LessonNext } from '@chess-openings/domain'
 import { clearRun, pageCameBack, readOnce, readRun, saveRun, type LessonRun } from '@/lib/lesson-run'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw, type PendingReport } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
@@ -25,7 +25,7 @@ const subscribeNothing = () => () => {}
 // The page of memory and the lesson's end are needed only after the line is played, so they stay out
 // of the first load: fetched as the lesson opens, they are here long before the student gets there.
 // Only types may be imported from their files, here and in what the lesson opens with.
-const loadReader = () => import('./LessonReader').then((file) => ({ Page: file.default, Offer: file.LessonOffer, OnceEnd: file.OnceEnd }))
+const loadReader = () => import('./LessonReader').then((file) => ({ Page: file.default, Offer: file.LessonOffer, OnceEnd: file.OnceEnd, PlanSheet: file.PlanSheet }))
 type Reader = Awaited<ReturnType<typeof loadReader>>
 
 export interface SessionExercise {
@@ -44,6 +44,7 @@ export default function LessonSession({
   deviation,
   fromMemory = false,
   once,
+  next,
   watch,
   practice,
   nextUrl,
@@ -81,6 +82,8 @@ export default function LessonSession({
   // The lesson is played once, along the arrow, and ends with a sentence: nothing is asked from memory
   // (see isPlayedOnce). Its run is recorded under the practice, which `watch` then shares the id of.
   once?: { takeaway: string | null }
+  // What to play once the line is over, said between its last move and the memory.
+  next?: LessonNext | null
   watch: SessionExercise | null
   practice: SessionExercise
   nextUrl: string
@@ -201,11 +204,18 @@ export default function LessonSession({
   // exercise), and rendering the console from it would flash the wrong stage.
   const ready = useGameStore((s) => s.exerciseId === exercise.id && (s.step === 'recall' || s.step === 'train' || s.todo !== null) === (step === 'recall'))
   const part = useGameStore((s) => s.step)
+  // The page on what to play next, over the end of the line.
+  const [planning, setPlanning] = useState(false)
+  // A line that ends in mate has nothing to play next: it goes on to the memory.
+  const plan = next?.steps.length ? next : null
+  const lineOver = useGameStore((s) => s.step === 'play' && s.status === 'completed')
+  const offered = useGameStore((s) => toOffer(s) !== null)
+  const playNextMove = useGameStore((s) => s.playNextMove)
   // Drawn from here, never through a lazy component, whose first drawing always blinks.
   const [reader, setReader] = useState<Reader | null>(null)
   // To the route's error page, which offers to try again.
   const fail = (error: unknown) => setChosen(() => { throw error })
-  const needed = firstStep === 'recall' || part === 'offer' || part === 'close'
+  const needed = firstStep === 'recall' || part === 'offer' || part === 'close' || planning
   useEffect(() => {
     // Fetched early for a student who is still playing the line: a failure is only told when the
     // page is needed (see toMemory). A review and an offer need it now.
@@ -226,6 +236,10 @@ export default function LessonSession({
   }
   const onRecall = toMemory(null)
   const onKnown = toMemory('known')
+  const rewatch = () => {
+    setPlanning(false)
+    setChosen('play')
+  }
   const applied = isApplied(watch, practice)
   const line = useMemo(() => (watch ? mainLine(watch.moves) : []), [watch])
   // The board changes part in the effect above: until then the page is still the one before.
@@ -239,6 +253,18 @@ export default function LessonSession({
         {tracker}
         <reader.OnceEnd place={place} takeaway={once.takeaway} nextUrl={nextUrl} nextLabel={nextLabel} invite={invites?.account} offer={offer} trail={trail} trailStep={trailStep} />
       </>
+    )
+  }
+  if (plan && planning && lineOver && reader && (ready || leaving === 'play')) {
+    const along = t.play.along
+    return (
+      <reader.PlanSheet
+        place={place}
+        next={plan}
+        onwardLabel={offered ? along.go : applied ? along.apply : along.memory}
+        onBack={() => setPlanning(false)}
+        onOnward={offered ? playNextMove : onRecall}
+      />
     )
   }
   const offering = part === 'offer' && (leaving !== null || ready)
@@ -258,7 +284,7 @@ export default function LessonSession({
     return (
       <>
         {recorder}
-        <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} onKnown={playedOnce ? undefined : onKnown} />
+        <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} onPlan={plan ? () => setPlanning(true) : undefined} onKnown={playedOnce ? undefined : onKnown} />
       </>
     )
   }
@@ -292,7 +318,7 @@ export default function LessonSession({
         trail={trail}
         trailStep={trailStep}
         quickReview={quickReview}
-        onRewatch={watch ? () => setChosen('play') : undefined}
+        onRewatch={watch ? rewatch : undefined}
         backToToday={backToToday}
       />
     </>

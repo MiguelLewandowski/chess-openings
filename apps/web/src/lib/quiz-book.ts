@@ -11,6 +11,11 @@ export const STYLE_BOOK: Record<StyleArchetype, string> = {
   Universal: 'finais-que-todo-mundo-deveria-conhecer',
 }
 
+// The same books in another language, where they exist.
+const TRANSLATED: Partial<Record<Language, Record<string, string>>> = {
+  en: { 'abertura-do-bispo': 'bishops-opening' },
+}
+
 // Why this book: it fits the style, or it is what there is in the reader's language.
 export type QuizBookReason = 'style' | 'language'
 
@@ -21,14 +26,17 @@ export interface QuizBookPick<T> {
   lesson: string | undefined
 }
 
-// The style books are in Portuguese. A reader of a language with a book of its own gets that one:
-// a book one can read beats a perfect match one cannot.
+// A reader of a language without the style's book gets the entry course of that language, or any
+// other book in it: a book one can read beats a perfect match one cannot.
 export function quizBook<T extends EntryCatalogCourse>(catalog: readonly T[], style: StyleArchetype, locale: Language): QuizBookPick<T> | null {
-  const wanted = catalog.find((course) => course.slug === STYLE_BOOK[style])
+  const find = (slug: string | undefined) => catalog.find((course) => course.slug === slug)
+  const inLanguage = find(TRANSLATED[locale]?.[STYLE_BOOK[style]])
+  const wanted = inLanguage ?? find(STYLE_BOOK[style])
   if (wanted && wanted.language === locale) return { course: wanted, reason: 'style', lesson: openFirstLesson(wanted, wanted.lessons) }
 
   const entry = ENTRY_COURSE[locale]
-  const own = catalog.find((course) => course.language === locale && !course.isTutorial && (course.slug === entry || course.paths.some((path) => path.slug === entry)))
+  const readable = catalog.filter((course) => course.language === locale && !course.isTutorial)
+  const own = readable.find((course) => course.slug === entry || course.paths.some((path) => path.slug === entry)) ?? readable[0]
   if (own) return { course: own, reason: 'language', lesson: openFirstLesson(own, own.lessons) }
 
   return wanted ? { course: wanted, reason: 'style', lesson: openFirstLesson(wanted, wanted.lessons) } : null

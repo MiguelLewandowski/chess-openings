@@ -1,4 +1,4 @@
-import type { LessonPart, MoveAlternatives } from '@chess-openings/domain'
+import type { LessonNextTags, LessonPart, MoveAlternatives } from '@chess-openings/domain'
 
 export type Color = 'w' | 'b'
 
@@ -41,4 +41,6 @@ export interface Chapter {
   part?: LessonPart
   // What the student takes from the lesson, in one sentence.
   promise?: string
+  // What to do once the line is over (see LessonNext).
+  next?: LessonNextTags
 }
