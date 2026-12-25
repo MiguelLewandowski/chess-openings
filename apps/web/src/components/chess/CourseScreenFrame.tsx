@@ -7,14 +7,16 @@ import { CourseLanguageProvider } from './CourseLanguage'
 // Everything inside speaks the course language: the Client Components below read it from
 // here instead of the layouts, so buttons, counters, the coach and the notation
 // toggle follow the course. The menu around it (AppShell) stays in the interface language.
-export function CourseScreenFrame({ screen, children }: { screen: CourseScreen; children: ReactNode }) {
+// `strip`: a draft's own line, in the place of the notice of the language.
+export function CourseScreenFrame({ screen, strip, children }: { screen: CourseScreen; strip?: ReactNode; children: ReactNode }) {
   // In the interface's own language the layouts already sent these texts.
   const sameLanguage = screen.locale === screen.interfaceLocale
   return (
     <ClientMessages locale={screen.locale} areas={sameLanguage ? [] : ['access', 'chess', 'common', 'habit', 'legal', 'lesson', 'pawn', 'play', 'trail']}>
       <CourseLanguageProvider language={screen.locale}>
         <div lang={screen.locale} className="flex-1 flex flex-col">
-          {screen.notice && (
+          {strip}
+          {!strip && screen.notice && (
             <p
               lang={screen.interfaceLocale}
               role="note"

@@ -123,7 +123,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
         <footer className="space-y-3 border-t border-border-subtle pt-5">
           <CourseColophon
             course={courseName(book.name)}
-            byHouse={!offer?.author}
+            author={offer?.author?.name ?? null}
             opening={aboutLines}
             t={t.legal}
           />

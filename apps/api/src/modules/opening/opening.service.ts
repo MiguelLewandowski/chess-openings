@@ -188,7 +188,16 @@ export class OpeningService {
   // A family slug answers with the family entry; any other slug with that opening. Either way
   // with the trail of the opening it describes, and the student's progress on it.
   async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
-    const summary = await this.findSummaryBySlug(slug, userId)
+    return this.detail(await this.findSummaryBySlug(slug, userId), userId)
+  }
+
+  // A draft for the page of its secret link, which has checked the secret. Whole: the link opens it all.
+  async findDraft(course: string): Promise<OpeningDetail> {
+    const summary = await this.findSummaryBySlug(course, undefined, { status: 'DRAFT' })
+    return this.detail({ ...summary, access: { ...summary.access, granted: true } })
+  }
+
+  private async detail(summary: OpeningSummary, userId?: string): Promise<OpeningDetail> {
     const [completed, notebook, cover, offer, minutes] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
@@ -292,8 +301,8 @@ export class OpeningService {
     return lessons.flatMap((lesson) => byLesson.get(lesson.id) ?? [])
   }
 
-  private async findSummaryBySlug(slug: string, userId?: string): Promise<OpeningSummary> {
-    const visible = await visibleTo(this.prisma, userId)
+  private async findSummaryBySlug(slug: string, userId?: string, where?: Prisma.OpeningWhereInput): Promise<OpeningSummary> {
+    const visible = where ?? (await visibleTo(this.prisma, userId))
     const [paths, choices, owned] = await Promise.all([
       this.prisma.opening.findMany({ where: { AND: [visible, { family: slug }] }, select: OPENING_SELECT }),
       this.findChoices(userId),

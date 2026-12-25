@@ -12,6 +12,8 @@ import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
 
+type Opens = 'none' | 'link' | 'submit'
+
 /**
  * The book's table of contents, with and without an account: a chapter for each reply of the
  * opponent, how often it is played, and the lessons by name. Only the chapter one is in is open.
@@ -21,6 +23,7 @@ export function BookContents({
   language,
   locale,
   student = false,
+  rows: opens = student ? 'link' : 'none',
   t,
   foot,
   aside,
@@ -30,6 +33,9 @@ export function BookContents({
   locale: Locale
   // The lessons open from here, each with what the student did of it.
   student?: boolean
+  // How a lesson opens from its line: not at all, by its address or, inside a form, as the button
+  // that sends its id (`lesson`).
+  rows?: Opens
   t: Messages
   // What opens the closed lessons, under the last one.
   foot?: ReactNode
@@ -43,7 +49,7 @@ export function BookContents({
   const rows = (group: IndexGroup) => (
     <ol>
       {group.rows.map((row) => (
-        <Row key={row.id} row={row} language={language} locale={locale} student={student} sample={sample} t={t} />
+        <Row key={row.id} row={row} language={language} locale={locale} student={student} opens={opens} sample={sample} t={t} />
       ))}
     </ol>
   )
@@ -107,7 +113,7 @@ function Chapter({ group, language, t }: { group: IndexGroup; language: Language
   )
 }
 
-function Row({ row, language, locale, student, sample, t }: { row: IndexRow; language: Language; locale: Locale; student: boolean; sample: boolean; t: Messages }) {
+function Row({ row, language, locale, student, opens, sample, t }: { row: IndexRow; language: Language; locale: Locale; student: boolean; opens: Opens; sample: boolean; t: Messages }) {
   const shut = row.state === 'paywalled' || (student && row.state === 'locked')
   const current = row.state === 'current'
   const line = cn('grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 text-body leading-9', shut ? 'text-ink-500' : 'text-ink-900')
@@ -117,7 +123,7 @@ function Row({ row, language, locale, student, sample, t }: { row: IndexRow; lan
         {row.number}
       </span>
       <span lang={language} className="min-w-0">
-        <span className={cn('font-display', row.titleIsMoves && 'moves', current && 'nb-highlight font-semibold', student && !shut && 'transition-colors group-hover:text-accent')}>
+        <span className={cn('font-display', row.titleIsMoves && 'moves', current && 'nb-highlight font-semibold', opens !== 'none' && !shut && 'transition-colors group-hover:text-accent')}>
           <MoveText text={row.title} language={language} />
         </span>
         {row.trap && <span className={cn('ml-2', !shut && 'text-warning-strong')}>{t.openings.track.trap}</span>}
@@ -126,14 +132,24 @@ function Row({ row, language, locale, student, sample, t }: { row: IndexRow; lan
       {(student || sample) && <State row={row} sample={sample} locale={locale} t={t} />}
     </>
   )
+  const button = cn(line, 'group rounded-[4px] focus-visible:shadow-focus focus-visible:outline-none')
+  if (opens === 'submit' && !shut) {
+    return (
+      <li>
+        <button type="submit" name="lesson" value={row.id} className={cn(button, 'w-full cursor-pointer text-left')}>
+          {body}
+        </button>
+      </li>
+    )
+  }
   return (
     <li>
-      {student && !shut ? (
+      {opens === 'link' && !shut ? (
         <Link
           href={`/lessons/${row.id}`}
           prefetch={false}
           aria-current={current ? 'step' : undefined}
-          className={cn(line, 'group rounded-[4px] focus-visible:shadow-focus focus-visible:outline-none')}
+          className={button}
         >
           {body}
         </Link>
