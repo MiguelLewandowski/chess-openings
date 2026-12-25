@@ -1,6 +1,10 @@
+import { DATABASE_PLACE } from '@chess-openings/domain'
 import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common'
-import { Prisma } from '@prisma/client'
 import type { Request, Response } from 'express'
+import type { ErrorInbox } from '../../modules/app-error/error-inbox'
+import { trackerFor } from '../client-ip-throttler.guard'
+import { isDatabaseOut } from '../database-out'
+import { getClientIpSecret } from '../env'
 
 interface RequestWithUser extends Request {
   user?: { userId?: string }
@@ -14,17 +18,12 @@ function bodyParserStatus(exception: unknown): number | null {
   return typeof type === 'string' && typeof status === 'number' && status >= 400 && status < 500 ? status : null
 }
 
-// The database is out of reach or has no connection to spare. It passes, so the answer is "come
-// back in a moment" (503) and not "this is broken" (500): cannot connect, timed out, connection
-// closed, too many connections, no free connection in the pool, no transaction started in time.
-const DATABASE_BUSY_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2028', 'P2037'])
+// A database out of reach passes, so the answer is "come back in a moment" (503) and not "this is
+// broken" (500).
 const RETRY_AFTER_SECONDS = 5
 
 function fromDatabase(exception: unknown): unknown {
-  const busy =
-    exception instanceof Prisma.PrismaClientInitializationError ||
-    (exception instanceof Prisma.PrismaClientKnownRequestError && DATABASE_BUSY_CODES.has(exception.code))
-  if (!busy) return exception
+  if (!isDatabaseOut(exception)) return exception
   return new ServiceUnavailableException(
     { code: 'DATABASE_UNAVAILABLE', message: 'The service is busy. Try again in a few seconds.', retryAfterSeconds: RETRY_AFTER_SECONDS },
     { cause: exception },
@@ -75,6 +74,8 @@ function extractDetails(exception: unknown): Record<string, unknown> {
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name)
 
+  constructor(private readonly inbox?: Pick<ErrorInbox, 'report'>) {}
+
   catch(thrown: unknown, host: ArgumentsHost) {
     const exception = fromDatabase(thrown)
     const ctx = host.switchToHttp()
@@ -98,6 +99,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       const who = request.user?.userId ?? 'anonymous'
       const stack = thrown instanceof Error ? thrown.stack : String(thrown)
       this.logger.error(`${request.method} ${request.url} → ${status} (user: ${who})`, stack)
+      this.keep(thrown, request)
     }
 
     const details = extractDetails(exception)
@@ -109,6 +111,26 @@ export class HttpExceptionFilter implements ExceptionFilter {
       ...details,
       path: request.url,
       timestamp: new Date().toISOString(),
+    })
+  }
+
+  // For the owner's list. A 503 the code answers on purpose (a chess site that is out, the health
+  // check) is not a failure of ours; the database out of reach arrives here as Prisma's own error.
+  private keep(thrown: unknown, request: RequestWithUser): void {
+    if (thrown instanceof ServiceUnavailableException) return
+    const error = thrown instanceof Error ? thrown : new Error(String(thrown))
+    const code = extractDetails(thrown).code
+    // One line for the whole outage, whichever route met it.
+    const databaseOut = isDatabaseOut(thrown)
+    // The route as its controller writes it, without the ids; absent when the failure came before it.
+    const route = request.route as { path?: string } | undefined
+    this.inbox?.report({
+      origin: 'api',
+      place: databaseOut ? DATABASE_PLACE : `${request.method} ${route?.path ?? '?'}`,
+      kind: error.name,
+      message: typeof code === 'string' ? `${code}: ${error.message}` : error.message,
+      stack: databaseOut ? null : error.stack,
+      who: request.user?.userId ?? trackerFor(request, getClientIpSecret()),
     })
   }
 }

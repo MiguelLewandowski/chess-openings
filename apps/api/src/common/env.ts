@@ -105,3 +105,10 @@ export const isStudyReminderSchedulerEnabled = (): boolean => process.env.STUDY_
 // The daily cleanup the privacy page promises (see RetentionScheduler). It deletes for good, so it
 // is turned on deliberately too, apart from the reminder.
 export const isDataCleanupEnabled = (): boolean => process.env.DATA_CLEANUP_ENABLED === 'true'
+
+// The e-mail that tells the owner what broke (see AppErrorScheduler). On in production; "true" turns
+// it on elsewhere, to see one being written.
+export const areErrorAlertsEnabled = (): boolean => isProduction() || process.env.ERROR_ALERTS_ENABLED === 'true'
+
+// The commit this server was built from: the hosting names it.
+export const getAppVersion = (): string | null => process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) || null
