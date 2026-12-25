@@ -1,12 +1,11 @@
 import { useId } from 'react'
 import { OPPONENTS, gapPawns, opponentPawns, type RepertoireGapDetail } from '@chess-openings/domain'
 import { Shape } from '@/components/ui/EngravedPiece'
-import { cn } from '@/lib/cn'
 
 // The square's side: the pawn is drawn on 48 units.
 const SQUARE = 48
 // The pawn fills its square: on a phone a square is 16 px wide.
-const PAWN = `translate(${SQUARE / 2} ${SQUARE / 2}) scale(1.2) translate(-${SQUARE / 2} -24.6)`
+const PAWN = `translate(${SQUARE / 2} ${SQUARE / 2}) scale(1.12) translate(-${SQUARE / 2} -24.6)`
 
 // The next 20 opponents as pawns on a printed board, one each: a pawn climbs one square for each of
 // the student's first moves that already has an answer against that opponent. Lit: the squares the
@@ -35,14 +34,14 @@ export function OpponentPawns({ ready, gap, label }: { ready: readonly number[];
         )}
         {pawns.map((climbed, file) => (
           <g key={file} style={{ transform: `translate(${file * SQUARE}px, ${y(climbed)}px)` }} className="transition-transform duration-[420ms] ease-(--ease-out) motion-reduce:transition-none">
-            <g
-              transform={PAWN}
-              strokeLinejoin="round"
-              className={cn(
-                waiting.has(file) ? 'fill-paper stroke-ribbon-ink stroke-4' : climbed === top ? 'fill-ink-900 stroke-paper stroke-1' : climbed > 0 ? 'fill-ink-500 stroke-paper stroke-1' : 'fill-paper stroke-ink-500 stroke-3',
-              )}
-            >
-              <Shape kind="pawn" />
+            <g transform={PAWN} strokeLinejoin="round">
+              {/* The outline under the paper, so the seams between the pawn's parts do not fill it. */}
+              <g className={waiting.has(file) ? 'stroke-ribbon-ink stroke-[7]' : climbed > 0 ? 'stroke-paper stroke-1' : 'stroke-ink-500 stroke-[5]'}>
+                <Shape kind="pawn" />
+              </g>
+              <g className={waiting.has(file) || climbed === 0 ? 'fill-paper' : climbed === top ? 'fill-ink-900' : 'fill-ink-500'}>
+                <Shape kind="pawn" />
+              </g>
             </g>
           </g>
         ))}
