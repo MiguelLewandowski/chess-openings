@@ -18,6 +18,8 @@ export interface TablebaseMove {
   outcome: Outcome | null
   // Plies to mate (when known) or to the next capture or pawn move, without sign.
   distance: number | null
+  // Plies to mate, when known (up to 5 pieces). Unlike `distance`, two of them always compare.
+  mate: number | null
 }
 
 export interface TablebaseResult {
@@ -70,7 +72,7 @@ export function fromLichessAnswer(answer: LichessTablebaseAnswer): TablebaseResu
     distance: distanceOf(answer.dtm, answer.dtz),
     moves: answer.moves.map((move) => {
       const opponent = outcomeOf(move.category)
-      return { san: move.san, uci: move.uci, outcome: opponent ? FLIP[opponent] : null, distance: distanceOf(move.dtm, move.dtz) }
+      return { san: move.san, uci: move.uci, outcome: opponent ? FLIP[opponent] : null, distance: distanceOf(move.dtm, move.dtz), mate: distanceOf(move.dtm, null) }
     }),
   }
 }
@@ -84,6 +86,8 @@ const REQUEST_GAP_MS = 1000
 
 export class LichessTablebase implements Tablebase {
   readonly name = 'syzygy (tablebase.lichess.ovh)'
+
+  private lastRequest = 0
 
   constructor(private readonly cache?: DiskCache) {}
 
@@ -99,7 +103,8 @@ export class LichessTablebase implements Tablebase {
   }
 
   private async fetch(fen: string): Promise<LichessTablebaseAnswer | null> {
-    await sleep(REQUEST_GAP_MS)
+    await sleep(Math.max(0, this.lastRequest + REQUEST_GAP_MS - Date.now()))
+    this.lastRequest = Date.now()
     const response = await fetchWithBackoff(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`)
     if (!response || !response.ok) return null
     return (await response.json()) as LichessTablebaseAnswer

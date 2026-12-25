@@ -3,8 +3,9 @@ import { isGuestEmail } from '../entities/GuestAccount'
 // What the app records about how it is used. Only what the owner's numbers need: a visit is an
 // anonymous daily hash, never linked to an account; the account's own events keep the account.
 // demo_done (the landing's lesson played to its end) and diagnosis_ready (a diagnosis on the
-// screen) are the visitor's too: the same hash, no account and no player's name.
-export const VISITOR_EVENTS = ['visit', 'demo_done', 'diagnosis_ready'] as const
+// screen) are the visitor's too: the same hash, no account and no player's name. So are course_view
+// (the page of a course) and buy_click (the link to its author's checkout).
+export const VISITOR_EVENTS = ['visit', 'demo_done', 'diagnosis_ready', 'course_view', 'buy_click'] as const
 export type VisitorEventType = (typeof VISITOR_EVENTS)[number]
 export type ProductEventType = VisitorEventType | 'lesson_start' | 'signup' | 'session_done'
 
@@ -12,18 +13,25 @@ export type ProductEventType = VisitorEventType | 'lesson_start' | 'signup' | 's
 export const VISIT_SOURCES = ['direct', 'search', 'youtube', 'whatsapp', 'instagram', 'social', 'chess', 'email', 'other'] as const
 export type VisitSource = (typeof VISIT_SOURCES)[number]
 
+// Where the link to the checkout was: the course page, a locked lesson or the end of a free one.
+export const BUY_PLACES = ['curso', 'licao', 'fim'] as const
+export type BuyPlace = (typeof BUY_PLACES)[number]
+
 export interface ProductEvent {
   type: ProductEventType
   // Calendar day in Brasília (see metricsDay).
   day: string
-  // Dedupe key: one of each visitor event per visitor a day, one start per account and lesson a
+  // Dedupe key: one of each visitor event per visitor (and course, and place) a day, one start per account and lesson a
   // day, one sign-up, one finished session per account a day.
   key: string
   visitor: string | null
   // Only on a visitor event: hash of the day's salt and the address alone, to cap browsers per address.
   address: string | null
-  // Only on a visit.
+  // Only on a visit and on the page of a course.
   source: VisitSource | null
+  // Only on course_view and buy_click: the course (see courseKeyOf) and, on the second, the place.
+  course: string | null
+  place: BuyPlace | null
   userId: string | null
   lessonId: string | null
 }
@@ -46,6 +54,11 @@ const dayFromNumber = (n: number): string => new Date(n * DAY_MS).toISOString().
 
 export function addDays(day: string, days: number): string {
   return dayFromNumber(dayNumber(day) + days)
+}
+
+// Midnight in Brasília.
+export function startOfDay(day: string): Date {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - METRICS_UTC_OFFSET_MINUTES * 60_000)
 }
 
 export function daysBetween(from: string, to: string): number {

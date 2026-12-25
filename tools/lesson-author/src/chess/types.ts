@@ -32,6 +32,8 @@ export interface Chapter {
   studyName?: string
   studentColor: Color
   initialFen: string
+  // The author's words before the first move: in a practice, what the exercise asks.
+  intro?: string
   roots: LineNode[]
   // One of the lessons every student may open from the start.
   quickStart?: boolean

@@ -1,6 +1,6 @@
 // The owner's numbers (/admin/numeros). Days are Brasília calendar days, YYYY-MM-DD.
 
-import type { VisitSource } from '../metrics/ProductEvent'
+import type { BuyPlace, VisitSource } from '../metrics/ProductEvent'
 
 export const METRICS_PERIODS = [7, 30, 90] as const
 export type MetricsPeriod = (typeof METRICS_PERIODS)[number]
@@ -60,6 +60,29 @@ export interface LessonDropOff {
   stopped: number
   // People gone for 7+ days whose last activity was in this lesson.
   leftAfter: number
+}
+
+// The way of one course on sale, from its page to the first paid lesson.
+export type CourseLadderStepKey = 'viewed' | 'started' | 'finishedFree' | 'touchedBuy' | 'bought' | 'redeemed' | 'playedPaid'
+
+export interface CourseLadderStep {
+  key: CourseLadderStepKey
+  count: number
+  // null on the first step, after an empty one, or when more people got here than to the one before.
+  rateFromPrevious: number | null
+}
+
+export interface CourseLadder {
+  course: string
+  name: string
+  steps: CourseLadderStep[]
+  // Of the purchases, the ones refunded since.
+  refunds: number
+  // Whether enough people saw the page to say where the course loses them, and where that is.
+  enough: boolean
+  worst: CourseLadderStepKey | null
+  places: { place: BuyPlace; people: number }[]
+  sources: { source: VisitSource; visitors: number }[]
 }
 
 export interface ProductMetrics {

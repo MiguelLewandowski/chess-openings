@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, type AlternativeTags, type IPgnParser, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
+import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
+import { ChessChallengeBoard } from './chess-challenge-board.service'
 
 // `also`, `miss`, `slip`, `why`, `share` and `src` are not standard commands: they are the course's
 // own (see writeAlternativeTags, writeShareTag and writeSourceTag in the domain).
@@ -18,6 +19,7 @@ interface PgnCommentDiag extends AlternativeTags {
 
 interface PgnMove {
   notation: { notation: string }
+  nag?: string[] | null
   commentDiag?: PgnCommentDiag
   commentAfter?: string
   variations?: PgnMove[][]
@@ -25,33 +27,81 @@ interface PgnMove {
 
 interface PgnGame {
   tags?: Record<string, string>
-  gameComment?: { comment?: string }
+  gameComment?: { comment?: string; colorArrows?: string[]; colorFields?: string[] }
   moves: PgnMove[]
 }
 
 @Injectable()
 export class PgnParserService implements IPgnParser {
+  private readonly board = new ChessChallengeBoard()
+
   parseStudy(pgnString: string): ParsedChapter[] {
     const games = parse(pgnString, { startRule: 'games' }) as PgnGame[]
 
-    return games.map((game, index) => {
+    const problems: string[] = []
+    const chapters = games.map((game, index) => {
       const tags = game.tags ?? {}
-      const setupFen = tags.FEN || ChessWrapper.STARTING_FEN
-      const initialFen = ChessWrapper.isValidFen(setupFen) ? setupFen : ChessWrapper.STARTING_FEN
+      // Lichess exports "Study: Chapter" as Event and the chapter alone as ChapterName.
+      const title = tags.ChapterName || tags.Event || `Chapter ${index + 1}`
+      const report = (problem: string) => problems.push(`capítulo ${index + 1} ("${title}"): ${problem}`)
+      const initialFen = tags.FEN || ChessWrapper.STARTING_FEN
+      const impossible = ChessWrapper.fenProblem(initialFen)
+      if (impossible) report(`posição impossível: ${impossible}`)
+      const studentColor = this.studentColor(tags.Orientation, initialFen)
       return {
-        // Lichess exports "Study: Chapter" as Event and the chapter alone as ChapterName.
-        title: tags.ChapterName || tags.Event || `Chapter ${index + 1}`,
+        title,
         studyName: tags.StudyName || undefined,
         // Not a standard PGN tag: the lesson-author writes it, and so can a person by hand.
         language: tags.Language ? (parseLanguage(tags.Language) ?? undefined) : undefined,
         sourceKey: tags.LessonKey?.trim() || undefined,
         quickStart: tags.Module === 'quick-start',
         promise: readLessonPromise(tags.Promise),
-        studentColor: this.studentColor(tags.Orientation, initialFen),
+        studentColor,
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,
-        rootNodes: this.buildTree(game.moves, initialFen),
+        rootNodes: impossible ? [] : this.buildTree(game.moves, initialFen, report),
+        challenge: impossible ? undefined : this.readChallenge(game, { title, initialFen, studentColor }, report),
       }
+    })
+    if (problems.length > 0) throw new StudyFileError(problems)
+    return chapters
+  }
+
+  private readChallenge(game: PgnGame, chapter: Pick<ParsedChapter, 'title' | 'initialFen' | 'studentColor'>, report: (problem: string) => void): Challenge | undefined {
+    const tags = game.tags ?? {}
+    if (!tags.Challenge && !isChallengeTitle(chapter.title)) return undefined
+    try {
+      if (!isChallengeTitle(chapter.title)) throw new ChallengeError('tem [Challenge], mas o nome do capítulo não é "<lição> | Desafio N"')
+      const { comment, colorArrows, colorFields } = game.gameComment ?? {}
+      return buildChallenge(
+        {
+          tags: Object.fromEntries(CHALLENGE_TAGS.flatMap((tag) => (tags[tag] === undefined ? [] : [[tag, tags[tag]]]))),
+          fen: chapter.initialFen,
+          side: chapter.studentColor,
+          ask: comment ?? '',
+          marks: colorArrows?.length || colorFields?.length ? { arrows: colorArrows ?? [], circles: colorFields ?? [] } : null,
+          moves: this.draftMoves(game.moves, chapter.initialFen),
+        },
+        this.board,
+      )
+    } catch (error) {
+      if (!(error instanceof ChallengeError)) throw error
+      report(error.message)
+      return undefined
+    }
+  }
+
+  // The first moves of the chapter, by their standard SAN; one that cannot be played is already
+  // reported by the tree.
+  private draftMoves(moves: PgnMove[], fen: string): DraftMove[] {
+    const [main, ...rest] = moves
+    if (!main) return []
+    const branches = [{ move: main, more: rest.length > 0 }, ...(main.variations ?? []).map((v) => ({ move: v[0], more: v.length > 1 }))]
+    return branches.flatMap(({ move, more }) => {
+      const played = ChessWrapper.playMove(fen, move.notation.notation)
+      if (!played) return []
+      const comment = (move.commentDiag?.comment ?? move.commentAfter ?? '').trim()
+      return [{ san: played.moveDetails.san, comment, mistake: (move.nag ?? []).some((nag) => nag === '$2' || nag === '$4'), extras: more || this.extractMarkers(move, comment) !== null }]
     })
   }
 
@@ -64,18 +114,21 @@ export class PgnParserService implements IPgnParser {
     return initialFen.split(' ')[1] === 'b' ? 'BLACK' : 'WHITE'
   }
 
-  private buildTree(movesAst: PgnMove[], currentFen: string, isMainLine = true): ParsedNode[] {
+  private buildTree(movesAst: PgnMove[], currentFen: string, report: (problem: string) => void): ParsedNode[] {
     if (!movesAst || movesAst.length === 0) return []
-    return this.processSequence(movesAst, currentFen, isMainLine)
+    return this.processSequence(movesAst, currentFen, true, report)
   }
 
-  private processSequence(sequence: PgnMove[], startFen: string, mainLineFlag: boolean): ParsedNode[] {
+  private processSequence(sequence: PgnMove[], startFen: string, mainLineFlag: boolean, report: (problem: string) => void): ParsedNode[] {
     if (sequence.length === 0) return []
 
     const moveObj = sequence[0]
     const san = moveObj.notation.notation
     const playResult = ChessWrapper.playMove(startFen, san)
-    if (!playResult) return []
+    if (!playResult) {
+      report(`lance impossível: ${moveNumber(startFen)} ${san}`)
+      return []
+    }
 
     // @mliebelt/pgn-parser surfaces the same comment in both commentDiag.comment
     // and commentAfter, so concatenating them duplicated the text. Use one field
@@ -105,13 +158,13 @@ export class PgnParserService implements IPgnParser {
 
     const nextInSequence = sequence.slice(1)
     if (nextInSequence.length > 0) {
-      node.children.push(...this.processSequence(nextInSequence, playResult.newFen, mainLineFlag))
+      node.children.push(...this.processSequence(nextInSequence, playResult.newFen, mainLineFlag, report))
     }
 
     const siblings = [node]
     if (moveObj.variations) {
       for (const variation of moveObj.variations) {
-        siblings.push(...this.processSequence(variation, startFen, false))
+        siblings.push(...this.processSequence(variation, startFen, false, report))
       }
     }
 
@@ -122,9 +175,8 @@ export class PgnParserService implements IPgnParser {
     try {
       return readSourceTag(tag)
     } catch (error) {
-      const [, side, , , , number] = fenBefore.split(' ')
       const reason = error instanceof Error ? error.message : String(error)
-      throw new Error(`Marca [%src] ilegível no lance ${number}${side === 'w' ? '.' : '...'} ${san}: ${reason}. Veio "${tag}".`)
+      throw new Error(`Marca [%src] ilegível no lance ${moveNumber(fenBefore)} ${san}: ${reason}. Veio "${tag}".`)
     }
   }
 
@@ -158,4 +210,10 @@ export class PgnParserService implements IPgnParser {
 
     return hasMarkers ? markers : null
   }
+}
+
+// "3." for White's move, "3..." for Black's.
+function moveNumber(fen: string): string {
+  const [, side, , , , number] = fen.split(' ')
+  return `${number}${side === 'w' ? '.' : '...'}`
 }

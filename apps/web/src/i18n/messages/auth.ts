@@ -48,8 +48,11 @@ export const auth = defineMessages(
       code: 'Seu código libera',
       start: 'Começar agora sem conta',
       previewText: '{lessons}. Cada lance comentado, treino no tabuleiro e linhas que voltam na hora certa.',
-      codeUsed: 'Este código já foi usado. Se foi você, entre na sua conta: o curso está nela.',
-      codeExpired: 'Este código venceu. Se você já o usou, entre na sua conta: o curso está nela. Se não, fale com quem vendeu o curso.',
+      problems: {
+        used: 'Este código já foi usado. Se foi você, entre na sua conta: o curso está nela.',
+        expired: 'Este código venceu. Se você já o usou, entre na sua conta: o curso está nela. Se não, fale com quem vendeu o curso.',
+        refunded: 'A compra deste código foi devolvida, e ele não abre mais o curso.',
+      },
     },
     forgot: {
       title: 'Esqueci minha senha',
@@ -125,8 +128,11 @@ export const auth = defineMessages(
         code: 'Your code unlocks',
         start: 'Start now without an account',
         previewText: '{lessons}. Every move explained, practice on the board and lines that come back at the right time.',
-        codeUsed: 'This code was already used. If that was you, log in to your account: the course is there.',
-        codeExpired: 'This code has expired. If you already used it, log in to your account: the course is there. If not, contact whoever sold you the course.',
+        problems: {
+          used: 'This code was already used. If that was you, log in to your account: the course is there.',
+          expired: 'This code has expired. If you already used it, log in to your account: the course is there. If not, contact whoever sold you the course.',
+          refunded: 'The purchase of this code was refunded, and it no longer opens the course.',
+        },
       },
       forgot: {
         title: 'Forgot my password',
@@ -201,8 +207,11 @@ export const auth = defineMessages(
         code: 'Tu código desbloquea',
         start: 'Empezar ahora sin cuenta',
         previewText: '{lessons}. Cada jugada comentada, práctica en el tablero y líneas que vuelven en el momento justo.',
-        codeUsed: 'Este código ya se usó. Si fuiste tú, entra en tu cuenta: el curso está ahí.',
-        codeExpired: 'Este código venció. Si ya lo usaste, entra en tu cuenta: el curso está ahí. Si no, habla con quien te vendió el curso.',
+        problems: {
+          used: 'Este código ya se usó. Si fuiste tú, entra en tu cuenta: el curso está ahí.',
+          expired: 'Este código venció. Si ya lo usaste, entra en tu cuenta: el curso está ahí. Si no, habla con quien te vendió el curso.',
+          refunded: 'La compra de este código fue devuelta, y ya no abre el curso.',
+        },
       },
       forgot: {
         title: 'Olvidé mi contraseña',

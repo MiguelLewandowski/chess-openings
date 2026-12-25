@@ -32,13 +32,16 @@ export function normalizeAccessCode(input: string): string | null {
   return group(symbols)
 }
 
-// 'used' = every use was spent, maybe by the very student asking.
-export type AccessCodeStatus = 'ready' | 'expired' | 'used'
+// 'used' = every use was spent, maybe by the very student asking. 'refunded' = the purchase it came
+// from was undone.
+export type AccessCodeStatus = 'ready' | 'expired' | 'used' | 'refunded'
 
 export function accessCodeStatus(
   { usedCount, maxUses, expiresAt }: { usedCount: number; maxUses: number; expiresAt: Date | null },
   now: Date,
 ): AccessCodeStatus {
+  // Only a refund leaves a code without a single use (see ICourseSaleRepository.change).
+  if (maxUses === 0) return 'refunded'
   if (expiresAt && expiresAt.getTime() <= now.getTime()) return 'expired'
   return usedCount >= maxUses ? 'used' : 'ready'
 }

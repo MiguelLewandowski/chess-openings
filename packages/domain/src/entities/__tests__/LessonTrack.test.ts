@@ -16,6 +16,12 @@ const BISHOP = [
 // The same course with its first four lessons as the quick start.
 const QUICK = BISHOP.map((l) => ({ ...l, quickStart: l.order <= 4 }))
 
+// A course written as one story: the quick start, then lessons that lean on the ones before them.
+const STORY = ['2...Cf6', '2...Bc5', '2...Cc6', '2...Cf6', '2...Cf6', '2...d6', '2...Df6', '2...Cc6', '2...Cc6', '2...Cc6', '2...Cf6', '2...d6'].map((branch, i) => ({
+  ...lesson(`s${i + 1}`, i + 1, branch),
+  quickStart: i < 4,
+}))
+
 const shape = (track: ReturnType<typeof lessonTrack>) =>
   track.branches.map((b) => [b.branch, b.lessons.map((l) => `${l.id}:${l.state}`)])
 
@@ -65,6 +71,17 @@ describe('lessonTrack', () => {
     expect(lessonTrack(QUICK, ['bc5', 'cf6-a', 'cc6-a', 'cf6-b']).nextLessonId).toBe('cf6-trap')
   })
 
+  it('should go on in the course order after the quick start, always to an open lesson', () => {
+    const done: string[] = []
+    for (const { id } of STORY) {
+      const track = lessonTrack(STORY, done)
+      expect(track.nextLessonId).toBe(id)
+      expect(track.branches.flatMap((b) => b.lessons).find((l) => l.id === id)?.state).toBe('OPEN')
+      done.push(id)
+    }
+    expect(lessonTrack(STORY, done).nextLessonId).toBeNull()
+  })
+
   it('should make a single sequential branch of lessons without a branch, as the trail was before', () => {
     const track = lessonTrack([lesson('b', 2, null), lesson('a', 1, null), lesson('c', 3, null)], ['a'])
     expect(shape(track)).toEqual([[null, ['a:DONE', 'b:OPEN', 'c:LOCKED']]])
@@ -80,6 +97,11 @@ describe('nextLessonAfter (the end of a lesson leads to the one after it, never 
   it('goes through the quick start before following a branch', () => {
     expect(nextLessonAfter(QUICK, 'cf6-a')?.id).toBe('cc6-a')
     expect(nextLessonAfter(QUICK, 'cf6-b')?.id).toBe('cf6-trap')
+  })
+
+  it('follows the course order to its end when the course is one story', () => {
+    STORY.slice(0, -1).forEach(({ id }, i) => expect(nextLessonAfter(STORY, id)?.id).toBe(STORY[i + 1].id))
+    expect(nextLessonAfter(STORY, 's12')).toBeUndefined()
   })
 
   const lessons = [

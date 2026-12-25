@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from '../TutorialSequence'
 import { PUZZLE_THEMES } from '../PuzzleTheme'
+import { FIRST_STEPS, FUNDAMENTALS } from '../TrailLessons'
 import {
   BEGINNER_TRAIL,
   TRAIL_COURSES,
@@ -17,10 +18,11 @@ import {
 
 // Every lesson the trail names, completed or not, with a made-up id per course and order.
 function lessons(completed: (course: string, order: number) => boolean = () => false): TrailFacts['lessons'] {
-  const all: TrailFacts['lessons'][number][] = []
-  for (let order = 1; order <= 10; order++) all.push({ course: FIRST_STEPS_SLUG, order, id: `pp${order}`, completed: completed(FIRST_STEPS_SLUG, order) })
-  for (let order = 1; order <= 20; order++) all.push({ course: FUNDAMENTALS_SLUG, order, id: `fu${order}`, completed: completed(FUNDAMENTALS_SLUG, order) })
-  return all
+  return [...Object.values(FIRST_STEPS), ...Object.values(FUNDAMENTALS)].map((ref) => ({
+    ...ref,
+    id: `${ref.course === FIRST_STEPS_SLUG ? 'pp' : 'fu'}${ref.order}`,
+    completed: completed(ref.course, ref.order),
+  }))
 }
 
 const facts = (over: Partial<TrailFacts> = {}): TrailFacts => ({ ...emptyTrailFacts(), lessons: lessons(), ...over })
@@ -72,11 +74,11 @@ describe('BEGINNER_TRAIL order', () => {
   // comes right after, on the squares the student just saw, before any other piece.
   it('opens with the pawn, then reading the squares, before any other piece lesson', () => {
     const rules = BEGINNER_TRAIL[0].steps
-    expect(rules[0]).toMatchObject({ key: 'first-piece', check: { kind: 'lessons', lessons: [{ course: FIRST_STEPS_SLUG, order: 1 }] } })
+    expect(rules[0]).toMatchObject({ key: 'first-piece', check: { kind: 'lessons', lessons: [FIRST_STEPS.pawn] } })
     expect(rules[1]).toMatchObject({ key: 'read-board', check: { kind: 'coordinates', target: 1 } })
     const laterLessons = rules.slice(2).flatMap((s) => (s.check.kind === 'lessons' ? s.check.lessons : []))
-    expect(laterLessons.some((l) => l.course === FIRST_STEPS_SLUG && l.order === 1)).toBe(false)
-    expect(laterLessons[0]).toEqual({ course: FIRST_STEPS_SLUG, order: 2 })
+    expect(laterLessons).not.toContain(FIRST_STEPS.pawn)
+    expect(laterLessons[0]).toBe(FIRST_STEPS.rook)
   })
 
   it('keeps reading the squares short: a minute or two, never a gate', () => {
@@ -149,6 +151,30 @@ describe('beginnerTrailProgress', () => {
     const all = beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && o <= 4), coordinateRounds: 1 }))
     expect(all.phases[0].steps[2]).toMatchObject({ done: true, current: 3, target: 3, to: { kind: 'lesson', lessonId: 'pp2' } })
     expect(all.next).toEqual({ phase: 'rules', step: 'pieces-jumps', to: { kind: 'lesson', lessonId: 'pp5' } })
+  })
+
+  describe('when the courses change under the trail', () => {
+    const moved = (over: (l: TrailFacts['lessons'][number]) => object) => lessons().map((l) => ({ ...l, ...over(l) }))
+
+    it('keeps every step on its lesson when a course is put in another order', () => {
+      const shuffled = moved((l) => ({ order: 21 - l.order }))
+      const targets = (list: TrailFacts['lessons']) => beginnerTrailProgress(facts({ lessons: list })).phases.flatMap((p) => p.steps.map((s) => s.to))
+      expect(targets(shuffled)).toEqual(targets(lessons()))
+    })
+
+    it('stops asking for a lesson that left its course, and for a step that has no other', () => {
+      const left = [FIRST_STEPS.enPassant.key, FIRST_STEPS.pawn.key]
+      const trail = beginnerTrailProgress(facts({ lessons: lessons((c, o) => c === FIRST_STEPS_SLUG && (o === 7 || o === 9)).filter((l) => !left.includes(l.key)) }))
+      expect(trail.phases[0].steps.find((s) => s.key === 'special-moves')).toMatchObject({ done: true, current: 2, target: 2 })
+      expect(trail.phases[0].steps.map((s) => s.key)).not.toContain('first-piece')
+      expect(trail.next?.step).toBe('read-board')
+    })
+
+    it('finds the lessons by number in a course imported without keys', () => {
+      const trail = beginnerTrailProgress(facts({ lessons: moved((l) => ({ key: `local-${l.id}` })) }))
+      expect(trail.next).toMatchObject({ step: 'first-piece', to: { lessonId: 'pp1' } })
+      expect(trail.totalSteps).toBe(BEGINNER_TRAIL.flatMap((p) => p.steps).length)
+    })
   })
 
   it('never marks a step done whose course is missing from the library, and sends it to the library', () => {
@@ -301,9 +327,16 @@ describe('trailBotGame (which games against a bot the trail counts)', () => {
     expect(trailBotGame({ ...full, startFen: CORRIDOR })).toBeNull()
   })
 
-  it('never counts a resign on move 0, a short game or one still going on', () => {
+  it('counts a mate the student gave from the start, in however few moves', () => {
+    expect(trailBotGame({ ...full, moveCount: 7, studentMoves: 4 })).toEqual({ level: 'l600', won: true })
+    expect(trailBotGame({ ...full, moveCount: 17, studentMoves: 9 })).toEqual({ level: 'l600', won: true })
+    expect(trailBotGame({ ...full, moveCount: 7, studentMoves: 4, hints: 1 })).toEqual({ level: 'l600', won: false })
+  })
+
+  it('never counts a resign on move 0, a short game the student did not win or one still going on', () => {
     expect(trailBotGame({ ...full, moveCount: 0, ending: 'resigned', studentMoves: 0 })).toBeNull()
-    expect(trailBotGame({ ...full, moveCount: 7, studentMoves: 4 })).toBeNull()
+    expect(trailBotGame({ ...full, moveCount: 7, studentMoves: 4, player: 'black' })).toBeNull()
+    expect(trailBotGame({ ...full, moveCount: 18, studentMoves: 9, ending: 'stalemate' })).toBeNull()
     expect(trailBotGame({ ...full, ending: 'ongoing' })).toBeNull()
   })
 })
@@ -415,7 +448,7 @@ describe('trailAdvance (what one action changed on the trail)', () => {
 
     it('goes back to the first pending step only when none is left after it', () => {
       const trail = [
-        { key: 'rules' as const, rating: null, steps: [1, 2, 3].map((order) => ({ key: `s${order}`, minutes: 1, check: { kind: 'lessons' as const, lessons: [{ course: FIRST_STEPS_SLUG, order }] } })) },
+        { key: 'rules' as const, rating: null, steps: [FIRST_STEPS.pawn, FIRST_STEPS.rook, FIRST_STEPS.bishop].map((ref) => ({ key: `s${ref.order}`, minutes: 1, check: { kind: 'lessons' as const, lessons: [ref] } })) },
       ]
       const before = beginnerTrailProgress(facts({ lessons: done('pp2') }), trail)
       const after = beginnerTrailProgress(facts({ lessons: done('pp2', 'pp3') }), trail)

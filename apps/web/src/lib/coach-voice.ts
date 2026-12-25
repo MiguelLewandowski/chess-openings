@@ -63,11 +63,12 @@ function shorten(sentence: string, limit = VOICE_WORDS): string {
   return best ? `${best}.` : sentence
 }
 
+export const sentencesOf = (text: string): string[] => (text.match(SENTENCE) ?? [text]).map((sentence) => sentence.trim())
+
 export function coachVoice(comment: string): CoachVoice {
   const text = comment.replace(/\s+/g, ' ').trim()
-  const sentences = (text.match(SENTENCE) ?? [text]).map((sentence) => sentence.trim())
   let said = ''
-  for (const sentence of sentences) {
+  for (const sentence of sentencesOf(text)) {
     const longer = said ? `${said} ${sentence}` : sentence
     if (wordCount(longer) <= VOICE_WORDS) {
       said = longer

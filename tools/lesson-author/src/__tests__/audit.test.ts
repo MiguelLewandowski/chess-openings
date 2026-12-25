@@ -121,7 +121,7 @@ describe('auditCourse', () => {
     const fen = '8/8/8/3k4/8/3K4/3P4/8 w - - 0 1'
     const tablebase: Tablebase = {
       name: 'fake',
-      probe: async () => ({ outcome: 'draw', distance: null, moves: [{ san: 'Ke3', uci: 'd3e3', outcome: 'draw', distance: null }, { san: 'Kc2', uci: 'd3c2', outcome: 'loss', distance: null }] }),
+      probe: async () => ({ outcome: 'draw', distance: null, moves: [{ san: 'Ke3', uci: 'd3e3', outcome: 'draw', distance: null, mate: null }, { san: 'Kc2', uci: 'd3c2', outcome: 'loss', distance: null, mate: null }] }),
     }
     const lesson = (move: string) => chapter('Final', `1. ${move}`, fen)
     expect((await audit(lesson('Ke3'), { tablebase })).blocks).toEqual([])

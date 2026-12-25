@@ -16,6 +16,7 @@ interface HandProps {
   side: Side
   moves: Moves
   onMove?: (from: Square, to: Square) => void
+  onRefused?: (from: Square, to: Square) => void
   onEvent: (event: HandEvent) => void
 }
 
@@ -35,7 +36,7 @@ function placeOf(square: Square, side: Side): string {
 
 // Everything the student's hand does on the board: tap and tap, drag, or the keyboard. While a
 // piece is carried nothing renders; its element follows the pointer directly.
-export function useHand({ position, fen, side, moves, onMove, onEvent }: HandProps) {
+export function useHand({ position, fen, side, moves, onMove, onRefused, onEvent }: HandProps) {
   const face = useRef<HTMLDivElement>(null)
   // Kept with the position it belongs to: a new position lets the piece go by itself.
   const [held, setHeld] = useState<{ fen: string; square: Square } | null>(null)
@@ -125,7 +126,11 @@ export function useHand({ position, fen, side, moves, onMove, onEvent }: HandPro
     if (!event.isPrimary || event.button !== 0 || grip.current) return
     const square = under(event)
     const kind = square ? touch(square, picked, moves, position) : 'none'
-    if (kind === 'none') return setHeld(null)
+    if (kind === 'none') {
+      setHeld(null)
+      if (picked && square) onRefused?.(picked, square)
+      return
+    }
     spent.current = true
     if (kind === 'play') return play(picked!, square!)
     grip.current = { from: square!, again: picked === square, carried: false, pointer: event.pointerId, start: point(event) }
@@ -156,10 +161,13 @@ export function useHand({ position, fen, side, moves, onMove, onEvent }: HandPro
   function release(event: PointerEvent) {
     const now = grip.current
     if (!now || event.pointerId !== now.pointer) return
-    const outcome = letGo(now, under(event), moves)
+    const over = under(event)
+    const outcome = letGo(now, over, moves)
     if (outcome.kind === 'play') return play(now.from, outcome.to)
-    if (outcome.kind === 'drop') return putBack()
-    giveUp()
+    if (outcome.kind === 'keep') return giveUp()
+    putBack()
+    // Without carrying, it was a second tap on the same piece.
+    if (now.carried && over) onRefused?.(now.from, over)
   }
 
   function lose(event: PointerEvent) {
@@ -171,7 +179,10 @@ export function useHand({ position, fen, side, moves, onMove, onEvent }: HandPro
     const kind = touch(square, picked, moves, position)
     if (kind === 'play') play(picked!, square)
     else if (kind === 'pick' && square !== picked) pick(square)
-    else putBack()
+    else {
+      putBack()
+      if (picked && square !== picked) onRefused?.(picked, square)
+    }
   }
 
   function click(event: MouseEvent) {

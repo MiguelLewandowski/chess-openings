@@ -54,6 +54,11 @@ function setup(chapters: ParsedChapter[], storedProgress = 0) {
 }
 
 describe('groupLessons', () => {
+  it('makes one lesson of the chapters named "Desafio", with nothing to demonstrate', () => {
+    const groups = groupLessons([chapter('O mate | Desafio 1', 'WHITE', []), chapter('O mate | Desafio 2', 'WHITE', []), chapter('O peão', 'WHITE', [])])
+    expect(groups.map((g) => [g.lesson.title, g.challenges?.length])).toEqual([['O mate', 2], ['O peão', undefined]])
+  })
+
   it('should attach card chapters to the lesson with the same title', () => {
     const groups = groupLessons([
       chapter('Linha principal', 'WHITE', []),

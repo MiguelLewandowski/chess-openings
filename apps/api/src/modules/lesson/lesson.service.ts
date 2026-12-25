@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
+import { courseLocked, opensCourse } from '../../infrastructure/lesson-access.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
-import { canOpenLesson, courseKeyOf, knownStretch, mainLine, practicePathsOf, storedShownPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
+import { canOpenLesson, courseKeyOf, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 export interface LessonReader {
   userId: string
@@ -57,7 +57,7 @@ export class LessonService {
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
     const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
-    const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, played: progress.length > 0 }))
+    const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
     const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId)])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
@@ -123,7 +123,7 @@ export class LessonService {
       where: { userId_course: { userId: reader.userId, course } },
       select: { id: true },
     })
-    const hasAccess = holdsCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
+    const hasAccess = opensCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
     const allowed = canOpenLesson({
       status: opening.status,
       accessMode: opening.accessMode,

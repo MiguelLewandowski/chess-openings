@@ -275,6 +275,8 @@ function printTreePlan(plan: InPlacePlan): void {
     if (before.title !== after.title) console.log(`    título: "${before.title}" → "${after.title}"`)
     if (before.initialFen !== after.initialFen) console.log(`    FEN: ${before.initialFen} → ${after.initialFen}`)
     if (before.description !== after.description) console.log(`    descrição: "${before.description ?? ''}" → "${after.description ?? ''}"`)
+    const { challenges } = change
+    if (challenges.changed.length > 0) console.log(`    desafios: ${challenges.before} → ${challenges.after} (mudam: ${challenges.changed.join(', ')})`)
     console.log(`    lances: ${before.moveCount} → ${after.moveCount}`)
     const lineBefore = before.mainLine.join(' ')
     const lineAfter = after.mainLine.join(' ')

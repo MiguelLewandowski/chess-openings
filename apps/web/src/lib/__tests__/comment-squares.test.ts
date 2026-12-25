@@ -134,8 +134,8 @@ describe('commentHighlights', () => {
   it('marks each cited square once', () => {
     const map = commentHighlights({ mentions: [{ kind: 'square', squares: ['e4', 'd5', 'e4'] }] })
     expect([...map.entries()]).toEqual([
-      ['e4', 'comment-mark'],
-      ['d5', 'comment-mark'],
+      ['e4', 'cited'],
+      ['d5', 'cited'],
     ])
   })
 
@@ -146,27 +146,27 @@ describe('commentHighlights', () => {
         { kind: 'square', squares: ['h7'] },
       ],
     })
-    expect(map.get('h1')).toBe('comment-line')
-    expect(map.get('h7')).toBe('comment-mark')
+    expect(map.get('h1')).toBe('line')
+    expect(map.get('h7')).toBe('cited')
     expect(map.size).toBe(8)
   })
 
   it("respects the author's circles: a square already circled gets no second mark", () => {
     const map = commentHighlights({ mentions: [{ kind: 'square', squares: ['h7', 'd3'] }], circled: ['h7'] })
     expect(map.has('h7')).toBe(false)
-    expect(map.get('d3')).toBe('comment-mark')
+    expect(map.get('d3')).toBe('cited')
   })
 
   it('reinforces the square the student points at in the text, even a circled one', () => {
     const map = commentHighlights({ mentions: [{ kind: 'square', squares: ['h7', 'd3'] }], circled: ['h7'], focused: ['h7'] })
-    expect(map.get('h7')).toBe('comment-focus')
-    expect(map.get('d3')).toBe('comment-mark')
+    expect(map.get('h7')).toBe('pointed')
+    expect(map.get('d3')).toBe('cited')
   })
 
   it('reinforces a whole file when its name is pointed at', () => {
     const squares = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8']
     const map = commentHighlights({ mentions: [{ kind: 'file', squares }], focused: squares })
-    expect(new Set(map.values())).toEqual(new Set(['comment-line comment-focus']))
+    expect(new Set(map.values())).toEqual(new Set(['line pointed']))
   })
 
   it('has nothing to mark without mentions', () => {

@@ -90,8 +90,8 @@ describe('SparringController (e2e)', () => {
     const gameId = randomUUID()
     const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'black', resigned: false })
     expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
-    // Too short for the beginner trail too: the end of the game says so instead of moving on.
-    expect(res.body.countsForTrail).toBe(false)
+    // A mate the student gave counts for the beginner trail, however short.
+    expect(res.body.countsForTrail).toBe(true)
 
     const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
 

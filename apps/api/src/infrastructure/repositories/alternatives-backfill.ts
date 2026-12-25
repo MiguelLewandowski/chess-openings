@@ -10,6 +10,8 @@ export interface MeasuredPosition {
   // How many games the shares come from. Too few (SHARE_MIN_GAMES) and they are not kept.
   games?: number
   moves: { san: string; share: number; eval?: number; pv?: string[] }[]
+  // Ready for each of the course's moves (pnpm lessons:measure): no evaluation is needed then.
+  answers?: Record<string, MoveAlternatives>
 }
 
 export interface MeasuredValues {
@@ -38,11 +40,11 @@ export interface AlternativesPlan {
 // Fills Move.alternatives and Move.share of the courses already in the database from measurements
 // made offline. Only those columns are written, so ids and progress stay as they are, and a reason
 // somebody wrote (`why`) is carried over. A move nobody measured keeps what it has. The tutorials are
-// left out: they start in the same position as an opening, but teach something else.
+// left out unless named by slug: they start in the same position as an opening, but teach something else.
 export async function planAlternatives(prisma: PrismaService, positions: MeasuredPosition[], slug?: string): Promise<AlternativesPlan[]> {
   const measured = new Map(positions.map((p) => [positionKey(p.fen), p]))
   const openings = await prisma.opening.findMany({
-    where: { isTutorial: false, slug },
+    where: slug ? { slug } : { isTutorial: false },
     orderBy: { slug: 'asc' },
     select: {
       slug: true,
@@ -78,6 +80,9 @@ export async function planAlternatives(prisma: PrismaService, positions: Measure
           if (move.isOpponentResponse) {
             if (share === null) plan.repliesWithout++
             else plan.repliesWithShare++
+          } else if (fen && position?.answers?.[move.san]) {
+            alternatives = withReasons(normalizeAlternatives(fen, position.answers[move.san]), stored)
+            plan.measured++
           } else if (fen && position && own && isEvaluated(own)) {
             const others = position.moves.filter(isEvaluated).map(measuredMove)
             alternatives = withReasons(normalizeAlternatives(fen, alternativesTo(measuredMove(own), others)), stored)
@@ -106,7 +111,7 @@ const measuredMove = ({ san, share, eval: evaluation, pv }: EvaluatedMove): Meas
 function withReasons(alternatives: MoveAlternatives, stored: MoveAlternatives | null): MoveAlternatives {
   const reasons = new Map((stored ? popularMistakes(stored) : []).flatMap(({ san, why }) => (why ? [[san, why] as const] : [])))
   const explained = (mistake: PopularMistake): PopularMistake => {
-    const why = reasons.get(mistake.san)
+    const why = mistake.why ?? reasons.get(mistake.san)
     return why ? { ...mistake, why } : mistake
   }
   const { also, miss, slip } = alternatives

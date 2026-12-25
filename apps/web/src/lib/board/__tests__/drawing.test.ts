@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrowOutline, toggleDrawing, toPoints, type Drawing } from '../drawing'
+import { arrowCore, arrowOutline, toggleDrawing, toPoints, type Drawing } from '../drawing'
 import { centreOf } from '../squares'
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -53,5 +53,15 @@ describe('the drawings of the student', () => {
   it('do not confuse a circle with an arrow from the same square', () => {
     const circle: Drawing = { from: 'e2', ink: 'green' }
     expect(toggleDrawing([arrow], circle)).toEqual([arrow, circle])
+  })
+})
+
+describe('the line along the middle of an arrow', () => {
+  it('runs inside the shaft, from the edge of the piece to the neck', () => {
+    expect(arrowCore({ x: 0.5, y: 0.5 }, { x: 3.5, y: 0.5 })).toEqual([{ x: 0.8, y: 0.5 }, { x: 3.04, y: 0.5 }])
+  })
+
+  it('is nothing when the arrow has no length', () => {
+    expect(arrowCore({ x: 1, y: 1 }, { x: 1, y: 1 })).toEqual([])
   })
 })
