@@ -1,4 +1,5 @@
 import { generateAccessCode, type RandomBytes } from './AccessCode'
+import { houseEmail } from './HouseEmail'
 import type { Language } from './Language'
 
 // The sales platforms the app takes notices from. The author sells there; the app never charges.
@@ -61,7 +62,8 @@ interface Texts {
   ready: (course: string) => string
   how: string
   action: string
-  byHand: (code: string) => string
+  byHand: string
+  once: string
   why: string
 }
 
@@ -70,52 +72,44 @@ const TEXTS: Record<Language, Texts> = {
     subject: (course) => `Seu curso está pronto: ${course}`,
     hello: 'Olá,',
     ready: (course) => `Sua compra de ${course} foi aprovada.`,
-    how: 'Toque no botão, crie sua conta (ou entre na que já tem) e o curso abre. O link vale para uma conta só, então não repasse este e-mail.',
+    how: 'Toque em “Abrir o curso” e crie sua conta, ou entre na que já tem.',
     action: 'Abrir o curso',
-    byHand: (code) => `Se preferir digitar, seu código é ${code}.`,
+    byHand: 'Se preferir digitar, este é o seu código:',
+    once: 'O link e o código valem para uma conta só: não repasse este e-mail.',
     why: 'Você recebe este e-mail porque comprou um curso que abre na Casa Philidor. Dúvidas sobre o pagamento são com quem vendeu o curso.',
   },
   en: {
     subject: (course) => `Your course is ready: ${course}`,
     hello: 'Hi,',
     ready: (course) => `Your purchase of ${course} was approved.`,
-    how: 'Press the button, create your account (or sign in to the one you have) and the course opens. The link works for one account only, so do not pass this e-mail on.',
+    how: 'Press “Open the course” and create your account, or sign in to the one you have.',
     action: 'Open the course',
-    byHand: (code) => `If you prefer to type it, your code is ${code}.`,
+    byHand: 'If you prefer to type it, this is your code:',
+    once: 'The link and the code work for one account only: do not pass this e-mail on.',
     why: 'You get this e-mail because you bought a course that opens on Casa Philidor. For questions about the payment, contact whoever sold you the course.',
   },
   es: {
     subject: (course) => `Tu curso está listo: ${course}`,
     hello: 'Hola,',
     ready: (course) => `Tu compra de ${course} fue aprobada.`,
-    how: 'Toca el botón, crea tu cuenta (o entra en la que ya tienes) y el curso se abre. El enlace vale para una sola cuenta, así que no reenvíes este correo.',
+    how: 'Toca “Abrir el curso” y crea tu cuenta, o entra en la que ya tienes.',
     action: 'Abrir el curso',
-    byHand: (code) => `Si prefieres escribirlo, tu código es ${code}.`,
+    byHand: 'Si prefieres escribirlo, este es tu código:',
+    once: 'El enlace y el código valen para una sola cuenta: no reenvíes este correo.',
     why: 'Recibes este correo porque compraste un curso que se abre en Casa Philidor. Las dudas sobre el pago son con quien vendió el curso.',
   },
 }
 
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
 export function courseDeliveryEmail(language: Language, { courseName, code, link }: { courseName: string; code: string; link: string }) {
   const t = TEXTS[language]
-  const text = [t.hello, t.ready(courseName), t.how, `${t.action}: ${link}`, t.byHand(code), 'Casa Philidor', t.why].join('\n\n') + '\n'
-  const paragraph = (content: string) => `<p style="margin:0 0 20px;font-size:17px;line-height:1.5">${escapeHtml(content)}</p>`
-  // Plain, table-free markup with inline styles, like the study reminder.
-  const html = `<!DOCTYPE html>
-<html lang="${language}">
-<body style="margin:0;padding:24px 16px;background:#f6f4ef;font-family:Georgia,'Times New Roman',serif;color:#1f1d1a">
-<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e4dfd3;border-radius:12px;padding:28px 24px">
-${paragraph(t.hello)}
-${paragraph(t.ready(courseName))}
-${paragraph(t.how)}
-<p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#1f1d1a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold">${t.action}</a></p>
-${paragraph(t.byHand(code))}
-<p style="margin:0;font-size:15px">Casa Philidor</p>
-</div>
-<p style="max-width:480px;margin:16px auto 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#7a7468;text-align:center">${escapeHtml(t.why)}</p>
-</body>
-</html>
-`
-  return { subject: t.subject(courseName), text, html }
+  return houseEmail({
+    language,
+    subject: t.subject(courseName),
+    hello: t.hello,
+    body: [t.ready(courseName), t.how],
+    action: { label: t.action, link },
+    code: { label: t.byHand, value: code },
+    after: [t.once],
+    why: t.why,
+  })
 }

@@ -1,4 +1,4 @@
-import { PAWN_HOME, PAWN_QUEEN, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type Notebook, type PawnRank, type TrailPawnRank } from '@chess-openings/domain'
+import { INITIAL_SM2_STATE, PAWN_HOME, PAWN_QUEEN, applySM2, isQueen, squareAfter, studyDaysBetween, type ExerciseCompletion, type LessonPawn, type Notebook, type PawnRank, type SM2State, type TrailPawnRank } from '@chess-openings/domain'
 import { format, formatNumber, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
@@ -40,41 +40,46 @@ export function pawnFileLabel(t: T, locale: Locale, pawn: LessonPawn, now: Date 
 }
 
 export interface PawnClosing {
-  // A pawn that has just become a queen: the scene of the big queen.
+  // A pawn that has just become a queen.
   promoted: boolean
   // What this run did to the pawn, in one line.
   headline: string
-  notes: { rank: PawnRank; text: string; strong?: boolean }[]
-  // When the line comes back, if no note says it.
+  // When the line comes back.
   back: string | null
 }
 
-// The end of a run told by its pawn: what happened beside its square, and beside the squares
-// ahead what it takes to reach them. The next one carries the date, when the coming review can
-// take it there; the ones after say how long the line has to stay remembered.
+// The end of a run told by its pawn, in words; the days of the squares ahead are pawnDates.
 export function pawnClosing(t: T, locale: Locale, completion: ExerciseCompletion, now: Date = new Date()): PawnClosing | null {
-  const { pawn, quality, intervalDays, nextReview } = completion
+  const { pawn, quality, nextReview } = completion
   if (!pawn) return null
   const { from, to, daysAway } = pawn
   const n = t.notes
-  const when = nextReview ? whenBack(t, locale, nextReview, now) : null
-  const back = when ? format(t.lineBack, { when }) : null
+  const promoted = isQueen(to) && from < to
+  const back = nextReview ? format(t.back, { when: whenBack(t, locale, nextReview, now) }) : null
+  const headline = promoted
+    ? daysAway === null ? t.queen.already : plural(locale, daysAway, t.queen.remembered)
+    : isQueen(to)
+    ? quality < 3 ? t.queen.kept : daysAway === null ? t.queen.already : plural(locale, daysAway, t.queen.again)
+    : from === PAWN_HOME ? n.leftHome : to > from ? n.walked : quality >= 3 && daysAway === null && to > 4 ? n.waits : n.held
+  return { promoted, headline, back }
+}
 
-  if (isQueen(to)) {
-    const promoted = from < to
-    const headline = promoted
-      ? daysAway === null ? t.queen.already : plural(locale, daysAway, t.queen.remembered)
-      : quality < 3 ? t.queen.kept : daysAway === null ? t.queen.already : plural(locale, daysAway, t.queen.again)
-    return { promoted, headline, notes: [{ rank: to, text: headline, strong: true }], back }
+// The day the pawn can reach each square ahead if the line is remembered every time: the coming
+// review's own date first, then the ones the schedule would set. A forecast, so the easiness is the
+// standard one and every grade an even one.
+export function pawnDates({ pawn, quality, intervalDays, nextReview }: ExerciseCompletion): { rank: PawnRank; date: Date }[] {
+  if (!pawn || !nextReview || intervalDays === null) return []
+  const dates: { rank: PawnRank; date: Date }[] = []
+  let rank = pawn.to
+  let day = new Date(nextReview)
+  let sm2: SM2State = { ...INITIAL_SM2_STATE, interval: intervalDays, repetitions: quality < 3 ? 0 : intervalDays <= 1 ? 1 : 2 }
+  while (!isQueen(rank)) {
+    const next = squareAfter(rank, sm2.interval)
+    if (next > rank) dates.push({ rank: next, date: day })
+    rank = next
+    const result = applySM2(sm2, 4, day)
+    sm2 = result
+    day = result.nextReview
   }
-
-  const headline = from === PAWN_HOME ? n.leftHome : to > from ? n.walked : quality >= 3 && daysAway === null && to > 4 ? n.waits : n.held
-  const notes: PawnClosing['notes'] = [{ rank: to, text: headline, strong: true }]
-  const ahead: Partial<Record<PawnRank, string>> = { 6: n.nextDay, 7: n.weekLater, 8: n.queenHere }
-  const next = (to + 1) as PawnRank
-  const walksNext = when !== null && intervalDays !== null && squareAfter(to, intervalDays) > to
-  if (to === 4) ahead[5] = n.withoutHelp
-  else if (walksNext) ahead[next] = format(isQueen(next) ? n.queenIfRemembered : n.ifRemembered, { when })
-  for (const [rank, text] of Object.entries(ahead)) if (Number(rank) > to) notes.push({ rank: Number(rank) as PawnRank, text })
-  return { promoted: false, headline, notes, back: to !== 4 && walksNext ? null : back }
+  return dates
 }

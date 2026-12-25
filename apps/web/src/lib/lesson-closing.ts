@@ -1,4 +1,4 @@
-import { firstSentence, lessonPlanOf, lessonVerdict, reviewQuality, studentMoveCount, type ExerciseCompletion, type LessonVerdict, type MoveSummary, type PracticeAttempt } from '@chess-openings/domain'
+import { firstSentence, lessonPlanOf, type MoveSummary } from '@chess-openings/domain'
 import type { ExerciseMove } from '@/store/GameStore'
 import { coachComment } from './coach-message'
 import { mainLine } from './lesson-reader'
@@ -9,23 +9,25 @@ import { mainLine } from './lesson-reader'
 export interface LessonIdeas {
   // The first sentence of the lesson's plan; null for a lesson without one (rules, endings).
   idea: string | null
+  // The plan in full, for whoever opens the details.
+  plan: string | null
   // By the position after the move.
   reasons: Record<string, string>
 }
 
 export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachInsights'>[]): LessonIdeas {
   const reasons: Record<string, string> = {}
-  let idea: string | null = null
+  let whole: string | null = null
   for (const move of theory) {
     const comment = coachComment(move)
     if (!comment) continue
     const plan = lessonPlanOf(comment)
-    idea ??= plan && firstSentence(plan)
+    whole ??= plan
     // The plan is the lesson's, not a reason for its last move.
     const own = plan ? comment.replace(/\s+/g, ' ').slice(0, -plan.length).replace(/(Plano|Plan):\s*$/, '').trim() : comment
     if (own) reasons[move.fen] = firstSentence(own)
   }
-  return { idea, reasons }
+  return { idea: whole && firstSentence(whole), plan: whole, reasons }
 }
 
 // The move to look at after a run that failed: the first one missed, or else the first one shown.
@@ -38,11 +40,12 @@ export function moveToKeep(
   return mainLine(moves).filter((move) => !move.isOpponentResponse)[number - 1] ?? null
 }
 
-export type Verdict = LessonVerdict
+export type ClosingInvite = 'email' | 'quick' | 'account' | 'play'
 
-// The verdict is ready before the server answers, by the very rule it will use, so the title
-// never changes under the reader's eyes. A tutorial teaches the rules: nothing to remember yet.
-export function closingVerdict(completion: ExerciseCompletion | null, attempt: PracticeAttempt, moves: ExerciseMove[], reviewable: boolean): Verdict {
-  const quality = completion?.quality ?? reviewQuality(attempt, reviewable ? studentMoveCount(moves) : undefined)
-  return lessonVerdict({ quality, revealedMoves: attempt.revealedMoves }, { isTutorial: !reviewable })
+// One invitation at a time at the end of a lesson, the one that serves the student most first: the
+// e-mail (asked once in an account's life), the cards due today, an account for a guest, a game.
+const INVITES: readonly ClosingInvite[] = ['email', 'quick', 'account', 'play']
+
+export function closingInvite(open: Partial<Record<ClosingInvite, boolean>>): ClosingInvite | null {
+  return INVITES.find((invite) => open[invite]) ?? null
 }

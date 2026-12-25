@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common'
-import { courseKeyOf, type CourseDraftState, type ICourseDraftRepository } from '@chess-openings/domain'
+import { courseKeyOf, familyNameOf, type CourseDraftState, type ICourseDraftRepository } from '@chess-openings/domain'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
+import { visibleTo } from '../course-visibility.query'
 import { courseWhere } from './prisma-course-access.repository'
 
 @Injectable()
@@ -21,6 +22,14 @@ export class PrismaCourseDraftRepository implements ICourseDraftRepository {
       this.prisma.opening.updateMany({ where: courseWhere(course), data: { status, previewKey } }),
       this.prisma.courseAccess.deleteMany({ where: { course, source: 'PREVIEW' } }),
     ])
+  }
+
+  async findOpenLesson(userId: string, lessonId: string): Promise<{ course: string; lesson: string } | null> {
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, retiredAt: null, opening: { AND: [await visibleTo(this.prisma, userId), { status: 'DRAFT' }] } },
+      select: { title: true, opening: { select: { name: true, family: true } } },
+    })
+    return lesson && { course: lesson.opening.family ? familyNameOf(lesson.opening.name) : lesson.opening.name, lesson: lesson.title }
   }
 
   private async first(where: Prisma.OpeningWhereInput): Promise<CourseDraftState | null> {

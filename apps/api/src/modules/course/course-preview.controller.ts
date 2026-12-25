@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { Throttle } from '@nestjs/throttler'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { CourseService } from './course.service'
-import { CoursePreviewDto, PreviewKeyDto } from './dto/course.dto'
+import { CoursePreviewDto, PreviewKeyDto, PreviewNoteDto } from './dto/course.dto'
 
 interface AuthenticatedRequest extends Request {
   user: { userId: string }
@@ -18,7 +18,7 @@ export class CoursePreviewController {
 
   @Post('look')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Tell which draft a secret link opens', description: 'No login: the page of the link names the course first. Grants nothing.' })
+  @ApiOperation({ summary: 'The book a secret link opens', description: 'No login: the page of the link shows the course first. Grants nothing.' })
   @ApiResponse({ status: 200, type: CoursePreviewDto })
   @ApiResponse({ status: 404, description: 'PREVIEW_LINK_INVALID.' })
   look(@Body() dto: PreviewKeyDto) {
@@ -34,5 +34,18 @@ export class CoursePreviewController {
   @ApiResponse({ status: 404, description: 'PREVIEW_LINK_INVALID.' })
   open(@Body() dto: PreviewKeyDto, @Request() req: AuthenticatedRequest) {
     return this.courses.openPreview(req.user.userId, dto.key)
+  }
+
+  @Post('note')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Tell the house what a lesson of a draft should say', description: 'By e-mail, with the lesson and the move. Only for who opened the draft.' })
+  @ApiResponse({ status: 204, description: 'Sent.' })
+  @ApiResponse({ status: 404, description: 'Not a lesson of a draft this account opened.' })
+  @ApiResponse({ status: 502, description: 'NOTE_NOT_SENT: the e-mail did not leave.' })
+  note(@Body() dto: PreviewNoteDto, @Request() req: AuthenticatedRequest) {
+    return this.courses.note(req.user.userId, dto)
   }
 }

@@ -77,7 +77,7 @@ export function LandingHero({
           className="mt-2 sm:mt-4"
           nextUrl={closing.url}
           nextLabel={closing.label}
-          closingNote={
+          invite={
             <GuestSaveInvite t={{ ...guest, saveBody: home.heroLesson.saveBody }} next={demoNext ?? firstLesson ?? '/openings'} />
           }
         />
