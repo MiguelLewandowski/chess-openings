@@ -23,6 +23,7 @@ import DiagramCaption from './DiagramCaption'
 import { GlossaryText } from './GlossaryText'
 import { PositionText } from './KeyboardMove'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
+import { MoveSource } from './MoveSource'
 import { NotationToggle } from './NotationToggle'
 import { PlayFromHere } from './PlayFromHere'
 import { TypedMove } from './TypedMove'
@@ -108,6 +109,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
         <div key={here.id}>
           <PlayedMove move={here} squares={lastMoveSquares(exerciseMoves, here.id, initialFen)} />
           {said && <Voice line={coachLine.text(said)} />}
+          <MoveSource source={here.coachInsights?.source} />
         </div>
       ) : (
         next && turn && !hushed && <p className="ls-voice ls-enter">{format(m.first, { move: label(next) })}</p>
