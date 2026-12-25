@@ -162,6 +162,18 @@ describe('error box (e2e)', () => {
     expect((await list()).errors).toMatchObject([{ place: 'database', total: 2 }])
   })
 
+  it('forgets what was last seen before the date, and the days before it', async () => {
+    const old = new Date('2026-01-01T12:00:00Z')
+    const error = { origin: 'api', place: 'x', kind: 'Error', message: 'x', firstSeenAt: old }
+    const kept = await prisma.appError.create({ data: { ...error, fingerprint: 'kept', lastSeenAt: new Date(), days: { create: { day: '2026-01-01', times: 1 } } } })
+    await prisma.appError.create({ data: { ...error, fingerprint: 'gone', lastSeenAt: old, people: { create: { day: '2026-01-01', person: 'p' } } } })
+
+    expect(await app.get(PrismaDataRetentionRepository, { strict: false }).forgetAppErrorsBefore(new Date('2026-06-01T12:00:00Z'))).toBe(1)
+    expect((await prisma.appError.findMany()).map(({ id }) => id)).toEqual([kept.id])
+    expect(await prisma.appErrorDay.count()).toBe(0)
+  })
+
+  // Last: the box is left waiting for the database, half a minute, until the app closes.
   it('answers 503 at once when the database is out, tries to write once and keeps the failure in line', async () => {
     const out = new Prisma.PrismaClientInitializationError("Can't reach database server at `db:5432`", '6')
     jest.spyOn(prisma.opening, 'findMany').mockRejectedValue(out)
@@ -172,16 +184,5 @@ describe('error box (e2e)', () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(isKnown).toHaveBeenCalledTimes(1)
-  })
-
-  it('forgets what was last seen before the date, and the days before it', async () => {
-    const old = new Date('2026-01-01T12:00:00Z')
-    const error = { origin: 'api', place: 'x', kind: 'Error', message: 'x', firstSeenAt: old }
-    const kept = await prisma.appError.create({ data: { ...error, fingerprint: 'kept', lastSeenAt: new Date(), days: { create: { day: '2026-01-01', times: 1 } } } })
-    await prisma.appError.create({ data: { ...error, fingerprint: 'gone', lastSeenAt: old, people: { create: { day: '2026-01-01', person: 'p' } } } })
-
-    expect(await app.get(PrismaDataRetentionRepository, { strict: false }).forgetAppErrorsBefore(new Date('2026-06-01T12:00:00Z'))).toBe(1)
-    expect((await prisma.appError.findMany()).map(({ id }) => id)).toEqual([kept.id])
-    expect(await prisma.appErrorDay.count()).toBe(0)
   })
 })
