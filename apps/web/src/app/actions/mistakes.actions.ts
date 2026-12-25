@@ -1,34 +1,16 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { unstable_rethrow } from 'next/navigation'
 import type { FoundGameMistake, GameMistakeAttemptOutcome, GameMistakeNext, GamePlatform, MistakeGames, PuzzleRun, SavedGameMistakes } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
+import { callPlatform, type PlatformCall } from '@/lib/platform-call'
 import { getSession } from '@/lib/session'
-import { apiErrorStatus } from '@/lib/sparring'
-import { retryAfterSeconds } from '@/lib/mistake-timing'
 
-// A platform call can fail in ways the page explains differently: no such player, the platform
-// (or our limit) asking to wait, or no answer at all.
-export type MistakeCallResult<T> =
-  | { status: 'ok'; value: T }
-  | { status: 'not-found' }
-  | { status: 'busy'; retryAfter: number | null }
-  | { status: 'error' }
-  | { status: 'signed-out' }
+export type MistakeCallResult<T> = PlatformCall<T> | { status: 'signed-out' }
 
 async function call<T>(run: (token: string) => Promise<T>): Promise<MistakeCallResult<T>> {
   const session = await getSession()
-  if (!session) return { status: 'signed-out' }
-  try {
-    return { status: 'ok', value: await run(session.apiToken) }
-  } catch (error) {
-    unstable_rethrow(error)
-    const status = apiErrorStatus(error)
-    if (status === 404) return { status: 'not-found' }
-    if (status === 429 || status === 503) return { status: 'busy', retryAfter: retryAfterSeconds(error) }
-    return { status: 'error' }
-  }
+  return session ? callPlatform(() => run(session.apiToken)) : { status: 'signed-out' }
 }
 
 // The recent games to analyse in the browser. Nothing is stored by this call.

@@ -4,11 +4,13 @@ import { GameMistakeAnswerRefusedError, GameMistakeNotFoundError, PracticeGameMi
 import type { IGameHistorySource, PlayedGame } from '../../services/IGameHistorySource'
 import type { IGamePositions } from '../../services/IGamePositions'
 import type { IGameMistakeRepository, GameMistakeState, NewGameMistake } from '../../repositories/IGameMistakeRepository'
+import type { AnswerReview, IRepertoireReviewRepository } from '../../repositories/IRepertoireReviewRepository'
 import type { IPuzzleRepository } from '../../repositories/IPuzzleRepository'
 import type { IUserRepository } from '../../repositories/IUserRepository'
 import type { PuzzleXpEntry } from '../../entities/PuzzleLimits'
 import { PUZZLE_DAILY_XP_CAP } from '../../entities/PuzzleLimits'
 import { PUZZLE_SOLVED_XP } from '../../entities/PuzzleRating'
+import { reviewDueFrom } from '../../entities/UserProgress'
 import { MISTAKES_PER_GAME } from '../../entities/GameMistake'
 
 const now = new Date('2026-12-16T15:00:00Z')
@@ -56,6 +58,12 @@ function repo(saved = 1): IGameMistakeRepository & { stored: NewGameMistake[] } 
   }
 }
 
+function reviewsOf(reviews: (AnswerReview | null)[]): IRepertoireReviewRepository {
+  return { findReviews: vi.fn().mockResolvedValue(reviews), bringForward: vi.fn() }
+}
+// Nothing in the repertoire.
+const unanswered: IRepertoireReviewRepository = { findReviews: async (_u, asked) => asked.map(() => null), bringForward: vi.fn() }
+
 describe('LoadMistakeGames', () => {
   it('should pass on that the student gave up, so a queued request is never sent', async () => {
     const { sources, source } = sourcesWith([game()])
@@ -79,40 +87,80 @@ describe('SaveGameMistakes', () => {
   it('should store the position replayed by the server, never one sent by the browser', async () => {
     const { sources } = sourcesWith([game()])
     const r = repo()
-    const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'someone', found: [found()] })
-    expect(result).toEqual({ saved: 1, rejected: 0, refused: { gameGone: 0, notConfirmed: 0, overLimit: 0 } })
+    const result = await new SaveGameMistakes(sources, positions, r, unanswered).execute({ userId: 'u', platform: 'lichess', username: 'someone', found: [found()] })
+    expect(result).toEqual({ saved: 1, inRepertoire: 0, rejected: 0, refused: { gameGone: 0, notConfirmed: 0, overLimit: 0 } })
     expect(r.stored[0]).toMatchObject({ fen: 'fen-6', playedMove: 'p6', playedSan: 'Nxe5', bestMove: 'x1', gameUrl: 'https://lichess.org/g1', kind: 'hung-piece' })
   })
 
   it('should refuse a game that is not one of the player\'s recent ones', async () => {
     const { sources } = sourcesWith([game()])
     const r = repo()
-    const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'x', found: [found({ gameId: 'other' })] })
+    const result = await new SaveGameMistakes(sources, positions, r, unanswered).execute({ userId: 'u', platform: 'lichess', username: 'x', found: [found({ gameId: 'other' })] })
     // The student is told why: the game is no longer among the last ones.
-    expect(result).toEqual({ saved: 0, rejected: 1, refused: { gameGone: 1, notConfirmed: 0, overLimit: 0 } })
+    expect(result).toEqual({ saved: 0, inRepertoire: 0, rejected: 1, refused: { gameGone: 1, notConfirmed: 0, overLimit: 0 } })
     expect(r.saveNew).not.toHaveBeenCalled()
   })
 
   it('should refuse the opponent\'s move, a ply past the end, an illegal move and the move played', async () => {
     const { sources } = sourcesWith([game()])
     const r = repo()
-    const result = await new SaveGameMistakes(sources, positions, r).execute({
+    const result = await new SaveGameMistakes(sources, positions, r, unanswered).execute({
       userId: 'u',
       platform: 'lichess',
       username: 'x',
       found: [found({ ply: 5 }), found({ ply: 40 }), found({ bestMove: 'zz' }), found({ bestMove: 'p6' }), found({ kind: 'blunder' }), found({ ply: -2 })],
     })
-    expect(result).toEqual({ saved: 0, rejected: 6, refused: { gameGone: 0, notConfirmed: 6, overLimit: 0 } })
+    expect(result).toEqual({ saved: 0, inRepertoire: 0, rejected: 6, refused: { gameGone: 0, notConfirmed: 6, overLimit: 0 } })
   })
 
   it('should take Black\'s moves for a player with Black, and keep a few per game', async () => {
     const { sources } = sourcesWith([game({ playerColor: 'black' })])
     const r = repo(10)
     const plies = [1, 3, 5, 7]
-    const result = await new SaveGameMistakes(sources, positions, r).execute({ userId: 'u', platform: 'lichess', username: 'x', found: plies.map((ply) => found({ ply })) })
+    const result = await new SaveGameMistakes(sources, positions, r, unanswered).execute({ userId: 'u', platform: 'lichess', username: 'x', found: plies.map((ply) => found({ ply })) })
     expect(r.stored).toHaveLength(MISTAKES_PER_GAME)
     expect(result.rejected).toBe(plies.length - MISTAKES_PER_GAME)
     expect(result.refused.overLimit).toBe(plies.length - MISTAKES_PER_GAME)
+  })
+
+  describe('in a position of the repertoire', () => {
+    const far = new Date('2027-02-01T03:00:00Z')
+    const review = (over: Partial<AnswerReview> = {}): AnswerReview => ({ card: { kind: 'own', moveId: 'm1' }, san: 'O-O', nextReview: far, seenAt: new Date('2026-12-01T12:00:00Z'), ...over })
+    async function save(reviews: (AnswerReview | null)[], games = [game()], ...mistakes: object[]) {
+      const r = repo(10)
+      const repertoire = reviewsOf(reviews)
+      const input = { userId: 'u', platform: 'lichess' as const, username: 'x', found: mistakes.length ? mistakes.map(found) : [found()] }
+      const result = await new SaveGameMistakes(sourcesWith(games).sources, positions, r, repertoire).execute(input, now)
+      return { result, cards: r.stored, brought: vi.mocked(repertoire.bringForward).mock.calls }
+    }
+
+    it('should bring the review of the answer to tomorrow, with no new card', async () => {
+      const { result, cards, brought } = await save([review()])
+      expect(result).toEqual({ saved: 0, inRepertoire: 1, rejected: 0, refused: { gameGone: 0, notConfirmed: 0, overLimit: 0 } })
+      expect(cards).toEqual([])
+      expect(brought).toEqual([['u', { kind: 'own', moveId: 'm1' }, reviewDueFrom(now, 1), now]])
+    })
+
+    it('should leave the review alone when it is due by then, or was done after that game', async () => {
+      expect((await save([review({ nextReview: now })])).brought).toEqual([])
+      const seen = await save([review({ seenAt: now })])
+      expect(seen.brought).toEqual([])
+      expect(seen.result).toMatchObject({ saved: 0, inRepertoire: 1 })
+    })
+
+    it('should still make a card when the move of the repertoire is the one that went wrong', async () => {
+      const { result, brought } = await save([review({ san: 'Nxe5' })])
+      expect(result).toMatchObject({ saved: 1, inRepertoire: 0 })
+      expect(brought).toEqual([])
+    })
+
+    it('should bring back a few at most, and each only once', async () => {
+      const games = ['a', 'b', 'c', 'd', 'e'].map((id) => game({ id }))
+      const moves = ['m1', 'm1', 'm2', 'm3', 'm4'].map((moveId) => review({ card: { kind: 'own', moveId } }))
+      const { result, brought } = await save(moves, games, ...games.map(({ id }) => ({ gameId: id })))
+      expect(brought.map(([, card]) => card)).toEqual(['m1', 'm2', 'm3'].map((moveId) => ({ kind: 'own', moveId })))
+      expect(result).toMatchObject({ saved: 0, inRepertoire: 5 })
+    })
   })
 })
 

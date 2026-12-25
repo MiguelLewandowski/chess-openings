@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { Chess } from 'chess.js'
-import type { IGamePositions, PlayedPosition } from '@chess-openings/domain'
+import { positionKey, type IGamePositions, type PlayedPosition } from '@chess-openings/domain'
 
 const UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/
 
@@ -29,6 +29,21 @@ export class ChessGamePositions implements IGamePositions {
     } catch {
       return null
     }
+  }
+
+  // The positions around each move, up to the first one that does not replay.
+  plies(sanMoves: readonly string[]): { before: string; after: string; san: string }[] {
+    const game = new Chess()
+    const plies: { before: string; after: string; san: string }[] = []
+    try {
+      for (const move of sanMoves) {
+        const { before, after, san } = game.move(move)
+        plies.push({ before: positionKey(before), after: positionKey(after), san })
+      }
+    } catch {
+      return plies
+    }
+    return plies
   }
 
   // Every move of the side to play and the position each leads to.
