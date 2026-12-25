@@ -21,7 +21,7 @@ export function mateInOne(fen: string): { from: Square; san: string } | null {
 // What the side to move wins on this square, following the whole exchange: each side takes with its
 // cheapest piece, and stops when going on would cost more. Never less than 0: nobody has to take.
 // `enough` stops the count once this much is certain, even if the taker is taken back.
-function exchange(game: Chess, square: Square, enough = Infinity): number {
+export function exchange(game: Chess, square: Square, enough = Infinity): number {
   const target = game.get(square)
   if (!target) return 0
   const takers = game
@@ -53,26 +53,34 @@ function passed(game: Chess): Chess | null {
   }
 }
 
+export interface FreePiece {
+  square: Square
+  piece: Exclude<PieceSymbol, 'p' | 'k'>
+  gain: number
+}
+
+// The most the side to move wins by taking a piece worth at least this much; a pawn is not said.
+export function pieceToWin(game: Chess, lightest = VALUE.n): FreePiece | null {
+  let best: FreePiece | null = null
+  for (const target of game.board().flat()) {
+    if (!target || target.color === game.turn() || target.type === 'p' || target.type === 'k' || VALUE[target.type] < lightest) continue
+    const gain = exchange(game, target.square)
+    if (gain > (best?.gain ?? 0)) best = { square: target.square, piece: target.type, gain }
+  }
+  return best
+}
+
 export interface PieceInDanger {
   square: Square
   piece: Exclude<PieceSymbol, 'p' | 'k'>
 }
 
 // The piece of the side to move that is lost if it does nothing: the one that costs the most. A
-// pawn is not said, nor a fair trade.
+// fair trade is not said.
 export function pieceInDanger(fen: string, pieces: 'all' | 'heavy' = 'all'): PieceInDanger | null {
-  const game = new Chess(fen)
-  const next = passed(game)
-  if (!next) return null
-  let worst: (PieceInDanger & { loss: number }) | null = null
-  for (const piece of game.board().flat()) {
-    if (!piece || piece.color !== game.turn()) continue
-    const { type, square } = piece
-    if (type === 'p' || type === 'k' || (pieces === 'heavy' && VALUE[type] < VALUE.r)) continue
-    const loss = exchange(next, square)
-    if (loss >= MIN_HUNG && loss > (worst?.loss ?? 0)) worst = { square, piece: type, loss }
-  }
-  return worst && { square: worst.square, piece: worst.piece }
+  const next = passed(new Chess(fen))
+  const worst = next && pieceToWin(next, pieces === 'heavy' ? VALUE.r : undefined)
+  return worst && worst.gain >= MIN_HUNG ? { square: worst.square, piece: worst.piece } : null
 }
 
 // Of the squares this piece can go to, the ones where it is lost, whatever it took there counted.
