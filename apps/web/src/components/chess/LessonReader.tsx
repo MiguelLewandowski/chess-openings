@@ -23,7 +23,6 @@ import { LessonEnd, type LessonEndProps } from './LessonEnd'
 import { QuestionSlip, useQuestion, useSpokenQuestion } from './LessonQuestion'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { MemorySheet } from './MemorySheet'
-import { NotationToggle } from './NotationToggle'
 import { PlayedMove, Voice, useDrawnSentence } from './PlayAlong'
 import { retryRecording } from './ProgressTracker'
 
@@ -147,7 +146,7 @@ function AskedMove({ question, answering, spoken }: { question: ReturnType<typeo
 
 // An author's card: its question on a slip of paper, the move the student finds and why, the other
 // side's reply when there is one, and at the end the day it comes back and one way on.
-function CardPage({ place, margin, review, nextUrl, nextLabel, trail, trailStep, backToToday }: Pick<LessonReaderProps, 'place' | 'margin' | 'review' | 'nextLabel' | 'trail'> & { nextUrl: string; trailStep: string | null; backToToday: boolean }) {
+function CardPage({ place, review, nextUrl, nextLabel, trail, trailStep, backToToday }: Pick<LessonReaderProps, 'place' | 'review' | 'nextLabel' | 'trail'> & { nextUrl: string; trailStep: string | null; backToToday: boolean }) {
   const { exerciseMoves, currentNodeId, startNodeId, status, playerColor, completion, completionStatus, playNextMove, restartExercise } = useGameStore()
   const { t, locale } = useI18n()
   const m = t.play
@@ -223,20 +222,10 @@ function CardPage({ place, margin, review, nextUrl, nextLabel, trail, trailStep,
       {told ? <FoundMove key={told.id} move={told} said={coachComment(told)} /> : <AskedMove key={currentNodeId} question={question} answering={answering} spoken={spoken} />}
       {ended && (
         <>
-          <p className="ls-aside" role="status">
-            {failed ? m.close.offline : completion?.nextReview && format(t.pawn.lineBack, { when: whenBack(t.pawn, locale, completion.nextReview) })}
+          <p className="ls-aside empty:hidden" role="status">
+            {failed ? m.close.offline : completion?.nextReview && format(t.pawn.back, { when: whenBack(t.pawn, locale, completion.nextReview) })}
           </p>
           <PhaseClosedNote read={trailRead} />
-          <details data-lesson-more className="group">
-            <summary className="ls-more cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="group-open:rotate-90" aria-hidden />
-              {m.along.more}
-            </summary>
-            <div className="ls-fold flex flex-col gap-3">
-              <NotationToggle className="self-start" />
-              {margin}
-            </div>
-          </details>
         </>
       )}
     </LessonSheet>

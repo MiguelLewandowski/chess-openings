@@ -56,7 +56,7 @@ describe("an author's card", () => {
     const html = page()
     expect(html.split('data-go=')).toHaveLength(2)
     expect(html).toContain('Próximo cartão')
-    expect(html).toContain('data-lesson-more')
+    expect(html).toMatch(/Volta (hoje|amanhã|em)/)
   })
 
   it('says it when the result was not saved, and offers to try again', () => {

@@ -223,9 +223,7 @@ export default async function LessonPage({
     const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
     const backLabel = fromTrail ? t.trail.backToTrail : format(screen.nav.lesson.backToPathOf, { opening: courseName(lesson.opening.name) })
-    const stamp = isCard && selectedExercise.cardKind
-        ? t.chess.cardKind[selectedExercise.cardKind]
-        : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
+    const stamp = titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
 
     // The author of a draft writes what they would change on the strip above the board.
     const isDraft = lesson.opening.access?.status === 'DRAFT'
