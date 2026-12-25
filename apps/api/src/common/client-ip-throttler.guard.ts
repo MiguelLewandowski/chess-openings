@@ -10,7 +10,7 @@ import { getClientIpSecret } from './env'
 export const CLIENT_IP_HEADER = 'x-client-ip'
 export const CLIENT_IP_SECRET_HEADER = 'x-client-ip-secret'
 
-interface TrackedRequest {
+export interface TrackedRequest {
   ip?: string
   headers: Record<string, string | string[] | undefined>
 }
