@@ -9,7 +9,7 @@ import {
   VISIT_SOURCES,
   type CourseLadder,
 } from '@chess-openings/domain'
-import { getMetricsExcludedEmails } from '../../common/env'
+import { getMetricsExcludedEmails, isCheckoutOpenTo } from '../../common/env'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { tallySales } from '../../infrastructure/sale-tally.query'
 
@@ -20,7 +20,7 @@ export class CourseLadderService {
   constructor(private readonly prisma: PrismaService) {}
 
   async read(days: number, now = new Date()): Promise<CourseLadder[]> {
-    const [openings, offers] = await Promise.all([
+    const [openings, offers, prices] = await Promise.all([
       this.prisma.opening.findMany({
         where: { status: 'PUBLISHED', accessMode: 'PAID' },
         orderBy: { name: 'asc' },
@@ -30,8 +30,10 @@ export class CourseLadderService {
         },
       }),
       this.prisma.courseOffer.findMany({ select: { course: true, buyUrl: true } }),
+      // A test key on the public site sells to no reader.
+      isCheckoutOpenTo(undefined) ? this.prisma.coursePrice.findMany({ where: { calledOffAt: null }, select: { course: true } }) : [],
     ])
-    const onSale = coursesOnSale(openings, offers)
+    const onSale = coursesOnSale(openings, offers, prices.map(({ course }) => course))
     if (onSale.length === 0) return []
 
     const firstDay = addDays(metricsDay(now), -(days - 1))

@@ -148,6 +148,14 @@ export class CourseOfferDto {
   @ApiProperty({ type: String, nullable: true, example: 'R$ 10' }) priceText: string | null
 }
 
+export class PriceNowDto {
+  @ApiProperty({ example: 'USD' }) currency: 'USD'
+  @ApiProperty({ example: 2000, description: "In the currency's smallest unit." }) amount: number
+  @ApiProperty({ type: Number, nullable: true, description: 'During a presale, the price after it.' }) laterAmount: number | null
+  @ApiProperty({ type: String, nullable: true, example: '2027-01-31', description: 'Last day of the presale price.' }) presaleEndsOn: string | null
+  @ApiProperty({ type: String, nullable: true, example: '2027-03-15', description: 'The day the course is promised for; null once it is ready.' }) arrivesOn: string | null
+}
+
 export class OpeningDetailDto extends OpeningResponseDto {
   @ApiProperty({ type: LessonTrackDto, description: "The trail of the opening (a family's active path), with the logged-in student's progress." })
   track: LessonTrackDto
@@ -163,6 +171,9 @@ export class OpeningDetailDto extends OpeningResponseDto {
 
   @ApiProperty({ type: CourseOfferDto, nullable: true, description: 'Who wrote the course and where it is sold; null for a house course.' })
   offer: CourseOfferDto | null
+
+  @ApiProperty({ type: PriceNowDto, nullable: true, description: 'What the house charges today; null when this reader cannot buy the course here.' })
+  price: PriceNowDto | null
 
   @ApiProperty({ type: Number, nullable: true, description: 'How long one of its lessons takes, on average; an estimate from what is in them.' })
   minutesPerLesson: number | null

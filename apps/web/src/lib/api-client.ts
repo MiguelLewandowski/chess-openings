@@ -70,6 +70,7 @@ import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 import { reportError } from './report-error'
 import type { AdminCheckout, AdminPrice } from './money-back'
+import type { PurchaseOutcome } from './purchase'
 import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
@@ -434,6 +435,13 @@ export const apiClient = {
     // Which course a code opens, before there is an account; null for a code that does not exist.
     preview: (code: string) =>
       apiFetchNullable<{ course: string; status: AccessCodeStatus }>('/access/preview', { method: 'POST', body: JSON.stringify({ code }) }),
+  },
+  checkout: {
+    // The address of the page to pay on. The API sets the price and says who it does not sell to.
+    open: (input: { course: string; country: string; language: Language }, token?: string) =>
+      apiFetch<{ url: string }>('/checkout', { method: 'POST', body: JSON.stringify(input), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
+    comeBack: (checkoutId: string) =>
+      apiFetch<PurchaseOutcome>('/checkout/return', { method: 'POST', body: JSON.stringify({ checkoutId }), timeoutMs: OUTSIDE_TIMEOUT_MS }),
   },
   courseRequests: {
     // A signed-in player's token keeps their account on the request, to tell them when it is out.

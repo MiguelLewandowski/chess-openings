@@ -32,3 +32,8 @@ export type DateOptions = Intl.DateTimeFormatOptions & { timeZone: string }
 export function formatDate(locale: Locale, date: Date | string, options: DateOptions): string {
   return new Intl.DateTimeFormat(LOCALE_TAG[locale], options).format(typeof date === 'string' ? new Date(date) : date)
 }
+
+/** A day of the calendar (YYYY-MM-DD), the same one wherever it is read. */
+export function formatDay(locale: Locale, day: string): string {
+  return formatDate(locale, `${day}T12:00:00Z`, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}

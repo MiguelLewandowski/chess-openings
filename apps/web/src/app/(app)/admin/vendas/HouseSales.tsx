@@ -1,12 +1,11 @@
 import { dayIsOver } from '@chess-openings/domain'
 import type { Messages } from '@/i18n/messages'
-import { format, formatDate, formatNumber, plural, type DateOptions } from '@/i18n/format'
+import { format, formatDate, formatDay, formatNumber, plural, type DateOptions } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import { formatMoney } from '@/lib/money'
 import { canRetry, isMoving, moneyBackStep, type AdminCheckout, type Presale } from '@/lib/money-back'
 import { CallOff, FollowReturns, RetryReturns } from './MoneyBack'
 
-const DAY: DateOptions = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
 const PAID_ON: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }
 
 interface Props {
@@ -48,7 +47,7 @@ export function HouseSales({ checkout, nameOf, t, locale, cardClass, headingClas
                   <>
                     {arrivesOn && (
                       <p className={dayIsOver(arrivesOn, now) ? 'text-danger' : undefined}>
-                        {format(dayIsOver(arrivesOn, now) ? text.presales.late : text.presales.arrives, { date: formatDate(locale, `${arrivesOn}T12:00:00Z`, DAY) })}
+                        {format(dayIsOver(arrivesOn, now) ? text.presales.late : text.presales.arrives, { date: formatDay(locale, arrivesOn) })}
                       </p>
                     )}
                     <p>{waiting.count === 0 ? text.presales.none : plural(locale, waiting.count, text.presales.waiting, { total: formatMoney(locale, waiting.total, currency) })}</p>
