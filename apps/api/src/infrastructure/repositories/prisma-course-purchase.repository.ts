@@ -44,7 +44,10 @@ export class PrismaCoursePurchaseRepository implements ICoursePurchaseRepository
       await lockPurchasesOf(tx, course)
       const current = await tx.coursePurchase.findUnique({ where: { paymentId }, select: COLUMNS })
       const price = await tx.coursePrice.findUnique({ where: { course }, select: { calledOffAt: true } })
-      const seen: SeenBefore = { bought: !current && (await this.keepsAnother(tx, payment)), presaleCalledOff: price?.calledOffAt != null }
+      // The price goes away only when no buyer of a presale waits any more: a payment that arrives after
+      // that (the page to pay stays open for half an hour) has nobody left to make its course.
+      const presaleCalledOff = price ? price.calledOffAt !== null : !current
+      const seen: SeenBefore = { bought: !current && (await this.keepsAnother(tx, payment)), presaleCalledOff }
       const next = decide(current, seen)
       if (!current) await tx.coursePurchase.create({ data: next })
       else await tx.coursePurchase.update({ where: { paymentId }, data: changesOf(next) })
