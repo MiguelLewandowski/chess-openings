@@ -110,7 +110,7 @@ describe('drawPracticePath', () => {
 
 describe('nextDeviation', () => {
   const paths = practicePaths(tree(LINES, SHARES))
-  const next = (...seen: number[]) => sans(nextDeviation(paths, seen.map((i) => paths[i])))
+  const next = (...seen: number[]) => sans(nextDeviation(paths, seen.map((i) => paths[i]))?.path ?? null)
 
   it('should choose the most common reply, not the most common path', () => {
     // 2...d6 is met in 0.33 of the games, split in two paths of 0.18 and 0.15; 2...Bc5, in 0.2.
@@ -118,6 +118,13 @@ describe('nextDeviation', () => {
     expect(next(0, 2)).toBe(LINES[1])
     expect(next(0, 1)).toBe(LINES[2])
     expect(next(0, 1, 2)).toBe(LINES[3])
+  })
+
+  it('should say which reply is the new one, past the ones already seen on the way', () => {
+    const reply = (...seen: number[]) => nextDeviation(paths, seen.map((i) => paths[i]))?.reply
+    expect(reply(0)).toBe(4)
+    // 2...d6 was seen: what is new is what comes after it, 3...Nf6.
+    expect(reply(0, 1, 2)).toBe(6)
   })
 
   it('should be null when every deviation was seen, or there is none', () => {
@@ -135,10 +142,10 @@ describe('practicePathsOf', () => {
   const of = (practiced: boolean, runs: string[], at: number) => practicePathsOf(nodes, { practiced, runs: runs.map(moves) }, () => at)
 
   it('should practise what was seen and show what was not', () => {
-    expect(of(false, [], 0.99)).toEqual({ seen: 0, total: 4, next: moves(MAIN), fresh: moves(LINES[2]) })
-    expect(of(true, [], 0.99)).toEqual({ seen: 1, total: 4, next: moves(MAIN), fresh: moves(LINES[2]) })
-    expect(of(true, [LINES[2]], 0.99)).toEqual({ seen: 2, total: 4, next: moves(LINES[2]), fresh: moves(LINES[1]) })
-    expect(of(true, LINES, 0)).toEqual({ seen: 4, total: 4, next: moves(MAIN), fresh: null })
+    expect(of(false, [], 0.99)).toEqual({ seen: 0, total: 4, next: moves(MAIN), fresh: moves(LINES[2]), freshReply: 4 })
+    expect(of(true, [], 0.99)).toEqual({ seen: 1, total: 4, next: moves(MAIN), fresh: moves(LINES[2]), freshReply: 4 })
+    expect(of(true, [LINES[2]], 0.99)).toEqual({ seen: 2, total: 4, next: moves(LINES[2]), fresh: moves(LINES[1]), freshReply: 4 })
+    expect(of(true, LINES, 0)).toEqual({ seen: 4, total: 4, next: moves(MAIN), fresh: null, freshReply: null })
   })
 })
 

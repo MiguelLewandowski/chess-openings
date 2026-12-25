@@ -13,7 +13,7 @@ import { PlayFromHere } from './PlayFromHere'
 
 // What "Ver mais" opens under a move of the line. Fetched after the page (see PlayAlong): only types
 // may be imported from here.
-export function PlayAlongMore({ played, branch, demo, onRecall }: { played: ExerciseMove[]; branch: boolean; demo: boolean; onRecall: () => void }) {
+export function PlayAlongMore({ played, branch, demo, onKnown }: { played: ExerciseMove[]; branch: boolean; demo: boolean; onKnown: () => void }) {
   const { t } = useI18n()
   const m = t.play.along
   const restartExercise = useGameStore((s) => s.restartExercise)
@@ -31,7 +31,7 @@ export function PlayAlongMore({ played, branch, demo, onRecall }: { played: Exer
       </div>
       {!branch && (
         <div className="flex flex-wrap">
-          <button type="button" className="ls-link" onClick={onRecall}>
+          <button type="button" className="ls-link" onClick={onKnown}>
             {t.play.open.known}
           </button>
           <button type="button" className="ls-link" data-soft onClick={restartExercise}>

@@ -12,6 +12,8 @@ const run: LessonRun = {
   exerciseId: 'ex',
   step: 'recall',
   path: ['e4', 'e5'],
+  way: ['e4', 'e5', 'Nf3'],
+  after: 'review',
   mistakes: 1,
   pieceHints: 0,
   revealedMoves: 0,

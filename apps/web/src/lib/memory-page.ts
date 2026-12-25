@@ -39,6 +39,11 @@ export function failedMoves(moves: ExerciseMove[], detail: RunDetail): ExerciseM
     .filter((_, index) => moveMark(detail, index + 1) === 'failed')
 }
 
+const playedBy = (move: ExerciseMove) => (move.fen.split(' ')[1] === 'b' ? 'white' : 'black')
+
+// The number a move is written with. After Black's the counter already belongs to the next one.
+export const moveNumber = (move: ExerciseMove) => Number(move.fen.split(' ')[5]) - (playedBy(move) === 'black' ? 1 : 0)
+
 export function memoryRows(
   { line, startNodeId, currentNodeId }: { line: ExerciseMove[]; startNodeId: string | null; currentNodeId: string | null },
   detail: RunDetail,
@@ -48,10 +53,8 @@ export function memoryRows(
   const rows: PageRow[] = []
   let mine = 0
   line.forEach((move, index) => {
-    const [, toMove, , , , fullmove] = move.fen.split(' ')
-    const side = toMove === 'b' ? 'white' : 'black'
-    // After Black's move the counter already belongs to the next one.
-    const number = side === 'white' ? Number(fullmove) : Number(fullmove) - 1
+    const side = playedBy(move)
+    const number = moveNumber(move)
     let row = rows[rows.length - 1]
     if (!row || row.number !== number) rows.push((row = { number, white: null, black: null, waiting: null, ahead: index > at + 1 }))
     if (!move.isOpponentResponse) mine += 1

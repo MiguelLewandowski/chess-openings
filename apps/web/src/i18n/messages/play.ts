@@ -42,6 +42,10 @@ export const play = defineMessages(
       yes: 'Quero ver',
       no: 'Agora não',
       title: 'E se {move}?',
+      // After memory: another reply, and the question that got away.
+      fresh: 'Novo',
+      missed: 'O lance {n} escapou. Tentar de novo?',
+      tryIt: 'Tentar',
     },
     // From memory. "{piece}" is one of `pieces`, article included; "{square}", where it stands.
     ask: {
@@ -79,6 +83,10 @@ export const play = defineMessages(
       yourTurn: 'Sua vez.',
       // Written in the blank where the next move goes.
       yourTurnHere: 'sua vez',
+      varied: {
+        white: 'As brancas mudaram para {move}. Este caminho você já viu.',
+        black: 'As pretas mudaram para {move}. Este caminho você já viu.',
+      },
       paths: '{seen} de {total} caminhos',
       // Said after each move of the student to a screen reader, in place of its colour.
       marks: { ink: 'sem ajuda', pencil: 'com pista', failed: 'escapou' },
@@ -149,6 +157,9 @@ export const play = defineMessages(
         yes: 'Show me',
         no: 'Not now',
         title: 'What if {move}?',
+        fresh: 'New',
+        missed: 'Move {n} got away. Try it again?',
+        tryIt: 'Try it',
       },
       ask: {
         hint: 'Hint',
@@ -179,6 +190,10 @@ export const play = defineMessages(
         sheet: 'Moves so far',
         yourTurn: 'Your move.',
         yourTurnHere: 'your move',
+        varied: {
+          white: 'White switched to {move}. You have seen this path.',
+          black: 'Black switched to {move}. You have seen this path.',
+        },
         paths: '{seen} of {total} paths',
         marks: { ink: 'no help', pencil: 'with a hint', failed: 'got away' },
       },
@@ -243,6 +258,9 @@ export const play = defineMessages(
         yes: 'Quiero verlo',
         no: 'Ahora no',
         title: '¿Y si {move}?',
+        fresh: 'Nuevo',
+        missed: 'Se te escapó la jugada {n}. ¿Otra vez?',
+        tryIt: 'Probar',
       },
       ask: {
         hint: 'Pista',
@@ -273,6 +291,10 @@ export const play = defineMessages(
         sheet: 'Jugadas hasta aquí',
         yourTurn: 'Tu turno.',
         yourTurnHere: 'tu turno',
+        varied: {
+          white: 'Las blancas cambiaron a {move}. Este camino ya lo viste.',
+          black: 'Las negras cambiaron a {move}. Este camino ya lo viste.',
+        },
         paths: '{seen} de {total} caminos',
         marks: { ink: 'sin ayuda', pencil: 'con pista', failed: 'se escapó' },
       },

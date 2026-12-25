@@ -132,3 +132,18 @@ describe('the run id sent with the result', () => {
     expect(sentAttemptIds()[0]).toMatch(UUID)
   })
 })
+
+describe('another reply seen once the run was recorded', () => {
+  it('goes with the same run, as the line played from memory, and what it was worth stays', async () => {
+    const reply: ExerciseMove = { id: 'm2', san: 'e5', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2', parentId: 'm1', isOpponentResponse: true, coachInsights: null, visualMarkers: null }
+    completeExerciseAction.mockResolvedValueOnce(COMPLETION).mockResolvedValueOnce({ ...COMPLETION, xpEarned: 0 })
+    finishRun()
+    await recordPracticeRun('ex')
+    const { exerciseMoves, startNodeId, currentNodeId } = store()
+    useGameStore.setState({ step: 'branch', aside: { step: 'recall', exerciseMoves, startNodeId, currentNodeId }, exerciseMoves: [...LINE, reply], currentNodeId: 'm2', shown: [['e4', 'e5']] })
+    await recordPracticeRun('ex')
+
+    expect(completeExerciseAction).toHaveBeenLastCalledWith('ex', expect.objectContaining({ path: ['e4'], shown: [['e4', 'e5']] }), sentAttemptIds()[0])
+    expect(store()).toMatchObject({ completion: COMPLETION, completionStatus: 'saved', reported: 1 })
+  })
+})

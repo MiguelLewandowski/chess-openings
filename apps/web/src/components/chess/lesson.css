@@ -41,6 +41,7 @@
 .ls-title { font-size: 30px; line-height: 1.08; font-weight: 600; letter-spacing: -.012em; color: var(--color-ink-900); text-wrap: balance; outline: none; }
 .ls-kicker { margin-bottom: 4px; font-size: 17px; font-style: italic; color: var(--color-ink-600); }
 .ls-kicker + .ls-title { margin-bottom: 10px; }
+.ls-kicker + .ls-question { padding-top: 0; }
 /* The square the lesson is about, circled by hand. */
 .ls-idea { position: relative; display: inline-block; margin: 0 .3em; white-space: nowrap; }
 .ls-idea > svg { position: absolute; left: -9px; top: -4px; width: calc(100% + 18px); height: calc(100% + 8px); overflow: visible; fill: none; stroke: var(--color-margin-ink); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }

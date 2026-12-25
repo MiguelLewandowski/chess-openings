@@ -44,7 +44,7 @@ const open = (exercise: SessionExercise, step: 'play' | 'recall' = 'play') => st
 
 const render = (screen: ReactElement) =>
   renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, screen))
-const page = (demo = false, applied = false) => render(createElement(PlayAlong, { place: { title: 'Lição' }, demo, applied, onRecall: () => {} }))
+const page = (demo = false, applied = false) => render(createElement(PlayAlong, { place: { title: 'Lição' }, demo, applied, onRecall: () => {}, onKnown: () => {} }))
 const memory = () => render(createElement(LessonReader, { place: { title: 'Lição' }, nextLessonUrl: '/x', nextLabel: 'x', reviewable: true }))
 
 // The page's own words, without tags.
