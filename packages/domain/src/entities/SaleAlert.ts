@@ -1,4 +1,4 @@
-import type { SaleKey, SalesPlatform } from './CourseSale'
+import type { NoticePlatform, SaleKey, SalesPlatform } from './CourseSale'
 import { houseEmail } from './HouseEmail'
 
 // Why an approved purchase has not reached its buyer:
@@ -7,7 +7,7 @@ import { houseEmail } from './HouseEmail'
 // - MAIL_NOT_SENT: the e-mail with the code did not leave.
 export type SaleAlertReason = 'UNLINKED' | 'NO_EMAIL' | 'MAIL_NOT_SENT'
 
-export const PLATFORM_NAMES: Record<SalesPlatform, string> = { HOTMART: 'Hotmart', KIWIFY: 'Kiwify' }
+export const PLATFORM_NAMES: Record<SalesPlatform, string> = { HOTMART: 'Hotmart', KIWIFY: 'Kiwify', STRIPE: 'Stripe' }
 
 interface AlertText {
   subject: string
@@ -51,7 +51,7 @@ export function saleAlertEmail(reason: SaleAlertReason, { platform, orderId, pro
 }
 
 export interface UnreadableNotice {
-  platform: SalesPlatform
+  platform: NoticePlatform
   // The field the app looked for.
   field: string
   // The names of the fields that came, never what was in them.

@@ -43,7 +43,8 @@ class FakeSales implements ICourseSaleRepository {
   claimAlert = async (key: SaleKey, reason: SaleAlertReason) => !this.told.has(idOf(key) + reason) && !!this.told.add(idOf(key) + reason)
   releaseAlert = async (key: SaleKey, reason: SaleAlertReason) => void this.told.delete(idOf(key) + reason)
   findUnsettled = async () => [...this.sales.values()]
-  courseTitle = async (course: string) => (course === 'siciliana' ? { name: 'Defesa <Siciliana>', language: 'pt' as const } : null)
+  arrivesOn: string | null = null
+  courseTitle = async (course: string) => (course === 'siciliana' ? { name: 'Defesa <Siciliana>', language: 'pt' as const, arrivesOn: this.arrivesOn } : null)
 }
 
 describe('sales of a course', () => {
@@ -108,6 +109,16 @@ describe('sales of a course', () => {
   it('refuses to link a product to a course that does not exist', async () => {
     await expect(link.execute({ platform: 'KIWIFY', productId: '9', course: 'nenhum' })).rejects.toThrow(CourseNotFoundError)
     expect(sales.products.has('9')).toBe(false)
+  })
+
+  it('sold by the house, the product is the course itself; a presale says the day and the promise', async () => {
+    const key: SaleKey = { platform: 'STRIPE', orderId: 'pi_1', productId: 'siciliana' }
+    expect(await record.execute({ ...key, status: 'APPROVED', email: 'comprador@example.com' })).toMatchObject({ course: 'siciliana', code: expect.any(String) })
+    sales.arrivesOn = '2027-03-15'
+    await send.execute({ key, webOrigin: 'https://casa.example' })
+    expect(outbox[0].subject).toBe('Sua compra está garantida: Defesa <Siciliana>')
+    expect(outbox[0].text).toContain('chega até 15 de março de 2027. Se ele não for feito, seu dinheiro volta.')
+    expect(outbox[0].text).toContain(`Dúvidas sobre o pagamento: ${CONTACT_EMAIL}.`)
   })
 
   it('sends the link that opens the course, and says when', async () => {
