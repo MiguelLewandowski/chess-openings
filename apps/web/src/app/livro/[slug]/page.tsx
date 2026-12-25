@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return bookPreview({ book, canonical: localizedPath(`/openings/${course.slug}`, course.language), locale, t })
 }
 
-// A course for someone without a session, served at /openings/<slug> (see lib/public-course-path):
+// A course for someone without a session, served at /openings/<slug> (see lib/public-page-path):
 // the cover, what the book does, the first lesson one click away and the index. No loading.tsx:
 // with one, a course that does not exist would answer 200 instead of 404.
 export default async function PublicCoursePage({ params }: { params: Params }) {

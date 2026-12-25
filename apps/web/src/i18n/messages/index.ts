@@ -34,6 +34,7 @@ import { play } from './play'
 import { challenge } from './challenge'
 import { gameEnd } from './gameEnd'
 import { assistant } from './assistant'
+import { repertoire } from './repertoire'
 
 // Every area of the interface. Add the new area here; its type comes from the Portuguese text.
 const AREAS = {
@@ -72,6 +73,7 @@ const AREAS = {
   challenge,
   gameEnd,
   assistant,
+  repertoire,
 }
 
 type Areas = typeof AREAS

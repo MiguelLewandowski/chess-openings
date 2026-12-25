@@ -33,6 +33,10 @@
 @custom-variant short-wide {
   @media (min-width: 600px) and (max-width: 895.98px) and (max-height: 560px) { @slot; }
 }
+/* A phone of 740 px or so, where a board, a question and its answers only just fit. */
+@custom-variant short-phone {
+  @media (max-width: 599.98px) and (max-height: 780px) { @slot; }
+}
 @custom-variant light {
   &:where([data-theme=light], [data-theme=light] *) { @slot; }
   @media not (prefers-color-scheme: dark) {

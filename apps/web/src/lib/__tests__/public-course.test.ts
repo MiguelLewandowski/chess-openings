@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OpeningSummary } from '@chess-openings/domain'
 import { publicCourse } from '../public-course'
-import { publicCoursePath } from '../public-course-path'
+import { publicPagePath } from '../public-page-path'
 import { siteAddresses } from '../site-map'
 
 const lesson = (id: string, order: number, branch: string | null = null) => ({ id, title: `Lição ${id}`, order, branch })
@@ -17,15 +17,21 @@ const caro: OpeningSummary = {
   ],
 }
 
-describe('publicCoursePath', () => {
+describe('publicPagePath', () => {
   it('opens a course to whoever has no session, at the same address', () => {
-    expect(publicCoursePath('/openings/sistema-londres', false)).toBe('/livro/sistema-londres')
-    expect(publicCoursePath('/openings/sistema-londres/', false)).toBe('/livro/sistema-londres')
+    expect(publicPagePath('/openings/sistema-londres', false)).toBe('/livro/sistema-londres')
+    expect(publicPagePath('/openings/sistema-londres/', false)).toBe('/livro/sistema-londres')
+  })
+
+  it('opens the repertoire to them too', () => {
+    expect(publicPagePath('/repertorio', false)).toBe('/repertorio/visita')
+    expect(publicPagePath('/repertorio', true)).toBeNull()
+    expect(publicPagePath('/repertorio/visita', false)).toBeNull()
   })
 
   it('leaves the student in the notebook, and every other address alone', () => {
-    expect(publicCoursePath('/openings/sistema-londres', true)).toBeNull()
-    for (const path of ['/openings', '/openings/', '/openings/x/capa', '/lessons/abc', '/']) expect(publicCoursePath(path, false)).toBeNull()
+    expect(publicPagePath('/openings/sistema-londres', true)).toBeNull()
+    for (const path of ['/openings', '/openings/', '/openings/x/capa', '/lessons/abc', '/']) expect(publicPagePath(path, false)).toBeNull()
   })
 })
 
