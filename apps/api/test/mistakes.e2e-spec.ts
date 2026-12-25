@@ -94,7 +94,7 @@ describe('MistakesController (e2e, fake game source)', () => {
     const first = await save([MISSED_MATE, { ...MISSED_MATE, ply: 5 }, { ...MISSED_MATE, gameId: 'made-up' }, { ...MISSED_MATE, ply: 4, bestMove: 'h5h4' }])
     expect(first.status).toBe(200)
     // ply 5 is the opponent's; the made-up game is not the player's; ply 4's "better move" is the one played.
-    expect(first.body).toEqual({ saved: 1, rejected: 3, refused: { gameGone: 1, notConfirmed: 2, overLimit: 0 } })
+    expect(first.body).toEqual({ saved: 1, inRepertoire: 0, rejected: 3, refused: { gameGone: 1, notConfirmed: 2, overLimit: 0 } })
 
     const stored = await ctx.prisma.gameMistake.findFirstOrThrow()
     expect(stored).toMatchObject({ fen: BEFORE_QF3, playedSan: 'Qf3', bestSan: 'Qxf7#', gameUrl: 'https://lichess.org/golden1', kind: 'missed-mate' })
@@ -103,6 +103,24 @@ describe('MistakesController (e2e, fake game source)', () => {
     expect(await ctx.prisma.gameMistake.count()).toBe(1)
     // A kind the board rules do not know is refused before it reaches the domain.
     expect((await save([{ ...MISSED_MATE, kind: 'blunder' }])).status).toBe(400)
+  })
+
+  it('brings the answer of the repertoire back sooner instead of making a card', async () => {
+    // 4.Qxf7# is the student's answer there, chosen before the game and not due for a month.
+    const keep = await http().post('/api/repertoire/moves').set('Authorization', auth()).send({ color: 'white', line: GAME.moves.slice(0, 6), move: 'Qxf7#', source: 'OWN' })
+    expect(keep.status).toBe(200)
+    const nextReview = new Date(Date.now() + 30 * 86_400_000)
+    await ctx.prisma.repertoireMove.updateMany({ data: { chosenAt: new Date('2026-12-01T12:00:00Z'), nextReview } })
+
+    expect((await save([MISSED_MATE])).body).toEqual({ saved: 0, inRepertoire: 1, rejected: 0, refused: { gameGone: 0, notConfirmed: 0, overLimit: 0 } })
+    expect(await ctx.prisma.gameMistake.count()).toBe(0)
+    const card = await ctx.prisma.repertoireMove.findFirstOrThrow()
+    expect(card.nextReview.getTime()).toBeLessThan(Date.now() + 2 * 86_400_000)
+
+    // Practised since: the same game says nothing new.
+    await ctx.prisma.repertoireMove.updateMany({ data: { chosenAt: new Date(), nextReview } })
+    await save([MISSED_MATE])
+    expect((await ctx.prisma.repertoireMove.findFirstOrThrow()).nextReview).toEqual(nextReview)
   })
 
   it('counts the cards by kind, serves the due one, pays once and brings it back by SM-2', async () => {

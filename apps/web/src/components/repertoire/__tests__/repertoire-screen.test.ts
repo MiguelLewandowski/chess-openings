@@ -6,7 +6,7 @@ import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
 import { RepertoireScreen } from '../RepertoireScreen'
 
-vi.mock('@/app/actions/repertoire.actions', () => ({ chooseBandAction: vi.fn(), keepAnswerAction: vi.fn() }))
+vi.mock('@/app/actions/repertoire.actions', () => ({ chooseBandAction: vi.fn(), climbAction: vi.fn(), keepAnswerAction: vi.fn(), readGamesAction: vi.fn() }))
 
 const t = messagesFor('en')
 const d5: OfferedAnswer = { san: 'd5', share: 0.4, loss: 0, facts: [], taughtBy: null, setup: null, joins: null }

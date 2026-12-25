@@ -1,7 +1,11 @@
 import { MISTAKE_GAMES, MISTAKES_PER_GAME, MISTAKES_PER_IMPORT, isGameMistakeKind, isGameMistakePiece } from '../entities/GameMistake'
+import { positionKey } from '../entities/GameStart'
+import { reviewDueFrom } from '../entities/UserProgress'
 import type { IGameMistakeRepository, NewGameMistake } from '../repositories/IGameMistakeRepository'
+import type { IRepertoireReviewRepository } from '../repositories/IRepertoireReviewRepository'
 import type { IGamePositions } from '../services/IGamePositions'
 import type { GamePlatform, GameSpeed, IGameHistorySource, PlayedGame } from '../services/IGameHistorySource'
+import { BROUGHT_BACK_LIMIT } from './CompareGameWithBook'
 import type { FoundGameMistake, MistakeGames, SavedGameMistakes } from '../read-models/game-mistake.read-model'
 
 // Bullet is played on reflex: its slips are the clock's, not a pattern worth training.
@@ -44,18 +48,21 @@ export class LoadMistakeGames {
 // reads itself from the platform: the game is one of the player's recent ones, the move is the
 // player's, the position comes from replaying the game (never from the browser) and the better
 // move is legal and not the one played. A made-up position never becomes a card.
+// Where the student already has an answer and played another move, that answer is what they forgot:
+// its review comes sooner, and no second card asks about the same position.
 export class SaveGameMistakes {
   constructor(
     private readonly sources: GameSources,
     private readonly positions: IGamePositions,
     private readonly repo: IGameMistakeRepository,
+    private readonly repertoire: IRepertoireReviewRepository,
   ) {}
 
-  async execute({ userId, platform, username, found }: SaveGameMistakesInput): Promise<SavedGameMistakes> {
+  async execute({ userId, platform, username, found }: SaveGameMistakesInput, now: Date = new Date()): Promise<SavedGameMistakes> {
     const history = await this.sources[platform].recentGames({ username, maxGames: MISTAKE_GAMES, speeds: MISTAKE_SPEEDS, wholeGames: true })
     const games = new Map(history.games.map((g) => [g.id, g]))
 
-    const accepted: NewGameMistake[] = []
+    const accepted: (NewGameMistake & { game: PlayedGame })[] = []
     const refused = { gameGone: 0, notConfirmed: 0, overLimit: 0 }
     const seen = new Set<string>()
     const perGame = new Map<string, number>()
@@ -77,11 +84,34 @@ export class SaveGameMistakes {
       }
       seen.add(key)
       perGame.set(game.id, (perGame.get(game.id) ?? 0) + 1)
-      accepted.push(card)
+      accepted.push({ ...card, game })
     }
 
-    const saved = accepted.length > 0 ? await this.repo.saveNew(userId, accepted) : 0
-    return { saved, rejected: found.length - accepted.length, refused }
+    const forgotten = await this.bringForward(userId, accepted, now)
+    const cards = accepted.filter((_, i) => !forgotten.has(i)).map(({ game: _game, ...card }) => card)
+    const saved = cards.length > 0 ? await this.repo.saveNew(userId, cards) : 0
+    return { saved, inRepertoire: forgotten.size, rejected: found.length - accepted.length, refused }
+  }
+
+  // The indexes of the mistakes in positions the student has an answer for.
+  private async bringForward(userId: string, mistakes: readonly { game: PlayedGame; fen: string; playedSan: string }[], now: Date): Promise<ReadonlySet<number>> {
+    const forgotten = new Set<number>()
+    if (mistakes.length === 0) return forgotten
+    const reviews = await this.repertoire.findReviews(userId, mistakes.map(({ game, fen }) => ({ color: game.playerColor, key: positionKey(fen) })))
+    const tomorrow = reviewDueFrom(now, 1)
+    const brought = new Set<string>()
+    for (const [i, { game, playedSan }] of mistakes.entries()) {
+      const review = reviews[i]
+      // The move of the repertoire itself went wrong: nothing was forgotten.
+      if (!review || review.san === playedSan) continue
+      forgotten.add(i)
+      const id = review.card.kind === 'own' ? review.card.moveId : review.card.exerciseId
+      // Practised after that game, or due by tomorrow anyway: the schedule already knows.
+      if (new Date(game.playedAt) <= review.seenAt || review.nextReview <= tomorrow || brought.has(id) || brought.size >= BROUGHT_BACK_LIMIT) continue
+      brought.add(id)
+      await this.repertoire.bringForward(userId, review.card, tomorrow, now)
+    }
+    return forgotten
   }
 
   private check(platform: GamePlatform, game: PlayedGame, mistake: FoundGameMistake): NewGameMistake | null {

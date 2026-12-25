@@ -73,13 +73,29 @@ async function checkNext(course: Course, deps: AuditDeps, found: Findings): Prom
     const san = next.split('|')[1]?.split(':')[0].trim()
     // A line that ends in mate has nothing to play next.
     if (!san) continue
-    const fen = (reply && fenAfterMove(last.fenAfter, reply)) || withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
+    const student = lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK'
+    const replied = reply ? fenAfterMove(last.fenAfter, reply) : null
+    // Whoever loses something takes it back first, as the page says: the plan is for the move after.
+    const retaken = replied && reply?.includes('x') ? takeBack(replied, reply) : null
+    const fen = retaken ? withTurn(retaken, student) : (replied ?? withTurn(last.fenAfter, student))
+    if (replied && !(fenAfterMove(replied, san) && fenAfterMove(fen, san))) {
+      found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} não é possível depois de ${reply}, a resposta mais comum`)
+      continue
+    }
     const measure = await measurePosition(fen, course.student, deps.engine, NO_GAMES, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
-    else if (loss > NEXT_LOSS) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
+    // Waived by the position after the usual reply: the simpler plan, with the reason written down.
+    else if (loss > (deps.waived.has(positionKey(replied ?? last.fenAfter)) ? WAIVED_LOSS.block : NEXT_LOSS)) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
   }
   if (silent.length > 0) found.warnings.push(`${silent.length === 1 ? 'lição' : 'lições'} ${silent.join(', ')} sem [Next]: a linha acaba sem dizer o que jogar depois`)
+}
+
+// The cheapest piece takes back, as a beginner is taught to.
+function takeBack(fen: string, capture: string): string | null {
+  const square = capture.match(/x([a-h][1-8])/)?.[1]
+  const takers = new Chess(fen).moves({ verbose: true }).filter((move) => move.to === square)
+  return takers.sort((a, b) => 'pnbrqk'.indexOf(a.piece) - 'pnbrqk'.indexOf(b.piece))[0]?.after ?? null
 }
 
 function fenAfterMove(fen: string, san: string): string | null {

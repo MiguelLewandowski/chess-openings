@@ -20,7 +20,8 @@ export function TickedChoice<V extends string>({
   className = 'flex flex-wrap gap-x-7',
 }: {
   options: TickedOption<V>[]
-  value: V
+  // Null: nothing ticked yet.
+  value: V | null
   onChoose: (value: V) => void
   disabled?: boolean
   label?: string

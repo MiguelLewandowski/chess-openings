@@ -1,9 +1,7 @@
-import { HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
+import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common'
 import {
   DiagnoseOpenings,
   GAME_SPEEDS,
-  GameSourceUnavailableError,
-  PlayerNotFoundError,
   canOpenLesson,
   isPlayedOnce,
   DEFAULT_LANGUAGE,
@@ -12,6 +10,7 @@ import {
   type OpeningStyle,
   type PieceColor,
 } from '@chess-openings/domain'
+import { answeringForThePlatform } from '../../common/platform-errors'
 import { PUBLISHED } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
@@ -54,7 +53,7 @@ export class DiagnosisService {
 
   async diagnose(query: DiagnosisQueryDto): Promise<OpeningDiagnosis> {
     const catalog = await this.catalog()
-    try {
+    return answeringForThePlatform(async () => {
       const diagnosis = await this.diagnoseOpenings.execute({
         platform: query.platform,
         username: query.username,
@@ -65,20 +64,7 @@ export class DiagnosisService {
       })
       this.results.set(resultKey(query), diagnosis, diagnosis.partial ? PARTIAL_GAMES_CACHE_TTL_MS : GAMES_CACHE_TTL_MS)
       return diagnosis
-    } catch (error) {
-      // Stable codes, not sentences: the web writes the message in the visitor's language.
-      if (error instanceof PlayerNotFoundError) {
-        throw new NotFoundException({ code: 'PLAYER_NOT_FOUND', message: 'Player not found.' })
-      }
-      if (error instanceof GameSourceUnavailableError) {
-        throw new ServiceUnavailableException({
-          code: 'SOURCE_UNAVAILABLE',
-          message: 'The game source did not answer.',
-          retryAfterSeconds: error.retryAfterSeconds,
-        })
-      }
-      throw error
-    }
+    })
   }
 
   /** The diagnosis computed in the last minutes for the same query; 404 when there is none. */

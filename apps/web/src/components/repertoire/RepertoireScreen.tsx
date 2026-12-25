@@ -1,10 +1,10 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useMemo, useState, useTransition } from 'react'
-import { NEW_ANSWERS_PER_DAY, OPPONENTS, RATING_BANDS, gapPawns, type PieceColor, type RatingBand, type RepertoireGapDetail, type RepertoirePage, type TaughtBy } from '@chess-openings/domain'
+import { useMemo, useState, useTransition, type ReactNode } from 'react'
+import { NEW_ANSWERS_PER_DAY, RATING_BANDS, gapPawns, readyOpponents, type PieceColor, type RatingBand, type RepertoireGapDetail, type RepertoirePage, type TaughtBy } from '@chess-openings/domain'
 import { chooseBandAction, keepAnswerAction } from '@/app/actions/repertoire.actions'
-import { ChessBoard } from '@/components/chess/board/ChessBoard'
 import { LegalNote } from '@/components/legal/LegalNote'
 import { NotebookSheet } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
@@ -14,7 +14,11 @@ import { cn } from '@/lib/cn'
 import { boardAfter, chesscomText, gapTitle, judgeOwnMove, nextGap, numbered, sourceText, type NextGap } from '@/lib/repertoire'
 import { answerOr } from '@/lib/server-action'
 import { AnswerChoice, LessonLink } from './AnswerChoice'
+import { BoardFigure } from './BoardFigure'
 import { OpponentPawns } from './OpponentPawns'
+
+// Only for who asks for it: most visits never read a game.
+const GamesReading = dynamic(() => import('./GamesReading'))
 
 const SIDES: readonly PieceColor[] = ['white', 'black']
 
@@ -45,6 +49,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
   const [own, setOwn] = useState(false)
   const [kept, setKept] = useState<Kept | null>(null)
   const [resting, setResting] = useState(initial.chosenToday >= NEW_ANSWERS_PER_DAY)
+  const [readingGames, setReadingGames] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -69,6 +74,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
           : r.empty.uncounted
 
   function open(color: PieceColor) {
+    setReadingGames(false)
     setSide(color)
     setKept(null)
     setResting(false)
@@ -112,13 +118,33 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
     })
   }
 
+  if (readingGames) {
+    return (
+      <Sheet>
+        <GamesReading
+          page={page}
+          onPage={(fresh) => {
+            setPage(fresh)
+            setSignedIn(signedIn || fresh.bandSource !== null)
+          }}
+          onClose={open}
+        />
+      </Sheet>
+    )
+  }
+
   const first = ready.length - 1
-  const prepared = Math.round((ready.at(-1) ?? 0) * OPPONENTS)
+  const gamesLink = (
+    <button type="button" disabled={pending} onClick={() => setReadingGames(true)} className="link-pen min-h-11 cursor-pointer self-center text-[16px] lg:min-h-0 lg:self-start">
+      {r.games.open}
+    </button>
+  )
+  const prepared = readyOpponents(ready)
 
   return (
-    <NotebookSheet ruled={false} as="section" className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-2 px-3.5 pt-2 pb-3 lg:gap-3.5 lg:px-8 lg:py-4.5">
+    <Sheet>
       <div className="flex flex-col-reverse gap-x-6 gap-y-0.5 lg:flex-row lg:items-start lg:justify-between">
-        <h1 aria-live="polite" className="font-display text-[25px] short-phone:text-[22px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px]">
+        <h1 aria-live="polite" className="font-display text-[22px] short-phone:text-[21px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px] short-desk:text-[28px]">
           {title}
           {asking && <span className="text-ribbon-ink"> {asking.line.length ? r.gap.missing : r.gap.firstMissing}</span>}
         </h1>
@@ -143,18 +169,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
 
       <div className="flex flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,min(49%,calc(100dvh-182px-var(--above,0px))))_minmax(0,1fr)] lg:items-start lg:gap-[30px] [@media(min-width:1600px)_and_(min-height:900px)]:grid-cols-[minmax(0,58%)_minmax(0,1fr)]">
         {/* With no list to choose from, the board on a phone takes the room the list leaves. */}
-        <figure className={cn(unchecked && 'max-lg:[--list:100px]', 'm-0 aspect-square w-[min(100%,calc(100dvh-var(--around)+var(--list,0px)),340px)] min-w-[168px] self-center rounded-[10px] bg-(--board-frame) p-1 shadow-(--shadow-board) lg:w-full lg:self-start lg:p-1.5')}>
-          <div className="h-full w-full overflow-hidden rounded-[7px]">
-            <ChessBoard
-              fen={board.fen}
-              side={side}
-              lastMove={board.lastMove}
-              moves={asking && !move && !pending ? board.moves : undefined}
-              onMove={(from, to) => playOnBoard(board.sanOf(from, to))}
-              label={title}
-            />
-          </div>
-        </figure>
+        <BoardFigure board={board} side={side} label={title} onPlay={asking && !move && !pending ? playOnBoard : undefined} className={unchecked ? 'max-lg:[--list:100px]' : undefined} />
 
         <div className="flex min-w-0 flex-col gap-2 short-phone:gap-1.5">
           <OpponentPawns
@@ -167,7 +182,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
 
           {asking && (
             <>
-              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600">{r.gap.uncommon}</p>}
+              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600 max-lg:hidden short-desk:hidden">{r.gap.uncommon}</p>}
               {own || unchecked ? <OwnMove gap={asking} move={move} /> : <AnswerChoice gap={asking} chosen={move} onChoose={setMove} signedIn={signedIn} />}
               {error && <Problem>{error}</Problem>}
               {/* On a phone the button is always in sight, whatever the title and the answers take. */}
@@ -175,7 +190,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
                 {(move || !unchecked) && (
                   <>
                     <button type="button" disabled={!move || pending} onClick={() => move && keep(asking, move)} className={buttonClasses({ size: 'lg', className: 'max-lg:sticky max-lg:bottom-[calc(var(--below,0px)+8px)] max-lg:z-[4] max-lg:w-full' })}>
-                      {move ? (pending ? r.keep.saving : format(judged?.costly ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
+                      {move ? (pending ? r.keep.saving : format(judged?.verdict === 'costly' ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
                     </button>
                     <button type="button" disabled={pending} onClick={() => startOwnMove(!own)} className="link-pen min-h-11 cursor-pointer self-center text-[16px]">
                       {unchecked ? r.own.another : own ? r.own.back : r.own.play}
@@ -184,7 +199,10 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
                 )}
               </div>
               {!signedIn && <LegalNote />}
-              {page.readAt && <Source games={asking.games} band={page.band} readAt={page.readAt} />}
+              <div className="contents lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-6">
+                {page.readAt && <Source games={asking.games} band={page.band} readAt={page.readAt} />}
+                {gamesLink}
+              </div>
             </>
           )}
 
@@ -192,8 +210,17 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
           {!asking && !kept && <p className="text-[18px] leading-snug">{resting ? r.rest.detail : page.readAt ? r.empty.detail : r.empty.uncountedDetail}</p>}
           {!asking && error && <Problem>{error}</Problem>}
           {!asking && (kept || resting) && <WayOn next={next} onNext={open} />}
+          {!asking && !kept && gamesLink}
         </div>
       </div>
+    </Sheet>
+  )
+}
+
+function Sheet({ children }: { children: ReactNode }) {
+  return (
+    <NotebookSheet ruled={false} as="section" className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-2 px-3.5 pt-2 pb-3 lg:gap-3.5 lg:px-8 lg:py-4.5">
+      {children}
     </NotebookSheet>
   )
 }
@@ -259,7 +286,7 @@ function Source({ games, band, readAt }: { games: number; band: RatingBand; read
   const { t, locale } = useI18n()
   const date = formatDate(locale, readAt, { dateStyle: 'long', timeZone: 'UTC' })
   return (
-    <details className="text-[16px] leading-[1.35] text-ink-600">
+    <details className="lg:open:basis-full text-[16px] leading-[1.35] text-ink-600">
       <summary className="cursor-pointer list-none max-lg:py-2.5 max-lg:text-center underline underline-offset-4 [&::-webkit-details-marker]:hidden">{t.repertoire.source.title}</summary>
       <p className="mt-1.5">{sourceText(t.repertoire, locale, { games, band, date })}</p>
     </details>

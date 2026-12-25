@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { OPPONENTS, gapPawns, opponentPawns, type RepertoireGapDetail } from '@chess-openings/domain'
 import { Shape } from '@/components/ui/EngravedPiece'
 
@@ -6,6 +6,8 @@ import { Shape } from '@/components/ui/EngravedPiece'
 const SQUARE = 48
 // The pawn fills its square: on a phone a square is 16 px wide.
 const PAWN = `translate(${SQUARE / 2} ${SQUARE / 2}) scale(1.12) translate(-${SQUARE / 2} -24.6)`
+
+const LOW_HEIGHT = 115
 
 // The next 20 opponents as pawns on a printed board, one each: a pawn climbs one square for each of
 // the student's first moves that already has an answer against that opponent. Lit: the squares the
@@ -18,7 +20,13 @@ export function OpponentPawns({ ready, gap, label }: { ready: readonly number[];
   const y = (climbed: number) => (top - climbed) * SQUARE
 
   return (
-    <div role="img" aria-label={label} className="border-2 border-ink-900 bg-paper p-0.5 short-phone:w-4/5 short-phone:self-center">
+    <div
+      role="img"
+      aria-label={label}
+      // On a low screen a wide column would make the board as tall as the answers under it.
+      style={{ '--low': `${(LOW_HEIGHT * OPPONENTS) / (top + 1)}px` } as CSSProperties}
+      className="border-2 border-ink-900 bg-paper p-0.5 short-phone:w-[70%] short-phone:self-center short-desk:w-[min(100%,var(--low))]"
+    >
       <svg viewBox={`0 0 ${OPPONENTS * SQUARE} ${(top + 1) * SQUARE}`} aria-hidden className="block h-auto w-full border border-ink-900">
         <defs>
           <pattern id={hatch} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

@@ -20,7 +20,7 @@ type Step =
   | { kind: 'loading' }
   | { kind: 'analyzing'; progress: MistakeProgress }
   | { kind: 'saving' }
-  | { kind: 'done'; saved: number; found: number; partial: boolean; stopped?: boolean; refused: SavedGameMistakes['refused'] | null }
+  | { kind: 'done'; saved: number; inRepertoire: number; found: number; partial: boolean; stopped?: boolean; refused: SavedGameMistakes['refused'] | null }
   | { kind: 'failed'; reason: 'not-found' | 'busy' | 'error' | 'no-games' | 'engine'; platform: GamePlatform; retryAfter?: number | null }
 
 // "Find my mistakes": the API hands over the player's last games, Stockfish looks for the costly
@@ -75,7 +75,7 @@ export function MistakeImporter() {
       return
     }
     if (analysis.mistakes.length === 0) {
-      setStep({ kind: 'done', saved: 0, found: 0, partial, stopped: analysis.stopped, refused: null })
+      setStep({ kind: 'done', saved: 0, inRepertoire: 0, found: 0, partial, stopped: analysis.stopped, refused: null })
       return
     }
     setStep({ kind: 'saving' })
@@ -85,7 +85,7 @@ export function MistakeImporter() {
       setStep({ kind: 'failed', reason: saved.status === 'busy' ? 'busy' : 'error', platform, retryAfter: saved.status === 'busy' ? saved.retryAfter : null })
       return
     }
-    setStep({ kind: 'done', saved: saved.value.saved, found: found.length, partial, refused: saved.value.refused })
+    setStep({ kind: 'done', saved: saved.value.saved, inRepertoire: saved.value.inRepertoire, found: found.length, partial, refused: saved.value.refused })
     router.refresh()
   }
 
@@ -164,6 +164,7 @@ export function MistakeImporter() {
             <p className="font-display text-[22px] text-ink-900">
               {step.found === 0 ? (step.stopped ? m.stoppedNone : m.noneFound) : step.saved === 0 ? m.noneNew : plural(locale, step.saved, m.saved)}
             </p>
+            {step.inRepertoire > 0 && <p className="text-ink-600">{plural(locale, step.inRepertoire, m.inRepertoire)}</p>}
             {step.partial && <p className="text-ink-600">{m.partial}</p>}
             {step.refused && step.refused.gameGone > 0 && <p className="text-ink-600">{plural(locale, step.refused.gameGone, m.refusedGone)}</p>}
             {step.refused && step.refused.notConfirmed > 0 && <p className="text-ink-600">{plural(locale, step.refused.notConfirmed, m.refusedOther)}</p>}

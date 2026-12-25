@@ -2,9 +2,23 @@ import { randomUUID } from 'node:crypto'
 import { Chess } from 'chess.js'
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
-import { IngestStudy, positionKey, type PositionTable, type RatingBand, type RepertoirePage } from '@chess-openings/domain'
+import {
+  GameSourceUnavailableError,
+  IngestStudy,
+  PlayerNotFoundError,
+  positionKey,
+  type GameHistory,
+  type GameHistoryQuery,
+  type IGameHistorySource,
+  type PlayedGame,
+  type PositionTable,
+  type RatingBand,
+  type RepertoirePage,
+} from '@chess-openings/domain'
 import { storePositionTable } from '../src/infrastructure/position-table'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
+import { ChessComGamesSource } from '../src/infrastructure/services/chesscom-games.source'
+import { LichessGamesSource } from '../src/infrastructure/services/lichess-games.source'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
@@ -39,19 +53,39 @@ const TABLE: PositionTable = {
   ],
 }
 
+// Twelve games with Black, all 1.e4 e6: the French in most of them, 2.d4 c5 in a few.
+const played = (moves: string, count: number, over: Partial<PlayedGame> = {}): PlayedGame[] =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `${moves}${i}`, url: 'https://lichess.org/x', playedAt: '2026-12-15T10:00:00.000Z', speed: 'blitz', playerColor: 'black', playerRating: 1430, opponentRating: 1430,
+    result: 'loss', opening: { family: 'Teste', name: 'Teste', eco: null }, moves: moves.split(' '), evalCpAfterOpening: null, plyEvals: null, ...over,
+  }))
+const GAMES = [...played('e4 e6 d4 d5 Nc3', 8), ...played('e4 e6 d4 c5', 2), ...played('e4 e6 Nf3 d5', 2)]
+
+class FakeSource implements IGameHistorySource {
+  games = GAMES
+  async recentGames({ username }: GameHistoryQuery): Promise<GameHistory> {
+    if (username === 'ninguem') throw new PlayerNotFoundError('lichess', username)
+    if (username === 'fila') throw new GameSourceUnavailableError('lichess', 'busy', 20)
+    return { games: this.games, complete: true }
+  }
+}
+
 const lesson = (title: string, moves: string) => `[Event "${title}"]\n[StudyName "French Defense"]\n[ChapterName "${title}"]\n[Orientation "black"]\n\n${moves} {Plan: ...c5.} *\n`
 
 describe('My repertoire (e2e)', () => {
   let ctx: TestContext
   let app: INestApplication
+  const lichess = new FakeSource()
+  const chesscom = new FakeSource()
 
   beforeAll(async () => {
-    ctx = await createTestApp()
+    ctx = await createTestApp((builder) => builder.overrideProvider(LichessGamesSource).useValue(lichess).overrideProvider(ChessComGamesSource).useValue(chesscom))
     app = ctx.app
   })
   beforeEach(async () => {
     await resetDatabase(ctx.prisma)
     await storePositionTable(ctx.prisma, TABLE)
+    lichess.games = chesscom.games = GAMES
   })
   afterAll(() => app.close())
 
@@ -256,6 +290,79 @@ describe('My repertoire (e2e)', () => {
     await keep(token, ['d4'], 'Nf6').expect(200)
     await wait(id, 2)
     expect(await next(token)).toMatchObject({ card: { san: 'Nf6' }, dueLeft: 0 })
+  })
+
+  describe('from the games already played', () => {
+    const games = (query: string, token?: string) => request(http()).get(`/api/repertoire/games?${query}`).set(as(token))
+    const climb = async (token: string, from: RatingBand) => (await request(http()).get(`/api/repertoire/climb?from=${from}`).set(as(token)).expect(200)).body
+
+    it('proposes the rating and the moves that repeat, and keeps nothing', async () => {
+      const { body } = await games('platform=lichess&username=alguem').expect(200)
+
+      expect(body).toMatchObject({ games: 12, partial: false, rating: { speed: 'blitz', rating: 1430, games: 12, lichess: 1430, band: 'FROM_1400' } })
+      expect(body.moves).toEqual([
+        { color: 'black', line: ['e4'], san: 'e6', times: 12, met: 12, checked: [{ san: 'e6', loss: 0.2, reply: null }] },
+        { color: 'black', line: ['e4', 'e6', 'd4'], san: 'd5', times: 8, met: 10, checked: [] },
+      ])
+      expect(await ctx.prisma.repertoireMove.count()).toBe(0)
+    })
+
+    it('leaves out what the student already answers, and only leaves their band well past its limit', async () => {
+      const { token } = await guest()
+      await request(http()).patch('/api/repertoire/band').set(as(token)).send({ band: 'FROM_1000' }).expect(200)
+      await keep(token, ['e4'], 'e6').expect(200)
+
+      const { body } = await games('platform=lichess&username=alguem', token).expect(200)
+
+      expect(body.rating.band).toBe('FROM_1000')
+      expect(body.moves.map(({ san }: { san: string }) => san)).toEqual(['d5'])
+    })
+
+    it('converts the rating of Chess.com, and says nothing with too few games', async () => {
+      chesscom.games = played('e4 e6', 12, { playerRating: 900 })
+      expect((await games('platform=chesscom&username=alguem').expect(200)).body.rating).toMatchObject({ rating: 900, lichess: 1360, band: 'FROM_1000' })
+
+      chesscom.games = played('e4 e6', 4)
+      expect((await games('platform=chesscom&username=alguem').expect(200)).body).toMatchObject({ games: 4, rating: null })
+    })
+
+    it('says why the games did not come', async () => {
+      await games('platform=lichess&username=ninguem').expect(404)
+      await games('platform=lichess&username=fila').expect(503)
+      await games('platform=lichess&username=x').expect(400)
+    })
+
+    it('does not count them as the new answers of the day', async () => {
+      const { token } = await guest()
+      await request(http()).post('/api/repertoire/moves').set(as(token)).send({ color: 'black', line: ['e4'], move: 'e6', source: 'GAMES' }).expect(200)
+      expect((await page(token)).chosenToday).toBe(0)
+    })
+
+    it('shows what became common after moving up, against every band', async () => {
+      const { token } = await guest()
+      await storePositionTable(ctx.prisma, {
+        ...TABLE,
+        positions: [
+          ...TABLE.positions,
+          position('', 100_000, { e4: 60_000, d4: 30_000, c4: 1_000, Nf3: 5_000 }, 'FROM_1400'),
+          position('e4', 60_000, { e5: 30_000, e6: 9_000 }, 'FROM_1400'),
+          position('c4', 1_000, { e5: 500 }, 'FROM_1400'),
+          position('Nf3', 5_000, { d5: 2_000 }, 'FROM_1400'),
+        ],
+      })
+      await request(http()).patch('/api/repertoire/band').set(as(token)).send({ band: 'FROM_1400', source: 'GAMES' }).expect(200)
+
+      const { from, band, became } = await climb(token, 'FROM_1000')
+
+      expect({ from, band }).toEqual({ from: 'FROM_1000', band: 'FROM_1400' })
+      expect(became).toEqual([{ color: 'black', line: ['Nf3'], reach: { UP_TO_1000: 0, FROM_1000: 0, FROM_1400: 0.05, FROM_1800: 0 } }])
+      expect((await climb(token, 'FROM_1800')).became).toEqual([])
+
+      const at = async (line: string) => (await request(http()).get('/api/repertoire').query({ language: 'pt', at: line }).set(as(token)).expect(200)).body as RepertoirePage
+      expect((await page(token)).black.gap?.line).toEqual(['e4'])
+      expect((await at('Nf3')).black.gap?.line).toEqual(['Nf3'])
+      expect((await at('Nf3 Ke4')).black.gap?.line).toEqual(['e4'])
+    })
   })
 
   it('goes with the account when it is deleted', async () => {

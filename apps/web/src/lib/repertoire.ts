@@ -5,11 +5,14 @@ import {
   OPPONENTS,
   isCostlyMove,
   chesscomRange,
+  type GamePlatform,
   type MoveFact,
   type MoveSummary,
   type OfferedAnswer,
   type PieceColor,
   type RatingBand,
+  type RatingRead,
+  type RepeatedMove,
   type RepertoireCard,
   type RepertoireGapDetail,
   type RepertoirePage,
@@ -124,19 +127,19 @@ export function shareText(t: Text['answers'], locale: Locale, { answers, volume 
 }
 
 export interface OwnMove {
-  // To confirm before keeping: it gives away a pawn or more.
-  costly: boolean
+  // `costly` is to confirm before keeping: it gives away a pawn or more. `unknown`: nobody evaluated it.
+  verdict: 'sound' | 'costly' | 'unknown'
   text: string
 }
 
 export function judgeOwnMove(t: Text['own'], locale: Locale, san: string, { checked, line }: Pick<RepertoireGapDetail, 'checked' | 'line'>): OwnMove {
   const known = checked.find((move) => move.san === san)
-  if (!known) return { costly: false, text: t.unknown }
-  if (!isCostlyMove(known.loss)) return { costly: false, text: t.sound }
+  if (!known) return { verdict: 'unknown', text: t.unknown }
+  if (!isCostlyMove(known.loss)) return { verdict: 'sound', text: t.sound }
   const loss = Math.round(known.loss * 10) / 10
   // Portuguese puts 1.1 with the singular; people do not.
   const pawns = format(loss === 1 ? t.pawns.one : t.pawns.other, { count: formatNumber(locale, loss) })
-  return { costly: true, text: known.reply ? format(t.costly, { pawns, reply: numbered(line.length + 1, known.reply, locale) }) : format(t.costlyAlone, { pawns }) }
+  return { verdict: 'costly', text: known.reply ? format(t.costly, { pawns, reply: numbered(line.length + 1, known.reply, locale) }) : format(t.costlyAlone, { pawns }) }
 }
 
 export interface NextGap {
@@ -162,4 +165,24 @@ export function chesscomText(t: Text['band'], band: RatingBand): string | null {
 
 export function sourceText(t: Text, locale: Locale, { games, band, date }: { games: number; band: RepertoirePage['band']; date: string }): string {
   return format(t.source.body, { games: plural(locale, games, t.source.games), band: t.band.names[band], date })
+}
+
+// "900 blitz on Chess.com is about 1360 on Lichess": what the last games say, always as an estimate.
+export function ratingText(t: Text['games']['band'], locale: Locale, { speed, rating, games, lichess }: RatingRead, platform: GamePlatform): string {
+  const template = platform === 'lichess' ? t.lichess : lichess === null ? t.chesscomLow : t.chesscom
+  return format(template, { games, speed: t.speeds[speed], rating: String(rating), lichess: String(lichess) })
+}
+
+// What the student plays in a position, as they would say it.
+export function repeatedText(t: Text, locale: Locale, { color, line, san }: Pick<RepeatedMove, 'color' | 'line' | 'san'>): string {
+  const { first, after, reach } = t.games.moves
+  const template = line.length === 0 ? first : line.length <= LINE_IN_TITLE ? after : reach
+  return format(template, { side: t.side.with[color], move: numbered(line.length, san, locale), line: lineText(line, locale) })
+}
+
+// The list without what only comes up behind the move at `at`.
+export function withoutMove<T extends Pick<RepeatedMove, 'color' | 'line' | 'san'>>(moves: readonly T[], at: number): T[] {
+  const { color, line, san } = moves[at]
+  const way = [...line, san]
+  return moves.filter((move, i) => i <= at || move.color !== color || !way.every((step, ply) => move.line[ply] === step))
 }

@@ -423,7 +423,7 @@ function winsFarBehind(move: Move, { lines }: Evidence): boolean {
   return best !== null && cp !== null && cp >= WINNING_CP && best - cp >= FAR_BEHIND_CP
 }
 
-const ADMITS = /também (?:ganha|vence|vale|serve|dá|é mate)|ainda (?:ganha|vence)|demora|mais (?:devagar|lent[oa]|long[oa])|(?:works|wins|mates|is mate) too|also (?:wins|works|mates)|still wins|takes longer|slower/i
+const ADMITS = /também (?:ganha|vence|vale|serve|dá|é mate)|ainda (?:ganha|vence)|demora|mais (?:devagar|lent[oa]|long[oa])|(?:works|wins|mates|is mate)(?: in a real game)? too|also (?:wins|works|mates)|still wins|takes longer|slower/i
 
 // A move called a mistake that is as good as the right one. `named`: the request says what kind of
 // move it wants, and one of another kind is only unfair when it mates.
