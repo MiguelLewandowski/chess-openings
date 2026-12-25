@@ -44,11 +44,11 @@
 <script id="dados" type="application/json">
 {
  "id": "teclado-e-letra-grande",
- "titulo": "Só teclado, leitor de tela e letra grande",
+ "titulo": "Só teclado, letra grande e o botão da Biblioteca",
  "pr": "",
  "ambiente": "Local ou homologação",
  "geradoEm": "24/12/2026",
- "oQueMudou": "Quem usa só o teclado pula o menu com um atalho, o menu do celular guarda o foco enquanto está aberto e nada fica escondido atrás das barras. Em tela baixa (celular deitado, notebook com letra a 200%) as abas de baixo saem, porque o menu de cima leva aos mesmos lugares. Com o mouse, no computador, nada mudou.",
+ "oQueMudou": "Quem usa só o teclado pula o menu com um atalho, o menu do celular guarda o foco enquanto está aberto e nada fica escondido atrás das barras. Em tela baixa (celular deitado, notebook com letra a 200%) as abas de baixo saem, porque o menu de cima leva aos mesmos lugares. Na Biblioteca, o botão do livro aberto diz só \"Abrir a lição\" ou \"Voltar à lição\", como em Hoje, com o nome da lição embaixo e sem os lances.",
  "foraDoEscopo": [
   "A tela da lição e a partida em andamento."
  ],
@@ -90,6 +90,19 @@
    ],
    "esperado": "Nada passa da largura da tela. Se a tela ficar baixa, as abas de baixo somem, o menu de cima continua e o tabuleiro do treino não cobre as opções.",
    "verificadoPeloAgente": "640x360 e 320x640, sem rolagem lateral."
+  },
+  {
+   "nome": "Botão do livro aberto",
+   "tipo": "principal",
+   "quem": "Aluno no celular",
+   "preCondicao": "Um curso começado e nada para revisar hoje",
+   "passos": [
+    "Abra a Biblioteca no celular",
+    "Olhe o botão do livro aberto e o texto embaixo dele",
+    "Troque o idioma para English e para Español"
+   ],
+   "esperado": "Botão de uma linha, nome curto da lição embaixo, sem lances. Com a lição pela metade, o botão diz \"Voltar à lição\".",
+   "verificadoPeloAgente": "\"Abrir a lição\" em 390x844. \"Voltar à lição\" não foi vista na tela."
   },
   {
    "nome": "Nome comprido",
