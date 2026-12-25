@@ -83,11 +83,10 @@ export function isApplied(watch: Line | null, practice: Line): boolean {
   return watch !== null && watch.initialFen !== practice.initialFen
 }
 
-// How much of the known start the practice shares: an ending is practised from another position, and
-// a review may leave the line before the known start is over.
+// How much of the known start the practice shares: a card (no line to compare) and an ending are practised
+// from another position, and a review may leave the line before the known start is over.
 export function knownInPractice(watch: Line | null, practice: Line, knownMoves: number): number {
-  if (!watch) return knownMoves
-  if (isApplied(watch, practice)) return 0
+  if (!watch || isApplied(watch, practice)) return 0
   const line = mainLine(watch.moves)
   const apart = mainLine(practice.moves).findIndex((move, index) => move.san !== line[index]?.san)
   return apart < 0 ? knownMoves : Math.min(knownMoves, apart)

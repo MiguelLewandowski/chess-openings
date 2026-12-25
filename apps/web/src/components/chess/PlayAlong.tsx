@@ -30,8 +30,6 @@ import { PlayFromHere } from './PlayFromHere'
 import { useMoveLabel } from '@/hooks/useMoveLabel'
 import './board/pieces.css'
 
-export { useMoveLabel }
-
 // The first moves say what to do in words; after this many the arrow alone does.
 const TURNS_TOLD = 3
 // Moves in a row played by the button before the page asks the student to play one.
