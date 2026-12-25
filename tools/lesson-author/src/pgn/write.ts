@@ -23,6 +23,7 @@ export interface ChapterOutput {
   quickStart?: boolean // open to every student from the start; written as [Module]
   part?: LessonPart // the part of the course, a line when absent; written as [Part]
   promise?: string // what the student takes from the lesson; written as [Promise]
+  next?: string // what to do once the line is over; written as [Next]
   language?: string // course language ("en", "es"); written as [Language] when not Portuguese
 }
 
@@ -47,6 +48,7 @@ function writeChapter(chapter: ChapterOutput): string {
   if (chapter.quickStart) headers.push(['Module', 'quick-start'])
   if (chapter.part) headers.push(['Part', writeLessonPart(chapter.part)])
   if (chapter.promise) headers.push(['Promise', chapter.promise])
+  if (chapter.next) headers.push(['Next', chapter.next])
   if (chapter.initialFen !== STARTING_FEN) headers.push(['SetUp', '1'], ['FEN', chapter.initialFen])
 
   const tokens: string[] = []

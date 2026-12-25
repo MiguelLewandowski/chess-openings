@@ -5,6 +5,7 @@ import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
 import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
+import type { LessonNext } from '../entities/LessonNext'
 import type { LessonPart } from '../entities/LessonPart'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
@@ -54,6 +55,8 @@ export interface LessonDetail {
   videoUrl: string | null
   // What the student takes from the lesson, in one sentence; null when nobody wrote it.
   promise: string | null
+  // What to do once the line is over; null when nobody wrote it (see LessonNext).
+  next: LessonNext | null
   // How many moves from the start of the line the student already practised in another lesson of
   // the course (see knownStretch).
   knownMoves: number

@@ -1,5 +1,6 @@
-import { comesBackForReview, COURSE_AUDIT_VERSION, positionKey, type CourseAudit } from '@chess-openings/domain'
+import { comesBackForReview, COURSE_AUDIT_VERSION, positionKey, withTurn, type CourseAudit } from '@chess-openings/domain'
 import { moveLabel, sideToMove, type Language } from './chess/notation'
+import { STARTING_FEN } from './chess/types'
 import { bookOf, contradictions, isLine, openingMoves, studentMoves, type Course, type StudentMove } from './course'
 import { coverageOf, holeLine, openHoles, percent } from './coverage'
 import { alternativesOf, cardProblem, clampedCp, lossOf, measurePosition, pendingAnswer, type Explorer, type PositionMeasure } from './measure'
@@ -31,6 +32,8 @@ const GAME_LOSS = { block: 100, warn: 50 }
 // Another good move blocks a card when people play it and it is not a close call.
 const POPULAR_SHARE = 0.05
 const CLEARLY_AS_GOOD_CP = 20
+// The first move of "what now?" is advice for a real game, where there is time to choose.
+const NEXT_LOSS = 40
 const BALANCED = { block: 100, warn: 60 }
 const BETTER = { block: 0, warn: 25 }
 
@@ -43,10 +46,33 @@ export async function auditCourse(course: Course, deps: AuditDeps): Promise<Find
   await checkCards(course, deps, measures, found)
   await checkTexts(course, deps, found)
   await checkEndings(course, deps, found)
+  await checkNext(course, deps, found)
   for (const { number, challenges } of course.lessons) {
     if (challenges) found.warnings.push(`lição ${number}: ${challenges} desafio(s), que esta conferência não lê (use lessons:challenges)`)
   }
   return found
+}
+
+// A line ends by saying what to play next, and the first move of that plan is a good one. The other
+// moves depend on what the other side answers: a person looks at them.
+async function checkNext(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
+  const silent: number[] = []
+  for (const lesson of course.lessons) {
+    // A course of endings has positions, not the end of an opening.
+    if (!isLine(lesson) || lesson.challenges || lesson.chapter.initialFen !== STARTING_FEN) continue
+    const last = mainline(lesson.chapter).at(-1)
+    const san = lesson.chapter.next?.split('|')[1]?.split(':')[0].trim()
+    if (!last || !san) {
+      silent.push(lesson.number)
+      continue
+    }
+    const fen = withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
+    const measure = await measurePosition(fen, course.student, deps.engine, NO_GAMES, [san])
+    const loss = measure && lossOf(measure, san)
+    if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
+    else if (loss > NEXT_LOSS) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
+  }
+  if (silent.length > 0) found.warnings.push(`${silent.length === 1 ? 'lição' : 'lições'} ${silent.join(', ')} sem [Next]: a linha acaba sem dizer o que jogar depois`)
 }
 
 export const auditHeader = (sha256: string, engine: string, players: string): Pick<CourseAudit, 'version' | 'sha256' | 'auditedAt' | 'engine' | 'players'> => ({

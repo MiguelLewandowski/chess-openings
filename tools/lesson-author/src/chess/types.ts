@@ -41,4 +41,6 @@ export interface Chapter {
   part?: LessonPart
   // What the student takes from the lesson, in one sentence.
   promise?: string
+  // What to do once the line is over, as [Next] writes it (see LessonNext).
+  next?: string
 }

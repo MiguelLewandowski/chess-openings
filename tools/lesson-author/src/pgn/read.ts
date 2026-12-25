@@ -47,6 +47,7 @@ function readChapter(game: PgnGame, index: number): Chapter {
     studentColor: studentColorOf(tags.Orientation, initialFen),
     initialFen,
     part: readLessonPart(tags.Part),
+    next: tags.Next?.trim() || undefined,
     intro: game.gameComment?.comment?.trim(),
     roots: buildSequence(game.moves ?? [], initialFen, 1, true, index, ids),
   }

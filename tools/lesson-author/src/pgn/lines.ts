@@ -40,7 +40,7 @@ export function readRepertoireText(text: string): Repertoire {
   let ratings: string | undefined
   let language: Language = 'pt'
   let themes: string | undefined
-  const chapters: { title: string; quickStart: boolean; promise?: string; lines: { number: number; text: string }[] }[] = []
+  const chapters: { title: string; quickStart: boolean; promise?: string; next?: string; lines: { number: number; text: string }[] }[] = []
 
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim()
@@ -64,6 +64,9 @@ export function readRepertoireText(text: string): Repertoire {
     } else if (/^(promessa|promise)\s*:/i.test(line)) {
       if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: promessa antes do primeiro capítulo (## título)`)
       chapters[chapters.length - 1].promise = parsePromise(line.slice(line.indexOf(':') + 1), number)
+    } else if (/^(e agora|next)\s*:/i.test(line)) {
+      if (chapters.length === 0) throw new RepertoireSyntaxError(`linha ${number}: "e agora" antes do primeiro capítulo (## título)`)
+      chapters[chapters.length - 1].next = line.slice(line.indexOf(':') + 1).trim() || undefined
     } else if (/^(temas|themes)\s*:/i.test(line)) {
       themes = line.split(':')[1].trim() || undefined
     } else {
@@ -75,7 +78,7 @@ export function readRepertoireText(text: string): Repertoire {
   if (chapters.length === 0) throw new RepertoireSyntaxError('nenhum capítulo (## título) encontrado')
   return {
     studyName,
-    chapters: chapters.map((c, index) => ({ ...buildChapter(c.title, c.lines, color, index, studyName), quickStart: c.quickStart, promise: c.promise })),
+    chapters: chapters.map((c, index) => ({ ...buildChapter(c.title, c.lines, color, index, studyName), quickStart: c.quickStart, promise: c.promise, next: c.next })),
     level,
     ratings,
     language,

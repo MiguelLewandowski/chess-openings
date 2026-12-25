@@ -2,6 +2,7 @@ import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
 import type { Challenge } from './Challenge'
 import type { Language } from './Language'
+import type { LessonNext } from './LessonNext'
 import type { LessonPart } from './LessonPart'
 import type { MoveAlternatives } from './MoveAlternatives'
 import type { MoveSource } from './MoveSource'
@@ -49,6 +50,8 @@ export interface IngestLessonData {
   part: LessonPart
   // See LessonPromise: undefined when the study does not say.
   promise?: string | null
+  // See LessonNext: undefined when the study does not say.
+  next?: LessonNext | null
   initialFen: string
   exercises: IngestExerciseData[]
 }

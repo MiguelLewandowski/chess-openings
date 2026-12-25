@@ -323,6 +323,19 @@ completo: `apps/api/test/fixtures/curso-completo.pgn`.
 `lessons:audit` mede a cobertura só nas linhas. Numa partida modelo, o lance do aluno reprova quando
 perde mais de um peão e avisa acima de meio, e a pergunta pode ter outro lance bom fora da lista.
 
+`[Next "..."]`, no capítulo da demonstração de uma linha, é a folha "E agora?", entre o último lance e a
+memória: o que o aluno conseguiu (uma frase, até 16 palavras) e de um a três lances dele, cada um com o
+motivo (até 12 palavras), separados por `|`. No repertório `.txt`, a linha é `e agora: ...`.
+
+```
+[Next "Um peão a mais, e o rei preto ficou no meio | O-O: o rei sai do centro | Re1: mira a coluna aberta"]
+```
+
+Os lances vão em inglês, e o importador recusa o que não é possível, jogando um depois do outro com o
+adversário passando a vez. Com a marca, a segunda frase do `Plano:` aparece no fim da lição como "Se o
+golpe não vier". Sem ela, a lição fica como era e `lessons:audit` avisa; o primeiro lance reprova quando
+perde mais de 0,40. PGN sem a marca não apaga o que está no banco; `[Next ""]` apaga.
+
 ## Lições de desafios
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
