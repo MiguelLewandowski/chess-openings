@@ -57,6 +57,7 @@ export function PuzzleTrainer({
   const [noAnswer, setNoAnswer] = useState(false)
   const attemptId = useRef<string>('')
   const nextButton = useRef<HTMLButtonElement>(null)
+  const onward = useRef<HTMLDivElement>(null)
   const { read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
   // A block of the trail is what a beginner is counting: ten right, not a rating they do not have.
   const onBlock = fromTrail && (TRAIL_PUZZLE_THEMES as readonly string[]).includes(theme ?? '')
@@ -126,21 +127,23 @@ export function PuzzleTrainer({
     setCard(next.puzzle)
   }, [upcoming, fetchNext, nextSource])
 
-  // The way on gets the focus (the keyboard and the screen reader land on it), and Enter takes it
-  // from anywhere but a text field.
+  // The green button gets the focus (the keyboard and the screen reader land on it), and Enter takes
+  // it from anywhere but a text field. When the puzzle closes the step of the trail, green is the
+  // next step, which arrives a moment later: the focus moves on to it.
   const finished = phase === 'done' || phase === 'unsaved'
   useEffect(() => {
     if (!finished) return
-    nextButton.current?.focus({ preventScroll: true })
+    const green = (goalMet && onward.current?.querySelector<HTMLElement>('[data-trail-next]')) || nextButton.current
+    green?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Enter' || event.defaultPrevented || isTypingTarget(event.target as HTMLElement | null)) return
       if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement) return
       event.preventDefault()
-      void goNext()
+      green?.click()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [finished, goNext])
+  }, [finished, goalMet])
 
   if (!card) {
     return (
@@ -173,7 +176,7 @@ export function PuzzleTrainer({
           )}
           <DrillAction className="mt-2 @4xl:mt-4">
             {noAnswer && <p role="alert" className="mb-2 text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
-            <div className="flex flex-col gap-2">
+            <div ref={onward} className="flex flex-col gap-2">
               {goalMet && <TrailNextButton read={trailRead} className="w-full" />}
               <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
                 {noAnswer ? t.errors.route.retry : p.next}
@@ -181,7 +184,7 @@ export function PuzzleTrainer({
             </div>
           </DrillAction>
           <p className="text-caption text-ink-500">
-            {p.nextKey} ·{' '}
+            {!goalMet && <>{p.nextKey} · </>}
             <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
               {p.lichess}
             </a>

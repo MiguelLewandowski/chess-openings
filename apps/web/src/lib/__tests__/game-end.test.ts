@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { endMoment, endDrawings, wayOn, type EndMoment } from '../game-end'
+import { endDrawings, endLessons, engineLessons, keptEveryPiece, wayOn, type EndLesson } from '../game-end'
 import type { Ply, SparringOutcome } from '../sparring'
 import type { KeyMoment, MistakeKind } from '../sparring-review'
 
@@ -19,85 +19,109 @@ const moment = (index: number, kind: MistakeKind, drop = 20, piece: KeyMoment['m
   index, moveNumber: Math.floor(index / 2) + 1, played: '', best: '', drop, mistake: { kind, piece },
 })
 
-const PLAYED = game('e4', 'e5', 'Nf3', 'Nc6', 'Ba6', 'bxa6', 'd3', 'd6')
+// A game from a given position, for the ends that take long to reach.
+function from(fen: string, ...sans: string[]): Ply[] {
+  const chess = new Chess(fen)
+  return [{ fen, san: null, uci: null, lastMove: null }, ...sans.map((san): Ply => {
+    const move = chess.move(san)
+    return { fen: chess.fen(), san: move.san, uci: move.from + move.to + (move.promotion ?? ''), lastMove: [move.from, move.to] }
+  })]
+}
 
-describe('the moment the end of a game shows', () => {
-  it('is the mate the student let through, before any other mistake of a lost game', () => {
-    const plies = game('f3', 'e5', 'g4', 'Qh4#')
-    expect(endMoment([moment(0, 'hung-piece', 60, 'q'), moment(2, 'allowed-mate', 10)], plies, LOSS)).toEqual({ index: 2, moveNumber: 2, kind: 'allowed-mate', piece: null, decided: true })
+const RESIGNED: SparringOutcome = { result: 'loss', reason: 'resigned' }
+
+describe('the lesson the board alone shows', () => {
+  it('is the mate that was there, before anything else', () => {
+    // 4.d3 lets Qxf7# go and loses the queen: one lesson for the move. The bishop is lost later.
+    const plies = game('e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6', 'd3', 'Nxh5', 'Bd5', 'a6', 'Be6', 'dxe6')
+    expect(endLessons(plies, 'white', RESIGNED)).toMatchObject([
+      { index: 6, moveNumber: 4, kind: 'missed-mate', piece: null },
+      { index: 10, moveNumber: 6, kind: 'lost-piece', piece: 'b' },
+    ])
   })
 
-  it('is the piece given away when nothing else ended the game, and says it was free only when it was', () => {
-    expect(endMoment([moment(6, 'missed-mate', 90), moment(4, 'hung-piece', 25, 'b')], PLAYED, LOSS)).toEqual({ index: 4, moveNumber: 3, kind: 'free-piece', piece: 'b', decided: true })
+  it('tells a won game about a missed mate only when it went on for long', () => {
+    const start = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'
+    const soon = from(start, 'h3', 'h6', 'Rd8+', 'Kh7')
+    expect(endLessons(soon, 'white', WIN)).toEqual([])
+    const late = from(start, 'h3', 'Kf8', 'g3', 'Kg8', 'h4', 'Kf8', 'g4', 'Kg8', 'h5', 'Kf8', 'g5', 'Kg8', 'Rd8#')
+    expect(endLessons(late, 'white', WIN)).toMatchObject([{ index: 0, kind: 'missed-mate' }])
   })
 
-  it('does not call free a piece that was left there or that could be taken back', () => {
-    const left = game('e4', 'e5', 'Ba6', 'd6')
-    expect(endMoment([moment(2, 'hung-piece', 25, 'b')], left, LOSS)).toMatchObject({ kind: 'hung-piece', decided: false })
-    // The queen on d5 falls to the knight, and the e4 pawn takes back.
-    const traded = game('e4', 'd6', 'Qh5', 'Nf6', 'Qd5', 'Nxd5')
-    expect(endMoment([moment(4, 'hung-piece', 40, 'q')], traded, LOSS)).toMatchObject({ kind: 'hung-piece', decided: false })
+  it('is the stalemate of who was ahead, and not of who was behind', () => {
+    const plies = from('7k/8/8/6K1/8/8/8/5Q2 w - - 0 1', 'Qf7')
+    const draw = { result: 'draw', reason: 'stalemate' } as const
+    expect(endLessons(plies, 'white', draw)[0]).toMatchObject({ index: 0, kind: 'stalemate' })
+    expect(endLessons(plies, 'black', draw)).toEqual([])
   })
 
-  it('leaves for last a mate the other side did not see', () => {
-    expect(endMoment([moment(0, 'allowed-mate', 80), moment(2, 'missed-fork', 30, 'r')], game('e4', 'e5', 'Nf3', 'Nc6'), LOSS)).toMatchObject({ kind: 'missed-fork' })
+  it('is the mate received when a move stopped it, and never when none did', () => {
+    expect(endLessons(game('f3', 'e5', 'g4', 'Qh4#'), 'white', LOSS)[0]).toEqual({ index: 2, moveNumber: 2, kind: 'allowed-mate', piece: null })
+    const forced = from('8/8/8/8/8/6k1/r7/7K w - - 0 1', 'Kg1', 'Ra1#')
+    expect(endLessons(forced, 'white', LOSS).map(({ kind }) => kind)).not.toContain('allowed-mate')
   })
 
-  it('is the mate that got away in a game that was not lost', () => {
-    const moments = [moment(4, 'hung-piece', 60, 'b'), moment(6, 'missed-mate', 20)]
-    expect(endMoment(moments, PLAYED, WIN)).toMatchObject({ index: 6, kind: 'missed-mate', decided: false })
-    expect(endMoment(moments, PLAYED, { result: 'draw', reason: 'repetition' })).toMatchObject({ kind: 'missed-mate' })
+  it('is the win not finished, from a move with time left to finish it', () => {
+    const plies = from('8/8/8/3k4/8/8/8/KQ6 w - - 20 60', 'Qb2', 'Kc4', 'Qb1', 'Kd5', 'Qb2', 'Kc4', 'Qb1', 'Kd5')
+    expect(endLessons(plies, 'white', { result: 'draw', reason: 'repetition' })).toMatchObject([{ index: 6, kind: 'not-finished' }])
   })
 
-  it('is the last move when it left the other side with none', () => {
-    const plies = game(...'e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6'.split(' '))
-    expect(endMoment([moment(4, 'missed-mate'), moment(18, 'inaccuracy', 50)], plies, { result: 'draw', reason: 'stalemate' })).toMatchObject({ index: 18, moveNumber: 10, kind: 'stalemate', decided: true })
+  it('is the heavier of the piece lost and the piece not taken', () => {
+    // The knight goes where a pawn takes it; the black queen then stands free for a move.
+    const lost = game('e4', 'e5', 'Nf3', 'd6', 'Ng5', 'Qxg5')
+    expect(endLessons(lost, 'white', RESIGNED)).toMatchObject([{ index: 4, moveNumber: 3, kind: 'lost-piece', piece: 'n' }])
+    const refused = game('e4', 'e5', 'Nf3', 'Qg5', 'd3', 'Qd8')
+    expect(endLessons(refused, 'white', RESIGNED)).toMatchObject([{ index: 4, kind: 'missed-capture', piece: 'q' }])
   })
 
-  it('is, among equals, the one that cost the most', () => {
-    expect(endMoment([moment(0, 'missed-capture', 12, 'n'), moment(6, 'missed-capture', 30, 'r')], PLAYED, LOSS)).toMatchObject({ index: 6, piece: 'r' })
+  it('says nothing of a fair trade, nor of a quiet game', () => {
+    expect(endLessons(game('e4', 'e5', 'Nf3', 'Nc6', 'Nxe5', 'Nxe5', 'd4', 'Nc6'), 'black', RESIGNED)).toEqual([])
+    expect(endLessons(game('e4', 'd5', 'exd5', 'Qxd5', 'Qf3', 'Qxf3', 'Nxf3'), 'black', RESIGNED)).toEqual([])
+    expect(endLessons(game('e4', 'e5'), 'white', RESIGNED)).toEqual([])
+    expect(endLessons(game('e4'), 'black', RESIGNED)).toEqual([])
   })
 
-  it('is a heavy mistake before a light one, whatever its kind', () => {
-    const light = moment(4, 'hung-piece', 7, 'b')
-    expect(endMoment([light, moment(6, 'missed-mate', 40)], PLAYED, LOSS)).toMatchObject({ index: 6, kind: 'missed-mate', decided: true })
-    expect(endMoment([light], PLAYED, LOSS)).toMatchObject({ index: 4, kind: 'free-piece', decided: false })
+  it('does not ask a mating move to take a piece instead', () => {
+    const plies = from('6k1/5ppp/8/8/8/8/5PPP/n2R2K1 w - - 0 1', 'Rd8#')
+    expect(endLessons(plies, 'white', WIN)).toEqual([])
   })
+})
 
-  it('names the piece left where it was already attacked, once the game took it', () => {
-    // The pawn on c6 attacked the bishop; the knight could take back.
-    const guarded = game(...'e4 e5 Nc3 Nf6 Nf3 d6 Bb5+ c6 O-O cxb5'.split(' '))
-    expect(endMoment([moment(8, 'inaccuracy', 40)], guarded, LOSS)).toMatchObject({ index: 8, kind: 'hung-piece', piece: 'b', decided: false })
-    const alone = game(...'e4 e5 Nf3 d6 Bb5+ c6 O-O cxb5'.split(' '))
-    expect(endMoment([moment(6, 'inaccuracy', 40)], alone, LOSS)).toMatchObject({ kind: 'free-piece', piece: 'b', decided: true })
-    // A fair trade is no piece lost.
-    const traded = game(...'e4 e5 Nf3 Nc6 Nd4 Nxd4 c3'.split(' '))
-    expect(endMoment([moment(6, 'inaccuracy', 40)], traded, LOSS)).toBeNull()
+describe('the lesson the engine finds', () => {
+  it('has a name, weighs in the game and follows the same order', () => {
+    expect(engineLessons([moment(4, 'inaccuracy', 60), moment(6, 'missed-fork', 14)])).toEqual([])
+    expect(engineLessons([moment(4, 'missed-fork', 60, 'r'), moment(8, 'hung-piece', 20, 'n')])).toEqual([
+      { index: 8, moveNumber: 5, kind: 'lost-piece', piece: 'n' },
+      { index: 4, moveNumber: 3, kind: 'missed-fork', piece: 'r' },
+    ])
   })
+})
 
-  it('is none when no mistake has a name', () => {
-    expect(endMoment([], PLAYED, LOSS)).toBeNull()
-    expect(endMoment([moment(0, 'inaccuracy', 90)], PLAYED, LOSS)).toBeNull()
+describe('the praise of a won game', () => {
+  it('holds only when no piece was ever left to be won', () => {
+    expect(keptEveryPiece(game('e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'd6', 'Qxf7#'), 'white')).toBe(true)
+    // Left on g5 and never taken: still left.
+    expect(keptEveryPiece(game('e4', 'e5', 'Nf3', 'd6', 'Ng5', 'a6'), 'white')).toBe(false)
   })
 })
 
 describe('the one button of the end', () => {
-  const at: EndMoment = { index: 2, moveNumber: 2, kind: 'hung-piece', piece: 'b', decided: true }
+  const at: EndLesson = { index: 2, moveNumber: 2, kind: 'lost-piece', piece: 'b' }
   it.each([
-    ['a lost game with a move to redo', { result: 'loss', moment: at, onTrail: true, counts: true }, 'redo'],
-    ['a draw with a move to redo', { result: 'draw', moment: at, onTrail: false, counts: null }, 'redo'],
-    ['a lost game with none', { result: 'loss', moment: null, onTrail: true, counts: true }, 'again'],
-    ['a win on the trail', { result: 'win', moment: at, onTrail: true, counts: true }, 'next'],
-    ['a win on the trail not answered yet', { result: 'win', moment: null, onTrail: true, counts: null }, 'next'],
-    ['a win that did not count', { result: 'win', moment: at, onTrail: true, counts: false }, 'again'],
-    ['a win outside the trail', { result: 'win', moment: at, onTrail: false, counts: null }, 'again'],
+    ['a lost game with a lesson', { result: 'loss', lesson: at, onTrail: true, counts: true }, 'redo'],
+    ['a draw with a lesson', { result: 'draw', lesson: at, onTrail: false, counts: null }, 'redo'],
+    ['a lost game with none', { result: 'loss', lesson: null, onTrail: true, counts: true }, 'again'],
+    ['a win on the trail', { result: 'win', lesson: at, onTrail: true, counts: true }, 'next'],
+    ['a win on the trail not answered yet', { result: 'win', lesson: null, onTrail: true, counts: null }, 'next'],
+    ['a win that did not count', { result: 'win', lesson: at, onTrail: true, counts: false }, 'again'],
+    ['a win outside the trail', { result: 'win', lesson: at, onTrail: false, counts: null }, 'again'],
   ] as const)('of %s', (_name, facts, expected) => {
     expect(wayOn(facts)).toBe(expected)
   })
 
   it('starts again on the ladder, where the whole game is the lesson', () => {
-    expect(wayOn({ result: 'loss', moment: at, onTrail: true, counts: false, onLadder: true })).toBe('again')
-    expect(wayOn({ result: 'win', moment: null, onTrail: true, counts: true, onLadder: true })).toBe('next')
+    expect(wayOn({ result: 'loss', lesson: at, onTrail: true, counts: false, onLadder: true })).toBe('again')
+    expect(wayOn({ result: 'win', lesson: null, onTrail: true, counts: true, onLadder: true })).toBe('next')
   })
 })
 

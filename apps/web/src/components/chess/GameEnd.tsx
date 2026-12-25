@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { isBotRung, type LadderPlace, type SparringReward } from '@chess-openings/domain'
@@ -11,9 +11,9 @@ import { useI18n } from '@/i18n/client'
 import { format, formatNumber } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 import { cn } from '@/lib/cn'
-import { endMoment, wayOn, type EndMoment } from '@/lib/game-end'
+import { endLessons, engineLessons, keptEveryPiece, wayOn, type EndLesson } from '@/lib/game-end'
 import { armyWords, changeWords } from '@/lib/ladder'
-import type { Ply, SparringOutcome } from '@/lib/sparring'
+import type { Ply, SparringColor, SparringOutcome } from '@/lib/sparring'
 import { opponentKey, type GameLevelKey } from '@/lib/sparring-bot'
 import { TRAIL_PATH, trailFollowHref, trailFollowPath } from '@/lib/trail'
 import { GameBookNoteText } from './GameBookNoteText'
@@ -26,19 +26,31 @@ export type TrailGame = 'counted' | 'not-counted' | 'unsaved' | null
 // The engine reads the game after the result is on the screen. Past this, nobody waits for it.
 const PATIENCE_MS = 20_000
 
-// The move worth showing, once the engine has read the game; null until then, and for good when
-// it is late: nothing changes on the page after that.
-export function useEndMoment(review: ReviewState | null, plies: Ply[], outcome: SparringOutcome | null): EndMoment | null {
+const NONE: EndLesson[] = []
+
+// What the board alone says of a finished game, in the same render that ends it.
+export function useBoardLessons(plies: Ply[], player: SparringColor, result: SparringOutcome['result'] | null, reason: SparringOutcome['reason'] | null): { found: EndLesson[]; praise: boolean } {
+  return useMemo(() => {
+    const found = result && reason ? endLessons(plies, player, { result, reason }) : NONE
+    return { found, praise: result === 'win' && found.length === 0 && keptEveryPiece(plies, player) }
+  }, [plies, player, result, reason])
+}
+
+// The lessons of a game the plain rules had nothing to say about, once the engine has read it; none
+// until then, and for good when it is late: nothing changes on the page after that. `review` is null
+// when the engine is not asked.
+export function useEngineLessons(review: ReviewState | null, plies: Ply[]): EndLesson[] {
   const [late, setLate] = useState<Ply[] | null>(null)
   const ready = review?.stage === 'ready'
-  const waiting = outcome !== null && !ready
+  const waiting = review !== null && !ready
   useEffect(() => {
     if (!waiting) return
     const id = window.setTimeout(() => setLate(plies), PATIENCE_MS)
     return () => window.clearTimeout(id)
   }, [waiting, plies])
-  if (!outcome || !ready || late === plies) return null
-  return endMoment(review.costly, plies, outcome)
+  const costly = ready ? review.costly : null
+  const lessons = useMemo(() => (costly ? engineLessons(costly) : NONE), [costly])
+  return late === plies ? NONE : lessons
 }
 
 // "o Bento" opens a sentence as "O Bento".
@@ -64,7 +76,8 @@ const LINK = 'link-pen inline-flex min-h-10 items-center text-left text-[17px] s
 export function GameEnd({
   words,
   outcome,
-  moment,
+  lessons,
+  praise,
   reward,
   trailGame,
   onTrail,
@@ -82,7 +95,10 @@ export function GameEnd({
 }: {
   words: { title: string; why: string | null }
   outcome: SparringOutcome
-  moment: EndMoment | null
+  // The first is told; the second waits for "it was not this".
+  lessons: readonly EndLesson[]
+  // A won game with no lesson, where no piece was left to be taken.
+  praise: boolean
   reward: SparringReward | 'failed' | null
   trailGame: TrailGame
   onTrail: boolean
@@ -102,7 +118,9 @@ export function GameEnd({
 }) {
   const { t, locale } = useI18n()
   const m = t.gameEnd
-  const way = wayOn({ result: outcome.result, moment, onTrail, counts: trailGame === null ? null : trailGame === 'counted', onLadder: ladder !== null })
+  const [refused, setRefused] = useState(0)
+  const lesson = refused < 2 ? (lessons[refused] ?? null) : null
+  const way = wayOn({ result: outcome.result, lesson, onTrail, counts: trailGame === null ? null : trailGame === 'counted', onLadder: ladder !== null })
   const bookNote = reward !== null && reward !== 'failed' ? (reward.book ?? null) : null
 
   // Enter answers with the green button. It is another element when the win turns out not to count:
@@ -114,10 +132,18 @@ export function GameEnd({
     green.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
   }, [way])
 
+  // The other lesson, or none; the link goes away under the finger, so the focus goes to the button.
+  const refuse = () => {
+    setRefused(refused + 1)
+    if (!lessons[refused + 1] || refused > 0) green.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+  }
+
   const redo = t.chess.sparring.review.redo
   const won = outcome.result === 'win'
   // The first win of all is enough to go up: the title says it.
   const twoInARow = change !== null && change.place.rung > change.from && change.from > 0
+  // A move to look at already says what to do; without one, an encouragement.
+  const tryAgain = !lesson && outcome.result === 'loss' && (change !== null || ladder !== null) && m.ladder.tryAgain
   const gained = change && change.place.rung > change.from && isBotRung(change.place.rung) ? change : null
   const trailNote =
     trailGame === 'counted' ? <PhaseClosedNote read={trailRead} className="leading-6! lg:leading-9!" /> : trailGame === 'not-counted' && (won || !ladder) ? <p className={NOTE}>{t.trail.gameNotCounted}</p> : null
@@ -136,12 +162,12 @@ export function GameEnd({
       {words.why && <p className="text-[18px] leading-6 text-ink-800 lg:text-[20px] lg:leading-9">{words.why}</p>}
       {aidedWin && <p className={NOTE}>{t.trail.wonWithHelp}</p>}
       {ladder?.withHelp && <p className={NOTE}>{m.ladder.withHelp}</p>}
-      {/* In a game that was won the sentence ends with the way back to the move: one line more. */}
+      {/* In a game that was won the way back to the move comes after the sentence: one line more. */}
       <div role="status" className={cn('mt-1 text-[18px] leading-6 text-ink-800 lg:mt-9 lg:min-h-27 lg:text-[20px] lg:leading-9', won && !aidedWin ? 'min-h-18' : 'min-h-12')}>
         {won && trailNote}
         {change && <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
             {/* A phone has one line for it above the pieces, and the title already says who won. */}
-            {twoInARow && <span className={cn('inline-block', gained && 'max-sm:sr-only')}>{t.gameEnd.ladder.twoInARow}</span>} <Sentences>{changeWords(t, change.from, change.place)}</Sentences>
+            {twoInARow && <span className={cn('inline-block', gained && 'max-sm:sr-only')}>{t.gameEnd.ladder.twoInARow}</span>} <Sentences>{[changeWords(t, change.from, change.place), tryAgain].filter(Boolean).join(' ')}</Sentences>
           </p>}
         {/* The prize: the pieces he gets, one by one. It takes the place of the lesson of the game. */}
         {gained && (
@@ -150,24 +176,27 @@ export function GameEnd({
             <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 mt-1 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
           </>
         )}
-        {/* Lost where there is no easier game to go back to. */}
-        {ladder && !change && outcome.result === 'loss' && <p>{m.ladder.tryAgain}</p>}
-        {moment && !gained && (
-          <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
-            {format(moment.decided ? m.decided : m.look, {
-              number: formatNumber(locale, moment.moveNumber),
-              mistake: format(m.mistakes[moment.kind], {
-                mine: moment.piece ? m.mine[moment.piece] : '',
-                theirs: moment.piece ? t.chess.sparring.review.pieces[moment.piece] : '',
-              }),
-            })}{' '}
+        {!change && tryAgain && <p>{tryAgain}</p>}
+        {lesson && !gained && (
+          <p key={lesson.index} className="motion-safe:animate-[fade-in_420ms_ease-out]">
+            <span className="text-balance lg:block">
+              {format(won && lesson.kind === 'missed-mate' ? m.mateSooner : m.lessons[lesson.kind], {
+                number: formatNumber(locale, lesson.moveNumber),
+                mine: lesson.piece ? m.mine[lesson.piece] : '',
+                theirs: lesson.piece ? t.chess.sparring.review.pieces[lesson.piece] : '',
+              })}
+            </span>{' '}
             {way !== 'redo' && (
-              <button type="button" onClick={() => onRedo(moment.index)} className="link-pen cursor-pointer">
+              <button type="button" onClick={() => onRedo(lesson.index)} className="link-pen mr-4 cursor-pointer">
                 {redo}
               </button>
             )}
+            <button type="button" onClick={refuse} className="cursor-pointer whitespace-nowrap text-[16px] leading-none text-ink-600 underline decoration-ink-400 underline-offset-4 hover:text-ink-900">
+              {m.notThis}
+            </button>
           </p>
         )}
+        {praise && !gained && <p className="text-balance">{m.praise}</p>}
       </div>
 
       <div className="flex flex-col lg:mt-auto">
@@ -182,7 +211,7 @@ export function GameEnd({
           {way === 'next' ? (
             <TrailNextButton read={trailRead} className="w-full px-3! max-lg:min-h-11!" />
           ) : (
-            <Button size="lg" data-go className="w-full max-lg:h-11!" onClick={() => (way === 'redo' && moment ? onRedo(moment.index) : onRestart())}>
+            <Button size="lg" data-go className="w-full max-lg:h-11!" onClick={() => (way === 'redo' && lesson ? onRedo(lesson.index) : onRestart())}>
               {way === 'redo' ? redo : m.again}
             </Button>
           )}
