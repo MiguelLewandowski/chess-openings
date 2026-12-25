@@ -1,6 +1,7 @@
 import { ODDS_STARTS, positionKey } from './GameStart'
 import { STARTING_FEN } from './LessonBranch'
 import { FIRST_OPPONENT, OPPONENT_LEVELS, type OpponentLevel } from './OpponentLevel'
+import type { WarningHistory } from './GameWarnings'
 import { isFullGame, isUnaidedGame, sparringOutcome, type GameHelp, type SparringOutcome, type SparringRecord } from './SparringGame'
 
 // The free games as a ladder: the opponent gets pieces, and then gets better, as the student wins.
@@ -105,7 +106,8 @@ export function ladderChange(game: Pick<LadderGame, 'startFen' | 'level' | 'from
   return place.rung > from ? 'up' : 'down'
 }
 
-export interface LadderPlace extends LadderRung {
+// What the student played so far also says how much the game still warns them (see GameWarnings).
+export interface LadderPlace extends LadderRung, WarningHistory {
   rung: number
   // Wins in a row still missing to go up; 0 on the last rung.
   winsToGo: number
@@ -148,8 +150,10 @@ export function ladderPlace(games: readonly LadderGame[], { from }: { from: Play
 
   let rung = listed ? FIRST_FOR_PLAYERS : 0
   let wins = 0
+  let lossesInARow = 0
   let hasWon = false
   for (const game of played) {
+    lossesInARow = game.outcome === 'loss' ? lossesInARow + 1 : 0
     hasWon ||= game.outcome === 'win' && game.unaided
     if (game.outcome === 'win' && game.unaided && game.rung >= rung) {
       if (game.rung > rung) [rung, wins] = [game.rung, 0]
@@ -165,6 +169,8 @@ export function ladderPlace(games: readonly LadderGame[], { from }: { from: Play
     ...GAME_LADDER[rung],
     rung,
     winsToGo: next ? winsAsked(rung) - wins : 0,
+    games: played.length,
+    lossesInARow,
     hasWon,
     next: next ? { key: next.key, level: next.level, receives: piecesReceived(rung + 1) } : null,
   }

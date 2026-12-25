@@ -122,6 +122,17 @@ describe('playerStart', () => {
     expect(place([], start)).toEqual([rung, rung === FIRST_WIN ? 1 : 2])
   })
 
+  it('counts the games over and the losses at the end of them, for the warnings', () => {
+    const read = (games: LadderGame[]) => {
+      const { games: played, lossesInARow } = ladderPlace(games, { from: 'zero' })
+      return [played, lossesInARow]
+    }
+    expect(read([])).toEqual([0, 0])
+    expect(read([win(FIRST_WIN), loss(PAWNS), loss(FIRST_WIN)])).toEqual([3, 2])
+    expect(read([loss(FIRST_WIN), loss(FIRST_WIN), game(FIRST_WIN, 'draw')])).toEqual([3, 0])
+    expect(read([game(FIRST_WIN, null)])).toEqual([0, 0])
+  })
+
   it('never goes back to the first win once it is won', () => {
     expect(ladderPlace([loss(FIRST_WIN)], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: false })
     expect(ladderPlace([win(FIRST_WIN), loss(PAWNS)], { from: 'zero' })).toMatchObject({ rung: PAWNS, winsToGo: 2, hasWon: true })
