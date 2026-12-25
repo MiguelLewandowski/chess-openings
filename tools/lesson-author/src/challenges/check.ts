@@ -3,11 +3,12 @@ import { followArrow } from '@chess-openings/domain/play/arrow'
 import { Chess, type Move } from 'chess.js'
 import { isSquare, materialFor } from '../chess/facts'
 import { formatLine, sanFromPt, sanToPt, sideToMove } from '../chess/notation'
+import { worthOf } from '../reasons'
 import { studentCp, type Engine, type EngineLine } from '../sources/engine'
 import { MAX_TABLEBASE_PIECES, pieceCount, type Outcome, type Tablebase, type TablebaseResult } from '../sources/tablebase'
 import { readClaims, type Finding, type Scene } from './claims'
 import type { ChallengeEntry } from './read'
-import { legalMoves, moveRule, obeys, requestedMove, requestedSquares, squareRule, squaresBy, statusOf } from './rules'
+import { captureGain, legalMoves, moveRule, obeys, requestedMove, requestedSquares, squareRule, squaresBy, statusOf } from './rules'
 
 // Checks the challenges of a course before they are imported: every accepted move does what was
 // asked and gives nothing away, no move that does it was left out, and what the sentences say is on
@@ -37,12 +38,18 @@ const MATE_RULE = 'mate'
 const LOST_PIECE = 2
 const LOST_PIECE_CP = 150
 const LOST_PAWN_CP = 80
+// So far behind the best move, a right answer teaches the wrong thing, whatever happens to the material.
+const FAR_BEHIND_CP = 150
 const WINNING_CP = 300
 const LEVEL_CP = 100
 const MATE_CP = 9_000
 // Two moves this close are as good for someone who is starting.
 const AS_GOOD_CP = 30
 const SETTLED_PLIES = 8
+// A mate this short is one the student may well have seen.
+const SHORT_MATE = 3
+// A defence that is mated by force within these moves defends nothing.
+const MATED_IN = 6
 const VALUE: Record<Outcome, number> = { win: 1, draw: 0, loss: -1 }
 const RESULT: Record<Outcome, string> = { win: 'vitória', draw: 'empate', loss: 'derrota' }
 
@@ -58,7 +65,9 @@ export function boardProblem(fen: string): string | null {
   }
 }
 
-// A mate is a mate: the board alone settles it.
+// A mate is a mate: the board alone settles it. The moves called a mistake still need the engine.
+const needsEvidence = (entry: ChallengeEntry): boolean => needsJudge(entry) || (entry.tipo === 'move' && Object.keys(entry.erros ?? {}).length > 0)
+
 function needsJudge(entry: ChallengeEntry): boolean {
   if (entry.tipo === 'play') return true
   if (entry.tipo !== 'move') return false
@@ -67,7 +76,7 @@ function needsJudge(entry: ChallengeEntry): boolean {
 }
 
 export async function gatherEvidence(entries: ChallengeEntry[], engine: Engine | null, tablebase: Tablebase | null): Promise<Map<ChallengeEntry, Evidence>> {
-  const asked = entries.filter((entry) => !boardProblem(entry.fen) && needsJudge(entry))
+  const asked = entries.filter((entry) => !boardProblem(entry.fen) && needsEvidence(entry))
   const evidence = new Map(asked.map((entry): [ChallengeEntry, Evidence] => [entry, { lines: null, solved: null }]))
   // The engine takes milliseconds and the tablebase a second, so it only answers what is still in doubt.
   for (const [entry, found] of evidence) {
@@ -102,11 +111,14 @@ async function weigh(entry: ChallengeEntry, engine: Engine): Promise<EngineLine[
   const lines = (await engine.analyse(entry.fen, entry.tipo === 'play' || rule || asked ? 1 : BEST_LINES))?.lines
   if (!lines || entry.tipo === 'play') return lines ?? null
   const accepted = acceptedOf(entry).map((m) => m.san)
+  const mistakes = resolve(entry, Object.keys(entry.erros ?? {}), 'erros', legalMoves(entry.fen), []).map((m) => m.san)
   for (const move of legalMoves(entry.fen)) {
-    const matters = accepted.includes(move.san) || (rule !== null && obeys(rule, move)) || asked?.obeys(move)
+    const matters = accepted.includes(move.san) || mistakes.includes(move.san) || (rule !== null && obeys(rule, move)) || asked?.obeys(move)
     if (!matters || lines.some((l) => l.san[0] === move.san) || statusOf(move.after) === 'mate') continue
     const reply = new Chess(move.after).isGameOver() ? { san: [], cp: 0, mate: null } : (await engine.analyse(move.after, 1))?.lines[0]
-    if (reply) lines.push({ ...reply, san: [move.san, ...reply.san] })
+    // Counted from before the move, as the other lines are.
+    const mate = reply?.mate && Math.sign(reply.mate) === (move.color === 'w' ? 1 : -1) ? reply.mate + Math.sign(reply.mate) : (reply?.mate ?? null)
+    if (reply) lines.push({ ...reply, mate, san: [move.san, ...reply.san] })
   }
   return lines
 }
@@ -165,6 +177,9 @@ function checkMove(entry: ChallengeEntry, evidence: Evidence, report: ChallengeR
     const harm = judge(move)
     if (harm) findings.push({ ...harm, text: `aceita ${sanToPt(move.san)}, mas ${harm.text}` })
   }
+  const best = evidence.lines?.[0]
+  const behind = accepted.filter((m) => winsFarBehind(m, evidence) && !judge(m))
+  if (best && behind.length > 0) findings.push(look(`aceita ${pt(behind)}: ganha, mas fica longe do melhor (${sanToPt(best.san[0])})`))
 
   const others = legal.filter((m) => !accepted.includes(m))
   if (rule || asked) {
@@ -190,6 +205,8 @@ function checkMove(entry: ChallengeEntry, evidence: Evidence, report: ChallengeR
     if (!move) continue
     if (!text.trim()) findings.push(error(`falta dizer por que ${sanToPt(move.san)} é erro`))
     if (accepted.includes(move)) findings.push(error(`${sanToPt(move.san)} está em "erros", mas é aceito`))
+    const unfair = accepted.includes(move) ? null : unfairMistake(move, text, accepted, evidence, rule !== null || asked !== null)
+    if (unfair) findings.push(unfair)
     say(report, text, `erro ${sanToPt(move.san)}`, after(move, 'wrong'))
     if (statusOf(move.after) === 'stalemate' && !/afog|empat|sem lance/i.test(text)) findings.push(look(`${sanToPt(move.san)} afoga o rei, e a frase não diz`))
   }
@@ -294,6 +311,8 @@ function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: C
   const spoken = /(\d+)\s+(?:lances|jogadas)/i.exec(entry.pede)
   if (spoken && Number(spoken[1]) !== limit) findings.push(error(`o pedido diz ${spoken[1]} lances, e o limite é ${limit}`))
   const chess = new Chess(entry.fen)
+  const atOnce = entry.rival === 'defends' && goal ? legalMoves(entry.fen).find((m) => reaches(goal, m)) : undefined
+  if (atOnce) findings.push(error(`a partida contra quem se defende acaba em um lance: ${sanToPt(atOnce.san)}`))
   if (chess.isGameOver()) findings.push(error('a partida começa acabada'))
   else if (goal && limit > 0) {
     const lost = ARROW_DRAWS.filter((luck) => followArrow({ goal, rival: PLAY_RIVALS.find((one) => one === entry.rival) ?? 'random' }, entry.fen, limit, luck()) === null).length
@@ -320,7 +339,15 @@ function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: C
     else if (!solved?.outcome && cp !== null && cp < WINNING_CP) findings.push(look(`a meta é o mate, mas a vantagem é pequena (${(cp / 100).toFixed(1)})`))
     else if (best !== null && best > limit) findings.push(look(`contra a melhor defesa o mate leva ${best} lances, e o limite é ${limit}`))
   }
-  sayAll(entry, report, entry.fen, [entry.fen])
+  // What is said at the end is about the end, and not about the position the game starts from.
+  sayAll({ ...entry, acerto: '' }, report, entry.fen, [entry.fen])
+  say(report, entry.acerto, 'acerto', { boards: [], now: entry.fen, student, role: 'right', ended: goal === 'mate' ? 'mate' : null })
+}
+
+function reaches(goal: PlayGoal, move: Move): boolean {
+  if (goal === 'mate') return statusOf(move.after) === 'mate'
+  if (goal === 'promote') return move.promotion !== undefined
+  return new Chess(move.after).board().flat().every((p) => !p || p.color === move.color || p.type === 'k')
 }
 
 // The rival's luck in the games that try the arrow: the first answer, the last, and one mixed.
@@ -370,12 +397,50 @@ function judgeOf(fen: string, { lines, solved }: Evidence): (move: Move) => Find
     if (!line || cp === null || best === null || cp >= MATE_CP) return null
     const played = formatLine(fen, line.san.slice(0, 4))
     if (cp <= -MATE_CP && best > -MATE_CP) return error(`leva mate: ${played}`)
+    if (cp <= -MATE_CP && line.mate !== null && Math.abs(line.mate) <= MATED_IN) return error(`leva mate em ${Math.abs(line.mate)}, e nenhum lance evita: ${played}`)
     const swing = settledSwing(fen, line.san)
     if (swing <= -LOST_PIECE && best - cp >= LOST_PIECE_CP) return error(`perde material: ${played}`)
     if (!outcome && best >= WINNING_CP && cp < LEVEL_CP) return error(`joga a vantagem fora: ${played}`)
+    // In a position already lost the evaluation hardly moves, and the piece is given away all the same.
+    if (givenAway(move) >= LOST_PIECE && best - cp >= LOST_PAWN_CP) return error(`entrega a peça de graça: ${played}`)
+    if (best - cp >= FAR_BEHIND_CP && cp < WINNING_CP) return error(`fica ${((best - cp) / 100).toFixed(1).replace('.', ',')} abaixo do melhor (${sanToPt(lines![0].san[0])}): ${played}`)
     if (swing === -1 && best - cp >= LOST_PAWN_CP) return look(`perde um peão: ${played}`)
     return null
   }
+}
+
+// What the other side wins by taking the piece that moved, less what the move took.
+function givenAway(move: Move): number {
+  const taken = legalMoves(move.after).filter((m) => m.to === move.to && m.captured)
+  return Math.max(0, ...taken.map(captureGain)) - (move.captured ? worthOf(move.captured) : 0)
+}
+
+function winsFarBehind(move: Move, { lines }: Evidence): boolean {
+  const best = studentCp(lines?.[0], move.color)
+  const cp = studentCp(lines?.find((l) => l.san[0] === move.san), move.color)
+  return best !== null && cp !== null && cp >= WINNING_CP && best - cp >= FAR_BEHIND_CP
+}
+
+const ADMITS = /também (?:ganha|vence|serve|dá|é mate)|ainda (?:ganha|vence)|demora|mais (?:devagar|lent[oa]|long[oa])/i
+
+// A move called a mistake that is as good as the right one. `named`: the request says what kind of
+// move it wants, and one of another kind is only unfair when it mates.
+function unfairMistake(move: Move, text: string, accepted: Move[], { lines }: Evidence, named: boolean): Finding | null {
+  const student = move.color
+  const lineOf = (san: string) => lines?.find((l) => l.san[0] === san)
+  const line = lineOf(move.san)
+  const cp = studentCp(line, student)
+  if (!line || cp === null || statusOf(move.after) === 'mate' || ADMITS.test(text)) return null
+  const san = sanToPt(move.san)
+  const mateIn = cp >= MATE_CP && line.mate !== null ? Math.abs(line.mate) : null
+  const worst = Math.min(...accepted.map((m) => (statusOf(m.after) === 'mate' ? Infinity : (studentCp(lineOf(m.san), student) ?? Infinity))))
+  if (mateIn !== null && mateIn <= SHORT_MATE) {
+    const slower = `${san} está em "erros", mas dá mate em ${mateIn}`
+    return worst >= cp ? look(`${slower}: a frase precisa dizer que também ganha, só que demora mais`) : error(slower)
+  }
+  if (named || worst === Infinity) return null
+  if (cp >= worst - AS_GOOD_CP) return error(`${san} está em "erros", mas é tão bom quanto o que é aceito`)
+  return cp >= WINNING_CP ? look(`${san} está em "erros", mas também ganha: a frase precisa dizer isso`) : null
 }
 
 // The material the line leaves the student, in pawns, at the last moment with no capture pending.
