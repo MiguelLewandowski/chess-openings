@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { unsubscribeByLinkAction } from '@/app/actions/reminders.actions'
 import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts'
 import { useI18n } from '@/i18n/client'
+import { answerOr } from '@/lib/server-action'
 import type { ReminderLinkOutcome } from '@/lib/study-reminders'
 
 type Status = ReminderLinkOutcome | 'idle' | 'working'
@@ -19,7 +20,7 @@ export function UnsubscribeCard({ token }: { token: string }) {
 
   const stop = () => {
     setStatus('working')
-    void unsubscribeByLinkAction(token).then(setStatus)
+    void answerOr(unsubscribeByLinkAction(token), 'failed' as const).then(setStatus)
   }
 
   if (status === 'invalid') {

@@ -6,8 +6,9 @@ import { Loader2 } from 'lucide-react';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 import { resetPasswordAction } from '@/app/actions/auth.actions';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, submitClasses } from '@/components/auth/FormParts';
+import { focusFirstError, FormError, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
+import { answerOr } from '@/lib/server-action';
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const { t } = useI18n();
@@ -27,11 +28,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
       confirm: password === confirm ? '' : v.passwordMismatch,
     };
     setFieldErrors(errors);
-    if (errors.password || errors.confirm) return;
+    if (errors.password || errors.confirm) {
+      focusFirstError(e.currentTarget, errors);
+      return;
+    }
 
     setError('');
     setIsLoading(true);
-    const result = await resetPasswordAction(formData);
+    const result = await answerOr(resetPasswordAction(formData), { error: t.errors.noAnswer, invalidLink: false });
     if (result?.error) {
       setError(result.error);
       if (result.invalidLink) setInvalidLink(true);

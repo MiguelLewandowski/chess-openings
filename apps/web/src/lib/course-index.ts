@@ -113,18 +113,20 @@ export interface IndexInput {
   replies: BranchReplies
   // The day a finished lesson comes back, in the words of the page.
   back?: (lessonId: string) => string | null
+  // A draft: its author reads the lessons in any order.
+  allOpen?: boolean
 }
 
-function stateOf(lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>): RowState {
+function stateOf(lesson: TrackLesson, nextLessonId: string | null, paywalled: Set<string>, allOpen: boolean): RowState {
   if (paywalled.has(lesson.id)) return 'paywalled'
   if (lesson.state === 'DONE') return 'done'
-  if (lesson.state === 'LOCKED') return 'locked'
+  if (lesson.state === 'LOCKED' && !allOpen) return 'locked'
   return lesson.id === nextLessonId ? 'current' : 'open'
 }
 
 const isMoves = (text: string) => parsePlies(text) !== null
 
-export function courseIndex({ branches, nextLessonId, paywalled, openingName, tutorial, replies, back }: IndexInput): IndexGroup[] {
+export function courseIndex({ branches, nextLessonId, paywalled, openingName, tutorial, replies, back, allOpen = false }: IndexInput): IndexGroup[] {
   return branches.map((branch) => {
     const lessons = branch.lessons.map((lesson) => {
       const parts = lessonTitleParts(lesson.title, openingName)
@@ -155,7 +157,7 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
       const label = !byMove ? parts.name : nameIsMoves ? (line ?? byMove) : `${parts.name}, ${byMove}`
       // A repeated name other than the heading stays visible, under the moves.
       const otherName = byMove && !isMoves(parts.name) && parts.name !== heading ? parts.name : null
-      const state = stateOf(lesson, nextLessonId, paywalled)
+      const state = stateOf(lesson, nextLessonId, paywalled, allOpen)
       return {
         id: lesson.id,
         number: lesson.order,

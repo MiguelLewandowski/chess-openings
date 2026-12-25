@@ -61,7 +61,8 @@ export async function exportCourse(slug: string): Promise<string | null> {
 
 // The button of the secret link: whoever has no session enters as a guest, so the teacher plays
 // the course without an account.
-export async function openPreviewAction(key: string): Promise<{ error: string }> {
+// `lesson`: the line of the index that was pressed; empty for the course's page.
+export async function openPreviewAction(key: string, _previous: string | null, form: FormData): Promise<string> {
   const { t } = await getI18n()
   let course: string
   try {
@@ -73,9 +74,23 @@ export async function openPreviewAction(key: string): Promise<{ error: string }>
     }
     course = (await apiClient.previews.open(key, token)).course
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('API error 429')) return { error: t.auth.errors.tooManyGuests }
+    if (error instanceof Error && error.message.startsWith('API error 429')) return t.auth.errors.tooManyGuests
     console.error('Failed to open a course preview:', error)
-    return { error: t.courses.preview.failed }
+    return t.courses.preview.failed
   }
-  redirect(`/openings/${course}`)
+  const lesson = form.get('lesson')
+  redirect(typeof lesson === 'string' && /^[\w-]+$/.test(lesson) ? `/lessons/${lesson}` : `/openings/${course}`)
+}
+
+// Whether it left. The text stays with whoever wrote it when it did not.
+export async function sendPreviewNote({ lessonId, move, text }: { lessonId: string; move: string | null; text: string }): Promise<boolean> {
+  const session = await getSession()
+  if (!session) return false
+  try {
+    await apiClient.previews.note({ lessonId, move: move ?? undefined, text }, session.apiToken)
+    return true
+  } catch (error) {
+    console.error('Failed to send a note about a draft:', error)
+    return false
+  }
 }

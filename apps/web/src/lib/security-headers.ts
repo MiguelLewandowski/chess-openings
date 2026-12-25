@@ -1,6 +1,11 @@
 // Protection headers of every answer (next.config.ts). Relative imports only: the Next config
 // loads this file without the "@/" alias.
 
+import { PLAYER_ORIGINS } from './lesson-video'
+
+// The teacher's video opened inside a lesson, and nothing else, may be framed.
+const FRAMES = `frame-src ${PLAYER_ORIGINS.join(' ')}`
+
 // Bodies the browser sends to the server actions. The largest is a batch of 120 mistakes found in
 // the student's games, under 20 KB; the API has the same limit (common/configure-app.ts).
 export const ACTION_BODY_LIMIT = '64kb'
@@ -10,8 +15,8 @@ export const PROXY_BODY_LIMIT = '128kb'
 
 export const SECURITY_HEADERS = [
   // The part of the content policy already enforced: no other site may frame the pages, no plugin
-  // runs and no <base> changes where the links go. The full one is `reportOnlyPolicy`, below.
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  // runs, no <base> changes where the links go and only the video players open inside a page. The full one is `reportOnlyPolicy`, below.
+  { key: 'Content-Security-Policy', value: `frame-ancestors 'none'; base-uri 'self'; object-src 'none'; ${FRAMES}` },
   // The same for browsers that do not know frame-ancestors.
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -38,6 +43,7 @@ export function reportOnlyPolicy(nonce: string, { dev = false }: { dev?: boolean
     "connect-src 'self'",
     // Stockfish and Maia, from /stockfish and /maia.
     "worker-src 'self'",
+    FRAMES,
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

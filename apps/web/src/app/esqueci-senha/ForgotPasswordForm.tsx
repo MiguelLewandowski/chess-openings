@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { forgotPasswordAction } from '@/app/actions/auth.actions';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, submitClasses } from '@/components/auth/FormParts';
+import { focusFirstError, FormError, FormNote, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
+import { answerOr } from '@/lib/server-action';
 
 export function ForgotPasswordForm() {
   const { t } = useI18n();
@@ -20,13 +21,14 @@ export function ForgotPasswordForm() {
     const formData = new FormData(e.currentTarget);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(formData.get('email') ?? '').trim())) {
       setFieldError(t.auth.validation.email);
+      focusFirstError(e.currentTarget, { email: t.auth.validation.email });
       return;
     }
 
     setFieldError('');
     setError('');
     setIsLoading(true);
-    const result = await forgotPasswordAction(formData);
+    const result = await answerOr(forgotPasswordAction(formData), { error: t.errors.noAnswer });
     setIsLoading(false);
     if ('error' in result) setError(result.error);
     else setSent(true);

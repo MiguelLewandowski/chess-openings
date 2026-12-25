@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
+import { useLineEnded } from '@/hooks/useLineEnded'
 import { useGameStore } from '@/store/GameStore'
 import { mainLine, linePosition } from '@/lib/lesson-reader'
 import { cn } from '@/lib/cn'
@@ -22,7 +23,7 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
   const sheet = useRef<HTMLElement>(null)
   const part = useGameStore((s) => s.step)
   const status = useGameStore((s) => s.status)
-  const step = part === 'recall' && status === 'completed' ? 'close' : part
+  const step = useLineEnded() ? 'close' : part
   const watching = part !== 'recall'
   // The hand is already on the board: while the page waits, a tap there is the green button.
   const waits = watching && (status === 'waiting' || status === 'completed' || part === 'known')
@@ -64,8 +65,10 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
 
 function Ribbon({ step, recallOnly }: { step: keyof typeof RIBBON; recallOnly: boolean }) {
   const share = useGameStore((s) => {
-    const { current, total } = linePosition(mainLine(s.exerciseMoves), s.currentNodeId)
-    return total ? current / total : 0
+    const line = mainLine(s.exerciseMoves)
+    const { current, total } = linePosition(line, s.currentNodeId)
+    const known = linePosition(line, s.startNodeId).current
+    return total > known ? Math.max(0, current - known) / (total - known) : 0
   })
   const [from, to] = step === 'recall' && recallOnly ? RIBBON_ALONE : RIBBON[step]
   return (

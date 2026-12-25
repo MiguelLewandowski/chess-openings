@@ -102,6 +102,14 @@ describe('handlePlayerMove', () => {
     expect(store().status).toBe('thinking')
   })
 
+  // Any change here would start the wait over, and the opponent would take twice as long.
+  it('changes nothing when the next move is asked for while the opponent is replying', () => {
+    store().handlePlayerMove('e2', 'e4')
+    const before = store()
+    store().playNextMove()
+    expect(store()).toBe(before)
+  })
+
   it('completes when the correct move ends the line', () => {
     store().setupExercise(START, [LINE[0]])
     store().handlePlayerMove('e2', 'e4')

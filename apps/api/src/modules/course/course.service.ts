@@ -1,27 +1,34 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadGatewayException, BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import {
   CourseNotFoundError,
+  DraftLessonNotFoundError,
   EditCourseOffer,
   OfferWithoutNameError,
   OpenCoursePreview,
   PreviewLinkInvalidError,
   PriceWithoutAddressError,
   RenewPreviewLink,
+  SendPreviewNote,
   SetCourseStatus,
   courseKeyOf,
   familyNameOf,
   type CourseDraftState,
   type CourseOffer,
   type CourseOfferInput,
+  type CoursePreview,
   type CourseStatus,
+  type IMailer,
 } from '@chess-openings/domain'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaCourseAccessRepository, courseWhere } from '../../infrastructure/repositories/prisma-course-access.repository'
 import { PrismaCourseDraftRepository } from '../../infrastructure/repositories/prisma-course-draft.repository'
 import { PrismaCourseOfferRepository, findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { MAILER } from '../../infrastructure/services/mailer'
 import { SecretTokensService } from '../../infrastructure/services/secret-tokens.service'
-import type { AdminCourseDto, CourseContentDto, CoursePreviewDto } from './dto/course.dto'
+import { getWebOrigin } from '../../common/env'
+import { OpeningService } from '../opening/opening.service'
+import type { AdminCourseDto, CourseContentDto, PreviewNoteDto } from './dto/course.dto'
 
 function toHttp(error: unknown): unknown {
   if (error instanceof CourseNotFoundError) return new NotFoundException({ code: 'COURSE_NOT_FOUND', message: error.message })
@@ -41,19 +48,24 @@ export class CourseService {
   private readonly renewPreviewLink: RenewPreviewLink
   private readonly openCoursePreview: OpenCoursePreview
   private readonly editCourseOffer: EditCourseOffer
+  private readonly sendPreviewNote: SendPreviewNote
+  private readonly logger = new Logger('CoursePreview')
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalog: CatalogCache,
     private readonly drafts: PrismaCourseDraftRepository,
     private readonly offers: PrismaCourseOfferRepository,
+    private readonly openings: OpeningService,
     access: PrismaCourseAccessRepository,
     secrets: SecretTokensService,
+    @Inject(MAILER) mailer: IMailer,
   ) {
     this.setCourseStatus = new SetCourseStatus(drafts, secrets)
     this.renewPreviewLink = new RenewPreviewLink(drafts, secrets)
     this.openCoursePreview = new OpenCoursePreview(drafts, access)
     this.editCourseOffer = new EditCourseOffer(offers)
+    this.sendPreviewNote = new SendPreviewNote(drafts, mailer)
   }
 
   // Every course, drafts included: the one list where they show. The paths of a family are one course.
@@ -112,16 +124,24 @@ export class CourseService {
     if (!(await this.offers.setLessonVideo(lessonId, videoUrl.trim() || null))) throw new NotFoundException(`Lesson '${lessonId}' not found.`)
   }
 
-  // What the link opens, for its page: no account yet, nothing granted.
-  async preview(key: string): Promise<CoursePreviewDto> {
+  // The book the link opens, for its page: no account yet, nothing granted. A published course has a
+  // page of its own.
+  async preview(key: string): Promise<CoursePreview> {
     const draft = await this.drafts.findByPreviewKey(key)
     if (!draft) throw toHttp(new PreviewLinkInvalidError())
-    const opening = await this.prisma.opening.findFirstOrThrow({
-      where: courseWhere(draft.course),
-      orderBy: { name: 'asc' },
-      select: { name: true, family: true, language: true, _count: { select: { lessons: { where: { retiredAt: null } } } } },
-    })
-    return { course: draft.course, status: draft.status, name: nameOf(opening), language: opening.language, lessonCount: opening._count.lessons }
+    const { course, status } = draft
+    return { course, status, book: status === 'DRAFT' ? await this.openings.findDraft(course) : null }
+  }
+
+  // Awaited: whoever wrote it keeps the text when it does not leave.
+  async note(userId: string, { lessonId, move, text }: PreviewNoteDto): Promise<void> {
+    try {
+      await this.sendPreviewNote.execute({ userId, lessonId, move: move ?? null, text, webUrl: getWebOrigin() })
+    } catch (error) {
+      if (error instanceof DraftLessonNotFoundError) throw new NotFoundException(error.message)
+      this.logger.error(`A note about lesson ${lessonId} could not be e-mailed.`, error instanceof Error ? error.stack : undefined)
+      throw new BadGatewayException({ code: 'NOTE_NOT_SENT', message: 'The note could not be sent.' })
+    }
   }
 
   async openPreview(userId: string, previewKey: string): Promise<{ course: string }> {

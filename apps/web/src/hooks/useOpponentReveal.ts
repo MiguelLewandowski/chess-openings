@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useGameStore } from '@/store/GameStore'
 import { mainLine } from '@/lib/lesson-reader'
 import { knownMoveMs } from '@/lib/lesson-steps'
-import { FIRST_REPLY_MS, OPPONENT_THINK_MS, SILENT_REPLY_MS } from '@/lib/timing'
+import { FIRST_REPLY_MS, OPPONENT_THINK_MS, RECALL_INTRO_MS, RECALL_REPLY_MS, SILENT_REPLY_MS } from '@/lib/timing'
 
 // Commits the opponent's reply after the think-delay whenever the session enters
 // the "thinking" phase. Mount once per board screen so the store stays free of
@@ -15,9 +15,10 @@ export function useOpponentReveal() {
 
   useEffect(() => {
     if (status !== 'thinking') return
-    const { step, startNodeId, exerciseMoves } = useGameStore.getState()
+    const { step, startNodeId, exerciseMoves, coached } = useGameStore.getState()
     const pause =
-      step === 'recall' ? OPPONENT_THINK_MS
+      step === 'recall' && !coached ? OPPONENT_THINK_MS
+      : step === 'recall' ? (currentNodeId === startNodeId ? RECALL_INTRO_MS : RECALL_REPLY_MS)
       : step === 'known' ? knownMoveMs(mainLine(exerciseMoves).findIndex((move) => move.id === startNodeId) + 1)
       : currentNodeId === startNodeId ? FIRST_REPLY_MS
       : SILENT_REPLY_MS
