@@ -1,0 +1,155 @@
+[Event "O que é uma abertura"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O que é uma abertura"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-o-que-e"]
+[Part "start"]
+[Promise "Saber para que servem os primeiros lances."]
+[Result "*"]
+
+1. e4 {O peão anda duas casas e ocupa o centro.} 1... e5 {As pretas também querem o centro.} 2. Nf3 {O cavalo sai e já ataca o peão de e5.} 2... Nc6 {As pretas defendem o peão.} 3. Bc4 {O bispo sai e olha para f7.} 3... Bc5 {As pretas fazem o mesmo.} 4. O-O {O rei sai do centro. As peças estão prontas para jogar.} *
+
+[Event "O gambito"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O gambito"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-gambito"]
+[Promise "Oferecer um peão e abrir o centro."]
+[Result "*"]
+
+1. e4 {Ocupa o centro.} 1... e5 2. Nf3 {Ataca e5.} 2... Nc6 3. Bc4 {Mira f7.} 3... Bc5 4. b4 {Oferece um peão para ganhar tempo.} 4... Bxb4 5. c3 {Ataca o bispo e prepara d4.} 5... Ba5 6. d4 {Abre o centro com o rei preto ainda no meio.} *
+
+[Event "O gambito | Crítica: após 4...Bxb4"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O gambito | Crítica: após 4...Bxb4"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "r1bqk1nr/pppp1ppp/2n5/4p3/1bB1P3/5N2/P1PP1PPP/RNBQK2R w KQkq - 0 5"]
+[Result "*"]
+
+{O bispo tomou o peão. Como ganhar tempo com ele?} 5. c3 {O bispo tem de sair, e o peão prepara d4.} *
+
+[Event "Quando as pretas atacam e4"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Quando as pretas atacam e4"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-ataque-a-e4"]
+[Promise "Atacar f7 duas vezes."]
+[Result "*"]
+
+1. e4 {Ocupa o centro.} 1... e5 2. Nf3 {Ataca e5.} 2... Nc6 3. Bc4 {Mira f7.} 3... Nf6 4. Ng5 {Dois ataques em f7.} 4... d5 5. exd5 {Toma e continua atacando.} *
+
+[Event "Quando as pretas defendem com d6"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Quando as pretas defendem com d6"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-d6"]
+[Promise "Abrir o centro contra a defesa com d6."]
+[Result "*"]
+
+1. e4 {Ocupa o centro.} 1... e5 2. Nf3 {Ataca e5.} 2... d6 3. d4 {Abre o centro.} 3... exd4 4. Nxd4 {O cavalo fica no meio do tabuleiro.} *
+
+[Event "O mate do corredor | Desafio 1"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O mate do corredor | Desafio 1"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-corredor"]
+[Part "middlegame"]
+[Promise "Dar o mate na última fileira."]
+[Takeaway "Rei preso atrás dos peões leva mate na última fileira."]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1"]
+[Challenge "move"]
+[Accept "mate"]
+[Result "*"]
+
+{O rei preto está preso atrás dos peões. Dê o mate.} *
+
+[Event "O mate do corredor | Desafio 2"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O mate do corredor | Desafio 2"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1"]
+[Challenge "move"]
+[Accept "mate"]
+[Result "*"]
+
+{Dê o mate.} *
+
+[Event "O peão que vira dama"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O peão que vira dama"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-peao-dama"]
+[Part "endgames"]
+[Promise "Levar um peão até virar dama."]
+[SetUp "1"]
+[FEN "4k3/8/8/3KP3/8/8/8/8 w - - 0 1"]
+[Result "*"]
+
+1. Kd6 {O rei anda na frente do peão.} 1... Kd8 2. e6 {Agora o peão avança.} 2... Ke8 3. e7 {O rei preto tem de sair.} 3... Kf7 4. Kd7 {O rei protege a casa da dama.} *
+
+[Event "Uma partida inteira"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Uma partida inteira"]
+[Orientation "white"]
+[Language "pt"]
+[LessonKey "exemplo-partida"]
+[Part "games"]
+[Promise "Ver como peças prontas viram ataque."]
+[Result "*"]
+
+1. e4 {Ocupa o centro e abre caminho para o bispo.} 1... e5 2. Nf3 {Ataca o peão de e5.} 2... d6 3. d4 {Abre o centro cedo.} 3... Bg4 4. dxe5 {Toma o peão.} 4... Bxf3 5. Qxf3 {A dama já sai com ataque.} 5... dxe5 6. Bc4 {Bispo e dama miram f7.} 6... Nf6 7. Qb3 {Ataca f7 e b7 de uma vez.} 7... Qe7 8. Nc3 {Desenvolve em vez de tomar b7.} 8... c6 9. Bg5 {Prende o cavalo de f6.} 9... b5 10. Nxb5 {Entrega o cavalo para abrir o rei.} 10... cxb5 11. Bxb5+ {Xeque, e o rei preto não pode mais rocar.} 11... Nbd7 12. O-O-O {A torre entra na coluna aberta com o rei a salvo.} 12... Rd8 13. Rxd7 {Tira o defensor.} 13... Rxd7 14. Rd1 {A última peça entra no ataque.} 14... Qe6 15. Bxd7+ {Toma com xeque.} 15... Nxd7 16. Qb8+ {Entrega a dama para desviar o cavalo.} 16... Nxb8 17. Rd8# {Mate com a torre e o bispo.} *
+
+[Event "Uma partida inteira | Crítica: após 6...Nf6"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Uma partida inteira | Crítica: após 6...Nf6"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7"]
+[Result "*"]
+
+{A dama pode atacar duas casas de uma vez. Onde?} 7. Qb3 {Ataca f7 e b7.} *
+
+[Event "Uma partida inteira | Crítica: após 9...b5"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Uma partida inteira | Crítica: após 9...b5"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10"]
+[Result "*"]
+
+{As pretas atacam o bispo. Recuar ou abrir o rei?} 10. Nxb5 {O cavalo abre a diagonal até o rei.} *
+
+[Event "Uma partida inteira | Crítica: após 11...Nbd7"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Uma partida inteira | Crítica: após 11...Nbd7"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R w KQkq - 1 12"]
+[Result "*"]
+
+{Como trazer a torre para a coluna aberta?} 12. O-O-O {Rei a salvo e torre em d1, num lance só.} *
+
+[Event "Uma partida inteira | Crítica: após 15...Nxd7"]
+[StudyName "Curso de exemplo"]
+[ChapterName "Uma partida inteira | Crítica: após 15...Nxd7"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
+[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16"]
+[Result "*"]
+
+{Há um mate em dois. Qual é o primeiro lance?} 16. Qb8+ {O cavalo tem de tomar e larga a casa d8.} *

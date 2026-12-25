@@ -1,6 +1,6 @@
 import { comesBackForReview, COURSE_AUDIT_VERSION, positionKey, type CourseAudit } from '@chess-openings/domain'
 import { moveLabel, sideToMove, type Language } from './chess/notation'
-import { bookOf, contradictions, openingMoves, studentMoves, type Course, type StudentMove } from './course'
+import { bookOf, contradictions, isLine, openingMoves, studentMoves, type Course, type StudentMove } from './course'
 import { coverageOf, holeLine, openHoles, percent } from './coverage'
 import { alternativesOf, cardProblem, clampedCp, lossOf, measurePosition, pendingAnswer, type Explorer, type PositionMeasure } from './measure'
 import { allNodes, mainline } from './pgn/read'
@@ -25,8 +25,9 @@ export interface AuditDeps {
   onProgress?: (done: number, total: number) => void
 }
 
-const BLOCKING_LOSS_CP = 50
-const SUSPICIOUS_LOSS_CP = 25
+const LOSS = { block: 50, warn: 25 }
+// A model game is one somebody played: only a real mistake of the student's side stops it.
+const GAME_LOSS = { block: 100, warn: 50 }
 // Another good move blocks a card when people play it and it is not a close call.
 const POPULAR_SHARE = 0.05
 const CLEARLY_AS_GOOD_CP = 20
@@ -42,6 +43,9 @@ export async function auditCourse(course: Course, deps: AuditDeps): Promise<Find
   await checkCards(course, deps, measures, found)
   await checkTexts(course, deps, found)
   await checkEndings(course, deps, found)
+  for (const { number, challenges } of course.lessons) {
+    if (challenges) found.warnings.push(`lição ${number}: ${challenges} desafio(s), que esta conferência não lê (use lessons:challenges)`)
+  }
   return found
 }
 
@@ -72,6 +76,7 @@ async function checkMoves(course: Course, deps: AuditDeps, found: Findings): Pro
       found.moves++
       continue
     }
+    const limits = move.part === 'GAMES' ? GAME_LOSS : LOSS
     const measure = await measurePosition(fenBefore, course.student, deps.engine, deps.explorer, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) {
@@ -81,14 +86,14 @@ async function checkMoves(course: Course, deps: AuditDeps, found: Findings): Pro
     measures.set(key, measure)
     found.moves++
     let confirmed = loss
-    if (loss > SUSPICIOUS_LOSS_CP) {
+    if (loss > limits.warn) {
       const deep = await measurePosition(fenBefore, course.student, deps.deepEngine, NO_GAMES, [san])
       confirmed = (deep && lossOf(deep, san)) ?? loss
     }
     found.worstLoss = Math.max(found.worstLoss, confirmed / 100)
-    if (confirmed <= SUSPICIOUS_LOSS_CP) continue
+    if (confirmed <= limits.warn) continue
     const message = `${labelOf(move)}: perde ${pawns(confirmed)} para ${moveLabel(move.node.moveNumber, move.node.color, measure.moves[0].san)}`
-    if (confirmed > BLOCKING_LOSS_CP) found.blocks.push(message)
+    if (confirmed > limits.block) found.blocks.push(message)
     else found.warnings.push(message)
   }
   return measures
@@ -126,6 +131,8 @@ async function checkCards(course: Course, deps: AuditDeps, measures: Map<string,
         continue
       }
       seen.set(key, name)
+      // The question of a model game is what was played in it, not the only good move.
+      if (lesson.part === 'GAMES') continue
 
       const answer = card.chapter.roots[0]
       const measure = answer && measures.get(measureKey(answer.fenBefore, answer.san))
@@ -140,7 +147,7 @@ async function checkCards(course: Course, deps: AuditDeps, measures: Map<string,
       if (!reach) continue
       // A rare position only costs the student when it comes back for review: a Critical card is a
       // question inside the lesson.
-      const rareCounts = comesBackForReview(card.kind) && !deps.waived.has(key)
+      const rareCounts = isLine(lesson) && comesBackForReview(card.kind) && !deps.waived.has(key)
       const problem = cardProblem(measure, answer.san, rareCounts ? (reach.get(key) ?? 0) : 1)
       if (problem) found.blocks.push(`${name}: não merece cartão, ${problem}`)
     }
@@ -195,7 +202,7 @@ async function checkTexts(course: Course, deps: AuditDeps, found: Findings): Pro
 
 async function checkEndings(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
   if (!openingMoves(course)) return
-  for (const lesson of course.lessons) {
+  for (const lesson of course.lessons.filter(isLine)) {
     const line = mainline(lesson.chapter)
     const last = line[line.length - 1]
     if (!last) continue

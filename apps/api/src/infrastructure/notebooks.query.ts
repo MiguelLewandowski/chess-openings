@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { countPawns, daysAway, familyNameOf, pawnState, toPawnRank, PAWN_HOME, type LessonPawn, type Notebook } from '@chess-openings/domain'
 import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
+import { LINE_LESSON } from './line-lesson.query'
 import type { PrismaService } from './prisma.service'
 
 // The line of a lesson: what has a pawn.
@@ -14,7 +15,7 @@ export const SIDE = {
 
 // The courses with a line this student has played.
 export const playedBy = (userId: string): Prisma.OpeningWhereInput => ({
-  lessons: { some: { exercises: { some: { ...LINE, progress: { some: { userId } } } } } },
+  lessons: { some: { ...LINE_LESSON, exercises: { some: { ...LINE, progress: { some: { userId } } } } } },
 })
 
 // The boards of the courses asked for, with the student's pawns; without a student every pawn is
@@ -32,7 +33,7 @@ export async function findNotebooks(
       name: true,
       language: true,
       lessons: {
-        where: { retiredAt: null },
+        where: { ...LINE_LESSON, retiredAt: null },
         select: {
           id: true,
           title: true,

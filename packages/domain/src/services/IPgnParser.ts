@@ -1,5 +1,6 @@
 import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
+import type { LessonPart } from '../entities/LessonPart'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
 
@@ -38,6 +39,8 @@ export interface ParsedChapter {
   sourceKey?: string
   // [Module "quick-start"]: the lesson is open to every student from the start.
   quickStart?: boolean
+  // [Part]: see LessonPart.
+  part?: LessonPart
   // [Promise]: see LessonPromise. Null when the tag is there and empty.
   promise?: string | null
   // [Takeaway]: the sentence at the end of a lesson of challenges, on its first one.
