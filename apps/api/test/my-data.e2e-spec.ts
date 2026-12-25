@@ -74,6 +74,7 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.gameMistakeAttempt.create({ data: { userId, attemptId: 'a', mistakeId: mistake.id, result: 'solved', quality: 5, xpEarned: 5 } })
     const card = await prisma.safetyCard.create({ data: { userId, puzzleId: puzzle.id, kind: 'hanging' } })
     await prisma.safetyAttempt.create({ data: { userId, attemptId: 'a', cardId: card.id, result: 'solved', quality: 5, xpEarned: 5, squares: [] } })
+    await prisma.assistantUsage.create({ data: { userId, day: '2026-12-01', count: 2 } })
     await prisma.coordinateRound.create({ data: { userId, roundId: 'r', kind: 'name', mode: 'timed', side: 'white', correct: 1, total: 1, bestCombo: 1, xpEarned: 1 } })
   }
 
@@ -232,7 +233,7 @@ describe('My data: download, delete, forget (e2e)', () => {
       await ctx.prisma.studyReminderSent.createMany({ data: [{ userId: id, day: '2026-01-01', createdAt: daysAgo(91) }, { userId: id, day: '2026-01-02', createdAt: daysAgo(89) }] })
       await ctx.prisma.visitorSalt.createMany({ data: [{ day: '2020-01-01', salt: 'a' }, { day: '2999-01-01', salt: 'b' }] })
 
-      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, buyerEmails: 0, visitorSalts: 1 })
+      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, buyerEmails: 0, visitorSalts: 1, assistantQuestions: 0 })
 
       expect((await ctx.prisma.passwordResetToken.findMany()).map((t) => t.tokenHash)).toEqual(['new'])
       expect((await ctx.prisma.visitorSalt.findMany()).map((s) => s.day)).toEqual(['2999-01-01'])

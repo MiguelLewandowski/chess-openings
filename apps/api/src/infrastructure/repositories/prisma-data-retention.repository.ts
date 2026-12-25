@@ -49,6 +49,11 @@ export class PrismaDataRetentionRepository implements IDataRetentionRepository {
     return (await this.prisma.courseSale.updateMany({ where: { codeId: null, email: { not: null }, createdAt: { lt: date } }, data: { email: null } })).count
   }
 
+  async deleteAssistantQuestionsBefore(day: string): Promise<number> {
+    await this.prisma.assistantUsage.deleteMany({ where: { day: { lt: day } } })
+    return (await this.prisma.assistantQuestion.deleteMany({ where: { day: { lt: day } } })).count
+  }
+
   async deleteVisitorSaltsBefore(day: string): Promise<number> {
     return (await this.prisma.visitorSalt.deleteMany({ where: { day: { lt: day } } })).count
   }

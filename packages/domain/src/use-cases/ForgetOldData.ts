@@ -1,4 +1,4 @@
-import { GUEST_IDLE_DAYS, PASSWORD_LINK_KEPT_DAYS, REMINDER_RECORD_KEPT_DAYS, SALE_EMAIL_WAIT_DAYS } from '../entities/DataRetention'
+import { ASSISTANT_QUESTION_KEPT_DAYS, GUEST_IDLE_DAYS, PASSWORD_LINK_KEPT_DAYS, REMINDER_RECORD_KEPT_DAYS, SALE_EMAIL_WAIT_DAYS } from '../entities/DataRetention'
 import { metricsDay } from '../metrics/ProductEvent'
 import type { IDataRetentionRepository } from '../repositories/IDataRetentionRepository'
 
@@ -7,6 +7,7 @@ export interface ForgottenData {
   passwordLinks: number
   reminderRecords: number
   buyerEmails: number
+  assistantQuestions: number
   guests: number
 }
 
@@ -28,6 +29,7 @@ export class ForgetOldData {
       passwordLinks: await this.data.deletePasswordLinksBefore(daysAgo(PASSWORD_LINK_KEPT_DAYS)),
       reminderRecords: await this.data.deleteReminderRecordsBefore(daysAgo(REMINDER_RECORD_KEPT_DAYS)),
       buyerEmails: await this.data.forgetUnlinkedBuyersBefore(daysAgo(SALE_EMAIL_WAIT_DAYS)),
+      assistantQuestions: await this.data.deleteAssistantQuestionsBefore(metricsDay(daysAgo(ASSISTANT_QUESTION_KEPT_DAYS))),
       guests: await this.data.deleteGuestsUnseenSince(daysAgo(GUEST_IDLE_DAYS)),
     }
   }

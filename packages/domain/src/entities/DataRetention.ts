@@ -8,5 +8,7 @@ export const GUEST_IDLE_DAYS = 30
 export const PASSWORD_LINK_KEPT_DAYS = 7
 // Which evenings a reminder went out, to never send two on the same day.
 export const REMINDER_RECORD_KEPT_DAYS = 90
+// What students asked the course's assistant (without who asked), and how many questions each made a day.
+export const ASSISTANT_QUESTION_KEPT_DAYS = 90
 // The buyer's e-mail of a product nobody linked to a course: it waits for the link to deliver the code.
 export const SALE_EMAIL_WAIT_DAYS = 7
