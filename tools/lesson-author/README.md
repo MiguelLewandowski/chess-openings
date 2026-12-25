@@ -380,11 +380,11 @@ O que ele confere em cada desafio:
 - **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
   que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
   fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
-- Com o motor, também é **ERRO**: lance aceito que fica 1,5 peão ou mais abaixo do melhor sem ganhar a
+- Com o motor, também é **ERRO**: lance aceito que fica 2 peões ou mais abaixo do melhor sem ganhar a
   partida, que entrega uma peça de graça ou que leva mate em até 6; lance em `erros` tão bom quanto o
   aceito em posição sem vantagem decidida, ou que dá mate em até 3 quando o aceito não dá mate mais rápido.
-- **confira**: o programa não tem certeza, e uma pessoa olha. Aqui entram o lance aceito que ganha, mas
-  longe do melhor, e o lance em `erros` que também ganha: a frase precisa dizer isso.
+- **confira**: o programa não tem certeza, e uma pessoa olha. Aqui entram o lance aceito 1,5 a 2 peões
+  abaixo do melhor, ou que ganha, mas longe do melhor, e o lance em `erros` que também ganha: a frase precisa dizer isso.
 - Partida (`play`) contra `defends` que acaba em um lance é **ERRO**.
 - De cada lição ele avisa: quantos mates pedidos têm o mate como único xeque, três ou mais vereditos
   seguidos com a mesma resposta, frases com nome de casa antes da hora e posição repetida.

@@ -89,6 +89,9 @@ describe('a right answer that is a bad move, a mistake that is a good one', () =
   it('refuses the accepted move that stays far behind the best one', () => {
     const lines = evidence(line('g6', 20), line('Qe7', 60), line('d5 Bxd5', 330))
     expect(check({ ...defend, aceita: ['g6', 'Qe7', 'd5'] }, lines).errors).toEqual(['aceita d5, mas fica 3,1 abaixo do melhor (g6): 1...d5 2.Bxd5'])
+    const near = check({ ...defend, aceita: ['g6', 'Qe7'] }, evidence(line('g6', 20), line('Qe7', 190)))
+    expect(near.errors).toEqual([])
+    expect(near.looks.join()).toContain('aceita De7, mas fica 1,7 abaixo do melhor')
   })
 
   it('only asks a person when the accepted move still wins', () => {

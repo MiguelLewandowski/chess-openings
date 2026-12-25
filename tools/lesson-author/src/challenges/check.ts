@@ -38,7 +38,9 @@ const MATE_RULE = 'mate'
 const LOST_PIECE = 2
 const LOST_PIECE_CP = 150
 const LOST_PAWN_CP = 80
-// So far behind the best move, a right answer teaches the wrong thing, whatever happens to the material.
+// So far behind the best move, a right answer teaches the wrong thing, whatever happens to the
+// material. Between the two the depth of the engine decides, so a person does.
+const TOO_FAR_BEHIND_CP = 200
 const FAR_BEHIND_CP = 150
 const WINNING_CP = 300
 const LEVEL_CP = 100
@@ -403,7 +405,7 @@ function judgeOf(fen: string, { lines, solved }: Evidence): (move: Move) => Find
     if (!outcome && best >= WINNING_CP && cp < LEVEL_CP) return error(`joga a vantagem fora: ${played}`)
     // In a position already lost the evaluation hardly moves, and the piece is given away all the same.
     if (givenAway(move) >= LOST_PIECE && best - cp >= LOST_PAWN_CP) return error(`entrega a peça: ${played}`)
-    if (best - cp >= FAR_BEHIND_CP && cp < WINNING_CP) return error(`fica ${((best - cp) / 100).toFixed(1).replace('.', ',')} abaixo do melhor (${sanToPt(lines![0].san[0])}): ${played}`)
+    if (best - cp >= FAR_BEHIND_CP && cp < WINNING_CP) return (best - cp >= TOO_FAR_BEHIND_CP ? error : look)(`fica ${((best - cp) / 100).toFixed(1).replace('.', ',')} abaixo do melhor (${sanToPt(lines![0].san[0])}): ${played}`)
     if (swing === -1 && best - cp >= LOST_PAWN_CP) return look(`perde um peão: ${played}`)
     return null
   }
