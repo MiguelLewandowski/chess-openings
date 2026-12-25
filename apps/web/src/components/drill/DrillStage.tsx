@@ -29,7 +29,7 @@ export function DrillStage({ board, children, foot, boardOnPhone = true }: {
           !boardOnPhone && '@max-4xl:hidden',
         )}
       >
-        <div className="relative w-full max-w-[max(13rem,calc(100dvh-24rem))] lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
+        <div className="relative w-full max-w-[max(13rem,calc(100dvh-26.5rem))] lg:@max-4xl:max-w-[calc(100dvh-10rem)] @4xl:max-w-none">
           {board}
           <BoardResizeHandle className="hidden @4xl:flex" />
         </div>
