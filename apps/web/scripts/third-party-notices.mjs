@@ -33,7 +33,7 @@ const licenseTexts = (folder) =>
     .map((file) => readFileSync(join(folder, file), 'utf8').replace(/\r\n/g, '\n').trim())
 
 // The dependencies in use, and theirs. Optional ones (binaries for one platform) stay on the server.
-function installed(root) {
+export function installed(root = web) {
   const found = new Map()
   const visit = (folder) => {
     for (const name of Object.keys(readJson(join(folder, 'package.json')).dependencies ?? {})) {
@@ -64,7 +64,7 @@ const fonts = () => {
 }
 
 export function notices() {
-  const packages = [...installed(web)].sort(([a], [b]) => a.localeCompare(b))
+  const packages = [...installed()].sort(([a], [b]) => a.localeCompare(b))
   const missing = packages.filter(([, { texts }]) => texts.length === 0).map(([name]) => name)
   if (missing.length > 0) throw new Error(`No licence file in: ${missing.join(', ')}`)
 

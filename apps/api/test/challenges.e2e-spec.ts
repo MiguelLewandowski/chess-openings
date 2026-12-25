@@ -4,9 +4,10 @@ import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
 import { IngestStudy, StudyFileError, type Challenge, type IContentRepository, type IngestStudyData, type LessonDetail } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { writeCoursePgn } from '../src/infrastructure/course-pgn'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
-import { loadStoredOpening } from '../src/infrastructure/repositories/content-in-place'
+import { applyInPlaceUpdate, isEmptyPlan, loadStoredOpening, planInPlaceUpdate } from '../src/infrastructure/repositories/content-in-place'
 
 const EXAMPLE = readFileSync(resolve(__dirname, 'fixtures/desafios.pgn'), 'utf8').replace(/\r\n/g, '\n')
 const parser = new PgnParserService()
@@ -152,5 +153,38 @@ describe('a course with challenges (e2e)', () => {
     const { body } = await request(app.getHttpServer()).post('/api/auth/register').send({ email: 'aluno@example.com', password: 'securepass123', name: 'Aluno' })
     const detail: LessonDetail = (await request(app.getHttpServer()).get(`/api/lessons/${lesson.id}`).set('Authorization', `Bearer ${body.token}`).expect(200)).body
     expect(detail.exercises.map((e) => [e.type, e.moves.length, e.challenges?.map((c) => c.kind)])).toEqual([['PRACTICE', 0, ['move', 'verdict', 'move', 'play']]])
+  })
+
+  it('comes back the same from its own PGN', async () => {
+    const written = challenge(CORRIDOR, { Challenge: 'move', After: 'Muito \\"bem\\".' }, '{Avance.} 1. Rd7 (1. Ra7) (1. h3 $2 {Não.}) (1. g3 $2 {Também não.})', 'Lances escritos | Desafio 1')
+    const black = challenge('5r1k/8/8/8/8/8/8/4K3 b - - 3 40', { Challenge: 'squares', Accept: 'attacked-by:h8', Orientation: 'black' }, '{Onde o rei alcança?}', 'Pretas | Desafio 1')
+    await ingest(`${EXAMPLE}\n${written}\n${black}`)
+    const before = await stored()
+    const pgn = writeCoursePgn(before)
+    expect(isEmptyPlan(planInPlaceUpdate(before, await parse(pgn)))).toBe(true)
+    await ingest(pgn)
+    expect(writeCoursePgn(await stored())).toBe(pgn)
+  })
+
+  it('takes the place of the old lesson with the same key, and keeps who had done it', async () => {
+    const old = '[Event "Corredor"]\n[StudyName "Desafios de exemplo"]\n[ChapterName "Corredor"]\n[LessonKey "mate-do-corredor"]\n\n1. e4 e5 *\n'
+    await ingest(old)
+    const before = await stored()
+    const user = await ctx.prisma.user.create({ data: { email: 'aluno@example.com', name: 'Aluno', password: 'x' } })
+    const practice = before.lessons[0].exercises.find((e) => e.type === 'PRACTICE')!
+    await ctx.prisma.userProgress.create({ data: { userId: user.id, exerciseId: practice.id, nextReview: new Date() } })
+
+    const next = await parse(EXAMPLE)
+    const plan = planInPlaceUpdate(before, next)
+    expect(plan.exercises.map((e) => [e.exerciseId, e.challenges])).toEqual([[practice.id, { before: 0, after: 4, changed: [1, 2, 3, 4] }]])
+    await applyInPlaceUpdate(ctx.prisma, plan, { pgn: EXAMPLE, current: writeCoursePgn(before) })
+    const after = await stored()
+    expect(isEmptyPlan(planInPlaceUpdate(after, next))).toBe(true)
+    expect(after.lessons.map((l) => l.id)).toEqual(before.lessons.map((l) => l.id))
+    expect(await ctx.prisma.userProgress.count({ where: { exerciseId: practice.id } })).toBe(1)
+
+    // And back, by the version kept with the release.
+    await applyInPlaceUpdate(ctx.prisma, planInPlaceUpdate(after, await parse(writeCoursePgn(before))), { pgn: old, current: writeCoursePgn(after) })
+    expect((await stored()).lessons[0].exercises.find((e) => e.id === practice.id)).toMatchObject({ challenges: null, retiredAt: null })
   })
 })
