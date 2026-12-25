@@ -104,6 +104,10 @@ describe('a course converted from its JSON files', () => {
     ])
     const read = lessons.flatMap((lesson) => lesson.exercises.flatMap((exercise) => (exercise.challenges ?? []).map((one) => ({ lesson: lesson.title, ...one }))))
     expect(read.map((one) => (one.kind === 'move' ? { ...one, accept: [...one.accept].sort() } : one))).toEqual(expected.map((one) => expect.objectContaining(one)))
+    expect(lessons.map((lesson) => lesson.exercises.map((exercise) => exercise.description))).toEqual([
+      ['Um rei preso atrás dos próprios peões leva mate na última fileira.'],
+      ['Antes de mover o rei, olhe quais casas a outra cor ataca.'],
+    ])
     expect(read[0]).toMatchObject({ after: 'O rei ficou "preso" atrás dos próprios peões.', marks: { arrows: ['Ga1a8', 'Gd1d8'], circles: ['Gg8'] } })
     expect(read.filter((one) => one.side === 'BLACK')).toHaveLength(3)
   })
@@ -121,6 +125,7 @@ describe('what stops the import', () => {
     ['a game that starts finished', challenge('R5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', { Challenge: 'play', Goal: 'mate', Limit: '5' }, '{Jogue.}'), /começa acabada/],
     ['a request too long', challenge(CORRIDOR, mate, `{${'uma palavra '.repeat(13)}}`), /tem 26 palavras/],
     ['a request missing', challenge(CORRIDOR, mate, ''), /falta o pedido/],
+    ['a last sentence too long', challenge(CORRIDOR, { ...mate, Takeaway: 'uma palavra '.repeat(13) }, '{Dê o mate.}'), /\[Takeaway\] tem 26 palavras/],
     ['a tag of another kind', challenge(CORRIDOR, { ...mate, Goal: 'mate' }, '{Dê o mate.}'), /\[Goal\] não vale/],
     ['a tag forgotten', challenge(CORRIDOR, {}, '{Dê o mate.}'), /\[Challenge ""\] não existe/],
     ['a right move marked as a mistake', challenge(CORRIDOR, mate, '{Dê o mate.} 1. Ra8# $2 {Não.}'), /a regra aceita/],
@@ -136,6 +141,13 @@ describe('what stops the import', () => {
       'capítulo 2 ("Segunda"): lance impossível: 2. Ke3',
       expect.stringContaining('capítulo 3 ("Terceira"): posição impossível'),
     ])
+  })
+
+  it('a last sentence where nobody would see it', async () => {
+    const takeaway = '[Takeaway "Rei preso atrás dos peões leva mate na última fileira."]\n'
+    const moved = EXAMPLE.replace(takeaway, '').replace('[Challenge "verdict"]\n', `[Challenge "verdict"]\n${takeaway}`)
+    await expect(parse(moved)).rejects.toThrow('"O mate do corredor | Desafio 2": [Takeaway] só vale no primeiro desafio')
+    await expect(parse(`[Event "Peão"]\n${takeaway}\n1. e4 *\n`)).rejects.toThrow('[Takeaway] só vale')
   })
 
   it('a lesson of challenges with a demonstration too', async () => {
@@ -172,6 +184,7 @@ describe('a course with challenges (e2e)', () => {
     const { body } = await request(app.getHttpServer()).post('/api/auth/register').send({ email: 'aluno@example.com', password: 'securepass123', name: 'Aluno' })
     const detail: LessonDetail = (await request(app.getHttpServer()).get(`/api/lessons/${lesson.id}`).set('Authorization', `Bearer ${body.token}`).expect(200)).body
     expect(detail.exercises.map((e) => [e.type, e.moves.length, e.challenges?.map((c) => c.kind)])).toEqual([['PRACTICE', 0, ['move', 'verdict', 'move', 'play']]])
+    expect(detail.exercises[0].description).toBe('Rei preso atrás dos peões leva mate na última fileira.')
   })
 
   it('comes back the same from its own PGN', async () => {
@@ -200,6 +213,8 @@ describe('a course with challenges (e2e)', () => {
     const after = await stored()
     expect(isEmptyPlan(planInPlaceUpdate(after, next))).toBe(true)
     expect(after.lessons.map((l) => l.id)).toEqual(before.lessons.map((l) => l.id))
+    const reworded = planInPlaceUpdate(after, await parse(EXAMPLE.replace('Rei preso', 'Um rei preso')))
+    expect(reworded.exercises.map((e) => [e.after.description, e.challenges.changed])).toEqual([['Um rei preso atrás dos peões leva mate na última fileira.', []]])
     expect(await ctx.prisma.userProgress.count({ where: { exerciseId: practice.id } })).toBe(1)
 
     // And back, by the version kept with the release.

@@ -264,6 +264,9 @@ function sentence(text: string, name: string): string {
   return words.join(' ')
 }
 
+// [Takeaway] on the first challenge: what the student leaves the lesson with, said at the end.
+export const readTakeaway = (raw: string | undefined): string | undefined => (raw?.trim() ? sentence(raw, '[Takeaway]') : undefined)
+
 // The tags that give the same challenge back when it is imported again.
 export function writeChallengeTags(challenge: Challenge): [ChallengeTag, string][] {
   const tags: [ChallengeTag, string][] = [['Challenge', challenge.kind]]

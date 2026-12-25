@@ -5,6 +5,7 @@
 [Language "pt"]
 [LessonKey "mate-do-corredor"]
 [Promise "Dar o mate na última fileira."]
+[Takeaway "Rei preso atrás dos peões leva mate na última fileira."]
 [SetUp "1"]
 [FEN "6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1"]
 [Challenge "move"]

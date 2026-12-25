@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { runAttempt, type ChallengeRun } from '@chess-openings/domain'
 import { completeExerciseAction } from '@/app/actions/progress.actions'
@@ -27,8 +27,8 @@ interface SeriesEndProps extends Omit<ChallengeLessonProps, 'challenges'> {
   onRestart: () => void
 }
 
-// The last page: how it went, in one sentence, and one way on.
-export function SeriesEnd({ exerciseId, attemptId, run, side, left, place, nextUrl, nextLabel, trail, trailStep, invite, notice, onSaved, onRestart }: SeriesEndProps) {
+// The last page: the sentence that stays, how it went and one way on.
+export function SeriesEnd({ exerciseId, attemptId, run, side, left, takeaway, place, nextUrl, nextLabel, trail, trailStep, invite, notice, onSaved, onRestart }: SeriesEndProps) {
   const { t } = useI18n()
   const c = t.challenge.end
   const { onTrail, read, refresh } = useTrailAdvance(trail)
@@ -39,6 +39,7 @@ export function SeriesEnd({ exerciseId, attemptId, run, side, left, place, nextU
   const total = run.results.length
   const clean = run.results.filter((result) => result === 'clean').length
 
+  const takeawayId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -76,10 +77,16 @@ export function SeriesEnd({ exerciseId, attemptId, run, side, left, place, nextU
       >
         <section className="ls-close ls-enter">
           <SeriesMarks run={run} />
-          <h2 ref={heading} tabIndex={-1} className="ls-title">
+          {/* The focus lands on the title, and the sentence is read with it. */}
+          <h2 ref={heading} tabIndex={-1} aria-describedby={takeaway ? takeawayId : undefined} className="ls-title">
             {c.title}
           </h2>
-          <p className="ls-voice">{clean === total ? c.clean : format(c.some, { clean, total })}</p>
+          {takeaway && (
+            <p id={takeawayId} className="ch-reply">
+              {takeaway}
+            </p>
+          )}
+          <p className={takeaway ? 'ls-aside' : 'ls-voice'}>{clean === total ? c.clean : format(c.some, { clean, total })}</p>
           <p className="ls-tidings" role="status">
             {failure && c.failed}
           </p>

@@ -15,6 +15,8 @@ const subscribeNothing = () => () => {}
 export interface ChallengeLessonProps {
   exerciseId: string
   challenges: Challenge[]
+  // What the lesson leaves the student with, on the last page.
+  takeaway?: string | null
   place: LessonPlace
   nextUrl: string
   nextLabel: string
