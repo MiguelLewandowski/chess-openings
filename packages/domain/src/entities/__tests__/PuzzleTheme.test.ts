@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { PUZZLE_THEMES, isPuzzleTheme, puzzleThemeDashboard, themePerformance, type ThemeStats } from '../PuzzleTheme'
+import { PUZZLE_THEMES, isPuzzleTheme, puzzleThemeDashboard, puzzleTrains, themePerformance, type ThemeStats } from '../PuzzleTheme'
 
 describe('isPuzzleTheme', () => {
   it('should accept the themes of the catalog and refuse the rest', () => {
@@ -11,6 +11,15 @@ describe('isPuzzleTheme', () => {
 
   it('should start the catalog with the themes a beginner needs first', () => {
     expect(PUZZLE_THEMES.slice(0, 3)).toEqual(['mateIn1', 'hangingPiece', 'fork'])
+  })
+})
+
+describe('puzzleTrains', () => {
+  it('should leave mates out of hanging pieces, and only there', () => {
+    expect(puzzleTrains('hangingPiece', ['hangingPiece', 'advantage'])).toBe(true)
+    expect(puzzleTrains('hangingPiece', ['hangingPiece', 'mate', 'mateIn1'])).toBe(false)
+    expect(puzzleTrains('fork', ['fork', 'mate', 'mateIn2'])).toBe(true)
+    expect(puzzleTrains('fork', ['pin'])).toBe(false)
   })
 })
 
