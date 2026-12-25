@@ -38,6 +38,7 @@ export interface SessionExercise {
 export default function LessonSession({
   opening,
   knownMoves = 0,
+  questions,
   fromMemory = false,
   watch,
   practice,
@@ -67,6 +68,8 @@ export default function LessonSession({
   opening?: LessonOpeningCopy
   // Half-moves from the start already practised in another lesson: they play by themselves.
   knownMoves?: number
+  // The moves the line asks for instead of showing (see GameStore).
+  questions?: Record<string, string | null>
   // A line on its day, or an exercise asked for by its address: memory first.
   fromMemory?: boolean
   watch: SessionExercise | null
@@ -141,7 +144,7 @@ export default function LessonSession({
     const key = `${step}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: known, coached: watch !== null })
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: known, questions, coached: watch !== null })
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
@@ -150,7 +153,7 @@ export default function LessonSession({
       restored.current = true
       resumeRun(run.run)
     }
-  }, [step, exercise, known, watch, setupExercise, readPending, readKept, practice.id, resumeRun])
+  }, [step, exercise, known, watch, questions, setupExercise, readPending, readKept, practice.id, resumeRun])
 
   const watchId = watch?.id
   useEffect(() => {
@@ -172,7 +175,7 @@ export default function LessonSession({
 
   // Until the effect above runs, the store still holds its defaults (or the previous
   // exercise), and rendering the console from it would flash the wrong stage.
-  const ready = useGameStore((s) => s.exerciseId === exercise.id && (s.step === 'recall') === (step === 'recall'))
+  const ready = useGameStore((s) => s.exerciseId === exercise.id && (s.step === 'recall' || s.step === 'train') === (step === 'recall'))
   const part = useGameStore((s) => s.step)
   // Drawn from here, never through a lazy component, whose first drawing always blinks.
   const [Reader, setReader] = useState<Reader | null>(null)

@@ -18,8 +18,9 @@ import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail, isStartingPosition, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
+import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
 import { afterFreeLesson, offerAtEnd, type LockedCourse } from "@/lib/course-access"
@@ -55,12 +56,6 @@ async function afterTutorial(slug: string, token: string, t: Messages): Promise<
     return end.kind === 'tutorial' ? { url: end.url, label: format(t.lesson.nextCourse, { name: end.name }) } : { url: end.url, label: t.lesson.chooseOpening }
 }
 
-// Where the end of the run leads.
-interface WayOn {
-    url: string
-    label: string
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ lessonId: string }> }): Promise<Metadata> {
     const session = await getSession()
     if (!session) return {}
@@ -78,9 +73,8 @@ export default async function LessonPage({
     params: Promise<{ lessonId: string }>
     // `exercise` opens a specific exercise (the link reviews and cards use) straight in practice.
     // `trilha` marks a step of the beginner's trail: its end and its way back lead to the trail.
-    // `seguir` marks a card opened from the lesson's end: its own end goes on to the next lesson.
     // `relampago` and `volta` carry a quick review between lessons (see quick-review).
-    searchParams: Promise<{ exercise?: string; trilha?: string; relampago?: string; volta?: string; seguir?: string }>
+    searchParams: Promise<{ exercise?: string; trilha?: string; relampago?: string; volta?: string }>
 }) {
     const resolvedParams = await params
     const resolvedSearch = await searchParams
@@ -139,13 +133,9 @@ export default async function LessonPage({
     const { next: nextLesson, offer: rest } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
-    // The end of the lesson's line leads to its critical position, while it was never played: the
-    // moment the line prepares. The card's end then goes on to the next lesson.
-    // Not after the last free lesson of a course the student does not have, whose end offers the rest.
+    // The last free lesson of a course the student does not have ends offering the rest.
     const offers = offerAtEnd(rest, { requested: Boolean(requested), fromTrail })
     const sells = offers === 'whole'
-    const critical = !requested && !fromTrail && !sells ? cards.find(c => c.cardKind === 'CRITICAL' && !c.played) : undefined
-    const leadsOn = isCard && resolvedSearch.seguir === '1'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
@@ -163,6 +153,7 @@ export default async function LessonPage({
         ? reviewQueueAfter(quickRun ? shortestFirst(due) : due, requested.id, [...reviewedToday, requested.id])
         : null
     const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
+    const afterLesson = wayOnToNextLesson({ next: nextLesson, closed: rest === 'whole', queue: reviewQueueAfter(due, selectedExercise?.id ?? '', reviewedToday), locale: screen.locale, t })
     const next: WayOn = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
         : quickNext
@@ -173,14 +164,12 @@ export default async function LessonPage({
         ? review.next
             ? { url: reviewHref(review.next), label: plural(screen.locale, review.left, t.lesson.reader.nextReview) }
             : { url: '/painel', label: t.lesson.reader.closeDay }
-        : critical
-        ? { url: `/lessons/${lesson.id}?exercise=${critical.id}&seguir=1`, label: t.lesson.critical }
-        : isCard && !leadsOn
+        : isCard
         ? nextCard
             ? { url: `/lessons/${lesson.id}?exercise=${nextCard.id}`, label: t.lesson.nextCard }
             : { url: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
-        : nextLesson
-        ? { url: `/lessons/${nextLesson.id}`, label: t.lesson.nextLesson }
+        : afterLesson
+        ? afterLesson
         : lesson.opening.isTutorial
         ? await afterTutorial(lesson.opening.slug, session.apiToken, t)
         : { url: `/openings/${lesson.opening.slug}`, label: t.lesson.nextLesson }
@@ -219,11 +208,10 @@ export default async function LessonPage({
     // A lesson's end may slip in a quick review of the cards due today, before the next lesson;
     // never the lesson just played (the list was read before its run is saved). A guest is not
     // offered one: their end screen invites them to keep the progress.
-    // Nor before the lesson's critical position: it waits for the end of that card.
-    const quickReview = critical ? undefined : lessonQuickReview({
+    const quickReview = lessonQuickReview({
         userId: session.userId,
         isGuest,
-        requested: Boolean(requested) && !leadsOn,
+        requested: Boolean(requested),
         fromTrail,
         due,
         reviewedToday,
@@ -253,6 +241,11 @@ export default async function LessonPage({
         practice: toSession(selectedExercise),
         knownMoves: lesson.knownMoves,
     }
+    // The moves worth thinking about are asked in the middle of the line, with the author's card if any.
+    const questions = watchExercise && Object.fromEntries(
+        lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards })
+            .map(({ move, card }) => [move.fen, card?.description ?? null]),
+    )
     const fromMemory = Boolean(requested)
     const opensByEnd = line.watch !== null && !fromMemory
     const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
@@ -294,6 +287,7 @@ export default async function LessonPage({
                         }
                         opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
                         {...line}
+                        questions={questions}
                         fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}
