@@ -11,6 +11,7 @@ export const settings = defineMessages(
     notationWords: 'cavalo para f3',
     languageHint: 'Cada curso continua no idioma em que foi escrito.',
     sound: { label: 'Sons', on: 'Ligados', off: 'Desligados' },
+    warnings: { label: 'Avisos na partida', bento: 'Contra o Bento', always: 'Sempre', never: 'Nunca', hint: 'Mostram um mate ou uma peça em perigo. Contra o Bento, somem aos poucos.' },
     reminders: 'Lembretes',
     data: {
       title: 'Sua conta',
@@ -35,6 +36,7 @@ export const settings = defineMessages(
       notationWords: 'knight to f3',
       languageHint: 'Each course stays in the language it was written in.',
       sound: { label: 'Sounds', on: 'On', off: 'Off' },
+      warnings: { label: 'Game warnings', bento: 'Against Bento', always: 'Always', never: 'Never', hint: 'They show a checkmate or a piece in danger. Against Bento, they fade little by little.' },
       reminders: 'Reminders',
       data: {
         title: 'Your account',
@@ -58,6 +60,7 @@ export const settings = defineMessages(
       notationWords: 'caballo a f3',
       languageHint: 'Cada curso sigue en el idioma en que fue escrito.',
       sound: { label: 'Sonidos', on: 'Activados', off: 'Desactivados' },
+      warnings: { label: 'Avisos en la partida', bento: 'Contra Bento', always: 'Siempre', never: 'Nunca', hint: 'Muestran un mate o una pieza en peligro. Contra Bento, desaparecen poco a poco.' },
       reminders: 'Avisos',
       data: {
         title: 'Tu cuenta',
