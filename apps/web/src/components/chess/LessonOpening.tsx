@@ -12,7 +12,7 @@ import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
-import { useMoveLabel } from './PlayAlong'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
 
 export interface LessonOpeningCopy {
   // What the header says before the lesson has begun: where its arrow leads.

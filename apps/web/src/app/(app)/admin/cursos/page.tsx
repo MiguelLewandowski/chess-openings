@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { missingToSell } from '@chess-openings/domain'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
 import { CourseTabs } from '@/components/admin/CourseTabs'
 import { apiClient } from '@/lib/api-client'
@@ -47,9 +48,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-caption text-ink-600">
               {plural(locale, selected.lessonCount, text.lessons)}, {selected.holders === 0 ? text.noHolders : plural(locale, selected.holders, text.holders)}
             </p>
-            <CourseState key={selected.course} course={selected.course} status={selected.status} previewKey={selected.previewKey} />
+            <CourseState key={selected.course} course={selected.course} status={selected.status} previewKey={selected.previewKey} missing={missingToSell(selected.mode, content?.offer ?? null)} />
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-border-subtle pt-4">
-              {/* An admin opens a draft by its link, like everyone. */}
+              {/* A draft by its link: what the teacher who gets it sees. */}
               <Link href={selected.status === 'DRAFT' && selected.previewKey ? `/previa/${selected.previewKey}` : `/openings/${selected.course}`} className={linkClass}>
                 {text.openCourse}
               </Link>

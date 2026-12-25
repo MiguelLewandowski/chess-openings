@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useGameStore } from '@/store/GameStore'
+import { isRefuted, useGameStore } from '@/store/GameStore'
 import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
+import { useBoardView } from '@/hooks/useBoardView'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
 import type { Square } from '@/lib/board/squares'
-import { hintShapes } from '@/lib/board-shapes'
 import { ChessWrapper } from '@/lib/chess'
 import { commentHighlights } from '@/lib/comment-squares'
-import { lastMoveSquares } from '@/lib/last-move'
 import { ALSO_SERVES_MS, REFUSED_MS } from '@/lib/timing'
 import { ChessBoard } from './board/ChessBoard'
 
@@ -23,7 +22,9 @@ interface Refused {
 
 // The board of the lesson and of the drills, fed by the store.
 export default function Board() {
-  const { fen, status, step, playerColor, currentNodeId, exerciseMoves, initialFen, hintLevel } = useGameStore()
+  const playerColor = useGameStore((s) => s.playerColor)
+  const loaded = useGameStore((s) => s.exerciseMoves.length > 0)
+  const { fen, lastMove, shapes, open, told } = useBoardView()
   const drawing = useCommentSquares((s) => s.drawing)
   const [tried, setTried] = useState<Refused | null>(null)
   const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -31,26 +32,26 @@ export default function Board() {
   useMoveSounds(fen, playerColor)
 
   const refused = tried?.in === fen ? tried : null
-  const canMove = !refused && fen.split(' ')[1] === playerColor[0] && (status === 'idle' || status === 'error')
+  const canMove = open && !refused
   const moves = useMemo(() => (canMove ? ChessWrapper.getLegalMovesMap(fen) : undefined), [canMove, fen])
-  const lastMove = useMemo(() => lastMoveSquares(exerciseMoves, currentNodeId, initialFen), [exerciseMoves, currentNodeId, initialFen])
-  const next = exerciseMoves.find((move) => move.parentId === currentNodeId)
-  // From memory the board gives nothing away: only the hint the student asked for.
-  const drawings = step === 'recall' ? hintShapes(fen, next?.san, hintLevel) : (drawing ?? undefined)
 
   // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
   // A circle drawn for the sentence already marks its square.
   const sources = useCommentSquares((s) => s.sources)
   const focused = useCommentSquares((s) => s.focused?.squares ?? null)
+  const quiet = told && drawing === null
   const marks = useMemo(() => {
-    if (step !== 'recall' && drawing === null) return undefined
+    if (quiet) return undefined
     const circled = (drawing ?? []).filter((drawn) => !drawn.to).map((drawn) => drawn.from)
     return commentHighlights({ mentions: allMentions(sources), circled, focused })
-  }, [step, drawing, sources, focused])
+  }, [quiet, drawing, sources, focused])
 
   function play(from: Square, to: Square) {
     if (useGameStore.getState().handlePlayerMove(from, to)) return
-    const { coached, comment } = useGameStore.getState()
+    const after = useGameStore.getState()
+    // The board itself shows why: the piece stays and the other side answers.
+    if (isRefuted(after)) return
+    const { coached, comment } = after
     const attempt = coached ? ChessWrapper.playMove(fen, { from, to, promotion: 'q' }) : null
     if (!attempt) return
     const alsoServes = comment.kind === 'move' && comment.key === 'alsoServes'
@@ -70,14 +71,14 @@ export default function Board() {
   return (
     <div className="h-full w-full" onPointerDownCapture={takeBack}>
       {/* Until the script opens an exercise there is no position to show. */}
-      {exerciseMoves.length > 0 && (
+      {loaded && (
         <ChessBoard
           fen={refused?.fen ?? fen}
           side={playerColor}
           moves={moves}
           onMove={play}
           lastMove={refused?.move ?? lastMove}
-          drawings={drawings}
+          drawings={shapes}
           marks={marks}
           drawable
         />

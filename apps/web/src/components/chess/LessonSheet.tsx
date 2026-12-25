@@ -10,7 +10,7 @@ import { isTypingTarget } from '@/lib/lesson-reader'
 export interface LessonPlace {
   title: string
   back?: { href: string; label: string }
-  // A card's or a trap's kind, after the name.
+  // What kind of lesson it is (a trap), said where it opens.
   stamp?: string | null
 }
 
@@ -95,7 +95,7 @@ export function LessonSheet({
           <span className="w-3" />
         )}
         {!from && <Name className="ls-name">{place.title}</Name>}
-        {place.stamp && <span className="nb-stamp ml-2 shrink-0">{place.stamp}</span>}
+        {from && place.stamp && <span className="nb-stamp ml-2 shrink-0">{place.stamp}</span>}
         <SoundToggle />
       </header>
       <div ref={body} className="ls-body" data-lesson-text data-hush={hushed || undefined}>

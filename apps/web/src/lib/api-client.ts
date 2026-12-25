@@ -413,7 +413,7 @@ export const apiClient = {
     look: (key: string) => apiFetchNullable<CoursePreview>('/course-previews/look', { method: 'POST', body: JSON.stringify({ key }) }),
     open: (key: string, token: string) =>
       apiFetch<{ course: string }>('/course-previews/open', { method: 'POST', body: JSON.stringify({ key }), token }),
-    note: (note: { lessonId: string; move?: string; text: string }, token: string) =>
+    note: (note: { lessonId: string; move?: string; fen?: string; text: string }, token: string) =>
       apiFetch<void>('/course-previews/note', { method: 'POST', body: JSON.stringify(note), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
   },
   admin: {

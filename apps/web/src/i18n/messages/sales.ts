@@ -5,6 +5,7 @@ export const sales = defineMessages(
   {
     title: 'Vendas',
     intro: 'A compra feita na loja do autor aparece aqui, e o código vai sozinho para o e-mail de quem comprou.',
+    waiting: { one: '{count} compra esperando você ligar o produto', other: '{count} compras esperando você ligar o produto' },
     ordersTitle: 'Pedidos',
     empty: 'Nenhuma compra ainda.',
     order: '{platform}, pedido {order}, {date}',
@@ -49,6 +50,7 @@ export const sales = defineMessages(
     en: {
       title: 'Sales',
       intro: "A purchase made in the author's shop shows here, and the code goes by itself to the buyer's e-mail.",
+      waiting: { one: '{count} purchase waiting for you to link the product', other: '{count} purchases waiting for you to link the product' },
       ordersTitle: 'Orders',
       empty: 'No purchase yet.',
       order: '{platform}, order {order}, {date}',
@@ -92,6 +94,7 @@ export const sales = defineMessages(
     es: {
       title: 'Ventas',
       intro: 'La compra hecha en la tienda del autor aparece aquí, y el código va solo al correo de quien compró.',
+      waiting: { one: '{count} compra esperando que enlaces el producto', other: '{count} compras esperando que enlaces el producto' },
       ordersTitle: 'Pedidos',
       empty: 'Todavía no hay compras.',
       order: '{platform}, pedido {order}, {date}',
