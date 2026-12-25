@@ -97,6 +97,18 @@ export interface AdminCourse {
   holders: number
 }
 
+// What the students asked the assistant of a course in a month, and its switch.
+export interface CourseQuestions {
+  enabled: boolean
+  ceilingCents: number
+  hasKey: boolean
+  spentCents: number
+  asked: number
+  side: PieceColor
+  positions: { fen: string; count: number; questions: string[] }[]
+  withoutLecture: string[]
+}
+
 export interface DueReview {
   nextReview: string
   // SM-2 easiness: drops below the initial 2.5 once an answer was imperfect.
@@ -437,6 +449,10 @@ export const apiClient = {
         `/admin/courses/${encodeURIComponent(course)}/report?${new URLSearchParams({ month }).toString()}`,
         { token },
       ),
+    courseQuestions: (course: string, month: string, token: string) =>
+      apiFetch<CourseQuestions>(`/admin/courses/${encodeURIComponent(course)}/assistant?${new URLSearchParams({ month }).toString()}`, { token }),
+    saveAssistant: (course: string, settings: Pick<CourseQuestions, 'enabled' | 'ceilingCents'>, token: string) =>
+      apiFetch<CourseQuestions>(`/admin/courses/${encodeURIComponent(course)}/assistant`, { method: 'PUT', body: JSON.stringify(settings), token }),
     coursePgn: (slug: string, token: string) => apiFetch<{ pgn: string }>(`/admin/courses/pgn/${encodeURIComponent(slug)}`, { token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),

@@ -44,6 +44,10 @@ export async function saveCourseOffer(course: string, offer: CourseOfferInput): 
   return result.ok ? result : { ok: false, text: t.courses.offer.failed }
 }
 
+export async function saveAssistantSettings(course: string, settings: { enabled: boolean; ceilingCents: number }): Promise<Result> {
+  return asAdmin('saved', (token) => apiClient.admin.saveAssistant(course, settings, token))
+}
+
 export async function saveLessonVideos(videos: readonly { id: string; videoUrl: string }[]): Promise<Result> {
   return asAdmin('saved', async (token) => {
     for (const { id, videoUrl } of videos) await apiClient.admin.setLessonVideo(id, videoUrl, token)
