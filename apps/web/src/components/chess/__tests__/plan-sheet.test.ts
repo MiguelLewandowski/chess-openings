@@ -61,6 +61,8 @@ describe('what to play once the line is over', () => {
     // The words name the opponent, so the link has to ask for him: the page's usual one is Clara.
     expect(BOT_LEVELS.find((level) => level.name === 'Bento')?.key).toBe('l400')
     expect(html).toContain('level=l400')
+    // The game keeps the next moves in sight.
+    expect(html).toContain('plan=O-O%2CNf3')
     expect(text(sheet('en'))).toContain('What now?')
     expect(text(sheet('en'))).toMatch(/1 Castle :/)
   })

@@ -15,6 +15,7 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { endDrawings } from '@/lib/game-end'
 import { material, stepView } from '@/lib/game-panel'
+import { planNow } from '@/lib/game-plan'
 import { givesStalemate, losingSquares, warningNow } from '@/lib/game-warnings'
 import { countWinWithoutStalemate, useWarningChoice, winsWithoutStalemate } from '@/lib/game-warnings-preference'
 import { chooseOpponentHref, placeHref } from '@/lib/ladder'
@@ -40,6 +41,7 @@ import { NO_ANSWER, ReviewComment, ReviewFinish, useMomentArrows, useSparringRev
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
 import { GameEnd, endWords, useBoardLessons, useEngineLessons, type TrailGame } from './GameEnd'
+import { GamePlan } from './GamePlan'
 import { LadderSheet } from './LadderSheet'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
@@ -90,6 +92,8 @@ interface SparringBoardProps {
   // The page's way out: the lesson it came from, or the openings.
   back: PlayBackLink
   lessonTitle: string | null
+  // The next moves of the line the game started from (see lib/game-plan).
+  plan?: string[]
   guest: boolean
   userName: string | null
   // Opened as a step of the beginner trail: the trail as the page opened, so the end of a game
@@ -99,6 +103,8 @@ interface SparringBoardProps {
   // end leads to the rung the student is on.
   ladder?: { place: LadderPlace; onAgain: (place: LadderPlace) => void; isFirst: boolean }
 }
+
+const NO_PLAN: string[] = []
 
 const nothingToWatch = () => () => {}
 
@@ -114,7 +120,7 @@ export default function SparringBoard(props: SparringBoardProps) {
   return <SparringGame key={saved ? 'kept' : 'new'} saved={saved} standsIn={saved !== kept} {...props} />
 }
 
-function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, ladder, saved, standsIn }: SparringBoardProps & { saved: SavedGame | null; standsIn: boolean }) {
+function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, plan = NO_PLAN, guest, userName, trail, ladder, saved, standsIn }: SparringBoardProps & { saved: SavedGame | null; standsIn: boolean }) {
   const [plies, setPlies] = useState<Ply[]>(saved?.plies ?? [{ fen: startFen, san: null, uci: null, lastMove: null }])
   const [resigned, setResigned] = useState(saved?.resigned ?? false)
   const [help, setHelp] = useState<GameHelpCount>(saved?.help ?? NO_HELP)
@@ -410,6 +416,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const unaided = isUnaidedGame(help)
   // On a phone the rule takes the place of the empty move list; once the game is on, only its loss is said.
   const ruleFirst = provesWin && unaided && plies.length === 1
+  const planned = planNow(plan, plies, player)
+  const planOnPhone = planned.onPhone && !outcome && !warningText && !ruleFirst
   const aidedWin = trailGame === 'counted' && !ladder && outcome?.result === 'win' && !unaided
   const showComment = review !== null || hintText !== null || hintSan !== null
   // The sentence of a warning has its place kept in the panel for the whole game, and on a phone it
@@ -536,6 +544,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               <NotationToggle className="shrink-0" />
             </header>
 
+            {plan.length > 0 && !outcome && <GamePlan steps={planned.steps} className="border-b border-border-subtle px-3 py-2 text-[17px] leading-snug max-sm:hidden" />}
+
             <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:min-h-[50px] max-sm:items-center max-sm:pr-1">
               <Link
                 href={back.href}
@@ -547,7 +557,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               </Link>
               {warningText && <p className="flex-1 font-display text-[18px] leading-[21px] text-ink-900 sm:hidden">{warningText}</p>}
               {ruleFirst && <p className="flex-1 py-1.5 text-[16px] leading-snug text-ink-700 sm:hidden">{t.trail.proofRule}</p>}
-              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', (ruleFirst || warningText) && 'max-sm:hidden')}>
+              {planOnPhone && <GamePlan steps={planned.steps} className="flex-1 py-1 text-[16px] leading-[19px] sm:hidden" />}
+              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', (ruleFirst || warningText || planOnPhone) && 'max-sm:hidden')}>
                 <GameMoveList
                   sans={plies.slice(1).map((p) => p.san ?? '')}
                   startFen={plies[0].fen}
@@ -557,7 +568,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   onView={view}
                 />
               </div>
-              <div className="flex shrink-0 sm:hidden">{toggles}</div>
+              {/* The plan needs the width: two lines of it take no more height than the moves. */}
+              {!planOnPhone && <div className="flex shrink-0 sm:hidden">{toggles}</div>}
             </div>
 
             {keepsLine && <p className="min-h-20 px-3 py-2 font-display text-[21px] leading-8 text-ink-900 text-balance max-sm:hidden">{warningText}</p>}
