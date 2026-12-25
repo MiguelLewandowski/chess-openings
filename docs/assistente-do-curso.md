@@ -1,6 +1,6 @@
 # Assistente do curso
 
-A pergunta dentro da lição ("Ficou uma dúvida? Pergunte"). O código junta os fatos (lances, conta do
+A pergunta dentro da lição ("Pergunte ao assistente do curso"). O código junta os fatos (lances, conta do
 motor, trechos das aulas), o modelo só escreve, e o código confere a resposta antes de ela aparecer.
 Nasce desligado em todo lugar.
 
