@@ -1,14 +1,13 @@
-import { Chess, type PieceSymbol } from 'chess.js'
+import { Chess, type Move, type PieceSymbol } from 'chess.js'
 import type { Drawing } from './board/drawing'
-import type { Square } from './board/squares'
 import type { Ply, SparringColor, SparringOutcome } from './sparring'
-import type { KeyMoment, MistakeKind } from './sparring-review'
+import { MIN_HUNG, VALUE, captureGain, type KeyMoment, type MistakeKind } from './sparring-review'
 
 // The end of a game teaches one thing: of the moves the review found, the one worth showing first,
 // and which button is the way on. The words are in the messages (gameEnd.ts).
 
 // What the sentence says went wrong. A hung piece is "free" only when it was taken and nothing
-// could take back; `inaccuracy` has no name a beginner could use, so it is never shown.
+// could take back; `inaccuracy` has no name a beginner could use, so it is never shown as such.
 export type EndMistake = Exclude<MistakeKind, 'inaccuracy'> | 'free-piece' | 'stalemate'
 
 export interface EndMoment {
@@ -31,27 +30,43 @@ const HEAVY_DROP = 15
 const LOST: EndMistake[] = ['free-piece', 'hung-piece', 'missed-fork', 'missed-mate', 'missed-capture', 'allowed-mate']
 const NOT_LOST: EndMistake[] = ['missed-mate', 'allowed-mate', 'free-piece', 'hung-piece', 'missed-fork', 'missed-capture']
 
-// The piece the move left hanging was taken by the next one, and nothing could take back.
-function takenForFree(plies: readonly Ply[], moment: KeyMoment): boolean {
-  const reply = plies[moment.index + 2]
-  if (moment.mistake.kind !== 'hung-piece' || !reply?.uci) return false
-  const to = reply.uci.slice(2, 4) as Square
-  const taken = new Chess(plies[moment.index + 1].fen).get(to)
-  const after = new Chess(reply.fen)
-  return taken?.type === moment.mistake.piece && after.attackers(to, after.turn()).length === 0
+function moveInto(plies: readonly Ply[], at: number): Move | null {
+  const uci = plies[at]?.uci
+  return uci ? new Chess(plies[at - 1].fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }) : null
+}
+
+// The piece the game itself shows the move lost: the reply took it and came out ahead. "Free" when
+// nothing could take back.
+function lostNext(plies: readonly Ply[], { index }: KeyMoment): { piece: PieceSymbol; free: boolean } | null {
+  const own = moveInto(plies, index + 1)
+  const reply = moveInto(plies, index + 2)
+  if (!reply?.captured || captureGain(reply) - (own?.captured ? VALUE[own.captured] : 0) < MIN_HUNG) return null
+  const after = new Chess(reply.after)
+  return { piece: reply.captured, free: after.attackers(reply.to, after.turn()).length === 0 }
+}
+
+// The mistake in the words of the end. The review calls "inaccuracy" the move that left a piece
+// where it was already attacked; when the reply took it, that is what the student has to see.
+function namedMistake(plies: readonly Ply[], moment: KeyMoment): { kind: EndMistake; piece: PieceSymbol | null } | null {
+  const { kind, piece } = moment.mistake
+  if (kind !== 'inaccuracy' && kind !== 'hung-piece') return { kind, piece }
+  const lost = lostNext(plies, moment)
+  if (kind === 'hung-piece') return { kind: lost?.free && lost.piece === piece ? 'free-piece' : kind, piece }
+  return lost && { kind: lost.free ? 'free-piece' : 'hung-piece', piece: lost.piece }
 }
 
 export function endMoment(moments: readonly KeyMoment[], plies: readonly Ply[], outcome: SparringOutcome): EndMoment | null {
   const lost = outcome.result === 'loss'
   const lastMove = plies.length - 2
   const told = moments.flatMap((moment): (EndMoment & { drop: number })[] => {
-    const { index, moveNumber, drop, mistake } = moment
+    const { index, moveNumber, drop } = moment
     // The move that left the other side with none: the draw is its doing, whatever else it missed.
     if (outcome.reason === 'stalemate' && index === lastMove) return [{ index, moveNumber, drop, kind: 'stalemate', piece: null, decided: true }]
-    if (mistake.kind === 'inaccuracy') return []
-    const free = takenForFree(plies, moment)
+    const mistake = namedMistake(plies, moment)
+    if (!mistake) return []
     const mated = mistake.kind === 'allowed-mate' && outcome.reason === 'checkmate' && index === lastMove - 1
-    return [{ index, moveNumber, drop, kind: free ? 'free-piece' : mistake.kind, piece: mistake.piece, decided: lost && (mated || (drop >= HEAVY_DROP && (free || mistake.kind === 'missed-mate'))) }]
+    const heavy = drop >= HEAVY_DROP && (mistake.kind === 'free-piece' || mistake.kind === 'missed-mate')
+    return [{ index, moveNumber, drop, ...mistake, decided: lost && (mated || heavy) }]
   })
   const order = lost ? LOST : NOT_LOST
   // What ended the game comes first, then what weighed in it, by kind; among equals, the move that

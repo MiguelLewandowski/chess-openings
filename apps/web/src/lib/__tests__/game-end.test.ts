@@ -64,6 +64,17 @@ describe('the moment the end of a game shows', () => {
     expect(endMoment([light], PLAYED, LOSS)).toMatchObject({ index: 4, kind: 'free-piece', decided: false })
   })
 
+  it('names the piece left where it was already attacked, once the game took it', () => {
+    // The pawn on c6 attacked the bishop; the knight could take back.
+    const guarded = game(...'e4 e5 Nc3 Nf6 Nf3 d6 Bb5+ c6 O-O cxb5'.split(' '))
+    expect(endMoment([moment(8, 'inaccuracy', 40)], guarded, LOSS)).toMatchObject({ index: 8, kind: 'hung-piece', piece: 'b', decided: false })
+    const alone = game(...'e4 e5 Nf3 d6 Bb5+ c6 O-O cxb5'.split(' '))
+    expect(endMoment([moment(6, 'inaccuracy', 40)], alone, LOSS)).toMatchObject({ kind: 'free-piece', piece: 'b', decided: true })
+    // A fair trade is no piece lost.
+    const traded = game(...'e4 e5 Nf3 Nc6 Nd4 Nxd4 c3'.split(' '))
+    expect(endMoment([moment(6, 'inaccuracy', 40)], traded, LOSS)).toBeNull()
+  })
+
   it('is none when no mistake has a name', () => {
     expect(endMoment([], PLAYED, LOSS)).toBeNull()
     expect(endMoment([moment(0, 'inaccuracy', 90)], PLAYED, LOSS)).toBeNull()

@@ -1,4 +1,4 @@
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { whiteShare, type Evaluation } from './eval-bar'
 import type { SparringColor } from './sparring'
 
@@ -45,9 +45,9 @@ export interface KeyMoment {
 export const MIN_DROP = 5
 export const KEY_MOMENTS = 3
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+export const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 // Losing a pawn is not "a hung piece": the rule speaks of a knight's worth or more.
-const MIN_HUNG = 2
+export const MIN_HUNG = 2
 
 function winChance(evaluation: Evaluation, color: SparringColor): number {
   const share = whiteShare(evaluation)
@@ -80,16 +80,19 @@ function hasMateInOne(game: Chess): boolean {
   return game.moves().some((san) => san.endsWith('#'))
 }
 
-// What the side to move wins by capturing on each square: the piece taken, less the capturer
-// when the other side can take back there. Only squares worth at least `MIN_HUNG` are kept.
+// What a capture wins: the piece taken, less the capturer when the other side can take back.
+export function captureGain(move: Move): number {
+  if (!move.captured) return 0
+  const after = new Chess(move.after)
+  return VALUE[move.captured] - (after.attackers(move.to, after.turn()).length > 0 ? VALUE[move.piece] : 0)
+}
+
+// What the side to move wins by capturing on each square. Only squares worth at least `MIN_HUNG` are kept.
 function hangingSquares(game: Chess): Map<Square, { gain: number; piece: PieceSymbol }> {
   const hanging = new Map<Square, { gain: number; piece: PieceSymbol }>()
   for (const move of game.moves({ verbose: true })) {
     if (!move.captured) continue
-    const after = new Chess(game.fen())
-    after.move(move)
-    const defended = after.attackers(move.to, after.turn()).length > 0
-    const gain = VALUE[move.captured] - (defended ? VALUE[move.piece] : 0)
+    const gain = captureGain(move)
     const known = hanging.get(move.to)
     if (gain >= MIN_HUNG && (!known || gain > known.gain)) hanging.set(move.to, { gain, piece: move.captured })
   }
