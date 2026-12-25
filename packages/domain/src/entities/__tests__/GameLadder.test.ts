@@ -3,7 +3,7 @@ import {
   FIRST_WIN_MOVES,
   GAME_LADDER,
   LIGHT_BENTO,
-  ladderPlace,
+  ladderChange, ladderPlace,
   opponentArmy,
   opponentOf,
   piecesReceived,
@@ -165,5 +165,25 @@ describe('ladderPlace', () => {
   it('stops at the last opponent', () => {
     const top = GAME_LADDER.length - 1
     expect(ladderPlace([win(top), win(top), win(top)], { fromZero: false })).toMatchObject({ rung: top, winsToGo: 0, next: null })
+  })
+})
+
+describe('ladderChange', () => {
+  const change = (games: LadderGame[]) => {
+    const from = ladderPlace(games.slice(0, -1), { fromZero: false }).rung
+    return ladderChange(games[games.length - 1], { from, place: ladderPlace(games, { fromZero: false }) })
+  }
+
+  it('says which way the game moved the rung', () => {
+    expect(change([win(FIRST_WIN)])).toBe('up')
+    expect(change([win(FIRST_WIN), win(PAWNS)])).toBeNull()
+    expect(change([win(FIRST_WIN), win(PAWNS), win(PAWNS)])).toBe('up')
+    expect(change([win(FIRST_WIN), loss(PAWNS)])).toBe('down')
+    expect(change([loss(FIRST_WIN)])).toBeNull()
+  })
+
+  it('says nothing when the game only told where the student already was', () => {
+    expect(change([loss(CLARA)])).toBeNull()
+    expect(change([win(DAVI)])).toBeNull()
   })
 })

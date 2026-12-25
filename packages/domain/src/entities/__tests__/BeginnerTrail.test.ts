@@ -263,7 +263,7 @@ describe('beginnerTrailProgress', () => {
 
   it('counts a finished game against the weakest bot, won or not, as the first game', () => {
     const trail = beginnerTrailProgress(facts({ botGames: [{ level: 'l400', won: false }] }))
-    expect(trail.phases[0].steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true, to: { kind: 'bot', level: 'l400' } })
+    expect(trail.phases[0].steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true, to: { kind: 'bot', level: 'l300' } })
   })
 
   it('counts a win against a stronger bot for a weaker one, never the other way around', () => {

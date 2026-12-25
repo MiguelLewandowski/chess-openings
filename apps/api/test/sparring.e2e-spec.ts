@@ -199,7 +199,7 @@ describe('SparringController (e2e)', () => {
 
     // The first win, sent by the browser: known by the server, paid, and it opens the next rung.
     const won = await send({ gameId: randomUUID(), startFen: FIRST_WIN, moves: FIRST_WIN_MATE, player: 'white', resigned: false, level: 'l300', hints: 0, undos: 0 })
-    expect(won.body).toMatchObject({ counted: true, reason: null, countsForTrail: true })
+    expect(won.body).toMatchObject({ counted: true, reason: null, countsForTrail: true, ladder: { from: 0, place: { rung: 1, key: 'pawns' } } })
     expect(await opponent()).toMatchObject({ ladder: { rung: 1, key: 'pawns', winsToGo: 2, next: { receives: ['n', 'n', 'b', 'b'] } } })
   })
 

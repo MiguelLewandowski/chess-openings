@@ -9,7 +9,7 @@ import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import { FIRST_STEPS as pp, FUNDAMENTALS as fu, trailLessonFinder, type TrailLessonFact, type TrailLessonRef } from './TrailLessons'
 import { puzzleTrains, type PuzzleTheme } from './PuzzleTheme'
 import { PAWN_HOME, PAWN_QUEEN } from './LessonPawn'
-import { opponentOf } from './GameLadder'
+import { LIGHT_BENTO, opponentOf } from './GameLadder'
 import { isOddsStart, isStartingPosition } from './GameStart'
 import { isFullGame, isUnaidedGame, sparringOutcome, type GameHelp, type SparringRecord } from './SparringGame'
 import type { KnowsMoves, TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
@@ -256,7 +256,8 @@ function measure(check: TrailCheck, facts: TrailFacts, findLesson: ReturnType<ty
     case 'bot-win': {
       const floor = botLevelRating(check.level) ?? Infinity
       const games = facts.botGames.filter((g) => (botLevelRating(g.level) ?? -1) >= floor && (check.kind === 'bot-game' || (g.won && !g.odds)))
-      return { current: games.length, target: check.target, to: { kind: 'bot', level: check.level } }
+      // The first game is the one the student can win: the first rung of the ladder.
+      return { current: games.length, target: check.target, to: { kind: 'bot', level: check.kind === 'bot-game' ? LIGHT_BENTO : check.level } }
     }
     case 'opening-lessons':
       return { current: facts.openingLessonsDone, target: check.target, to: { kind: 'library' } }

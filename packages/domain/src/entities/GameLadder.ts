@@ -29,6 +29,9 @@ export const GAME_LADDER: readonly LadderRung[] = [
 const FIRST_LISTED = GAME_LADDER.findIndex((rung) => rung.level === OPPONENT_LEVELS[0])
 const FIRST_FOR_PLAYERS = GAME_LADDER.findIndex((rung) => rung.level === FIRST_OPPONENT)
 
+// The rungs played against Bento, with fewer pieces or with all of them.
+export const isBotRung = (rung: number): boolean => rung <= FIRST_LISTED
+
 // The first win ends there: past this many moves of the student it is a draw, to start over.
 export const FIRST_WIN_MOVES = 40
 
@@ -93,6 +96,13 @@ export function rungOf({ startFen, level, fromLesson }: Pick<LadderGame, 'startF
   const start = positionKey(startFen)
   const index = GAME_LADDER.findIndex((rung, i) => rung.level === level && (positionKey(rung.startFen) === start || (fromLesson && i >= FIRST_LISTED)))
   return index < 0 ? null : index
+}
+
+// Which way the rung moved with this game; null when the game, played on another rung, only told
+// where the student already was.
+export function ladderChange(game: Pick<LadderGame, 'startFen' | 'level' | 'fromLesson'>, { from, place }: { from: number; place: LadderPlace }): 'up' | 'down' | null {
+  if (rungOf(game) !== from || place.rung === from) return null
+  return place.rung > from ? 'up' : 'down'
 }
 
 export interface LadderPlace extends LadderRung {
