@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { lineChanged, parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
+import { lineChanged, parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { pairContent } from './content-pairing'
 import { collectMoves, insertContent, orderedIds } from './prisma-content.repository'
@@ -44,6 +44,7 @@ export interface StoredLesson {
   order: number
   branch: string | null
   quickStart: boolean
+  part: LessonPart
   promise: string | null
   sourceKey: string
   retiredAt: Date | null
@@ -82,7 +83,7 @@ export interface ExerciseChange {
   data: IngestExerciseData
 }
 
-type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart' | 'promise'>
+type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart' | 'part' | 'promise'>
 
 export interface LessonChange {
   lessonId: string
@@ -189,7 +190,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
   return plan
 }
 
-const fieldsOf = ({ title, order, branch, quickStart, promise }: LessonFields): LessonFields => ({ title, order, branch, quickStart, promise })
+const fieldsOf = ({ title, order, branch, quickStart, part, promise }: LessonFields): LessonFields => ({ title, order, branch, quickStart, part, promise })
 
 function planRetirements(stored: StoredOpening, kept: StoredExercise[]): RetiredExercise[] {
   const all = stored.lessons.flatMap((lesson) => lesson.exercises.map((exercise) => ({ exercise, label: `${lesson.title} › ${exercise.title}` })))
@@ -598,6 +599,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
           order: true,
           branch: true,
           quickStart: true,
+          part: true,
           promise: true,
           sourceKey: true,
           retiredAt: true,

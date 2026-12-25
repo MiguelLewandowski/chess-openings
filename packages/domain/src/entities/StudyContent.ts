@@ -2,6 +2,7 @@ import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
 import type { Challenge } from './Challenge'
 import type { Language } from './Language'
+import type { LessonPart } from './LessonPart'
 import type { MoveAlternatives } from './MoveAlternatives'
 import type { MoveSource } from './MoveSource'
 import type { OpeningStyle } from './OpeningStyle'
@@ -45,6 +46,7 @@ export interface IngestLessonData {
   branch: string | null
   // One of the first lessons of the course, open to every student from the start.
   quickStart: boolean
+  part: LessonPart
   // See LessonPromise: undefined when the study does not say.
   promise?: string | null
   initialFen: string

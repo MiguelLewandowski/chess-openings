@@ -29,6 +29,7 @@ import {
   courseAuditProblem,
   parseLanguage,
   parseOpeningStyle,
+  writeLessonPart,
   type Challenge,
   type CourseSheet,
   type IContentRepository,
@@ -257,9 +258,10 @@ function checkFormat(data: IngestStudyData): boolean {
   const path = data.family && data.style ? `, família ${data.family}, caminho ${OPENING_STYLE_LABELS[data.style]}` : ''
   console.log(`${data.openingName} (slug ${data.openingSlug}${path}, idioma ${data.language}): ${data.lessons.length} lição(ões)`)
   for (const lesson of data.lessons) {
+    const part = lesson.part === 'LINES' ? '' : ` [${writeLessonPart(lesson.part)}]`
     const series = lesson.exercises[0].challenges
     if (series) {
-      console.log(`  ${lesson.order}. ${lesson.title}: ${series.length} desafio(s)`)
+      console.log(`  ${lesson.order}. ${lesson.title}${part}: ${series.length} desafio(s)`)
       for (const [i, challenge] of series.entries()) console.log(`     ${i + 1}. ${challenge.ask} [${answerOf(challenge)}]`)
       if (lesson.exercises[0].description) console.log(`     No fim: ${lesson.exercises[0].description}`)
       continue
@@ -267,7 +269,7 @@ function checkFormat(data: IngestStudyData): boolean {
     const [theory, ...rest] = lesson.exercises
     const cards = rest.filter((e) => e.cardKind)
     const branch = lesson.branch ? ` [ramo ${lesson.branch}]` : ''
-    console.log(`  ${lesson.order}. ${lesson.title}${branch} — ${countMoves(theory.moves)} lances, ${cards.length} cartão(ões)`)
+    console.log(`  ${lesson.order}. ${lesson.title}${part}${branch} — ${countMoves(theory.moves)} lances, ${cards.length} cartão(ões)`)
     // A card or practice title as a lesson means it did not find the lesson it belongs to.
     if (/ \| (cr[ií]tica|armadilha|pr[aá]tica)\b/i.test(lesson.title)) problems.push(`cartão sem lição de mesmo título: "${lesson.title}"`)
     if (countMoves(theory.moves) === 0) problems.push(`lição sem lances: "${lesson.title}"`)

@@ -28,6 +28,7 @@ import {
   dailyGoalProgress,
   effectiveDailyGoal,
   isAchievementKey,
+  isPlayedOnce,
   nextAchievement,
   achievementsInProgress,
   reachedAchievements,
@@ -51,6 +52,7 @@ import {
   type ContinueLesson,
   type Language,
   type ExerciseCompletion,
+  type LessonSummary,
   type LineNode,
   type OpeningStyle,
   type PathKey,
@@ -93,12 +95,7 @@ interface ProfileOpening {
   language: Language
   family: string | null
   style: OpeningStyle | null
-  lessons: {
-    id: string
-    title: string
-    order: number
-    branch: string | null
-  }[]
+  lessons: LessonSummary[]
 }
 
 // The moves of an exercise, and where they start.
@@ -299,6 +296,7 @@ export class ProgressService {
         lesson: {
           select: {
             lineChangedAt: true,
+            part: true,
             opening: {
               select: {
                 id: true,
@@ -322,15 +320,15 @@ export class ProgressService {
       if (status === 'DRAFT') throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
       throw courseLocked(exercise.lesson.opening)
     }
-    const isTutorial = exercise.lesson.opening.isTutorial
-    const hasPawn = exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial
+    const playedOnce = isPlayedOnce({ isTutorial: exercise.lesson.opening.isTutorial, part: exercise.lesson.part })
+    const hasPawn = exercise.type === 'PRACTICE' && exercise.cardKind === null && !playedOnce
     const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
     const result = await completeExercise.execute({
       userId,
       exerciseId,
       attempt,
       // In a series, each challenge is one thing asked.
-      studentMoves: !isTutorial ? (parseChallenges(exercise.challenges)?.length ?? studentMoveCount(exercise.moves)) : undefined,
+      studentMoves: !playedOnce ? (parseChallenges(exercise.challenges)?.length ?? studentMoveCount(exercise.moves)) : undefined,
       hasPawn,
       lineChanged: hasPawn && !(await playedSinceChange(tx, { userId, exerciseId, lineChangedAt: exercise.lesson.lineChangedAt })),
     }, now)
@@ -338,9 +336,9 @@ export class ProgressService {
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })
     const sparring = await sparringCounts(tx, userId)
     const { quality, xpEarned, sm2Result, newStreak, pawn } = result
-    // The SM-2 row is still written: it is what marks the lesson as completed. A tutorial and a
-    // Critical card just never come back as a review (see findDueReviews): no date to show.
-    const reviewable = !isTutorial && comesBackForReview(exercise.cardKind)
+    // The SM-2 row is still written: it is what marks the lesson as completed. What is played once and
+    // a Critical card just never come back as a review (see findDueReviews): no date to show.
+    const reviewable = !playedOnce && comesBackForReview(exercise.cardKind)
 
     // The lessons done once this run is recorded: a card does not complete its lesson.
     const completedLessons = await this.completedLessonSet(tx, userId)
@@ -640,7 +638,7 @@ export class ProgressService {
           style: true,
           lessons: {
             where: { retiredAt: null },
-            select: { id: true, title: true, order: true, branch: true, quickStart: true },
+            select: { id: true, title: true, order: true, branch: true, quickStart: true, part: true },
             orderBy: { order: 'asc' },
           },
         },
@@ -660,7 +658,7 @@ export class ProgressService {
               lessonId: true,
               cardKind: true,
               retiredAt: true,
-              lesson: { select: { opening: { select: { isTutorial: true, family: true, style: true } } } },
+              lesson: { select: { part: true, opening: { select: { isTutorial: true, family: true, style: true } } } },
             },
           },
         },
@@ -678,7 +676,7 @@ export class ProgressService {
       progress.filter((p) => p.exercise.cardKind === null).map((p) => p.exercise.lessonId),
     )
 
-    // Only PRACTICE lines and Traps outside a tutorial, on the active path of their family and in a
+    // Only the lines and Traps of an opening, on the active path of their family and in a
     // course still open to the student, are brought back for review (see dueReviewsWhere), so the
     // review stats count those alone.
     const now = new Date()
@@ -689,7 +687,7 @@ export class ProgressService {
         type === 'PRACTICE' &&
         retiredAt === null &&
         comesBackForReview(cardKind) &&
-        !lesson.opening.isTutorial &&
+        !isPlayedOnce({ isTutorial: lesson.opening.isTutorial, part: lesson.part }) &&
         isActivePath(lesson.opening) &&
         !lockedLessonIds.has(lessonId),
     )
@@ -790,10 +788,11 @@ export class ProgressService {
     }
     const touched = new Set([...progress.map((p) => p.exercise.lessonId), ...(openedId ? [openedId] : [])])
     const shelf = openings.filter((o) => o.lessons.length > 0 && onShelf(o))
-    // The board of a book is known by its first lesson; the moves of the others are never read.
-    const firstLines = await this.findPracticeLines(shelf.map((o) => o.lessons[0].id))
+    // The board of a book is known by its first line; the moves of the others are never read.
+    const firstOf = ({ isTutorial, lessons }: ProfileOpening) => lessons.find(({ part }) => !isPlayedOnce({ isTutorial, part })) ?? lessons[0]
+    const firstLines = await this.findPracticeLines(shelf.map((o) => firstOf(o).id))
     const books = shelf.map((opening) => {
-      const first = firstLines.get(opening.lessons[0].id)
+      const first = firstLines.get(firstOf(opening).id)
       const nextId = lessonTrack(opening.lessons, completedLessonIds).nextLessonId
       return {
         slug: opening.slug,

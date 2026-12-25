@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { readAlternativeTags, readShareTag, type AlternativeTags } from '@chess-openings/domain'
+import { readAlternativeTags, readLessonPart, readShareTag, type AlternativeTags } from '@chess-openings/domain'
 import { parse } from '@mliebelt/pgn-parser'
 import { Chess } from 'chess.js'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from '../chess/types'
@@ -46,6 +46,7 @@ function readChapter(game: PgnGame, index: number): Chapter {
     studyName: tags.StudyName,
     studentColor: studentColorOf(tags.Orientation, initialFen),
     initialFen,
+    part: readLessonPart(tags.Part),
     intro: game.gameComment?.comment?.trim(),
     roots: buildSequence(game.moves ?? [], initialFen, 1, true, index, ids),
   }

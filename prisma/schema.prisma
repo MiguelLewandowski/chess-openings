@@ -384,6 +384,8 @@ model Lesson {
   videoUrl  String?    // Vídeo do autor sobre esta lição, em outro site (abre em aba nova)
   // Começo rápido: as primeiras lições do curso, abertas a todos sem esperar a anterior.
   quickStart Boolean   @default(false)
+  // A parte do curso (LessonPart, no domínio). Só LINES é pedida de memória e volta na revisão.
+  part      LessonPart @default(LINES)
   // O que o aluno leva da lição, em uma frase de até 90 letras. Null = ninguém escreveu ainda.
   promise   String?
   // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
@@ -405,6 +407,14 @@ model Lesson {
 enum ExerciseType {
   THEORY   // Modo passivo: explicação de lances
   PRACTICE // Modo ativo: o usuário deve acertar o lance
+}
+
+enum LessonPart {
+  START      // o que é uma abertura, a ideia desta, uma partida inteira
+  LINES      // as linhas
+  MIDDLEGAME // táticas e planos
+  ENDGAMES   // finais
+  GAMES      // partidas modelo
 }
 
 // Cartões de treino curtos ligados a uma lição (sempre do tipo PRACTICE). Cada um é um item

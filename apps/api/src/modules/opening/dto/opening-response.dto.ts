@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { NotebookDto } from '../../progress/dto/notebook.dto'
-import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, OPENING_STYLES, type AccessMode, type CourseStatus, type Language, type LessonState, type OpeningStyle } from '@chess-openings/domain'
+import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, LESSON_PARTS, OPENING_STYLES, type AccessMode, type CourseStatus, type Language, type LessonPart, type LessonState, type OpeningStyle } from '@chess-openings/domain'
 
 export class LessonSummaryDto {
   @ApiProperty() id: string
@@ -12,6 +12,9 @@ export class LessonSummaryDto {
     description: "The opponent move that opens the lesson's branch of the trail; null when the lessons form a single branch.",
   })
   branch: string | null
+
+  @ApiProperty({ required: false, enum: LESSON_PARTS, description: 'The part of the course. Only LINES is asked from memory, comes back for review and locks the next lesson of its branch; the others are played once.' })
+  part?: LessonPart
 }
 
 const LESSON_STATES: LessonState[] = ['DONE', 'OPEN', 'LOCKED']
@@ -19,12 +22,14 @@ const LESSON_STATES: LessonState[] = ['DONE', 'OPEN', 'LOCKED']
 export class TrackLessonDto extends LessonSummaryDto {
   @ApiProperty({
     enum: LESSON_STATES,
-    description: 'DONE: completed · OPEN: first of its branch, or the lesson before it in the branch is done · LOCKED: otherwise.',
+    description: 'DONE: completed · OPEN: first of its branch, the lesson before it in the branch is done, or not a line · LOCKED: otherwise.',
   })
   state: LessonState
 }
 
 export class TrackBranchDto {
+  @ApiProperty({ enum: LESSON_PARTS }) part: LessonPart
+
   @ApiProperty({ nullable: true, example: '2...Cf6', description: 'Null for the single branch of an opening without branches.' })
   branch: string | null
 

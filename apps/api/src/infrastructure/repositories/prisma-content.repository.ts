@@ -93,9 +93,9 @@ export async function insertContent(
     exercises.push({ id, title, type, cardKind, description, initialFen, lessonId, challenges: challenges ? JSON.parse(JSON.stringify(challenges)) : undefined })
     collectMoves(tree, id, null, moves, nextId)
   }
-  for (const { sourceKey, title, order, branch, quickStart, promise, exercises: own } of content.lessons) {
+  for (const { sourceKey, title, order, branch, quickStart, part, promise, exercises: own } of content.lessons) {
     const id = nextId()
-    lessons.push({ id, sourceKey, title, order, branch, quickStart, promise: promise ?? null, openingId })
+    lessons.push({ id, sourceKey, title, order, branch, quickStart, part, promise: promise ?? null, openingId })
     for (const exercise of own) addExercise(id, exercise)
   }
   for (const { lessonId, data } of content.exercises ?? []) addExercise(lessonId, data)

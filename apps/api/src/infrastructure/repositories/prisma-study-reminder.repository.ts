@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { GUEST_EMAIL_DOMAIN, type IStudyReminderRepository, type Language, type ReminderCandidate } from '@chess-openings/domain'
 import { PrismaService } from '../prisma.service'
 import { dueReviewsWhere, findReviewScope } from '../due-reviews.query'
+import { LINE_LESSON } from '../line-lesson.query'
 
 @Injectable()
 export class PrismaStudyReminderRepository implements IStudyReminderRepository {
@@ -15,7 +16,7 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
       where: {
         studyReminders: true,
         NOT: { email: { endsWith: `@${GUEST_EMAIL_DOMAIN}`, mode: 'insensitive' } },
-        progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', retiredAt: null, lesson: { opening: { isTutorial: false } } } } },
+        progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', retiredAt: null, lesson: LINE_LESSON } } },
       },
       select: { id: true, email: true, name: true, lastStudyDate: true },
     })

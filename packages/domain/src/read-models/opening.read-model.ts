@@ -3,6 +3,7 @@ import type { BranchReplies } from '../entities/CourseSheet'
 // Reads query the database directly; only commands go through use cases + repositories.
 
 import type { Language } from '../entities/Language'
+import type { LessonPart } from '../entities/LessonPart'
 import type { OpeningStyle } from '../entities/OpeningStyle'
 import type { Notebook } from './pawn.read-model'
 import type { AccessMode, CourseStatus } from '../entities/CourseAccess'
@@ -16,10 +17,12 @@ export interface LessonSummary {
   branch: string | null
   // Part of the course's quick start: open from the start, whatever its branch.
   quickStart?: boolean
+  // Absent: a line (see LessonPart).
+  part?: LessonPart
 }
 
 // DONE: completed · OPEN: can be studied (quick start, first of its branch, or the lesson before
-// it in the branch is done) · LOCKED: the lesson before it in the branch is not done yet.
+// it in the branch is done, or not a line) · LOCKED: the lesson before it in the branch is not done yet.
 export type LessonState = 'DONE' | 'OPEN' | 'LOCKED'
 
 export interface TrackLesson extends LessonSummary {
@@ -27,7 +30,9 @@ export interface TrackLesson extends LessonSummary {
 }
 
 export interface TrackBranch {
-  // Same as the branch of its lessons; null for the single branch of an opening without them.
+  part: LessonPart
+  // Same as the branch of its lessons; null for the single branch of an opening without them, and
+  // outside the lines.
   branch: string | null
   lessons: TrackLesson[]
 }

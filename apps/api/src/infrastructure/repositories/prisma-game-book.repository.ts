@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { bookMovesOf, parseMoveAlternatives, type BookLesson, type IGameBookRepository } from '@chess-openings/domain'
 import { PUBLISHED } from '../course-visibility.query'
 import { findReviewScope } from '../due-reviews.query'
+import { LINE_LESSON } from '../line-lesson.query'
 import { PrismaService } from '../prisma.service'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -18,12 +19,12 @@ export class PrismaGameBookRepository implements IGameBookRepository {
       where: {
         ...main,
         lesson: {
+          AND: LINE_LESSON,
           retiredAt: null,
           opening: {
             ...PUBLISHED,
-            isTutorial: false,
             OR: [{ family: null }, ...paths.map(({ family, style }) => ({ family, style }))],
-            lessons: { some: { exercises: { some: { ...main, progress: { some: { userId } } } } } },
+            lessons: { some: { ...LINE_LESSON, exercises: { some: { ...main, progress: { some: { userId } } } } } },
           },
         },
       },

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { activePaths, type PathKey } from '@chess-openings/domain'
 import { findLockedLessonIds } from './lesson-access.query'
+import { LINE_LESSON } from './line-lesson.query'
 
 // Shared by the review queue (ProgressService) and the study reminder, so the e-mail counts
 // exactly the reviews the student will find when they open the app.
@@ -50,8 +51,8 @@ export function dueReviewsWhere(userId: string, { paths, lockedLessonIds }: Revi
       OR: [{ cardKind: null }, { cardKind: 'TRAP' }],
       lessonId: { notIn: [...lockedLessonIds] },
       lesson: {
+        AND: LINE_LESSON,
         opening: {
-          isTutorial: false,
           // Only the active path of each family (see activePaths): mixing paths would drill
           // contradictory moves in the same position.
           OR: [{ family: null }, ...paths.map(({ family, style }) => ({ family, style }))],
