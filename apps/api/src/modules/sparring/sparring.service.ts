@@ -23,7 +23,7 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { PrismaSparringGameRepository } from '../../infrastructure/repositories/prisma-sparring-game.repository'
 import { PrismaGameBookRepository } from '../../infrastructure/repositories/prisma-game-book.repository'
 import { SparringReplayerService } from '../../infrastructure/services/sparring-replayer.service'
-import { findSparringStarts, findNextOpponent, sparringCounts } from '../../infrastructure/sparring.queries'
+import { findLadder, findNextOpponent, findSparringStarts, sparringCounts } from '../../infrastructure/sparring.queries'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 import type { RecordSparringGameDto } from './dto/sparring.dto'
@@ -50,7 +50,7 @@ export class SparringService {
           await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
           const record = new RecordSparringGame(new PrismaSparringGameRepository(tx), new PrismaUserRepository(tx), this.replayer)
           const result = await record.execute({ userId, ...dto }, now)
-          if (result.status === 'duplicate') return { counted: false, xpEarned: 0, reason: 'duplicate', newAchievements: [], countsForTrail: false }
+          if (result.status === 'duplicate') return { counted: false, xpEarned: 0, reason: 'duplicate', newAchievements: [], countsForTrail: false, ladder: null }
           plies = result.plies
           if (result.ending === 'ongoing') throw new BadRequestException('The game has not ended.')
 
@@ -82,7 +82,8 @@ export class SparringService {
             studentMoves: result.studentMoves,
             ...help,
           })
-          return { ...(await this.pay(tx, userId, result, now)), countsForTrail: counted !== null }
+          const { before, place } = await findLadder(tx, userId)
+          return { ...(await this.pay(tx, userId, result, now)), countsForTrail: counted !== null, ladder: { from: before.rung, place } }
         },
         { timeout: 15_000 },
       )
@@ -103,7 +104,7 @@ export class SparringService {
           const review = new ReviewSparringGame(new PrismaSparringGameRepository(tx), new PrismaUserRepository(tx))
           const result = await review.execute({ userId, gameId }, now)
           if (!result.verdict.counted && result.verdict.reason === 'already-reviewed') {
-            return { counted: false, xpEarned: 0, reason: result.verdict.reason, newAchievements: [], countsForTrail: false }
+            return { counted: false, xpEarned: 0, reason: result.verdict.reason, newAchievements: [], countsForTrail: false, ladder: null }
           }
           // A review past the daily limit is still a review done: it counts for the achievement.
           await tx.sparringGame.update({
@@ -111,7 +112,7 @@ export class SparringService {
             data: { reviewedAt: now, reviewXp: result.verdict.xp },
           })
           // A review is not a game: the trail counted (or not) the game when it was recorded.
-          return { ...(await this.pay(tx, userId, result, now, result.streak)), countsForTrail: false }
+          return { ...(await this.pay(tx, userId, result, now, result.streak)), countsForTrail: false, ladder: null }
         },
         { timeout: 15_000 },
       )
@@ -146,7 +147,7 @@ export class SparringService {
     payout: SparringPayout,
     now: Date,
     streak: StreakAdvance | null = null,
-  ): Promise<Omit<SparringReward, 'today' | 'countsForTrail' | 'book'>> {
+  ): Promise<Omit<SparringReward, 'today' | 'countsForTrail' | 'book' | 'ladder'>> {
     const { verdict } = payout
     const [unlocked, counts] = await Promise.all([tx.userAchievement.findMany({ where: { userId }, select: { key: true } }), sparringCounts(tx, userId)])
     const before = new Set(unlocked.map((a) => a.key))

@@ -39,6 +39,9 @@ export interface SparringReward {
   countsForTrail: boolean
   // Where the student left the book of the openings they study; null when they did not.
   book: GameBookNote | null
+  // The rung before this game and the place after it: the end of the game says when it changed.
+  // Null when nothing was recorded now.
+  ladder: { from: number; place: LadderPlace } | null
 }
 
 // See BookDeparture. Moves in SAN.

@@ -3,7 +3,7 @@ import {
   FIRST_WIN_MOVES,
   GAME_LADDER,
   LIGHT_BENTO,
-  ladderPlace,
+  ladderChange, ladderPlace,
   opponentArmy,
   opponentOf,
   piecesReceived,
@@ -122,6 +122,11 @@ describe('playerStart', () => {
     expect(place([], start)).toEqual([rung, rung === FIRST_WIN ? 1 : 2])
   })
 
+  it('remembers the first win for who falls back to its rung', () => {
+    expect(ladderPlace([], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: false })
+    expect(ladderPlace([win(FIRST_WIN), loss(PAWNS)], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: true })
+  })
+
   it('lets who knows the moves climb from the first win once they choose to play it', () => {
     expect(place([win(FIRST_WIN)], 'knows')).toEqual([PAWNS, 2])
     expect(place([loss(CLARA)], 'knows')).toEqual([BENTO, 2])
@@ -186,5 +191,25 @@ describe('ladderPlace', () => {
   it('stops at the last opponent', () => {
     const top = GAME_LADDER.length - 1
     expect(ladderPlace([win(top), win(top), win(top)], { from: 'unknown' })).toMatchObject({ rung: top, winsToGo: 0, next: null })
+  })
+})
+
+describe('ladderChange', () => {
+  const change = (games: LadderGame[]) => {
+    const from = ladderPlace(games.slice(0, -1), { from: 'unknown' }).rung
+    return ladderChange(games[games.length - 1], { from, place: ladderPlace(games, { from: 'unknown' }) })
+  }
+
+  it('says which way the game moved the rung', () => {
+    expect(change([win(FIRST_WIN)])).toBe('up')
+    expect(change([win(FIRST_WIN), win(PAWNS)])).toBeNull()
+    expect(change([win(FIRST_WIN), win(PAWNS), win(PAWNS)])).toBe('up')
+    expect(change([win(FIRST_WIN), loss(PAWNS)])).toBe('down')
+    expect(change([loss(FIRST_WIN)])).toBeNull()
+  })
+
+  it('says nothing when the game only told where the student already was', () => {
+    expect(change([loss(CLARA)])).toBeNull()
+    expect(change([win(DAVI)])).toBeNull()
   })
 })

@@ -1,3 +1,4 @@
+import { isOddsStart } from '@chess-openings/domain'
 import { moveRows, type SparringColor } from './sparring'
 
 // Pure helpers of the game screen (the bars above and below the board and the move panel).
@@ -38,19 +39,26 @@ export interface MaterialSide {
   advantage: number
 }
 
-// What each side took and who is ahead, read from the position alone: a game that starts from
-// the end of a lesson already shows the trades made in the lesson, like on Chess.com. A
-// promoted piece is material, but never a negative capture.
-export function material(fen: string): Record<SparringColor, MaterialSide> {
+function countPieces(fen: string): Record<SparringColor, Record<CapturedRole, number>> {
   const count = { white: { p: 0, n: 0, b: 0, r: 0, q: 0 }, black: { p: 0, n: 0, b: 0, r: 0, q: 0 } }
   for (const char of fen.split(' ')[0]) {
     const role = char.toLowerCase() as CapturedRole
-    if (!ROLES.includes(role)) continue
-    count[char === role ? 'black' : 'white'][role]++
+    if (ROLES.includes(role)) count[char === role ? 'black' : 'white'][role]++
   }
+  return count
+}
+
+// What each side took and who is ahead, read from the position alone: a game that starts from
+// the end of a lesson already shows the trades made in the lesson, like on Chess.com. A
+// promoted piece is material, but never a negative capture. In a game that starts with fewer pieces
+// nobody took them, and being ahead is how it starts: only what was taken since shows.
+export function material(fen: string, startFen?: string): Record<SparringColor, MaterialSide> {
+  const count = countPieces(fen)
+  const odds = startFen !== undefined && isOddsStart(startFen)
+  const had = odds ? countPieces(startFen) : { white: FULL_SET, black: FULL_SET }
   const points = (side: SparringColor) => ROLES.reduce((sum, role) => sum + VALUE[role] * count[side][role], 0)
-  const taken = (from: SparringColor) => ROLES.flatMap((role) => Array<CapturedRole>(Math.max(0, FULL_SET[role] - count[from][role])).fill(role))
-  const diff = points('white') - points('black')
+  const taken = (from: SparringColor) => ROLES.flatMap((role) => Array<CapturedRole>(Math.max(0, had[from][role] - count[from][role])).fill(role))
+  const diff = odds ? 0 : points('white') - points('black')
   return {
     white: { captured: taken('black'), advantage: Math.max(0, diff) },
     black: { captured: taken('white'), advantage: Math.max(0, -diff) },
@@ -83,8 +91,8 @@ export function pickColor(choice: ColorChoice, random: () => number): SparringCo
   return random() < 0.5 ? 'white' : 'black'
 }
 
-// The page opens on the opponent picker unless it was asked for a game: a position from a
-// lesson (`fen`) or the picker's own "play" (`n`).
+// No game named in the address: neither a position from a lesson (`fen`) nor the picker's own
+// "play" (`n`). The page opens on the student's rung, or on the opponent picker.
 export function isLobby(params: { fen?: string; n?: string; from?: string }): boolean {
   return !params.fen && !params.n
 }

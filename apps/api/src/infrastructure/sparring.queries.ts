@@ -9,6 +9,7 @@ import {
   opponentOf,
   playerStart,
   toLadderGame,
+  type LadderPlace,
   type NextOpponent,
   type PlayerStart,
   type RecordedLadderGame,
@@ -105,11 +106,17 @@ async function findPlayerStart(db: Prisma.TransactionClient, userId: string): Pr
   return playerStart({ knowsMoves: user?.knowsMoves != null, tutorialLessonDone: tutorial !== null, openingLessonDone: opening !== null })
 }
 
+// The student's place on the ladder, and the one before the latest game.
+export async function findLadder(db: Prisma.TransactionClient, userId: string): Promise<{ place: LadderPlace; before: LadderPlace }> {
+  const [stored, from] = await Promise.all([findStoredGames(db, userId), findPlayerStart(db, userId)])
+  const games = stored.map(toLadderGame)
+  return { place: ladderPlace(games, { from }), before: ladderPlace(games.slice(0, -1), { from }) }
+}
+
 // The game to offer: the student's place on the ladder, and who to play when it starts elsewhere
 // (the end of a lesson, a puzzle), where nobody gives pieces away.
 export async function findNextOpponent(db: Prisma.TransactionClient, userId: string): Promise<NextOpponent> {
-  const [games, from] = await Promise.all([findStoredGames(db, userId), findPlayerStart(db, userId)])
-  const ladder = ladderPlace(games.map(toLadderGame), { from })
+  const { place: ladder } = await findLadder(db, userId)
   return { level: opponentOf(ladder.level) ?? ladder.level, ladder }
 }
 
