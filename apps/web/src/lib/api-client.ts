@@ -31,6 +31,8 @@ import type {
   CourseLadder,
   CourseMonth,
   CourseOffer,
+  CoursePriceInput,
+  PresaleTally,
   CourseOfferInput, CoursePreview,
   CourseStatus,
   SaleKey,
@@ -67,6 +69,7 @@ import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 import { reportError } from './report-error'
+import type { AdminCheckout, AdminPrice } from './money-back'
 import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
@@ -483,6 +486,14 @@ export const apiClient = {
       apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
+    checkout: (token: string) => apiFetch<AdminCheckout>('/admin/checkout', { token }),
+    checkoutPrices: (token: string) => apiFetch<AdminPrice[]>('/admin/checkout/prices', { token }),
+    savePrice: (course: string, price: CoursePriceInput, token: string) =>
+      apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'PUT', body: JSON.stringify(price), token }),
+    removePrice: (course: string, token: string) => apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'DELETE', token }),
+    callOffPresale: (course: string, agreed: PresaleTally, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/call-off`, { method: 'POST', body: JSON.stringify(agreed), token }),
+    retryReturns: (token: string) => apiFetch<{ retried: number }>('/admin/checkout/returns/retry', { method: 'POST', token }),
     errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
     solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
