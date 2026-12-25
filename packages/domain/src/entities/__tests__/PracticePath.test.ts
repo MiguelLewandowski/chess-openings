@@ -79,6 +79,11 @@ describe('seenPaths', () => {
     expect(seen(true, 'e4 e5 Bc4 Bc5')).toEqual([MAIN, LINES[1]])
     expect(seen(true, 'e4 e5 Bc4 h6 Nf3')).toEqual([MAIN])
   })
+
+  it('should not take a run of the line the lesson had before for the one of today', () => {
+    expect(seen(false, 'e4 e5 Bc4 h6 Nf3')).toEqual([])
+    expect(seen(false, 'e4 e5 Bc4 h6 Nf3', LINES[1])).toEqual([LINES[1]])
+  })
 })
 
 describe('drawPracticePath', () => {

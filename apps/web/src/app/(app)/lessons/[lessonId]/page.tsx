@@ -251,9 +251,11 @@ export default async function LessonPage({
         lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards })
             .map(({ move, card }) => [move.fen, card?.description ?? null]),
     )
-    const fromMemory = Boolean(requested)
+    // A line that changed since the student practised it is new to them, on its day too: shown first.
+    const changed = lesson.changed && watchExercise !== undefined
+    const fromMemory = Boolean(requested) && !changed
     const opensByEnd = line.watch !== null && !fromMemory
-    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
+    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: { seen: (lesson.paths?.seen ?? 1) + Number(changed && lesson.paths !== null), total: lesson.paths?.total ?? 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
     const opening = await onSale
     const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
@@ -314,7 +316,7 @@ export default async function LessonPage({
                                 {!isDraft && <ReportMistake course={courseName(lesson.opening.name)} lesson={lessonName} className="mt-3 inline-flex min-h-11 items-center" />}
                             </>
                         }
-                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) && !changed, changed }}
                         {...line}
                         questions={questions}
                         deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}

@@ -4,6 +4,8 @@ import { mainLine } from './MoveLine'
 import { positionKey } from './GameStart'
 
 export const LESSON_QUESTIONS_MAX = 3
+// Below it, most players do not find the move by themselves.
+const HARD_TO_FIND_SHARE = 0.5
 
 export interface QuestionMove {
   id: string
@@ -38,8 +40,9 @@ export interface LessonQuestion<M, C> {
 
 // The student's moves that the lesson asks for instead of showing, in the order of the line. Only
 // where the position has one answer; where nobody measured it, only where the author wrote a card.
-// Never the first move the student plays: the lesson starts by showing. When there are too many, the
-// ones with a card stay, then the ones fewer players find.
+// The first move the student plays is shown, unless the lesson started by the moves they know and
+// most players miss it. When there are too many, the ones with a card stay, then the ones fewer
+// players find.
 export function lessonQuestions<M extends QuestionMove, C extends QuestionCard>(
   { moves, initialFen, knownMoves, cards }: LessonQuestionsInput<M, C>,
 ): LessonQuestion<M, C>[] {
@@ -48,7 +51,7 @@ export function lessonQuestions<M extends QuestionMove, C extends QuestionCard>(
   return line
     .map((move, ply) => ({ move, ply, card: cardAt.get(positionKey(line[ply - 1]?.fen ?? initialFen ?? STARTING_FEN)) ?? null }))
     .filter(({ move, ply }) => ply >= knownMoves && !move.isOpponentResponse)
-    .slice(1)
+    .filter(({ move }, i) => i > 0 || (knownMoves > 0 && typeof move.share === 'number' && move.share < HARD_TO_FIND_SHARE))
     .filter(({ move, card }) => isWorthAsking(move, card !== null))
     .sort((a, b) => Number(b.card !== null) - Number(a.card !== null) || (a.move.share ?? 1) - (b.move.share ?? 1))
     .slice(0, LESSON_QUESTIONS_MAX)

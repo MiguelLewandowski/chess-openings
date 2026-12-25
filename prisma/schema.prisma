@@ -326,6 +326,9 @@ model Lesson {
   promise   String?
   // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
   sourceKey String     @default(cuid())
+  // Quando a linha da prática passou a pedir lances que ela não tinha (ver lineChanged, no domínio): quem
+  // só praticou antes vê a linha nova antes de ser cobrado. Null = a linha é a mesma desde o começo.
+  lineChangedAt DateTime?
   // Saiu do curso: some das telas e das revisões, mas o progresso dos alunos fica guardado.
   retiredAt DateTime?
   openingId String
