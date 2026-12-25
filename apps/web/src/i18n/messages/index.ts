@@ -10,6 +10,7 @@ import { profile } from './profile'
 import { settings } from './settings'
 import { admin } from './admin'
 import { lesson } from './lesson'
+import { board } from './board'
 import { chess } from './chess'
 import { quiz } from './quiz'
 import { today } from './today'
@@ -41,6 +42,7 @@ const AREAS = {
   settings,
   admin,
   lesson,
+  board,
   chess,
   quiz,
   today,
