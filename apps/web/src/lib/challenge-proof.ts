@@ -13,6 +13,7 @@ export interface PieceAt {
 
 // The way out of a check: what a mate must not leave.
 export type WayOut =
+  | { kind: 'king-takes'; piece: PieceType; from: Square; at: Square }
   | { kind: 'flees'; from: Square; to: Square }
   | { kind: 'captured'; by: PieceAt; at: Square }
   | { kind: 'blocked'; by: PieceAt; at: Square }
@@ -80,9 +81,13 @@ export function wayOut(fen: string): WayOut | null {
   const chess = new Chess(fen)
   if (!chess.inCheck()) return null
   const moves = chess.moves({ verbose: true })
-  // The king running away is what the student sees first; then the piece that takes, then the wall.
-  const flight = moves.find((move) => move.piece === 'k')
-  if (flight) return { kind: 'flees', from: flight.from, to: flight.to }
+  // A king that takes the piece giving check says the most: nobody guards it. Then the king running
+  // away, which is what the student sees first; then the piece that takes, then the wall.
+  const flights = moves.filter((move) => move.piece === 'k')
+  const checkers = chess.attackers(kingOf(chess, chess.turn())!, other(chess.turn()))
+  const taken = flights.find((move) => move.captured && checkers.includes(move.to))
+  if (taken) return { kind: 'king-takes', piece: taken.captured!, from: taken.from, at: taken.to }
+  if (flights[0]) return { kind: 'flees', from: flights[0].from, to: flights[0].to }
   const answer = moves.find((move) => move.captured) ?? moves[0]
   if (!answer) return null
   return { kind: answer.captured ? 'captured' : 'blocked', by: { piece: answer.piece, square: answer.from }, at: answer.to }
