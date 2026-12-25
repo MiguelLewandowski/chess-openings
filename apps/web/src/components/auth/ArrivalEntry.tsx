@@ -27,7 +27,13 @@ export function ArrivalEntry({ next, startNow, codeStatus }: ArrivalEntryProps) 
     const code = next.split('/').pop() ?? '';
     return (
       <>
-        {codeStatus === 'invalid' ? <FormError message={errors.ACCESS_CODE_INVALID} /> : <FormNote>{text.problems[codeStatus]}</FormNote>}
+        {codeStatus === 'invalid' ? (
+          <FormError message={errors.ACCESS_CODE_INVALID} />
+        ) : codeStatus === 'refunded' ? (
+          <FormError message={text.problems.refunded} />
+        ) : (
+          <FormNote>{text.problems[codeStatus]}</FormNote>
+        )}
         <p className="-mt-2 mb-5 text-body leading-snug text-ink-700">
           <CodeHelp text={codeStatus === 'refunded' ? redeem.helpMistake : redeem.help} code={code} subject={redeem.helpSubject} />
         </p>
