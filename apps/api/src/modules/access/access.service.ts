@@ -11,6 +11,7 @@ import {
   AccessCodeExhaustedError,
   AccessCodeExpiredError,
   AccessCodeInvalidError,
+  AccessCodeRefundedError,
   CourseNotFoundError,
   GenerateAccessCodes,
   GrantCourseAccess,
@@ -39,6 +40,7 @@ import type {
 function toHttp(error: unknown): unknown {
   if (error instanceof AccessCodeInvalidError) return new NotFoundException({ code: 'ACCESS_CODE_INVALID', message: error.message })
   if (error instanceof AccessCodeExpiredError) return new GoneException({ code: 'ACCESS_CODE_EXPIRED', message: error.message })
+  if (error instanceof AccessCodeRefundedError) return new GoneException({ code: 'ACCESS_CODE_REFUNDED', message: error.message })
   if (error instanceof AccessCodeExhaustedError) return new ConflictException({ code: 'ACCESS_CODE_EXHAUSTED', message: error.message })
   if (error instanceof GuestCannotRedeemError) return new ForbiddenException({ code: 'GUEST_CANNOT_REDEEM', message: error.message })
   if (error instanceof CourseNotFoundError) return new NotFoundException({ code: 'COURSE_NOT_FOUND', message: error.message })

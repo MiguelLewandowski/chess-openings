@@ -19,6 +19,14 @@ export interface CourseInviteView {
   code: { label: string; href: string } | null
 }
 
+/** The same offer in one line, for a free lesson with another ahead; null for a course not on sale. */
+export function courseLine(opening: OpeningDetail, locale: Locale, t: Messages): { label: string; href: string } | null {
+  const { buyUrl, priceText } = opening.offer ?? {}
+  if (!buyUrl) return null
+  const label = plural(locale, opening.lessons.length, t.access.invite.whole)
+  return { label: priceText ? `${label}, ${priceText}` : label, href: `/openings/${opening.slug}` }
+}
+
 export function courseInvite(opening: OpeningDetail, place: BuyPlace, locale: Locale, t: Messages): CourseInviteView {
   const { invite, buy } = t.access
   const { buyUrl = null, priceText = null, author = null } = opening.offer ?? {}

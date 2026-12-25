@@ -3,8 +3,9 @@ import type { Prisma } from '@prisma/client'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { ChessWrapper } from '../../infrastructure/chess'
 import { coverMoves } from '../../infrastructure/course-sheets'
-import { PUBLISHED, visibleTo } from '../../infrastructure/course-visibility.query'
+import { PUBLISHED, openableBy } from '../../infrastructure/course-visibility.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { commentOf } from '../../infrastructure/coach-insights'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaOpeningChoiceRepository } from '../../infrastructure/repositories/prisma-opening-choice.repository'
 import { ProgressService } from '../progress/progress.service'
@@ -193,8 +194,7 @@ export class OpeningService {
 
   // A draft for the page of its secret link, which has checked the secret. Whole: the link opens it all.
   async findDraft(course: string): Promise<OpeningDetail> {
-    const summary = await this.findSummaryBySlug(course, undefined, { status: 'DRAFT' })
-    return this.detail({ ...summary, access: { ...summary.access, granted: true } })
+    return this.detail(await this.findSummaryBySlug(course, undefined, { status: 'DRAFT' }))
   }
 
   private async detail(summary: OpeningSummary, userId?: string): Promise<OpeningDetail> {
@@ -302,7 +302,7 @@ export class OpeningService {
   }
 
   private async findSummaryBySlug(slug: string, userId?: string, where?: Prisma.OpeningWhereInput): Promise<OpeningSummary> {
-    const visible = where ?? (await visibleTo(this.prisma, userId))
+    const visible = where ?? (await openableBy(this.prisma, userId))
     const [paths, choices, owned] = await Promise.all([
       this.prisma.opening.findMany({ where: { AND: [visible, { family: slug }] }, select: OPENING_SELECT }),
       this.findChoices(userId),
@@ -319,7 +319,7 @@ export class OpeningService {
   }
 
   async choose(userId: string, family: string, style: OpeningStyle): Promise<OpeningChoice> {
-    const visible = await visibleTo(this.prisma, userId)
+    const visible = await openableBy(this.prisma, userId)
     if ((await this.prisma.opening.count({ where: { AND: [visible, { family }] } })) === 0) {
       throw new NotFoundException(new OpeningFamilyNotFoundError(family).message)
     }
@@ -352,13 +352,14 @@ export class OpeningService {
   }
 }
 
+// A draft only gets here for who may open it, and then it is whole.
 function plainSummary({ status, accessMode, freeLessonCount, replies, ...opening }: OpeningRow, owned: Owned): OpeningSummary {
   return {
     ...opening,
     replies: isReplies(replies) ? replies : {},
     paths: [],
     chosenStyle: null,
-    access: { status, mode: accessMode, freeLessonCount, granted: owned.has(courseKeyOf(opening)) },
+    access: { status, mode: accessMode, freeLessonCount, granted: status === 'DRAFT' || owned.has(courseKeyOf(opening)) },
   }
 }
 
@@ -380,11 +381,6 @@ function familySummary(family: string, openings: OpeningRow[], chosenStyle: Open
     paths,
     chosenStyle: paths.some((p) => p.style === chosenStyle) ? chosenStyle : null,
   }
-}
-
-function commentOf(insights: unknown): string | null {
-  if (typeof insights !== 'object' || insights === null || !('comment' in insights)) return null
-  return typeof insights.comment === 'string' ? insights.comment : null
 }
 
 // The first reply at every node, read the same way the lesson screen reads its tree (in the

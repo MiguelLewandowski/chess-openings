@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api-client'
 import { saleState } from '@/lib/sale-state'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
-import { format, formatDate, type DateOptions } from '@/i18n/format'
+import { format, formatDate, formatNumber, plural, type DateOptions } from '@/i18n/format'
 import { ProductLinks, SendCode } from './SaleActions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DATE: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }
+const MONTH: DateOptions = { month: 'long', year: 'numeric', timeZone: 'UTC' }
 const cardClass = 'rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm'
 const headingClass = 'font-display font-semibold text-sub text-ink-900'
 
@@ -23,7 +24,7 @@ export default async function SalesPage() {
   const [session, { t, locale }] = await Promise.all([getSession(), getI18n()])
   const text = t.sales
   const token = session?.apiToken ?? ''
-  const [{ sales, products, platforms }, allCourses] = await Promise.all([apiClient.admin.sales(token), apiClient.admin.courses(token)])
+  const [{ waiting, month, sales, products, platforms }, allCourses] = await Promise.all([apiClient.admin.sales(token), apiClient.admin.courses(token)])
   const courses = allCourses.filter((course) => !course.isTutorial).map(({ course, name }) => ({ course, name }))
   const nameOf = (course: string) => courses.find((c) => c.course === course)?.name ?? course
 
@@ -35,6 +36,30 @@ export default async function SalesPage() {
 
       <PageBody className="mx-auto w-full max-w-3xl space-y-8">
         <p className="text-body text-ink-700 leading-relaxed">{text.intro}</p>
+
+        {waiting > 0 && (
+          <p className="text-body font-semibold">
+            <a href="#produtos" className="text-danger underline underline-offset-4">
+              {plural(locale, waiting, text.waiting)}
+            </a>
+          </p>
+        )}
+
+        <section className={cardClass}>
+          <h2 className={headingClass}>{formatDate(locale, `${month.month}-01T12:00:00Z`, MONTH)}</h2>
+          <dl className="mt-2 divide-y divide-border-subtle">
+            {([
+              [t.courses.report.sales, month.sales],
+              [t.courses.report.refunds, month.refunds],
+              [t.courses.report.kept, month.kept],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2 text-body last:pb-0">
+                <dt className="text-ink-700">{label}</dt>
+                <dd className="font-display oldstyle-nums font-semibold text-ink-900">{formatNumber(locale, value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <section className={cardClass}>
           <h2 className={headingClass}>{text.ordersTitle}</h2>
@@ -64,7 +89,7 @@ export default async function SalesPage() {
           )}
         </section>
 
-        <section className={cardClass}>
+        <section id="produtos" className={`${cardClass} scroll-mt-24`}>
           <h2 className={headingClass}>{text.productsTitle}</h2>
           <p className="mt-1 text-caption text-ink-600">{text.productsIntro}</p>
           <ProductLinks products={products} courses={courses} />

@@ -9,12 +9,12 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { coachComment, coachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
-import { knownInPractice, startOf } from '@/lib/lesson-steps'
+import { isApplied, knownInPractice, startOf } from '@/lib/lesson-steps'
 import { memoryRows, type PageCell, type PageRow } from '@/lib/memory-page'
 import { useNotationStyle } from '@/lib/notation-preference'
 import { WANT_HINT_MS } from '@/lib/timing'
 import { hintedPiece } from '@/lib/typed-move'
-import { useGameStore } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import type { ReviewRun } from './LessonReader'
@@ -32,8 +32,10 @@ const PHONE_ROWS_INSTRUCTED = 2
 // only the hint that was asked for.
 // `instructed`: a lesson on the rules, where the author's words before a move are the task itself
 // ("take the rook"): they stay above the page. What the author says after it stays hidden.
+// `applied`: the position is a new one (see isApplied), and what to do in it stays above the page to the
+// end. What the author says of each reply often names the next move, so it is left out.
 // `review`: days since the line was last played, and how many of its paths were already seen.
-export function MemorySheet({ place, instructed = false, review }: { place: LessonPlace; instructed?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
+export function MemorySheet({ place, instructed = false, applied = false, review }: { place: LessonPlace; instructed?: boolean; applied?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
   const { fen, status, comment, resumedAt, hintLevel, mistakes, missed, helped, intro, exerciseMoves, startNodeId, currentNodeId, requestHint, playNextMove } = useGameStore()
   const { t, locale } = useI18n()
   const a = t.play.ask
@@ -75,7 +77,8 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
     }
   }
   const asked = line.slice(0, at + 1).findLast((move) => move.isOpponentResponse)
-  const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : intro)) || ''))
+  const task = useNarration(coachLine.text(taskText({ instructed, applied, asked, intro })))
+  const read = applied && !!task.text && (!first || answers.length > 0)
   const resumed = resumedAt !== null && resumedAt === currentNodeId
   const opening = answers.length > 0 ? null : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
   const said = opening ? [opening] : answers
@@ -116,12 +119,12 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
         )
       }
     >
-      <Written task={task} said={said}>
-        <MemoryPage rows={rows} label={r.sheet} missedHere={missedHere} freshId={status === 'thinking' || status === 'completed' ? currentNodeId : null} near={(index) => (index < top ? 'old' : index === top && !task.text && open >= shown ? 'fourth' : undefined)} />
+      <Written task={task} read={read} said={said}>
+        <MemoryPage rows={rows} label={r.sheet} missedHere={missedHere} freshId={status === 'thinking' || status === 'completed' ? currentNodeId : null} near={(index) => (index < top ? 'old' : index === top && open >= shown ? (read ? 'before' : task.text ? undefined : 'fourth') : undefined)} />
       </Written>
       {/* The arrow and the marked square are only on the board: here they are words. */}
       <p className="sr-only" role="status">
-        {[status === 'idle' && at >= 0 && answers.length === 0 && `${label(line[at])}.`, answers.length === 0 && task.text, ...said, turn && t.play.recall.yourTurn].filter(Boolean).join(' ')}
+        {[status === 'idle' && at >= 0 && answers.length === 0 && `${label(line[at])}.`, answers.length === 0 && (instructed || first) && task.text, ...said, turn && t.play.recall.yourTurn].filter(Boolean).join(' ')}
       </p>
     </LessonSheet>
   )
@@ -135,7 +138,7 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
   const line = mainLine(practice.moves)
   const at = startOf(line, knownInPractice(watch, practice, knownMoves))
   const asked = line.findLast((move) => move.id === at && move.isOpponentResponse)
-  const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : practice.intro)) || ''))
+  const task = useNarration(coachLine.text(taskText({ instructed, applied: isApplied(watch, practice), asked, intro: practice.intro })))
   return (
     <LessonSheet
       place={place}
@@ -156,18 +159,25 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
   )
 }
 
+// The author's words that stand above the page, or none.
+function taskText({ instructed, applied, asked, intro }: { instructed: boolean; applied: boolean; asked: ExerciseMove | undefined; intro?: string | null }): string {
+  if (instructed && asked) return coachComment(asked) ?? ''
+  return ((instructed || applied) && intro) || ''
+}
+
 function Paths({ seen, total }: ReviewRun['paths']) {
   const { paths } = useI18n().t.play.recall
   return total > 1 && <span className="ls-paths">{format(paths, { seen, total })}</span>
 }
 
 // The page between the instruction, when the lesson gives one, and what is answered below.
-function Written({ task, said, children }: { task: ReturnType<typeof useNarration>; said: string[]; children: ReactNode }) {
+// `read`: the instruction has served its first move, and on a short phone it gives room to the answers.
+function Written({ task, read = false, said, children }: { task: ReturnType<typeof useNarration>; read?: boolean; said: string[]; children: ReactNode }) {
   const { white, black } = useI18n().t.play.recall
   return (
     <div className="ls-memory">
       {task.text && (
-        <p key={task.text} className="ls-voice ls-task ls-enter">
+        <p key={task.text} className="ls-voice ls-task ls-enter" data-read={read || undefined}>
           <GlossaryText text={task.text} language={task.language} />
         </p>
       )}

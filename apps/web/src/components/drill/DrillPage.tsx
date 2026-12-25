@@ -15,7 +15,7 @@ export function DrillPage({ back, heading, sound = false, children }: {
   return (
     <div className="flex-1">
       <PageBody compact className="w-full">
-        <div className="mb-1 flex min-h-9 items-center justify-between gap-3 sm:mb-4 lg:mb-2">
+        <div className="mb-1 flex min-h-9 items-center justify-between gap-3 sm:mb-4 lg:mb-2 short-wide:mb-1">
           <Link href={back.href} className="inline-flex min-h-9 items-center gap-1 rounded-[6px] pr-2 text-[17px] font-semibold text-ink-600 transition-colors hover:text-ink-900">
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {back.label}
