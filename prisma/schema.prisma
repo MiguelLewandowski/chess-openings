@@ -356,6 +356,9 @@ model Exercise {
   type        ExerciseType @default(PRACTICE)
   cardKind    CardKind?
   initialFen  String?      // FEN da posição inicial (antes do primeiro lance)
+  // Na prática de uma lição feita de desafios, a lista deles em ordem (Challenge, no domínio); não há lances.
+  // Nulo: exercício jogado como linha.
+  challenges  Json?
   lessonId    String
   lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   // Saiu do curso, sozinho ou com a lição (ver Lesson.retiredAt).

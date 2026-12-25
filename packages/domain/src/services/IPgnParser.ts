@@ -1,3 +1,4 @@
+import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
@@ -45,6 +46,16 @@ export interface ParsedChapter {
   intro: string
   initialFen: string
   rootNodes: ParsedNode[]
+  // [Challenge]: one of the challenges of its lesson, checked and with its right answers.
+  challenge?: Challenge
+}
+
+// The file has something the app cannot play: a position or a move against the rules, a challenge
+// without an answer. Each problem says its chapter, in the author's language; nothing is imported.
+export class StudyFileError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`O arquivo tem ${problems.length} problema(s); nada foi importado:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
+  }
 }
 
 export interface IPgnParser {

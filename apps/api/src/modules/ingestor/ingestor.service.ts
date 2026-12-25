@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
-import { ContentNotReviewedError, IngestStudy, ProgressAtRiskError } from '@chess-openings/domain'
+import { ContentNotReviewedError, IngestStudy, ProgressAtRiskError, StudyFileError } from '@chess-openings/domain'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PgnParserService } from '../../infrastructure/services/pgn-parser.service'
 import { EngineService } from '../../infrastructure/services/engine.service'
@@ -42,6 +42,9 @@ export class IngestorService {
       // Unreviewed content is the admin's to fix, not a server failure.
       if (error instanceof ContentNotReviewedError) {
         throw new BadRequestException({ message: error.message, pending: error.pending.slice(0, 20) })
+      }
+      if (error instanceof StudyFileError) {
+        throw new BadRequestException({ message: 'O estudo tem posições ou lances impossíveis. Nada foi importado.', pending: error.problems.slice(0, 20) })
       }
       if (error instanceof ProgressAtRiskError) {
         throw new ConflictException(`${error.message} Atualize o curso no lugar, pelo terminal (lessons:update-in-place).`)

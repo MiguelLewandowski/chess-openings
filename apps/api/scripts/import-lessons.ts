@@ -23,11 +23,13 @@ import {
   IngestStudy,
   OPENING_STYLE_LABELS,
   ProgressAtRiskError,
+  StudyFileError,
   auditedText,
   courseAuditPath,
   courseAuditProblem,
   parseLanguage,
   parseOpeningStyle,
+  type Challenge,
   type CourseSheet,
   type IContentRepository,
   type IngestMoveNode,
@@ -227,9 +229,27 @@ async function readCourse(pgn: string, options: IngestOptions): Promise<IngestSt
       console.error(`FORMATO: ${error.message}\n${error.pending.slice(0, 30).map((p) => `  - ${p}`).join('\n')}`)
       return null
     }
+    if (error instanceof StudyFileError) {
+      console.error(`FORMATO: ${error.message}`)
+      return null
+    }
     throw error
   }
   return captured[0]
+}
+
+// What the rules answered, for the author to check.
+function answerOf(challenge: Challenge): string {
+  switch (challenge.kind) {
+    case 'move':
+      return challenge.accept.join(' ou ')
+    case 'squares':
+      return challenge.squares.join(', ')
+    case 'verdict':
+      return `${challenge.move ? `depois de ${challenge.move}: ` : ''}${challenge.choices.join(' ou ')}`
+    case 'play':
+      return `${challenge.goal} em ${challenge.limit}, adversário ${challenge.rival}`
+  }
 }
 
 function checkFormat(data: IngestStudyData): boolean {
@@ -237,6 +257,12 @@ function checkFormat(data: IngestStudyData): boolean {
   const path = data.family && data.style ? `, família ${data.family}, caminho ${OPENING_STYLE_LABELS[data.style]}` : ''
   console.log(`${data.openingName} (slug ${data.openingSlug}${path}, idioma ${data.language}): ${data.lessons.length} lição(ões)`)
   for (const lesson of data.lessons) {
+    const series = lesson.exercises[0].challenges
+    if (series) {
+      console.log(`  ${lesson.order}. ${lesson.title}: ${series.length} desafio(s)`)
+      for (const [i, challenge] of series.entries()) console.log(`     ${i + 1}. ${challenge.ask} [${answerOf(challenge)}]`)
+      continue
+    }
     const [theory, ...rest] = lesson.exercises
     const cards = rest.filter((e) => e.cardKind)
     const branch = lesson.branch ? ` [ramo ${lesson.branch}]` : ''
