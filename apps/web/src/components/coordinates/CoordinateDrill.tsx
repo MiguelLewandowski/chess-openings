@@ -19,7 +19,7 @@ import {
 import { finishCoordinateRoundAction } from '@/app/actions/coordinates.actions'
 import { buttonClasses } from '@/components/ui'
 import { TickedChoice } from '@/components/notebook'
-import { DrillStage } from '@/components/drill/DrillStage'
+import { DrillAction, DrillStage } from '@/components/drill/DrillStage'
 import { CoordinateBoard, type CoordinateMark } from './CoordinateBoard'
 import { COORDINATES_PATH } from '@/lib/trail'
 import { useI18n } from '@/i18n/client'
@@ -152,9 +152,11 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
               <TickedChoice label={d.mode} value={mode} onChoose={setMode} options={(['find', 'name'] as const).map((m) => ({ value: m, label: d.modes[m] }))} />
               <TickedChoice label={d.side} value={side} onChoose={setSide} options={(['white', 'black'] as const).map((s) => ({ value: s, label: d.sides[s] }))} />
             </div>
-            <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'mt-3 w-full @4xl:mt-5' })}>
-              {stage === 'done' ? d.again : d.start}
-            </button>
+            <DrillAction className="mt-1 @4xl:mt-3">
+              <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+                {stage === 'done' ? d.again : d.start}
+              </button>
+            </DrillAction>
             {recent.length > 0 && (
               <div className="mt-5">
                 <p className="text-[17px] text-ink-600">{d.recent}</p>
