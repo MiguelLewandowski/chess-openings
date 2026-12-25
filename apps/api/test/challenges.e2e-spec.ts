@@ -90,6 +90,25 @@ const fen = 'R3r2k/8/8/8/8/8/3B4/4K3 w - - 0 1'
   })
 })
 
+// Written by `pnpm lessons:challenges <pasta> --pgn`, whose test keeps the two files up to date.
+describe('a course converted from its JSON files', () => {
+  const fixture = (name: string) => readFileSync(resolve(__dirname, 'fixtures', name), 'utf8')
+
+  it('gives the answers the check worked out before the import', async () => {
+    const expected = JSON.parse(fixture('curso-de-desafios.respostas.json')) as Record<string, unknown>[]
+    const { lessons, openingName } = await parse(fixture('curso-de-desafios.pgn'))
+    expect(openingName).toBe('Curso de exemplo')
+    expect(lessons.map(({ title, promise, sourceKey }) => ({ title, promise, sourceKey }))).toEqual([
+      { title: 'O mate do corredor', promise: 'Dar o mate na última fileira.', sourceKey: 'exemplo-mate-do-corredor' },
+      { title: 'As casas do rei', promise: 'Ver para onde o rei pode ir.', sourceKey: 'exemplo-casas-do-rei' },
+    ])
+    const read = lessons.flatMap((lesson) => lesson.exercises.flatMap((exercise) => (exercise.challenges ?? []).map((one) => ({ lesson: lesson.title, ...one }))))
+    expect(read.map((one) => (one.kind === 'move' ? { ...one, accept: [...one.accept].sort() } : one))).toEqual(expected.map((one) => expect.objectContaining(one)))
+    expect(read[0]).toMatchObject({ after: 'O rei ficou "preso" atrás dos próprios peões.', marks: { arrows: ['Ga1a8', 'Gd1d8'], circles: ['Gg8'] } })
+    expect(read.filter((one) => one.side === 'BLACK')).toHaveLength(3)
+  })
+})
+
 describe('what stops the import', () => {
   const mate = { Challenge: 'move', Accept: 'mate' }
   it.each([
