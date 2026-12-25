@@ -4,7 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { Roles } from '../auth/roles.decorator'
 import { RolesGuard } from '../auth/roles.guard'
 import { AdminCheckoutService } from './admin-checkout.service'
-import { AdminCheckoutDto, CoursePriceDto, EditPriceDto, PresaleTallyDto, RetriedDto } from './dto/admin-checkout.dto'
+import { AdminCheckoutDto, CoursePriceDto, EditPriceDto, PresaleTallyDto, RetriedDto, TellBuyersDto } from './dto/admin-checkout.dto'
 
 @ApiTags('admin: checkout')
 @ApiBearerAuth()
@@ -56,6 +56,17 @@ export class AdminCheckoutController {
   @ApiResponse({ status: 409, description: 'PRESALE_CHANGED: no longer the purchases and the total agreed to. NO_PRESALE. CHECKOUT_OFF: without the key no money can go back.' })
   callOff(@Param('course') course: string, @Body() agreed: PresaleTallyDto) {
     return this.checkout.callOff(course, agreed)
+  }
+
+  @Post('presales/:course/tell-buyers')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'The course arrived: e-mail whoever bought it in the presale (ADMIN only)',
+    description: 'The e-mails leave one by one after the answer, once per purchase: calling it again only reaches who was not told.',
+  })
+  @ApiResponse({ status: 409, description: 'COURSE_NOT_READY: still being made, called off, a draft or without lessons.' })
+  tellBuyers(@Param('course') course: string, @Body() { unsure }: TellBuyersDto) {
+    return this.checkout.tellBuyers(course, unsure ?? false)
   }
 
   @Post('returns/retry')

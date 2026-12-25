@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createTransport, type Transporter } from 'nodemailer'
-import type { IMailer, MailMessage } from '@chess-openings/domain'
+import { MailNotSentError, type IMailer, type MailMessage } from '@chess-openings/domain'
 import { getMailFrom, getSmtpConfig } from '../../common/env'
 
 // Injection token: there are two mailers, picked by environment in AuthModule.
@@ -20,6 +20,18 @@ function neverLeft(error: unknown): boolean {
   return code === 'EDNS' || syscall === 'connect' || timeoutType === 'CONNECT_TIMEOUT' || timeoutType === 'GREETING_TIMEOUT'
 }
 
+// Refused for good: also certain that it did not leave.
+function refused(error: unknown): boolean {
+  const { code, responseCode } = (error ?? {}) as { code?: string; responseCode?: number }
+  return responseCode !== undefined || code === 'EAUTH' || code === 'ETLS'
+}
+
+// The codes stay: they are all the log says about a failure.
+function notSent(error: unknown): MailNotSentError {
+  const { message, code, responseCode } = (error ?? {}) as { message?: string; code?: string; responseCode?: number }
+  return Object.assign(new MailNotSentError(message ?? 'not sent'), { code, responseCode })
+}
+
 // Production only. The SMTP settings are read on the first e-mail, not at boot: a missing
 // variable must not take the whole API down, only fail (loudly, in the log) the e-mail itself.
 @Injectable()
@@ -27,19 +39,26 @@ export class SmtpMailer implements IMailer {
   private transporter: Transporter | null = null
 
   async send({ to, subject, text, html, headers }: MailMessage): Promise<void> {
-    if (!this.transporter) {
-      const { host, port, user, pass } = getSmtpConfig()
-      // 465 speaks TLS from the start; any other port (587) upgrades with STARTTLS.
-      this.transporter = createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 60_000 })
-    }
+    const transporter = this.connect()
     for (let attempt = 0; ; attempt++) {
       try {
-        await this.transporter.sendMail({ from: getMailFrom(), to, subject, text, html, headers })
+        await transporter.sendMail({ from: getMailFrom(), to, subject, text, html, headers })
         return
       } catch (error) {
-        if (attempt >= RETRY_WAITS_MS.length || !neverLeft(error)) throw error
+        if (attempt >= RETRY_WAITS_MS.length || !neverLeft(error)) throw neverLeft(error) || refused(error) ? notSent(error) : error
         await sleep(RETRY_WAITS_MS[attempt])
       }
+    }
+  }
+
+  private connect(): Transporter {
+    if (this.transporter) return this.transporter
+    try {
+      const { host, port, user, pass } = getSmtpConfig()
+      // 465 speaks TLS from the start; any other port (587) upgrades with STARTTLS.
+      return (this.transporter = createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 60_000 }))
+    } catch (error) {
+      throw notSent(error)
     }
   }
 }

@@ -2,23 +2,26 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import {
   CallOffPresale,
   CourseNotFoundError,
+  CourseNotReadyError,
   CoursePriceInvalidError,
   EditCoursePrice,
   NoPresaleToCallOffError,
   PresaleBeingReturnedError,
   PresaleChangedError,
   PresaleOwedError,
+  noticeStep,
   type CoursePrice,
   type PresaleTally,
 } from '@chess-openings/domain'
 import { getPublicApiUrl, getStripeAccount, getStripeWebhookSecret, isCheckoutOpenTo } from '../../common/env'
 import { CatalogCache } from '../../infrastructure/catalog.cache'
 import { PrismaService } from '../../infrastructure/prisma.service'
+import { PrismaArrivalNoticeRepository, TOLD_OF_ARRIVAL } from '../../infrastructure/repositories/prisma-arrival-notice.repository'
 import { PrismaCourseOfferRepository } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { PRICE_COLUMNS, PrismaCoursePriceRepository } from '../../infrastructure/repositories/prisma-course-price.repository'
-import { PrismaCoursePurchaseRepository } from '../../infrastructure/repositories/prisma-course-purchase.repository'
+import { KEPT_PRESALE, PrismaCoursePurchaseRepository } from '../../infrastructure/repositories/prisma-course-purchase.repository'
 import { CheckoutService } from './checkout.service'
-import type { AdminCheckoutDto, EditPriceDto, PresaleDto, RetriedDto } from './dto/admin-checkout.dto'
+import type { AdminCheckoutDto, ArrivalDto, EditPriceDto, PresaleDto, RetriedDto } from './dto/admin-checkout.dto'
 
 const LISTED_RETURNS = 100
 
@@ -29,6 +32,7 @@ function toHttp(error: unknown): unknown {
   if (error instanceof PresaleOwedError) return conflict('PRESALE_OWED')
   if (error instanceof PresaleBeingReturnedError) return conflict('PRESALE_BEING_RETURNED')
   if (error instanceof PresaleChangedError) return conflict('PRESALE_CHANGED')
+  if (error instanceof CourseNotReadyError) return conflict('COURSE_NOT_READY')
   if (error instanceof NoPresaleToCallOffError) return conflict('NO_PRESALE')
   return error
 }
@@ -44,6 +48,7 @@ export class AdminCheckoutService {
     private readonly catalog: CatalogCache,
     private readonly checkout: CheckoutService,
     private readonly purchases: PrismaCoursePurchaseRepository,
+    private readonly notices: PrismaArrivalNoticeRepository,
     prices: PrismaCoursePriceRepository,
     offers: PrismaCourseOfferRepository,
   ) {
@@ -77,6 +82,14 @@ export class AdminCheckoutService {
     }
     this.catalog.clear()
     void this.checkout.finishReturns()
+  }
+
+  async tellBuyers(course: string, unsure: boolean): Promise<void> {
+    try {
+      await this.checkout.askToTellBuyers(course, unsure)
+    } catch (error) {
+      throw toHttp(error)
+    }
   }
 
   async retry(): Promise<RetriedDto> {
@@ -118,21 +131,44 @@ export class AdminCheckoutService {
         orderBy: { course: 'asc' },
         select: { course: true, currency: true, arrivesOn: true, calledOffAt: true },
       }),
-      this.prisma.coursePurchase.groupBy({ by: ['course'], where: { presale: true, disputed: false, returnReason: null }, _count: { _all: true }, _sum: { amount: true } }),
+      this.prisma.coursePurchase.groupBy({ by: ['course'], where: KEPT_PRESALE, _count: { _all: true }, _sum: { amount: true } }),
       this.prisma.coursePurchase.groupBy({ by: ['course', 'returnState'], where: { returnReason: 'PRESALE', returnState: { not: null } }, _count: { _all: true }, _sum: { amount: true } }),
     ])
     const tally = (rows: { _count: { _all: number }; _sum: { amount: number | null } }[]): PresaleTally => ({
       count: rows.reduce((sum, row) => sum + row._count._all, 0),
       total: rows.reduce((sum, row) => sum + (row._sum.amount ?? 0), 0),
     })
-    return prices.map((price) => {
+    const promised = prices.map((price) => {
       const back = returned.filter((row) => row.course === price.course)
       return {
         ...price,
+        arrival: null,
         waiting: tally(waiting.filter((row) => row.course === price.course)),
         returned: tally(back.filter((row) => row.returnState === 'DONE')),
         notReturned: tally(back.filter((row) => row.returnState !== 'DONE')),
       }
     })
+    const none: PresaleTally = { count: 0, total: 0 }
+    const arrived = [...(await this.arrivals(prices.map(({ course }) => course)))].map(
+      ([course, arrival]): PresaleDto => ({ course, currency: 'USD', arrivesOn: null, calledOffAt: null, arrival, waiting: none, returned: none, notReturned: none }),
+    )
+    return [...arrived, ...promised]
+  }
+  // The courses bought in a presale that are no longer promised for a day, and who was told.
+  private async arrivals(promised: string[]): Promise<Map<string, ArrivalDto>> {
+    const purchases = await this.prisma.coursePurchase.findMany({
+      where: { ...TOLD_OF_ARRIVAL, course: { notIn: promised } },
+      orderBy: { course: 'asc' },
+      select: { course: true, arrivalAskedAt: true, arrivalSendingAt: true, arrivalFailedAt: true, arrivalToldAt: true },
+    })
+    const now = new Date()
+    const steps = { TO_TELL: 'toTell', SENDING: 'sending', FAILED: 'failed', UNSURE: 'unsure', TOLD: 'told' } as const
+    const courses = new Map<string, ArrivalDto>()
+    for (const { course, ...times } of purchases) {
+      const arrival = courses.get(course) ?? { ready: (await this.notices.findArrived(course)) !== null, toTell: 0, sending: 0, failed: 0, unsure: 0, told: 0 }
+      arrival[steps[noticeStep(times, now)]]++
+      courses.set(course, arrival)
+    }
+    return courses
   }
 }
