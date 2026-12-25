@@ -87,6 +87,8 @@ const REQUEST_GAP_MS = 1000
 export class LichessTablebase implements Tablebase {
   readonly name = 'syzygy (tablebase.lichess.ovh)'
 
+  private lastRequest = 0
+
   constructor(private readonly cache?: DiskCache) {}
 
   async probe(fen: string): Promise<TablebaseResult | null> {
@@ -101,7 +103,8 @@ export class LichessTablebase implements Tablebase {
   }
 
   private async fetch(fen: string): Promise<LichessTablebaseAnswer | null> {
-    await sleep(REQUEST_GAP_MS)
+    await sleep(Math.max(0, this.lastRequest + REQUEST_GAP_MS - Date.now()))
+    this.lastRequest = Date.now()
     const response = await fetchWithBackoff(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`)
     if (!response || !response.ok) return null
     return (await response.json()) as LichessTablebaseAnswer

@@ -10,6 +10,7 @@
     "coverage": "tsx src/coverage-cli.ts",
     "audit": "tsx src/audit-cli.ts",
     "measure": "tsx src/measure-cli.ts",
+    "challenges": "tsx src/challenges/cli.ts",
     "tutorial": "tsx src/tutorial/cli.ts",
     "tutorial:check": "tsx src/tutorial/check-cli.ts",
     "livro": "tsx src/livro/cli.ts",
