@@ -60,6 +60,7 @@ describe('Course report (e2e)', () => {
       name: 'Defesa do Professor',
       sales: 2,
       refunds: 1,
+      kept: 1,
       redemptions: 1,
       students: 6,
       lessonsDone: 5,

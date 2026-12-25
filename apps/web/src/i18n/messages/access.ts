@@ -25,6 +25,7 @@ export const access = defineMessages(
       reviews: 'As linhas voltam para você treinar antes de esquecer',
     },
     invite: {
+      whole: { one: 'O livro inteiro: {count} lição', other: 'O livro inteiro: {count} lições' },
       rest: { one: 'A outra lição abre com o curso completo.', other: 'As outras {count} lições abrem com o curso completo.' },
       how: 'Você paga no site de {author} e recebe o código por e-mail.',
       howElsewhere: 'Você paga no site de quem vende o curso e recebe o código por e-mail.',
@@ -126,6 +127,7 @@ export const access = defineMessages(
         reviews: 'The lines come back for you to practise before you forget them',
       },
       invite: {
+        whole: { one: 'The whole book: {count} lesson', other: 'The whole book: {count} lessons' },
         rest: { one: 'The other lesson opens with the full course.', other: 'The other {count} lessons open with the full course.' },
         how: 'You pay on the site of {author} and get the code by e-mail.',
         howElsewhere: 'You pay on the site that sells the course and get the code by e-mail.',
@@ -226,6 +228,7 @@ export const access = defineMessages(
         reviews: 'Las líneas vuelven para que las practiques antes de olvidarlas',
       },
       invite: {
+        whole: { one: 'El libro entero: {count} lección', other: 'El libro entero: {count} lecciones' },
         rest: { one: 'La otra lección se abre con el curso completo.', other: 'Las otras {count} lecciones se abren con el curso completo.' },
         how: 'Pagas en el sitio de {author} y recibes el código por correo.',
         howElsewhere: 'Pagas en el sitio de quien vende el curso y recibes el código por correo.',
