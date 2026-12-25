@@ -1,11 +1,16 @@
 import type { Api } from 'chessground/api'
 import type { Config } from 'chessground/config'
 
-// Turning a chessground board rebuilds its layers. A redraw already asked for still paints on the
-// old ones, off the page, and counts as done: the circles and arrows of the new position are lost.
-// Drawing it all once more puts them on the board the student sees.
-export function setBoard(board: Pick<Api, 'state' | 'set' | 'redrawAll'>, config: Config) {
-  const turned = config.orientation !== undefined && config.orientation !== board.state.orientation
+// Turning a chessground board rebuilds its layers. A redraw asked for just before still paints on the
+// old ones, off the page, and counts as done: circles and arrows of the new position are lost, or the
+// ones just taken away stay. Once that redraw has passed, the layer on screen is drawn from scratch.
+export function setBoard(board: Pick<Api, 'state' | 'set'>, config: Config) {
+  const { state } = board
+  const turned = config.orientation !== undefined && config.orientation !== state.orientation
   board.set(config)
-  if (turned) board.redrawAll()
+  if (!turned) return
+  requestAnimationFrame(() => {
+    state.drawable.prevSvgHash = 'turned'
+    state.dom.redrawNow()
+  })
 }

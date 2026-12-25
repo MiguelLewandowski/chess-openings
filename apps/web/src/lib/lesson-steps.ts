@@ -25,6 +25,13 @@ export const firstChild = (moves: ExerciseMove[], parentId: string | null) => mo
 
 export const findNode = (moves: ExerciseMove[], id: string | null) => moves.find((m) => m.id === id)
 
+// The moves that lead to a position, both sides, as they are written.
+export function pathTo(moves: ExerciseMove[], id: string | null): string[] {
+  const path: string[] = []
+  for (let node = findNode(moves, id); node; node = findNode(moves, node.parentId)) path.unshift(node.san)
+  return path
+}
+
 // The run standing at a move, with the control back to whoever goes next. The other side answers by
 // itself; along the arrow, only once the student read what was said of the move on the board.
 export function arriveAt({ exerciseMoves, startNodeId }: LessonLineRun, step: LessonStep, nodeId: string | null): LessonPlaceInLine {

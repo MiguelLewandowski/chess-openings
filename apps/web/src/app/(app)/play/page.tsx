@@ -8,6 +8,7 @@ import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
+import { lessonTitleParts } from "@/lib/lesson-title"
 import { lessonOfPath, playBackLink } from "@/lib/sparring"
 import { DEFAULT_BOT_LEVEL, botLevel, isBotLevelKey, type BotLevelKey } from "@/lib/sparring-bot"
 import { cookies } from "next/headers"
@@ -25,7 +26,11 @@ type Session = Awaited<ReturnType<typeof getSession>>
 async function loadStarts(session: Session): Promise<SparringCourse[]> {
     if (!session) return []
     try {
-        return await apiClient.sparring.starts(session.apiToken)
+        const courses = await apiClient.sparring.starts(session.apiToken)
+        return courses.map((course) => ({
+            ...course,
+            starts: course.starts.map((start) => ({ ...start, lessonTitle: lessonTitleParts(start.lessonTitle, course.openingName).name })),
+        }))
     } catch (error) {
         unstable_rethrow(error)
         return []
@@ -73,7 +78,7 @@ export default async function PlayPage({
 
     const initialLevel = isBotLevelKey(level) ? level : DEFAULT_BOT_LEVEL
     const startFen = fen && ChessWrapper.isValidFen(fen) ? fen : ChessWrapper.STARTING_FEN
-    const lessonTitle = lesson && fen ? lesson.slice(0, 120) : null
+    const lessonTitle = lesson && fen ? lessonTitleParts(lesson.slice(0, 120), "").name : null
     // A game opened from the trail: the trail as the game starts, so its end can name the next step.
     const trail = back.target === "trail" && session
         ? await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)

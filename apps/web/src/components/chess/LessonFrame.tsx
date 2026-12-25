@@ -21,7 +21,8 @@ const RIBBON_ALONE = [6, 94] as const
 // `embedded`: inside another page (the landing), which gives it its height and keeps its own keys.
 export function LessonFrame({ children, first, notice = false, recallOnly = false, embedded = false, className }: { children: ReactNode; first?: ReactNode; notice?: boolean; recallOnly?: boolean; embedded?: boolean; className?: string }) {
   const sheet = useRef<HTMLElement>(null)
-  const part = useGameStore((s) => s.step)
+  // Before the script opens the exercise, the part is the one the page is drawn for.
+  const part = useGameStore((s) => (s.exerciseId ? s.step : recallOnly ? 'recall' : embedded ? 'play' : 'open'))
   const status = useGameStore((s) => s.status)
   const step = useLineEnded() ? 'close' : part
   const watching = part !== 'recall'

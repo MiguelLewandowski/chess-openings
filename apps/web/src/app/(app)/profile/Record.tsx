@@ -6,6 +6,7 @@ import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
 import { CheckBox } from '@/components/notebook'
 import { cn } from '@/lib/cn'
+import { lessonTitleParts } from '@/lib/lesson-title'
 import { weekActivity } from '@/lib/profile'
 import { BOT_LEVELS } from '@/lib/sparring-bot'
 import { format, formatNumber, plural } from '@/i18n/format'
@@ -99,7 +100,7 @@ export function Marks({ marks: { queen, mistake, mate }, locale, t }: { marks: S
         <Mark name={t.queen} ahead={t.queenAhead} mark={queen} size={size} locale={locale} t={t}>
           {queen && (
             <Link href={`/lessons/${queen.lessonId}`} lang={queen.language} className="link-pen line-clamp-2">
-              <MoveText text={queen.lessonTitle} language={queen.language} />
+              <MoveText text={lessonTitleParts(queen.lessonTitle, queen.name).name} language={queen.language} />
             </Link>
           )}
         </Mark>

@@ -27,6 +27,8 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 const isMoveList = (value: unknown, field: 'played' | 'help'): boolean =>
   Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null && isCount(item.move) && typeof item[field] === 'string')
 
+const isPath = (value: unknown): value is string[] => Array.isArray(value) && value.every((san) => typeof san === 'string')
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isAttemptId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value)
 
@@ -68,7 +70,7 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo, missed, helped, seconds } = value as Record<string, unknown>
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo, missed, helped, seconds, path } = value as Record<string, unknown>
   if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
   return {
     exerciseId,
@@ -79,6 +81,7 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     ...(isMoveList(missed, 'played') ? { missed: missed as PracticeDetail['missed'] } : {}),
     ...(isMoveList(helped, 'help') ? { helped: helped as PracticeDetail['helped'] } : {}),
     ...(isCount(seconds) ? { seconds } : {}),
+    ...(isPath(path) ? { path } : {}),
     ...(isAttemptId(attemptId) ? { attemptId } : {}),
   }
 }

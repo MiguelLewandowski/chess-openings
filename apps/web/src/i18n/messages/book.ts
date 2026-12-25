@@ -3,8 +3,6 @@ import { defineMessages } from '../define'
 // The page of a course, with and without an account (components/book).
 export const book = defineMessages(
   {
-    start: 'Começar com “{lesson}”',
-    continue: 'Continuar com “{lesson}”',
     playFirst: 'Jogar a lição {number}',
     playFree: 'Jogar a lição {number} grátis',
     goOn: 'Continuar na lição {number}',
@@ -29,8 +27,6 @@ export const book = defineMessages(
   },
   {
     en: {
-      start: 'Start with “{lesson}”',
-      continue: 'Continue with “{lesson}”',
       playFirst: 'Play lesson {number}',
       playFree: 'Play lesson {number} for free',
       goOn: 'Continue with lesson {number}',
@@ -54,8 +50,6 @@ export const book = defineMessages(
       },
     },
     es: {
-      start: 'Empezar con «{lesson}»',
-      continue: 'Seguir con «{lesson}»',
       playFirst: 'Jugar la lección {number}',
       playFree: 'Jugar gratis la lección {number}',
       goOn: 'Seguir en la lección {number}',

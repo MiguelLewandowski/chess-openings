@@ -34,7 +34,7 @@ export default async function SettingsPage() {
   ])
 
   return (
-    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    <main className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className={cn('mx-auto max-w-[1180px]', RULED_SHEET)}>
         <p className="w-fit text-body leading-9">
           <Link href="/profile" className="link-pen">{t.profile.meta.title}</Link>
@@ -60,6 +60,6 @@ export default async function SettingsPage() {
         </section>
         <LegalLinks t={t} className="mt-9" />
       </NotebookSheet>
-    </div>
+    </main>
   )
 }

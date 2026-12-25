@@ -57,7 +57,7 @@ export default async function ProfilePage() {
       : { href: `/lessons/${lesson.lessonId}`, label: profile.lessonsCompleted === 0 ? t.empty.first : t.empty.next, beginner: entry === 'question' }
 
   return (
-    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    <main className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className={cn('mx-auto max-w-[1180px]', RULED_SHEET)}>
         <p className="flex flex-wrap items-baseline justify-between gap-x-4 leading-9">
           <span className="nb-ink text-[18px] sm:text-[20px]">{format(t.since, { since: formatMemberSince(profile.memberSince, locale) })}</span>
@@ -72,6 +72,6 @@ export default async function ProfilePage() {
         <Marks marks={record.marks} locale={locale} t={t.marks} />
         <Everything profile={profile} name={name} locale={locale} t={messages} />
       </NotebookSheet>
-    </div>
+    </main>
   )
 }
