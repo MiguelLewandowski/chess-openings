@@ -12,6 +12,7 @@ import {
   type Challenge,
   type ChallengeRun,
   type MoveChallenge,
+  type PlayChallenge,
   type SquaresChallenge,
   type Verdict,
   type VerdictChallenge,
@@ -31,6 +32,7 @@ import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
 import { ChallengeFrame, boardSide } from './ChallengeFrame'
 import { ChallengeText, type Spoken } from './ChallengeText'
+import { shutMarks } from './shut-marks'
 
 interface Reply extends Spoken {
   // A right answer, or a wrong move left on the board to be looked at; otherwise the student goes on trying.
@@ -41,7 +43,9 @@ interface Reply extends Spoken {
   shut?: ShutSquare[]
 }
 
-export interface ChallengePageProps<C extends Challenge = Challenge> {
+export type AnswerChallenge = Exclude<Challenge, PlayChallenge>
+
+export interface ChallengePageProps<C extends Challenge = AnswerChallenge> {
   challenge: C
   run: ChallengeRun
   // The second time this challenge is asked: without the author's marks.
@@ -57,7 +61,7 @@ const NO_MOVES: Moves = new Map()
 // Long enough to see the position before the move that is asked about.
 const POSE_MS = 500
 
-// One challenge: one request, the board, and an answer to everything the student tries.
+// One challenge with an answer: one request, the board, and an answer to everything the student tries.
 export function ChallengePage(props: ChallengePageProps) {
   const { challenge, run, again, takeFocus, place, notice, onRun, onNext } = props
   const { t, locale } = useI18n()
@@ -143,7 +147,7 @@ export function ChallengePage(props: ChallengePageProps) {
     ...(reply?.drawings ?? []),
   ]
   const marks = new Map<Square, string>(challenge.kind === 'squares' ? (stop ? challenge.squares.map((s) => [s as Square, 'right']) : chosen.map((s) => [s, 'chosen'])) : [])
-  reply?.shut?.forEach(({ square, by }, i) => marks.set(square, `${by === 'own' ? 'own' : 'shut'} n${i}`))
+  shutMarks(reply?.shut).forEach((mark, square) => marks.set(square, mark))
 
   const helped = stop || help === 'none' ? null : challenge.kind === 'squares' ? c.help.squares : challenge.kind === 'move' ? (help === 'piece' ? c.help.shown : c.help.answer) : null
   return (
@@ -179,11 +183,6 @@ export function ChallengePage(props: ChallengePageProps) {
                 {c.verdicts[choice]}
               </button>
             ))
-          ) : challenge.kind === 'play' ? (
-            // Playing the position out has no board of its own yet: the page is read and turned.
-            <button type="button" className="ls-button" data-go data-onward onClick={() => (onRun(solveChallenge), onNext({ fen, lastMove: null }))}>
-              {c.next}
-            </button>
           ) : (
             <>
               {help !== 'answer' && (
@@ -212,7 +211,7 @@ export function ChallengePage(props: ChallengePageProps) {
 
 // "Is it mate?" is asked about a move: the board shows it being played. The second value is the
 // position the question is about, whatever the board shows by now.
-function usePosed(challenge: Challenge): [{ fen: string; lastMove: [Square, Square] | null }, string] {
+function usePosed(challenge: AnswerChallenge): [{ fen: string; lastMove: [Square, Square] | null }, string] {
   const san = challenge.kind === 'verdict' ? challenge.move : null
   const move = useMemo(() => (san ? (ChessWrapper.playMove(challenge.fen, san)?.moveDetails ?? null) : null), [challenge.fen, san])
   const [shown, setShown] = useState(false)
@@ -229,7 +228,7 @@ function usePosed(challenge: Challenge): [{ fen: string; lastMove: [Square, Squa
 }
 
 // What the board gives away: first which piece, or one of the squares; then the whole answer.
-function helpDrawings(challenge: Challenge, help: ReturnType<typeof challengeHelp>, chosen: readonly string[]): Drawing[] {
+function helpDrawings(challenge: AnswerChallenge, help: ReturnType<typeof challengeHelp>, chosen: readonly string[]): Drawing[] {
   if (help === 'none') return []
   if (challenge.kind === 'move') {
     const move = answerMove(challenge)
