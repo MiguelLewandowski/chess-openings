@@ -51,7 +51,7 @@ describe('The checkout of the house (e2e)', () => {
     ctx = await createTestApp()
     outbox = ctx.app.get<{ outbox: MailMessage[] }>(MAILER, { strict: false }).outbox
     await resetDatabase(ctx.prisma)
-    await ctx.prisma.opening.create({ data: { name: 'Sicilian Defense', slug: COURSE, styleTags: [], accessMode: 'PAID', language: 'en' } })
+    await ctx.prisma.opening.create({ data: { name: 'Sicilian Defense', slug: COURSE, styleTags: [], accessMode: 'PAID', freeLessonCount: 0, language: 'en' } })
     ana = await signIn('ana@example.com')
     bia = await signIn('bia@example.com')
     admin = await signIn('owner@example.com', 'ADMIN')
@@ -112,6 +112,17 @@ describe('The checkout of the house (e2e)', () => {
       expect(body.code).toBe(code)
     })
 
+    it('the page of the course, and its closed lesson, bring the price of today', async () => {
+      const today = { currency: 'USD', amount: 1000, laterAmount: 2000, presaleEndsOn: '2099-01-31', arrivesOn: '2099-03-15' }
+      expect((await http().get(`/api/openings/${COURSE}`).expect(200)).body.price).toEqual(today)
+      const { id } = await ctx.prisma.lesson.create({ data: { title: 'Closed', order: 1, opening: { connect: { slug: COURSE } } } })
+      const locked = await http().get(`/api/lessons/${id}`).set('Authorization', `Bearer ${ana}`).expect(403)
+      expect(locked.body.course.price).toEqual(today)
+      await ctx.prisma.lesson.delete({ where: { id } })
+      await ctx.prisma.coursePrice.update({ where: { course: COURSE }, data: { calledOffAt: new Date() } })
+      expect((await http().get(`/api/openings/${COURSE}`)).body.price).toBeNull()
+    })
+
     it('follows the list of closed countries of the hosting', async () => {
       process.env.SALE_CLOSED_COUNTRIES = 'us, CA'
       await open(ana).expect(403)
@@ -132,6 +143,7 @@ describe('The checkout of the house (e2e)', () => {
         await open(ana).expect(404)
         await comeBack('cs_test_000000000000000000000001').expect(404)
         await notice('checkout.session.completed', 'pi_test_1').expect(404)
+        expect((await http().get(`/api/openings/${COURSE}`)).body.price).toBeNull()
       }
     })
 
@@ -141,6 +153,9 @@ describe('The checkout of the house (e2e)', () => {
         await open(ana).expect(404)
         await open(null).expect(404)
         await open(admin).expect(200)
+        const priceFor = async (token: string) => (await http().get(`/api/openings/${COURSE}`).set('Authorization', `Bearer ${token}`)).body.price
+        expect(await priceFor(ana)).toBeNull()
+        expect(await priceFor(admin)).toMatchObject({ amount: 1000 })
         process.env.STRIPE_SECRET_KEY = 'sk_live_invented'
         await open(admin).expect(404)
       } finally {
@@ -378,6 +393,21 @@ describe('The checkout of the house (e2e)', () => {
         await open(ana).expect(404)
         await ctx.prisma.opening.update({ where: { slug: COURSE }, data: { status: 'PUBLISHED', accessMode: 'PAID' } })
       }
+    })
+
+    it('a payment that arrives after the presale was undone and its price taken away goes back too', async () => {
+      const late = sessionOf((await open(ana).expect(200)).body.url)
+      const kept = await paid(bia)
+      await callOff({ count: 1, total: 1000 }).expect(204)
+      await until(async () => (await read()).unfinished === 0)
+      await http().delete(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).expect(204)
+
+      const payment = stripe.pay(late, {})
+      await notice('checkout.session.completed', payment).expect(200)
+      await until(async () => (await purchase(payment))?.returnState === 'DONE')
+      expect(await purchase(payment)).toMatchObject({ returnReason: 'PRESALE', returnState: 'DONE' })
+      expect(stripe.returns.map((each) => each.payment)).toEqual([kept, payment])
+      expect(await owns('ana@example.com')).toBe(false)
     })
 
     it('says how the house is set up, without the key', async () => {

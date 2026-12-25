@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import type { CoursePrice, ICoursePriceRepository } from '@chess-openings/domain'
+import { priceNow, type CoursePrice, type ICoursePriceRepository, type PriceNow } from '@chess-openings/domain'
+import type { Prisma } from '@prisma/client'
+import { isCheckoutOpenTo } from '../../common/env'
 import { PrismaService } from '../prisma.service'
 import { courseWhere } from './prisma-course-access.repository'
 
@@ -24,4 +26,11 @@ export class PrismaCoursePriceRepository implements ICoursePriceRepository {
   async remove(course: string): Promise<void> {
     await this.prisma.coursePrice.deleteMany({ where: { course } })
   }
+}
+
+// Reads go straight to the table: the course page and the closed lesson. null when this reader has
+// nothing to buy here.
+export async function findPriceNow(db: Prisma.TransactionClient, course: string, role: string | undefined): Promise<PriceNow | null> {
+  if (!isCheckoutOpenTo(role)) return null
+  return priceNow(await db.coursePrice.findUnique({ where: { course }, select: PRICE_COLUMNS }), new Date())
 }

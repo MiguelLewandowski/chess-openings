@@ -13,7 +13,7 @@ interface AuthenticatedRequest extends Request {
 }
 
 interface MaybeAuthenticatedRequest extends Request {
-  user: { userId: string } | null
+  user: { userId: string; role: string } | null
 }
 
 @ApiTags('openings')
@@ -58,7 +58,7 @@ export class OpeningController {
   @ApiResponse({ status: 200, description: 'Opening found.', type: OpeningDetailDto })
   @ApiResponse({ status: 404, description: 'Opening not found.' })
   findOne(@Param('slug') slug: string, @Request() req: MaybeAuthenticatedRequest) {
-    return this.openingService.findBySlug(slug, req.user?.userId)
+    return this.openingService.findBySlug(slug, req.user?.userId, req.user?.role)
   }
 
   @Get(':slug/game-start')
