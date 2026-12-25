@@ -900,3 +900,50 @@ model VisitorSalt {
   salt      String
   createdAt DateTime @default(now())
 }
+
+// --- CAIXA DE ERROS (/admin/erros) ---
+
+// O que quebrou para quem usava o site, uma linha por falha diferente. Fala do código, nunca da
+// pessoa: a mensagem chega aqui limpa (ver AppError no domínio), sem corpo, cabeçalho nem endereço.
+model AppError {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  origin      String    // api | web | browser | action
+  place       String    // a rota como está no código, ou o nome da ação
+  kind        String
+  message     String
+  trace       String?   // as linhas da pilha que são nossas
+  version     String?   // o commit que rodava na última vez
+  total       Int       @default(0)
+  firstSeenAt DateTime
+  lastSeenAt  DateTime
+  toldAt      DateTime? // quando saiu o último e-mail ao dono
+  solvedAt    DateTime? // o dono marcou como resolvido; aconteceu de novo, volta a nulo
+  solvedIn    String?   // o commit que rodava quando ele marcou
+  returnedAt  DateTime? // quando aconteceu de novo depois de resolvido
+
+  days   AppErrorDay[]
+  people AppErrorPerson[]
+
+  @@index([lastSeenAt])
+  @@index([firstSeenAt])
+}
+
+model AppErrorDay {
+  errorId String
+  day     String   // YYYY-MM-DD no horário de Brasília
+  times   Int
+  error   AppError @relation(fields: [errorId], references: [id], onDelete: Cascade)
+
+  @@id([errorId, day])
+}
+
+// Quem pegou o erro no dia: o mesmo código das visitas, que não leva de volta à pessoa.
+model AppErrorPerson {
+  errorId String
+  day     String
+  person  String
+  error   AppError @relation(fields: [errorId], references: [id], onDelete: Cascade)
+
+  @@id([errorId, day, person])
+}

@@ -121,7 +121,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
   }
 
   const moves = useMemo<Moves>(() => (myTurn ? (ChessWrapper.getLegalMovesMap(game.fen) as unknown as Moves) : NO_MOVES), [myTurn, game.fen])
-  const advice = useMemo(() => (help === 'none' || !myTurn ? null : adviseMove({ goal, rival, limit: challenge.limit }, game.fen, past.map(({ after }) => after))), [help, myTurn, goal, rival, challenge.limit, game.fen, past])
+  const advice = useMemo(() => (help === 'none' || !myTurn ? null : adviseMove({ goal, rival }, game.fen, past.map(({ after }) => after))), [help, myTurn, goal, rival, game.fen, past])
   const drawings: Drawing[] = [
     ...(game.moves === 0 && !again ? markDrawings(challenge.marks) : []),
     ...(advice ? [{ from: advice.from as Square, ...(help === 'answer' && { to: advice.to as Square }), ink: 'yellow' as const }] : []),

@@ -7,6 +7,8 @@ export interface IDataRetentionRepository {
   forgetUnlinkedBuyersBefore(date: Date): Promise<number>
   // Questions to the course's assistant, and the daily counts, of the days before this one.
   deleteAssistantQuestionsBefore(day: string): Promise<number>
+  // The errors that stopped happening, and the older days of the others.
+  forgetAppErrorsBefore(date: Date): Promise<number>
   // The secrets behind the visitors' codes of the days before this one (YYYY-MM-DD, Brasília).
   deleteVisitorSaltsBefore(day: string): Promise<number>
 }

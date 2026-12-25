@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import type { SaleKey } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
+import { reportError } from '@/lib/report-error'
 import { getI18n } from '@/i18n/server'
 import { plural } from '@/i18n/format'
 
@@ -20,7 +21,7 @@ async function asAdmin(failed: string, change: (token: string) => Promise<string
     revalidatePath('/admin/vendas')
     return { ok: true, text }
   } catch (error) {
-    console.error('Failed to change a sale:', error)
+    reportError('admin: changeSale', error)
     return { ok: false, text: failed }
   }
 }
