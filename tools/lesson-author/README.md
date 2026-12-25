@@ -316,7 +316,8 @@ quebrado de propósito.
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
 demonstração e da prática: capítulos `Lição | Desafio 1`, `Lição | Desafio 2`… O primeiro leva
-`[LessonKey]`, `[Module]` e `[Promise]`. Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
+`[LessonKey]`, `[Module]`, `[Promise]` e `[Takeaway]`, a frase que fica no fim da lição (até 25
+palavras). Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
 
 O pedido é o comentário antes do primeiro lance (até 25 palavras), com as marcas `[%csl]`/`[%cal]`.
 **A resposta certa sai das regras do xadrez na importação**, não do autor.

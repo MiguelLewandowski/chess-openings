@@ -141,6 +141,8 @@ export function groupLessons<T extends { title: string }>(chapters: T[]): Lesson
 
 // A series is played on a screen of its own, which shows nothing else.
 function seriesProblem({ lesson, challenges, cards, practice }: LessonChapters): string[] {
+  const lost = (challenges?.slice(1) ?? [lesson]).find((chapter) => chapter.takeaway)
+  if (lost) return [`capítulo "${lost.title}": [Takeaway] só vale no primeiro desafio de uma lição de desafios`]
   if (!challenges || (lesson.challenge && cards.length === 0 && !practice)) return []
   return [`lição "${lesson.title}": tem desafios e também demonstração, prática ou cartão. Uma lição de desafios só tem desafios`]
 }
@@ -162,6 +164,7 @@ export function findReviewMarkers(chapters: ParsedChapter[]): string[] {
   for (const chapter of chapters) {
     if (chapter.intro.includes(REVIEW_MARKER)) found.push(`${chapter.title}: pergunta do cartão`)
     if (chapter.challenge?.after?.includes(REVIEW_MARKER)) found.push(`${chapter.title}: frase depois do acerto`)
+    if (chapter.takeaway?.includes(REVIEW_MARKER)) found.push(`${chapter.title}: frase que fica`)
     visit(chapter, chapter.rootNodes)
   }
   return found
@@ -319,7 +322,8 @@ function buildSeries(lesson: ParsedChapter, chapters: ParsedChapter[]): IngestEx
     title: `${lesson.title} - Practice`,
     type: 'PRACTICE',
     cardKind: null,
-    description: null,
+    // Said at the end, since a series has no introduction of its own.
+    description: lesson.takeaway ?? null,
     initialFen: lesson.initialFen,
     moves: [],
     challenges: chapters.flatMap((chapter) => chapter.challenge ?? []),

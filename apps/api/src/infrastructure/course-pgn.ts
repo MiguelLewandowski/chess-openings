@@ -37,6 +37,7 @@ interface GameTags {
   key?: string
   quickStart?: boolean
   promise?: string | null
+  takeaway?: string | null
 }
 
 function writeGame(tags: GameTags, exercise: StoredExercise): string {
@@ -53,7 +54,7 @@ function writeChallenge(challenge: Challenge, index: number, lesson: StoredLesso
     language: opening.language,
     orientation: side.toLowerCase(),
     chapter: `${lesson.title} | Desafio ${index + 1}`,
-    ...(index === 0 && { key: lesson.sourceKey, quickStart: lesson.quickStart, promise: lesson.promise }),
+    ...(index === 0 && { key: lesson.sourceKey, quickStart: lesson.quickStart, promise: lesson.promise, takeaway: lesson.exercises.find((e) => e.challenges)?.description }),
   }
   const question = [ask, ...writeMarkers(marks)].join(' ')
   return `${writeTags(tags, fen, writeChallengeTags(challenge))}\n\n${[`{${question}}`, writeAnswers(challenge)].filter(Boolean).join(' ')} *`
@@ -80,6 +81,7 @@ function writeTags(tags: GameTags, fen: string, more: [string, string][] = []): 
     ...(tags.key ? [`[LessonKey "${tag(tags.key)}"]`] : []),
     ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
     ...(tags.promise ? [`[Promise "${tag(tags.promise)}"]`] : []),
+    ...(tags.takeaway ? [`[Takeaway "${tag(tags.takeaway)}"]`] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),
     ...more.map(([name, value]) => `[${name} "${tag(value)}"]`),
     '[Result "*"]',

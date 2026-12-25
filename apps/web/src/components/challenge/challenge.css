@@ -52,6 +52,8 @@
   .ch-reply { font-size: 30px; }
   .ch .ls-aside { font-size: 21px; }
 }
+/* The count of the last page stands apart from the sentence that stays. */
+.ch .ls-close .ch-reply + .ls-aside { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .ch .board-cell:is([data-mark~=shut], [data-mark~=own]) { animation: none; }
 }

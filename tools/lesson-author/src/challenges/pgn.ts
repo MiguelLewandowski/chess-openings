@@ -46,6 +46,7 @@ function writeChapter(lesson: CourseLesson, entry: ChallengeEntry, index: number
   if (index === 0) {
     tags.push(['LessonKey', lesson.chave])
     if (lesson.promessa) tags.push(['Promise', lesson.promessa])
+    if (lesson.fica) tags.push(['Takeaway', lesson.fica])
   }
   tags.push(['SetUp', '1'], ['FEN', entry.fen], ['Challenge', entry.tipo], ...answerTags(entry))
   if (entry.acerto) tags.push(['After', oneLine(entry.acerto)])

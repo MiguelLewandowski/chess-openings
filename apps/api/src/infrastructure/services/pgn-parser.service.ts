@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
+import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPromise, readShareTag, readSourceTag, readTakeaway, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
 import { ChessChallengeBoard } from './chess-challenge-board.service'
 
 // `also`, `miss`, `slip`, `why`, `share` and `src` are not standard commands: they are the course's
@@ -56,6 +56,7 @@ export class PgnParserService implements IPgnParser {
         sourceKey: tags.LessonKey?.trim() || undefined,
         quickStart: tags.Module === 'quick-start',
         promise: readLessonPromise(tags.Promise),
+        takeaway: this.orReport(report, () => readTakeaway(tags.Takeaway)),
         studentColor,
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,
@@ -70,7 +71,7 @@ export class PgnParserService implements IPgnParser {
   private readChallenge(game: PgnGame, chapter: Pick<ParsedChapter, 'title' | 'initialFen' | 'studentColor'>, report: (problem: string) => void): Challenge | undefined {
     const tags = game.tags ?? {}
     if (!tags.Challenge && !isChallengeTitle(chapter.title)) return undefined
-    try {
+    return this.orReport(report, () => {
       if (!isChallengeTitle(chapter.title)) throw new ChallengeError('tem [Challenge], mas o nome do capítulo não é "<lição> | Desafio N"')
       const { comment, colorArrows, colorFields } = game.gameComment ?? {}
       return buildChallenge(
@@ -84,6 +85,12 @@ export class PgnParserService implements IPgnParser {
         },
         this.board,
       )
+    })
+  }
+
+  private orReport<T>(report: (problem: string) => void, read: () => T): T | undefined {
+    try {
+      return read()
     } catch (error) {
       if (!(error instanceof ChallengeError)) throw error
       report(error.message)
