@@ -109,6 +109,8 @@ export interface LadderPlace extends LadderRung {
   rung: number
   // Wins in a row still missing to go up; 0 on the last rung.
   winsToGo: number
+  // The first win of all is over: who falls back to the first rung is not told it again.
+  hasWon: boolean
   // What comes with them: more pieces for the same opponent, or another opponent.
   next: { key: string; level: LadderLevel; receives: LadderPiece[] } | null
 }
@@ -160,6 +162,7 @@ export function ladderPlace(games: readonly LadderGame[], { from }: { from: Play
     ...GAME_LADDER[rung],
     rung,
     winsToGo: next ? winsAsked(rung) - wins : 0,
+    hasWon: played.some((game) => game.outcome === 'win' && game.unaided),
     next: next ? { key: next.key, level: next.level, receives: piecesReceived(rung + 1) } : null,
   }
 }

@@ -122,6 +122,11 @@ describe('playerStart', () => {
     expect(place([], start)).toEqual([rung, rung === FIRST_WIN ? 1 : 2])
   })
 
+  it('remembers the first win for who falls back to its rung', () => {
+    expect(ladderPlace([], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: false })
+    expect(ladderPlace([win(FIRST_WIN), loss(PAWNS)], { from: 'zero' })).toMatchObject({ rung: FIRST_WIN, hasWon: true })
+  })
+
   it('lets who knows the moves climb from the first win once they choose to play it', () => {
     expect(place([win(FIRST_WIN)], 'knows')).toEqual([PAWNS, 2])
     expect(place([loss(CLARA)], 'knows')).toEqual([BENTO, 2])

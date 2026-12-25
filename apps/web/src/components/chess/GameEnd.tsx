@@ -45,11 +45,11 @@ export function useEndMoment(review: ReviewState | null, plies: Ply[], outcome: 
 const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 // What happened, in one or two short sentences.
-export function endWords(t: Messages, outcome: SparringOutcome, level: GameLevelKey): { title: string; why: string | null } {
+export function endWords(t: Messages, outcome: SparringOutcome, level: GameLevelKey, firstWin = false): { title: string; why: string | null } {
   const { result, why } = t.gameEnd
   const { reason } = outcome
   if (reason === 'checkmate' || reason === 'resigned') {
-    const title = reason === 'resigned' ? result.resigned : outcome.result === 'win' ? result.mate : result.mated
+    const title = reason === 'resigned' ? result.resigned : outcome.result === 'win' ? (firstWin ? result.firstMate : result.mate) : result.mated
     return { title: format(title, { opponent: capital(t.chess.sparring.opponents[opponentKey(level)]) }), why: null }
   }
   return { title: result[reason], why: why[reason] }
@@ -147,7 +147,7 @@ export function GameEnd({
         {gained && (
           <>
             <p className="sr-only">{armyWords(t, gained.place)}</p>
-            <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 my-0.5 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
+            <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 mt-1 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
           </>
         )}
         {moment && !gained && (

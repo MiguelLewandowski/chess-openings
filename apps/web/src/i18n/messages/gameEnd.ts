@@ -8,6 +8,7 @@ export const gameEnd = defineMessages(
     result: {
       mated: 'Xeque-mate. {opponent} venceu.',
       mate: 'Xeque-mate! Você venceu.',
+      firstMate: 'Xeque-mate! Sua primeira vitória.',
       resigned: 'Você desistiu. {opponent} venceu.',
       stalemate: 'Empate por afogamento.',
       repetition: 'Empate por repetição.',
@@ -67,6 +68,7 @@ export const gameEnd = defineMessages(
       result: {
         mated: 'Checkmate. {opponent} won.',
         mate: 'Checkmate! You won.',
+        firstMate: 'Checkmate! Your first win.',
         resigned: 'You resigned. {opponent} won.',
         stalemate: 'Draw by stalemate.',
         repetition: 'Draw by repetition.',
@@ -121,6 +123,7 @@ export const gameEnd = defineMessages(
       result: {
         mated: 'Jaque mate. Ganó {opponent}.',
         mate: '¡Jaque mate! Ganaste.',
+        firstMate: '¡Jaque mate! Tu primera victoria.',
         resigned: 'Abandonaste. Ganó {opponent}.',
         stalemate: 'Tablas por ahogado.',
         repetition: 'Tablas por repetición.',

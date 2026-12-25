@@ -69,6 +69,7 @@ export function LadderSheet({
   const { t } = useI18n()
   const m = t.gameEnd.ladder
   const first = place.rung === 0
+  const titled = first && !place.hasWon
   const green = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (takeFocus) green.current?.querySelector('button')?.focus({ preventScroll: true })
@@ -87,10 +88,10 @@ export function LadderSheet({
         className={cn(
           'font-display text-[26px] font-semibold leading-8 tracking-[-0.01em] text-ink-900 text-balance lg:mt-8 lg:pb-1 lg:text-[34px] lg:font-medium lg:leading-9',
           // On a phone Bento's name is already above the board.
-          !first && 'max-sm:sr-only',
+          !titled && 'max-sm:sr-only',
         )}
       >
-        {first ? m.firstTitle : format(t.chess.sparring.against, { opponent: t.chess.sparring.opponents[opponentKey(place.level)] })}
+        {titled ? m.firstTitle : format(t.chess.sparring.against, { opponent: t.chess.sparring.opponents[opponentKey(place.level)] })}
       </h1>
       {!first && (
         <>

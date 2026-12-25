@@ -366,7 +366,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   const changeOpponentHref = chooseOpponentHref(level.key, back)
   const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
-  const words = outcome && endWords(t, outcome, levelKey)
+  const firstWin = ladder?.place.rung === 0 && !ladder.place.hasWon && plies[0].fen === startFen && isUnaidedGame(help)
+  const words = outcome && endWords(t, outcome, levelKey, firstWin)
   // One region says it all, once: the opponent's last move, then how the game ended.
   const botMovedLast = !resigned && sideToMove(fen) === player
   const spoken = words ? [botMovedLast && announcement, words.title, words.why].filter(Boolean).join(' ') : announcement
