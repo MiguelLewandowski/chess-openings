@@ -7,7 +7,7 @@ import { DoneForToday } from '@/components/habit/DoneForToday'
 import { apiClient, type DueReview } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
-import { daysOffBefore, reviewHref, todayPage } from '@/lib/today-plan'
+import { daysOffBefore, deskBook, reviewHref, todayPage } from '@/lib/today-plan'
 import { todayWords, type TodayWords } from '@/lib/today-words'
 import { REVIEWED_TODAY_COOKIE, parseReviewedToday } from '@/lib/review-session'
 import { DAY_DONE_COOKIE, sawDayDone } from '@/lib/day-done'
@@ -69,14 +69,14 @@ export default async function TodayPage() {
     firstVisit: page.kind === 'first' && !choseBook,
     trail,
   })
-  const notebook = await deskNotebook(page.kind === 'first', notebooks, profile.continueLesson, session.apiToken)
+  const notebook = deskBook(notebooks, page, profile.continueLesson?.openingSlug) ?? (page.kind === 'first' ? await suggestedNotebook(profile.continueLesson, session.apiToken) : null)
   // On the trail and with no opening studied: the phase takes the place of the board.
   const onlyTrail = trailEntry === 'card' && trail && notebooks.length === 0 && due.length === 0
 
   return (
     // Clipped sideways: on a phone the date stamp lands larger than its place and would widen the page.
     <div className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
-      <NotebookSheet className={cn('mx-auto max-w-[1180px] lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
+      <NotebookSheet className={cn('mx-auto max-w-[1180px] max-sm:pb-1 lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
         <p className="nb-ink text-[20px] leading-9 first-letter:uppercase">
           {studyDayTitle(locale, now)}
         </p>
@@ -90,13 +90,13 @@ export default async function TodayPage() {
         ) : (
           <>
             <Headline words={words} />
-            <div className="board-room flex flex-wrap items-start gap-x-8 gap-y-7">
+            <div className="board-room @container flex flex-wrap items-start gap-x-8 gap-y-7 max-sm:gap-y-0">
               {page.kind === 'done' && day.walks.length > 0 ? (
                 <DoneForToday walks={day.walks} userId={session.userId} seen={sawDayDone(cookieStore.get(DAY_DONE_COOKIE)?.value, session.userId, now)} />
               ) : (
                 notebook && (
                   <DeskBoard notebook={notebook} due={due} current={profile.continueLesson} t={t} locale={locale}>
-                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="mt-9" />
+                    <StudyDays profile={profile} now={now} locale={locale} t={t.today.days} className="sm:mt-9" />
                   </DeskBoard>
                 )
               )}
@@ -116,11 +116,9 @@ export default async function TodayPage() {
   )
 }
 
-// The board of the book on the desk (the same choice as the library's): the notebook of the next
-// lesson, or the first one open. On a first visit it is the suggested book, every pawn at home.
-async function deskNotebook(firstVisit: boolean, notebooks: Notebook[], lesson: ContinueLesson | null, token: string): Promise<Notebook | null> {
-  const onDesk = notebooks.find((n) => n.slug === lesson?.openingSlug) ?? notebooks[0]
-  if (onDesk || !firstVisit || !lesson) return onDesk ?? null
+// On a first visit no book is open yet: the board is the suggested one's, every pawn at home.
+async function suggestedNotebook(lesson: ContinueLesson | null, token: string): Promise<Notebook | null> {
+  if (!lesson) return null
   return apiClient.openings.findBySlug(lesson.openingSlug, token).then((opening) => opening?.notebook ?? null, () => null)
 }
 
@@ -164,15 +162,19 @@ function DeskBoard({ notebook, due, current, t, locale, children }: { notebook: 
         current={next?.lessonOrder}
         // A line that came back opens as a review; a lesson still locked leads to the index.
         href={(pawn) => reviews.get(pawn.lessonId) ?? (pawn.rank > 2 || pawn.lessonId === next?.lessonId ? `/lessons/${pawn.lessonId}` : course)}
-        className="nb-clear min-w-0"
+        onRules
+        className="nb-clear min-w-0 max-sm:shadow-none"
       />
-      <div className="nb-clear min-w-[150px] max-w-[260px] flex-1 basis-[150px]">
+      {/* On a phone the board above takes whole lines, so these words are written on the rules. */}
+      <div className="nb-clear min-w-[150px] flex-1 basis-[150px] max-sm:basis-full max-sm:bg-transparent max-sm:shadow-none sm:max-w-[260px]">
         <h2 lang={notebook.language} className="font-display text-[20px] font-semibold leading-9 text-ink-900">
           <Link href={course} className="hover:text-accent">{courseName(notebook.name)}</Link>
         </h2>
-        {(counts.length > 0 ? counts : [plural(locale, notebook.pawns.length, t.today.board.lessons)]).map((line) => (
-          <p key={line} className="text-body leading-9 text-ink-700">{line}</p>
-        ))}
+        <div className="max-sm:flex max-sm:flex-wrap max-sm:gap-x-5">
+          {(counts.length > 0 ? counts : [plural(locale, notebook.pawns.length, t.today.board.lessons)]).map((line) => (
+            <p key={line} className="text-body leading-9 text-ink-700">{line}</p>
+          ))}
+        </div>
         {children}
       </div>
     </>
@@ -188,10 +190,10 @@ function StudyDays({ profile, now, locale, t, className }: { profile: UserProfil
   const off = daysOffBefore(streak, lastStudyDate, now)
   const label = plural(locale, streak, t.count)
   return (
-    <div className={cn('nb-clear w-fit', className)}>
+    <div className={cn('nb-clear w-fit max-sm:flex max-sm:flex-wrap max-sm:gap-x-3 max-sm:bg-transparent max-sm:shadow-none', className)}>
       <Tally count={streak} label={label} more={(hidden) => `+${formatNumber(locale, hidden)}`} />
       <p aria-hidden className="nb-ink text-[18px] leading-9">{label}</p>
-      {off > 0 && <p className="text-caption leading-9 text-ink-600">{plural(locale, off, t.off)}</p>}
+      {off > 0 && <p className="text-caption leading-9 text-ink-600 max-sm:w-full">{plural(locale, off, t.off)}</p>}
     </div>
   )
 }

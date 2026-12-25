@@ -1,9 +1,15 @@
 import { createElement, type ComponentProps } from 'react'
 import { prerenderToNodeStream } from 'react-dom/static'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/client'
 import { messagesFor } from '@/i18n/messages'
+import { IDLE, startFocus } from '@/lib/pomodoro'
+import { usePomodoroState } from '@/lib/pomodoro-store'
 import { SidebarContent, type ShellUser } from '../AppShell'
+
+vi.mock('@/lib/pomodoro-store', async (original) => ({ ...(await original<typeof import('@/lib/pomodoro-store')>()), usePomodoroState: vi.fn() }))
+
+beforeEach(() => void vi.mocked(usePomodoroState).mockReturnValue(IDLE))
 
 const t = messagesFor('pt')
 
@@ -87,17 +93,15 @@ describe.each([
     expect(html.split(`aria-label="${t.common.theme.label}"`)).toHaveLength(2)
   })
 
-  it('hides only the focus timer on a short screen', async () => {
-    const html = await render({ collapsed, onToggle: () => {} })
-    const shortHidden = [...html.matchAll(/<[^>]*class="[^"]*\bshort:hidden\b[^"]*"[^>]*>/g)].map((m) => m[0])
-    expect(shortHidden.length).toBeGreaterThan(0)
-    // Never the chapters, the profile or the way out.
-    expect(elementWith(html, 'href="/profile"')).not.toContain('short:hidden')
-    for (const tag of shortHidden) {
-      expect(tag).not.toContain('toc-link')
-      expect(tag).not.toContain('href="/profile"')
-      expect(tag).not.toContain('type="submit"')
-    }
+  it('shows the focus timer only while it counts, on every height', async () => {
+    const idle = await render({ collapsed, onToggle: () => {} })
+    expect(idle).not.toContain('role="timer"')
+    expect(idle).not.toMatch(/\bFoco\b/)
+    vi.mocked(usePomodoroState).mockReturnValue(startFocus({ focusMinutes: 25, breakMinutes: 5 }, Date.now()))
+    const counting = await render({ collapsed, onToggle: () => {} })
+    expect(elementWith(counting, 'role="timer"')).toContain(`aria-label="${t.habit.pomodoro.stop}"`)
+    // It is the only place to stop it: a short screen keeps it too.
+    expect(counting).not.toContain('short:hidden')
   })
 })
 

@@ -1,7 +1,37 @@
-import { describe, expect, it } from 'vitest'
-import { glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { GLOSSARY, glossarySegments, glossaryTerm, placeTip } from '@/lib/glossary'
+
+describe('GLOSSARY', () => {
+  afterEach(() => vi.doUnmock('@chess-openings/domain/glossary/glossary.pt'))
+
+  it('leaves the text whole until the glossary of its language arrives, then says so', async () => {
+    const arrived = vi.fn()
+    const stop = GLOSSARY.pt.subscribe(arrived)
+    expect(glossarySegments('Pressão na coluna semiaberta.', 'pt')).toEqual([{ kind: 'text', text: 'Pressão na coluna semiaberta.' }])
+    await GLOSSARY.pt.load()
+    expect(arrived).toHaveBeenCalledTimes(1)
+    expect(GLOSSARY.pt.current()).not.toBeNull()
+    expect(GLOSSARY.en.current()).toBeNull()
+    stop()
+  })
+
+  it('never fails: a file that does not come leaves the text plain, and the next comment asks again', async () => {
+    vi.resetModules()
+    vi.doMock('@chess-openings/domain/glossary/glossary.pt', () => {
+      throw new Error('offline')
+    })
+    const { GLOSSARY: fresh } = await import('@/lib/glossary')
+    await expect(fresh.pt.load()).resolves.toBeNull()
+    expect(fresh.pt.current()).toBeNull()
+    vi.doUnmock('@chess-openings/domain/glossary/glossary.pt')
+    await fresh.pt.load()
+    expect(fresh.pt.current()).not.toBeNull()
+  })
+})
 
 describe('glossarySegments', () => {
+  beforeAll(() => Promise.all([GLOSSARY.pt.load(), GLOSSARY.en.load(), GLOSSARY.es.load()]))
+
   it('marks the concepts of a lesson comment with the Portuguese glossary', () => {
     expect(glossarySegments('Pressão na coluna semiaberta.', 'pt')).toEqual([
       { kind: 'text', text: 'Pressão na ' },

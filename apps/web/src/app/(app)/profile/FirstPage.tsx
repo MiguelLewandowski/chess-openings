@@ -40,9 +40,9 @@ export function FirstPage({ name, notebooks, action, now, locale, t: messages }:
       <SheetTitle className="wrap-anywhere">{name ? format(t.title, { name }) : t.guestTitle}</SheetTitle>
       <p className="max-w-[780px] text-pretty text-[19px] sm:text-[20px] leading-9 text-ink-700">{sentence}</p>
       {lead ? (
-        <section aria-label={t.notebooks.title} className="board-room mt-4 flex flex-col gap-x-9 gap-y-4 sm:mt-[18px] md:flex-row md:items-start">
+        <section aria-label={t.notebooks.title} className="board-room mt-2 flex flex-col gap-x-9 gap-y-3 sm:mt-[18px] sm:gap-y-4 md:flex-row md:items-start">
           <LeadNotebook notebook={lead} locale={locale} t={messages} />
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-4">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:gap-4">
             {next && <NextQueenNote next={next} elsewhere={next.notebook !== lead} now={now} locale={locale} t={messages} />}
             <SharePage />
           </div>

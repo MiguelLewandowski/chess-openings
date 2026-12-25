@@ -69,6 +69,8 @@ export const play = defineMessages(
       offline: 'Sem internet. O resultado está guardado neste aparelho.',
       sheet: 'A linha que você jogou',
     },
+    // The teacher's video at the minute the move is explained: "4:06".
+    source: { hear: 'Ouça na aula, {minute}', title: 'Vídeo da aula, a partir de {minute}', openOn: 'Abrir no {site}', close: 'Fechar o vídeo', newTab: '(abre em outra aba)' },
     // Said to a screen reader when the arrow is on the board.
     playThis: 'Sua vez: jogue {move}.',
     typed: {
@@ -139,6 +141,7 @@ export const play = defineMessages(
         offline: 'No internet. The result is kept on this device.',
         sheet: 'The line you played',
       },
+      source: { hear: 'Hear it in the video, {minute}', title: 'The teacher’s video, from {minute}', openOn: 'Open on {site}', close: 'Close the video', newTab: '(opens in another tab)' },
       playThis: 'Your move: play {move}.',
       typed: {
         label: 'Type the move',
@@ -207,6 +210,7 @@ export const play = defineMessages(
         offline: 'Sin internet. El resultado está guardado en este dispositivo.',
         sheet: 'La línea que jugaste',
       },
+      source: { hear: 'Escúchalo en la clase, {minute}', title: 'Video de la clase, desde {minute}', openOn: 'Abrir en {site}', close: 'Cerrar el video', newTab: '(se abre en otra pestaña)' },
       playThis: 'Tu turno: juega {move}.',
       typed: {
         label: 'Escribir la jugada',

@@ -66,7 +66,7 @@ export async function AuthScreen({ title, lead, book, other, children }: {
           </div>
         </div>
 
-        <div className="flex items-start justify-center px-4 pt-8 pb-12 sm:items-center sm:py-4">
+        <div className="flex items-start justify-center px-4 pt-5 pb-7 sm:items-center sm:py-4">
           <main className="w-full max-w-[440px] rounded-[2px] bg-paper-live px-5 pt-5 pb-6 shadow-(--shadow-stack) sm:px-7">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-ribbon pb-2.5">
               <h1 className="font-display text-title font-semibold leading-[1.05] text-ink-900">{title}</h1>

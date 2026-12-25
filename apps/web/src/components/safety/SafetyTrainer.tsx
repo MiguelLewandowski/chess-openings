@@ -45,6 +45,7 @@ export function SafetyTrainer({
   const [phase, setPhase] = useState<Phase>('choosing')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [outcome, setOutcome] = useState<SafetyAttemptOutcome | null>(null)
+  const [noAnswer, setNoAnswer] = useState(false)
   const attemptId = useRef('')
   const shownAt = useRef(0)
   const nextButton = useRef<HTMLButtonElement>(null)
@@ -86,12 +87,15 @@ export function SafetyTrainer({
   }, [card, selected, readTrail])
 
   const goNext = useCallback(async () => {
+    setNoAnswer(false)
     const next = await nextSafetyAction().catch(() => null)
+    // No answer is not the end of the list: the screen stays, and the button asks again.
+    if (!next) return setNoAnswer(true)
     setOutcome(null)
     setSelected(new Set())
     setPhase('choosing')
-    setDueLeft(next?.dueLeft ?? 0)
-    setCard(next?.card ?? null)
+    setDueLeft(next.dueLeft)
+    setCard(next.card)
   }, [])
 
   const done = phase === 'done'
@@ -174,8 +178,9 @@ export function SafetyTrainer({
               </>
             )}
             <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
-              {s.next}
+              {noAnswer ? t.errors.route.retry : s.next}
             </button>
+            {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
             <p className="text-[17px] text-ink-500">
               {s.nextKey}
               {dueLeft > 0 && <> · {plural(locale, dueLeft, s.dueLeft)}</>}
