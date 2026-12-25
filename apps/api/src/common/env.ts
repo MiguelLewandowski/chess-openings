@@ -89,6 +89,13 @@ export function getPublicApiUrl(): string | null {
 export const getHotmartWebhookToken = (): string | null => process.env.HOTMART_WEBHOOK_TOKEN?.trim() || null
 export const getKiwifyWebhookToken = (): string | null => process.env.KIWIFY_WEBHOOK_TOKEN?.trim() || null
 
+// The course assistant. Without the key it does not exist (404); with it, each course still has to be
+// turned on. The model and the address are tuning knobs: the address is for tests against a stand-in.
+export const ASSISTANT_MODEL_DEFAULT = 'claude-sonnet-5-6'
+export const getAnthropicApiKey = (): string | null => process.env.ANTHROPIC_API_KEY?.trim() || null
+export const getAnthropicBaseUrl = (): string | undefined => process.env.ANTHROPIC_BASE_URL?.trim() || undefined
+export const getAssistantModel = (): string => process.env.ASSISTANT_MODEL?.trim() || ASSISTANT_MODEL_DEFAULT
+
 // Not a secret: test accounts of the owner to leave out of the numbers (/admin/numeros), as a
 // comma-separated list of e-mails. Admins, demo accounts and test domains are already left out.
 export function getMetricsExcludedEmails(): string[] {
