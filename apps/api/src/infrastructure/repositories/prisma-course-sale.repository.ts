@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { familyNameOf, type CourseSale, type ICourseSaleRepository, type Language, type SaleKey, type SalesPlatform } from '@chess-openings/domain'
+import { familyNameOf, type CourseSale, type ICourseSaleRepository, type Language, type SaleAlertReason, type SaleKey, type SalesPlatform } from '@chess-openings/domain'
 import { PrismaService } from '../prisma.service'
 import { courseWhere } from './prisma-course-access.repository'
 
@@ -8,6 +8,9 @@ const COLUMNS = {
   code: { select: { code: true } },
 } as const
 
+const UNSETTLED_AT_ONCE = 50
+
+const idOf = ({ platform, orderId, productId }: SaleKey): SaleKey => ({ platform, orderId, productId })
 const keyOf = ({ platform, orderId, productId }: SaleKey) => ({ platform_orderId_productId: { platform, orderId, productId } })
 
 @Injectable()
@@ -63,11 +66,56 @@ export class PrismaCourseSaleRepository implements ICourseSaleRepository {
     })
   }
 
+  // Each claim is one conditional UPDATE: of two at the same time, the second waits for the row and
+  // then no longer matches.
+  async claimDelivery(key: SaleKey, now: Date, staleBefore: Date): Promise<boolean> {
+    const { count } = await this.prisma.courseSale.updateMany({
+      where: { ...idOf(key), status: 'APPROVED', emailedAt: null, OR: [{ sendingAt: null }, { sendingAt: { lt: staleBefore } }] },
+      data: { sendingAt: now },
+    })
+    return count === 1
+  }
+
+  async releaseDelivery(key: SaleKey): Promise<void> {
+    await this.prisma.courseSale.updateMany({ where: idOf(key), data: { sendingAt: null } })
+  }
+
+  async claimAlert(key: SaleKey, reason: SaleAlertReason): Promise<boolean> {
+    const { count } = await this.prisma.courseSale.updateMany({ where: { ...idOf(key), NOT: { alerted: { has: reason } } }, data: { alerted: { push: reason } } })
+    return count === 1
+  }
+
+  async releaseAlert({ platform, orderId, productId }: SaleKey, reason: SaleAlertReason): Promise<void> {
+    await this.prisma.$executeRaw`
+      UPDATE "CourseSale" SET alerted = array_remove(alerted, ${reason}::"SaleAlert"), "updatedAt" = NOW() AT TIME ZONE 'UTC'
+      WHERE platform = ${platform}::"SalesPlatform" AND "orderId" = ${orderId} AND "productId" = ${productId}`
+  }
+
+  findUnsettled(before: Date): Promise<SaleKey[]> {
+    const untold = (reason: SaleAlertReason) => ({ NOT: { alerted: { has: reason } } })
+    return this.prisma.courseSale.findMany({
+      where: {
+        status: 'APPROVED',
+        emailedAt: null,
+        updatedAt: { lt: before },
+        OR: [
+          { codeId: null, ...untold('UNLINKED') },
+          // A used code got to the buyer some other way.
+          { code: { usedCount: 0 }, email: null, ...untold('NO_EMAIL') },
+          { code: { usedCount: 0 }, email: { not: null }, ...untold('MAIL_NOT_SENT') },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+      take: UNSETTLED_AT_ONCE,
+      select: { platform: true, orderId: true, productId: true },
+    })
+  }
+
   async setDelivery(key: SaleKey, email: string, emailedAt: Date): Promise<void> {
     // Not a sale reversed while the e-mail was on its way: its address was just forgotten.
     await this.prisma.courseSale.updateMany({
-      where: { platform: key.platform, orderId: key.orderId, productId: key.productId, status: 'APPROVED' },
-      data: { email, emailedAt },
+      where: { ...idOf(key), status: 'APPROVED' },
+      data: { email, emailedAt, sendingAt: null },
     })
   }
 

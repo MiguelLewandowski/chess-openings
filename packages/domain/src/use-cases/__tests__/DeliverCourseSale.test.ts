@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { CourseSale, SaleKey, SaleNotice } from '../../entities/CourseSale'
 import type { ICourseSaleRepository } from '../../repositories/ICourseSaleRepository'
 import type { MailMessage } from '../../services/IMailer'
+import { CONTACT_EMAIL } from '../../entities/PreviewNote'
+import type { SaleAlertReason } from '../../entities/SaleAlert'
 import { CourseNotFoundError } from '../ManageCourseAccess'
-import { LinkSoldProduct, RecordSale, SaleNotDeliverableError, SaleNotFoundError, SendCourseCode } from '../DeliverCourseSale'
+import { LinkSoldProduct, RecordSale, SaleNotDeliverableError, SaleNotFoundError, SendCourseCode, SettleSale, WarnUnreadableNotice } from '../DeliverCourseSale'
 
 const KEY: SaleKey = { platform: 'HOTMART', orderId: 'HP1', productId: '77' }
 const APPROVED: SaleNotice = { ...KEY, status: 'APPROVED', email: 'comprador@example.com' }
@@ -15,6 +17,8 @@ const idOf = ({ platform, orderId, productId }: SaleKey) => [platform, orderId, 
 class FakeSales implements ICourseSaleRepository {
   products = new Map([['77', 'siciliana']])
   sales = new Map<string, CourseSale>()
+  turns = new Map<string, Date>()
+  told = new Set<string>()
 
   findCourseOf = async (_: string, productId: string) => this.products.get(productId) ?? null
   linkProduct = async (_: string, productId: string, course: string) => void this.products.set(productId, course)
@@ -29,6 +33,16 @@ class FakeSales implements ICourseSaleRepository {
     const sale = this.sales.get(idOf(key))
     if (sale) this.sales.set(idOf(key), { ...sale, email, emailedAt })
   }
+  claimDelivery = async (key: SaleKey, now: Date, staleBefore: Date) => {
+    const turn = this.turns.get(idOf(key))
+    if (this.sales.get(idOf(key))?.emailedAt || (turn && turn >= staleBefore)) return false
+    this.turns.set(idOf(key), now)
+    return true
+  }
+  releaseDelivery = async (key: SaleKey) => void this.turns.delete(idOf(key))
+  claimAlert = async (key: SaleKey, reason: SaleAlertReason) => !this.told.has(idOf(key) + reason) && !!this.told.add(idOf(key) + reason)
+  releaseAlert = async (key: SaleKey, reason: SaleAlertReason) => void this.told.delete(idOf(key) + reason)
+  findUnsettled = async () => [...this.sales.values()]
   courseTitle = async (course: string) => (course === 'siciliana' ? { name: 'Defesa <Siciliana>', language: 'pt' as const } : null)
 }
 
@@ -71,19 +85,24 @@ describe('sales of a course', () => {
     expect((await record.execute(APPROVED)).status).toBe('REVERSED')
   })
 
-  it("of a product without a course, keeps the order and not the buyer's e-mail", async () => {
+  it("of a product without a course, the buyer's e-mail waits for the link", async () => {
     sales.products.clear()
-    expect(await record.execute(APPROVED)).toMatchObject({ course: null, code: null, email: null })
+    expect(await record.execute(APPROVED)).toMatchObject({ course: null, code: null, email: 'comprador@example.com' })
   })
 
-  it('linking the product later gives the waiting sales their code, and the notice sent again brings the e-mail', async () => {
+  it('linking the product later gives the waiting sales their code', async () => {
     sales.products.clear()
     await record.execute(APPROVED)
-    expect(await link.execute({ platform: 'HOTMART', productId: '77', course: 'siciliana' })).toBe(1)
-    const linked = await sales.find(KEY)
-    expect(linked).toMatchObject({ course: 'siciliana', email: null, code: expect.any(String) })
-    expect(await record.execute(APPROVED)).toMatchObject({ code: linked?.code, email: 'comprador@example.com' })
-    expect(await link.execute({ platform: 'HOTMART', productId: '77', course: 'siciliana' })).toBe(0)
+    expect(await link.execute({ platform: 'HOTMART', productId: '77', course: 'siciliana' })).toMatchObject([KEY])
+    expect(await sales.find(KEY)).toMatchObject({ course: 'siciliana', email: 'comprador@example.com', code: expect.any(String) })
+    expect(await link.execute({ platform: 'HOTMART', productId: '77', course: 'siciliana' })).toEqual([])
+  })
+
+  it('a later notice brings a missing e-mail, but not one forgotten after the code left', async () => {
+    await record.execute({ ...APPROVED, email: null })
+    expect((await record.execute(APPROVED)).email).toBe('comprador@example.com')
+    sales.sales.set(idOf(KEY), { ...(await sales.find(KEY))!, email: null, emailedAt: NOW })
+    expect((await record.execute(APPROVED)).email).toBeNull()
   })
 
   it('refuses to link a product to a course that does not exist', async () => {
@@ -115,5 +134,85 @@ describe('sales of a course', () => {
     await record.execute(REVERSED)
     await expect(send.execute({ key: KEY, webOrigin: '', email: 'outro@example.com' })).rejects.toThrow(SaleNotDeliverableError)
     expect(outbox).toHaveLength(0)
+  })
+
+  describe('settling a sale', () => {
+    const at = { key: KEY, webOrigin: 'https://casa.example/' }
+    let settle: SettleSale
+    let broken: (mail: MailMessage) => boolean
+
+    beforeEach(() => {
+      broken = () => false
+      const mailer = {
+        send: async (mail: MailMessage) => {
+          await Promise.resolve()
+          if (broken(mail)) throw new Error('mail server')
+          outbox.push(mail)
+        },
+      }
+      settle = new SettleSale(sales, new SendCourseCode(sales, mailer, () => NOW), mailer, () => NOW)
+    })
+
+    it('three notices at once send the code once', async () => {
+      await record.execute(APPROVED)
+      await Promise.all([settle.execute(at), settle.execute(at), settle.execute(at)])
+      await settle.execute(at)
+      expect(outbox.map((mail) => mail.to)).toEqual(['comprador@example.com'])
+    })
+
+    it.each([
+      ['the product opens no course', () => sales.products.clear(), APPROVED, 'Compra sem curso ligado: pedido HP1'],
+      ['the notice came without an e-mail', () => {}, { ...APPROVED, email: null }, 'Compra sem o e-mail de quem comprou: pedido HP1'],
+    ])('tells the house once when %s', async (_, prepare, notice, subject) => {
+      prepare()
+      await record.execute(notice)
+      await settle.execute(at)
+      await settle.execute(at)
+      expect(outbox).toMatchObject([{ to: CONTACT_EMAIL, subject }])
+      expect(outbox[0].text).toContain('Hotmart, pedido HP1, produto 77.')
+      expect(outbox[0].text).toContain('https://casa.example/admin/vendas')
+      expect(JSON.stringify(outbox)).not.toContain('comprador@example.com')
+    })
+
+    it('tells the house when the code did not leave, and the next notice tries again', async () => {
+      await record.execute(APPROVED)
+      broken = (mail) => mail.to !== CONTACT_EMAIL
+      expect(await settle.execute(at)).toEqual({ codeNotSent: expect.any(Error) })
+      await settle.execute(at)
+      expect(outbox).toMatchObject([{ to: CONTACT_EMAIL, subject: 'O e-mail com o código não saiu: pedido HP1' }])
+      broken = () => false
+      await settle.execute(at)
+      expect(outbox.map((mail) => mail.to)).toEqual([CONTACT_EMAIL, 'comprador@example.com'])
+    })
+
+    it('with the mail server down, neither the code nor the warning is taken as sent', async () => {
+      await record.execute(APPROVED)
+      broken = () => true
+      expect(await settle.execute(at)).toEqual({ codeNotSent: expect.any(Error), houseNotTold: expect.any(Error) })
+      broken = () => false
+      await settle.execute(at)
+      expect(outbox.map((mail) => mail.to)).toEqual(['comprador@example.com'])
+    })
+
+    it('says nothing about a refunded sale', async () => {
+      sales.products.clear()
+      await record.execute(REVERSED)
+      await settle.execute(at)
+      expect(outbox).toEqual([])
+    })
+  })
+
+  it('an unreadable notice is told once an hour for each platform, with the names of the fields', async () => {
+    let now = NOW
+    const warn = new WarnUnreadableNotice({ send: async (mail) => void outbox.push(mail) }, () => now)
+    const notice = { platform: 'KIWIFY' as const, field: 'Product.product_id', fields: ['order_id', 'Product.sku'] }
+    await warn.execute(notice, 'https://casa.example')
+    await warn.execute(notice, 'https://casa.example')
+    await warn.execute({ ...notice, platform: 'HOTMART' }, 'https://casa.example')
+    expect(outbox.map((mail) => mail.subject)).toEqual(['Um aviso da Kiwify não foi lido', 'Um aviso da Hotmart não foi lido'])
+    expect(outbox[0].text).toContain('Campos que vieram, só os nomes: order_id, Product.sku.')
+    now = new Date(NOW.getTime() + 60 * 60 * 1000)
+    await warn.execute(notice, 'https://casa.example')
+    expect(outbox).toHaveLength(3)
   })
 })
