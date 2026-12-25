@@ -32,7 +32,7 @@ Opções:
   --pgn <saida.pgn>        escreve o curso, se não houver nenhum erro
   --frases                 lista as frases que o programa não sabe conferir
   --so-tabuleiro           sem motor e sem internet (não diz se o lance perde material)
-  --depth <n>              profundidade do Stockfish (padrão: 12)
+  --depth <n>              profundidade do Stockfish (padrão: 16)
   --stockfish <caminho>    executável do Stockfish (ou STOCKFISH_PATH)
 `
 
@@ -43,7 +43,7 @@ async function main(): Promise<number> {
       pgn: { type: 'string' },
       frases: { type: 'boolean', default: false },
       'so-tabuleiro': { type: 'boolean', default: false },
-      depth: { type: 'string', default: '12' },
+      depth: { type: 'string', default: '16' },
       stockfish: { type: 'string' },
       help: { type: 'boolean', default: false },
     },

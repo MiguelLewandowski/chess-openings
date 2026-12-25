@@ -100,7 +100,7 @@ describe('a right answer that is a bad move, a mistake that is a good one', () =
 
   it('refuses a defence that gives the piece away in a lost game, and one that is mated anyway', () => {
     const lost = { fen: '3r3k/ppp2p1p/5p2/7P/P6r/5R2/5PP1/6K1 w - - 0 1', pede: 'Impeça o mate.' }
-    expect(check({ ...lost, aceita: ['g3', 'Rd3'] }, evidence(line('g3', -790), line('Rd3 Rxd3', -900))).errors).toEqual(['aceita Td3, mas entrega a peça de graça: 1.Td3 Txd3'])
+    expect(check({ ...lost, aceita: ['g3', 'Rd3'] }, evidence(line('g3', -790), line('Rd3 Rxd3', -900))).errors).toEqual(['aceita Td3, mas entrega a peça: 1.Td3 Txd3'])
     const mated: EngineLine = { san: ['g3', 'Rd1+'], cp: null, mate: -5 }
     expect(check({ ...lost, aceita: ['g3'] }, evidence(mated)).errors).toEqual(['aceita g3, mas leva mate em 5, e nenhum lance evita: 1.g3 Td1+'])
   })
@@ -114,6 +114,8 @@ describe('a right answer that is a bad move, a mistake that is a good one', () =
     expect(check({ ...capture, erros: { Qb7: 'A dama não capturou nada.' } }, evidence(line('Qxe4', 900), line('Qb7', 900))).errors).toEqual([])
     const good = check({ ...defend, aceita: ['g6'], erros: { Qe7: 'Atrapalha o bispo.' } }, evidence(line('g6', 20), line('Qe7', 40)))
     expect(good.errors).toEqual(['De7 está em "erros", mas é tão bom quanto o que é aceito'])
+    const lost = { fen: '3r3k/ppp2p1p/5p2/7P/P6r/5R2/5PP1/6K1 w - - 0 1', pede: 'Impeça o mate.', aceita: ['g3'], erros: { Rd3: 'A torre dele captura a sua.' } }
+    expect(check(lost, evidence(line('g3', -790), line('Rd3 Rxd3', -800))).errors).toEqual([])
   })
 
   it('asks for the word when a mistake mates later than the answer', () => {

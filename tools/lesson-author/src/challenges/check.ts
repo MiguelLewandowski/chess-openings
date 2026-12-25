@@ -346,7 +346,7 @@ function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: C
 
 function reaches(goal: PlayGoal, move: Move): boolean {
   if (goal === 'mate') return statusOf(move.after) === 'mate'
-  if (goal === 'promote') return move.promotion !== undefined
+  if (goal === 'promote') return move.promotion === 'q'
   return new Chess(move.after).board().flat().every((p) => !p || p.color === move.color || p.type === 'k')
 }
 
@@ -402,7 +402,7 @@ function judgeOf(fen: string, { lines, solved }: Evidence): (move: Move) => Find
     if (swing <= -LOST_PIECE && best - cp >= LOST_PIECE_CP) return error(`perde material: ${played}`)
     if (!outcome && best >= WINNING_CP && cp < LEVEL_CP) return error(`joga a vantagem fora: ${played}`)
     // In a position already lost the evaluation hardly moves, and the piece is given away all the same.
-    if (givenAway(move) >= LOST_PIECE && best - cp >= LOST_PAWN_CP) return error(`entrega a peça de graça: ${played}`)
+    if (givenAway(move) >= LOST_PIECE && best - cp >= LOST_PAWN_CP) return error(`entrega a peça: ${played}`)
     if (best - cp >= FAR_BEHIND_CP && cp < WINNING_CP) return error(`fica ${((best - cp) / 100).toFixed(1).replace('.', ',')} abaixo do melhor (${sanToPt(lines![0].san[0])}): ${played}`)
     if (swing === -1 && best - cp >= LOST_PAWN_CP) return look(`perde um peão: ${played}`)
     return null
@@ -421,7 +421,7 @@ function winsFarBehind(move: Move, { lines }: Evidence): boolean {
   return best !== null && cp !== null && cp >= WINNING_CP && best - cp >= FAR_BEHIND_CP
 }
 
-const ADMITS = /também (?:ganha|vence|serve|dá|é mate)|ainda (?:ganha|vence)|demora|mais (?:devagar|lent[oa]|long[oa])/i
+const ADMITS = /também (?:ganha|vence|vale|serve|dá|é mate)|ainda (?:ganha|vence)|demora|mais (?:devagar|lent[oa]|long[oa])/i
 
 // A move called a mistake that is as good as the right one. `named`: the request says what kind of
 // move it wants, and one of another kind is only unfair when it mates.
@@ -438,9 +438,11 @@ function unfairMistake(move: Move, text: string, accepted: Move[], { lines }: Ev
     const slower = `${san} está em "erros", mas dá mate em ${mateIn}`
     return worst >= cp ? look(`${slower}: a frase precisa dizer que também ganha, só que demora mais`) : error(slower)
   }
-  if (named || worst === Infinity) return null
-  if (cp >= worst - AS_GOOD_CP) return error(`${san} está em "erros", mas é tão bom quanto o que é aceito`)
-  return cp >= WINNING_CP ? look(`${san} está em "erros", mas também ganha: a frase precisa dizer isso`) : null
+  // In a lost position every move looks alike to the engine, and a piece given away is a mistake.
+  if (named || worst === Infinity || cp <= -WINNING_CP || givenAway(move) >= LOST_PIECE) return null
+  // In a won one too: giving back a little still wins, so a person decides.
+  if (cp >= WINNING_CP) return look(`${san} está em "erros", mas também ganha: a frase precisa dizer isso`)
+  return cp >= worst - AS_GOOD_CP ? error(`${san} está em "erros", mas é tão bom quanto o que é aceito`) : null
 }
 
 // The material the line leaves the student, in pawns, at the last moment with no capture pending.
