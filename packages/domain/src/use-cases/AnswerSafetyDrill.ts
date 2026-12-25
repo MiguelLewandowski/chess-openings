@@ -1,9 +1,6 @@
 import { gradeSafetyAnswer, safetyDrillXp, SAFETY_QUALITY, type SafetyGrade } from '../entities/SafetyDrill'
-import { capPuzzleXp, judgePuzzleAnswer, puzzleXpToday, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
-import { isEarlyPractice, schedulePractice, type SM2Result } from '../entities/UserProgress'
-import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
-import { advanceStreak, streakStateOf, type StreakAdvance } from '../entities/Streak'
-import { levelFromXp, type LevelProgress } from '../entities/Level'
+import { judgePuzzleAnswer, type PuzzleAnswerVerdict } from '../entities/PuzzleLimits'
+import { practiceCard, XP_LOOKBACK_MS, type CardPractice } from '../entities/CardPractice'
 import type { ISafetyDrillRepository } from '../repositories/ISafetyDrillRepository'
 import type { IPuzzleRepository } from '../repositories/IPuzzleRepository'
 import type { IUserRepository } from '../repositories/IUserRepository'
@@ -24,21 +21,8 @@ export class SafetyAnswerRefusedError extends Error {
   }
 }
 
-// How far back the XP of the day is read: more than a Brasília day, whatever the hour.
-const XP_LOOKBACK_MS = 36 * 3_600_000
-
-export interface AnswerSafetyDrillResult extends SafetyGrade {
+export interface AnswerSafetyDrillResult extends SafetyGrade, CardPractice {
   drill: SafetyDrill
-  quality: number
-  sm2: SM2Result
-  early: boolean
-  xpEarned: number
-  dailyCapReached: boolean
-  streak: StreakAdvance
-  dailyXp: number
-  dailyXpDate: Date
-  dailyGoal: DailyGoalProgress
-  levelAfter: LevelProgress
 }
 
 // One answer to a safety card. The server grades it: the answer is computed again from the
@@ -67,30 +51,6 @@ export class AnswerSafetyDrill {
     const { drill } = built
 
     const grade = gradeSafetyAnswer(drill.answer, squares)
-    const quality = SAFETY_QUALITY[grade.result]
-    const early = isEarlyPractice(card.sm2, now)
-    const { sm2Result } = schedulePractice(card.sm2, quality, now)
-    const base = safetyDrillXp(grade.result, !early)
-    const xpEarned = capPuzzleXp(base, puzzleXpToday(paid, now))
-
-    const streak = advanceStreak(streakStateOf(user), now)
-    const day = { dailyXp: user?.dailyXp ?? 0, dailyXpDate: user?.dailyXpDate ?? null }
-    const xpBefore = xpEarnedToday(day, now)
-    const { dailyXp, dailyXpDate } = addDailyXp(day, xpEarned, now)
-
-    return {
-      ...grade,
-      drill,
-      quality,
-      sm2: sm2Result,
-      early,
-      xpEarned,
-      dailyCapReached: xpEarned < base,
-      streak,
-      dailyXp,
-      dailyXpDate,
-      dailyGoal: dailyGoalProgress(dailyXp, effectiveDailyGoal(user?.dailyGoal ?? null), xpBefore),
-      levelAfter: levelFromXp((user?.xp ?? 0) + xpEarned),
-    }
+    return { ...grade, drill, ...practiceCard({ sm2: card.sm2, quality: SAFETY_QUALITY[grade.result], xp: (due) => safetyDrillXp(grade.result, due) }, { user, paid }, now) }
   }
 }
