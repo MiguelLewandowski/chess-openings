@@ -63,6 +63,10 @@ describe('Sale notices (e2e)', () => {
   }
   // Long enough for what happens after the answer to end.
   const quiet = () => new Promise((resolve) => setTimeout(resolve, 300))
+  const tried = async (send: jest.SpyInstance, count: number) => {
+    for (let i = 0; i < 250 && send.mock.calls.length < count; i++) await new Promise((resolve) => setTimeout(resolve, 20))
+    await quiet()
+  }
   const mailer = () => ctx.app.get<{ send: (mail: MailMessage) => Promise<void> }>(MAILER, { strict: false })
   const register = async (email: string) => (await http().post('/api/auth/register').send({ email, password: 'securepass123' }).expect(201)).body.token as string
   const redeem = (token: string, code: string) => http().post('/api/access/redeem').set('Authorization', `Bearer ${token}`).send({ code })
@@ -181,7 +185,7 @@ describe('Sale notices (e2e)', () => {
     // The old link says the purchase was refunded, not that the code expired, with or without an account.
     expect((await redeem(student, code).expect(410)).body.code).toBe('ACCESS_CODE_REFUNDED')
     expect((await http().post('/api/access/preview').send({ code }).expect(200)).body.status).toBe('refunded')
-    expect((await sales()).sales).toMatchObject([{ status: 'REVERSED', email: null }])
+    expect(await sales()).toMatchObject({ sales: [{ status: 'REVERSED', email: null }], waiting: 0, month: { sales: 1, refunds: 1, kept: 0 } })
   })
 
   it('the same notice many times, even at once, makes one code', async () => {
@@ -253,7 +257,7 @@ describe('Sale notices (e2e)', () => {
       outbox.push(mail)
     })
     await Promise.all(Array.from({ length: 3 }, () => hotmart(hotmartBody('PURCHASE_APPROVED', 'APPROVED')).expect(200)))
-    await quiet()
+    await tried(send, 1)
     await hotmart(hotmartBody('PURCHASE_COMPLETE', 'COMPLETE')).expect(200)
     await quiet()
     send.mockRestore()
@@ -266,7 +270,7 @@ describe('Sale notices (e2e)', () => {
       outbox.push(mail)
     })
     await Promise.all(Array.from({ length: 3 }, () => hotmart(hotmartBody('PURCHASE_APPROVED', 'APPROVED')).expect(200)))
-    await quiet()
+    await tried(send, 2)
     send.mockRestore()
     expect(outbox).toMatchObject([{ to: CONTACT_EMAIL, subject: 'O e-mail com o código não saiu: pedido HP17715690036014' }])
     expect((await sales()).sales).toMatchObject([{ emailedAt: null }])
@@ -275,7 +279,7 @@ describe('Sale notices (e2e)', () => {
   it('what a dead mail server or a deploy left halfway is finished later', async () => {
     const send = jest.spyOn(mailer(), 'send').mockRejectedValue(new Error('down'))
     await hotmart(hotmartBody('PURCHASE_APPROVED', 'APPROVED')).expect(200)
-    await quiet()
+    await tried(send, 2)
     send.mockRestore()
     const run = () => ctx.app.get(SaleScheduler, { strict: false }).run()
     await run()
@@ -303,13 +307,16 @@ describe('Sale notices (e2e)', () => {
     const notice = hotmartBody('PURCHASE_APPROVED', 'APPROVED', { product: { id: 99 }, transaction: 'HP2' })
     await hotmart(notice).expect(200)
     await hotmart(notice).expect(200)
-    expect((await sales()).sales).toMatchObject([{ course: null, code: null, email: BUYER }])
+    const before = await sales()
+    expect(before).toMatchObject({ sales: [{ course: null, code: null, email: BUYER }], waiting: 1, month: { sales: 1, refunds: 0, kept: 1 } })
+    expect(before.month.month).toMatch(/^\d{4}-\d{2}$/)
     await quiet()
     expect(outbox).toMatchObject([{ to: CONTACT_EMAIL, subject: 'Compra sem curso ligado: pedido HP2', text: expect.stringContaining('pedido HP2, produto 99') }])
 
     await link('HOTMART', '99', 'nenhum').expect(404)
     expect((await link('HOTMART', '99').expect(200)).body).toEqual({ delivered: 1 })
     expect((await mails(2))[1]).toMatchObject({ to: BUYER, text: expect.stringContaining((await sales()).sales[0].code) })
+    expect((await sales()).waiting).toBe(0)
   })
 
   it('without the buyer e-mail the sale is kept, and the admin sends the code to an address', async () => {

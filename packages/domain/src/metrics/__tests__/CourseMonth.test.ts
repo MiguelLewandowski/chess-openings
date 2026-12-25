@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { courseMonth, isMonth, monthRange } from '../CourseMonth'
+import { courseMonth, isMonth, monthRange, saleTally } from '../CourseMonth'
 
 const people = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `u${i}`, email: `aluno${i}@escola.com.br`, role: 'STUDENT' }))
 const rows = (count: number, lessonId: string) => Array.from({ length: count }, (_, i) => ({ userId: `u${i}`, lessonId }))
 const LESSONS = [{ id: 'a', title: 'A ideia' }, { id: 'b', title: 'O ataque' }, { id: 'c', title: 'O final' }]
-const BASE = { sales: 3, refunds: 1, redemptions: 2, lessons: LESSONS, accounts: people(8), starts: [], practices: [] }
+const BASE = { sales: saleTally({ approved: 2, reversed: 1 }), redemptions: 2, lessons: LESSONS, accounts: people(8), starts: [], practices: [] }
 
 describe('courseMonth', () => {
   it('counts people, not clicks, and shows where they stop', () => {
@@ -12,6 +12,7 @@ describe('courseMonth', () => {
     expect(month).toEqual({
       sales: 3,
       refunds: 1,
+      kept: 2,
       redemptions: 2,
       students: 8,
       lessonsDone: 7,

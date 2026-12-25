@@ -13,20 +13,28 @@ export function paywalledLessonIds(opening: Pick<OpeningSummary, 'access' | 'les
   )
 }
 
-// Where the end of a lesson leads in a course the student does not have: a free lesson still ahead
-// when the next one is closed. With none, `shut` is how many the course keeps closed: the moment to
-// offer it (see courseInvite) instead of that next lesson, which is a door.
+export type CourseOfferSize = 'whole' | 'line'
+
+// Where the end of a lesson leads in a course the student does not have, and how the end offers the
+// rest: one line while a free lesson is still ahead (see courseLine); with none, the whole offer in
+// the place of the next lesson, which is a door (see courseInvite).
 export function afterFreeLesson<L extends LessonSummary>(
   // `access` is missing from an API that does not send it yet (older deploy).
   opening: { access?: OpeningSummary['access']; lessons: readonly L[] },
   lesson: { order: number },
   next: L | undefined,
-): { next: L | undefined; shut: number } {
-  if (!next || !opening.access) return { next, shut: 0 }
+): { next: L | undefined; offer: CourseOfferSize | null } {
+  if (!next || !opening.access) return { next, offer: null }
   const closed = paywalledLessonIds({ access: opening.access, lessons: [...opening.lessons] })
-  if (!closed.has(next.id)) return { next, shut: 0 }
+  if (!closed.has(next.id)) return { next, offer: closed.size > 0 ? 'line' : null }
   const ahead = opening.lessons.find((other) => other.order > lesson.order && !closed.has(other.id))
-  return ahead ? { next: ahead, shut: 0 } : { next, shut: closed.size }
+  return ahead ? { next: ahead, offer: 'line' } : { next, offer: 'whole' }
+}
+
+// Only the lesson itself sells: never a review or a card, opened by their own address, nor a step of
+// the trail.
+export function offerAtEnd(rest: CourseOfferSize | null, { requested, fromTrail }: { requested: boolean; fromTrail: boolean }): CourseOfferSize | null {
+  return requested || fromTrail ? null : rest
 }
 
 export interface LockedCourse {
