@@ -12,9 +12,9 @@ const WORDS: [VisitSource, readonly string[]][] = [
   ['social', ['facebook', 'fb', 'twitter', 'x', 't', 'tiktok', 'reddit', 'discord', 'telegram', 'threads', 'linkedin', 'twitch', 'kick']],
 ]
 
-function sourceOf(words: readonly string[]): VisitSource {
-  return WORDS.find(([, known]) => words.some((word) => known.includes(word)))?.[0] ?? 'other'
-}
+const known = (words: readonly string[]) => WORDS.find(([, names]) => words.some((word) => names.includes(word)))?.[0]
+const sourceOf = (words: readonly string[]): VisitSource => known(words) ?? 'other'
+const split = (campaign: string) => campaign.toLowerCase().split(/[^a-z]+/)
 
 function hostOf(address: string): string | null {
   try {
@@ -24,10 +24,17 @@ function hostOf(address: string): string | null {
   }
 }
 
-/** Where a visit came from, as one word: the link's own utm_source, else the site of the page before. */
+/**
+ * Where a visit came from, as one word: the link's own utm_source or its short form (`?de=youtube`,
+ * for the description of a video), else the site of the page before.
+ */
 export function visitSource({ referrer, search, host }: { referrer: string; search: string; host: string }): VisitSource {
-  const campaign = new URLSearchParams(search).get('utm_source')
-  if (campaign) return sourceOf(campaign.toLowerCase().split(/[^a-z]+/))
+  const params = new URLSearchParams(search)
+  const campaign = params.get('utm_source')
+  if (campaign) return sourceOf(split(campaign))
+  // Inside the app `de` also says which screen to go back to: only a place of the list counts.
+  const short = known(split(params.get('de') ?? ''))
+  if (short) return short
   const before = hostOf(referrer)
   if (!before || before === host.toLowerCase()) return 'direct'
   return sourceOf(before.split('.'))
