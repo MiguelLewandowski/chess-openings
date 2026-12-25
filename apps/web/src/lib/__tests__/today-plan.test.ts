@@ -3,7 +3,7 @@ import type { ContinueLesson, LessonPawn, Notebook } from '@chess-openings/domai
 import type { DueReview } from '@/lib/api-client'
 import { messagesFor } from '@/i18n/messages'
 import type { Locale } from '@/i18n/locales'
-import { daysOffBefore, reviewMinutes, reviewsByCourse, reviewsToday, tallyGroups, todayPage, type TodayInput } from '../today-plan'
+import { daysOffBefore, deskBook, reviewMinutes, reviewsByCourse, reviewsToday, tallyGroups, todayPage, type TodayInput } from '../today-plan'
 import { todayWords } from '../today-words'
 
 const now = new Date('2026-12-14T13:00:00Z')
@@ -179,6 +179,22 @@ describe('back after a week or more', () => {
 
   it('is a normal day at six days away', () => {
     expect(todayPage(input({ ...away, lastStudyDate: daysAgo(6) })).kind).toBe('reviews')
+  })
+})
+
+describe('deskBook', () => {
+  const books = [{ slug: 'finais' }, { slug: 'caro-kann' }, { slug: 'bispo' }]
+  const page = (...due: DueReview[]) => todayPage({ streak: 3, bestStreak: 3, lastStudyDate: daysAgo(1), scheduledReviews: 9, continueLesson: lesson, notebooks: boards(...due), due, now })
+
+  it('opens the book of the next lesson', () => {
+    expect(deskBook(books, page(), 'caro-kann')).toEqual({ slug: 'caro-kann' })
+    expect(deskBook(books, page(), undefined)).toEqual({ slug: 'finais' })
+    expect(deskBook([], page(), 'caro-kann')).toBeNull()
+  })
+
+  it('opens the book whose pawns walk today, when none of the next lesson does', () => {
+    expect(deskBook(books, page(bispo('1')), 'caro-kann')).toEqual({ slug: 'bispo' })
+    expect(deskBook(books, page(bispo('1'), review('2', 'caro-kann', 'Caro-Kann')), 'caro-kann')).toEqual({ slug: 'caro-kann' })
   })
 })
 
