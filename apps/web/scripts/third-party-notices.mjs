@@ -76,6 +76,7 @@ export function notices() {
   for (const [name, { license, texts }] of packages) add(license ? `${name} (${license})` : name, texts)
   for (const [name, texts] of insideNext()) add(`${name} (inside Next.js)`, texts)
   for (const [name, texts] of fonts()) add(`${name} (font)`, texts)
+  add('Chess pieces (BSD-3-Clause)', licenseTexts(join(web, 'licenses', 'chess-pieces')))
 
   const line = '='.repeat(80)
   return [
