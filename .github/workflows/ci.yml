@@ -57,6 +57,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # How much JavaScript each page asks for when it opens, against apps/web/js-budget.json.
+      - name: JavaScript budget
+        run: pnpm --filter @chess-openings/web check:js
+
       - name: Lint
         run: pnpm lint
 
