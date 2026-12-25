@@ -25,11 +25,11 @@ export function PawnWalk({ completion, side, still = false }: { completion: Exer
 
   const now = new Date()
   const ahead = pawnDates(completion)
-  const written = [{ rank: pawn.to, text: t.pawn.when.today, here: true }, ...ahead.map(({ rank, date }) => ({
-    rank,
-    text: studyDaysBetween(now, date) === 1 ? t.pawn.when.tomorrow : formatStudyDate(locale, date, { day: 'numeric', month: 'short' }).replace(/ de |\./g, (part) => (part === '.' ? '' : ' ')),
-    here: false,
-  }))]
+  const written = [{ rank: pawn.to, text: t.pawn.when.today, here: true }, ...ahead.map(({ rank, date }) => {
+    const days = studyDaysBetween(now, date)
+    const text = days > 1 ? formatStudyDate(locale, date, { day: 'numeric', month: 'short' }).replace(/ de |\./g, (part) => (part === '.' ? '' : ' ')) : days === 1 ? t.pawn.when.tomorrow : t.pawn.when.today
+    return { rank, text, here: false }
+  })]
 
   return (
     <div data-pawn-walk className="ls-file">

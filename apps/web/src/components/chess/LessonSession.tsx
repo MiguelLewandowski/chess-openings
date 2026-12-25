@@ -13,6 +13,8 @@ import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { PlayAlong } from './PlayAlong'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
 import { usePracticeSounds } from '@/hooks/usePracticeSounds'
+import { useI18n } from '@/i18n/client'
+import { sounds } from '@/lib/sound'
 import type { QuickReviewInvite, ReviewRun } from './LessonReader'
 import type { LessonEndProps } from './LessonEnd'
 import ProgressTracker from './ProgressTracker'
@@ -133,6 +135,7 @@ export default function LessonSession({
   // the way on is the one computed when the review opened.
   const [reviewWay] = useState(() => (review ? { review, nextUrl, nextLabel } : null))
   const step: LessonStep = chosen ?? (pending ? 'recall' : kept ? partOf(kept) : firstStep)
+  const { t } = useI18n()
   const setupExercise = useGameStore((s) => s.setupExercise)
   const resumeRun = useGameStore((s) => s.resumeRun)
   const declineOffer = useGameStore((s) => s.declineOffer)
@@ -204,6 +207,7 @@ export default function LessonSession({
   // On a network slower than the student, the page stays as it is until the next one can be drawn.
   const toMemory = (why: GameState['after']) => () => {
     const turn = () => {
+      sounds.page()
       setAfter(why)
       setChosen('recall')
     }
@@ -247,7 +251,9 @@ export default function LessonSession({
     if (loading) return loading
     return (
       <LessonSheet place={place} page={null} foot={null}>
-        <div aria-busy className="mt-2 h-32 animate-pulse rounded-[6px] bg-paper-edge/50" />
+        <p className="ls-voice" role="status">
+          {t.lesson.loading}
+        </p>
       </LessonSheet>
     )
   }
