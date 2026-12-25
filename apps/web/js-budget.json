@@ -1,0 +1,20 @@
+{
+  "/": 222,
+  "/openings/[slug]": 163,
+  "/lessons/[lessonId]": 227,
+  "/login": 151,
+  "/register": 151,
+  "/diagnostico": 148,
+  "/diagnostico/[plataforma]/[usuario]": 151,
+  "/previa/[segredo]": 149,
+  "/resgatar/[[...codigo]]": 152,
+  "/livro/[slug]": 150,
+  "/quiz": 191,
+  "/painel": 167,
+  "/openings": 166,
+  "/profile": 163,
+  "/trilha": 162,
+  "/treino": 162,
+  "/play": 214,
+  "/_not-found": 148
+}
