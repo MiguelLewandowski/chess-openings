@@ -11,5 +11,15 @@ export const LANDED_MS = 240
 export const OWN_MOVE_LANDED_MS = 60
 // Without a move for this long, the page says again whose turn it is.
 export const IDLE_REMINDER_MS = 9000
+// From memory: the reply takes a breath; the first one leaves time to read what the page asks.
+export const RECALL_REPLY_MS = 420
+export const RECALL_INTRO_MS = 1500
+// A refused move stays on its square long enough to be seen; one that also works, to be read about.
+export const REFUSED_MS = 440
+export const ALSO_SERVES_MS = 1900
+// Still on the same move for this long: the hint button offers itself.
+export const WANT_HINT_MS = 20_000
+// The last move lands before the page turns.
+export const LINE_END_MS = 380
 export const AUTO_ADVANCE_MS = 600 // delay before auto-playing the next reply (blunder mode)
 export const NEXT_PUZZLE_MS = 2000 // delay before moving to the next puzzle

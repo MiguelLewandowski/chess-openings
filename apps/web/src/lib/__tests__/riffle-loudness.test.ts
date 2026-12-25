@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { APP_PAPER, PAPERS, connectOutput, pageTurnScore, type Paper } from '@/lib/sound'
+import { connectOutput } from '@/lib/sound'
+import { APP_PAPER, PAPERS, pageTurnScore, type Paper } from '@/lib/sound-scores'
 import { APP_RIFFLE, riffleVariation } from '@/lib/sound-cues'
 
 // The riffle rendered for real (an OfflineAudioContext, the same graph the browser builds, with

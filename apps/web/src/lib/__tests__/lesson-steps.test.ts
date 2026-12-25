@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
-import { knownMoveMs } from '../lesson-steps'
+import { knownMoveMs, knownInPractice, studentSide } from '../lesson-steps'
 
 // The passages between the parts of a lesson, driven through the store's actions as the screen does.
 
@@ -94,5 +94,30 @@ describe('the start already practised in another lesson', () => {
     expect(knownMoveMs(4)).toBe(350)
     expect(knownMoveMs(10) * 10).toBe(2600)
     expect(knownMoveMs(20)).toBe(200)
+  })
+})
+
+describe('the practice of a line with a known start', () => {
+  const line = { initialFen: START, moves: LONDON }
+
+  it('starts after what it shares with the line', () => {
+    expect(knownInPractice(line, line, 2)).toBe(2)
+    expect(knownInPractice(line, { ...line, moves: [LONDON[0]] }, 2)).toBe(2)
+    const other = [LONDON[0], { ...LONDON[1], san: 'other' }, ...LONDON.slice(2)]
+    expect(knownInPractice(line, { ...line, moves: other }, 2)).toBe(1)
+  })
+
+  it('starts from its own position when it is another one', () => {
+    expect(knownInPractice(line, { ...line, initialFen: '8/8/8/8/8/8/8/K1k5 w - - 0 1' }, 2)).toBe(0)
+  })
+})
+
+describe('the side the student plays', () => {
+  it('is the one to move, unless the first move is the other side\'s', () => {
+    const reply = [{ ...LONDON[0], isOpponentResponse: true }]
+    expect(studentSide(START, LONDON)).toBe('white')
+    expect(studentSide(START, reply)).toBe('black')
+    expect(studentSide(START.replace(' w ', ' b '), LONDON)).toBe('black')
+    expect(studentSide(START.replace(' w ', ' b '), reply)).toBe('white')
   })
 })

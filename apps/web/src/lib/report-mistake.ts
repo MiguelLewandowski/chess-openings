@@ -9,10 +9,12 @@ export interface MistakePlace {
   move: string | null
   // The lesson's address, without the site.
   page: string
+  // What was already written about it.
+  wrong?: string
 }
 
 // The e-mail a student sends about a mistake: where it is comes filled in, what is wrong is theirs.
-export function reportMistakeMail({ course, lesson, move, page }: MistakePlace, t: Messages['legal']['mistake']): string {
+export function reportMistakeMail({ course, lesson, move, page, wrong }: MistakePlace, t: Messages['legal']['mistake']): string {
   return contactMail({
     subject: format(t.subject, { course }),
     body: [
@@ -22,7 +24,7 @@ export function reportMistakeMail({ course, lesson, move, page }: MistakePlace, 
       format(t.page, { page }),
       '',
       t.what,
-      '',
+      wrong ?? '',
     ].join('\r\n'),
   })
 }

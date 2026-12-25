@@ -28,7 +28,7 @@ import type {
   VisitSource,
   CourseMonth,
   CourseOffer,
-  CourseOfferInput,
+  CourseOfferInput, CoursePreview,
   CourseStatus,
   SaleKey,
   ExerciseCompletion,
@@ -92,14 +92,6 @@ export interface AdminCourse {
   mode: AccessMode
   freeLessonCount: number
   holders: number
-}
-
-export interface CoursePreview {
-  course: string
-  name: string
-  language: Language
-  status: CourseStatus
-  lessonCount: number
 }
 
 export interface DueReview {
@@ -404,10 +396,12 @@ export const apiClient = {
       apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
   },
   previews: {
-    // Which draft a secret link opens; null for a link that no longer works.
+    // The book a secret link opens; null for a link that no longer works.
     look: (key: string) => apiFetchNullable<CoursePreview>('/course-previews/look', { method: 'POST', body: JSON.stringify({ key }) }),
     open: (key: string, token: string) =>
       apiFetch<{ course: string }>('/course-previews/open', { method: 'POST', body: JSON.stringify({ key }), token }),
+    note: (note: { lessonId: string; move?: string; text: string }, token: string) =>
+      apiFetch<void>('/course-previews/note', { method: 'POST', body: JSON.stringify(note), token }),
   },
   admin: {
     courses: (token: string) => apiFetch<AdminCourse[]>('/admin/courses', { token }),
