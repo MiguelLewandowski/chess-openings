@@ -19,6 +19,7 @@ export function BookOpening({
   author,
   by,
   sale,
+  grand = false,
   children,
 }: {
   book: BookOfferView
@@ -32,6 +33,8 @@ export function BookOpening({
   // "com {author}"
   by: string
   sale?: ReactNode
+  // The cover larger and, on a phone, alone above the words: for who sees the book the first time.
+  grand?: boolean
   children: ReactNode
 }) {
   return (
@@ -39,6 +42,7 @@ export function BookOpening({
       <div
         className={cn(
           'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:grid-rows-[auto_1fr]',
+          grand && 'max-sm:grid-cols-1 max-sm:justify-items-center',
           sale ? 'sm:gap-x-9 @4xl:grid-cols-[auto_minmax(0,1fr)_18.5rem]' : 'sm:gap-x-10',
         )}
       >
@@ -50,15 +54,15 @@ export function BookOpening({
           badge={null}
           board={book.board}
           lessons={book.lessons}
-          className="sm:row-span-2"
+          className={cn('sm:row-span-2', grand && '[zoom:1.5] sm:[zoom:1.3]')}
         />
-        <div className="min-w-0">
+        <div className={cn('min-w-0', grand && 'max-sm:text-center')}>
           <h1 lang={book.language} className="font-display text-title font-medium leading-[1.06] tracking-[-0.02em] text-ink-900 [overflow-wrap:anywhere] sm:-mt-1 sm:text-display">
             {book.name}
             {book.subtitle && <span className="block text-body tracking-normal sm:text-title">{book.subtitle}</span>}
           </h1>
           {author && (
-            <p className="mt-2.5 flex items-center gap-2.5 text-body leading-tight text-ink-900 sm:mt-3 sm:gap-3.5 sm:text-sub sm:leading-tight">
+            <p className={cn('mt-2.5 flex items-center gap-2.5 text-body leading-tight text-ink-900 sm:mt-3 sm:gap-3.5 sm:text-sub sm:leading-tight', grand && 'max-sm:justify-center')}>
               {author.photo && (
                 // eslint-disable-next-line @next/next/no-img-element -- a data: address: there is nothing to optimize
                 <img src={author.photo} alt="" width={48} height={48} className="h-9 w-9 shrink-0 rounded-[2px] border border-border-default object-cover sm:h-12 sm:w-12" />
@@ -76,7 +80,7 @@ export function BookOpening({
           </p>
           {book.languageNotice && <p className="mt-1 text-body text-ink-600">{book.languageNotice}.</p>}
         </div>
-        <div className="col-span-2 sm:col-span-1 sm:col-start-2">
+        <div className={cn('sm:col-start-2', grand ? 'w-full' : 'col-span-2 sm:col-span-1')}>
           <p lang={book.language} className="max-w-[36rem] font-display text-sub leading-snug text-ink-900">
             {promise}
           </p>

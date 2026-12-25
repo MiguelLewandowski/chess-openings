@@ -78,14 +78,14 @@ export const courses = defineMessages(
     },
     preview: {
       title: 'Prévia do curso',
-      lead: 'Este curso ainda não foi publicado. Com este link você joga todas as lições, sem criar conta.',
+      strip: 'Prévia privada. Só quem tem este link vê.',
+      noAccount: 'Você joga todas as lições sem criar conta.',
       open: 'Abrir o curso',
       invalidTitle: 'Este link não vale mais',
       invalid: 'Peça um link novo a quem mandou este.',
       home: 'Ir para o início',
       failed: 'Não deu para abrir agora. Tente de novo.',
     },
-    notice: 'Prévia: este curso ainda não foi publicado. Só quem tem o link vê esta página.',
   },
   {
     en: {
@@ -163,14 +163,14 @@ export const courses = defineMessages(
       },
       preview: {
         title: 'Course preview',
-        lead: 'This course is not published yet. With this link you play every lesson, with no account.',
+        strip: 'Private preview. Only people with this link see it.',
+        noAccount: 'You play every lesson with no account.',
         open: 'Open the course',
         invalidTitle: 'This link no longer works',
         invalid: 'Ask for a new link from whoever sent you this one.',
         home: 'Go to the home page',
         failed: 'It could not be opened right now. Try again.',
       },
-      notice: 'Preview: this course is not published yet. Only people with the link see this page.',
     },
     es: {
       admin: {
@@ -247,14 +247,14 @@ export const courses = defineMessages(
       },
       preview: {
         title: 'Vista previa del curso',
-        lead: 'Este curso todavía no está publicado. Con este enlace juegas todas las lecciones, sin crear cuenta.',
+        strip: 'Vista previa privada. Solo la ve quien tiene este enlace.',
+        noAccount: 'Juegas todas las lecciones sin crear cuenta.',
         open: 'Abrir el curso',
         invalidTitle: 'Este enlace ya no sirve',
         invalid: 'Pide un enlace nuevo a quien te mandó este.',
         home: 'Ir al inicio',
         failed: 'No se pudo abrir ahora. Inténtalo de nuevo.',
       },
-      notice: 'Vista previa: este curso todavía no está publicado. Solo quien tiene el enlace ve esta página.',
     },
   },
 )

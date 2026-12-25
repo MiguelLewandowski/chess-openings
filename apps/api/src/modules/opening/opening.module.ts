@@ -8,5 +8,6 @@ import { ProgressModule } from '../progress/progress.module'
   imports: [ProgressModule],
   controllers: [OpeningController],
   providers: [OpeningService, PrismaOpeningChoiceRepository],
+  exports: [OpeningService],
 })
 export class OpeningModule {}

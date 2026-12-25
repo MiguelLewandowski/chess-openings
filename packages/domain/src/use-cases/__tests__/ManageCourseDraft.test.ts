@@ -13,6 +13,7 @@ function fakes(initial: CourseDraftState) {
   const drafts: ICourseDraftRepository = {
     find: async (course) => (course === stored.course ? stored : null),
     findByPreviewKey: async (key) => (key === stored.previewKey ? stored : null),
+    findOpenLesson: async () => null,
     save: async (state) => {
       stored = state
       for (const [user, source] of access) if (source === 'PREVIEW') access.delete(user)
