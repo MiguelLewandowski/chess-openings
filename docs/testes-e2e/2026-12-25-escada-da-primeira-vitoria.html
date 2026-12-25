@@ -77,6 +77,18 @@
    "verificadoPeloAgente": "Teste da API: conta nova começa no primeiro degrau."
   },
   {
+   "nome": "Quem já sabe mover as peças encontra a Clara",
+   "tipo": "principal",
+   "quem": "Visitante novo",
+   "preCondicao": "Nenhuma partida jogada.",
+   "passos": [
+    "Em Hoje, responda \"Já sei\" à pergunta sobre mexer as peças",
+    "Abra /play"
+   ],
+   "esperado": "O adversário sugerido é a Clara, como antes.",
+   "verificadoPeloAgente": "Testes da regra (do zero, sem sinal, sabe mover, fez abertura) e da API."
+  },
+  {
    "nome": "Quem já jogava não volta para baixo",
    "tipo": "regressao",
    "quem": "Aluno com partidas contra a Clara ou mais fortes",
