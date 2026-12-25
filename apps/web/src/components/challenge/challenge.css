@@ -1,0 +1,61 @@
+/* A lesson of challenges, on the page of lesson.css: the marks of the series, the request in large
+   print and what the page answers. */
+.ch-marks { display: flex; align-items: center; gap: 9px; min-height: 22px; margin-bottom: 8px; }
+.ch-marks i { position: relative; width: 11px; height: 11px; border-radius: 48% 52% 50% 46% / 52% 47% 53% 48%; box-shadow: inset 0 0 0 1.5px var(--color-ink-500); }
+.ch-marks i[data-state=now] { box-shadow: inset 0 0 0 2px var(--color-ink-900); }
+.ch-marks i:is([data-state=clean], [data-state=helped]) { background: var(--color-ink-800); box-shadow: none; }
+/* The pencil goes around the one that took help. */
+.ch-marks i[data-state=helped]::after { content: ""; position: absolute; inset: -4px; border: 1.3px solid var(--pencil-soft); border-radius: 54% 46% 48% 52% / 46% 55% 45% 54%; transform: rotate(-14deg); }
+
+.ch-ask { font-size: 25px; line-height: 1.22; font-weight: 600; letter-spacing: -.008em; color: var(--color-ink-900); text-wrap: balance; outline: none; transition: color 160ms; }
+.ch-ask[data-past] { font-size: 18px; line-height: 1.32; font-weight: 500; letter-spacing: 0; color: var(--color-ink-600); }
+.ch-reply { margin-top: 8px; font-size: 21px; line-height: 1.34; color: var(--color-ink-900); text-wrap: pretty; }
+.ch-mate { margin-top: 6px; font-size: 32px; line-height: 1.08; font-weight: 600; letter-spacing: -.012em; color: var(--color-ink-900); }
+.ch .ls-aside { margin-top: 8px; }
+.ch-choice, .ch .ls-button[data-hint] { flex: 1 1 auto; padding: 0 12px; }
+.ch [data-hint] + .ls-button { min-width: max-content; }
+.ch .ls-foot { gap: 8px 10px; }
+
+/* The squares of an answer, on the board. */
+.ch .board-cell:is([data-mark~=chosen], [data-mark~=right]) { background-color: rgba(var(--square-cite), .5); }
+.ch .board-cell[data-mark~=right] { background-color: color-mix(in srgb, var(--color-accent) 62%, transparent); }
+/* The proof of a mate: the light goes around the king, a square at a time, 600 ms in all. */
+.ch .board-cell:is([data-mark~=shut], [data-mark~=own]) { animation: ch-shut 180ms ease-out both; animation-delay: calc(var(--n) * 60ms); }
+.ch .board-cell[data-mark~=shut] { --lit: color-mix(in srgb, var(--color-margin-ink) 58%, transparent); background-color: var(--lit); }
+.ch .board-cell[data-mark~=own] { --lit: rgba(var(--square-cite), .42); background-color: var(--lit); }
+.ch .board-cell[data-mark~=n0] { --n: 0; } .ch .board-cell[data-mark~=n1] { --n: 1; }
+.ch .board-cell[data-mark~=n2] { --n: 2; } .ch .board-cell[data-mark~=n3] { --n: 3; }
+.ch .board-cell[data-mark~=n4] { --n: 4; } .ch .board-cell[data-mark~=n5] { --n: 5; }
+.ch .board-cell[data-mark~=n6] { --n: 6; } .ch .board-cell[data-mark~=n7] { --n: 7; }
+@keyframes ch-shut { from { background-color: transparent; } }
+
+@container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
+  .ch-marks { min-height: 18px; margin-bottom: 4px; }
+  .ch-ask { font-size: 22px; }
+  .ch-ask[data-past] { font-size: 16px; }
+  .ch-mate { margin-top: 2px; font-size: 27px; }
+  .ch-reply { margin-top: 5px; font-size: 18px; line-height: 1.28; }
+  .ch .ls-aside { margin-top: 4px; font-size: 16px; line-height: 1.3; }
+}
+@container ls (min-aspect-ratio: 11/10) {
+  .ch-marks { gap: 11px; margin-bottom: 18px; }
+  .ch-marks i { width: 13px; height: 13px; }
+  .ch-ask { font-size: 32px; }
+  .ch-ask[data-past] { font-size: 20px; }
+  .ch-mate { margin-top: 14px; font-size: 46px; }
+  .ch-reply { margin-top: 14px; font-size: 26px; }
+}
+@container sheet (min-width: 470px) {
+  .ch-ask { font-size: 40px; }
+  .ch-ask[data-past] { font-size: 23px; }
+  .ch-mate { font-size: 60px; }
+  .ch-reply { font-size: 30px; }
+  .ch .ls-aside { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch .board-cell:is([data-mark~=shut], [data-mark~=own]) { animation: none; }
+}
+@media (forced-colors: active) {
+  .ch-marks i { border: 1px solid CanvasText; }
+  .ch-marks i:is([data-state=clean], [data-state=helped]) { background: CanvasText; forced-color-adjust: none; }
+}
