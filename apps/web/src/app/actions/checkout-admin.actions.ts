@@ -9,7 +9,8 @@ import { reportError } from '@/lib/report-error'
 import { getI18n } from '@/i18n/server'
 import { plural } from '@/i18n/format'
 
-type Result = { ok: boolean; text: string }
+// `code`: the refusal, in the API's name.
+type Result = { ok: boolean; text: string; code?: string }
 
 // Server actions are public endpoints: the role is checked here too, not only by the page.
 // `refusals`: what to say for each refusal the API names; any other failure says `failed`.
@@ -21,19 +22,21 @@ async function asAdmin(failed: string, refusals: Record<string, string>, change:
     revalidatePath('/', 'layout')
     return { ok: true, text }
   } catch (error) {
-    const refusal = refusals[apiErrorCode(error) ?? '']
-    if (refusal) return { ok: false, text: refusal }
+    const code = apiErrorCode(error) ?? ''
+    const refusal = refusals[code]
+    if (refusal) return { ok: false, text: refusal, code }
     reportError('admin: changeCheckout', error)
     return { ok: false, text: failed }
   }
 }
 
-export async function savePrice(course: string, input: CoursePriceInput): Promise<Result> {
+// `delivered`: the administrator read that clearing the day delivers the presale, and saved again.
+export async function savePrice(course: string, input: CoursePriceInput, delivered: boolean): Promise<Result> {
   const text = (await getI18n()).t.checkoutAdmin.price
   const problem = priceProblem(input, new Date())
   if (problem) return { ok: false, text: text.problems[problem] }
-  return asAdmin(text.failed, { PRESALE_OWED: text.owed, PRESALE_BEING_RETURNED: text.beingReturned }, async (token) => {
-    await apiClient.admin.savePrice(course, input, token)
+  return asAdmin(text.failed, { PRESALE_DELIVERY: text.delivers, PRESALE_BEING_RETURNED: text.beingReturned }, async (token) => {
+    await apiClient.admin.savePrice(course, { ...input, delivered }, token)
     return text.saved
   })
 }

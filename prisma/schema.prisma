@@ -314,6 +314,7 @@ model CoursePurchase {
   currency       String
   country        String?
   presale        Boolean
+  deliveredAt    DateTime?     // o curso da pré-venda chegou: desfazer outra pré-venda não mexe nesta compra
   paidAt         DateTime
   disputed       Boolean       @default(false)
   returnReason   ReturnReason?

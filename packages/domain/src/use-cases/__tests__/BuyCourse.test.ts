@@ -75,6 +75,7 @@ describe('buying a course of the house', () => {
         const seen: SeenBefore = {
           bought: [...purchases.values()].some((other) => other.paymentId !== payment.id && other.course === payment.course && isKept(other) && same(other)),
           presaleCalledOff: price?.calledOffAt != null,
+          courseReady: price !== null && !price.arrivesOn && !price.calledOffAt,
         }
         const next = decide(purchases.get(payment.id) ?? null, seen)
         purchases.set(payment.id, next)
@@ -237,6 +238,14 @@ describe('buying a course of the house', () => {
         expect(await settle.execute('pi_3')).toMatchObject({ kind: 'returned', reason: 'PRESALE', purchase: { returnState: 'ASKED' } })
       })
 
+      it('keeps the course of a presale that was delivered, even when a later one was called off', async () => {
+        purchases.set('pi_1', { ...purchases.get('pi_1')!, deliveredAt: now })
+        price = { ...PRICE, calledOffAt: now }
+        won()
+        expect(await settle.execute('pi_1')).toMatchObject({ kind: 'kept', opened: true, course: COURSE })
+        expect(purchases.get('pi_1')).toMatchObject({ returnReason: null, returnState: null })
+      })
+
       it('asks for the return the dispute had stopped', async () => {
         payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', countries: ['DE'], disputed: true })
         await settle.execute('pi_2')
@@ -291,6 +300,15 @@ describe('buying a course of the house', () => {
       expect(await settle.execute('pi_1')).toMatchObject({ kind: 'returned', reason: 'PRESALE' })
       payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', email: 'bia@example.com', presale: false })
       expect(await settle.execute('pi_2')).toMatchObject({ kind: 'kept' })
+    })
+
+    it('a payment of the presale that lands once the course is ready is delivered at once', async () => {
+      await settle.execute('pi_1')
+      expect(purchases.get('pi_1')?.deliveredAt).toBeNull()
+      price = { ...PRICE, presaleAmount: null, presaleEndsOn: null, arrivesOn: null }
+      payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', email: 'bia@example.com' })
+      expect(await settle.execute('pi_2')).toMatchObject({ kind: 'kept' })
+      expect(purchases.get('pi_2')?.deliveredAt).toEqual(PAID.paidAt)
     })
 
     it('is not asked for when the bank of the card is already taking it', async () => {

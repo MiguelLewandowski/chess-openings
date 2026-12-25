@@ -14,8 +14,9 @@ import { Feedback, Field, fieldClass } from './OfferForm'
 export function PriceForm({ course, price, mode }: { course: string; price: AdminPrice | null; mode: AdminCheckout['mode'] }) {
   const text = useI18n().t.checkoutAdmin.price
   const router = useRouter()
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [message, setMessage] = useState<Awaited<ReturnType<typeof savePrice>> | null>(null)
   const [pending, startTransition] = useTransition()
+  const delivers = message?.code === 'PRESALE_DELIVERY'
   const run = (change: () => ReturnType<typeof savePrice>) =>
     startTransition(async () => {
       const result = await change()
@@ -26,6 +27,8 @@ export function PriceForm({ course, price, mode }: { course: string; price: Admi
   return (
     <form
       className="mt-5 space-y-5"
+      // What was read no longer describes what would be saved.
+      onChange={() => setMessage(null)}
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -38,7 +41,7 @@ export function PriceForm({ course, price, mode }: { course: string; price: Admi
             presaleAmount: value('presaleAmount') ? cents('presaleAmount') : null,
             presaleEndsOn: value('presaleEndsOn') || null,
             arrivesOn: value('arrivesOn') || null,
-          }),
+          }, delivers),
         )
       }}
     >
@@ -60,7 +63,7 @@ export function PriceForm({ course, price, mode }: { course: string; price: Admi
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {text.save}
+          {delivers ? text.deliver : text.save}
         </Button>
         {price && !price.calledOffAt && (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => run(() => stopSelling(course))}>

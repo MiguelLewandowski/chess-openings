@@ -458,13 +458,97 @@ describe('The checkout of the house (e2e)', () => {
     }, 30_000)
   })
 
+  describe('a second presale of a course already delivered', () => {
+    const as = (token: string) => ({ Authorization: `Bearer ${token}` })
+    const setPrice = (body: object) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send({ amount: 2000, ...body })
+    const reopen = () => setPrice({ presaleAmount: 1500, presaleEndsOn: '2099-05-31', arrivesOn: '2099-07-15' }).expect(200)
+    const callOff = (agreed: object) => http().post(`/api/admin/checkout/presales/${COURSE}/call-off`).set(as(admin)).send(agreed)
+    const presale = async () => (await http().get('/api/admin/checkout').set(as(admin)).expect(200)).body.presales[0]
+    const paid = async (email: string) => {
+      const { payment } = await buy(null, { email })
+      await notice('checkout.session.completed', payment).expect(200)
+      return payment
+    }
+    const dispute = async (payment: string, status: string) => {
+      stripe.payments.get(payment)!.dispute = status
+      await notice(status === 'needs_response' ? 'charge.dispute.created' : 'charge.dispute.closed', payment).expect(200)
+    }
+    const allReturned = (count: number) => until(async () => (await ctx.prisma.coursePurchase.count({ where: { returnReason: 'PRESALE', returnState: 'DONE' } })) === count)
+    const returns = () => stripe.returns.map(({ payment }) => payment).sort()
+    const isOpen = async (orderId: string) => (await ctx.prisma.courseSale.findFirstOrThrow({ where: { orderId } })).status === 'APPROVED'
+
+    it('called off, returns only what was bought in it, though nobody was told that the first arrived', async () => {
+      const first = { kept: await paid('a1@example.com'), won: await paid('a2@example.com'), lost: await paid('a3@example.com'), returned: await paid('a4@example.com') }
+      await dispute(first.won, 'needs_response')
+      await dispute(first.lost, 'needs_response')
+      stripe.refundByHand(first.returned)
+      await notice('charge.refunded', first.returned).expect(200)
+      expect((await presale()).waiting).toEqual({ count: 1, total: 1000 })
+
+      expect((await setPrice({ arrivesOn: null }).expect(409)).body.code).toBe('PRESALE_DELIVERY')
+      expect((await presale()).waiting.count).toBe(1)
+      await setPrice({ arrivesOn: null, delivered: true }).expect(200)
+      await reopen()
+      expect(await ctx.prisma.coursePurchase.count({ where: { arrivalToldAt: { not: null } } })).toBe(0)
+      expect((await presale()).waiting).toEqual({ count: 0, total: 0 })
+
+      const second = [await paid('b1@example.com'), await paid('b2@example.com')]
+      await setPrice({ amount: 2500, arrivesOn: '2099-08-15' }).expect(200)
+      second.push(await paid('b3@example.com'))
+      await dispute(first.won, 'won')
+      expect((await presale()).waiting).toEqual({ count: 3, total: 5500 })
+      expect((await callOff({ count: 4, total: 6500 }).expect(409)).body.code).toBe('PRESALE_CHANGED')
+
+      await callOff({ count: 3, total: 5500 }).expect(204)
+      await allReturned(3)
+      expect(returns()).toEqual([...second].sort())
+      for (const payment of second) expect(await isOpen(payment)).toBe(false)
+      for (const payment of [first.kept, first.won]) {
+        expect(await purchase(payment)).toMatchObject({ returnReason: null, returnState: null, disputed: false })
+        expect(await isOpen(payment)).toBe(true)
+      }
+      expect(await purchase(first.lost)).toMatchObject({ disputed: true, returnReason: null })
+      expect(await purchase(first.returned)).toMatchObject({ returnReason: 'BY_HAND', returnState: 'DONE' })
+
+      // The bank decides for the house only now, with the second presale already undone.
+      await dispute(first.lost, 'won')
+      expect(await purchase(first.lost)).toMatchObject({ disputed: false, returnReason: null })
+      expect(await isOpen(first.lost)).toBe(true)
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(returns()).toEqual([...second].sort())
+    }, 30_000)
+
+    it('a payment of the first that lands after the delivery is not part of the second', async () => {
+      const late = sessionOf((await open(null).expect(200)).body.url)
+      await setPrice({ arrivesOn: null }).expect(200)
+      const payment = stripe.pay(late, { email: 'late@example.com' })
+      await notice('checkout.session.completed', payment).expect(200)
+      await reopen()
+      const second = await paid('b1@example.com')
+      await callOff({ count: 1, total: 1500 }).expect(204)
+      await allReturned(1)
+      expect(returns()).toEqual([second])
+      expect(await isOpen(payment)).toBe(true)
+    }, 20_000)
+
+    it('a dispute won after its own presale was undone goes back, even without a price', async () => {
+      const payment = await paid('a1@example.com')
+      await dispute(payment, 'needs_response')
+      await callOff({ count: 0, total: 0 }).expect(204)
+      await http().delete(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).expect(204)
+      await dispute(payment, 'won')
+      await allReturned(1)
+      expect(returns()).toEqual([payment])
+    }, 20_000)
+  })
+
   describe('the course of a presale arrives', () => {
     const HOUR = 60 * 60_000
     const ago = (ms: number) => new Date(Date.now() - ms)
     const as = (token: string) => ({ Authorization: `Bearer ${token}` })
     const tell = (body: object = {}, token = admin) => http().post(`/api/admin/checkout/presales/${COURSE}/tell-buyers`).set(as(token)).send(body)
     const arrival = async () => (await http().get('/api/admin/checkout').set(as(admin)).expect(200)).body.presales[0]?.arrival
-    const setPrice = (arrivesOn: string | null) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send({ amount: 2000, arrivesOn }).expect(200)
+    const setPrice = (arrivesOn: string | null) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send({ amount: 2000, arrivesOn, delivered: true }).expect(200)
     const paid = async (token: string | null, over: { card?: Card; language?: string } = {}) => {
       const { body } = await open(token, { language: over.language ?? 'en' }).expect(200)
       const payment = stripe.pay(sessionOf(body.url), over.card ?? {})

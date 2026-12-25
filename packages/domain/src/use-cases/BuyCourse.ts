@@ -103,7 +103,7 @@ export class SettlePayment {
     // Only counts the first time: later on this very purchase is what opened the course.
     const opened = userId !== null && (await this.access.hasAccess(userId, course))
     const purchase = await this.purchases.record(payment, (current, seen) =>
-      applyPayment(current, payment, { closedCountries: this.closedCountries(), alreadyHasCourse: opened || seen.bought, presaleCalledOff: seen.presaleCalledOff }),
+      applyPayment(current, payment, { closedCountries: this.closedCountries(), alreadyHasCourse: opened || seen.bought, presaleCalledOff: seen.presaleCalledOff, courseReady: seen.courseReady }),
     )
 
     const key: SaleKey = { platform: 'STRIPE', orderId: paymentId, productId: course }
