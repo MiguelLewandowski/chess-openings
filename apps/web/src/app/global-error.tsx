@@ -4,7 +4,8 @@
 // never renders. It replaces the whole document, so it must ship its own <html>/<body>
 // and cannot rely on the app's styles being mounted.
 
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
+import { usePageError } from '@/hooks/usePageError'
 import { errors } from '@/i18n/messages/errors'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_TAG, isLocale, type Locale } from '@/i18n/locales'
 
@@ -30,9 +31,7 @@ export default function GlobalError({
   const locale = useSyncExternalStore(subscribe, browserLocale, () => DEFAULT_LOCALE)
   const t = errors[locale].global
 
-  useEffect(() => {
-    console.error('Global error:', error)
-  }, [error])
+  usePageError(error)
 
   return (
     <html lang={LOCALE_TAG[locale]}>

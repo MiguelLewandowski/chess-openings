@@ -26,6 +26,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Route,
+  TriangleAlert,
   Wrench,
   X,
   type LucideIcon,
@@ -88,6 +89,7 @@ const ADMIN_NAV: AdminItem[] = [
   { href: '/admin/vendas', label: 'sales', icon: Receipt },
   { href: '/admin/pedidos', label: 'courseRequests', icon: ListOrdered },
   { href: '/admin/numeros', label: 'metrics', icon: ChartColumn },
+  { href: '/admin/erros', label: 'appErrors', icon: TriangleAlert },
 ]
 
 // Lessons are reached from the library, so they keep "Biblioteca" highlighted. The

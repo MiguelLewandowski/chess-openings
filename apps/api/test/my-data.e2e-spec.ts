@@ -226,16 +226,19 @@ describe('My data: download, delete, forget (e2e)', () => {
       expect(await forget()).toMatchObject({ guests: 120 })
     })
 
-    it('forgets old password links, reminder records and the secrets of past days', async () => {
+    it('forgets old password links, reminder records, errors and the secrets of past days', async () => {
       const { id } = await signUp()
       const link = (tokenHash: string, createdAt: Date) => ({ userId: id, tokenHash, expiresAt: createdAt, createdAt })
       await ctx.prisma.passwordResetToken.createMany({ data: [link('old', daysAgo(8)), link('new', daysAgo(6))] })
       await ctx.prisma.studyReminderSent.createMany({ data: [{ userId: id, day: '2026-01-01', createdAt: daysAgo(91) }, { userId: id, day: '2026-01-02', createdAt: daysAgo(89) }] })
       await ctx.prisma.visitorSalt.createMany({ data: [{ day: '2020-01-01', salt: 'a' }, { day: '2999-01-01', salt: 'b' }] })
+      const error = (fingerprint: string, lastSeenAt: Date) => ({ fingerprint, origin: 'api', place: 'x', kind: 'Error', message: 'x', firstSeenAt: daysAgo(200), lastSeenAt })
+      await ctx.prisma.appError.createMany({ data: [error('old', daysAgo(91)), error('recent', daysAgo(89))] })
 
-      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, buyerEmails: 0, visitorSalts: 1, assistantQuestions: 0 })
+      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, buyerEmails: 0, visitorSalts: 1, assistantQuestions: 0, appErrors: 1 })
 
       expect((await ctx.prisma.passwordResetToken.findMany()).map((t) => t.tokenHash)).toEqual(['new'])
+      expect((await ctx.prisma.appError.findMany()).map((e) => e.fingerprint)).toEqual(['recent'])
       expect((await ctx.prisma.visitorSalt.findMany()).map((s) => s.day)).toEqual(['2999-01-01'])
     })
 
