@@ -60,6 +60,7 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.sparringGame.create({ data: { userId, gameId: 'g', startFen: 'x', moves: ['e4'], player: 'white', ending: 'win', studentMoves: 1, xpEarned: 5 } })
     await prisma.userOpeningChoice.create({ data: { userId, family: 'italiana', style: 'BALANCED' } })
     await prisma.courseAccess.create({ data: { userId, course: 'italiana', source: 'CODE' } })
+    await prisma.coursePurchase.create({ data: { paymentId: `pi_${userId}`, userId, course: 'italiana', email: `ana-${userId}@example.com`, language: 'pt', amount: 100, currency: 'USD', presale: false, paidAt: new Date() } })
     await prisma.courseRequest.create({ data: { userId, requester: `user:${userId}`, family: 'English', familyKey: 'english', color: 'white', platform: 'lichess', language: 'pt', day: '2026-12-01' } })
     await prisma.passwordResetToken.create({ data: { userId, tokenHash: `h-${userId}`, expiresAt: new Date() } })
     await prisma.studyReminderSent.create({ data: { userId, day: '2026-12-01' } })
@@ -74,6 +75,8 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.gameMistakeAttempt.create({ data: { userId, attemptId: 'a', mistakeId: mistake.id, result: 'solved', quality: 5, xpEarned: 5 } })
     const card = await prisma.safetyCard.create({ data: { userId, puzzleId: puzzle.id, kind: 'hanging' } })
     await prisma.safetyAttempt.create({ data: { userId, attemptId: 'a', cardId: card.id, result: 'solved', quality: 5, xpEarned: 5, squares: [] } })
+    const own = await prisma.repertoireMove.create({ data: { userId, color: 'black', positionKey: 'x', nextKey: 'y', line: 'd4', san: 'd5', source: 'OWN', nextReview: new Date() } })
+    await prisma.repertoireAttempt.create({ data: { userId, attemptId: 'a', moveId: own.id, result: 'solved', quality: 5, xpEarned: 5 } })
     await prisma.assistantUsage.create({ data: { userId, day: '2026-12-01', count: 2 } })
     await prisma.coordinateRound.create({ data: { userId, roundId: 'r', kind: 'name', mode: 'timed', side: 'white', correct: 1, total: 1, bestCombo: 1, xpEarned: 1 } })
   }

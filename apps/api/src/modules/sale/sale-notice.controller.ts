@@ -1,7 +1,7 @@
 import { Controller, HttpCode, Post, Req, type RawBodyRequest } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import type { SalesPlatform } from '@chess-openings/domain'
+import type { NoticePlatform } from '@chess-openings/domain'
 import type { Request } from 'express'
 import { SaleService } from './sale.service'
 
@@ -32,7 +32,7 @@ export class SaleNoticeController {
     return this.receive('KIWIFY', req)
   }
 
-  private async receive(platform: SalesPlatform, req: RawBodyRequest<Request>) {
+  private async receive(platform: NoticePlatform, req: RawBodyRequest<Request>) {
     await this.sales.receive(platform, { body: req.rawBody ?? Buffer.alloc(0), headers: req.headers, query: req.query })
     return { received: true }
   }

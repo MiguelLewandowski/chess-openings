@@ -1,13 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
-import { SALES_PLATFORMS, type SaleStatus, type SalesPlatform } from '@chess-openings/domain'
+import { NOTICE_PLATFORMS, SALES_PLATFORMS, type NoticePlatform, type SaleStatus, type SalesPlatform } from '@chess-openings/domain'
 import { NormalizedEmail } from '../../../common/normalized-email.decorator'
 import { SaleTallyDto } from '../../course/dto/course-report.dto'
 
 const NO_SPACE = /^\S+$/
 
 export class ProductKeyDto {
-  @ApiProperty({ enum: SALES_PLATFORMS }) @IsIn(SALES_PLATFORMS) platform: SalesPlatform
+  @ApiProperty({ enum: NOTICE_PLATFORMS }) @IsIn(NOTICE_PLATFORMS) platform: NoticePlatform
   @ApiProperty({ description: 'The number the platform knows the product by.' }) @IsString() @MaxLength(100) @Matches(NO_SPACE) productId: string
 }
 
@@ -15,7 +15,9 @@ export class LinkProductDto extends ProductKeyDto {
   @ApiProperty({ example: 'defesa-siciliana' }) @IsString() @MaxLength(200) course: string
 }
 
-export class SendCodeDto extends ProductKeyDto {
+export class SendCodeDto {
+  @ApiProperty({ enum: SALES_PLATFORMS }) @IsIn(SALES_PLATFORMS) platform: SalesPlatform
+  @ApiProperty({ description: 'For a sale of the house, the course.' }) @IsString() @MaxLength(200) @Matches(NO_SPACE) productId: string
   @ApiProperty() @IsString() @MaxLength(100) orderId: string
   @ApiPropertyOptional({ description: 'Another address, for a buyer who typed theirs wrong.' }) @IsOptional() @NormalizedEmail() @IsEmail() email?: string
 }
@@ -34,7 +36,7 @@ export class SaleDto {
 }
 
 export class PlatformStateDto {
-  @ApiProperty({ enum: SALES_PLATFORMS }) platform: SalesPlatform
+  @ApiProperty({ enum: NOTICE_PLATFORMS }) platform: NoticePlatform
   @ApiProperty({ description: 'Its secret is set here, so its notices are taken.' }) ready: boolean
   @ApiProperty({ type: String, nullable: true, description: 'What to paste in the platform; null when the public address of the API is not known.' })
   noticeUrl: string | null

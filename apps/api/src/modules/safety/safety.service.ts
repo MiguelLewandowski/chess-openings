@@ -24,7 +24,7 @@ import { ChessBoardSafety } from '../../infrastructure/services/chess-board-safe
 import { PrismaSafetyDrillRepository } from '../../infrastructure/repositories/prisma-safety-drill.repository'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
-import { streakColumns } from '../../infrastructure/streak.columns'
+import { cardColumns, cardOutcome, studentColumns } from '../../infrastructure/card-practice.columns'
 import { ProgressService } from '../progress/progress.service'
 
 const SEED_RANGE = 2 ** 31
@@ -168,27 +168,8 @@ export class SafetyService {
 
     // The attempt goes first: a concurrent send of the same answer fails on its unique index.
     await tx.safetyAttempt.create({ data: { userId, attemptId, cardId, result: result.result, quality: result.quality, xpEarned: result.xpEarned, squares } })
-    await tx.safetyCard.update({
-      where: { id: cardId },
-      data: {
-        easinessFactor: result.sm2.easinessFactor,
-        interval: result.sm2.interval,
-        repetitions: result.sm2.repetitions,
-        nextReview: result.sm2.nextReview,
-        // One answer per serve: a second one needs the card handed out again.
-        servedAt: null,
-      },
-    })
-    await tx.user.update({
-      where: { id: userId },
-      data: {
-        ...streakColumns(result.streak),
-        lastStudyDate: result.dailyXpDate,
-        xp: { increment: result.xpEarned },
-        dailyXp: result.dailyXp,
-        dailyXpDate: result.dailyXpDate,
-      },
-    })
+    await tx.safetyCard.update({ where: { id: cardId }, data: cardColumns(result) })
+    await tx.user.update({ where: { id: userId }, data: studentColumns(result) })
 
     return {
       result: result.result,
@@ -196,13 +177,7 @@ export class SafetyService {
       missed: result.missed,
       extra: result.extra,
       pieces: result.drill.pieces,
-      xpEarned: result.xpEarned,
-      dailyCapReached: result.dailyCapReached,
-      nextReview: result.sm2.nextReview.toISOString(),
-      intervalDays: result.sm2.interval,
-      dailyGoal: result.dailyGoal,
-      streak: result.streak.streak,
-      levelAfter: result.levelAfter,
+      ...cardOutcome(result),
     }
   }
 

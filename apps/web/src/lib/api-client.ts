@@ -31,6 +31,8 @@ import type {
   CourseLadder,
   CourseMonth,
   CourseOffer,
+  CoursePriceInput,
+  PresaleTally,
   CourseOfferInput, CoursePreview,
   CourseStatus,
   SaleKey,
@@ -67,6 +69,8 @@ import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
 import { reportError } from './report-error'
+import type { AdminCheckout, AdminPrice } from './money-back'
+import type { PurchaseOutcome } from './purchase'
 import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
@@ -432,6 +436,13 @@ export const apiClient = {
     preview: (code: string) =>
       apiFetchNullable<{ course: string; status: AccessCodeStatus }>('/access/preview', { method: 'POST', body: JSON.stringify({ code }) }),
   },
+  checkout: {
+    // The address of the page to pay on. The API sets the price and says who it does not sell to.
+    open: (input: { course: string; country: string; language: Language }, token?: string) =>
+      apiFetch<{ url: string }>('/checkout', { method: 'POST', body: JSON.stringify(input), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
+    comeBack: (checkoutId: string) =>
+      apiFetch<PurchaseOutcome>('/checkout/return', { method: 'POST', body: JSON.stringify({ checkoutId }), timeoutMs: OUTSIDE_TIMEOUT_MS }),
+  },
   courseRequests: {
     // A signed-in player's token keeps their account on the request, to tell them when it is out.
     create: (input: { family: string; color: PieceColor; platform: GamePlatform; language: Language }, token?: string) =>
@@ -483,6 +494,16 @@ export const apiClient = {
       apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
+    checkout: (token: string) => apiFetch<AdminCheckout>('/admin/checkout', { token }),
+    checkoutPrices: (token: string) => apiFetch<AdminPrice[]>('/admin/checkout/prices', { token }),
+    savePrice: (course: string, price: CoursePriceInput & { delivered: boolean }, token: string) =>
+      apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'PUT', body: JSON.stringify(price), token }),
+    removePrice: (course: string, token: string) => apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'DELETE', token }),
+    callOffPresale: (course: string, agreed: PresaleTally, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/call-off`, { method: 'POST', body: JSON.stringify(agreed), token }),
+    tellBuyers: (course: string, unsure: boolean, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/tell-buyers`, { method: 'POST', body: JSON.stringify({ unsure }), token }),
+    retryReturns: (token: string) => apiFetch<{ retried: number }>('/admin/checkout/returns/retry', { method: 'POST', token }),
     errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
     solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),

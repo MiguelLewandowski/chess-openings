@@ -25,6 +25,8 @@ import { licenses } from './licenses'
 import { courses } from './courses'
 import { pawn } from './pawn'
 import { sales } from './sales'
+import { checkoutAdmin } from './checkout-admin'
+import { purchase } from './purchase'
 import { appErrors } from './app-errors'
 import { book } from './book'
 import { legal } from './legal'
@@ -61,6 +63,8 @@ const AREAS = {
   courses,
   pawn,
   sales,
+  checkoutAdmin,
+  purchase,
   appErrors,
   book,
   legal,

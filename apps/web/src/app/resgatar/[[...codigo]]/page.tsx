@@ -8,8 +8,10 @@ import { PublicHeader } from '@/components/layout/PublicHeader'
 import { buttonClasses } from '@/components/ui'
 import { apiClient } from '@/lib/api-client'
 import { openingBook } from '@/lib/book-offer'
+import { cn } from '@/lib/cn'
 import { accountHref, codeProblem, type RedeemErrorCode } from '@/lib/course-access'
 import { getSession } from '@/lib/session'
+import { format, formatDay } from '@/i18n/format'
 import { getI18n } from '@/i18n/server'
 import { CodeProblem } from './CodeProblem'
 import { OpenCourse } from './OpenCourse'
@@ -95,10 +97,13 @@ export default async function RedeemPage({ params, searchParams }: RedeemPagePro
     )
   }
   const { opening } = found
+  // Bought in a presale: the course is still being made.
+  const arrivesOn = opening?.price?.arrivesOn
   return (
     <Frame home={t.home.header.home}>
-      <BookStage book={opening && openingBook(opening, locale, t)} author={opening?.offer?.author ?? null} by={t.book.by} title={redeem.ready}>
-        <p className="mt-4 text-body leading-snug text-ink-700 text-pretty">{redeem.why}</p>
+      <BookStage book={opening && openingBook(opening, locale, t)} author={opening?.offer?.author ?? null} by={t.book.by} title={arrivesOn ? t.purchase.back.onItsWay : redeem.ready}>
+        {arrivesOn && <p className="mt-4 text-body leading-snug text-ink-900">{format(t.purchase.back.arrives, { date: formatDay(locale, arrivesOn) })}</p>}
+        <p className={cn('text-body leading-snug text-ink-700 text-pretty', arrivesOn ? 'mt-2' : 'mt-4')}>{redeem.why}</p>
         <div className="mt-5 flex flex-col items-center gap-3 sm:items-start">
           <Link href={accountHref('register', code)} className={buttonClasses({ size: 'name', className: 'w-full sm:w-auto' })}>
             {redeem.createAccount}

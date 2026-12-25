@@ -19,7 +19,9 @@ loadEnv({ path: path.join(repoRoot, '.env'), quiet: true })
 
 export const cache = new DiskCache(path.join(repoRoot, '.cache', 'lesson-author'))
 
-export function createEngine(options: { stockfish?: string; depth: number; log: (m: string) => void }): Engine {
+// `cloudFirst`: the cloud looks far deeper than a local run and answers in one request, but only for
+// positions many people looked at.
+export function createEngine(options: { stockfish?: string; depth: number; cloudFirst?: boolean; log: (m: string) => void }): Engine {
   const engines: Engine[] = []
   const stockfishPath = options.stockfish ?? process.env.STOCKFISH_PATH
   if (stockfishPath && !existsSync(stockfishPath)) {
@@ -30,7 +32,8 @@ export function createEngine(options: { stockfish?: string; depth: number; log: 
   }
   if (stockfishPath) engines.push(new StockfishEngine(stockfishPath, options.depth))
   else options.log('Aviso: sem Stockfish local, só a avaliação em nuvem da Lichess (cobre bem teoria popular; posições raras ficam sem avaliação).')
-  engines.push(new LichessCloudEngine())
+  if (options.cloudFirst) engines.unshift(new LichessCloudEngine())
+  else engines.push(new LichessCloudEngine())
   return new CachedEngine(engines, cache)
 }
 

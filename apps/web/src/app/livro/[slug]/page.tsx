@@ -19,6 +19,7 @@ import { apiClient } from '@/lib/api-client'
 import { bookPreview } from '@/lib/arrival-text'
 import { bookOffer } from '@/lib/book-offer'
 import { isOpeningBook } from '@/lib/bookshelf'
+import { courseSale } from '@/lib/course-sale'
 import { unlockSample } from '@/lib/course-access'
 import { courseFacts } from '@/lib/course-facts'
 import { courseName } from '@/lib/course-name'
@@ -54,7 +55,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
   // itself, not with the shelf. Without them the page still opens the first lesson.
   const detail = await apiClient.openings.findBySlug((await params).slug).catch(() => null)
   const offer = detail?.offer ?? null
-  const sold = course.closed > 0 && Boolean(offer?.buyUrl)
+  const sale = course.closed > 0 && detail ? courseSale(detail, 'curso', locale) : null
   const signIn = { label: t.home.header.login, href: `/login?next=${encodeURIComponent(`/openings/${course.slug}`)}` }
 
   const free = course.lessons - course.closed
@@ -79,7 +80,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           facts={courseFacts({ audience: detail?.audience ?? null, minutesPerLesson: detail?.minutesPerLesson ?? null, author: offer?.author?.name ?? null }, t.book.facts)}
           author={offer?.author ?? null}
           by={t.book.by}
-          sale={sold && <BookSale course={course.slug} offer={offer} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t.access.buy} />}
+          sale={sale && <BookSale course={course.slug} sale={sale} author={offer?.author?.name ?? null} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t} />}
         >
           {course.firstLesson && course.first ? (
             <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
@@ -95,14 +96,14 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
                 className="md:shrink-0"
                 buttonClassName="w-full sm:w-auto"
               />
-              {!sold && (
+              {!sale && (
                 <p className="text-center text-body text-ink-600 sm:text-left">
                   {course.closed > 0 ? unlockSample(t.access.unlock, free, course.lessons) : t.home.hero.free}
                 </p>
               )}
             </div>
           ) : (
-            !sold && (
+            !sale && (
               <Link href={signIn.href} className={buttonClasses({ size: 'lg' })}>
                 {signIn.label}
               </Link>
@@ -115,7 +116,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           language={course.language}
           locale={locale}
           t={t}
-          foot={sold && <BookRest course={course.slug} offer={offer} free={free} total={course.lessons} t={t.access} />}
+          foot={sale && <BookRest course={course.slug} sale={sale} free={free} total={course.lessons} t={t.access} />}
         />
         <p className="text-center">
           <Link href="/#estante" className="inline-block py-2 font-display text-body font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">

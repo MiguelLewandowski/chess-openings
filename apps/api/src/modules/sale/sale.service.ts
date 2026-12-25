@@ -14,8 +14,8 @@ import {
   type IMailer,
   type ISaleNoticeReader,
   type RawNotice,
+  type NoticePlatform,
   type SaleKey,
-  type SalesPlatform,
 } from '@chess-openings/domain'
 import { getHotmartWebhookToken, getKiwifyWebhookToken, getPublicApiUrl, getWebOrigin } from '../../common/env'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -45,7 +45,7 @@ function mailFailure(error: unknown): string {
 @Injectable()
 export class SaleService {
   private readonly logger = new Logger('Sales')
-  private readonly readers: Record<SalesPlatform, ISaleNoticeReader>
+  private readonly readers: Record<NoticePlatform, ISaleNoticeReader>
   private readonly recordSale: RecordSale
   private readonly linkSoldProduct: LinkSoldProduct
   private readonly sendCourseCode: SendCourseCode
@@ -67,7 +67,7 @@ export class SaleService {
     this.warnUnreadable = new WarnUnreadableNotice(mailer)
   }
 
-  async receive(platform: SalesPlatform, raw: RawNotice): Promise<void> {
+  async receive(platform: NoticePlatform, raw: RawNotice): Promise<void> {
     const read = this.readers[platform].read(raw)
     if (read.kind === 'off') throw new NotFoundException()
     if (read.kind === 'forged') {
@@ -89,8 +89,8 @@ export class SaleService {
     void this.settle(sale)
   }
 
-  // Nobody waits for it, so it never throws.
-  private async settle(key: SaleKey): Promise<void> {
+  // Delivers the code, or tells the house why not. Nobody waits for it, so it never throws.
+  async settle(key: SaleKey): Promise<void> {
     const order = `${key.platform} ${key.orderId}`
     try {
       const { codeNotSent, houseNotTold } = await this.settleSale.execute({ key, webOrigin: getWebOrigin() })
@@ -160,7 +160,8 @@ export class SaleService {
         { platform: 'HOTMART', ready: getHotmartWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/hotmart` },
         { platform: 'KIWIFY', ready: getKiwifyWebhookToken() !== null, noticeUrl: api && `${api}/sale-notices/kiwify` },
       ],
-      products,
+      // The house sells by course: only the other platforms have products to link.
+      products: products.flatMap(({ platform, ...product }) => (platform === 'STRIPE' ? [] : [{ platform, ...product }])),
       sales: sales.map(({ code, ...sale }) => ({ ...sale, code: code?.code ?? null, redeemed: (code?.usedCount ?? 0) > 0 })),
     }
   }

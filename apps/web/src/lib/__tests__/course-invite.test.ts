@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { CourseOffer, OpeningDetail } from '@chess-openings/domain'
+import type { CourseOffer, OpeningDetail, PriceNow } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
 import { courseInvite, courseLine } from '../course-invite'
 
 const lessons = [1, 2, 3].map((order) => ({ id: `l${order}`, title: `Lição ${order}`, order, branch: null }))
-const course = (offer: CourseOffer | null, freeLessonCount = 1) =>
+const course = (offer: CourseOffer | null, freeLessonCount = 1, price: PriceNow | null = null) =>
   ({
     name: 'Finais de Exemplo',
     slug: 'finais-de-exemplo',
@@ -15,6 +15,7 @@ const course = (offer: CourseOffer | null, freeLessonCount = 1) =>
     lessons,
     cover: null,
     offer,
+    price,
     access: { status: 'PUBLISHED', mode: 'PAID', freeLessonCount, granted: false },
   }) as unknown as OpeningDetail
 
@@ -53,7 +54,14 @@ describe('courseInvite', () => {
     expect(action.label).toBe('Comprar o curso')
   })
 
-  it('leads to the course page when the course is not sold on a site', () => {
+  it('leads to the page of the house when it sells the course itself', () => {
+    const price: PriceNow = { currency: 'USD', amount: 2000, laterAmount: 3000, presaleEndsOn: '2027-01-31', arrivesOn: '2027-03-15' }
+    const { how, action } = courseInvite(course(sold, 1, price), 'fim', 'pt', messagesFor('pt'))
+    expect(action).toEqual({ label: 'Comprar por US$\u00a020', href: '/comprar/finais-de-exemplo', buy: { course: 'finais-de-exemplo', place: 'fim' } })
+    expect(how).toBe('O curso chega em 15 de março de 2027. Se ele não for feito, você recebe todo o dinheiro de volta.')
+  })
+
+  it('leads to the course page when the course is not on sale', () => {
     expect(invite(null)).toMatchObject({ how: null, code: null, action: { label: 'Ver o curso completo', href: '/openings/finais-de-exemplo', buy: null } })
   })
 })

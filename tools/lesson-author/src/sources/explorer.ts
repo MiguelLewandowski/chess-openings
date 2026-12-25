@@ -82,8 +82,8 @@ export class LichessExplorer {
 
     const url =
       db === 'masters'
-        ? `https://explorer.lichess.ovh/masters?moves=12&fen=${encodeURIComponent(fen)}`
-        : `https://explorer.lichess.ovh/lichess?variant=standard&speeds=blitz,rapid,classical&ratings=${ratings}&moves=12&fen=${encodeURIComponent(fen)}`
+        ? `https://explorer.lichess.org/masters?moves=12&fen=${encodeURIComponent(fen)}`
+        : `https://explorer.lichess.org/lichess?variant=standard&speeds=blitz,rapid,classical&ratings=${ratings}&moves=12&fen=${encodeURIComponent(fen)}`
     // Be polite to a free service: one request at a time with a short pause.
     await sleep(250)
     const response = await fetchWithBackoff(url, { headers: { Authorization: `Bearer ${this.token}` } }, 2)
