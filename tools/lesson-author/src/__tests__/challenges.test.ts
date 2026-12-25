@@ -32,8 +32,15 @@ describe('the answer of a move challenge', () => {
     expect(check({ aceita: ['Ra8#', 'Rd8#', 'Rd7'] }).errors).toEqual(['aceita Td7, que não faz o que o pedido diz ("mate")'])
   })
 
-  it('says what is not a legal move, and helps with Portuguese letters', () => {
-    expect(check({ aceita: ['Td8#', 'Ra8', 'Rd8'] }).errors).toEqual(['"Td8#", em "aceita", não é um lance possível (em inglês é Rd8#)'])
+  it('reads the moves in Portuguese or in English, and says what is not a legal move', () => {
+    expect(check({ aceita: ['Td8#', 'Ta8'] }).errors).toEqual([])
+    expect(check({ aceita: ['Td8#', 'Ta8', 'Rd8'] }).errors).toEqual(['"Rd8", em "aceita", não é um lance possível (o arquivo está com as letras do português)'])
+  })
+
+  it('asks a person when R may be the king or the rook', () => {
+    const both = { fen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1', pede: 'Avance.' }
+    expect(check({ ...both, aceita: ['Rf1'] }).looks).toContain('"Rf1", em "aceita", foi lido como Tf1, mas também pode ser Rf1')
+    expect(check({ ...both, aceita: ['Rf1', 'Ta2'] }).looks.join()).not.toContain('foi lido')
   })
 
   it('refuses an accepted move the engine punishes', () => {

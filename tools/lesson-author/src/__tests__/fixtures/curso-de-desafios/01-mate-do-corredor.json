@@ -1,0 +1,42 @@
+{
+  "curso": "Curso de exemplo",
+  "ordem": 1,
+  "chave": "exemplo-mate-do-corredor",
+  "titulo": "O mate do corredor",
+  "promessa": "Dar o mate na última fileira.",
+  "fica": "Um rei preso atrás dos próprios peões leva mate na última fileira.",
+  "desafios": [
+    {
+      "tipo": "move",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1",
+      "pede": "O rei preto está preso atrás dos peões. Dê o mate.",
+      "aceita": "mate",
+      "erros": { "Td7": "A torre avançou, mas não ataca o rei.", "Ta7": "A torre parou na fileira 7. O mate é na fileira 8." },
+      "acerto": "O rei ficou \"preso\" atrás dos próprios peões.",
+      "casas": ["Gg8"],
+      "setas": ["Ga1a8", "Gd1d8"]
+    },
+    {
+      "tipo": "verdict",
+      "fen": "6k1/5pp1/7p/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "pede": "É mate ou não é?",
+      "lance": "Td8+",
+      "resposta": "É só xeque",
+      "acerto": "O rei foge para h7."
+    },
+    {
+      "tipo": "move",
+      "fen": "6k1/1b3ppp/2n5/8/8/8/5PPP/1R4K1 w - - 0 1",
+      "pede": "Capture a peça que está de graça.",
+      "aceita": "safe-capture"
+    },
+    {
+      "tipo": "play",
+      "fen": "8/8/8/3k4/8/8/1Q6/4K3 w - - 0 1",
+      "pede": "Agora termine a partida: dê o mate em até 15 lances.",
+      "meta": "mate",
+      "limite": 15,
+      "rival": "defends"
+    }
+  ]
+}
