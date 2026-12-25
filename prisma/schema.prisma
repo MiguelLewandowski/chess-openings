@@ -75,6 +75,7 @@ model User {
   safetyCards       SafetyCard[]
   safetyAttempts    SafetyAttempt[]
   coordinateRounds  CoordinateRound[]
+  assistantUsage    AssistantUsage[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
   enrollments       Enrollment[]   @relation("StudentEnrollments")
 }
@@ -786,6 +787,78 @@ model Enrollment {
 }
 
 
+// --- ASSISTENTE DO CURSO (a pergunta dentro da lição) ---
+
+// Os interruptores de um curso. Sem linha, ou com `enabled` falso, a lição não mostra o campo.
+model CourseAssistant {
+  course              String   @id // a chave do curso, como em CourseAccess
+  enabled             Boolean  @default(false)
+  // Teto de gasto do mês, em centavos de dólar: passou, o campo some até o mês virar.
+  ceilingCents        Int      @default(500)
+  // Qual texto de instruções o curso usa (instructions.ts, na API).
+  instructionsVersion String   @default("v1")
+  updatedAt           DateTime @updatedAt
+}
+
+// O caderno do motor: as melhores linhas de uma posição, já calculadas. Não é de um curso: a mesma
+// posição vale o mesmo em qualquer um.
+model LessonEngineNote {
+  position String @id // os quatro primeiros campos do FEN
+  lines    Json   // [{ san: ["b3", "Nc6"], cp: 20, mate: null }], a melhor primeiro; cp do lado das brancas
+}
+
+// Um trecho de aula do professor: o que ele disse, onde e em quais posições.
+model LectureExcerpt {
+  id       String   @id @default(uuid())
+  course   String
+  key      String   // a identidade do trecho no arquivo de onde veio
+  title    String
+  url      String
+  startsAt Int      // segundos
+  text     String
+  boards   String[] // as posições na tela durante o trecho, em FEN
+  words    Json     // [[segundo, "palavra", 1]]: 1 quando duas transcrições concordam
+
+  @@unique([course, key])
+}
+
+// Quantas perguntas a conta fez no dia, para o limite. Não guarda o que foi perguntado.
+model AssistantUsage {
+  userId String
+  day    String // YYYY-MM-DD no horário de Brasília
+  count  Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+enum AssistantQuestionOrigin {
+  lecture
+  engine
+  both
+  general
+  refused // não era de xadrez, ou era uma ordem: fica fora do relatório
+}
+
+// O que perguntaram, para o relatório do professor e a conta do mês. De propósito sem aluno e sem
+// hora, e com um id que não diz quando nasceu: com poucos alunos, a hora diria quem foi. A limpeza
+// diária apaga depois de 90 dias.
+model AssistantQuestion {
+  id          String                  @id @default(uuid())
+  course      String
+  lessonId    String // sem chave estrangeira: um curso reimportado não apaga o relatório
+  day         String
+  fen         String
+  question    String
+  origin      AssistantQuestionOrigin
+  excerptIds  String[]
+  barredRules String[]
+  durationMs  Int
+  costMicros  Int // milionésimos de dólar
+
+  @@index([course, day])
+}
+
 // --- NÚMEROS DO DONO (/admin/numeros) ---
 
 enum ProductEventType {
@@ -826,4 +899,51 @@ model VisitorSalt {
   day       String   @id
   salt      String
   createdAt DateTime @default(now())
+}
+
+// --- CAIXA DE ERROS (/admin/erros) ---
+
+// O que quebrou para quem usava o site, uma linha por falha diferente. Fala do código, nunca da
+// pessoa: a mensagem chega aqui limpa (ver AppError no domínio), sem corpo, cabeçalho nem endereço.
+model AppError {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  origin      String    // api | web | browser | action
+  place       String    // a rota como está no código, ou o nome da ação
+  kind        String
+  message     String
+  trace       String?   // as linhas da pilha que são nossas
+  version     String?   // o commit que rodava na última vez
+  total       Int       @default(0)
+  firstSeenAt DateTime
+  lastSeenAt  DateTime
+  toldAt      DateTime? // quando saiu o último e-mail ao dono
+  solvedAt    DateTime? // o dono marcou como resolvido; aconteceu de novo, volta a nulo
+  solvedIn    String?   // o commit que rodava quando ele marcou
+  returnedAt  DateTime? // quando aconteceu de novo depois de resolvido
+
+  days   AppErrorDay[]
+  people AppErrorPerson[]
+
+  @@index([lastSeenAt])
+  @@index([firstSeenAt])
+}
+
+model AppErrorDay {
+  errorId String
+  day     String   // YYYY-MM-DD no horário de Brasília
+  times   Int
+  error   AppError @relation(fields: [errorId], references: [id], onDelete: Cascade)
+
+  @@id([errorId, day])
+}
+
+// Quem pegou o erro no dia: o mesmo código das visitas, que não leva de volta à pessoa.
+model AppErrorPerson {
+  errorId String
+  day     String
+  person  String
+  error   AppError @relation(fields: [errorId], references: [id], onDelete: Cascade)
+
+  @@id([errorId, day, person])
 }

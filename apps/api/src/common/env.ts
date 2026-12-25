@@ -89,6 +89,13 @@ export function getPublicApiUrl(): string | null {
 export const getHotmartWebhookToken = (): string | null => process.env.HOTMART_WEBHOOK_TOKEN?.trim() || null
 export const getKiwifyWebhookToken = (): string | null => process.env.KIWIFY_WEBHOOK_TOKEN?.trim() || null
 
+// The course assistant. Without the key it does not exist (404); with it, each course still has to be
+// turned on. The model and the address are tuning knobs: the address is for tests against a stand-in.
+export const ASSISTANT_MODEL_DEFAULT = 'claude-sonnet-5-6'
+export const getAnthropicApiKey = (): string | null => process.env.ANTHROPIC_API_KEY?.trim() || null
+export const getAnthropicBaseUrl = (): string | undefined => process.env.ANTHROPIC_BASE_URL?.trim() || undefined
+export const getAssistantModel = (): string => process.env.ASSISTANT_MODEL?.trim() || ASSISTANT_MODEL_DEFAULT
+
 // Not a secret: test accounts of the owner to leave out of the numbers (/admin/numeros), as a
 // comma-separated list of e-mails. Admins, demo accounts and test domains are already left out.
 export function getMetricsExcludedEmails(): string[] {
@@ -105,3 +112,10 @@ export const isStudyReminderSchedulerEnabled = (): boolean => process.env.STUDY_
 // The daily cleanup the privacy page promises (see RetentionScheduler). It deletes for good, so it
 // is turned on deliberately too, apart from the reminder.
 export const isDataCleanupEnabled = (): boolean => process.env.DATA_CLEANUP_ENABLED === 'true'
+
+// The e-mail that tells the owner what broke (see AppErrorScheduler). On in production; "true" turns
+// it on elsewhere, to see one being written.
+export const areErrorAlertsEnabled = (): boolean => isProduction() || process.env.ERROR_ALERTS_ENABLED === 'true'
+
+// The commit this server was built from: the hosting names it.
+export const getAppVersion = (): string | null => process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) || null

@@ -150,7 +150,15 @@ describe('the other kinds', () => {
     const play = { fen: '7k/8/8/8/8/8/P7/4K3 w - - 0 1', tipo: 'play', pede: 'Leve o peão até o fim em 4 lances.', meta: 'promote', limite: 4 }
     expect(check(play).errors).toEqual(['o peão precisa de 5 lances, e o limite é 4'])
     expect(check({ ...play, meta: 'mate', limite: 6 }).errors).toEqual(['o pedido diz 4 lances, e o limite é 6'])
-  })
+  }, 30_000)
+
+  it('follows the arrow, which has to get there when it is the lesson', () => {
+    const play = { fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', tipo: 'play', pede: 'Siga a seta.', meta: 'mate', limite: 5, rival: 'defends' }
+    expect(check(play)).toMatchObject({ errors: [], looks: [expect.stringContaining('a seta não leva à meta em 5 lances'), expect.anything()] })
+    expect(check({ ...play, guiado: true }).errors).toEqual(['a seta não leva à meta em 5 lances: falhou em 3 de 3 partidas'])
+    expect(check({ ...play, fen: '8/8/4k3/R7/1R6/8/8/6K1 w - - 0 1', guiado: true }).errors).toEqual([])
+    expect(check({ aceita: 'mate', guiado: true }).errors).toEqual(['"guiado" só vale para "play"'])
+  }, 30_000)
 })
 
 describe('the file', () => {

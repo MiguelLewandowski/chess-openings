@@ -16,8 +16,8 @@ export class RetentionScheduler {
   async run(): Promise<void> {
     if (!isDataCleanupEnabled()) return
     try {
-      const { guests, passwordLinks, reminderRecords, buyerEmails, visitorSalts } = await this.retention.forget()
-      this.logger.log(`Deleted ${guests} idle guests, ${passwordLinks} password links, ${reminderRecords} reminder records, ${buyerEmails} e-mails of unlinked purchases, ${visitorSalts} visitor salts`)
+      const { guests, passwordLinks, reminderRecords, buyerEmails, appErrors, assistantQuestions, visitorSalts } = await this.retention.forget()
+      this.logger.log(`Deleted ${guests} idle guests, ${passwordLinks} password links, ${reminderRecords} reminder records, ${buyerEmails} e-mails of unlinked purchases, ${appErrors} old errors, ${assistantQuestions} questions to the assistant, ${visitorSalts} visitor salts`)
     } catch (error) {
       this.logger.error(`Data cleanup failed: ${error instanceof Error ? error.message : String(error)}`)
     }

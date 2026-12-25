@@ -47,6 +47,22 @@
 [Orientation "white"]
 [Language "pt"]
 [SetUp "1"]
+[FEN "8/8/4k3/R7/1R6/8/8/6K1 w - - 0 1"]
+[Challenge "play"]
+[Goal "mate"]
+[Limit "6"]
+[Rival "defends"]
+[Guided "1"]
+[Result "*"]
+
+{Siga a seta: uma torre fecha a fileira, a outra dá o xeque.} *
+
+[Event "O mate do corredor | Desafio 5"]
+[StudyName "Curso de exemplo"]
+[ChapterName "O mate do corredor | Desafio 5"]
+[Orientation "white"]
+[Language "pt"]
+[SetUp "1"]
 [FEN "8/8/8/3k4/8/8/1Q6/4K3 w - - 0 1"]
 [Challenge "play"]
 [Goal "mate"]

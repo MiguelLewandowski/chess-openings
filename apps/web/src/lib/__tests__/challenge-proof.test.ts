@@ -45,9 +45,9 @@ describe('why a move is not the answer', () => {
 describe('why a square or a verdict is not the answer', () => {
   it('tells the king why it cannot step there', () => {
     const fen = '7k/8/8/8/8/8/r7/7K w - - 0 1'
-    expect(squareReason(fen, 'king-flights', 'h2')).toEqual({ kind: 'square-attacked', by: { piece: 'r', square: 'a2' }, at: 'h2' })
+    expect(squareReason(fen, 'king-flights', 'h2')).toEqual({ kind: 'square-attacked', by: { piece: 'r', square: 'a2' } })
     expect(squareReason(fen, 'king-flights', 'e4')).toEqual({ kind: 'square-far' })
-    expect(squareReason(fen, 'attacked-by:a2', 'b1')).toEqual({ kind: 'not-reached', by: { piece: 'r', square: 'a2' }, at: 'b1' })
+    expect(squareReason(fen, 'attacked-by:a2', 'b1')).toEqual({ kind: 'not-reached', by: { piece: 'r', square: 'a2' } })
     expect(squareReason(fen, null, 'b1')).toEqual({ kind: 'elsewhere' })
   })
 

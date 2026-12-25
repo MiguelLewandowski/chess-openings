@@ -3,6 +3,7 @@
 import { GAME_PLATFORMS, type GamePlatform, type PieceColor } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
+import { reportError } from '@/lib/report-error'
 import { getI18n } from '@/i18n/server'
 
 // "I want this course" on a weakness without a course. The API counts it once a day per person.
@@ -16,7 +17,7 @@ export async function requestCourse(input: { family: string; color: PieceColor; 
     )
     return { ok: true }
   } catch (error) {
-    console.error('Failed to record the course request:', error)
+    reportError('requestCourse', error)
     return { ok: false }
   }
 }

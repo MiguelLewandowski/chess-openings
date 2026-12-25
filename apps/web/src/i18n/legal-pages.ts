@@ -74,14 +74,15 @@ const pt: LegalPages = {
         title: 'Por quanto tempo',
         text: [
           'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra fica só o número do pedido. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
-          'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90. Se a loja avisar a compra de um produto que ainda não abre um curso aqui, o e-mail do pedido espera até 7 dias e é apagado.',
+          'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90. A lista do que quebrou no site também fica 90 dias, e não diz com quem aconteceu. Se a loja avisar a compra de um produto que ainda não abre um curso aqui, o e-mail do pedido espera até 7 dias e é apagado.',
           'As contagens de visita não têm prazo, porque já não levam a uma pessoa. Antes de mudanças grandes copiamos o banco de dados, e o que for apagado pode continuar nessas cópias por algum tempo.',
         ],
       },
       terceiros: {
         title: 'Quem mais recebe',
         text: [
-          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantos códigos foram usados e quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial.',
+          'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantos códigos foram usados e quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial, fora a pergunta ao assistente do curso.',
+          'Quando você pergunta ao assistente do curso, a Anthropic, dos Estados Unidos, recebe a pergunta, a posição, os lances e trechos das aulas, sem o seu nome nem e-mail, para a inteligência artificial dela escrever a resposta. Guardamos a pergunta por 90 dias, sem ligação com a sua conta, para o autor saber o que explicar melhor.',
           'Quando você abre o vídeo de uma aula dentro da lição, ele vem do YouTube ou do Vimeo. Só nesse momento esse site recebe o seu endereço de internet e pode usar os cookies dele.',
           'O contrato da Railway diz que o processamento principal é nos Estados Unidos. Por isso os seus dados podem ficar fora do Brasil.',
         ],
@@ -210,14 +211,15 @@ const en: LegalPages = {
         title: 'For how long',
         text: [
           'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the order number stays. A guest account is deleted, with all it had, 30 days after your last visit.',
-          'A request for a new password stays 7 days, and the record that we sent a reminder, 90. If the shop tells us about a product that does not open a course here yet, the e-mail of that order waits up to 7 days and is deleted.',
+          'A request for a new password stays 7 days, and the record that we sent a reminder, 90. The list of what broke on the site also stays 90 days, and does not say who it happened to. If the shop tells us about a product that does not open a course here yet, the e-mail of that order waits up to 7 days and is deleted.',
           'Visit counts have no time limit, because they no longer lead to a person. Before big changes we copy the database, and what is deleted may remain in those copies for some time.',
         ],
       },
       terceiros: {
         title: 'Who else receives it',
         text: [
-          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many codes were used and how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence.',
+          'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many codes were used and how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence, except a question to the course assistant.',
+          'When you ask the course assistant, Anthropic, in the United States, receives the question, the position, the moves and excerpts of the classes, without your name or e-mail, so that its artificial intelligence can write the answer. We keep the question for 90 days, not linked to your account, so the author knows what to explain better.',
           'When you open a teacher’s video inside a lesson, it comes from YouTube or Vimeo. Only then does that site receive your internet address, and it may use its own cookies.',
           'The Railway contract says its main processing is in the United States, so your data may be stored outside Brazil.',
         ],
@@ -346,14 +348,15 @@ const es: LegalPages = {
         title: 'Por cuánto tiempo',
         text: [
           'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra queda solo el número del pedido. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
-          'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90. Si la tienda avisa la compra de un producto que todavía no abre un curso aquí, el correo del pedido espera hasta 7 días y se borra.',
+          'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90. La lista de lo que falló en el sitio también queda 90 días, y no dice a quién le pasó. Si la tienda avisa la compra de un producto que todavía no abre un curso aquí, el correo del pedido espera hasta 7 días y se borra.',
           'Los conteos de visitas no tienen plazo, porque ya no llevan a una persona. Antes de cambios grandes copiamos la base de datos, y lo que se borre puede seguir en esas copias por algún tiempo.',
         ],
       },
       terceiros: {
         title: 'Quién más los recibe',
         text: [
-          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántos códigos se usaron y cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial.',
+          'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántos códigos se usaron y cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial, salvo la pregunta al asistente del curso.',
+          'Cuando le preguntas al asistente del curso, Anthropic, de Estados Unidos, recibe la pregunta, la posición, las jugadas y fragmentos de las clases, sin tu nombre ni tu correo, para que su inteligencia artificial escriba la respuesta. Guardamos la pregunta 90 días, sin relación con tu cuenta, para que el autor sepa qué explicar mejor.',
           'Cuando abres el video de una clase dentro de la lección, viene de YouTube o de Vimeo. Solo en ese momento ese sitio recibe tu dirección de internet y puede usar sus propias cookies.',
           'El contrato de Railway dice que el procesamiento principal es en Estados Unidos. Por eso tus datos pueden quedar fuera de Brasil.',
         ],
