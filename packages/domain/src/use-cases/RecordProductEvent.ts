@@ -46,7 +46,7 @@ export class RecordProductEvent {
         return this.visitorEvent(day, input.type, input, { course: null, place: null })
       case 'course_view': {
         const course = input.course ? await this.events.publishedCourse(input.course) : null
-        return course && this.visitorEvent(day, input.type, input, { course, place: null })
+        return course ? this.visitorEvent(day, input.type, input, { course, place: null }) : null
       }
       case 'buy_click': {
         const place = BUY_PLACES.find((each) => each === input.place)
