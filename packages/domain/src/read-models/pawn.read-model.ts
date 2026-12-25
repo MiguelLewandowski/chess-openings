@@ -41,6 +41,9 @@ export interface PawnWalkedToday {
 // The day of study, for "done for today": what it moved and what the next one brings back.
 export interface StudyDayReport {
   walks: PawnWalkedToday[]
-  // Lines and cards that come back tomorrow, on top of what is still due now.
+  // Lines, cards and moves of the repertoire that come back tomorrow, on top of what is still due now.
   backTomorrow: number
+  // The moves the student chose outside any course: how many are due now, and when the next one after
+  // them is (ISO).
+  ownMoves: { due: number; next: string | null }
 }

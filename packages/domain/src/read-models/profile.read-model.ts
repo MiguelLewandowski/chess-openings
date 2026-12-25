@@ -31,6 +31,8 @@ export interface ShellSummary extends TodaySummary {
   // ISO; null before the first study day.
   lastStudyDate: string | null
   due: number
+  // Moves of the repertoire due now, besides those cards.
+  ownMovesDue: number
   xp: number
   level: LevelProgress
 }

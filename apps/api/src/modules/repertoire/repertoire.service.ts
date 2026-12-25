@@ -10,7 +10,6 @@ import {
   RepertoireMoveRefusedError,
   dataVolume,
   isEssential,
-  isStillOwn,
   levelFromXp,
   offerAnswers,
   positionKey,
@@ -25,7 +24,6 @@ import {
   type RatingBand,
   type ReadyMove,
   type RepertoireAttemptOutcome,
-  type RepertoireCard,
   type RepertoireGapDetail,
   type RepertoireMoveSource,
   type RepertoireNext,
@@ -36,10 +34,11 @@ import {
 import { cardColumns, cardOutcome, studentColumns } from '../../infrastructure/card-practice.columns'
 import { PositionTableQuery, type BandFrequencies } from '../../infrastructure/position-table'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { RepertoireQuery, type StudentRepertoire } from '../../infrastructure/repertoire.query'
+import { RepertoireQuery } from '../../infrastructure/repertoire.query'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaRepertoireRepository } from '../../infrastructure/repositories/prisma-repertoire.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
+import { findOwnMoves, findStudentRepertoire, type StudentRepertoire } from '../../infrastructure/student-repertoire.query'
 import { ChessGamePositions } from '../../infrastructure/services/chess-game-positions.service'
 import { ProgressService } from '../progress/progress.service'
 
@@ -70,7 +69,7 @@ export class RepertoireService {
     const { userId } = reader
     const [student, repertoire, chosenToday] = await Promise.all([
       userId ? this.prisma.user.findUnique({ where: { id: userId }, select: { ratingBand: true, ratingBandSource: true } }) : null,
-      userId ? this.query.ofStudent(userId) : NOTHING,
+      userId ? findStudentRepertoire(this.prisma, userId) : NOTHING,
       userId ? this.prisma.repertoireMove.count({ where: { userId, chosenAt: { gte: studyDayStart(now) } } }) : 0,
     ])
     const band = asked ?? student?.ratingBand ?? DEFAULT_RATING_BAND
@@ -194,22 +193,13 @@ export class RepertoireService {
     }
   }
 
-  // The move due the longest, marked as served. One a course of the student teaches now is left to its
-  // lesson, and one replaced by a course is not asked at all.
+  // The move due the longest, marked as served.
   async next(userId: string, now: Date = new Date()): Promise<RepertoireNext> {
-    const due = await this.prisma.repertoireMove.findMany({
-      where: { userId, nextReview: { lte: now } },
-      // Moves of one line come one after the other.
-      orderBy: [{ nextReview: 'asc' }, { color: 'asc' }, { line: 'asc' }],
-      select: { id: true, color: true, positionKey: true, line: true, san: true },
-    })
-    if (due.length === 0) return { card: null, dueLeft: 0 }
-    const { answers } = await this.query.ofStudent(userId)
-    const own = due.filter(({ id, color, positionKey: key }) => isStillOwn({ id, key }, answers[color as PieceColor]))
-    const [first] = own
+    const [first, ...rest] = await findOwnMoves(this.prisma, userId, now)
     if (!first) return { card: null, dueLeft: 0 }
     await this.prisma.repertoireMove.update({ where: { id: first.id }, data: { servedAt: now } })
-    return { card: toCard(first), dueLeft: own.length - 1 }
+    const { id, color, line, san } = first
+    return { card: { id, color, line, san }, dueLeft: rest.length }
   }
 
   async attempt(userId: string, moveId: string, run: PuzzleRun, attemptId: string): Promise<RepertoireAttemptOutcome> {
@@ -266,10 +256,3 @@ export class RepertoireService {
     }
   }
 }
-
-const toCard = ({ id, color, line, san }: { id: string; color: string; line: string; san: string }): RepertoireCard => ({
-  id,
-  color: color === 'black' ? 'black' : 'white',
-  line: line === '' ? [] : line.split(' '),
-  san,
-})

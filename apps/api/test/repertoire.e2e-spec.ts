@@ -225,6 +225,31 @@ describe('My repertoire (e2e)', () => {
     })
   })
 
+  it('is part of the day: the menu counts it, and today says how much comes back tomorrow', async () => {
+    const { id, token } = await guest()
+    const day = async () => (await request(http()).get('/api/progress/day').set(as(token)).expect(200)).body
+    const shell = async () => (await request(http()).get('/api/progress/today').set(as(token)).expect(200)).body
+    const { body: kept } = await keep(token, ['d4'], 'd5').expect(200)
+    expect(await day()).toEqual({ walks: [], backTomorrow: 1, ownMoves: { due: 0, next: kept.nextReview } })
+    expect(await shell()).toMatchObject({ due: 0, ownMovesDue: 0 })
+
+    await wait(id, 2)
+    expect(await day()).toEqual({ walks: [], backTomorrow: 0, ownMoves: { due: 1, next: null } })
+    expect(await shell()).toMatchObject({ due: 0, ownMovesDue: 1 })
+  })
+
+  it('stops asking for a move behind one the student gave up', async () => {
+    const { id, token } = await guest()
+    await keep(token, ['d4'], 'd5').expect(200)
+    await keep(token, ['d4', 'd5', 'c4'], 'e6').expect(200)
+    await wait(id, 2)
+    expect((await next(token)).dueLeft).toBe(1)
+
+    await keep(token, ['d4'], 'Nf6').expect(200)
+    await wait(id, 2)
+    expect(await next(token)).toMatchObject({ card: { san: 'Nf6' }, dueLeft: 0 })
+  })
+
   it('goes with the account when it is deleted', async () => {
     const { id, token } = await guest()
     await keep(token, ['d4'], 'd5').expect(200)

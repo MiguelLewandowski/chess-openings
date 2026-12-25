@@ -5,6 +5,7 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findReviewScope } from '../../infrastructure/due-reviews.query'
+import { findOwnMoves } from '../../infrastructure/student-repertoire.query'
 import { courseLocked, findLockedLessonIds, opensCourse } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
@@ -191,8 +192,8 @@ export class ProgressService {
   // What the shell around every page shows. The profile answers it too, but reading the catalog.
   async findShell(userId: string, now: Date = new Date()): Promise<ShellSummary> {
     const [{ xp, lastStudyDate, today }, scope] = await Promise.all([this.readDay(userId, now), findReviewScope(this.prisma, userId)])
-    const due = await this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) })
-    return { ...today, xp, level: levelFromXp(xp), due, lastStudyDate: lastStudyDate?.toISOString() ?? null }
+    const [due, ownMoves] = await Promise.all([this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }), findOwnMoves(this.prisma, userId, now)])
+    return { ...today, xp, level: levelFromXp(xp), due, ownMovesDue: ownMoves.length, lastStudyDate: lastStudyDate?.toISOString() ?? null }
   }
 
   async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {
