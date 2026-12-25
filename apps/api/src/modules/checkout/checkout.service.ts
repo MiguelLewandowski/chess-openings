@@ -55,6 +55,7 @@ export class CheckoutService {
   private readonly openCheckout: OpenCheckout
   private readonly settlePayment: SettlePayment
   private readonly returnMoney: ReturnMoney
+  private finishing = false
 
   constructor(
     private readonly gateway: StripeCheckoutGateway,
@@ -136,10 +137,27 @@ export class CheckoutService {
     }
   }
 
-  // The returns left halfway: Stripe out of reach, no balance, or a deploy in the middle.
+  // The returns left halfway (Stripe out of reach, no balance, a deploy in the middle) and those of a
+  // presale called off. One at a time, until there is none to ask for: each one asked for leaves the
+  // list for a while, whatever Stripe answers. Never throws: the admin's button does not wait for it.
   async finishReturns(): Promise<void> {
-    if (!isCheckoutOpenTo('ADMIN')) return
-    const pending = new Set([...(await this.returnMoney.findToAsk()), ...(await this.returnMoney.findToTell())])
-    for (const paymentId of pending) await this.finishReturn(paymentId)
+    if (!isCheckoutOpenTo('ADMIN') || this.finishing) return
+    this.finishing = true
+    const tried = new Set<string>()
+    try {
+      let pending = [...(await this.returnMoney.findToAsk()), ...(await this.returnMoney.findToTell())]
+      while (pending.length > 0) {
+        for (const paymentId of pending) {
+          tried.add(paymentId)
+          await this.finishReturn(paymentId)
+        }
+        // Tried and still there: the database refused the turn. The next run of the scheduler sees to it.
+        pending = (await this.returnMoney.findToAsk()).filter((paymentId) => !tried.has(paymentId))
+      }
+    } catch (error) {
+      this.logger.error(`Pending returns stopped (${failureOf(error)}).`)
+    } finally {
+      this.finishing = false
+    }
   }
 }

@@ -172,6 +172,10 @@ describe('The checkout of the house (e2e)', () => {
       expect(outbox).toHaveLength(1)
       expect(outbox[0]).toMatchObject({ to: 'ana@example.com', subject: 'Your purchase is confirmed: Sicilian Defense' })
       expect(outbox[0].text).toContain('arrives by March 15, 2099. If it is not made, you get your money back.')
+      // The course is in the account already: no code to redeem.
+      const { code } = await ctx.prisma.accessCode.findFirstOrThrow()
+      expect(outbox[0].text).toContain(`/openings/${COURSE}`)
+      expect(outbox[0].text).not.toContain(code)
       expect(await purchase(payment)).toMatchObject({ amount: 1000, currency: 'USD', country: 'US', presale: true, returnState: null })
     })
 
@@ -200,11 +204,42 @@ describe('The checkout of the house (e2e)', () => {
       expect(await owns('ana@example.com')).toBe(false)
 
       const second = await buy(bia)
-      stripe.payments.get(second.payment)!.disputed = true
+      stripe.payments.get(second.payment)!.dispute = 'needs_response'
       await notice('charge.dispute.created', second.payment).expect(200)
       await notice('checkout.session.completed', second.payment).expect(200)
       expect(await owns('bia@example.com')).toBe(false)
       expect(await purchase(second.payment)).toMatchObject({ disputed: true, returnState: null })
+      expect(stripe.returns).toEqual([])
+    })
+
+    it('a dispute won gives the course back; one lost, or still open, does not', async () => {
+      const mine = await buy(ana)
+      const guest = await buy(null, { email: 'c@example.com' })
+      const { code } = (await comeBack(guest.session).expect(200)).body as { code: string }
+      await notice('checkout.session.completed', mine.payment).expect(200)
+      await until(() => outbox.length === 2)
+      const decide = async (status: string, type: string) => {
+        for (const { payment } of [mine, guest]) {
+          stripe.payments.get(payment)!.dispute = status
+          await notice(type, payment).expect(200)
+        }
+      }
+      const redeem = () => http().post('/api/access/redeem').set('Authorization', `Bearer ${bia}`).send({ code })
+
+      await decide('needs_response', 'charge.dispute.created')
+      await decide('lost', 'charge.dispute.closed')
+      expect(await owns('ana@example.com')).toBe(false)
+      await redeem().expect(410)
+
+      outbox.length = 0
+      await decide('won', 'charge.dispute.funds_reinstated')
+      await decide('won', 'charge.dispute.funds_reinstated')
+      expect(await owns('ana@example.com')).toBe(true)
+      await until(() => outbox.length >= 2)
+      expect(outbox.map(({ to }) => to).sort()).toEqual(['ana@example.com', 'c@example.com'])
+      expect(outbox.find(({ to }) => to === 'c@example.com')!.text).toContain(code)
+      await redeem().expect(201)
+      expect(await purchase(mine.payment)).toMatchObject({ disputed: false, returnReason: null })
       expect(stripe.returns).toEqual([])
     })
 
@@ -303,6 +338,94 @@ describe('The checkout of the house (e2e)', () => {
       expect(await purchase(payment)).toMatchObject({ returnState: 'DONE', returnProblem: null })
       expect(outbox[1].to).toBe('ana@example.com')
     }, 20_000)
+  })
+
+  describe('the administrator', () => {
+    const as = (token: string) => ({ Authorization: `Bearer ${token}` })
+    const read = async () => (await http().get('/api/admin/checkout').set(as(admin)).expect(200)).body
+    const callOff = (agreed: object) => http().post(`/api/admin/checkout/presales/${COURSE}/call-off`).set(as(admin)).send(agreed)
+    const setPrice = (body: object) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send(body)
+    const paid = async (token: string | null, card: Card = {}) => {
+      const { payment } = await buy(token, card)
+      await notice('checkout.session.completed', payment).expect(200)
+      return payment
+    }
+
+    it('is the only one who sees the money and changes prices', async () => {
+      for (const token of [ana, bia]) {
+        await http().get('/api/admin/checkout').set(as(token)).expect(403)
+        await http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(token)).send({ amount: 100 }).expect(403)
+        await http().post(`/api/admin/checkout/presales/${COURSE}/call-off`).set(as(token)).send({ count: 0, total: 0 }).expect(403)
+        await http().post('/api/admin/checkout/returns/retry').set(as(token)).expect(403)
+      }
+      await http().get('/api/admin/checkout').expect(401)
+    })
+
+    it('sets the price, and stops selling', async () => {
+      await setPrice({ amount: 3000 }).expect(200)
+      const { body } = await open(ana).expect(200)
+      expect(stripe.sessions.get(sessionOf(body.url))!.fields['line_items[0][price_data][unit_amount]']).toBe('3000')
+      expect((await setPrice({ amount: 3000, presaleAmount: 1000 }).expect(400)).body).toMatchObject({ code: 'PRICE_INVALID' })
+      await setPrice({ amount: '3000' }).expect(400)
+      await http().delete(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).expect(204)
+      await open(ana).expect(404)
+      expect((await http().get('/api/admin/checkout/prices').set(as(admin))).body).toEqual([])
+    })
+
+    it('sells neither a draft nor a free course', async () => {
+      for (const state of [{ status: 'DRAFT' as const }, { accessMode: 'FREE' as const }]) {
+        await ctx.prisma.opening.update({ where: { slug: COURSE }, data: state })
+        await open(ana).expect(404)
+        await ctx.prisma.opening.update({ where: { slug: COURSE }, data: { status: 'PUBLISHED', accessMode: 'PAID' } })
+      }
+    })
+
+    it('says how the house is set up, without the key', async () => {
+      expect(await read()).toMatchObject({ mode: 'TEST', noticesReady: true, presales: [{ course: COURSE, waiting: { count: 0, total: 0 } }], returns: [] })
+      delete process.env.STRIPE_SECRET_KEY
+      const off = await read()
+      expect(off.mode).toBe('OFF')
+      expect((await callOff({ count: 0, total: 0 }).expect(409)).body.code).toBe('CHECKOUT_OFF')
+    })
+
+    it('returns a whole presale once, only for what was agreed to, and says what did not leave', async () => {
+      const kept = [await paid(ana), await paid(bia), await paid(null, { email: 'c@example.com' })]
+      const disputed = await paid(null, { email: 'd@example.com' })
+      stripe.payments.get(disputed)!.dispute = 'needs_response'
+      await notice('charge.dispute.created', disputed).expect(200)
+      await until(() => outbox.length === 4)
+      outbox.length = 0
+      expect((await read()).presales[0].waiting).toEqual({ count: 3, total: 3000 })
+      expect((await callOff({ count: 2, total: 2000 }).expect(409)).body.code).toBe('PRESALE_CHANGED')
+      expect((await http().delete(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).expect(409)).body.code).toBe('PRESALE_OWED')
+      expect(stripe.returns).toEqual([])
+
+      stripe.refundAnswer = 'refused'
+      await callOff({ count: 3, total: 3000 }).expect(204)
+      await until(async () => (await ctx.prisma.coursePurchase.count({ where: { returnProblem: 'balance_insufficient' } })) === 3)
+      const stuck = await read()
+      expect(stuck.unfinished).toBe(3)
+      expect(stuck.presales[0]).toMatchObject({ waiting: { count: 0 }, returned: { count: 0 }, notReturned: { count: 3, total: 3000 } })
+      // Only the house hears of it, and once an hour at most: a test before this one may have used that.
+      expect(outbox.filter(({ to }) => to !== CONTACT_EMAIL)).toEqual([])
+      outbox.length = 0
+      await open(ana).expect(404)
+      expect((await setPrice({ amount: 3000 }).expect(409)).body.code).toBe('PRESALE_BEING_RETURNED')
+
+      stripe.refundAnswer = 'succeeded'
+      stripe.returns.length = 0
+      expect((await http().post('/api/admin/checkout/returns/retry').set(as(admin)).expect(200)).body).toEqual({ retried: 3 })
+      await callOff({ count: 3, total: 3000 }).expect(204)
+      await until(async () => (await read()).unfinished === 0 && outbox.length === 3)
+      expect(stripe.returns.map(({ payment }) => payment).sort()).toEqual([...kept].sort())
+      expect((await read()).presales[0]).toMatchObject({ returned: { count: 3, total: 3000 }, notReturned: { count: 0, total: 0 } })
+      expect(await owns('ana@example.com')).toBe(false)
+      expect(outbox.map(({ text }) => text.includes('will not be made'))).toEqual([true, true, true])
+
+      await callOff({ count: 0, total: 0 }).expect(204)
+      expect((await http().post('/api/admin/checkout/returns/retry').set(as(admin))).body).toEqual({ retried: 0 })
+      expect(stripe.returns).toHaveLength(3)
+    }, 30_000)
   })
 
   it('a deleted account leaves the purchase without a name', async () => {

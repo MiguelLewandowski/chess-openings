@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { CoursePayment, CoursePurchase, ICoursePurchaseRepository, SeenBefore } from '@chess-openings/domain'
+import type { CoursePayment, CoursePurchase, ICoursePurchaseRepository, PresaleTally, SeenBefore } from '@chess-openings/domain'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma.service'
 
@@ -18,11 +18,14 @@ const TO_TELL = {
   email: { not: null },
 } satisfies Prisma.CoursePurchaseWhereInput
 
+// Whoever still waits for the course of a presale. A disputed one is with the bank of the card.
+const waitingFor = (course: string) => ({ course, presale: true, disputed: false, returnReason: null }) satisfies Prisma.CoursePurchaseWhereInput
+
 const toAsk = (staleBefore: Date) =>
   ({ returnState: 'ASKED', OR: [{ returnTriedAt: null }, { returnTriedAt: { lt: staleBefore } }] }) satisfies Prisma.CoursePurchaseWhereInput
 
 // Purchases of a course and the end of its presale take turns.
-export const lockPurchasesOf = (tx: Prisma.TransactionClient, course: string) =>
+const lockPurchasesOf = (tx: Prisma.TransactionClient, course: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`purchases/${course}`}, 0))`
 
 // Only what a reading can change: writing the whole row back would bring to life an address forgotten
@@ -94,5 +97,34 @@ export class PrismaCoursePurchaseRepository implements ICoursePurchaseRepository
   async findReturnsToTell(): Promise<string[]> {
     const rows = await this.prisma.coursePurchase.findMany({ where: TO_TELL, orderBy: { paidAt: 'asc' }, take: AT_ONCE, select: { paymentId: true } })
     return rows.map(({ paymentId }) => paymentId)
+  }
+
+  async tallyPresale(course: string, db: Prisma.TransactionClient = this.prisma): Promise<PresaleTally> {
+    const { _count, _sum } = await db.coursePurchase.aggregate({ where: waitingFor(course), _count: { _all: true }, _sum: { amount: true } })
+    return { count: _count._all, total: _sum.amount ?? 0 }
+  }
+
+  countPresaleBeingReturned(course: string): Promise<number> {
+    return this.prisma.coursePurchase.count({ where: { course, returnReason: 'PRESALE', returnState: { in: ['ASKED', 'PENDING', 'FAILED'] } } })
+  }
+
+  callOffPresale(course: string, agreed: PresaleTally, now: Date): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockPurchasesOf(tx, course)
+      const { count, total } = await this.tallyPresale(course, tx)
+      if (count !== agreed.count || total !== agreed.total) return false
+      await tx.coursePrice.update({ where: { course }, data: { calledOffAt: now } })
+      await tx.coursePurchase.updateMany({ where: waitingFor(course), data: { returnReason: 'PRESALE', returnState: 'ASKED' } })
+      return true
+    })
+  }
+
+  // One asked for a moment ago and still without an answer keeps its turn.
+  async retryStuckReturns(): Promise<number> {
+    const { count } = await this.prisma.coursePurchase.updateMany({
+      where: { OR: [{ returnState: 'FAILED' }, { returnState: 'ASKED', returnProblem: { not: null } }] },
+      data: { returnState: 'ASKED', returnTriedAt: null },
+    })
+    return count
   }
 }
