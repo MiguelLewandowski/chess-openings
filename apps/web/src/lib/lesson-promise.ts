@@ -1,6 +1,6 @@
-import type { DrawShape } from 'chessground/draw'
-import type { Key } from 'chessground/types'
 import type { ExerciseMove } from '@/store/GameStore'
+import type { Drawing } from './board/drawing'
+import type { Square } from './board/squares'
 import { toBoardShapes } from './board-shapes'
 import { findSquareMentions } from './comment-squares'
 
@@ -13,7 +13,7 @@ export function promisedSquare(promise: string): { square: string; start: number
 
 // What the final position shows: that square circled and, when the author drew one, the arrow that
 // reaches it from a piece still standing there.
-export function promiseShapes(line: ExerciseMove[], promise: string): DrawShape[] {
+export function promiseShapes(line: ExerciseMove[], promise: string): Drawing[] {
   const promised = promisedSquare(promise)
   const last = line[line.length - 1]
   if (!promised || !last) return []
@@ -21,8 +21,8 @@ export function promiseShapes(line: ExerciseMove[], promise: string): DrawShape[
   const arrow = line
     .toReversed()
     .flatMap((move) => toBoardShapes(move.visualMarkers))
-    .find(({ orig, dest }) => dest === promised.square && standing.has(orig))
-  return [{ orig: promised.square as Key, brush: 'red' }, ...(arrow ? [{ orig: arrow.orig, dest: arrow.dest, brush: 'green' }] : [])]
+    .find(({ from, to }) => to === promised.square && standing.has(from))
+  return [{ from: promised.square as Square, ink: 'red' }, ...(arrow ? [{ ...arrow, ink: 'green' as const }] : [])]
 }
 
 function occupiedSquares(fen: string): Set<string> {

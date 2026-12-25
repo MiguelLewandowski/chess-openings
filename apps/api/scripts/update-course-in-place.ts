@@ -254,6 +254,10 @@ function printTreePlan(plan: InPlacePlan): void {
       `Exercícios: ${plan.newExercises.length} novo(s), ${plan.exercises.length} a atualizar, ${plan.placements.length} que muda(m) de lugar ou volta(m), ` +
       `${plan.retiredExercises.length} que sai(em), ${plan.unchanged} sem mudança.`,
   )
+  if (plan.lineChanges.length > 0) {
+    const [lessons, titles] = [plan.lineChanges.length, plan.lineChanges.map(({ title }) => `    ${title}`).join('\n')]
+    console.log(`\n${lessons === 1 ? '1 lição mudou' : `${lessons} lições mudaram`} de linha: quem já fez vê a linha nova antes de ser cobrado.\n${titles}`)
+  }
   for (const lesson of plan.newLessons) console.log(`\n+ lição nova: ${lesson.order}. ${lesson.title} (${lesson.exercises.length} exercícios)`)
   for (const { label } of plan.newExercises) console.log(`\n+ ${label}`)
   for (const { title } of plan.retiredLessons) console.log(`\n- sai a lição ${title}: some das telas, o progresso fica guardado`)
@@ -275,6 +279,8 @@ function printTreePlan(plan: InPlacePlan): void {
     if (before.title !== after.title) console.log(`    título: "${before.title}" → "${after.title}"`)
     if (before.initialFen !== after.initialFen) console.log(`    FEN: ${before.initialFen} → ${after.initialFen}`)
     if (before.description !== after.description) console.log(`    descrição: "${before.description ?? ''}" → "${after.description ?? ''}"`)
+    const { challenges } = change
+    if (challenges.changed.length > 0) console.log(`    desafios: ${challenges.before} → ${challenges.after} (mudam: ${challenges.changed.join(', ')})`)
     console.log(`    lances: ${before.moveCount} → ${after.moveCount}`)
     const lineBefore = before.mainLine.join(' ')
     const lineAfter = after.mainLine.join(' ')

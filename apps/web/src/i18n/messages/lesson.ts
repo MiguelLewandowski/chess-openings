@@ -4,8 +4,8 @@ import { defineMessages } from '../define'
 export const lesson = defineMessages(
   {
     title: 'Lição',
-    loading: 'Carregando a lição',
-    loadingShort: 'Carregando…',
+    loading: 'Arrumando as peças.',
+    loadingSlow: 'A internet está lenta. As peças já vêm.',
     incomplete: {
       title: 'Lição incompleta',
       body: 'Esta lição ainda não tem exercícios configurados.',
@@ -15,8 +15,6 @@ export const lesson = defineMessages(
     backToLesson: 'Voltar à lição',
     nextCard: 'Próximo cartão',
     nextLesson: 'Próxima lição',
-    // The card where the line comes to its point, offered at the end of the lesson.
-    critical: 'Jogar a posição crítica',
     // After the last lesson of a tutorial: the next tutorial, or an opening after the last one.
     nextCourse: 'Próximo curso: {name}',
     chooseOpening: 'Escolher uma abertura',
@@ -25,21 +23,12 @@ export const lesson = defineMessages(
     },
     reader: {
       start: 'Posição inicial',
-      startCard: 'A posição',
-      line: 'A linha',
-      lineHidden: 'O resto da linha você joga de memória.',
-      // Folded under the move's comment: the line, the engine's verdict, a game from here and the cards.
-      more: 'Ver mais',
-      tryAgain: 'Tente de novo ou peça uma dica.',
       backToToday: 'Voltar para Hoje',
       nextReview: { one: 'Próximo cartão (falta 1)', other: 'Próximo cartão (faltam {count})' },
-      reviewsDone: 'Cartões de hoje feitos',
       closeDay: 'Fechar o dia',
       // The interlude between lessons: a few due cards, played now or skipped (see quick-review).
       quick: {
         play: { one: 'Revisar 1 cartão antes', other: 'Revisar {count} cartões antes' },
-        detail: 'Cerca de {minutes} min.',
-        skip: 'Ou pule: {next}',
         nextCard: { one: 'Próximo cartão (falta 1)', other: 'Próximo cartão (faltam {count})' },
         back: 'Voltar de onde parei',
       },
@@ -57,8 +46,8 @@ export const lesson = defineMessages(
   {
     en: {
       title: 'Lesson',
-      loading: 'Loading the lesson',
-      loadingShort: 'Loading…',
+      loading: 'Setting up the pieces.',
+      loadingSlow: 'The internet is slow. The pieces are on their way.',
       incomplete: {
         title: 'Lesson not ready',
         body: 'This lesson has no exercises set up yet.',
@@ -68,7 +57,6 @@ export const lesson = defineMessages(
       backToLesson: 'Back to the lesson',
       nextCard: 'Next card',
       nextLesson: 'Next lesson',
-      critical: 'Play the critical position',
       nextCourse: 'Next course: {name}',
       chooseOpening: 'Pick an opening',
       cards: {
@@ -76,19 +64,11 @@ export const lesson = defineMessages(
       },
       reader: {
         start: 'Starting position',
-        startCard: 'The position',
-        line: 'The line',
-        lineHidden: 'You play the rest of the line from memory.',
-        more: 'See more',
-        tryAgain: 'Try again or ask for a hint.',
         backToToday: 'Back to today',
         nextReview: { one: 'Next card (1 left)', other: 'Next card ({count} left)' },
-        reviewsDone: "Today's cards done",
         closeDay: 'Close the day',
         quick: {
           play: { one: 'Review 1 card first', other: 'Review {count} cards first' },
-          detail: 'About {minutes} min.',
-          skip: 'Or skip: {next}',
           nextCard: { one: 'Next card (1 left)', other: 'Next card ({count} left)' },
           back: 'Back where I was',
         },
@@ -105,8 +85,8 @@ export const lesson = defineMessages(
     },
     es: {
       title: 'Lección',
-      loading: 'Cargando la lección',
-      loadingShort: 'Cargando…',
+      loading: 'Ordenando las piezas.',
+      loadingSlow: 'La conexión va lenta. Las piezas ya vienen.',
       incomplete: {
         title: 'Lección incompleta',
         body: 'Esta lección todavía no tiene ejercicios configurados.',
@@ -116,7 +96,6 @@ export const lesson = defineMessages(
       backToLesson: 'Volver a la lección',
       nextCard: 'Siguiente tarjeta',
       nextLesson: 'Siguiente lección',
-      critical: 'Jugar la posición crítica',
       nextCourse: 'Próximo curso: {name}',
       chooseOpening: 'Elegir una apertura',
       cards: {
@@ -124,19 +103,11 @@ export const lesson = defineMessages(
       },
       reader: {
         start: 'Posición inicial',
-        startCard: 'La posición',
-        line: 'La línea',
-        lineHidden: 'El resto de la línea lo juegas de memoria.',
-        more: 'Ver más',
-        tryAgain: 'Inténtalo de nuevo o pide una pista.',
         backToToday: 'Volver al panel',
         nextReview: { one: 'Siguiente tarjeta (falta 1)', other: 'Siguiente tarjeta (faltan {count})' },
-        reviewsDone: 'Tarjetas de hoy hechas',
         closeDay: 'Cerrar el día',
         quick: {
           play: { one: 'Repasar 1 tarjeta antes', other: 'Repasar {count} tarjetas antes' },
-          detail: 'Unos {minutes} min.',
-          skip: 'O salta: {next}',
           nextCard: { one: 'Siguiente tarjeta (falta 1)', other: 'Siguiente tarjeta (faltan {count})' },
           back: 'Volver a donde estaba',
         },

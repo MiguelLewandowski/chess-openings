@@ -1,12 +1,11 @@
 import '@/components/chess/lesson.css'
-import { getI18n } from '@/i18n/server'
+import { SettingUp } from '@/components/chess/SettingUp'
 
 // The lesson's own shape while it loads: the board without pieces and the page beside it, in their
 // final places, so nothing jumps when the lesson arrives.
-export default async function LessonLoading() {
-  const { t } = await getI18n()
+export default function LessonLoading() {
   return (
-    <div className="ls" role="status" aria-label={t.lesson.loading}>
+    <div className="ls">
       <div className="ls-book">
         <div className="ls-board">
           <div className="ls-frame rounded-[10px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)">
@@ -16,10 +15,9 @@ export default async function LessonLoading() {
         <div className="ls-ribbon" aria-hidden />
         <div className="ls-sheet">
           <div className="ls-head" />
-          <div className="ls-body" />
+          <SettingUp />
         </div>
       </div>
-      <span className="sr-only">{t.lesson.loadingShort}</span>
     </div>
   )
 }

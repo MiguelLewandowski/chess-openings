@@ -23,6 +23,16 @@ export function isPuzzleTheme(value: string): value is PuzzleTheme {
   return (PUZZLE_THEMES as readonly string[]).includes(value)
 }
 
+// A theme that leaves some of its own puzzles out. Lichess tags "hanging piece" also on puzzles
+// that end in mate: who asked to win a free piece would be looking for mate instead.
+export const PUZZLE_THEME_LEAVES_OUT: Readonly<Partial<Record<PuzzleTheme, string>>> = { hangingPiece: 'mate' }
+
+// Whether a puzzle, by its Lichess tags, trains the theme.
+export function puzzleTrains(theme: PuzzleTheme, tags: readonly string[]): boolean {
+  const leftOut = PUZZLE_THEME_LEAVES_OUT[theme]
+  return tags.includes(theme) && !(leftOut !== undefined && tags.includes(leftOut))
+}
+
 export interface ThemeStats {
   theme: string
   attempts: number

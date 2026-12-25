@@ -1,0 +1,83 @@
+[
+  {
+    "lesson": "O mate do corredor",
+    "kind": "move",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/R2R2K1 w - - 0 1",
+    "accept": [
+      "Ra8#",
+      "Rd8#"
+    ],
+    "misses": {
+      "Rd7": "A torre avançou, mas não ataca o rei.",
+      "Ra7": "A torre parou na fileira 7. O mate é na fileira 8."
+    }
+  },
+  {
+    "lesson": "O mate do corredor",
+    "kind": "verdict",
+    "fen": "6k1/5pp1/7p/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "move": "Rd8+",
+    "choices": [
+      "mate",
+      "check"
+    ]
+  },
+  {
+    "lesson": "O mate do corredor",
+    "kind": "move",
+    "fen": "6k1/1b3ppp/2n5/8/8/8/5PPP/1R4K1 w - - 0 1",
+    "accept": [
+      "Rxb7"
+    ],
+    "misses": {}
+  },
+  {
+    "lesson": "O mate do corredor",
+    "kind": "play",
+    "fen": "8/8/8/3k4/8/8/1Q6/4K3 w - - 0 1",
+    "goal": "mate",
+    "limit": 15,
+    "rival": "defends"
+  },
+  {
+    "lesson": "As casas do rei",
+    "kind": "squares",
+    "fen": "7k/8/8/8/8/8/8/R5K1 b - - 0 12",
+    "squares": [
+      "g7",
+      "g8",
+      "h7"
+    ]
+  },
+  {
+    "lesson": "As casas do rei",
+    "kind": "squares",
+    "fen": "6k1/8/8/8/8/4P3/8/6K1 w - - 0 1",
+    "squares": [
+      "d4",
+      "f4"
+    ]
+  },
+  {
+    "lesson": "As casas do rei",
+    "kind": "move",
+    "fen": "8/8/8/4k3/8/8/8/R5K1 b - - 0 12",
+    "accept": [
+      "Ke4"
+    ],
+    "misses": {
+      "Kd4": "O rei foi para d4, a casa ao lado."
+    }
+  },
+  {
+    "lesson": "As casas do rei",
+    "kind": "verdict",
+    "fen": "7k/8/5KQ1/8/8/8/8/8 b - - 0 12",
+    "move": null,
+    "choices": [
+      "mate",
+      "check",
+      "stalemate"
+    ]
+  }
+]

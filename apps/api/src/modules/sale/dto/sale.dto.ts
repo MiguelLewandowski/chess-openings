@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { SALES_PLATFORMS, type SaleStatus, type SalesPlatform } from '@chess-openings/domain'
 import { NormalizedEmail } from '../../../common/normalized-email.decorator'
+import { SaleTallyDto } from '../../course/dto/course-report.dto'
 
 const NO_SPACE = /^\S+$/
 
@@ -39,7 +40,13 @@ export class PlatformStateDto {
   noticeUrl: string | null
 }
 
+export class SalesMonthDto extends SaleTallyDto {
+  @ApiProperty({ example: '2026-12' }) month: string
+}
+
 export class SalesDto {
+  @ApiProperty({ description: 'Approved purchases of a product not linked to a course yet: nobody got a code.' }) waiting: number
+  @ApiProperty({ type: SalesMonthDto, description: 'The current month, in Brasília, of every product.' }) month: SalesMonthDto
   @ApiProperty({ type: [PlatformStateDto] }) platforms: PlatformStateDto[]
   @ApiProperty({ type: [LinkProductDto] }) products: LinkProductDto[]
   @ApiProperty({ type: [SaleDto], description: 'The latest ones first.' }) sales: SaleDto[]

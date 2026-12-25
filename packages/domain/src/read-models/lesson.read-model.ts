@@ -3,6 +3,7 @@ import type { LevelProgress } from '../entities/Level'
 import type { DailyGoalProgress } from '../entities/DailyGoal'
 import type { PawnRank } from '../entities/LessonPawn'
 import type { AchievementKey } from '../entities/Achievement'
+import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
@@ -39,6 +40,8 @@ export interface ExerciseSummary {
   // The reader has finished it at least once.
   played: boolean
   moves: MoveSummary[]
+  // The lesson is this series, on a screen of its own; null for an exercise played as a line.
+  challenges?: Challenge[] | null
 }
 
 export interface LessonDetail {
@@ -55,6 +58,9 @@ export interface LessonDetail {
   // How many ways of the lesson the student has seen, the one for the next practice and the next
   // deviation to show. Null for a tutorial and for a lesson whose practice is not its line.
   paths: PracticePaths | null
+  // The student practised this lesson, its line changed since and they have not played the new one yet:
+  // it is shown again before being asked from memory.
+  changed: boolean
   opening: {
     id: string
     name: string

@@ -5,7 +5,8 @@ import { RotateCcw } from 'lucide-react'
 import type { SparringReward } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import type { SparringColor } from '@/lib/sparring'
-import { keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
+import { costlyMoves, keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
+import { answerOr } from '@/lib/server-action'
 import type { StockfishEngine } from '@/lib/stockfish'
 import { sanToLanguage } from '@/lib/notation-words'
 import { reviewSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
@@ -17,11 +18,15 @@ import type { Ply } from '@/lib/sparring'
 // enough (a fraction of a second) for a 40-move game to be reviewed in seconds.
 const REVIEW_DEPTH = 11
 
+// What a send that never reached the server is worth: the same as an API that did not answer.
+export const NO_ANSWER: SparringActionResult = { status: 'error' }
+
 export type ReviewState =
   | { stage: 'analyzing'; done: number; total: number }
   // `byPly`: the key moments by the ply of the costly move (the position after it), which is
   // how the move list numbers its moves. `bests`: the engine's move in each position.
-  | { stage: 'ready'; moments: KeyMoment[]; byPly: ReadonlyMap<number, KeyMoment>; plies: ReviewPly[]; bests: (string | null)[] }
+  // `costly`: every costly move, of which `moments` are the worst.
+  | { stage: 'ready'; moments: KeyMoment[]; costly: KeyMoment[]; byPly: ReadonlyMap<number, KeyMoment>; plies: ReviewPly[]; bests: (string | null)[] }
 
 // The end-of-game review: the engine reads every position of the game in the browser, and the
 // three moves that lost the most become marks on the move list. `enabled` starts it.
@@ -49,13 +54,15 @@ export function useSparringReview({
         const result = await engine.analyzeWithMove(plies[i].fen, { depth: REVIEW_DEPTH })
         if (!current) return
         analyses.push({ evaluation: result?.evaluation ?? { kind: 'cp', cp: 0 }, bestMove: result?.bestMove ?? null })
-        setState({ of: plies, review: { stage: 'analyzing', done: i + 1, total: plies.length } })
+        // A position takes a few milliseconds: a render for each would cost more than the reading.
+        if (i % 8 === 7) setState({ of: plies, review: { stage: 'analyzing', done: i + 1, total: plies.length } })
       }
       const reviewPlies: ReviewPly[] = plies.slice(0, -1).map((ply, i) => ({ fen: ply.fen, uci: plies[i + 1].uci ?? '', san: plies[i + 1].san ?? '' }))
       const final = analyses[analyses.length - 1]
-      const moments = keyMoments(reviewPlies, analyses.slice(0, -1), final, player)
+      const costly = costlyMoves(reviewPlies, analyses.slice(0, -1), final, player)
+      const moments = keyMoments(costly)
       const byPly = new Map(moments.map((moment) => [moment.index + 1, moment]))
-      setState({ of: plies, review: { stage: 'ready', moments, byPly, plies: reviewPlies, bests: analyses.map((a) => a.bestMove) } })
+      setState({ of: plies, review: { stage: 'ready', moments, costly, byPly, plies: reviewPlies, bests: analyses.map((a) => a.bestMove) } })
     }
     run()
     return () => {
@@ -115,8 +122,8 @@ export function ReviewFinish({ gameId, resendGame, onDone }: { gameId: string; r
 
   const finish = async () => {
     setReward('sending')
-    let result = await reviewSparringGameAction(gameId)
-    if (result.status === 'not-found' && (await resendGame()).status === 'ok') result = await reviewSparringGameAction(gameId)
+    let result = await answerOr(reviewSparringGameAction(gameId), NO_ANSWER)
+    if (result.status === 'not-found' && (await resendGame()).status === 'ok') result = await answerOr(reviewSparringGameAction(gameId), NO_ANSWER)
     if (result.status !== 'ok') {
       setReward('failed')
       return
@@ -158,14 +165,31 @@ export function useMomentArrows(review: ReviewState | null, viewed: number): { i
 }
 
 // Whether a finished game (or review) was kept, in one line; `null` while it is being sent.
-// "failed": the API did not answer, so nothing is claimed (the review offers to try again).
-export function SparringRewardNote({ reward, kind }: { reward: SparringReward | 'failed' | null; kind: 'game' | 'review' }) {
+// "failed": the API did not answer, so nothing is claimed, and `onRetry` offers to send it again.
+export function SparringRewardNote({ reward, kind, onRetry }: { reward: SparringReward | 'failed' | null; kind: 'game' | 'review'; onRetry?: () => Promise<unknown> }) {
   const { t } = useI18n()
   const m = t.chess.sparring.reward
+  const [sending, setSending] = useState(false)
   if (reward === null) return null
   const text =
     reward === 'failed'
       ? kind === 'game' ? m.offline : m.reviewFailed
       : reward.reason === 'already-reviewed' ? m.reviewAlready : kind === 'review' ? m.reviewDone : null
-  return text && <p role="status" className="text-[17px] text-ink-600">{text}</p>
+  if (!text) return null
+  const note = <p role="status" className="text-[17px] text-ink-600">{text}</p>
+  if (reward !== 'failed' || !onRetry) return note
+
+  const retry = async () => {
+    setSending(true)
+    await onRetry()
+    setSending(false)
+  }
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {note}
+      <Button variant="secondary" size="md" onClick={retry} disabled={sending}>
+        {m.retry}
+      </Button>
+    </div>
+  )
 }

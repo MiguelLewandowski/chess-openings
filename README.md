@@ -9,7 +9,7 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
 - **Frontend:** Next.js 16 (App Router) · React 19 · TypeScript · Zustand · Tailwind CSS v4 — porta **3000**
 - **Backend:** NestJS 10 · Prisma 6 · PostgreSQL · Swagger — porta **3001**
 - **Domínio compartilhado:** `@chess-openings/domain` (regras de negócio e tipos, sem framework)
-- **Extras:** chess.js + chessground (tabuleiro) · Stockfish.js (engine no navegador) · Google Gemini (explicações)
+- **Extras:** tabuleiro próprio (`components/chess/board`) + chess.js (regras) · Stockfish.js (engine no navegador) · Google Gemini (explicações)
 
 ## Funcionalidades
 
@@ -113,6 +113,7 @@ pnpm db:seed              # recria as contas de demonstração
 pnpm db:seed:reviews      # gera revisões SM-2 vencidas para o aluno demo
 pnpm lessons:generate --source <estudo-lichess> --dry-run   # rascunho de lições com IA
 pnpm lessons:audit <arquivo.pgn>                           # confere o xadrez do curso; o import exige
+pnpm lessons:measure <arquivo.pgn>                         # que outros lances também servem, e o castigo dos ruins
 pnpm lessons:coverage <arquivo.pgn>                        # até onde o curso acompanha o aluno, por faixa
 pnpm lessons:import <arquivo.pgn>... [--tutorial]           # importa PGNs revisados no banco do DATABASE_URL
 pnpm puzzles:import <lichess_db_puzzle.csv.zst> [--check]  # recorte para iniciantes do banco de puzzles da Lichess (CC0)

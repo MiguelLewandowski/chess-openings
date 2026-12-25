@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buyLink, linkLabel } from '../buy-link'
+import { buyLink, linkLabel, withSource } from '../buy-link'
 
 describe('buyLink', () => {
   it('says where the visitor came from', () => {
@@ -13,6 +13,23 @@ describe('buyLink', () => {
     expect(link.searchParams.get('off')).toBe('abc')
     expect(link.searchParams.getAll('src')).toEqual(['canal'])
     expect(link.searchParams.get('sck')).toBe('casaphilidor_curso')
+  })
+})
+
+describe('withSource', () => {
+  const link = buyLink('https://loja.exemplo.com/curso', 'fim')
+
+  it('tells the shop where the visit began', () => {
+    const { searchParams } = new URL(withSource(link, 'youtube'))
+    expect(searchParams.get('sck')).toBe('casaphilidor_fim_youtube')
+    expect(searchParams.get('utm_medium')).toBe('youtube')
+    expect(searchParams.get('src')).toBe('casaphilidor')
+  })
+
+  it('changes nothing without an origin, nor what the author wrote', () => {
+    expect(withSource(link, 'direct')).toBe(link)
+    const { searchParams } = new URL(withSource(buyLink('https://loja.exemplo.com/curso?sck=canal&utm_medium=video', 'fim'), 'youtube'))
+    expect([searchParams.get('sck'), searchParams.get('utm_medium')]).toEqual(['canal', 'video'])
   })
 })
 

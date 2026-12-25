@@ -21,6 +21,9 @@ export interface CourseMonthLabels {
   month: string
   sales: string
   refunds: string
+  kept: string
+  viewers: string
+  buyers: string
   redemptions: string
   students: string
   lessonsDone: string
@@ -43,6 +46,9 @@ export function courseMonthCsv(report: CourseMonth & { name: string }, month: st
         [labels.month, month],
         [labels.sales, report.sales],
         [labels.refunds, report.refunds],
+        [labels.kept, report.kept],
+        [labels.viewers, shown(report.viewers)],
+        [labels.buyers, shown(report.buyers)],
         [labels.redemptions, report.redemptions],
         [labels.students, shown(report.students)],
         [labels.lessonsDone, shown(report.lessonsDone)],

@@ -50,7 +50,7 @@ export default async function Home() {
   const firstSteps = tutorialPath(shelf.books, locale);
 
   return (
-    <ClientMessages areas={["auth", "chess", "habit", "home", "legal", "lesson", "pawn", "play", "trail"]}>
+    <ClientMessages areas={["auth", "board", "chess", "habit", "home", "legal", "lesson", "pawn", "play", "trail"]}>
     <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
       {/* The first paint waits until the parser reaches the diagnosis, past the hero and the
           shelf: painting a half-arrived lesson or book and then completing it would shift the

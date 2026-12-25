@@ -8,21 +8,21 @@ describe('toBoardShapes', () => {
   })
 
   it('parses a colored arrow (5 chars)', () => {
-    expect(toBoardShapes({ arrows: ['Gc4f7'] })).toEqual([{ orig: 'c4', dest: 'f7', brush: 'green' }])
-    expect(toBoardShapes({ arrows: ['Rc4f7'] })).toEqual([{ orig: 'c4', dest: 'f7', brush: 'red' }])
+    expect(toBoardShapes({ arrows: ['Gc4f7'] })).toEqual([{ from: 'c4', to: 'f7', ink: 'green' }])
+    expect(toBoardShapes({ arrows: ['Rc4f7'] })).toEqual([{ from: 'c4', to: 'f7', ink: 'red' }])
   })
 
   it('parses a plain arrow (4 chars) as green', () => {
-    expect(toBoardShapes({ arrows: ['c4f7'] })).toEqual([{ orig: 'c4', dest: 'f7', brush: 'green' }])
+    expect(toBoardShapes({ arrows: ['c4f7'] })).toEqual([{ from: 'c4', to: 'f7', ink: 'green' }])
   })
 
   it('parses colored and plain circles', () => {
-    expect(toBoardShapes({ circles: ['Bd4'] })).toEqual([{ orig: 'd4', brush: 'blue' }])
-    expect(toBoardShapes({ circles: ['d4'] })).toEqual([{ orig: 'd4', brush: 'green' }])
+    expect(toBoardShapes({ circles: ['Bd4'] })).toEqual([{ from: 'd4', ink: 'blue' }])
+    expect(toBoardShapes({ circles: ['d4'] })).toEqual([{ from: 'd4', ink: 'green' }])
   })
 
   it('falls back to green for an unknown color code', () => {
-    expect(toBoardShapes({ arrows: ['Xc4f7'] })).toEqual([{ orig: 'c4', dest: 'f7', brush: 'green' }])
+    expect(toBoardShapes({ arrows: ['Xc4f7'] })).toEqual([{ from: 'c4', to: 'f7', ink: 'green' }])
   })
 })
 
@@ -35,11 +35,11 @@ describe('hintShapes', () => {
   })
 
   it('should mark only the piece at level 1', () => {
-    expect(hintShapes(start, 'Nf3', 1)).toEqual([{ orig: 'g1', brush: 'yellow' }])
+    expect(hintShapes(start, 'Nf3', 1)).toEqual([{ from: 'g1', ink: 'yellow' }])
   })
 
   it('should draw the whole move at level 2', () => {
-    expect(hintShapes(start, 'Nf3', 2)).toEqual([{ orig: 'g1', dest: 'f3', brush: 'yellow' }])
+    expect(hintShapes(start, 'Nf3', 2)).toEqual([{ from: 'g1', to: 'f3', ink: 'yellow' }])
   })
 
   it('should draw nothing for a move that is not legal in the position', () => {
@@ -49,14 +49,14 @@ describe('hintShapes', () => {
 
 describe('moveArrow', () => {
   it('is the move to play, in the green of "go"', () => {
-    expect(moveArrow('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toEqual([{ orig: 'g1', dest: 'f3', brush: 'green' }])
+    expect(moveArrow('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toEqual([{ from: 'g1', to: 'f3', ink: 'green' }])
   })
 })
 
 // The board draws only what the sentence on the page is about.
 describe('citedShapes', () => {
   const markers = { arrows: ['Gd3h7', 'Gh1h8', 'Rc6d4'], circles: ['Rh7', 'Ye5'] }
-  const drawn = (sentence: string) => citedShapes(markers, sentence).map(({ orig, dest }) => orig + (dest ?? ''))
+  const drawn = (sentence: string) => citedShapes(markers, sentence).map(({ from, to }) => from + (to ?? ''))
 
   it('keeps the square and the arrow to a square the sentence names', () => {
     expect(drawn('O bispo mira h7.')).toEqual(['d3h7', 'h7'])

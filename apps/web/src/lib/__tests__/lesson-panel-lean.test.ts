@@ -11,16 +11,16 @@ import { describe, expect, it } from 'vitest'
 const SRC = fileURLToPath(new URL('../..', import.meta.url))
 const read = (path: string) => readFileSync(`${SRC}/${path}`, 'utf8')
 
-// What is drawn only while "Ver mais" is open.
-const fold = (source: string) => source.split('{more && (')[1]?.split('{margin}')[0].concat('{margin}') ?? ''
+// What is drawn only while "Ver mais" is open: most of it comes from a file of its own.
+const fold = (source: string) => source.split('{more && More && (')[1]?.split('{margin}')[0].concat('{margin}') ?? ''
 
-function leanViolations(along: string, page: string): string[] {
+function leanViolations(along: string, more: string, page: string): string[] {
   const broken: string[] = []
   if (/<RunCounters\b/.test(along)) broken.push('the run counters (errors, hints) show during the line')
   if (/<KeyHint\b/.test(along)) broken.push('the keyboard hint takes a line under the buttons')
   if (/watchTitle|practiceTitle/.test(along)) broken.push('a stage label ("Veja a linha", "Agora de memória") heads the page')
   if (/ComboChip|xpEarned|dailyGoal|newAchievements|levelAfter/.test(along)) broken.push('a score (combo, XP, goal, level, achievement) shows in the lesson')
-  const folded = fold(along)
+  const folded = fold(along).replace('<More', more)
   for (const [piece, name] of [
     ['<LineSoFar', 'the line'],
     ['<DiagramCaption', "the engine's verdict"],
@@ -28,7 +28,7 @@ function leanViolations(along: string, page: string): string[] {
     ['<PlayFromHere', 'the game from here'],
     ['{margin}', 'the cards'],
   ] as const) {
-    if (!folded.includes(piece)) broken.push(`${name} is not folded under "Ver mais"`)
+    if (!folded.includes(piece) || along.replace(fold(along), '').includes(piece)) broken.push(`${name} is not folded under "Ver mais"`)
   }
   if (/titleParts\.moves/.test(page)) broken.push("the lesson's moves are repeated under its name")
   if (/reader\.lessonNumber/.test(page)) broken.push('the lesson number heads the page')
@@ -43,12 +43,12 @@ describe('the checker (golden case)', () => {
       <div>{skip}<KeyHint /></div>
       const stage = watching ? t.chess.coach.watchTitle : t.chess.coach.practiceTitle`
     const page = `{titleParts.moves && <p>{titleParts.moves}</p>}{format(t.lesson.reader.lessonNumber, { number })}`
-    expect(leanViolations(along, page)).toHaveLength(11)
+    expect(leanViolations(along, '', page)).toHaveLength(11)
   })
 })
 
 describe('the lesson page beside the board', () => {
   it('keeps the move, its sentence and the controls, and folds the rest', () => {
-    expect(leanViolations(read('components/chess/PlayAlong.tsx'), read('app/(app)/lessons/[lessonId]/page.tsx'))).toEqual([])
+    expect(leanViolations(read('components/chess/PlayAlong.tsx'), read('components/chess/PlayAlongMore.tsx'), read('app/(app)/lessons/[lessonId]/page.tsx'))).toEqual([])
   })
 })

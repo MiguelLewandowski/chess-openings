@@ -2,11 +2,11 @@
 
 import { miniBoardPiecesHtml } from '@/lib/mini-board'
 import { cn } from '@/lib/cn'
+import './board/pieces.css'
 
-// Static, non-interactive board for previews; the lesson screen keeps the interactive chessground
-// board. The pieces are the same cburnett set as the lesson board (chessground's own <piece>
-// element and CSS), so a cover and the lesson it opens show the same set. They go in as one string
-// (lib/mini-board), without a React node per piece.
+// Static board for previews, with the pieces of the interactive one (board/ChessBoard), so a cover
+// and the lesson it opens show the same set. They go in as one string (lib/mini-board), without a
+// React node per piece.
 // A Client Component for its weight, not for behavior: the server still draws it in the HTML, but
 // the page's data then carries its FEN (70 bytes) instead of the whole drawing a second time.
 export function MiniBoard({
@@ -30,7 +30,7 @@ export function MiniBoard({
         className,
       )}
     >
-      <div aria-hidden className="cg-wrap mini-pieces" dangerouslySetInnerHTML={{ __html: miniBoardPiecesHtml(fen, orientation) }} />
+      <div aria-hidden className="mini-pieces" dangerouslySetInnerHTML={{ __html: miniBoardPiecesHtml(fen, orientation) }} />
     </div>
   )
 }

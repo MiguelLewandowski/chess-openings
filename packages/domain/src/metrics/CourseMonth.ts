@@ -1,12 +1,27 @@
 import { isInternalAccount } from './ProductEvent'
 
-// What the author of a course gets each month. Never who: only how many.
-export interface CourseMonth {
+// The purchases made in a period. A refund leaves the month the purchase was made in, whenever it comes.
+export interface SaleTally {
   sales: number
   // Of those sales, the ones refunded since.
   refunds: number
+  // What is left, the ones the author is paid for.
+  kept: number
+}
+
+export const saleTally = ({ approved, reversed }: { approved: number; reversed: number }): SaleTally => ({
+  sales: approved + reversed,
+  refunds: reversed,
+  kept: approved,
+})
+
+// What the author of a course gets each month. Never who: only how many.
+export interface CourseMonth extends SaleTally {
   redemptions: number
   // null in all of these: from 1 to 4 people, too few to tell without pointing at someone.
+  // Visitors of the course page, one a day each, and visitors who touched Buy.
+  viewers: number | null
+  buyers: number | null
   students: number | null
   lessonsDone: number | null
   // In the order of the course. Who opened the lesson and did not play it to the end stopped there.
@@ -26,8 +41,9 @@ export function monthRange(month: string): { from: Date; to: Date } {
 }
 
 export interface CourseMonthInput {
-  sales: number
-  refunds: number
+  sales: SaleTally
+  viewers: number
+  buyers: number
   redemptions: number
   lessons: { id: string; title: string }[]
   accounts: { id: string; email: string; role: string }[]
@@ -39,7 +55,7 @@ export interface CourseMonthInput {
 
 const unlessFew = (people: number, value = people): number | null => (people > 0 && people < SMALLEST_GROUP ? null : value)
 
-export function courseMonth({ lessons, accounts, excludedEmails, starts, practices, ...counts }: CourseMonthInput): CourseMonth {
+export function courseMonth({ lessons, accounts, excludedEmails, starts, practices, sales, viewers, buyers, redemptions }: CourseMonthInput): CourseMonth {
   const students = new Set(accounts.filter((account) => !isInternalAccount(account, excludedEmails)).map((account) => account.id))
   const peopleIn = (rows: { userId: string; lessonId: string }[], lessonId: string) =>
     new Set(rows.filter((row) => row.lessonId === lessonId && students.has(row.userId)).map((row) => row.userId))
@@ -54,5 +70,5 @@ export function courseMonth({ lessons, accounts, excludedEmails, starts, practic
     done += completed.size
     return { title, started: unlessFew(started.size), completed: unlessFew(started.size, completed.size) }
   })
-  return { ...counts, students: unlessFew(active.size), lessonsDone: unlessFew(active.size, done), lessons: perLesson }
+  return { ...sales, viewers: unlessFew(viewers), buyers: unlessFew(buyers), redemptions, students: unlessFew(active.size), lessonsDone: unlessFew(active.size, done), lessons: perLesson }
 }

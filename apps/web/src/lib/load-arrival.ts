@@ -40,7 +40,9 @@ export const loadArrival = cache(async (path: string): Promise<LoadedArrival | n
     if (arrival.kind === 'code') {
       const found = arrival.code ? await apiClient.access.preview(arrival.code) : null
       if (!found) return { kind: 'code', book: null, missing: true, code: 'invalid' }
-      return { kind: 'code', book: await openBook({ slug: found.course }), missing: false, code: found.status }
+      // The panel says "your code opens" over the book: not over one it no longer does.
+      const book = found.status === 'refunded' ? null : await openBook({ slug: found.course })
+      return { kind: 'code', book, missing: false, code: found.status }
     }
     const book = await openBook(arrival.kind === 'course' ? { slug: arrival.slug } : { lessonId: arrival.id })
     return { kind: arrival.kind, book, missing: book === null, code: null }

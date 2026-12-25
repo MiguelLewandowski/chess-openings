@@ -46,6 +46,12 @@ describe('material', () => {
     expect(result.black.captured).toEqual(['p', 'n', 'n', 'b', 'b', 'r', 'r'])
     expect(result.white.captured).toEqual(['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p', 'n', 'n', 'b', 'b', 'r', 'r', 'q'])
   })
+
+  it('shows only what was taken since the start of a game with fewer pieces', () => {
+    const start = '4k3/3pp3/8/8/8/8/3PP3/R2QKB1R w KQ - 0 1'
+    expect(material(start, start)).toEqual({ white: { captured: [], advantage: 0 }, black: { captured: [], advantage: 0 } })
+    expect(material('4k3/3p4/8/8/8/8/3PP3/3QKB1R b K - 0 9', start)).toEqual({ white: { captured: ['p'], advantage: 0 }, black: { captured: ['r'], advantage: 0 } })
+  })
 })
 
 describe('stepView', () => {

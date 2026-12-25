@@ -103,6 +103,14 @@ describe('alternative tags', () => {
     expect(readAlternativeTags({ miss: tag('miss'), slip: tag('slip'), why: tag('why')?.replace('mas ', 'mas\n') })).toEqual(explained)
   })
 
+  it('should carry a move that ends the game, which has no reply', () => {
+    const stalemate = { also: [], miss: [{ san: 'Qc7', share: 0, loss: 10, line: [], why: 'Afoga o rei preto: empate.' }] }
+    expect(writeAlternativeTags(stalemate)).toBe('[%miss Qc7:0:10:] [%why Qc7: Afoga o rei preto: empate.]')
+    expect(readAlternativeTags({ miss: 'Qc7:0:10:', why: 'Qc7: Afoga o rei preto: empate.' })).toEqual(stalemate)
+    expect(parseMoveAlternatives(stalemate)).toEqual(stalemate)
+    expect(() => readAlternativeTags({ miss: 'Qc7:0:10' })).toThrow('Qc7')
+  })
+
   it('should tell a measured position with nothing to say from one nobody measured', () => {
     expect(writeAlternativeTags({ also: [], miss: [] })).toBe('[%also -]')
     expect(readAlternativeTags({ also: '-' })).toEqual({ also: [], miss: [] })

@@ -1,10 +1,6 @@
-import type { SparringEnding } from '../entities/SparringGame'
+import type { ReviewableGame } from '../entities/SparringGame'
 
-export interface StoredSparringGame {
-  startFen: string
-  ending: SparringEnding
-  studentMoves: number
-  reviewed: boolean
+export interface StoredSparringGame extends ReviewableGame {
   xpEarned: number
   reviewXp: number
 }

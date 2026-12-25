@@ -12,7 +12,7 @@ import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
-import { useMoveLabel } from './PlayAlong'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
 
 export interface LessonOpeningCopy {
   // What the header says before the lesson has begun: where its arrow leads.
@@ -21,15 +21,17 @@ export interface LessonOpeningCopy {
   promise: string | null
   // Already practised, and not due yet: memory comes first.
   again: boolean
+  // Practised, but the line is not the one it was: it is shown again, and there is no line to know.
+  changed?: boolean
 }
 
 // The lesson opens by its end: the position the line reaches, one sentence about it and one button.
-export function LessonOpening({ place, opening, line, onRecall }: { place: LessonPlace; opening: LessonOpeningCopy; line: ExerciseMove[]; onRecall: () => void }) {
+export function LessonOpening({ place, opening, line, applied, onRecall }: { place: LessonPlace; opening: LessonOpeningCopy; line: ExerciseMove[]; applied: boolean; onRecall: () => void }) {
   const { t } = useI18n()
   const m = t.play.open
   const begin = useGameStore((s) => s.playNextMove)
   const draw = useCommentSquares((s) => s.draw)
-  const { promise, again } = opening
+  const { promise, again, changed } = opening
   const shapes = useMemo(() => (promise ? promiseShapes(line, promise) : []), [line, promise])
   useEffect(() => {
     draw(shapes)
@@ -44,20 +46,23 @@ export function LessonOpening({ place, opening, line, onRecall }: { place: Lesso
       foot={
         <>
           <button type="button" className="ls-button" data-onward data-go onClick={again ? onRecall : begin}>
-            {again ? m.again : m.start}
+            {!again ? m.start : applied ? t.play.along.apply : m.again}
             <ChevronRight aria-hidden />
           </button>
-          <div className="ls-second">
-            <button type="button" className="ls-link" data-soft onClick={again ? begin : onRecall}>
-              {again ? m.rewatch : m.known}
-            </button>
-          </div>
+          {!changed && (
+            <div className="ls-second">
+              <button type="button" className="ls-link" data-soft onClick={again ? begin : onRecall}>
+                {again ? m.rewatch : m.known}
+              </button>
+            </div>
+          )}
         </>
       }
     >
       <p className="ls-kicker ls-enter">{m.kicker}</p>
       <h1 className="ls-title ls-enter">{place.title}</h1>
       {promise && <Promised promise={promise} />}
+      {changed && <p className="ls-voice ls-enter mt-3">{m.changed}</p>}
     </LessonSheet>
   )
 }

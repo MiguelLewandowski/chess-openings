@@ -19,12 +19,6 @@ export const licenses = defineMessages(
       source: 'Código-fonte e pesos originais (maia-chess, maia-1100)',
       sourceFormat: 'Programa que lê e converte os pesos (lc0)',
     },
-    chessground: {
-      title: 'Chessground 9.2.1',
-      what: 'O tabuleiro que você arrasta e clica, feito pelo Lichess.',
-      license: 'Licença: GNU General Public License, versão 3 ou posterior (GPL-3.0-or-later).',
-      source: 'Código-fonte desta versão (chessground 9.2.1)',
-    },
     gplText: 'Texto completo da licença GPL-3.0',
     others: {
       title: 'Outros componentes',
@@ -34,7 +28,7 @@ export const licenses = defineMessages(
     },
     drawings: {
       title: 'Peças e dados de xadrez',
-      pieces: 'Peças do tabuleiro: desenho "cburnett", de Colin M. L. Burnett. Licença: GNU General Public License, versão 2 ou posterior (GPL-2.0-or-later).',
+      pieces: 'Peças do tabuleiro: desenho "cburnett", de Colin M. L. Burnett. Licença: BSD (BSD-3-Clause), uma das que o autor oferece no Wikimedia Commons.',
       data: 'Puzzles e nomes de aberturas: bases abertas da Lichess, em domínio público (CC0).',
       puzzles: 'Base de puzzles da Lichess',
       openings: 'Lista de nomes de aberturas da Lichess',
@@ -59,12 +53,6 @@ export const licenses = defineMessages(
         source: 'Source code and original weights (maia-chess, maia-1100)',
         sourceFormat: 'Program that reads and converts the weights (lc0)',
       },
-      chessground: {
-        title: 'Chessground 9.2.1',
-        what: 'The board you drag and click, made by Lichess.',
-        license: 'Licence: GNU General Public License, version 3 or later (GPL-3.0-or-later).',
-        source: 'Source code of this version (chessground 9.2.1)',
-      },
       gplText: 'Full text of the GPL-3.0 licence',
       others: {
         title: 'Other components',
@@ -74,7 +62,7 @@ export const licenses = defineMessages(
       },
       drawings: {
         title: 'Pieces and chess data',
-        pieces: 'Board pieces: the "cburnett" set, drawn by Colin M. L. Burnett. Licence: GNU General Public License, version 2 or later (GPL-2.0-or-later).',
+        pieces: 'Board pieces: the "cburnett" set, drawn by Colin M. L. Burnett. Licence: BSD (BSD-3-Clause), one of those the author offers on Wikimedia Commons.',
         data: 'Puzzles and opening names: open databases of Lichess, in the public domain (CC0).',
         puzzles: 'The Lichess puzzle database',
         openings: 'The Lichess list of opening names',
@@ -98,12 +86,6 @@ export const licenses = defineMessages(
         source: 'Código fuente y pesos originales (maia-chess, maia-1100)',
         sourceFormat: 'Programa que lee y convierte los pesos (lc0)',
       },
-      chessground: {
-        title: 'Chessground 9.2.1',
-        what: 'El tablero que arrastras y pulsas, hecho por Lichess.',
-        license: 'Licencia: GNU General Public License, versión 3 o posterior (GPL-3.0-or-later).',
-        source: 'Código fuente de esta versión (chessground 9.2.1)',
-      },
       gplText: 'Texto completo de la licencia GPL-3.0',
       others: {
         title: 'Otros componentes',
@@ -113,7 +95,7 @@ export const licenses = defineMessages(
       },
       drawings: {
         title: 'Piezas y datos de ajedrez',
-        pieces: 'Piezas del tablero: dibujo "cburnett", de Colin M. L. Burnett. Licencia: GNU General Public License, versión 2 o posterior (GPL-2.0-or-later).',
+        pieces: 'Piezas del tablero: dibujo "cburnett", de Colin M. L. Burnett. Licencia: BSD (BSD-3-Clause), una de las que el autor ofrece en Wikimedia Commons.',
         data: 'Problemas y nombres de aperturas: bases abiertas de Lichess, en dominio público (CC0).',
         puzzles: 'Base de problemas de Lichess',
         openings: 'Lista de nombres de aperturas de Lichess',

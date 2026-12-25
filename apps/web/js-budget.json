@@ -1,7 +1,7 @@
 {
-  "/": 213,
+  "/": 208,
   "/openings/[slug]": 163,
-  "/lessons/[lessonId]": 222,
+  "/lessons/[lessonId]": 217,
   "/login": 151,
   "/register": 151,
   "/diagnostico": 148,
@@ -9,12 +9,12 @@
   "/previa/[segredo]": 150,
   "/resgatar/[[...codigo]]": 152,
   "/livro/[slug]": 151,
-  "/quiz": 191,
+  "/quiz": 184,
   "/painel": 167,
   "/openings": 166,
   "/profile": 164,
   "/trilha": 162,
   "/treino": 162,
-  "/play": 214,
+  "/play": 207,
   "/_not-found": 148
 }

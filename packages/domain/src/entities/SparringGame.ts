@@ -1,10 +1,13 @@
+import { isGameStart } from './GameStart'
+
 // A free game against the in-browser engine. Playing is practice, so a finished game pays a
 // little XP, and looking back at its mistakes pays a little more. The result and the bot's
 // level never change the reward: beating the easiest bot over and over earns nothing extra.
 
 export const SPARRING_GAME_XP = 5
 export const SPARRING_REVIEW_XP = 3
-// Fewer moves than this is a quick resign or a fast mate: not enough play to call it practice.
+// Fewer moves than this is a quick resign or a fast loss: not enough play to call it practice. A
+// win by mate is a win in any number of moves (see gaveMate).
 export const MIN_STUDENT_MOVES_FOR_XP = 10
 // Games paid per day (and, separately, reviews): past it, games still count for achievements.
 // Two of each is at most 16 XP, under the default daily goal of 20: playing moves the day's
@@ -24,18 +27,34 @@ export type SparringVerdict = { counted: true; xp: number } | { counted: false; 
 
 const refuse = (reason: SparringRefusal): SparringVerdict => ({ counted: false, xp: 0, reason })
 
-// A game played to the end with enough moves of the student: what pays XP and what the trail counts.
-export function isFullGame({ ending, studentMoves }: { ending: SparringEnding; studentMoves: number }): boolean {
-  return ending !== 'ongoing' && studentMoves >= MIN_STUDENT_MOVES_FOR_XP
+// A finished game as stored, with its moves counted rather than listed.
+export interface SparringRecord {
+  startFen: string
+  moveCount: number
+  player: 'white' | 'black' | string
+  ending: SparringEnding
+  studentMoves: number
+}
+
+// The student mated the bot. Only from a start the server knows: a position redone, or the end of a
+// lesson, can be one move away from mate.
+export function gaveMate(game: Omit<SparringRecord, 'studentMoves'>): boolean {
+  return game.ending === 'checkmate' && isGameStart(game.startFen) && sparringOutcome(game) === 'win'
+}
+
+// A game played to the end with enough moves of the student, or won by mate in fewer: what pays XP
+// and what the trail counts.
+export function isFullGame(game: SparringRecord): boolean {
+  return game.ending !== 'ongoing' && (game.studentMoves >= MIN_STUDENT_MOVES_FOR_XP || gaveMate(game))
 }
 
 // A mark ("first game") is for a game that was played, not for one given up early: a resign needs
 // this many moves of the student before it. A mate or a draw needs only a full game.
 export const MIN_STUDENT_MOVES_BEFORE_RESIGN = 20
 
-export function earnsGameMark({ ending, studentMoves }: { ending: SparringEnding; studentMoves: number }): boolean {
-  if (ending === 'resigned') return studentMoves >= MIN_STUDENT_MOVES_BEFORE_RESIGN
-  return isFullGame({ ending, studentMoves })
+export function earnsGameMark(game: SparringRecord): boolean {
+  if (game.ending === 'resigned') return game.studentMoves >= MIN_STUDENT_MOVES_BEFORE_RESIGN
+  return isFullGame(game)
 }
 
 // The help a student took during a game, as the browser counted it. Null in the games stored
@@ -54,27 +73,15 @@ export function isUnaidedGame({ hints, undos, evalShown }: GameHelp): boolean {
   return !hints && (undos ?? 0) <= MAX_UNDOS_UNAIDED && !evalShown
 }
 
-export function judgeSparringGame({
-  ending,
-  studentMoves,
-  knownStart,
-  paidToday,
-}: {
-  ending: SparringEnding
-  studentMoves: number
-  knownStart: boolean
-  paidToday: number
-}): SparringVerdict {
-  if (ending === 'ongoing') return refuse('unfinished')
-  if (studentMoves < MIN_STUDENT_MOVES_FOR_XP) return refuse('too-short')
+export function judgeSparringGame({ game, knownStart, paidToday }: { game: SparringRecord; knownStart: boolean; paidToday: number }): SparringVerdict {
+  if (game.ending === 'ongoing') return refuse('unfinished')
+  if (!isFullGame(game)) return refuse('too-short')
   if (!knownStart) return refuse('unknown-start')
   if (paidToday >= SPARRING_DAILY_LIMIT) return refuse('daily-limit')
   return { counted: true, xp: SPARRING_GAME_XP }
 }
 
-export interface ReviewableGame {
-  ending: SparringEnding
-  studentMoves: number
+export interface ReviewableGame extends SparringRecord {
   reviewed: boolean
 }
 
@@ -86,17 +93,6 @@ export function judgeSparringReview({ game, knownStart, paidToday }: { game: Rev
   if (!knownStart) return refuse('unknown-start')
   if (paidToday >= SPARRING_DAILY_LIMIT) return refuse('daily-limit')
   return { counted: true, xp: SPARRING_REVIEW_XP }
-}
-
-const STARTING_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'
-
-// Placement, side to move, castling and en passant: the move counters do not change the position.
-export function positionKey(fen: string): string {
-  return fen.trim().split(/\s+/).slice(0, 4).join(' ')
-}
-
-export function isStartingPosition(fen: string): boolean {
-  return positionKey(fen) === STARTING_POSITION
 }
 
 export type SparringOutcome = 'win' | 'loss' | 'draw'

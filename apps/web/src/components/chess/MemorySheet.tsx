@@ -1,26 +1,22 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { useIdle } from '@/hooks/useIdle'
+import { useMemo, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { useNarration } from '@/hooks/useNarration'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
-import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { coachComment, coachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
-import { knownInPractice, startOf } from '@/lib/lesson-steps'
+import { isApplied, knownInPractice, startOf } from '@/lib/lesson-steps'
 import { memoryRows, type PageCell, type PageRow } from '@/lib/memory-page'
 import { useNotationStyle } from '@/lib/notation-preference'
-import { WANT_HINT_MS } from '@/lib/timing'
-import { hintedPiece } from '@/lib/typed-move'
-import { useGameStore } from '@/store/GameStore'
+import { useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { Answers, useAnswering } from './Answering'
 import { GlossaryText } from './GlossaryText'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import type { ReviewRun } from './LessonReader'
 import type { SessionExercise } from './LessonSession'
-import { useMoveLabel } from './PlayAlong'
-import { TypedMove } from './TypedMove'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
 
 // On a phone only the end of the page fits between the board and the buttons.
 const PHONE_ROWS = 4
@@ -32,53 +28,29 @@ const PHONE_ROWS_INSTRUCTED = 2
 // only the hint that was asked for.
 // `instructed`: a lesson on the rules, where the author's words before a move are the task itself
 // ("take the rook"): they stay above the page. What the author says after it stays hidden.
+// `applied`: the position is a new one (see isApplied), and what to do in it stays above the page to the
+// end. What the author says of each reply often names the next move, so it is left out.
 // `review`: days since the line was last played, and how many of its paths were already seen.
-export function MemorySheet({ place, instructed = false, review }: { place: LessonPlace; instructed?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
-  const { fen, status, comment, resumedAt, hintLevel, mistakes, missed, helped, intro, exerciseMoves, startNodeId, currentNodeId, requestHint, playNextMove } = useGameStore()
+export function MemorySheet({ place, instructed = false, applied = false, review }: { place: LessonPlace; instructed?: boolean; applied?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
+  const { status, resumedAt, missed, helped, tried, intro, playerColor, exerciseMoves, startNodeId, currentNodeId } = useGameStore()
   const { t, locale } = useI18n()
-  const a = t.play.ask
   const r = t.play.recall
   const label = useMoveLabel()
   const line = useMemo(() => mainLine(exerciseMoves), [exerciseMoves])
   const rows = memoryRows({ line, startNodeId, currentNodeId }, { missed, helped })
 
   const at = line.findIndex((move) => move.id === currentNodeId)
-  const next = line[at + 1]
-  const turn = !!next && !next.isOpponentResponse && (status === 'idle' || status === 'error')
-  // The student's moves are numbered from the start of the line, as the run's detail counts them.
-  const number = line.slice(0, at + 2).filter((move) => !move.isOpponentResponse).length
-  const missedHere = turn ? missed.filter((m) => m.move === number).map((m) => m.played) : []
+  const answering = useAnswering()
+  const { answers, turn } = answering
   const first = !line.slice(line.findIndex((move) => move.id === startNodeId) + 1, at + 1).some((move) => !move.isOpponentResponse)
-
-  const [pen, setPen] = useState<{ at: string | null; first: string } | null>(null)
-  const writing = turn && pen?.at === currentNodeId ? pen : null
-  // What is on screen while the student thinks: a new try, a hint or a new move starts it over.
-  const here = `${currentNodeId}:${mistakes}:${hintLevel}`
-  const [nudged, setNudged] = useState<string | null>(null)
-  const wantsHint = useIdle(turn && hintLevel === 0 ? here : null, WANT_HINT_MS)
-
-  const piece = turn ? hintedPiece(fen, next.san) : null
-  const named = (san: string) => {
-    const played = ChessWrapper.playMove(fen, san)
-    return played ? label({ san, fen: played.newFen }) : san
-  }
-  const answers: string[] = []
-  if (turn && piece) {
-    const also = comment.kind === 'move' && comment.key === 'alsoServes' ? comment : null
-    if (also && hintLevel === 2) answers.push(format(a.alsoFollow, { move: named(also.san), book: label(next) }))
-    else {
-      if (hintLevel === 1) answers.push(format(a.piece, { piece: t.play.pieces[piece.piece], square: piece.square }))
-      if (hintLevel === 2) answers.push(format(a.move, { move: label(next) }))
-      if (also) answers.push(format(a.also, { move: named(also.san), piece: t.play.pieces[piece.piece] }))
-      else if (nudged === here) answers.push(a.nudge)
-      else if (missedHere.length > 0) answers.push(format(a.off, { move: named(missedHere[missedHere.length - 1]) }))
-    }
-  }
   const asked = line.slice(0, at + 1).findLast((move) => move.isOpponentResponse)
-  const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : intro)) || ''))
+  const task = useNarration(coachLine.text(taskText({ instructed, applied, asked, intro })))
+  const read = applied && !!task.text && (!first || answers.length > 0)
   const resumed = resumedAt !== null && resumedAt === currentNodeId
-  const opening = answers.length > 0 ? null : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
-  const said = opening ? [opening] : answers
+  // The reply on the board is not the one the lesson teaches first (its nodes are numbered in its order).
+  const varied = asked?.id === currentNodeId && exerciseMoves.some((move) => move.parentId === asked.parentId && move.id < asked.id)
+  const opening = answers.length > 0 ? null : varied ? format(playerColor === 'white' ? r.varied.black : r.varied.white, { move: label(asked) }) : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
+  const said = opening ? [{ text: opening }] : answers
 
   const open = rows.filter((row) => !row.ahead).length
   const shown = task.text ? PHONE_ROWS_INSTRUCTED : PHONE_ROWS
@@ -88,40 +60,23 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
     <LessonSheet
       place={place}
       page="memory"
-      onType={turn ? (key) => setPen({ at: currentNodeId, first: key }) : undefined}
-      onNothing={turn && hintLevel < 2 ? () => setNudged(here) : undefined}
+      onType={answering.onType}
+      onNothing={answering.onNothing}
       foot={
-        writing ? (
-          <TypedMove key={currentNodeId} first={writing.first} onClose={() => setPen(null)} />
-        ) : (
+        answering.pen ?? (
           <>
-            {/* One button whose words change, so whoever uses the keyboard never loses it. */}
-            <button
-              type="button"
-              className="ls-button"
-              data-hint={hintLevel < 2 || undefined}
-              data-onward={hintLevel === 2 || undefined}
-              data-call={wantsHint || undefined}
-              onClick={hintLevel === 2 ? playNextMove : requestHint}
-            >
-              {hintLevel === 2 ? t.play.along.forMe : hintLevel === 1 ? a.show : wantsHint ? a.wantHint : a.hint}
-            </button>
-            {turn && (
-              <button type="button" className="ls-button" data-typed onClick={() => setPen({ at: currentNodeId, first: '' })}>
-                {t.play.typed.label}
-              </button>
-            )}
+            {answering.foot}
             {review && <Paths {...review.paths} />}
           </>
         )
       }
     >
-      <Written task={task} said={said}>
-        <MemoryPage rows={rows} label={r.sheet} missedHere={missedHere} freshId={status === 'thinking' || status === 'completed' ? currentNodeId : null} near={(index) => (index < top ? 'old' : index === top && !task.text && open >= shown ? 'fourth' : undefined)} />
+      <Written task={task} read={read} said={said}>
+        <MemoryPage rows={rows} label={r.sheet} missedHere={status === 'idle' || status === 'error' ? tried : []} freshId={status === 'thinking' || status === 'completed' ? currentNodeId : null} near={(index) => (index < top ? 'old' : index === top && open >= shown ? (read ? 'before' : task.text ? undefined : 'fourth') : undefined)} />
       </Written>
       {/* The arrow and the marked square are only on the board: here they are words. */}
       <p className="sr-only" role="status">
-        {[status === 'idle' && at >= 0 && answers.length === 0 && `${label(line[at])}.`, answers.length === 0 && task.text, ...said, turn && t.play.recall.yourTurn].filter(Boolean).join(' ')}
+        {[status === 'idle' && at >= 0 && answers.length === 0 && `${label(line[at])}.`, answers.length === 0 && (instructed || first) && task.text, ...said.map(({ text }) => text), turn && t.play.recall.yourTurn].filter(Boolean).join(' ')}
       </p>
     </LessonSheet>
   )
@@ -135,7 +90,7 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
   const line = mainLine(practice.moves)
   const at = startOf(line, knownInPractice(watch, practice, knownMoves))
   const asked = line.findLast((move) => move.id === at && move.isOpponentResponse)
-  const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : practice.intro)) || ''))
+  const task = useNarration(coachLine.text(taskText({ instructed, applied: isApplied(watch, practice), asked, intro: practice.intro })))
   return (
     <LessonSheet
       place={place}
@@ -149,11 +104,17 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
         </>
       }
     >
-      <Written task={task} said={task.text ? [] : [review ? plural(locale, review.daysAway, r.review) : r.intro]}>
+      <Written task={task} said={task.text ? [] : [{ text: review ? plural(locale, review.daysAway, r.review) : r.intro }]}>
         <MemoryPage rows={memoryRows({ line, startNodeId: at, currentNodeId: at }, {})} label={r.sheet} />
       </Written>
     </LessonSheet>
   )
+}
+
+// The author's words that stand above the page, or none.
+function taskText({ instructed, applied, asked, intro }: { instructed: boolean; applied: boolean; asked: ExerciseMove | undefined; intro?: string | null }): string {
+  if (instructed && asked) return coachComment(asked) ?? ''
+  return ((instructed || applied) && intro) || ''
 }
 
 function Paths({ seen, total }: ReviewRun['paths']) {
@@ -162,12 +123,13 @@ function Paths({ seen, total }: ReviewRun['paths']) {
 }
 
 // The page between the instruction, when the lesson gives one, and what is answered below.
-function Written({ task, said, children }: { task: ReturnType<typeof useNarration>; said: string[]; children: ReactNode }) {
+// `read`: the instruction has served its first move, and on a short phone it gives room to the answers.
+function Written({ task, read = false, said, children }: { task: ReturnType<typeof useNarration>; read?: boolean; said: ComponentProps<typeof Answers>['answers']; children: ReactNode }) {
   const { white, black } = useI18n().t.play.recall
   return (
     <div className="ls-memory">
       {task.text && (
-        <p key={task.text} className="ls-voice ls-task ls-enter">
+        <p key={task.text} className="ls-voice ls-task ls-enter" data-read={read || undefined}>
           <GlossaryText text={task.text} language={task.language} />
         </p>
       )}
@@ -177,13 +139,7 @@ function Written({ task, said, children }: { task: ReturnType<typeof useNarratio
         <span>{black}</span>
       </div>
       {children}
-      <div className="ls-answer">
-        {said.map((text, index) => (
-          <p key={text} className={cn(index === 0 ? 'ls-voice' : 'ls-aside', 'ls-enter')}>
-            {text}
-          </p>
-        ))}
-      </div>
+      <Answers answers={said} />
     </div>
   )
 }

@@ -37,10 +37,10 @@
 .ls-voice { font-size: 21px; line-height: 1.36; color: var(--color-ink-900); text-wrap: pretty; }
 .ls-voice .square-ref { white-space: nowrap; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--square-ink) 48%, transparent); }
 .ls-aside { margin-top: 12px; font-size: 18px; line-height: 1.38; color: var(--color-ink-600); }
-.ls-nowrap { white-space: nowrap; }
 .ls-title { font-size: 30px; line-height: 1.08; font-weight: 600; letter-spacing: -.012em; color: var(--color-ink-900); text-wrap: balance; outline: none; }
 .ls-kicker { margin-bottom: 4px; font-size: 17px; font-style: italic; color: var(--color-ink-600); }
 .ls-kicker + .ls-title { margin-bottom: 10px; }
+.ls-kicker + .ls-question { padding-top: 0; }
 /* The square the lesson is about, circled by hand. */
 .ls-idea { position: relative; display: inline-block; margin: 0 .3em; white-space: nowrap; }
 .ls-idea > svg { position: absolute; left: -9px; top: -4px; width: calc(100% + 18px); height: calc(100% + 8px); overflow: visible; fill: none; stroke: var(--color-margin-ink); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
@@ -48,8 +48,7 @@
 .ls-move { display: flex; align-items: center; gap: 11px; margin-bottom: 8px; font-size: 27px; line-height: 1.15; font-weight: 600; color: var(--color-ink-900); font-variant-numeric: oldstyle-nums; }
 .ls-tile { position: relative; flex: none; width: 34px; height: 34px; border-radius: 3px; overflow: hidden; background: var(--board-dark); box-shadow: 0 1px 2px rgba(48, 30, 14, .28); }
 .ls-tile[data-light] { background: var(--board-light); }
-.ls-tile .cg-wrap { position: absolute; inset: 1px; }
-.ls-tile piece { width: 100%; height: 100%; }
+.ls-tile [data-piece] { position: absolute; inset: 1px; }
 .ls-move[data-mine] .ls-san { display: inline-block; overflow: hidden; color: var(--color-pen); font-style: italic; font-weight: 500; font-size: 1.06em; padding-right: 4px; }
 .ls-move[data-mine] .ls-san > span { display: inline-block; }
 
@@ -92,6 +91,9 @@
 .ls-line button { min-height: 32px; padding: 0 6px; border-radius: 4px; }
 .ls-line button[aria-current] { font-weight: 700; background: linear-gradient(transparent 55%, var(--color-highlight) 55% 92%, transparent 92%); }
 .ls-line button[data-mine] { color: var(--color-pen); font-style: italic; }
+.ls-replies li { border-bottom: 1px solid var(--hairline); }
+.ls-replies button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; text-align: left; }
+.ls-replies small { font-size: 16px; color: var(--color-ink-500); white-space: nowrap; }
 .ls-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin-top: 8px; }
 .ls-extras > * { min-height: 44px; }
 @media (pointer: coarse) { .ls-line button { min-width: 44px; min-height: 44px; } }
@@ -99,7 +101,8 @@
   .ls-head :is(a, button):hover, .ls-more:hover, .ls-link[data-soft]:hover { color: var(--color-ink-900); }
   .ls-button:not(:disabled, [data-go]):hover { background: var(--color-surface-raised); }
   .ls-button[data-go]:hover { background: var(--color-act-hover); }
-  .ls-link:hover, .ls-source:hover .ls-hear, .ls-video-foot > :hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ls-link:hover, .ls-again:hover b, .ls-source:hover .ls-hear, .ls-video-foot > :hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ls-replies button:hover { color: var(--color-accent); }
   .ls-line button:hover { background: var(--color-surface-sunken); }
 }
 
@@ -133,7 +136,11 @@
 .ls-blank i { position: relative; padding-left: 10px; font-size: 16px; color: var(--color-ink-700); }
 .ls-page s + s ~ .ls-blank i { visibility: hidden; }
 .ls-ring { position: absolute; left: -8px; top: 50%; width: 27px; height: 24px; margin-top: -13px; overflow: visible; fill: none; stroke: var(--color-margin-ink); stroke-width: 1.7; stroke-linecap: round; }
-.ls-answer { margin-top: 10px; }
+.ls-answer { margin-top: 14px; }
+.ls-memory .ls-answer { margin-top: 10px; }
+.ls-answer s { color: var(--color-margin-ink); text-decoration-thickness: 1.6px; }
+/* The reply is told as it lands. */
+.ls-late { animation-delay: 620ms; }
 .ls-memory .ls-voice { font-size: 19px; line-height: 1.32; }
 .ls-memory .ls-aside { margin-top: 6px; font-size: 17px; line-height: 1.3; }
 .ls-task { margin-bottom: 10px; }
@@ -142,10 +149,30 @@
 /* On a phone only the last rows fit; side by side the whole page is ruled from the start. */
 .ls-sides, .ls-page :is([data-near=old], [data-near=ahead]) { display: none; }
 
+/* ── The question: a slip of paper over the page ── */
+.ls-card, .ls-again { border-radius: 2px; background: var(--slip); box-shadow: 0 1px 0 var(--color-border-subtle), 0 1px 2px rgba(48, 30, 14, .16), 0 8px 18px -6px rgba(48, 30, 14, .24); }
+.ls-card { margin: 0 -8px; padding: 0 14px 12px; }
+.ls-context { padding: 9px 0 6px; border-bottom: 1.5px solid var(--margin-line); font-size: 17px; line-height: 1.32; color: var(--color-ink-700); text-wrap: pretty; }
+.ls-question { padding-top: 11px; font-size: 27px; line-height: 1.16; font-weight: 600; letter-spacing: -.01em; color: var(--color-ink-900); text-wrap: balance; }
+.ls-card[data-long] .ls-context { font-size: 16px; line-height: 1.28; }
+.ls-card[data-long] .ls-question { font-size: 23px; }
+.ls-answer .ls-voice[data-long] { font-size: 19px; line-height: 1.34; }
+.ls-answer .ls-aside { margin-top: 9px; }
+.ls-answer .ls-aside[data-long] { font-size: 16px; line-height: 1.3; }
+.ls-answer .ls-voice[data-past] { font-size: 18px; color: var(--color-ink-700); }
+.ls-memory .ls-voice[data-long] { font-size: 17px; line-height: 1.3; }
+
 /* ── What stays: the page written from memory and the pawn that walked with it ── */
 .ls-close { min-height: 100%; display: flex; flex-direction: column; }
 .ls-close .ls-title { margin-bottom: 4px; font-size: 32px; }
 .ls-close .ls-voice { font-size: 18px; line-height: 1.34; }
+/* What got away, on a slip like the question's: the best advice of the page, and still not a second button. */
+.ls-again { flex: none; min-height: 44px; margin: 8px -8px 4px; padding: 7px 14px 9px; text-align: left; }
+/* On a phone the ringed rows are right below. */
+.ls-again small { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; line-height: 1.3; color: var(--color-ink-600); }
+.ls-again i { color: var(--color-margin-ink); }
+.ls-again b { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: 19px; line-height: 1.2; font-weight: 600; color: var(--color-accent); }
+.ls-again svg { flex: none; width: 20px; height: 20px; }
 /* The words' links are quiet here: the page has one thing to press. */
 .ls-close .ls-voice :is(.square-ref, button):not(:hover, :focus-visible) { text-decoration-color: transparent; border-color: transparent; }
 .ls-stays { --sq: 27px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; margin-top: 10px; }
@@ -182,19 +209,21 @@
 .ls-move[data-fresh][data-mine] .ls-san > span { animation: ls-ink 300ms var(--ease-paper) both; }
 .ls-written[data-fresh] { animation: ls-window 260ms 40ms var(--ease-paper) both; }
 .ls-written[data-fresh] b { animation: ls-ink 260ms 40ms var(--ease-paper) both; }
-.ls-board .cg-shapes g > g { animation: ls-appear 260ms linear; }
+.ls-board .board-drawings > * { animation: ls-appear 260ms linear; }
 @keyframes ls-enter { from { opacity: 0; transform: translateY(5px); } }
 @keyframes ls-window { from { transform: translateX(-100%); } }
 @keyframes ls-ink { from { transform: translateX(100%); } }
 @keyframes ls-appear { from { opacity: 0; } }
-.ls-board[data-tap] cg-board { cursor: pointer; }
+.ls-board[data-tap] .board-face { cursor: pointer; }
 
 /* On a phone, when the lesson ends the page is the subject and the board steps back. */
 @container ls (max-aspect-ratio: 11/10) {
   .ls-book[data-step=close] { grid-template-rows: minmax(150px, calc(58cqw + 12px)) 5px minmax(min-content, 1fr); }
   .ls-book[data-step=close] .ls-board { width: auto; height: calc(100% - 12px); margin-block: 6px; }
   .ls-book[data-step=close] .ls-sheet { max-height: calc(100cqh - 155px); }
-  .ls-book[data-step=close] coords { display: none; }
+  .ls-book[data-step=close] .board-names { display: none; }
+  /* Once the page answers, the question alone is enough, and the last try keeps only the reply. */
+  .ls-card[data-talking] .ls-context, .ls-aside .ls-why { display: none; }
 }
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
   .ls-board { width: min(100cqw, 100cqh - 318px); }
@@ -208,19 +237,26 @@
   .ls-kicker + .ls-title { margin-bottom: 7px; }
   .ls-page { --h: 28px; font-size: 21px; }
   .ls-page [data-near=fourth] { display: none; }
-  .ls-answer { margin-top: 6px; }
+  .ls-answer { margin-top: 10px; }
+  .ls-memory .ls-answer { margin-top: 6px; }
+  .ls-question { font-size: 24px; }
+  .ls-context { font-size: 16px; line-height: 1.28; }
+  .ls-card[data-long] .ls-question { font-size: 21px; }
+  .ls-answer .ls-voice[data-long] { font-size: 17px; line-height: 1.28; }
+  .ls-memory .ls-voice[data-long] { font-size: 16px; line-height: 1.28; }
   .ls-memory .ls-voice { font-size: 18px; line-height: 1.28; }
   .ls-memory .ls-aside { margin-top: 4px; font-size: 16px; line-height: 1.26; }
   .ls-source { min-height: 44px; margin-top: 0; padding: 0; }
   .ls-source .ls-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
   /* The lesson's name gives its line to the video. */
   .ls-sheet:has(.ls-video) .ls-head { display: none; }
-  .ls-book[data-step=open] .ls-foot { flex-wrap: nowrap; }
-  .ls-book[data-step=open] .ls-second { flex: 0 0 auto; margin: 0; }
-  .ls-book[data-step=open] .ls-second .ls-link { margin: 0; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-foot { flex-wrap: nowrap; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-second { flex: 0 0 auto; margin: 0; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-second .ls-link { margin: 0; }
   .ls-close .ls-title { font-size: 27px; }
   .ls-close .ls-voice { font-size: 17px; line-height: 1.3; }
   .ls-close .ls-voice[data-long] { font-size: 16px; line-height: 1.28; }
+  .ls-again { margin-block: 5px 2px; padding-block: 4px; }
   .ls-stays { --sq: 22px; margin-top: 6px; }
   .ls-stays .ls-page { font-size: 18px; }
   .ls-tidings { margin-top: 4px; font-size: 16px; }
@@ -228,6 +264,12 @@
   .ls-foot [data-course-invite] > div > :first-child:not(:last-child) { display: none; }
   .ls-book[data-step=close] { grid-template-rows: minmax(130px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
   .ls-book[data-step=close] .ls-sheet { max-height: calc(100cqh - 135px); }
+}
+/* The task of a new position stays, smaller, and gives its room to the answers below the page. A taller
+   phone needs it too under the strip that says the book is in another language. */
+@container ls (max-aspect-ratio: 11/10) and (max-height: 760px) {
+  .ls-memory .ls-task[data-read] { margin-bottom: 4px; font-size: 16px; line-height: 1.26; }
+  .ls-memory:has(.ls-answer > p) [data-near=before] { display: none; }
 }
 
 /* Side by side: two pages, the sheet as tall as the window. The board is as large as the height
@@ -255,12 +297,27 @@
   .ls-tile { width: 42px; height: 42px; }
   .ls-page { --h: clamp(21px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
   .ls-sides, .ls-page :is([data-near=old], [data-near=fourth], [data-near=ahead]) { display: grid; }
-  .ls-answer { margin-top: 12px; }
+  .ls-answer { margin-top: 22px; }
+  .ls-memory .ls-answer { margin-top: 12px; }
+  .ls-card { margin: 0 -14px; padding: 0 18px 16px; }
+  .ls-context { padding: 14px 0 9px; font-size: 18px; }
+  .ls-question { padding-top: 14px; font-size: 33px; }
+  .ls-card[data-long] .ls-context { font-size: 17px; line-height: 1.3; }
+  .ls-card[data-long] .ls-question { font-size: 27px; }
+  .ls-answer .ls-voice[data-long] { font-size: 22px; }
+  .ls-answer .ls-voice[data-past] { font-size: 20px; }
+  .ls-answer .ls-aside[data-long] { font-size: 17px; }
+  .ls-memory .ls-voice[data-long] { font-size: 19px; line-height: 1.34; }
   .ls-memory .ls-voice { font-size: 23px; line-height: 1.36; }
   .ls-memory .ls-aside { margin-top: 10px; font-size: 18px; line-height: 1.38; }
   .ls-close .ls-title { margin-bottom: 6px; font-size: 38px; }
   .ls-close .ls-voice { font-size: 20px; }
   .ls-close .ls-voice[data-long] { font-size: 18px; }
+  .ls-again { margin: 14px -14px 8px; padding: 12px 18px 14px; }
+  .ls-again small { display: block; font-size: 18px; }
+  /* On a short screen the phrase of the mate takes the line: the rings on the page still say which moves. */
+  .ls-voice + .ls-again small { display: none; }
+  .ls-again b { min-height: 32px; font-size: 22px; }
   .ls-stays .ls-page { font-size: 21px; }
   .ls-tidings { font-size: 18px; }
   .ls-source { margin-top: 12px; }
@@ -273,6 +330,14 @@
   .ls-voice { font-size: 27px; }
   .ls-title { font-size: 42px; }
   .ls-memory .ls-voice { font-size: 25px; }
+  .ls-context { font-size: 20px; }
+  .ls-question { font-size: 36px; }
+  .ls-card[data-long] .ls-context { font-size: 18px; }
+  .ls-voice + .ls-again small { display: block; }
+  .ls-card[data-long] .ls-question { font-size: 30px; }
+  .ls-answer .ls-voice[data-long] { font-size: 24px; }
+  .ls-answer .ls-voice[data-past] { font-size: 22px; }
+  .ls-memory .ls-voice[data-long] { font-size: 21px; }
   .ls-close .ls-title { margin-bottom: 10px; font-size: 42px; }
   .ls-close .ls-voice { font-size: 23px; }
   .ls-close .ls-voice[data-long] { font-size: 21px; }
@@ -291,9 +356,20 @@
   .ls-page { font-size: min(30px, var(--h) * .78); }
   .ls-page[data-words] { font-size: 19px; }
   .ls-memory .ls-voice { font-size: 28px; }
+  .ls-context { font-size: 22px; }
+  .ls-question { font-size: 44px; }
+  .ls-card[data-long] .ls-context { font-size: 20px; }
+  .ls-card[data-long] .ls-question { font-size: 36px; }
+  .ls-answer .ls-voice[data-long] { font-size: 27px; }
+  .ls-answer .ls-voice[data-past] { font-size: 23px; }
+  .ls-answer .ls-aside[data-long] { font-size: 19px; }
+  .ls-memory .ls-voice[data-long] { font-size: 24px; }
   .ls-close .ls-title { margin-bottom: 14px; font-size: 52px; }
   .ls-close .ls-voice { font-size: 26px; }
   .ls-close .ls-voice[data-long] { font-size: 24px; }
+  .ls-again { margin-top: 20px; padding-block: 16px 18px; }
+  .ls-again small { font-size: 22px; }
+  .ls-again b { font-size: 28px; }
   .ls-stays { --sq: 46px; gap: 34px; margin-top: 28px; }
   .ls-stays[data-alone] { max-width: 420px; }
   .ls-stays .ls-page { font-size: 29px; }
@@ -304,7 +380,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ls-body > *, .ls-ribbon i { transition: none; }
-  .ls-enter, .ls-move[data-fresh] .ls-san, .ls-move[data-fresh] .ls-san > span, .ls-written[data-fresh], .ls-written[data-fresh] b, .ls-board .cg-shapes g > g { animation: none; }
+  .ls-enter, .ls-move[data-fresh] .ls-san, .ls-move[data-fresh] .ls-san > span, .ls-written[data-fresh], .ls-written[data-fresh] b, .ls-board .board-drawings > * { animation: none; }
 }
 @media (forced-colors: active) {
   .ls-ribbon i { background: Highlight; }

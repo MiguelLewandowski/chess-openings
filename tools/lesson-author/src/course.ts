@@ -56,6 +56,15 @@ export interface StudentMove {
   kind: 'line' | 'variation' | CardKind
 }
 
+// The practice when it is an exercise of its own (endgames, the basics), not the lesson's line again.
+export function practiceMoves(course: Course): StudentMove[] {
+  return course.lessons.flatMap(({ number, practice }) =>
+    allNodes(practice?.roots ?? [])
+      .filter((n) => n.color === practice!.studentColor)
+      .map((node): StudentMove => ({ node, lesson: number, where: `lição ${number}, prática`, graded: true, kind: 'line' })),
+  )
+}
+
 export function studentMoves(course: Course): StudentMove[] {
   return course.lessons.flatMap((lesson) => {
     const own = (chapter: Chapter) => allNodes(chapter.roots).filter((n) => n.color === course.student)
@@ -109,9 +118,9 @@ export interface Contradiction {
 
 // The same position with two answers. Worth stopping for when the app asks for one of them and
 // would mark the other, taught somewhere else, as a mistake.
-export function contradictions(course: Course): Contradiction[] {
+export function contradictions(course: Course, moves: StudentMove[] = studentMoves(course)): Contradiction[] {
   const byPosition = new Map<string, StudentMove[]>()
-  for (const move of studentMoves(course)) {
+  for (const move of moves) {
     const key = positionKey(move.node.fenBefore)
     byPosition.set(key, [...(byPosition.get(key) ?? []), move])
   }

@@ -35,8 +35,8 @@ const reply = () => {
   store().playNextMove()
   store().commitOpponentMove()
 }
-const page = (review?: ComponentProps<typeof MemorySheet>['review'], instructed = false) =>
-  renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, createElement(MemorySheet, { place: { title: 'Abertura' }, instructed, review })))
+const page = (review?: ComponentProps<typeof MemorySheet>['review'], instructed = false, applied = false) =>
+  renderToStaticMarkup(createElement(I18nProvider, { locale: 'pt', messages: t } as ComponentProps<typeof I18nProvider>, createElement(MemorySheet, { place: { title: 'Abertura' }, instructed, applied, review })))
 
 describe('the page from memory', () => {
   beforeEach(() => store().setupExercise(ChessWrapper.STARTING_FEN, line(), { step: 'recall', coached: true }))
@@ -51,6 +51,19 @@ describe('the page from memory', () => {
     reply()
     expect(page()).not.toContain('Agora sem seta')
     expect(page()).not.toContain('Segredo')
+  })
+
+  it('says when the other side leaves the line, on a path already seen', () => {
+    const [first, second, ...rest] = line()
+    const other = { ...second, id: 'm9', san: 'c5', fen: ChessWrapper.playMove(first.fen, 'c5')!.newFen }
+    const answer = { ...rest[0], id: 'n1', parentId: 'm9', fen: ChessWrapper.playMove(other.fen, 'Nf3')!.newFen }
+    store().setupExercise(ChessWrapper.STARTING_FEN, [first, other, answer, second, ...rest], { step: 'recall', coached: true })
+    expect(page()).not.toContain('mudaram')
+    store().handlePlayerMove('e2', 'e4')
+    store().commitOpponentMove()
+    expect(page()).toContain('As pretas mudaram para 1...c5. Este caminho você já viu.')
+    store().handlePlayerMove('g1', 'f3')
+    expect(page()).not.toContain('mudaram')
   })
 
   // What the server sends must already be the page the script draws: anything else would jump.
@@ -85,9 +98,25 @@ describe('the page from memory', () => {
     expect(page()).not.toContain('Agora leve o cavalo')
   })
 
+  it('keeps the task of a new position above the page to the end, on its day too, and nothing that names the next move', () => {
+    const [first, second, ...rest] = line()
+    const moves = [first, { ...second, coachInsights: { comment: 'Agora leve o cavalo para f3.' } }, ...rest] as ExerciseMove[]
+    const review = { daysAway: 6, paths: { seen: 1, total: 1 } }
+    store().setupExercise(ChessWrapper.STARTING_FEN, moves, { step: 'recall', coached: true, intro: 'Você joga de brancas. Abra o centro.' })
+    for (const html of [page(undefined, false, true), page(review, false, true)]) {
+      expect(html).toContain('Você joga de brancas. Abra o centro.')
+      expect(html).not.toContain('Agora sem seta')
+      expect(html).not.toContain('como você lembra')
+    }
+    store().handlePlayerMove('e2', 'e4')
+    reply()
+    expect(page(undefined, false, true)).toContain('Você joga de brancas. Abra o centro.')
+    expect(page(undefined, false, true)).not.toContain('Agora leve o cavalo')
+  })
+
   it('writes in ink what was remembered and says it aloud', () => {
     store().handlePlayerMove('e2', 'e4')
-    expect(page()).toMatch(/data-state="ink"[^>]*><b>e4<\/b><span class="sr-only">, lembrou/)
+    expect(page()).toMatch(/data-state="ink"[^>]*><b>e4<\/b><span class="sr-only">, sem ajuda/)
   })
 
   it('strikes the moves missed, and after the second gives the piece without charging for it', () => {

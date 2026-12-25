@@ -1,4 +1,4 @@
-import { isStartingPosition } from './SparringGame'
+import { isStartingPosition } from './GameStart'
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 
 // Where a book stands in the library, and which one to offer next.
