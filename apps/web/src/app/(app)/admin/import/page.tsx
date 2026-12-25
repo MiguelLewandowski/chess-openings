@@ -100,10 +100,11 @@ export default function ImportPage() {
           {/* Fields reflow with the space: one column on a phone, two, then four on wide screens. */}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 @2xl:grid-cols-2 @6xl:grid-cols-4 gap-5">
             <div className="@2xl:col-span-2">
-              <label className="block text-caption font-semibold text-ink-700 mb-1.5">
+              <label htmlFor="import-url" className="block text-caption font-semibold text-ink-700 mb-1.5">
                 {t.urlLabel}
               </label>
               <input
+                id="import-url"
                 type="url"
                 required
                 placeholder="https://lichess.org/study/xxxxxx"
@@ -126,10 +127,11 @@ export default function ImportPage() {
             </div>
 
             <div>
-              <label className="block text-caption font-semibold text-ink-700 mb-1.5">
+              <label htmlFor="import-name" className="block text-caption font-semibold text-ink-700 mb-1.5">
                 {t.nameLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
+                id="import-name"
                 type="text"
                 placeholder={t.namePlaceholder}
                 className={inputClass}
@@ -143,10 +145,11 @@ export default function ImportPage() {
             </div>
 
             <div>
-              <label className="block text-caption font-semibold text-ink-700 mb-1.5">
+              <label htmlFor="import-style" className="block text-caption font-semibold text-ink-700 mb-1.5">
                 {t.styleLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <select
+                id="import-style"
                 className={selectClass}
                 value={styleTag}
                 onChange={e => setStyleTag(e.target.value)}
@@ -160,10 +163,11 @@ export default function ImportPage() {
             </div>
 
             <div>
-              <label className="block text-caption font-semibold text-ink-700 mb-1.5">
+              <label htmlFor="import-chapter" className="block text-caption font-semibold text-ink-700 mb-1.5">
                 {t.chapterLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
+                id="import-chapter"
                 type="number"
                 min="1"
                 placeholder={t.chapterPlaceholder}
@@ -174,10 +178,11 @@ export default function ImportPage() {
             </div>
 
             <div>
-              <label className="block text-caption font-semibold text-ink-700 mb-1.5">
+              <label htmlFor="import-limit" className="block text-caption font-semibold text-ink-700 mb-1.5">
                 {t.limitLabel} <span className="text-ink-400 font-normal">{t.optional}</span>
               </label>
               <input
+                id="import-limit"
                 type="number"
                 min="1"
                 placeholder={t.limitPlaceholder}
