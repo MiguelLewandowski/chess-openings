@@ -6,6 +6,7 @@ import { useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
+import { useIdle } from '@/hooks/useIdle'
 import { useNarration } from '@/hooks/useNarration'
 import { citedShapes, moveArrow, withoutPlayableArrows } from '@/lib/board-shapes'
 import { coachComment, coachLine, moveLabel, type CoachLine } from '@/lib/coach-message'
@@ -68,7 +69,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
   useEffect(() => () => draw(null), [draw])
 
   const played = line.slice(0, index + 1).filter((move) => !move.isOpponentResponse).length
-  const reminded = useIdle(currentNodeId, turn)
+  const reminded = useIdle(turn ? currentNodeId : null, IDLE_REMINDER_MS)
   const refused = comment.kind !== 'text' && (comment.key === 'followArrow' || comment.key === 'alsoFollow')
   const aside = !turn ? null : streak > PLAYED_FOR_ME ? m.yours : here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
   const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
@@ -231,15 +232,4 @@ function useLanded(nodeId: string | null): string | null {
     return () => clearTimeout(timer)
   }, [landed, nodeId])
   return landed
-}
-
-// Whether the student has been still on this move for a while.
-function useIdle(nodeId: string | null, turn: boolean): boolean {
-  const [idleAt, setIdleAt] = useState<string | null>(null)
-  useEffect(() => {
-    if (!turn || !nodeId) return
-    const timer = setTimeout(() => setIdleAt(nodeId), IDLE_REMINDER_MS)
-    return () => clearTimeout(timer)
-  }, [nodeId, turn])
-  return !!nodeId && idleAt === nodeId
 }

@@ -1,5 +1,6 @@
 import type { ExerciseMove, GameStatus } from '@/store/GameStore'
 import { coachComment } from './coach-message'
+import { mainLine } from './lesson-reader'
 
 // The parts of a lesson, in the order the student meets them:
 //   open    the position the line ends in and what the lesson promises
@@ -43,6 +44,27 @@ export function arriveAt({ exerciseMoves, startNodeId }: LessonLineRun, step: Le
 // The last move of a known start of this many half-moves.
 export function startOf(line: ExerciseMove[], knownMoves: number): string | null {
   return line[knownMoves - 1]?.id ?? null
+}
+
+interface Line {
+  initialFen: string
+  moves: ExerciseMove[]
+}
+
+// The side to move plays the first move: that is the student unless the first move is flagged as the
+// opponent's. Reading it from the FEN covers exercises that start mid-game with Black to move.
+export function studentSide(initialFen: string, moves: ExerciseMove[]): 'white' | 'black' {
+  return (initialFen.split(' ')[1] === 'b') === !firstChild(moves, null)?.isOpponentResponse ? 'black' : 'white'
+}
+
+// How much of the known start the practice shares: an ending is practised from another position, and
+// a review may leave the line before the known start is over.
+export function knownInPractice(watch: Line | null, practice: Line, knownMoves: number): number {
+  if (!watch) return knownMoves
+  if (watch.initialFen !== practice.initialFen) return 0
+  const line = mainLine(watch.moves)
+  const apart = mainLine(practice.moves).findIndex((move, index) => move.san !== line[index]?.san)
+  return apart < 0 ? knownMoves : Math.min(knownMoves, apart)
 }
 
 // Where "back" leads along the arrow, or null at its first stop. Where the reply comes by itself
