@@ -10,7 +10,7 @@ import { apiClient } from '@/lib/api-client'
 import { courseName } from '@/lib/course-name'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
-import { DEFAULT_BOT_LEVEL, botLevel } from '@/lib/sparring-bot'
+import { DEFAULT_BOT_LEVEL, botLevel, opponentKey } from '@/lib/sparring-bot'
 import { openingGameHref } from '@/lib/sparring'
 import { themesByNeed, trainingPuzzle } from '@/lib/training-page'
 import { getI18n } from '@/i18n/server'
@@ -41,7 +41,7 @@ export default async function TrainingPage() {
     apiClient.mistakes.overview(token).catch(() => null),
     apiClient.safety.overview(token).catch(() => null),
     openingToPlay(token),
-    apiClient.sparring.opponent(token).then((o) => botLevel(o.level).key).catch(() => DEFAULT_BOT_LEVEL),
+    apiClient.sparring.opponent(token).then((o) => opponentKey(botLevel(o.level).key)).catch(() => DEFAULT_BOT_LEVEL),
   ])
   const opponent = t.chess.sparring.opponents[level]
 

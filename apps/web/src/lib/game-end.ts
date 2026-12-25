@@ -85,8 +85,9 @@ export function endMoment(moments: readonly KeyMoment[], plies: readonly Ply[], 
 export type WayOn = 'redo' | 'again' | 'next'
 
 // `counts`: whether the game counted for the trail; null while the API has not answered.
-export function wayOn({ result, moment, onTrail, counts }: { result: Result; moment: EndMoment | null; onTrail: boolean; counts: boolean | null }): WayOn {
-  if (result !== 'win') return moment ? 'redo' : 'again'
+// On the ladder the whole game is short and starts again from where it can be won.
+export function wayOn({ result, moment, onTrail, counts, onLadder = false }: { result: Result; moment: EndMoment | null; onTrail: boolean; counts: boolean | null; onLadder?: boolean }): WayOn {
+  if (result !== 'win') return moment && !onLadder ? 'redo' : 'again'
   return onTrail && counts !== false ? 'next' : 'again'
 }
 

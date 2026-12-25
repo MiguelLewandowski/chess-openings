@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Chess } from 'chess.js'
 import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Scale, Undo2, Users } from 'lucide-react'
-import { isUnaidedGame, type SparringReward, type TrailProgress } from '@chess-openings/domain'
+import { LIGHT_BENTO, gameWarnings, isUnaidedGame, ladderChange, reachedMoveLimit, warnsOfStalemate, type LadderPlace, type SparringReward, type TrailProgress } from '@chess-openings/domain'
 import { TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH } from '@/lib/trail'
 import { Button, buttonClasses } from '@/components/ui'
@@ -14,11 +15,15 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { endDrawings } from '@/lib/game-end'
 import { material, stepView } from '@/lib/game-panel'
+import { givesStalemate, losingSquares, warningNow } from '@/lib/game-warnings'
+import { countWinWithoutStalemate, useWarningChoice, winsWithoutStalemate } from '@/lib/game-warnings-preference'
+import { chooseOpponentHref, placeHref } from '@/lib/ladder'
 import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { browserSessionStorage } from '@/lib/pending-completion'
 import { answerOr } from '@/lib/server-action'
 import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
-import { botLevel, chooseBotMove, networkTemperature, slipRateAt, type BotLevelKey } from '@/lib/sparring-bot'
+import { botReply } from '@/lib/bot-reply'
+import { botLevel, needsNetwork, type GameLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
 import { parseTypedMove } from '@/lib/typed-move'
 import { MaiaPlayer } from '@/lib/maia-player'
@@ -35,6 +40,7 @@ import { NO_ANSWER, ReviewComment, ReviewFinish, useMomentArrows, useSparringRev
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
 import { GameEnd, endWords, useEndMoment, type TrailGame } from './GameEnd'
+import { LadderSheet } from './LadderSheet'
 import { sanToLanguage, sanToWords } from '@/lib/notation-words'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -78,7 +84,7 @@ interface SparringBoardProps {
   address: string
   startFen: string
   player: SparringColor
-  level: BotLevelKey
+  level: GameLevelKey
   // The lesson the game came from, stored with it.
   lessonId: string | null
   // The page's way out: the lesson it came from, or the openings.
@@ -89,6 +95,9 @@ interface SparringBoardProps {
   // Opened as a step of the beginner trail: the trail as the page opened, so the end of a game
   // that counts leads straight to the next step.
   trail?: TrailProgress | null
+  // A game of the ladder (see LadderGame): it opens on a page that says what the wins bring, and its
+  // end leads to the rung the student is on.
+  ladder?: { place: LadderPlace; onAgain: (place: LadderPlace) => void; isFirst: boolean }
 }
 
 const nothingToWatch = () => () => {}
@@ -96,12 +105,16 @@ const nothingToWatch = () => () => {}
 // The server cannot see the tab, so the page arrives with a new game and a kept one takes its place
 // right after. Read while this first renders, before the new game writes over it.
 export default function SparringBoard(props: SparringBoardProps) {
-  const [kept] = useState(() => readSavedGame(browserSessionStorage(), props.address))
+  const [kept] = useState(() => {
+    const game = readSavedGame(browserSessionStorage(), props.address)
+    // On the ladder a game already counted is behind: the page opens on the next one.
+    return props.ladder && game?.reward ? null : game
+  })
   const saved = useSyncExternalStore(nothingToWatch, () => kept, () => null)
   return <SparringGame key={saved ? 'kept' : 'new'} saved={saved} {...props} />
 }
 
-function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, saved }: SparringBoardProps & { saved: SavedGame | null }) {
+function SparringGame({ address, startFen, player, level: levelKey, lessonId, back, lessonTitle, guest, userName, trail, ladder, saved }: SparringBoardProps & { saved: SavedGame | null }) {
   const [plies, setPlies] = useState<Ply[]>(saved?.plies ?? [{ fen: startFen, san: null, uci: null, lastMove: null }])
   const [resigned, setResigned] = useState(saved?.resigned ?? false)
   const [help, setHelp] = useState<GameHelpCount>(saved?.help ?? NO_HELP)
@@ -111,24 +124,34 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const [gameId, setGameId] = useState(() => saved?.gameId ?? newGameId())
   const [reward, setReward] = useState<SparringReward | 'failed' | null>(saved?.reward ?? null)
   const [reviewOn, setReviewOn] = useState(false)
+  // A ladder game waits on its opening page until the button, or the first move on the board.
+  const [started, setStarted] = useState(!ladder || (saved !== null && (saved.plies.length > 1 || saved.plies[0].fen !== startFen)))
   // The ply looked at, or null for the live position.
   const [viewed, setViewed] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  // The move that would end in stalemate, given back once; made again, it stands.
+  const [givenBack, setGivenBack] = useState<{ gameId: string; fen: string; uci: string } | null>(null)
+  const [lifted, setLifted] = useState<Square | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
   const networkRef = useRef<MaiaPlayer | null>(null)
   const recordedRef = useRef<string | null>(saved?.reward ? saved.gameId : null)
   // The last game sent, to send it again when its review finds the API never got it.
   const reportRef = useRef<SparringReport | null>(null)
+  const router = useRouter()
   const { t, locale } = useI18n()
   const m = t.chess.sparring
   const g = m.game
   const level = botLevel(levelKey)
+  const fromLesson = lessonId !== null
+  const withNetwork = needsNetwork(level, fromLesson)
   const { onTrail, read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
 
   const last = plies.length - 1
   const viewedPly = viewed ?? last
   const fen = plies[last].fen
-  const boardOutcome = sparringOutcome(plies.map((p) => p.fen), player)
+  const studentMoves = plies.filter((ply, i) => i > 0 && sideToMove(plies[i - 1].fen) === player).length
+  const boardOutcome: SparringOutcome | null =
+    sparringOutcome(plies.map((p) => p.fen), player) ?? (reachedMoveLimit(plies[0].fen, studentMoves) ? { result: 'draw', reason: 'move-limit' } : null)
   const outcome: SparringOutcome | null = boardOutcome ?? (resigned ? { result: 'loss', reason: 'resigned' } : null)
   // A game that was already over when the page opened (a reload) does not take the focus.
   const [openedOver] = useState(outcome ? gameId : null)
@@ -136,14 +159,14 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // Before the review's own effect: a game already over when the page opens is read right away.
   useEffect(() => {
     const engine = new StockfishEngine()
-    const network = new MaiaPlayer()
+    const network = withNetwork ? new MaiaPlayer() : null
     engineRef.current = engine
     networkRef.current = network
     return () => {
       engine.terminate()
-      network.terminate()
+      network?.terminate()
     }
-  }, [])
+  }, [withNetwork])
 
   const getEngine = useCallback(() => engineRef.current, [])
   // Read as soon as the game ends, for the move its last page shows; the marks and the arrows wait
@@ -160,7 +183,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const showEval = evalOn || reviewOn
   // A second engine, at full strength, for the bar: the opponent's only lists candidates.
   const evaluation = useEngineEvaluation(shownFen, { enabled: showEval, depth: SPARRING_EVAL_DEPTH })
-  const balance = material(shownFen)
+  const balance = material(shownFen, plies[0].fen)
   const botColor: SparringColor = player === 'white' ? 'black' : 'white'
   useMoveSounds(shownFen, player)
   const marked = new Set(review?.stage === 'ready' ? review.byPly.keys() : [])
@@ -170,9 +193,20 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       const next = plyAfter(prev[prev.length - 1].fen, uci)
       return next ? [...prev, next] : prev
     })
+    setStarted(true)
     setHint(null)
     setViewed(null)
   }, [])
+
+  const history = ladder?.place ?? null
+  const warningChoice = useWarningChoice()
+  const told = gameWarnings(history, warningChoice)
+  const warnsStalemate = () => warnsOfStalemate(history, warningChoice, winsWithoutStalemate())
+  const isBack = givenBack?.gameId === gameId && givenBack.fen === fen
+  const playByHand = (uci: string) => {
+    if (!(isBack && givenBack.uci === uci) && givesStalemate(fen, uci) && warnsStalemate()) return setGivenBack({ gameId, fen, uci })
+    play(uci)
+  }
 
   // Looking at the last move is the live position.
   const view = useCallback((ply: number) => setViewed(ply >= last ? null : ply), [last])
@@ -184,31 +218,37 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // Only legal destinations; promotion is always to a queen, like in the lessons.
   const moves = useMemo(() => (mayMove ? ChessWrapper.getLegalMovesMap(shownFen) : undefined), [mayMove, shownFen])
   const inCheck = useMemo(() => new Chess(shownFen).inCheck(), [shownFen])
+  // One sentence at a time, on the student's turn: the move just given back, a mate, a piece in danger.
+  const warning = started && live && phase === 'player' && !hint && !isBack ? warningNow(plies, player, told) : null
+  const warningText = isBack && live ? m.warnings.stalemate : warning && (warning.kind === 'mate' ? m.warnings.mate : m.warnings.danger[warning.piece])
+  const losing = useMemo(() => (lifted && moves && told.danger?.pointed ? losingSquares(shownFen, lifted, moves.get(lifted) ?? []) : []), [lifted, moves, told.danger?.pointed, shownFen])
+  const pointed: Drawing[] = [
+    ...(warning?.pointed ? [{ from: warning.square, ink: warning.kind === 'mate' ? 'green' : 'red' } as const] : []),
+    ...losing.map((from) => ({ from, ink: 'red' }) as const),
+  ]
   const drawings = focus
     ? [uciDrawing(focus.played, 'red'), uciDrawing(focus.best, 'green')]
     : live && hint && hint.stage !== 'thinking'
       ? [uciDrawing(hint.stage === 'piece' ? hint.move.slice(0, 2) : hint.move, 'green')]
       : live && outcome
         ? endDrawings(shownFen, player)
-        : undefined
+        : pointed
 
-  // The bot's move: the network that plays like people where the level uses it; otherwise, or when
-  // it is late, the engine lists its candidates and the level picks one.
+  // The bot's move (see botReply).
   useEffect(() => {
     if (phase !== 'engine') return
     let current = true
     const started = Date.now()
-    const engineMove = async () => {
-      const candidates = await engineRef.current?.candidates(fen, { depth: level.depth, multiPv: level.multiPv })
-      if (!candidates) return null
-      const legalMoves = new Chess(fen).moves({ verbose: true }).map((mv) => mv.from + mv.to + (mv.promotion ?? ''))
-      return chooseBotMove({ candidates, legalMoves, level: { ...level, slipRate: slipRateAt(fen, level) }, random: Math.random })
-    }
     const reply = async () => {
-      const temperature = networkTemperature(fen, level)
-      const network = temperature === null ? null : await networkRef.current?.move(plies.map((p) => p.fen), temperature, Math.random)
-      if (!current) return
-      const move = network ?? (await engineMove())
+      const fens = plies.map((p) => p.fen)
+      const move = await botReply({
+        fens,
+        level,
+        fromLesson,
+        random: Math.random,
+        network: async (temperature) => (await networkRef.current?.move(fens, temperature, Math.random)) ?? null,
+        candidates: async (search) => (current && (await engineRef.current?.candidates(fen, search))) || null,
+      })
       if (!current || !move) return
       const wait = MIN_REPLY_MS - (Date.now() - started)
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
@@ -222,7 +262,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       current = false
       engineRef.current?.cancel()
     }
-  }, [phase, fen, plies, level, play, locale, m.opponentMoved])
+  }, [phase, fen, plies, level, fromLesson, play, locale, m.opponentMoved])
 
   // A finished game goes to the API once (per game id).
   const endReason = outcome?.reason ?? null
@@ -235,9 +275,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     return () => window.clearTimeout(id)
   }, [endSound, gameId])
 
+  const wonAlone = outcome?.result === 'win' && givenBack?.gameId !== gameId
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
+    if (wonAlone) countWinWithoutStalemate()
     const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey, help, lessonId })
     reportRef.current = report
     void answerOr(recordSparringGameAction(report), NO_ANSWER).then((result) => {
@@ -245,7 +287,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       if (reportRef.current !== report) return
       setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed')
     })
-  }, [endReason, gameId, plies, player, levelKey, help, lessonId])
+  }, [endReason, wonAlone, gameId, plies, player, levelKey, help, lessonId])
 
   useEffect(() => {
     saveGame(browserSessionStorage(), address, { gameId, plies, resigned, help, reward: reward === 'failed' ? null : reward })
@@ -332,6 +374,14 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   }
 
   const restart = () => startNewGame([{ fen: startFen, san: null, uci: null, lastMove: null }])
+  // The rung moved with this game, or only the wins still missing did.
+  const standing = reward !== null && reward !== 'failed' ? (reward.ladder ?? null) : null
+  const change = standing && ladderChange({ startFen: plies[0].fen, level: levelKey, fromLesson }, standing)
+  const playAgain = () => {
+    if (ladder) return ladder.onAgain(standing && (change || standing.place.key === ladder.place.key) ? standing.place : ladder.place)
+    if (standing && change && !fromLesson) return router.push(placeHref(standing.place, player, back))
+    restart()
+  }
   // "Redo from this move": a new game from the position before the mistake. It is reported from
   // there, with only the moves played since (see gameReport).
   const redo = (index: number) => {
@@ -339,22 +389,26 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setAnnouncement(format(t.gameEnd.backAt, { number: plies[index].fen.split(' ')[5] }))
   }
 
-  const changeOpponentHref = `/play?trocar&level=${level.key}${back.target === 'openings' ? '' : `&from=${encodeURIComponent(back.href)}`}`
+  const changeOpponentHref = chooseOpponentHref(level.key, back)
   const backLabel = back.target === 'lesson' ? m.backToLesson : back.target === 'course' ? m.backToCourse : back.target === 'trail' ? t.trail.backToTrail : m.backToOpenings
-  const words = outcome && endWords(t, outcome, levelKey)
+  const firstWin = ladder?.place.rung === 0 && !ladder.place.hasWon && plies[0].fen === startFen && isUnaidedGame(help)
+  const words = outcome && endWords(t, outcome, levelKey, firstWin)
   // One region says it all, once: the opponent's last move, then how the game ended.
   const botMovedLast = !resigned && sideToMove(fen) === player
-  const spoken = words ? [botMovedLast && announcement, words.title, words.why].filter(Boolean).join(' ') : announcement
+  const spoken = (words ? [botMovedLast && announcement, words.title, words.why] : [!isBack && announcement, warningText]).filter(Boolean).join(' ')
   const hintText = hint?.stage === 'thinking' ? m.hintThinking : hint?.stage === 'piece' ? m.hintPiece : null
   const hintSan = hint?.stage === 'move' ? uciToSan(fen, hint.move) : null
   // The rule of the proof, said while it can still be kept; the first game of all has none (any
   // result counts), so it is left out until that step is done.
-  const provesWin = onTrail && (trail?.phases.some((phase) => phase.steps.some((step) => step.key === 'first-game' && step.done)) ?? false)
+  const provesWin = onTrail && !ladder && (trail?.phases.some((phase) => phase.steps.some((step) => step.key === 'first-game' && step.done)) ?? false)
   const unaided = isUnaidedGame(help)
   // On a phone the rule takes the place of the empty move list; once the game is on, only its loss is said.
   const ruleFirst = provesWin && unaided && plies.length === 1
-  const aidedWin = trailGame === 'counted' && outcome?.result === 'win' && !unaided
+  const aidedWin = trailGame === 'counted' && !ladder && outcome?.result === 'win' && !unaided
   const showComment = review !== null || hintText !== null || hintSan !== null
+  // The sentence of a warning has its place kept in the panel for the whole game, and on a phone it
+  // takes the line of the moves: nothing moves when it comes or goes.
+  const keepsLine = !outcome && !showComment && (told.mate !== null || told.danger !== null || isBack)
 
   const action = 'w-full justify-start gap-1.5 px-2.5 whitespace-nowrap'
   // On a phone the four actions are one row of icon over word, so the whole game fits without scrolling.
@@ -387,11 +441,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       spoken={spoken}
       board={
         <BoardColumn
-          over={outcome !== null && !reviewOn}
+          over={!started || (outcome !== null && !reviewOn)}
           top={
             <PlayerBar
               name={level.name}
-              rating={level.rating}
+              rating={levelKey === LIGHT_BENTO ? undefined : level.rating}
               bot
               color={botColor}
               material={balance[botColor]}
@@ -414,7 +468,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               fen={shownFen}
               side={player}
               moves={moves}
-              onMove={(from, to) => play(`${from}${to}`)}
+              onMove={(from, to) => playByHand(`${from}${to}`)}
+              onPick={setLifted}
               lastMove={plies[shownIndex].lastMove as [Square, Square] | null}
               check={inCheck}
               drawings={drawings}
@@ -424,7 +479,18 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
         </BoardColumn>
       }
       panel={
-        outcome && words && !reviewOn ? (
+        ladder && !started ? (
+          <LadderSheet
+            place={ladder.place}
+            back={{ href: back.href, label: backLabel }}
+            otherHref={changeOpponentHref}
+            takeFocus={!ladder.isFirst}
+            onPlay={() => {
+              setStarted(true)
+              setAnnouncement(m.yourTurn)
+            }}
+          />
+        ) : outcome && words && !reviewOn ? (
           <GameEnd
             key={gameId}
             words={words}
@@ -433,13 +499,15 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             reward={reward}
             trailGame={trailGame}
             onTrail={onTrail}
+            ladder={ladder ? { withHelp: outcome.result === 'win' && !unaided && !change } : null}
+            change={standing && change ? { from: standing.from, place: standing.place } : null}
             trailRead={trailRead}
             aidedWin={aidedWin}
             back={{ href: back.href, label: backLabel, lesson: back.target === 'lesson' || back.target === 'course' }}
             changeOpponentHref={changeOpponentHref}
             takeFocus={gameId !== openedOver}
             onRedo={redo}
-            onRestart={restart}
+            onRestart={playAgain}
             onWhole={() => setReviewOn(true)}
             onRetrySave={resendGame}
           />
@@ -461,7 +529,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               <NotationToggle className="shrink-0" />
             </header>
 
-            <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:items-center max-sm:pr-1">
+            <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:min-h-[50px] max-sm:items-center max-sm:pr-1">
               <Link
                 href={back.href}
                 aria-label={backLabel}
@@ -470,8 +538,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden />
               </Link>
+              {warningText && <p className="flex-1 font-display text-[18px] leading-[21px] text-ink-900 sm:hidden">{warningText}</p>}
               {ruleFirst && <p className="flex-1 py-1.5 text-[16px] leading-snug text-ink-700 sm:hidden">{t.trail.proofRule}</p>}
-              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', ruleFirst && 'max-sm:hidden')}>
+              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', (ruleFirst || warningText) && 'max-sm:hidden')}>
                 <GameMoveList
                   sans={plies.slice(1).map((p) => p.san ?? '')}
                   startFen={plies[0].fen}
@@ -483,6 +552,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               </div>
               <div className="flex shrink-0 sm:hidden">{toggles}</div>
             </div>
+
+            {keepsLine && <p className="min-h-20 px-3 py-2 font-display text-[21px] leading-8 text-ink-900 text-balance max-sm:hidden">{warningText}</p>}
 
             {showComment && (
               <div className="lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5">
@@ -550,11 +621,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                       {t.trail.seeTrail}
                     </Link>
                   )}
-                  {trailGame === 'not-counted' && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
+                  {trailGame === 'not-counted' && !(ladder && outcome.result !== 'win') && <p className="px-1 text-[16px] leading-snug text-ink-700">{t.trail.gameNotCounted}</p>}
                   <ReviewFinish gameId={gameId} resendGame={resendGame} onDone={() => setViewed(null)} />
                   {/* One row on a phone, so the whole board stays in view. */}
                   <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:grid-flow-row">
-                    <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:justify-center max-sm:px-1')} onClick={restart}>
+                    <Button variant={trailGame === 'not-counted' ? 'primary' : 'secondary'} size="md" className={cn(action, 'max-sm:justify-center max-sm:px-1')} onClick={playAgain}>
                       <RefreshCcw className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
                       <ActionLabel full={g.newGame} short={g.short.newGame} />
                     </Button>
@@ -570,7 +641,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             {!outcome && (
               // On a touch screen the field stays out of sight until focused, as in the lessons.
               <div className="border-t border-border-subtle p-2 [@media(pointer:coarse)]:sr-only [@media(pointer:coarse)]:focus-within:not-sr-only">
-                <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />
+                <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={playByHand} />
               </div>
             )}
           </section>

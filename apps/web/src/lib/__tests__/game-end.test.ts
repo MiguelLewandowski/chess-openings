@@ -94,6 +94,11 @@ describe('the one button of the end', () => {
   ] as const)('of %s', (_name, facts, expected) => {
     expect(wayOn(facts)).toBe(expected)
   })
+
+  it('starts again on the ladder, where the whole game is the lesson', () => {
+    expect(wayOn({ result: 'loss', moment: at, onTrail: true, counts: false, onLadder: true })).toBe('again')
+    expect(wayOn({ result: 'win', moment: null, onTrail: true, counts: true, onLadder: true })).toBe('next')
+  })
 })
 
 describe('the last position on the board', () => {

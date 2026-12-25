@@ -1,4 +1,6 @@
-import { isStartingPosition, judgeSparringGame, type SparringEnding, type SparringVerdict } from '../entities/SparringGame'
+import { reachedMoveLimit } from '../entities/GameLadder'
+import { isGameStart } from '../entities/GameStart'
+import { judgeSparringGame, type SparringEnding, type SparringVerdict } from '../entities/SparringGame'
 import type { GamePly } from '../entities/GameBook'
 import { addDailyXp, dailyGoalProgress, effectiveDailyGoal, xpEarnedToday, type DailyGoalProgress } from '../entities/DailyGoal'
 import { levelFromXp, type LevelProgress } from '../entities/Level'
@@ -44,9 +46,9 @@ export async function paidOnStudyDay(times: (userId: string, since: Date) => Pro
   return recent.filter((at) => studyDaysBetween(at, now) === 0).length
 }
 
-// The start of the game, or a position of a lesson the student can open (see SparringRefusal).
+// A start of the ladder, or a position of a lesson the student can open (see SparringRefusal).
 export async function isKnownStart(gameRepo: ISparringGameRepository, userId: string, startFen: string): Promise<boolean> {
-  return isStartingPosition(startFen) || gameRepo.isLessonPosition(userId, startFen)
+  return isGameStart(startFen) || gameRepo.isLessonPosition(userId, startFen)
 }
 
 // The XP of a verdict laid on the student's day and level, like a pomodoro's: it fills the
@@ -84,12 +86,13 @@ export class RecordSparringGame {
 
     const replayed = this.replayer.replay(startFen, moves, player)
     if (!replayed) throw new InvalidSparringGameError()
-    const ending: SparringEnding = replayed.ending === 'ongoing' && resigned ? 'resigned' : replayed.ending
+    const { studentMoves } = replayed
+    const ending = replayed.ending !== 'ongoing' ? replayed.ending : resigned ? 'resigned' : reachedMoveLimit(startFen, studentMoves) ? 'draw' : 'ongoing'
 
     const knownStart = await isKnownStart(this.gameRepo, userId, startFen)
     const paidToday = await paidOnStudyDay((u, s) => this.gameRepo.paidGameTimes(u, s), userId, now)
-    const verdict = judgeSparringGame({ ending, studentMoves: replayed.studentMoves, knownStart, paidToday })
+    const verdict = judgeSparringGame({ game: { startFen, moveCount: moves.length, player, ending, studentMoves }, knownStart, paidToday })
     const payout = await sparringPayout(this.userRepo, userId, verdict, now)
-    return { status: 'new', ending, studentMoves: replayed.studentMoves, plies: replayed.plies, ...payout }
+    return { status: 'new', ending, studentMoves, plies: replayed.plies, ...payout }
   }
 }

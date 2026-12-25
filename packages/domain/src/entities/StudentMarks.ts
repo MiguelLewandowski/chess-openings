@@ -1,6 +1,6 @@
 import { PAWN_QUEEN, isQueen } from './LessonPawn'
 import { puzzleRatingShown } from './PuzzleRating'
-import { isFullGame, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
+import { isFullGame, isUnaidedGame, sparringOutcome, type GameHelp, type SparringRecord } from './SparringGame'
 
 // What the profile keeps of a student: how strong they are at puzzles and three firsts, each with
 // the position it happened on. All of it is read from what they already did; nothing is stored,
@@ -53,15 +53,9 @@ export function firstPromotion(steps: readonly PawnStep[]): PawnStep | null {
   return null
 }
 
-export interface FinishedGame extends GameHelp {
-  startFen: string
-  moveCount: number
-  player: string
-  ending: SparringEnding
-  studentMoves: number
-}
+export type FinishedGame = SparringRecord & GameHelp
 
-// A mate given to a bot in a game played to the end, with no help asked.
+// A mate given to a bot, with no help asked.
 export function isOwnMate(game: FinishedGame): boolean {
   return game.ending === 'checkmate' && isFullGame(game) && isUnaidedGame(game) && sparringOutcome(game) === 'win'
 }

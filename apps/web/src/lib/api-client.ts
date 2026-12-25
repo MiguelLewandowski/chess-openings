@@ -1,5 +1,6 @@
 import type {
   AccessCodeStatus,
+  AppErrorList,
   KnowsMoves,
   TrailProgress,
   CoordinateOverview,
@@ -56,6 +57,7 @@ import type {
   StudyDayReport,
   PomodoroOutcome,
   SparringCourse,
+  NextOpponent,
   SparringReward,
 } from '@chess-openings/domain'
 import { headers as requestHeaders } from 'next/headers'
@@ -94,6 +96,18 @@ export interface AdminCourse {
   mode: AccessMode
   freeLessonCount: number
   holders: number
+}
+
+// What the students asked the assistant of a course in a month, and its switch.
+export interface CourseQuestions {
+  enabled: boolean
+  ceilingCents: number
+  hasKey: boolean
+  spentCents: number
+  asked: number
+  side: PieceColor
+  positions: { fen: string; count: number; questions: string[] }[]
+  withoutLecture: string[]
 }
 
 export interface DueReview {
@@ -436,6 +450,10 @@ export const apiClient = {
         `/admin/courses/${encodeURIComponent(course)}/report?${new URLSearchParams({ month }).toString()}`,
         { token },
       ),
+    courseQuestions: (course: string, month: string, token: string) =>
+      apiFetch<CourseQuestions>(`/admin/courses/${encodeURIComponent(course)}/assistant?${new URLSearchParams({ month }).toString()}`, { token }),
+    saveAssistant: (course: string, settings: Pick<CourseQuestions, 'enabled' | 'ceilingCents'>, token: string) =>
+      apiFetch<CourseQuestions>(`/admin/courses/${encodeURIComponent(course)}/assistant`, { method: 'PUT', body: JSON.stringify(settings), token }),
     coursePgn: (slug: string, token: string) => apiFetch<{ pgn: string }>(`/admin/courses/pgn/${encodeURIComponent(slug)}`, { token }),
     renewPreviewLink: (course: string, token: string) =>
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
@@ -446,6 +464,8 @@ export const apiClient = {
       apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
+    errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
+    solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
     courseLadders: (days: MetricsPeriod, token: string) => apiFetch<CourseLadder[]>(`/admin/metrics/courses?days=${days}`, { token }),
     courseRequests: (token: string) => apiFetch<CourseRequestRanking[]>('/admin/course-requests', { token }),
@@ -493,7 +513,7 @@ export const apiClient = {
   },
   sparring: {
     starts: (token: string) => apiFetch<SparringCourse[]>('/sparring/starts', { token }),
-    opponent: (token: string) => apiFetch<{ level: string }>('/sparring/opponent', { token }),
+    opponent: (token: string) => apiFetch<NextOpponent>('/sparring/opponent', { token }),
     record: (game: SparringReport, token: string) =>
       apiFetch<SparringReward>('/sparring/games', { method: 'POST', body: JSON.stringify(game), token }),
     review: (gameId: string, token: string) =>

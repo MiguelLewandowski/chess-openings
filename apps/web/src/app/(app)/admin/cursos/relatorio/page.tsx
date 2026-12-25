@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageBody, PageHeader, PageTitle } from '@/components/layout/Page'
+import { AssistantSettings, CourseQuestions } from '@/components/admin/CourseQuestions'
 import { CourseTabs } from '@/components/admin/CourseTabs'
 import { apiClient } from '@/lib/api-client'
 import { reportMonth, shiftMonth, stopped } from '@/lib/course-month'
@@ -28,7 +29,9 @@ export default async function CourseReportPage({ searchParams }: { searchParams:
   const next = shiftMonth(month, 1)
   const courses = (await apiClient.admin.courses(token)).filter((course) => !course.isTutorial)
   const selected = courses.find((course) => course.course === curso) ?? courses[0]
-  const report = selected ? await apiClient.admin.courseMonth(selected.course, month, token) : null
+  const [report, questions] = selected
+    ? await Promise.all([apiClient.admin.courseMonth(selected.course, month, token), apiClient.admin.courseQuestions(selected.course, month, token)])
+    : [null, null]
 
   const monthName = (value: string) => formatDate(locale, `${value}-01T12:00:00Z`, MONTH)
   const monthLink = (value: string) => `/admin/cursos/relatorio?${new URLSearchParams({ curso: selected?.course ?? '', mes: value }).toString()}`
@@ -48,7 +51,7 @@ export default async function CourseReportPage({ searchParams }: { searchParams:
           courses={courses.map(({ course, name, status }) => ({ course, name, note: status === 'DRAFT' ? t.courses.admin.draft : t.courses.admin.published }))}
         />
 
-        {!selected || !report ? (
+        {!selected || !report || !questions ? (
           <p className="text-body text-ink-700">{t.courses.admin.empty}</p>
         ) : (
           <>
@@ -115,7 +118,11 @@ export default async function CourseReportPage({ searchParams }: { searchParams:
               <p className="mt-6 text-caption leading-relaxed text-ink-600">{text.note}</p>
             </article>
 
+            <CourseQuestions questions={questions} />
+
             <PrintAndCsv course={selected.course} month={month} report={report} />
+
+            <AssistantSettings course={selected.course} questions={questions} />
 
             <section className="border-t border-border-subtle pt-6 print:hidden">
               <h2 className="font-display text-sub font-semibold text-ink-900">{text.fileTitle}</h2>

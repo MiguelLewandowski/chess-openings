@@ -12,6 +12,8 @@ export interface Spoken {
   said: string
   // The proof of a mate, under what the author says of it.
   proof?: string
+  // The names of the squares the board marks, for the screen reader alone.
+  where?: string
 }
 
 interface ChallengeTextProps {
@@ -46,6 +48,7 @@ export function ChallengeText({ run, ask, again, takeFocus, reply, children }: C
             {reply.title && <p className="ch-mate">{reply.title}</p>}
             <p className="ch-reply">{reply.said}</p>
             {reply.proof && <p className="ls-aside">{reply.proof}</p>}
+            {reply.where && <p className="sr-only">{reply.where}</p>}
           </div>
         )}
         {children}
