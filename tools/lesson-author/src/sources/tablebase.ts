@@ -18,6 +18,8 @@ export interface TablebaseMove {
   outcome: Outcome | null
   // Plies to mate (when known) or to the next capture or pawn move, without sign.
   distance: number | null
+  // Plies to mate, when known (up to 5 pieces). Unlike `distance`, two of them always compare.
+  mate: number | null
 }
 
 export interface TablebaseResult {
@@ -70,7 +72,7 @@ export function fromLichessAnswer(answer: LichessTablebaseAnswer): TablebaseResu
     distance: distanceOf(answer.dtm, answer.dtz),
     moves: answer.moves.map((move) => {
       const opponent = outcomeOf(move.category)
-      return { san: move.san, uci: move.uci, outcome: opponent ? FLIP[opponent] : null, distance: distanceOf(move.dtm, move.dtz) }
+      return { san: move.san, uci: move.uci, outcome: opponent ? FLIP[opponent] : null, distance: distanceOf(move.dtm, move.dtz), mate: distanceOf(move.dtm, null) }
     }),
   }
 }

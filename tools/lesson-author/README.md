@@ -382,6 +382,40 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 depois dela. Tutorial (`--tutorial`) é dispensado. Um lance ruim mostrado de propósito leva `?` no
 PGN (`4. g4?`).
 
+### Medindo os lances
+
+Nenhum lance bom do aluno pode ser chamado de erro. `lessons:measure` mede toda posição em que o aluno
+joga (teoria, prática e cartões) e grava `<curso>.medidas.json`, que `lessons:alternatives` leva ao
+banco sem mexer em lição nem em progresso:
+
+```bash
+pnpm lessons:measure <curso.pgn>                         # finais e linhas jogadas em partidas
+pnpm lessons:measure <curso.pgn> --sem-partidas          # posições montadas para a aula
+pnpm lessons:alternatives <curso>.medidas.json --slug <slug>            # ensaio, não grava
+pnpm lessons:alternatives <curso>.medidas.json --slug <slug> --apply
+```
+
+| Posição | Também serve | Deslize (ainda ganha) | Erro, com a linha que prova |
+|---|---|---|---|
+| Até 7 peças (base de finais) | mesmo resultado, até 2 lances mais lento | mesmo resultado, bem mais lento, ou entrega material | muda o resultado; até 6 por posição, os mais tentadores primeiro |
+| Mais peças, com partidas | perde até 0,30 | perde até 1,00 | perde mais de 1,00 |
+| Mais peças, `--sem-partidas` | perde até 0,30 | perde até 1,00 | perde mais de 1,00; até 6, os mais tentadores |
+
+- **O enunciado manda.** Se ele pede mate, todo mate vale. Se pede captura, xeque, promoção, roque ou um
+  lance de certa peça, vale todo lance que cumpre o pedido e mantém o resultado, e outro lance bom vira
+  deslize, com o que foi pedido no motivo. Com "qualquer" ("leve a torre a qualquer casa da coluna"),
+  vale tudo o que cumpre o pedido.
+- Havendo mate em 1, ganhar de outro jeito é deslize: "Ainda ganha, mas havia mate agora."
+- A demonstração de uma lição que tem exercício próprio só recebe os lances que também servem.
+- **Motivos**: saem do tabuleiro, só em português. Para trocar algum, `--motivos <arquivo>` com
+  `[{ "fen", "san", "why" }]`. Num lance que também serve, o motivo passa a recusá-lo neste exercício.
+  Motivo sem lugar é avisado, e a saída é com erro.
+- **Frequência**: numa posição sem partidas é sempre 0. Ela nunca é inventada.
+- Erro que acaba a partida na hora (afogamento) tem a linha vazia.
+- O resumo lista o que ficou sem resposta, onde o curso joga um lance que rende menos e as **brigas**:
+  uma lição cobrar um lance e chamar de erro o que outra ensina na mesma posição.
+- Um tutorial só é gravado com `--slug`: as posições dele também existem nas aberturas.
+
 ### A ficha do curso
 
 `lessons:import` (e o `--check`) também recusa o curso sem ficha: `content/fichas/<slug>.json`, ou o
