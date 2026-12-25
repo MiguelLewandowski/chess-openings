@@ -3,12 +3,12 @@ import {
   AnswerKnowsMoves,
   BEGINNER_TRAIL,
   MIN_STUDENT_MOVES_FOR_XP,
-  TRAIL_BLOCK_SINCE,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
   toKnowsMoves,
   trailBotGame,
+  trailPuzzleFacts,
   type KnowsMoves,
   type RecordedBotGame,
   type TrailFacts,
@@ -50,7 +50,7 @@ export class TrailService {
       this.prisma.puzzleAttempt.findMany({
         where: { userId, puzzle: { themes: { hasSome: [...TRAIL_PUZZLE_THEMES] } } },
         orderBy: { createdAt: 'asc' },
-        select: { puzzleId: true, result: true, createdAt: true, puzzle: { select: { themes: true } } },
+        select: { puzzleId: true, result: true, createdAt: true, theme: true, puzzle: { select: { themes: true } } },
       }),
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
       this.prisma.coordinateRound.count({ where: { userId } }),
@@ -65,28 +65,14 @@ export class TrailService {
     const done = new Set(doneLessonRows.map((r) => r.exercise.lessonId))
     const openingLessons = new Set(doneLessonRows.filter((r) => !r.exercise.lesson.opening.isTutorial).map((r) => r.exercise.lessonId))
 
-    const answersByTheme: Record<string, boolean[]> = {}
-    const solvedBefore: Record<string, number> = {}
-    const answered = new Set<string>()
-    const solvedOnce = new Set<string>()
-    for (const { puzzleId, result, createdAt, puzzle } of puzzleAnswers) {
-      const right = result === 'solved'
-      const first = !answered.has(puzzleId)
-      const counts = right && createdAt < TRAIL_BLOCK_SINCE && !solvedOnce.has(puzzleId)
-      for (const theme of puzzle.themes) {
-        if (first) (answersByTheme[theme] ??= []).push(right)
-        if (counts) solvedBefore[theme] = (solvedBefore[theme] ?? 0) + 1
-      }
-      answered.add(puzzleId)
-      if (counts) solvedOnce.add(puzzleId)
-    }
-
+    const puzzles = trailPuzzleFacts(
+      puzzleAnswers.map(({ puzzleId, result, createdAt, theme, puzzle }) => ({ puzzleId, right: result === 'solved', at: createdAt, theme, tags: puzzle.themes })),
+    )
     const botGames = games.flatMap((game) => trailBotGame(game) ?? [])
 
     return {
       lessons: trailLessons.map((l) => ({ course: l.opening.slug, key: l.sourceKey, order: l.order, id: l.id, completed: done.has(l.id) })),
-      answersByTheme,
-      solvedBefore,
+      ...puzzles,
       safetySolved,
       coordinateRounds,
       botGames,
