@@ -159,7 +159,7 @@ export function GameEnd({
           <SparringRewardNote reward={reward} kind="game" onRetry={onRetrySave} />
           {bookNote && <GameBookNoteText note={bookNote} onRedo={onRedo} />}
         </div>
-        <div ref={green} className="py-1.5 lg:py-3">
+        <div ref={green} className="pt-2 pb-1 lg:py-3">
           {way === 'next' ? (
             <TrailNextButton read={trailRead} className="w-full px-3! max-lg:min-h-11!" />
           ) : (
