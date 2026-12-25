@@ -11,7 +11,7 @@ import { BoardResizeHandle } from './BoardResizeHandle'
 import './lesson.css'
 
 // Where the ribbon starts and ends in each part of the lesson, in percent of the board's height.
-const RIBBON = { open: [0, 0], known: [0, 0], play: [4, 58], recall: [64, 98], train: [100, 100], close: [100, 100] } as const
+const RIBBON = { open: [0, 0], known: [0, 0], play: [4, 58], offer: [58, 58], branch: [58, 64], recall: [64, 98], train: [100, 100], close: [100, 100] } as const
 const RIBBON_ALONE = [6, 94] as const
 
 // The lesson's screen: the board, the ribbon that tells how far the line goes and the page

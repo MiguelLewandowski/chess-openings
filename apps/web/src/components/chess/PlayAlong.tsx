@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { toOffer, useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -19,16 +19,16 @@ import { odds } from '@/lib/odds'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { IDLE_REMINDER_MS, LANDED_MS, OWN_MOVE_LANDED_MS } from '@/lib/timing'
 import { WriteButton, useAnswering } from './Answering'
-import DiagramCaption from './DiagramCaption'
 import { GlossaryText } from './GlossaryText'
-import { PositionText } from './KeyboardMove'
 import { QuestionSlip, useQuestion, useSpokenQuestion } from './LessonQuestion'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { MoveSource } from './MoveSource'
-import { NotationToggle } from './NotationToggle'
-import { PlayFromHere } from './PlayFromHere'
 import { useMoveLabel } from '@/hooks/useMoveLabel'
 import './board/pieces.css'
+
+// What waits folded is fetched as the line opens: it stays out of the first load.
+const loadMore = () => import('./PlayAlongMore').then((file) => file.PlayAlongMore)
+type More = Awaited<ReturnType<typeof loadMore>>
 
 // The first moves say what to do in words; after this many the arrow alone does.
 const TURNS_TOLD = 3
@@ -38,8 +38,10 @@ const PLAYED_FOR_ME = 2
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 // At the moves worth thinking about there is no arrow: the page asks, and the sentence comes after.
+// Another reply of the other side is played the same way, under its own name.
 export function PlayAlong({ place, margin, demo = false, applied = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void }) {
-  const { status, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+  const { status, step, aside: left, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, backToLine } = useGameStore()
+  const offered = useGameStore(toOffer)
   const { t } = useI18n()
   const m = t.play.along
   const label = useMoveLabel()
@@ -59,6 +61,11 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   const turn = answering.turn && !asking
 
   const [openAt, setOpenAt] = useState<string | null>(null)
+  const [More, setMore] = useState<More | null>(null)
+  useEffect(() => {
+    // The sentence whole does not wait for the rest of the fold, nor does the line if it never comes.
+    loadMore().then((file) => setMore(() => file), () => {})
+  }, [])
   const more = !!here && openAt === here.id
 
   const full = here ? coachComment(here) : null
@@ -77,12 +84,18 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   const aside = turn && streak > PLAYED_FOR_ME ? m.yours : resumed ? t.play.resumed : turn && here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
   const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
 
-  const onward = status === 'completed' ? onRecall : playNextMove
+  const branch = step === 'branch'
+  const [onward, onwardLabel] =
+    status !== 'completed' ? [playNextMove, null]
+    : branch && left ? [backToLine, m.toLine]
+    : !branch && offered ? [playNextMove, m.go]
+    : [onRecall, applied ? m.apply : m.memory]
+  const reply = branch ? line[line.findIndex((move) => move.id === startNodeId) + 1] : undefined
   const theirs = playerColor === 'white' ? m.theirs.black : m.theirs.white
 
   return (
     <LessonSheet
-      place={place}
+      place={reply ? { ...place, title: format(t.play.offer.title, { move: label(reply) }) } : place}
       page={landedId}
       hushed={hushed}
       onType={answering.onType}
@@ -95,7 +108,7 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
             </button>
             {/* One button whose words change, so whoever uses the keyboard never loses it. */}
             <button key="main" type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>
-              {turn ? m.forMe : next ? theirs : applied ? m.apply : m.memory}
+              {onwardLabel ?? (turn ? m.forMe : theirs)}
               {!turn && <ChevronRight aria-hidden />}
             </button>
             {turn && <WriteButton key="typed" onClick={() => answering.onType?.('')} />}
@@ -126,24 +139,9 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
             <ChevronRight aria-hidden />
             {more ? m.less : m.more}
           </button>
-          {more && (
+          {more && More && (
             <div className="ls-fold ls-enter">
-              <h2>{m.soFar}</h2>
-              <LineSoFar line={line.slice(0, index + 1)} />
-              <DiagramCaption className="mt-2 text-[length:inherit]!" />
-              <PositionText fen={here.fen} />
-              <div className="ls-extras">
-                <NotationToggle />
-                {!demo && <PlayFromHere />}
-              </div>
-              <div className="flex flex-wrap">
-                <button type="button" className="ls-link" onClick={onRecall}>
-                  {t.play.open.known}
-                </button>
-                <button type="button" className="ls-link" data-soft onClick={restartExercise}>
-                  {m.restart}
-                </button>
-              </div>
+              <More played={line.slice(0, index + 1)} branch={branch} demo={demo} onRecall={onRecall} />
               {margin}
             </div>
           )}
@@ -184,22 +182,6 @@ export function Voice({ line, aside = false }: { line: CoachLine; aside?: boolea
     <p className={cn(aside ? 'ls-aside' : 'ls-voice', 'ls-enter')}>
       <GlossaryText text={text} language={language} onBoard={!aside} />
     </p>
-  )
-}
-
-// The line as a book prints it, each move a way back to its position.
-function LineSoFar({ line }: { line: ExerciseMove[] }) {
-  const label = useMoveLabel()
-  const goBackTo = useGameStore((s) => s.goBackTo)
-  return (
-    <div className="ls-line">
-      {line.map((move, index) => (
-        <button key={move.id} type="button" aria-current={index === line.length - 1 ? 'step' : undefined} data-mine={!move.isOpponentResponse || undefined} onClick={() => goBackTo(move.id)}>
-          {/* A Black move right after White's reads without its number, like in print. */}
-          {index > 0 ? label(move).replace(/^\d+\.\.\.\s*/, '') : label(move)}
-        </button>
-      ))}
-    </div>
   )
 }
 

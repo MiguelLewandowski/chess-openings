@@ -286,6 +286,7 @@ export default async function LessonPage({
                         opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
                         {...line}
                         questions={questions}
+                        deviation={lesson.paths?.fresh}
                         fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}

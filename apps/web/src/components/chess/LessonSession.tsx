@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { useGameStore, type ExerciseMove, type GameState } from '@/store/GameStore'
 import { walkPath } from '@chess-openings/domain'
 import { clearRun, pageCameBack, readOnce, readRun, saveRun, type LessonRun } from '@/lib/lesson-run'
-import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
+import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw, type PendingReport } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
 import { isApplied, knownInPractice, pathTo, type LessonStep } from '@/lib/lesson-steps'
@@ -23,7 +23,7 @@ const subscribeNothing = () => () => {}
 // The page of memory and the lesson's end are needed only after the line is played, so they stay out
 // of the first load: fetched as the lesson opens, they are here long before the student gets there.
 // Only types may be imported from their files, here and in what the lesson opens with.
-const loadReader = () => import('./LessonReader').then((file) => file.default)
+const loadReader = () => import('./LessonReader').then((file) => ({ Page: file.default, Offer: file.LessonOffer }))
 type Reader = Awaited<ReturnType<typeof loadReader>>
 
 export interface SessionExercise {
@@ -39,6 +39,7 @@ export default function LessonSession({
   opening,
   knownMoves = 0,
   questions,
+  deviation,
   fromMemory = false,
   watch,
   practice,
@@ -70,6 +71,8 @@ export default function LessonSession({
   knownMoves?: number
   // The moves the line asks for instead of showing (see GameStore).
   questions?: Record<string, string | null>
+  // The other side's reply to offer after the line: a way through the lesson the student has not seen.
+  deviation?: string[] | null
   // A line on its day, or an exercise asked for by its address: memory first.
   fromMemory?: boolean
   watch: SessionExercise | null
@@ -126,7 +129,7 @@ export default function LessonSession({
   // Saving the review refreshes the page, and the refreshed page no longer sees the line as due:
   // the way on is the one computed when the review opened.
   const [reviewWay] = useState(() => (review ? { review, nextUrl, nextLabel } : null))
-  const step: LessonStep = chosen ?? (pending ? 'recall' : (kept?.step ?? firstStep))
+  const step: LessonStep = chosen ?? (pending ? 'recall' : kept ? partOf(kept) : firstStep)
   const setupExercise = useGameStore((s) => s.setupExercise)
   const resumeRun = useGameStore((s) => s.resumeRun)
   useOpponentReveal()
@@ -144,16 +147,19 @@ export default function LessonSession({
     const key = `${step}:${exercise.id}`
     if (initializedFor.current === key) return
     initializedFor.current = key
-    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: known, questions, coached: true, card: watch === null })
+    // What was shown along the arrow is reported with the line from memory.
+    const before = useGameStore.getState()
+    const shown = watch && before.exerciseId === watch.id ? before.shown : []
+    setupExercise(exercise.initialFen, exercise.moves, { exerciseId: exercise.id, intro: exercise.intro, step, knownMoves: known, questions, deviation, shown, coached: true, card: watch === null })
     // Read here, not from `pending`: a page that opens straight in practice (a review) gets here
     // while that still holds the server's null, and the guard above lets this run only once.
     const report = parsePendingReport(readPending(), practice.id)
-    const run = report ? { step: 'recall', run: report } : { step: readKept()?.step, run: readKept() }
-    if (run.run && run.step === step && !restored.current) {
+    const run = report ?? readKept()
+    if (run && partOf(run) === step && !restored.current) {
       restored.current = true
-      resumeRun(run.run)
+      resumeRun(run)
     }
-  }, [step, exercise, known, watch, questions, setupExercise, readPending, readKept, practice.id, resumeRun])
+  }, [step, exercise, known, watch, questions, deviation, setupExercise, readPending, readKept, practice.id, resumeRun])
 
   const watchId = watch?.id
   useEffect(() => {
@@ -178,19 +184,20 @@ export default function LessonSession({
   const ready = useGameStore((s) => s.exerciseId === exercise.id && (s.step === 'recall' || s.step === 'train') === (step === 'recall'))
   const part = useGameStore((s) => s.step)
   // Drawn from here, never through a lazy component, whose first drawing always blinks.
-  const [Reader, setReader] = useState<Reader | null>(null)
+  const [reader, setReader] = useState<Reader | null>(null)
   // To the route's error page, which offers to try again.
   const fail = (error: unknown) => setChosen(() => { throw error })
+  const needed = firstStep === 'recall' || part === 'offer'
   useEffect(() => {
     // Fetched early for a student who is still playing the line: a failure is only told when the
-    // page is needed (see onRecall). A review needs it now.
-    loadReader().then((reader) => setReader(() => reader), firstStep === 'recall' ? fail : () => {})
-  }, [firstStep])
+    // page is needed (see onRecall). A review and an offer need it now.
+    loadReader().then(setReader, needed ? fail : () => {})
+  }, [needed])
   // On a network slower than the student, the page stays as it is until the next one can be drawn.
   const onRecall = () => {
-    if (Reader) return setChosen('recall')
-    loadReader().then((reader) => {
-      setReader(() => reader)
+    if (reader) return setChosen('recall')
+    loadReader().then((loaded) => {
+      setReader(loaded)
       setChosen('recall')
     }, fail)
   }
@@ -201,8 +208,10 @@ export default function LessonSession({
   // The opening needs nothing from the store: the server already draws it.
   if (opening && (leaving === 'open' || (step === 'open' && (!ready || part === 'open')))) return <LessonOpening place={place} opening={opening} line={line} applied={applied} onRecall={onRecall} />
   if (part === 'known' && ready) return <KnownStart place={place} />
-  if (leaving === 'play' || (step !== 'recall' && ready)) return <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} />
-  if (!ready || !Reader) {
+  const offering = part === 'offer' && (leaving !== null || ready)
+  if (offering && reader) return <reader.Offer place={place} onDecline={onRecall} />
+  if (!offering && (leaving === 'play' || leaving === 'branch' || (step !== 'recall' && ready))) return <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} />
+  if (!ready || !reader) {
     if (loading) return loading
     return (
       <LessonSheet place={place} page={null} foot={null}>
@@ -214,7 +223,7 @@ export default function LessonSession({
   return (
     <>
       {tracker}
-      <Reader
+      <reader.Page
         place={place}
         margin={margin}
         nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
@@ -237,12 +246,18 @@ export default function LessonSession({
   )
 }
 
-// The lesson as the tab should remember it: nothing before the first move is worth keeping.
+// Which of the two exercises a run left by a reload was in. A report not yet sent is the one from memory.
+const partOf = (run: PendingReport | LessonRun): 'play' | 'recall' => ('step' in run && run.step !== 'recall' ? 'play' : 'recall')
+
+// The lesson as the tab should remember it: nothing before the first move is worth keeping. Another
+// reply opened in the middle of the line comes back to the line.
 function runOf(s: GameState, exerciseId: string): LessonRun | null {
-  if ((s.step !== 'play' && s.step !== 'recall') || s.startedAt === null) return null
-  const { step, mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, seconds, attemptId, completion } = s
-  const path = pathTo(s.exerciseMoves, s.currentNodeId)
-  return { exerciseId, step, path, mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, completion, ...(seconds !== null && { seconds }), ...(attemptId && { attemptId }) }
+  if (s.step === 'open' || s.step === 'known' || s.step === 'train' || s.startedAt === null) return null
+  if (s.step === 'branch' && !s.aside && (s.rewind || s.currentNodeId === s.startNodeId)) return null
+  const step = s.step === 'offer' || s.aside ? 'play' : s.step
+  const { mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, seconds, attemptId, completion, shown } = s
+  const path = pathTo(s.exerciseMoves, (s.aside ?? s).currentNodeId)
+  return { exerciseId, step, path, mistakes, pieceHints, revealedMoves, missed, helped, combo, bestCombo, hintLevel, startedAt, completion, shown, ...(seconds !== null && { seconds }), ...(attemptId && { attemptId }) }
 }
 
 // The run this tab was in, when the lesson still has its moves. A recorded one only comes back with

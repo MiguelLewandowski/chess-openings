@@ -20,9 +20,9 @@ export async function recordPracticeRun(exerciseId: string) {
     // The same id on every send of this run (resend, reload): the server records it once.
     const attemptId = useGameStore.getState().claimAttemptId();
     useGameStore.getState().startSavingCompletion();
-    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds, exerciseMoves, currentNodeId } = useGameStore.getState();
+    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds, shown, exerciseMoves, currentNodeId } = useGameStore.getState();
     const path = pathTo(exerciseMoves, currentNodeId);
-    const report = { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, path, ...(seconds !== null && { seconds }) };
+    const report = { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, path, ...(shown.length > 0 && { shown }), ...(seconds !== null && { seconds }) };
     const storage = browserSessionStorage();
     savePendingReport(storage, { exerciseId, ...report, attemptId });
 
