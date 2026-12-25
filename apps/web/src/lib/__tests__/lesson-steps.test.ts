@@ -107,6 +107,10 @@ describe('the practice of a line with a known start', () => {
     expect(knownInPractice(line, { ...line, moves: other }, 2)).toBe(1)
   })
 
+  it("starts a card at its first move, however long the lesson's known start is", () => {
+    expect(knownInPractice(null, line, 2)).toBe(0)
+  })
+
   it('starts from its own position when it is another one', () => {
     expect(knownInPractice(line, { ...line, initialFen: '8/8/8/8/8/8/8/K1k5 w - - 0 1' }, 2)).toBe(0)
   })
