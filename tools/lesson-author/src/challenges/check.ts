@@ -1,4 +1,4 @@
-import { CHALLENGE_MAX_SQUARES, CHALLENGE_MAX_WORDS, PLAY_GOALS, PLAY_MAX_MOVES, PLAY_RIVALS, type MoveRule } from '@chess-openings/domain'
+import { CHALLENGE_MAX_SQUARES, CHALLENGE_MAX_WORDS, PLAY_GOALS, PLAY_MAX_MOVES, PLAY_RIVALS, VERDICTS, type MoveRule, type PlayGoal, type SquareRule, type Verdict } from '@chess-openings/domain'
 import { Chess, type Move } from 'chess.js'
 import { isSquare, materialFor } from '../chess/facts'
 import { formatLine, sanFromPt, sanToPt, sideToMove } from '../chess/notation'
@@ -85,10 +85,10 @@ function isSettled(entry: ChallengeEntry, lines: EngineLine[] | null): boolean {
   return moves.length > 0 && moves.every((m) => statusOf(m.after) === 'mate' || lines?.some((l) => l.san[0] === m.san && mates(l)))
 }
 
-function acceptedOf(entry: ChallengeEntry): Move[] {
+export function acceptedOf(entry: ChallengeEntry): Move[] {
   const { rule, sans } = answerOf(entry)
   const legal = legalMoves(entry.fen)
-  return sans ? resolve(sans, 'aceita', legal, []) : legal.filter((m) => rule !== null && obeys(rule, m))
+  return sans ? resolve(entry, sans, 'aceita', legal, []) : legal.filter((m) => rule !== null && obeys(rule, m))
 }
 
 const BEST_LINES = 5
@@ -136,7 +136,7 @@ export function checkChallenge(entry: ChallengeEntry, evidence: Evidence = { lin
 }
 
 // A rule, or the moves by hand; the app's own JSON has the rule and the moves it gave.
-function answerOf(entry: ChallengeEntry): { rule: MoveRule | null; sans: string[] | null } {
+export function answerOf(entry: ChallengeEntry): { rule: MoveRule | null; sans: string[] | null } {
   const written = entry.aceita?.map((one) => one.trim()).filter(Boolean) ?? []
   const inList = written.length === 1 ? moveRule(written[0]) : null
   return { rule: entry.regra ? moveRule(entry.regra) : inList, sans: inList || written.length === 0 ? null : written }
@@ -151,7 +151,7 @@ function checkMove(entry: ChallengeEntry, evidence: Evidence, report: ChallengeR
     findings.push(error('falta a resposta: uma regra ou os lances certos'))
     return
   }
-  const accepted = sans ? resolve(sans, 'aceita', legal, findings) : legal.filter((m) => obeys(rule!, m))
+  const accepted = sans ? resolve(entry, sans, 'aceita', legal, findings) : legal.filter((m) => obeys(rule!, m))
   if (accepted.length === 0) findings.push(error(rule ? `nenhum lance cumpre a regra "${rule}"` : 'nenhum lance certo é possível'))
   else if (accepted.length === legal.length) findings.push(error('todo lance possível está certo: não há o que escolher'))
 
@@ -184,8 +184,9 @@ function checkMove(entry: ChallengeEntry, evidence: Evidence, report: ChallengeR
   // One sentence for every right answer: it has to be true after each of them.
   for (const move of accepted) say(report, entry.acerto, `acerto${accepted.length > 1 ? ` (depois de ${sanToPt(move.san)})` : ''}`, after(move, 'right'))
   for (const [san, text] of Object.entries(entry.erros ?? {})) {
-    const [move] = resolve([san], 'erros', legal, findings)
+    const [move] = resolve(entry, [san], 'erros', legal, findings)
     if (!move) continue
+    if (!text.trim()) findings.push(error(`falta dizer por que ${sanToPt(move.san)} é erro`))
     if (accepted.includes(move)) findings.push(error(`${sanToPt(move.san)} está em "erros", mas é aceito`))
     say(report, text, `erro ${sanToPt(move.san)}`, after(move, 'wrong'))
     if (statusOf(move.after) === 'stalemate' && !/afog|empat|sem lance/i.test(text)) findings.push(look(`${sanToPt(move.san)} afoga o rei, e a frase não diz`))
@@ -194,28 +195,40 @@ function checkMove(entry: ChallengeEntry, evidence: Evidence, report: ChallengeR
 
 const after = (move: Move, role: Scene['role']): Scene => ({ boards: [move.before, move.after], now: move.after, student: move.color, played: move, role })
 
-function resolve(sans: string[], field: string, legal: Move[], findings: Finding[]): Move[] {
-  const bare = (san: string) => san.replace(/[+#!?]+$/, '')
+function resolve(entry: ChallengeEntry, sans: string[], field: string, legal: Move[], findings: Finding[]): Move[] {
   const moves = sans.map((san) => {
-    const found = legal.find((m) => bare(m.san) === bare(san))
-    if (found) return found
-    const translated = legal.find((m) => bare(m.san) === bare(sanFromPt(san)))
-    findings.push(error(`"${san}", em "${field}", não é um lance possível${translated ? ` (em inglês é ${translated.san})` : ''}`))
-    return null
+    const [move, another] = readMove(entry, san, legal)
+    if (!move) findings.push(error(`"${san}", em "${field}", não é um lance possível${entry.notation ? ` (o arquivo está com as letras do ${entry.notation === 'pt' ? 'português' : 'inglês'})` : ''}`))
+    if (another) findings.push(look(`"${san}", em "${field}", foi lido como ${sanToPt(move.san)}, mas também pode ser ${sanToPt(another.san)}`))
+    return move
   })
-  return [...new Set(moves.filter((m) => m !== null))]
+  return [...new Set(moves.filter((m) => m !== undefined))]
+}
+
+// The move a person wrote, in the letters of the file. Two of them when "Rd7" is both a king's
+// move and a rook's, and nothing in the file says which.
+export function readMove({ notation }: Pick<ChallengeEntry, 'notation'>, san: string, legal: Move[]): Move[] {
+  const bare = (text: string) => text.trim().replace(/[+#!?]+$/, '')
+  const find = (text: string) => legal.find((m) => bare(m.san) === bare(text))
+  const readings = [notation === 'pt' ? undefined : find(san), notation === 'en' ? undefined : find(sanFromPt(san.trim()))]
+  return [...new Set(readings.filter((m) => m !== undefined))]
+}
+
+// A rule, or the squares by hand; "answer" is what the student has to touch.
+export function squaresOf(entry: ChallengeEntry): { rule: SquareRule | null; listed: string[] | null; answer: string[] } {
+  const written = entry.aceita?.map((one) => one.trim()).filter(Boolean) ?? []
+  const inList = written.length === 1 ? squareRule(written[0]) : null
+  const rule = entry.regra ? squareRule(entry.regra) : inList
+  const listed = inList || written.length === 0 ? null : written.flatMap((one) => one.split(',').map((s) => s.trim()))
+  return { rule, listed, answer: listed ?? (rule ? squaresBy(rule, entry.fen) : []) }
 }
 
 function checkSquares(entry: ChallengeEntry, report: ChallengeReport): void {
   const { findings } = report
-  const written = entry.aceita?.map((one) => one.trim()).filter(Boolean) ?? []
-  const inList = written.length === 1 ? squareRule(written[0]) : null
-  const rule = entry.regra ? squareRule(entry.regra) : inList
+  const { rule, listed, answer } = squaresOf(entry)
   if (entry.regra && !rule) findings.push(error(`a regra "${entry.regra}" não existe`))
-  const listed = inList ? null : written.length > 0 ? written.flatMap((one) => one.split(',').map((s) => s.trim())) : null
   const wrong = listed?.filter((one) => !isSquare(one)) ?? []
   if (wrong.length > 0) findings.push(error(`"${wrong.join(', ')}" não é regra nem casa`))
-  const answer = listed ?? (rule ? squaresBy(rule, entry.fen) : [])
   if (answer.length === 0) findings.push(error(rule ? `nenhuma casa cumpre a regra "${rule}"` : 'falta a resposta: uma regra ou as casas'))
   if (answer.length > CHALLENGE_MAX_SQUARES) findings.push(error(`a resposta tem ${answer.length} casas (o limite é ${CHALLENGE_MAX_SQUARES})`))
 
@@ -240,13 +253,20 @@ const VERDICT_WORDS: [RegExp, string[]][] = [
   [/xeque/i, ['check']],
 ]
 
+const meanings = (text: string): string[] | null => VERDICT_WORDS.find(([words]) => words.test(text))?.[1] ?? null
+
+// "É só xeque", as the app names it. Null for words that do not say one thing.
+export function verdictNamed(text: string): Verdict | null {
+  const meaning = meanings(text)
+  return meaning?.length === 1 ? (VERDICTS.find((one) => one === meaning[0]) ?? null) : null
+}
+
 function checkVerdict(entry: ChallengeEntry, report: ChallengeReport): void {
   const { findings } = report
-  const [move] = entry.lance ? resolve([entry.lance], 'lance', legalMoves(entry.fen), findings) : []
+  const [move] = entry.lance ? resolve(entry, [entry.lance], 'lance', legalMoves(entry.fen), findings) : []
   const now = move?.after ?? entry.fen
   const status = statusOf(now)
   if (status === 'quiet') findings.push(error('pergunta se é mate, mas a posição não tem xeque nem afogamento'))
-  const meanings = (text: string) => VERDICT_WORDS.find(([words]) => words.test(text))?.[1] ?? null
   const claimed = entry.resposta ?? entry.aceita?.[0]
   if (claimed) {
     const meaning = meanings(claimed)
@@ -259,12 +279,13 @@ function checkVerdict(entry: ChallengeEntry, report: ChallengeReport): void {
 
 const STATUS_NAME = { mate: 'mate', check: 'só xeque', stalemate: 'afogamento', quiet: 'nem xeque nem afogamento' }
 
+export const goalOf = (entry: ChallengeEntry): PlayGoal | null => PLAY_GOALS.find((one) => one === (entry.meta ?? entry.aceita?.[0])?.trim()) ?? null
+
 function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: ChallengeReport): void {
   const { findings } = report
   const student = sideToMove(entry.fen)
-  const written = entry.meta ?? entry.aceita?.[0] ?? ''
-  const goal = PLAY_GOALS.find((one) => one === written)
-  if (!goal) findings.push(error(`a meta "${written}" não existe: use ${PLAY_GOALS.join(', ')}`))
+  const goal = goalOf(entry)
+  if (!goal) findings.push(error(`a meta "${entry.meta ?? entry.aceita?.[0] ?? ''}" não existe: use ${PLAY_GOALS.join(', ')}`))
   if (entry.rival && !PLAY_RIVALS.some((one) => one === entry.rival)) findings.push(error(`o rival "${entry.rival}" não existe: use ${PLAY_RIVALS.join(', ')}`))
   const limit = entry.limite ?? 0
   if (!Number.isInteger(limit) || limit < 1 || limit > PLAY_MAX_MOVES) findings.push(error(`"limite" precisa ser um número de 1 a ${PLAY_MAX_MOVES}`))

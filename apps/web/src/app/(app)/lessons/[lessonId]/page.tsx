@@ -275,6 +275,7 @@ export default async function LessonPage({
                         key={selectedExercise.id}
                         exerciseId={selectedExercise.id}
                         challenges={selectedExercise.challenges}
+                        takeaway={selectedExercise.description}
                         place={place}
                         nextUrl={next.url}
                         nextLabel={next.label}

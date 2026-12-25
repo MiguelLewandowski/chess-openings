@@ -261,6 +261,7 @@ function checkFormat(data: IngestStudyData): boolean {
     if (series) {
       console.log(`  ${lesson.order}. ${lesson.title}: ${series.length} desafio(s)`)
       for (const [i, challenge] of series.entries()) console.log(`     ${i + 1}. ${challenge.ask} [${answerOf(challenge)}]`)
+      if (lesson.exercises[0].description) console.log(`     No fim: ${lesson.exercises[0].description}`)
       continue
     }
     const [theory, ...rest] = lesson.exercises

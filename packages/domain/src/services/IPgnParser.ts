@@ -40,6 +40,8 @@ export interface ParsedChapter {
   quickStart?: boolean
   // [Promise]: see LessonPromise. Null when the tag is there and empty.
   promise?: string | null
+  // [Takeaway]: the sentence at the end of a lesson of challenges, on its first one.
+  takeaway?: string
   // The side the student plays: the chapter's board orientation on Lichess.
   studentColor: 'WHITE' | 'BLACK'
   // Comment before the first move; for a card, the question shown to the student.

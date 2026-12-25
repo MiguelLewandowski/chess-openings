@@ -33,12 +33,18 @@ const entrySchema = z.object({
   acerto: phrase,
   // Some write an empty list where there is no known mistake.
   erros: z.union([z.record(z.string(), z.string()), z.array(z.never()).transform((): Record<string, string> => ({}))]).nullish(),
+  // Drawn with the question, as the PGN writes them: "Gg8" and "Ga1a8".
+  casas: z.array(z.string().regex(/^[GRYB][a-h][1-8]$/, 'use a cor e a casa, como "Gg8"')).nullish(),
+  setas: z.array(z.string().regex(/^[GRYB]([a-h][1-8]){2}$/, 'use a cor e as duas casas, como "Ga1a8"')).nullish(),
 })
 
-export type ChallengeEntry = z.infer<typeof entrySchema> & { where: string; unknown: string[] }
+// The letters the moves of a file are written with; null when they do not tell.
+export type Notation = 'pt' | 'en' | null
+
+export type ChallengeEntry = z.infer<typeof entrySchema> & { where: string; unknown: string[]; notation: Notation }
 
 // Written for the people who read the file, not for the check.
-const NOTES = new Set(['fonte', 'marcas', 'marks', 'setas', 'nota', 'titulo', 'dica'])
+const NOTES = new Set(['fonte', 'marcas', 'marks', 'nota', 'titulo', 'dica'])
 
 export function readChallenges(raw: unknown): ChallengeEntry[] {
   const list = Array.isArray(raw) ? raw : z.object({ desafios: z.array(z.unknown()) }).parse(raw).desafios
@@ -51,8 +57,18 @@ export function readChallenges(raw: unknown): ChallengeEntry[] {
       problems.push(...parsed.error.issues.map((issue) => `${where}: ${issue.path.join('.')}: ${issue.message}`))
       return null
     }
-    return { ...parsed.data, where, unknown: Object.keys(known).filter((key) => !(key in entrySchema.shape) && !NOTES.has(key)) }
+    return { ...parsed.data, where, notation: null, unknown: Object.keys(known).filter((key) => !(key in entrySchema.shape) && !NOTES.has(key)) }
   })
   if (problems.length > 0) throw new Error(`Arquivo de desafios inválido:\n${problems.join('\n')}`)
-  return entries.filter((entry) => entry !== null)
+  const read = entries.filter((entry) => entry !== null)
+  const notation = notationOf(read)
+  return read.map((entry) => ({ ...entry, notation }))
+}
+
+// R is the king in Portuguese and the rook in English: only the other letters tell them apart.
+function notationOf(entries: ChallengeEntry[]): Notation {
+  const moves = entries.flatMap((entry) => [entry.lance ?? '', ...(entry.tipo === 'move' ? [...(entry.aceita ?? []), ...Object.keys(entry.erros ?? {})] : [])])
+  const pt = moves.some((move) => /^\s*[TDC]|=[TDC]/.test(move))
+  const en = moves.some((move) => /^\s*[KQN]|=[QRN]/.test(move))
+  return pt === en ? null : pt ? 'pt' : 'en'
 }

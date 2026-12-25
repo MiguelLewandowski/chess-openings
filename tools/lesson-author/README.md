@@ -316,7 +316,8 @@ quebrado de propósito.
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
 demonstração e da prática: capítulos `Lição | Desafio 1`, `Lição | Desafio 2`… O primeiro leva
-`[LessonKey]`, `[Module]` e `[Promise]`. Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
+`[LessonKey]`, `[Module]`, `[Promise]` e `[Takeaway]`, a frase que fica no fim da lição (até 25
+palavras). Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
 
 O pedido é o comentário antes do primeiro lance (até 25 palavras), com as marcas `[%csl]`/`[%cal]`.
 **A resposta certa sai das regras do xadrez na importação**, não do autor.
@@ -334,25 +335,45 @@ O pedido é o comentário antes do primeiro lance (até 25 palavras), com as mar
   nenhum lance ou aceita todos, ou a pergunta não tem resposta. `lessons:import <arquivo> --check`
   mostra cada resposta calculada, sem banco.
 
-### Conferindo os desafios antes de importar (`lessons:challenges`)
+### Do JSON ao PGN (`lessons:challenges`)
 
 ```bash
+pnpm lessons:challenges <pasta> --pgn curso.pgn        # confere o curso e escreve o PGN
 pnpm lessons:challenges desafios.json                  # motor, base de finais e tabuleiro
 pnpm lessons:challenges desafios.json --so-tabuleiro   # sem motor e sem internet
 pnpm lessons:challenges desafios.json --frases         # lista também as frases que ele não sabe conferir
 ```
 
-O arquivo é uma lista de desafios, ou `{ "desafios": [...] }`:
+Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
+[`src/__tests__/fixtures/curso-de-desafios`](src/__tests__/fixtures/curso-de-desafios).
 
 ```json
-{ "id": "m3", "licao": "O mate do corredor", "ordem": 3, "fen": "...", "vez": "brancas",
-  "tipo": "move", "pede": "Dê o mate.", "aceita": ["Rd8#"], "fala": "", "acerto": "...",
-  "erros": { "Rd7": "A torre não ataca o rei." }, "fonte": "..." }
+{ "curso": "Primeiros passos", "ordem": 1, "chave": "mate-com-duas-torres",
+  "titulo": "O mate com duas torres", "promessa": "Dar o seu primeiro mate.",
+  "fica": "Uma torre fecha a fileira, a outra dá o mate.",
+  "desafios": [
+    { "tipo": "move", "fen": "...", "pede": "Dê o mate.", "aceita": "mate",
+      "erros": { "Td7": "A torre não ataca o rei." }, "acerto": "...",
+      "casas": ["Gg8"], "setas": ["Ga1a8"] } ] }
 ```
 
-`aceita` é uma regra da tabela acima, os lances em notação inglesa ou as casas. `verdict` usa `lance`,
-`resposta` e `opcoes`; `play` usa `meta`, `limite` e `rival`. Os nomes do app (`kind`, `ask`, `rule`,
-`accept`, `after`, `misses`...) também servem.
+- `chave` é a identidade da lição (`[LessonKey]`): nova, ou a da lição que ela substitui, para o
+  progresso ficar. `promessa` tem até 90 letras e `fica`, a frase do fim da lição, até 25 palavras.
+- `aceita` é uma regra da tabela acima, os lances ou as casas. `verdict` usa `lance`, `resposta` e
+  `opcoes`; `play` usa `meta`, `limite` e `rival`.
+- Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
+- `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+
+O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou
+pulada, chave ou título repetido, promessa ou `fica` acima do limite. Menos de 3 ou mais de 12 desafios
+na lição é só aviso. As respostas não vão no PGN: o importador calcula de novo, e um teste compara as
+duas contas.
+
+O comando também confere um arquivo de lição sozinho, ou uma lista solta (`[...]` ou
+`{ "desafios": [...] }`, com `id`, `licao` e `ordem` em cada desafio). Os nomes do app (`kind`, `ask`,
+`rule`, `accept`, `after`, `misses`...) também servem nos desafios.
+
+O que ele confere em cada desafio:
 
 - **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
   que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
