@@ -99,7 +99,7 @@ export function SafetyBoard({
               {piece && (
                 // chessground's own <piece> element (fixed class names only), as in the MiniBoard.
                 <span
-                  className="cg-wrap mini-piece"
+                  className="cg-wrap square-piece"
                   aria-hidden
                   dangerouslySetInnerHTML={{ __html: `<piece class="${ROLE[piece.type]} ${piece.color === 'w' ? 'white' : 'black'}"></piece>` }}
                 />
