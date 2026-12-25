@@ -10,6 +10,7 @@ export const play = defineMessages(
       known: 'Já conheço a linha',
       again: 'Jogar de memória',
       rewatch: 'Rever a linha',
+      changed: 'Esta lição mudou. Veja a linha nova antes de jogar de memória.',
     },
     // The start of the line already practised in another lesson, which plays by itself.
     start: { said: 'Este começo você já sabe.', skip: 'Ir ao lance {n}' },
@@ -130,6 +131,7 @@ export const play = defineMessages(
         known: 'I already know this line',
         again: 'Play from memory',
         rewatch: 'Watch the line',
+        changed: 'This lesson has changed. See the new line before playing it from memory.',
       },
       start: { said: 'You already know this start.', skip: 'Go to move {n}' },
       along: {
@@ -232,6 +234,7 @@ export const play = defineMessages(
         known: 'Ya conozco la línea',
         again: 'Jugar de memoria',
         rewatch: 'Repasar la línea',
+        changed: 'Esta lección cambió. Mira la línea nueva antes de jugarla de memoria.',
       },
       start: { said: 'Este comienzo ya lo sabes.', skip: 'Ir a la jugada {n}' },
       along: {

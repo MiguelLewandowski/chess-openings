@@ -79,12 +79,13 @@ interface LessonReaderProps {
 
 export default function LessonReader({ nextLessonUrl, onRewatch, trailStep = null, hasPawn = false, backToToday = true, ...props }: LessonReaderProps) {
   const { place, reviewable, applied, ideas, review } = props
-  const { step, card, restartExercise } = useGameStore()
+  const { step, after, card, restartExercise } = useGameStore()
   const ended = useLineEnded()
 
   if (card) return <CardPage {...props} nextUrl={nextLessonUrl} trailStep={trailStep} backToToday={backToToday} />
   if (step === 'train') return <TrainPage place={place} reasons={ideas?.reasons} />
-  if (!ended) return <MemorySheet place={place} instructed={!reviewable} applied={applied} review={review} />
+  // After the line was shown again, it is not from days ago that the student remembers it.
+  if (!ended) return <MemorySheet place={place} instructed={!reviewable} applied={applied} review={after === 'review' ? review : undefined} />
   return <LessonEnd {...props} nextUrl={nextLessonUrl} hasPawn={hasPawn} trailStep={trailStep} onRestart={restartExercise} onRewatch={onRewatch} backToToday={backToToday} />
 }
 
