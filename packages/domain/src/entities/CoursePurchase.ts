@@ -35,7 +35,10 @@ export interface CoursePayment {
   presale: boolean
   // Where the card's bill goes and where the card was issued, when known.
   countries: string[]
+  // The bank is deciding a dispute, or decided it for the buyer.
   disputed: boolean
+  // There was a dispute and the bank decided it for the house: the money stays.
+  disputeWon: boolean
   // The whole amount going back; a part of it returned by hand changes nothing here.
   moneyReturn: MoneyReturn | null
 }
@@ -60,6 +63,12 @@ export interface CoursePurchase {
   returnProblem: string | null
 }
 
+// How many purchases, and how much they paid, in cents.
+export interface PresaleTally {
+  count: number
+  total: number
+}
+
 export interface PurchaseContext {
   closedCountries: readonly string[]
   // The buyer already had the course before this payment: opened, or paid for.
@@ -74,9 +83,11 @@ function reasonToReturn(payment: CoursePayment, context: PurchaseContext): Retur
 }
 
 // What the purchase becomes after reading its payment. Whether the money goes back is decided once, the
-// first time the payment is seen; from then on only the payment company's word changes it.
+// first time the payment is seen, and again when a dispute ends: meanwhile the buyer may have paid for
+// the course again, or its presale been called off. Otherwise only the payment company's word changes it.
 export function applyPayment(current: CoursePurchase | null, payment: CoursePayment, context: PurchaseContext): CoursePurchase {
-  const reason = current ? current.returnReason : reasonToReturn(payment, context)
+  const undisputed = !!current?.disputed && payment.disputeWon
+  const reason = current && !undisputed ? current.returnReason : (current?.returnReason ?? reasonToReturn(payment, context))
   const purchase: CoursePurchase = current ?? {
     paymentId: payment.id,
     course: payment.course,
@@ -93,7 +104,7 @@ export function applyPayment(current: CoursePurchase | null, payment: CoursePaym
     returnState: reason && 'ASKED',
     returnProblem: null,
   }
-  const disputed = purchase.disputed || payment.disputed
+  const disputed = payment.disputed || (purchase.disputed && !payment.disputeWon)
   // Two notices read at once: the slower one still tells how it was before the money left.
   const older = purchase.returnState === 'DONE' && payment.moneyReturn?.state === 'PENDING'
   if (payment.moneyReturn && !older) {
@@ -104,6 +115,7 @@ export function applyPayment(current: CoursePurchase | null, payment: CoursePaym
   }
   // The card's bank is already taking the money: returning it too would pay the buyer twice.
   if (disputed && purchase.returnState === 'ASKED') return { ...purchase, disputed, returnState: null }
+  if (undisputed && reason) return { ...purchase, disputed, returnReason: reason, returnState: purchase.returnState ?? 'ASKED' }
   return { ...purchase, disputed }
 }
 

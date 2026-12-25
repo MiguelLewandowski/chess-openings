@@ -1,5 +1,5 @@
 import type { RandomBytes } from '../entities/AccessCode'
-import { applyNotice, courseDeliveryEmail, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type NoticePlatform } from '../entities/CourseSale'
+import { applyNotice, courseDeliveryEmail, courseLink, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type NoticePlatform } from '../entities/CourseSale'
 import { CONTACT_EMAIL } from '../entities/PreviewNote'
 import { saleAlertEmail, unreadableNoticeEmail, type SaleAlertReason, type UnreadableNotice } from '../entities/SaleAlert'
 import type { ICourseSaleRepository } from '../repositories/ICourseSaleRepository'
@@ -56,7 +56,8 @@ export class SaleNotDeliverableError extends Error {
   }
 }
 
-// Sends the buyer the link that opens the course. `email` replaces the one kept, for a buyer who
+// Sends the buyer the link that opens the course: by the code, or the course itself when it is in the
+// buyer's account already. `email` replaces the one kept, for a buyer who
 // typed theirs wrong.
 export class SendCourseCode {
   constructor(
@@ -72,10 +73,11 @@ export class SendCourseCode {
     const course = sale.course ? await this.sales.courseTitle(sale.course) : null
     if (!to || !sale.code || !course || sale.status === 'REVERSED') throw new SaleNotDeliverableError()
 
+    const opened = await this.sales.isOpened(key)
     const mail = courseDeliveryEmail(course.language, {
       courseName: course.name,
-      code: sale.code,
-      link: redeemLink(webOrigin, sale.code),
+      code: opened ? null : sale.code,
+      link: opened && sale.course ? courseLink(webOrigin, sale.course) : redeemLink(webOrigin, sale.code),
       arrivesOn: course.arrivesOn,
       soldByHouse: key.platform === 'STRIPE',
     })
