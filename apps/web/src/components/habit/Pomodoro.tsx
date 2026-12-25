@@ -133,39 +133,18 @@ export function PomodoroStartButton({ className, label, onStarted }: { className
   )
 }
 
-// The timer at the top of every page: a "Focus" button when idle, the time left while it runs
-// (with the stop button). Discreet: one line, no movement besides the digits.
+// The timer in the menu: only while it counts, the time left and the stop button (it starts in
+// the settings). Discreet: one line, no movement besides the digits.
 // `wood`: on the walnut of the menu and the phone's header, in discreet brass.
 export function PomodoroChip({ compact = false, className, tone = 'paper' }: { compact?: boolean; className?: string; tone?: 'paper' | 'wood' }) {
   const wood = tone === 'wood'
   const state = usePomodoroState()
-  const settings = usePomodoroSettings()
   const running = state.phase !== 'idle'
   const now = useNow(running)
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const p = t.habit.pomodoro
 
-  if (!running) {
-    return (
-      <button
-        type="button"
-        onClick={() => startPomodoro(settings)}
-        title={format(p.startTitle, { minutes: formatNumber(locale, settings.focusMinutes) })}
-        aria-label={format(p.startTitle, { minutes: formatNumber(locale, settings.focusMinutes) })}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-[6px] font-semibold transition-colors',
-          wood
-            ? 'text-caption text-brass-light ring-1 ring-inset ring-brass/45 hover:bg-white/10'
-            : 'text-caption text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
-          compact ? (wood ? 'h-10 w-10 justify-center' : 'h-9 w-9 justify-center') : wood ? 'min-h-10 w-full justify-center px-3 py-2' : 'px-2 py-1.5',
-          className,
-        )}
-      >
-        <Timer className="h-4 w-4" aria-hidden />
-        {!compact && `${p.startShort} ${formatNumber(locale, settings.focusMinutes)} min`}
-      </button>
-    )
-  }
+  if (!running) return null
 
   const focus = state.phase === 'focus'
   const clock = formatClock(remainingMs(state, now))

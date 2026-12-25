@@ -104,6 +104,14 @@ export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews,
   return lesson ? { kind: 'lesson', lesson } : { kind: 'free' }
 }
 
+// The book whose board opens on the page: the one of the next lesson, unless the pawns of today
+// walk only in others. The board shows the pawns the sentence above it speaks of.
+export function deskBook<T extends { slug: string }>(notebooks: T[], page: TodayPage, lessonSlug: string | undefined): T | null {
+  const walking = page.kind === 'reviews' ? page.walkers.map((course) => course.slug) : []
+  const slug = walking.length === 0 || (lessonSlug && walking.includes(lessonSlug)) ? lessonSlug : walking[0]
+  return notebooks.find((n) => n.slug === slug) ?? notebooks[0] ?? null
+}
+
 // Study days off right before today, while the run still holds: they are said, never charged.
 export function daysOffBefore(streak: number, lastStudyDate: string | null, now: Date = new Date()): number {
   if (!lastStudyDate || streak === 0) return 0

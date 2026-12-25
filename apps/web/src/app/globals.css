@@ -20,8 +20,6 @@
 @font-face { font-family: "Garamond Noto"; src: local("Noto Serif Italic"), local("NotoSerif-Italic"); font-weight: 400 500; font-style: italic; size-adjust: 78.86%; ascent-override: 127.69%; descent-override: 37.79%; line-gap-override: 0%; }
 @font-face { font-family: "Garamond Noto"; src: local("Noto Serif Bold Italic"), local("NotoSerif-BoldItalic"); font-weight: 600 800; font-style: italic; size-adjust: 78.78%; ascent-override: 127.83%; descent-override: 37.83%; line-gap-override: 0%; }
 
-/* A short screen: the menu drops what the dashboard already shows, so it fits without scrolling. */
-@custom-variant short (@media (max-height: 759px));
 
 /* The theme is the reader's choice: System (default), Light or Dark (lib/theme-preference). The
    root layout writes a chosen side on <html data-theme> from a cookie; with System there is no
@@ -551,6 +549,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
   background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
 }
 .mini-pieces piece { position: static; width: 100%; height: 100%; will-change: auto; }
+/* SafetyBoard: one chessground piece inside each square, which is a button. */
+.square-piece { position: absolute; inset: 0; touch-action: auto; }
+.square-piece piece { width: 100%; height: 100%; }
 
 /* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
    the walnut frame evenly around it instead of a light strip on two sides. */
