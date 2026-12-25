@@ -1,7 +1,5 @@
 import { firstSentence, lessonPlanOf, type MoveSummary } from '@chess-openings/domain'
-import type { ExerciseMove } from '@/store/GameStore'
 import { coachComment } from './coach-message'
-import { mainLine } from './lesson-reader'
 
 // What a lesson leaves at its end: the idea to keep, and why each of its moves is played, in one
 // sentence each. Both come from the theory (the practice carries no comments), so the server
@@ -28,16 +26,6 @@ export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachIns
     if (own) reasons[move.fen] = firstSentence(own)
   }
   return { idea: whole && firstSentence(whole), plan: whole, reasons }
-}
-
-// The move to look at after a run that failed: the first one missed, or else the first one shown.
-export function moveToKeep(
-  moves: ExerciseMove[],
-  { missed, helped }: { missed: readonly { move: number }[]; helped: readonly { move: number; help: 'piece' | 'answer' }[] },
-): ExerciseMove | null {
-  const number = missed[0]?.move ?? helped.find((h) => h.help === 'answer')?.move
-  if (number === undefined) return null
-  return mainLine(moves).filter((move) => !move.isOpponentResponse)[number - 1] ?? null
 }
 
 export type ClosingInvite = 'email' | 'quick' | 'account' | 'play'
