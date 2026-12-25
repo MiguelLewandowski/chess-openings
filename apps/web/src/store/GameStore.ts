@@ -1,7 +1,7 @@
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
-import { arriveAt, findNode, firstChild, isAsking, previousStop, startOf, studentSide, type LessonStep } from '@/lib/lesson-steps'
+import { alongPath, arriveAt, deviationOf, findNode, firstChild, isAsking, isGuided, pathTo, previousStop, startOf, studentSide, type LessonStep } from '@/lib/lesson-steps'
 import type { LessonRun } from '@/lib/lesson-run'
 import { failedMoves } from '@/lib/memory-page'
 import { newAttemptId, type CompletionFailure, type PendingReport } from '@/lib/pending-completion'
@@ -9,6 +9,7 @@ import {
   judgePracticeMove,
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
+  PRACTICE_SHOWN_MAX_PATHS,
   studentMoveNumber,
   walkPath,
   type ExerciseCompletion,
@@ -71,8 +72,21 @@ const standing = (s: GameState, step: LessonStep, nodeId: string | null) => ({
   comment: s.initialComment,
   moveComments: [],
   resumedAt: null,
+  rewind: null,
   ...fresh,
 })
+
+const samePath = (a: readonly string[]) => (b: readonly string[]) => a.join(' ') === b.join(' ')
+
+// Along the arrow, one move further. A reply followed to its end was shown.
+function onward(s: GameState, nodeId: string) {
+  const at = standing(s, s.step, nodeId)
+  const path = s.step === 'branch' && at.status === 'completed' ? pathTo(s.exerciseMoves, nodeId) : null
+  return path && !s.shown.some(samePath(path)) ? { ...at, shown: [...s.shown, path].slice(-PRACTICE_SHOWN_MAX_PATHS) } : at
+}
+
+// The reply still to be offered at the end of the line.
+export const toOffer = (s: Pick<GameState, 'deviation' | 'shown'>) => (s.deviation && !s.shown.some(samePath(s.deviation)) ? s.deviation : null)
 
 // One more entry of the run's detail; past the limit the list only stops growing.
 const noted = <T>(list: T[], entry: T): T[] => (list.length < PRACTICE_DETAIL_MAX_MOVES ? [...list, entry] : list)
@@ -102,6 +116,9 @@ export interface SetupOptions {
   // author's text when there is a card about it.
   questions?: Record<string, string | null>
   card?: boolean
+  // The way of the lesson to offer after the line, and the ones already shown in this run.
+  deviation?: string[] | null
+  shown?: string[][]
 }
 
 export interface GameState {
@@ -146,6 +163,13 @@ export interface GameState {
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
+  deviation: string[] | null
+  // The other replies shown with the arrow in this run, kept with its result (see PracticeDetail).
+  shown: string[][]
+  // Where the line stopped when another reply was opened in the middle of it; null when it had ended.
+  aside: Pick<GameState, 'exerciseMoves' | 'startNodeId' | 'currentNodeId'> | null
+  // The pieces going back to where another reply begins: the positions still to pass and how many there were.
+  rewind: { to: (string | null)[]; count: number } | null
   // The move a reload brought the student back to, until they go on; null when nothing was resumed.
   resumedAt: string | null
   // Moves in a row the demonstration played for the student ("Jogue por mim").
@@ -185,6 +209,9 @@ export interface GameState {
   // Along the arrow only: back to the stop before, or to a move already played.
   playPreviousMove: () => void
   goBackTo: (nodeId: string) => void
+  // Another reply of the other side, along the arrow; and from its end back to the line it left.
+  openBranch: (path: string[]) => void
+  backToLine: () => void
   // After the end: the moves that got away, one by one. Nothing in it is recorded.
   train: () => void
   lookAt: (nodeId: string | null) => void
@@ -218,6 +245,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   answered: [],
   training: [],
   trained: false,
+  deviation: null,
+  shown: [],
+  aside: null,
+  rewind: null,
   ...fresh,
   intro: null,
   resumedAt: null,
@@ -237,7 +268,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
-    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, questions = {} } = options
+    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, questions = {}, deviation = null, shown = [] } = options
     const firstMove = firstChild(movesTree, null)
     const playerColor = forcedPlayerColor ?? studentSide(initialFen, movesTree)
     const initialComment = autoPlayFirst
@@ -271,6 +302,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       answered: [],
       training: [],
       trained: false,
+      deviation,
+      shown,
+      aside: null,
+      rewind: null,
       ...fresh,
       intro,
       resumedAt: null,
@@ -301,14 +336,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       coached: s.coached,
       card: s.card,
       questions: s.questions,
-      step: s.step === 'recall' ? 'recall' : 'play',
+      ...(s.step === 'recall' ? { step: 'recall' } : { step: 'play', deviation: s.deviation, shown: s.shown }),
       knownMoves: mainLine(s.exerciseMoves).findIndex((move) => move.id === s.startNodeId) + 1,
     })
   },
 
   handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
-    if (s.step === 'open' || s.step === 'known' || isRefuted(s)) return false
+    if (s.step === 'open' || s.step === 'known' || s.step === 'offer' || isRefuted(s)) return false
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
       set({ status: 'error', comment: coachLine.copy('illegalMove'), moveComments: [] })
@@ -318,8 +353,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const san = result.moveDetails.san
     const judged = judgePracticeMove(s.exerciseMoves, s.currentNodeId, san)
     const asking = isAsking(s)
-    if (s.step === 'play' && !asking) {
-      if (judged.kind === 'line') set({ ...standing(s, 'play', judged.node.id), streak: 0 })
+    if (isGuided(s.step) && !asking) {
+      if (judged.kind === 'line') set({ ...onward(s, judged.node.id), streak: 0 })
       // The arrow is showing the move: another one is answered, never counted.
       else set({ comment: judged.kind === 'miss' ? coachLine.copy('followArrow') : coachLine.move('alsoFollow', san, result.newFen) })
       return judged.kind === 'line'
@@ -437,7 +472,11 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   playNextMove: () => {
     const s = get()
+    const offered = toOffer(s)
+    if (s.step === 'offer' && offered) return s.openBranch(offered)
+    if (s.step === 'play' && s.status === 'completed' && offered) return set(standing(s, 'offer', s.currentNodeId))
     if (s.status === 'completed') return
+    if (s.rewind) return set(standing(s, 'branch', s.startNodeId))
     if (s.step === 'train' && s.status === 'waiting') {
       const [next, ...rest] = s.training.slice(1)
       const { parentId } = findNode(s.exerciseMoves, next ?? null) ?? {}
@@ -451,8 +490,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!next) return
 
     // Com a seta, "próximo" não espera: traz a resposta que falta ou joga o lance da seta.
-    if (s.step === 'play' && !isAsking(s)) {
-      set({ ...standing(s, 'play', next.id), streak: next.isOpponentResponse ? s.streak : s.streak + 1 })
+    if (isGuided(s.step) && !isAsking(s)) {
+      set({ ...onward(s, next.id), streak: next.isOpponentResponse ? s.streak : s.streak + 1 })
       return
     }
 
@@ -472,12 +511,16 @@ export const useGameStore = create<GameState>((set, get) => ({
   commitOpponentMove: () => {
     const s = get()
     if (s.status !== 'thinking') return
+    if (s.rewind && s.rewind.to.length > 0) {
+      const [nodeId, ...to] = s.rewind.to
+      return set({ currentNodeId: nodeId, fen: findNode(s.exerciseMoves, nodeId)?.fen ?? s.initialFen, rewind: to.length > 0 ? { ...s.rewind, to } : null })
+    }
 
     const next = firstChild(s.exerciseMoves, s.currentNodeId)
     if (!next) return
 
     if (s.step !== 'recall') {
-      set(standing(s, s.step, next.id))
+      set(onward(s, next.id))
       return
     }
 
@@ -494,14 +537,40 @@ export const useGameStore = create<GameState>((set, get) => ({
   playPreviousMove: () => {
     const s = get()
     // Going back mid-practice would let the student replay a move they got wrong for free.
-    if (s.step !== 'play') return
+    if (!isGuided(s.step) || s.rewind) return
     const stop = previousStop(s, s.currentNodeId)
-    if (stop) set({ ...standing(s, 'play', stop.nodeId), streak: 0 })
+    if (stop) set({ ...standing(s, s.step, stop.nodeId), streak: 0 })
   },
 
   goBackTo: (nodeId) => {
     const s = get()
-    if (s.step === 'play' && findNode(s.exerciseMoves, nodeId)) set({ ...standing(s, 'play', nodeId), streak: 0 })
+    if (isGuided(s.step) && findNode(s.exerciseMoves, nodeId)) set({ ...standing(s, s.step, nodeId), streak: 0 })
+  },
+
+  openBranch: (sans) => {
+    const s = get()
+    const path = walkPath(s.exerciseMoves, sans)
+    const stood: (string | null)[] = [s.currentNodeId]
+    for (let node = findNode(s.exerciseMoves, s.currentNodeId); node; node = findNode(s.exerciseMoves, node.parentId)) stood.push(node.parentId)
+    const reply = path.find((move) => !stood.includes(move.id))
+    if (!reply) return
+    const exerciseMoves = alongPath(s.exerciseMoves, sans)
+    const back = stood.slice(1, stood.indexOf(reply.parentId) + 1)
+    set({
+      ...standing({ ...s, exerciseMoves }, 'branch', reply.parentId),
+      exerciseMoves,
+      startNodeId: reply.parentId,
+      status: 'thinking',
+      aside: s.step === 'offer' ? null : { exerciseMoves: s.exerciseMoves, startNodeId: s.startNodeId, currentNodeId: s.currentNodeId },
+      streak: 0,
+      // The board goes back move by move, so nobody loses the thread.
+      ...(back.length > 0 && { currentNodeId: s.currentNodeId, fen: s.fen, rewind: { to: back, count: back.length } }),
+    })
+  },
+
+  backToLine: () => {
+    const s = get()
+    if (s.aside) set({ ...standing({ ...s, ...s.aside }, 'play', s.aside.currentNodeId), ...s.aside, aside: null })
   },
 
   train: () => {
@@ -533,15 +602,21 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   resumeRun: (run) => {
     const s = get()
-    const { path, mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId = null } = run
+    const { path, mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId = null, shown = [] } = run
     // Only a run still going knows its clock and its hint; one played before the reload has its seconds.
     const { combo, hintLevel, startedAt, completion } = 'step' in run ? run : { combo: 0, hintLevel: 0 as const, startedAt: null, completion: null }
+    // In the middle of another reply, the line is the one it opens.
+    const branch = 'step' in run && run.step === 'branch' && path
+      ? { step: 'branch' as const, exerciseMoves: alongPath(s.exerciseMoves, path), startNodeId: deviationOf(s.exerciseMoves, path)?.parentId ?? null }
+      : null
     const walked = path && walkPath(s.exerciseMoves, path)
     const node = walked && walked.length === path.length ? walked[walked.length - 1] : mainLine(s.exerciseMoves).at(-1)
-    const at = standing(s, s.step, node?.id ?? null)
+    const at = standing({ ...s, ...branch }, branch?.step ?? s.step, node?.id ?? null)
     const done = coachLine.copy('lessonCompleted')
     set({
+      ...branch,
       ...at,
+      shown,
       comment: at.status === 'completed' && node ? landingComment('completed', node, done, done) : at.comment,
       resumedAt: at.currentNodeId === s.startNodeId ? null : at.currentNodeId,
       mistakes,

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useGameStore, type ExerciseMove } from '@/store/GameStore'
+import { toOffer, useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
@@ -14,7 +14,7 @@ import { coachVoice } from '@/lib/coach-voice'
 import { cn } from '@/lib/cn'
 import { lastMoveSquares } from '@/lib/last-move'
 import { mainLine } from '@/lib/lesson-reader'
-import { isAsking, previousStop } from '@/lib/lesson-steps'
+import { isAsking, otherReplies, previousStop } from '@/lib/lesson-steps'
 import { odds } from '@/lib/odds'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { IDLE_REMINDER_MS, LANDED_MS, OWN_MOVE_LANDED_MS } from '@/lib/timing'
@@ -37,8 +37,10 @@ const PLAYED_FOR_ME = 2
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 // At the moves worth thinking about there is no arrow: the page asks, and the sentence comes after.
+// Another reply of the other side is played the same way, under its own name.
 export function PlayAlong({ place, margin, demo = false, applied = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void }) {
-  const { status, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+  const { status, step, aside: left, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise, backToLine } = useGameStore()
+  const offered = useGameStore(toOffer)
   const { t } = useI18n()
   const m = t.play.along
   const label = useMoveLabel()
@@ -76,12 +78,18 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   const aside = turn && streak > PLAYED_FOR_ME ? m.yours : resumed ? t.play.resumed : turn && here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
   const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
 
-  const onward = status === 'completed' ? onRecall : playNextMove
+  const branch = step === 'branch'
+  const [onward, onwardLabel] =
+    status !== 'completed' ? [playNextMove, null]
+    : branch && left ? [backToLine, m.toLine]
+    : !branch && offered ? [playNextMove, m.go]
+    : [onRecall, applied ? m.apply : m.memory]
+  const reply = branch ? line[line.findIndex((move) => move.id === startNodeId) + 1] : undefined
   const theirs = playerColor === 'white' ? m.theirs.black : m.theirs.white
 
   return (
     <LessonSheet
-      place={place}
+      place={reply ? { ...place, title: format(t.play.offer.title, { move: label(reply) }) } : place}
       page={landedId}
       hushed={hushed}
       onType={answering.onType}
@@ -94,7 +102,7 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
             </button>
             {/* One button whose words change, so whoever uses the keyboard never loses it. */}
             <button key="main" type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>
-              {turn ? m.forMe : next ? theirs : applied ? m.apply : m.memory}
+              {onwardLabel ?? (turn ? m.forMe : theirs)}
               {!turn && <ChevronRight aria-hidden />}
             </button>
             {turn && <WriteButton key="typed" onClick={() => answering.onType?.('')} />}
@@ -131,18 +139,21 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
               <LineSoFar line={line.slice(0, index + 1)} />
               <DiagramCaption className="mt-2 text-[length:inherit]!" />
               <PositionText fen={here.fen} />
+              {!branch && here.isOpponentResponse && <OtherReplies reply={here} />}
               <div className="ls-extras">
                 <NotationToggle />
                 {!demo && <PlayFromHere />}
               </div>
-              <div className="flex flex-wrap">
-                <button type="button" className="ls-link" onClick={onRecall}>
-                  {t.play.open.known}
-                </button>
-                <button type="button" className="ls-link" data-soft onClick={restartExercise}>
-                  {m.restart}
-                </button>
-              </div>
+              {!branch && (
+                <div className="flex flex-wrap">
+                  <button type="button" className="ls-link" onClick={onRecall}>
+                    {t.play.open.known}
+                  </button>
+                  <button type="button" className="ls-link" data-soft onClick={restartExercise}>
+                    {m.restart}
+                  </button>
+                </div>
+              )}
               {margin}
             </div>
           )}
@@ -200,6 +211,31 @@ function LineSoFar({ line }: { line: ExerciseMove[] }) {
         </button>
       ))}
     </div>
+  )
+}
+
+// What else the other side plays here, each one a way to see how the lesson answers it.
+function OtherReplies({ reply }: { reply: ExerciseMove }) {
+  const { t } = useI18n()
+  const label = useMoveLabel()
+  const exerciseMoves = useGameStore((s) => s.exerciseMoves)
+  const openBranch = useGameStore((s) => s.openBranch)
+  const others = useMemo(() => otherReplies(exerciseMoves, reply), [exerciseMoves, reply])
+  if (others.length === 0) return null
+  return (
+    <>
+      <h2>{t.play.along.others}</h2>
+      <ul className="ls-replies">
+        {others.map(({ move, path }) => (
+          <li key={move.id}>
+            <button type="button" onClick={() => openBranch(path)}>
+              <span>{label(move)}</span>
+              {!!move.share && <small>{format(t.play.along.ofGames, { n: Math.round(move.share * 100) })}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

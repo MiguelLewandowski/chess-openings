@@ -70,7 +70,7 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     return null
   }
   if (typeof value !== 'object' || value === null) return null
-  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo, missed, helped, seconds, path } = value as Record<string, unknown>
+  const { exerciseId: id, mistakes, pieceHints, revealedMoves, attemptId, bestCombo, missed, helped, seconds, path, shown } = value as Record<string, unknown>
   if (id !== exerciseId || !isCount(mistakes) || !isCount(pieceHints) || !isCount(revealedMoves)) return null
   return {
     exerciseId,
@@ -82,6 +82,7 @@ export function parsePendingReport(raw: string | null, exerciseId: string): Pend
     ...(isMoveList(helped, 'help') ? { helped: helped as PracticeDetail['helped'] } : {}),
     ...(isCount(seconds) ? { seconds } : {}),
     ...(isPath(path) ? { path } : {}),
+    ...(Array.isArray(shown) && shown.every(isPath) ? { shown } : {}),
     ...(isAttemptId(attemptId) ? { attemptId } : {}),
   }
 }

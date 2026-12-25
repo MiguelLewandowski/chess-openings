@@ -29,6 +29,19 @@ export const play = defineMessages(
       less: 'Ver menos',
       soFar: 'A linha até aqui',
       restart: 'Recomeçar',
+      others: 'Outras respostas',
+      ofGames: '{n}% das partidas',
+      toLine: 'Voltar à linha',
+    },
+    // Another reply the other side has. "{move}" is that reply.
+    offer: {
+      white: 'E se as brancas jogarem {move}?',
+      black: 'E se as pretas jogarem {move}?',
+      oddsOne: 'Acontece em 1 de cada {n} partidas.',
+      oddsMany: 'Acontece em {k} de cada {n} partidas.',
+      yes: 'Quero ver',
+      no: 'Agora não',
+      title: 'E se {move}?',
     },
     // From memory. "{piece}" is one of `pieces`, article included; "{square}", where it stands.
     ask: {
@@ -124,6 +137,18 @@ export const play = defineMessages(
         less: 'See less',
         soFar: 'The line so far',
         restart: 'Start over',
+        others: 'Other replies',
+        ofGames: '{n}% of games',
+        toLine: 'Back to the line',
+      },
+      offer: {
+        white: 'What if White plays {move}?',
+        black: 'What if Black plays {move}?',
+        oddsOne: 'It happens in 1 of every {n} games.',
+        oddsMany: 'It happens in {k} of every {n} games.',
+        yes: 'Show me',
+        no: 'Not now',
+        title: 'What if {move}?',
       },
       ask: {
         hint: 'Hint',
@@ -206,6 +231,18 @@ export const play = defineMessages(
         less: 'Ver menos',
         soFar: 'La línea hasta aquí',
         restart: 'Empezar de nuevo',
+        others: 'Otras respuestas',
+        ofGames: '{n}% de las partidas',
+        toLine: 'Volver a la línea',
+      },
+      offer: {
+        white: '¿Y si las blancas juegan {move}?',
+        black: '¿Y si las negras juegan {move}?',
+        oddsOne: 'Pasa en 1 de cada {n} partidas.',
+        oddsMany: 'Pasa en {k} de cada {n} partidas.',
+        yes: 'Quiero verlo',
+        no: 'Ahora no',
+        title: '¿Y si {move}?',
       },
       ask: {
         hint: 'Pista',

@@ -6,7 +6,7 @@ import { parsePendingReport, type KeyValueStorage, type PendingReport } from './
 // the same move with what the run already cost. The moves are kept as they are written, because the
 // ids change whenever the lesson is edited.
 export interface LessonRun extends PendingReport {
-  step: 'play' | 'recall'
+  step: 'play' | 'branch' | 'recall'
   path: string[]
   combo: number
   hintLevel: HintLevel
@@ -46,7 +46,7 @@ export function readRun(storage: KeyValueStorage | null, exerciseId: string, now
   const report = parsePendingReport(raw, exerciseId)
   if (!raw || !report?.path) return null
   const { step, combo, hintLevel, startedAt, completion } = JSON.parse(raw) as Partial<LessonRun>
-  if ((step !== 'play' && step !== 'recall') || typeof startedAt !== 'number' || now - startedAt > RUN_LIFE_MS) return null
+  if ((step !== 'play' && step !== 'branch' && step !== 'recall') || typeof startedAt !== 'number' || now - startedAt > RUN_LIFE_MS) return null
   return {
     ...report,
     path: report.path,

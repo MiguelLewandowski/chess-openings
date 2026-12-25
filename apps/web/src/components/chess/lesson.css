@@ -92,6 +92,9 @@
 .ls-line button { min-height: 32px; padding: 0 6px; border-radius: 4px; }
 .ls-line button[aria-current] { font-weight: 700; background: linear-gradient(transparent 55%, var(--color-highlight) 55% 92%, transparent 92%); }
 .ls-line button[data-mine] { color: var(--color-pen); font-style: italic; }
+.ls-replies li { border-bottom: 1px solid var(--hairline); }
+.ls-replies button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; text-align: left; }
+.ls-replies small { font-size: 16px; color: var(--color-ink-500); white-space: nowrap; }
 .ls-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; margin-top: 8px; }
 .ls-extras > * { min-height: 44px; }
 @media (pointer: coarse) { .ls-line button { min-width: 44px; min-height: 44px; } }
@@ -100,6 +103,7 @@
   .ls-button:not(:disabled, [data-go]):hover { background: var(--color-surface-raised); }
   .ls-button[data-go]:hover { background: var(--color-act-hover); }
   .ls-link:hover, .ls-source:hover .ls-hear, .ls-video-foot > :hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ls-replies button:hover { color: var(--color-accent); }
   .ls-line button:hover { background: var(--color-surface-sunken); }
 }
 
@@ -241,9 +245,9 @@
   .ls-source .ls-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
   /* The lesson's name gives its line to the video. */
   .ls-sheet:has(.ls-video) .ls-head { display: none; }
-  .ls-book[data-step=open] .ls-foot { flex-wrap: nowrap; }
-  .ls-book[data-step=open] .ls-second { flex: 0 0 auto; margin: 0; }
-  .ls-book[data-step=open] .ls-second .ls-link { margin: 0; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-foot { flex-wrap: nowrap; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-second { flex: 0 0 auto; margin: 0; }
+  .ls-book:is([data-step=open], [data-step=offer]) .ls-second .ls-link { margin: 0; }
   .ls-close .ls-title { font-size: 27px; }
   .ls-close .ls-voice { font-size: 17px; line-height: 1.3; }
   .ls-close .ls-voice[data-long] { font-size: 16px; line-height: 1.28; }
