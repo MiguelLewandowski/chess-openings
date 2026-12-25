@@ -19,6 +19,7 @@ import { bookCover, bookNote, clothFor, coverSide, shelfCover } from "@/lib/book
 import { courseReviews } from "@/lib/course-index";
 import { deskReason } from "@/lib/desk-reason";
 import { courseName } from "@/lib/course-name";
+import { lessonTitleParts } from "@/lib/lesson-title";
 import { deskOptions, followsTrail, TRAIL_FOLLOW_PATH, TRAIL_PATH, trailAnswers, trailOptions } from "@/lib/trail";
 import { getI18n } from "@/i18n/server";
 import { format, formatNumber, plural } from "@/i18n/format";
@@ -198,7 +199,6 @@ function Desk({
     const [name, subtitle] = courseName(opening.name).split(/:\s*/, 2);
     // Opened and left mid-lesson counts as being read, though no lesson is complete yet.
     const reading = readingState(book) === "reading" || (lesson?.hasProgress ?? false);
-    const goOn = reading ? messages.book.continue : messages.book.start;
     return (
         <section aria-label={t.desk.label} className="desk">
             <div className={`${COLUMN} grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 sm:gap-x-10`}>
@@ -231,11 +231,16 @@ function Desk({
                                 : reviews
                                 ? plural(locale, reviews.count, messages.openings.course.review)
                                 : lesson
-                                  ? format(goOn, { lesson: lesson.lessonTitle })
+                                  ? (lesson.hasProgress ? messages.today.first.resume : reading ? messages.today.lesson.action : t.desk.start)
                                   : reading
                                     ? messages.openings.catalog.continue
                                     : t.desk.start}
                         </Link>
+                        {!onTrail && !reviews && lesson && (
+                            <p lang={opening.language} className="min-w-0 text-body text-ink-700 [overflow-wrap:anywhere]">
+                                {lessonTitleParts(lesson.lessonTitle, opening.name).name}
+                            </p>
+                        )}
                         {reviews && lesson && (
                             <Link href={deskHref(book, lesson)} className="py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
                                 {format(messages.openings.course.orContinue, { number: formatNumber(locale, lesson.lessonOrder) })}
