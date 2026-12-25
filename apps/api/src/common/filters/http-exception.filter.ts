@@ -117,20 +117,24 @@ export class HttpExceptionFilter implements ExceptionFilter {
   // For the owner's list. A 503 the code answers on purpose (a chess site that is out, the health
   // check) is not a failure of ours; the database out of reach arrives here as Prisma's own error.
   private keep(thrown: unknown, request: RequestWithUser): void {
-    if (thrown instanceof ServiceUnavailableException) return
+    if (!this.inbox || thrown instanceof ServiceUnavailableException) return
+    const who = request.user?.userId ?? trackerFor(request, getClientIpSecret())
+    if (isDatabaseOut(thrown)) {
+      // One line for the whole outage: Prisma's words change with the query that met it.
+      this.inbox.report({ origin: 'api', place: DATABASE_PLACE, kind: 'DatabaseOut', message: 'The database did not answer', who })
+      return
+    }
     const error = thrown instanceof Error ? thrown : new Error(String(thrown))
     const code = extractDetails(thrown).code
-    // One line for the whole outage, whichever route met it.
-    const databaseOut = isDatabaseOut(thrown)
     // The route as its controller writes it, without the ids; absent when the failure came before it.
     const route = request.route as { path?: string } | undefined
-    this.inbox?.report({
+    this.inbox.report({
       origin: 'api',
-      place: databaseOut ? DATABASE_PLACE : `${request.method} ${route?.path ?? '?'}`,
+      place: `${request.method} ${route?.path ?? '?'}`,
       kind: error.name,
       message: typeof code === 'string' ? `${code}: ${error.message}` : error.message,
-      stack: databaseOut ? null : error.stack,
-      who: request.user?.userId ?? trackerFor(request, getClientIpSecret()),
+      stack: error.stack,
+      who,
     })
   }
 }

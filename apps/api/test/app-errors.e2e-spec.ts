@@ -131,7 +131,7 @@ describe('error box (e2e)', () => {
 
   it('sends one e-mail for thirty different errors, and none in the runs that follow', async () => {
     const service = app.get(AppErrorService, { strict: false })
-    for (let i = 0; i < 30; i++) await report({ kind: `Error${String.fromCharCode(65 + i)}` }, from(100 + i)).expect(204)
+    for (const [i, letter] of [...'abcdefghijklmnopqrstuvwxyzABCD'].entries()) await report({ kind: `Error${letter}` }, from(100 + i)).expect(204)
     await inbox.settled()
     expect(await service.tell()).toBe(30)
     await report({ kind: 'ErrorLate' })
@@ -151,6 +151,15 @@ describe('error box (e2e)', () => {
     write()
     await inbox.settled()
     expect(add).toHaveBeenCalledTimes(2)
+  })
+
+  it('a whole outage of the database is one line, whatever query met it', async () => {
+    const out = (message: string, code?: string) => (code ? new Prisma.PrismaClientKnownRequestError(message, { code, clientVersion: '6' }) : new Prisma.PrismaClientInitializationError(message, '6'))
+    jest.spyOn(prisma.opening, 'findMany').mockRejectedValue(out('Invalid `prisma.opening.findMany()` invocation: Server has closed the connection.', 'P1017'))
+    jest.spyOn(prisma.opening, 'findFirst').mockRejectedValue(out("Can't reach database server at `db:5432`"))
+    await http().get('/api/openings').expect(503)
+    await http().get('/api/openings/italiana').expect(503)
+    expect((await list()).errors).toMatchObject([{ place: 'database', total: 2 }])
   })
 
   it('answers 503 at once when the database is out, tries to write once and keeps the failure in line', async () => {
