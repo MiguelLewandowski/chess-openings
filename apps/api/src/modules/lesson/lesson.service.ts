@@ -1,9 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
+import { offersAssistant } from '../../infrastructure/assistant/offers-assistant'
 import { PrismaService } from '../../infrastructure/prisma.service'
+import { PrismaAssistantUsageRepository } from '../../infrastructure/repositories/prisma-assistant-usage.repository'
 import { assertCanOpenLesson, type LessonReader } from '../../infrastructure/lesson-access.query'
 import { playedSinceChange } from '../../infrastructure/line-change.query'
-import { knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
+import { courseKeyOf, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 interface StoredLine {
   initialFen: string | null
@@ -20,7 +22,10 @@ const lineOf = ({ initialFen, moves }: StoredLine): LessonLine => ({ initialFen,
 
 @Injectable()
 export class LessonService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly assistantUsage: PrismaAssistantUsageRepository,
+  ) {}
 
   // A paid lesson is refused here, on the server: hiding it on the page would not stop anyone
   // from calling the API.
@@ -59,10 +64,14 @@ export class LessonService {
     const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
     const practice = lesson.exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
     const changed = practice !== undefined && practice.progress.length > 0 && !(await playedSinceChange(this.prisma, { userId: reader.userId, exerciseId: practice.id, lineChangedAt: lesson.lineChangedAt }))
-    const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId, changed)])
+    const [knownMoves, paths, assistant] = await Promise.all([
+      this.knownMoves(lesson, reader.userId),
+      this.paths(lesson, reader.userId, changed),
+      offersAssistant(this.assistantUsage, courseKeyOf(lesson.opening)),
+    ])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
-    return { ...lesson, opening, exercises, knownMoves, paths, changed } as unknown as LessonDetail
+    return { ...lesson, opening, exercises, knownMoves, paths, changed, ...(assistant && { assistant }) } as unknown as LessonDetail
   }
 
   private async knownMoves(
