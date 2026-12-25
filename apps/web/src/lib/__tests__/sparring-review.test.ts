@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { Chess } from 'chess.js'
-import { classifyMistake, keyMoments, type PositionAnalysis, type ReviewPly } from '../sparring-review'
+import { classifyMistake, costlyMoves, keyMoments, type PositionAnalysis, type ReviewPly } from '../sparring-review'
 
 describe('classifyMistake', () => {
   it('should spot a missed mate in one (Scholar\'s mate left on the board)', () => {
@@ -77,7 +77,7 @@ describe('keyMoments', () => {
   const final: PositionAnalysis = { evaluation: cp(-100), bestMove: 'f6e4' }
 
   it('should keep only the student\'s moves that lost enough, in game order, with the better move', () => {
-    const moments = keyMoments(plies, analyses, final, 'white')
+    const moments = keyMoments(costlyMoves(plies, analyses, final, 'white'))
 
     expect(moments.map((m) => m.played)).toEqual(['Qh5', 'd3'])
     expect(moments[1]).toMatchObject({ index: 6, moveNumber: 4, best: 'Qxf7#', mistake: { kind: 'missed-mate' } })
@@ -85,7 +85,7 @@ describe('keyMoments', () => {
   })
 
   it('should judge the other side\'s moves when the student played Black', () => {
-    const moments = keyMoments(plies, analyses, final, 'black')
+    const moments = keyMoments(costlyMoves(plies, analyses, final, 'black'))
     // 3...Nf6 let White's eval climb from -200 to a mate: Black's big drop.
     expect(moments.map((m) => m.played)).toEqual(['Nf6'])
     expect(moments[0].mistake.kind).toBe('allowed-mate')
@@ -104,7 +104,7 @@ describe('keyMoments', () => {
       // White always "had" e2e4; each white move then loses to the next eval of -X.
       manyAnalyses.push(i % 2 === 0 ? { evaluation: cp(evals[i]), bestMove: 'e2e4' } : { evaluation: cp(-evals[i - 1]), bestMove: 'h7h6' })
     })
-    const moments = keyMoments(many, manyAnalyses, { evaluation: cp(-1000), bestMove: null }, 'white')
+    const moments = keyMoments(costlyMoves(many, manyAnalyses, { evaluation: cp(-1000), bestMove: null }, 'white'))
     expect(moments).toHaveLength(3)
     expect(moments.map((m) => m.played)).toEqual(['c3', 'd3', 'e3'])
   })
