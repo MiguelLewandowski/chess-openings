@@ -67,6 +67,9 @@ export function linkSale(sale: CourseSale, course: string | null, randomBytes: R
   return { ...sale, course, code: generateAccessCode(randomBytes) }
 }
 
+// The house's own e-mails may be opened on a device that never chose a language. Portuguese has no prefix.
+export const siteIn = (language: Language, webOrigin: string): string => webOrigin.replace(/\/+$/, '') + (language === 'pt' ? '' : `/${language}`)
+
 export const courseLink = (base: string, course: string): string => `${base.replace(/\/+$/, '')}/openings/${course}`
 
 export const redeemLink = (base: string, code: string): string => `${base.replace(/\/+$/, '')}/resgatar/${code}`
@@ -86,6 +89,11 @@ interface Texts {
   presale: (course: string, day: string) => string
   presaleHow: string
   presaleInAccount: string
+  // The course of the presale is whole now.
+  arrivedSubject: (course: string) => string
+  arrived: (course: string) => string
+  arrivedInAccount: string
+  firstLesson: string
   why: string
   whyHouse: string
 }
@@ -104,6 +112,10 @@ const TEXTS: Record<Language, Texts> = {
     presale: (course, day) => `Sua compra de ${course} foi aprovada. O curso inteiro chega até ${day}. Se ele não for feito, seu dinheiro volta.`,
     presaleHow: 'As lições que já estão prontas abrem agora: toque em “Abrir o curso” e crie sua conta, ou entre na que já tem.',
     presaleInAccount: 'As lições que já estão prontas estão na sua conta. Toque em “Abrir o curso” e, se for preciso, entre nela.',
+    arrivedSubject: (course) => `Seu curso chegou: ${course}`,
+    arrived: (course) => `O curso que você comprou na pré-venda está completo: ${course}.`,
+    arrivedInAccount: 'Ele já está na sua conta. Se for preciso, entre nela.',
+    firstLesson: 'Abrir a primeira lição',
     whyHouse: `Você recebe este e-mail porque comprou um curso na Casa Philidor. Dúvidas sobre o pagamento: ${CONTACT_EMAIL}.`,
     why: 'Você recebe este e-mail porque comprou um curso que abre na Casa Philidor. Dúvidas sobre o pagamento são com quem vendeu o curso.',
   },
@@ -120,6 +132,10 @@ const TEXTS: Record<Language, Texts> = {
     presale: (course, day) => `Your purchase of ${course} was approved. The whole course arrives by ${day}. If it is not made, you get your money back.`,
     presaleHow: 'The lessons already made open now: press “Open the course” and create your account, or sign in to the one you have.',
     presaleInAccount: 'The lessons already made are in your account. Press “Open the course” and sign in if asked.',
+    arrivedSubject: (course) => `Your course has arrived: ${course}`,
+    arrived: (course) => `The course you bought in the presale is complete: ${course}.`,
+    arrivedInAccount: 'It is already in your account. Sign in if asked.',
+    firstLesson: 'Open the first lesson',
     whyHouse: `You get this e-mail because you bought a course on Casa Philidor. Questions about the payment: ${CONTACT_EMAIL}.`,
     why: 'You get this e-mail because you bought a course that opens on Casa Philidor. For questions about the payment, contact whoever sold you the course.',
   },
@@ -136,6 +152,10 @@ const TEXTS: Record<Language, Texts> = {
     presale: (course, day) => `Tu compra de ${course} fue aprobada. El curso entero llega a más tardar el ${day}. Si no se hace, te devolvemos el dinero.`,
     presaleHow: 'Las lecciones que ya están listas se abren ahora: toca “Abrir el curso” y crea tu cuenta, o entra en la que ya tienes.',
     presaleInAccount: 'Las lecciones que ya están listas están en tu cuenta. Toca “Abrir el curso” y, si hace falta, entra en ella.',
+    arrivedSubject: (course) => `Tu curso llegó: ${course}`,
+    arrived: (course) => `El curso que compraste en la preventa ya está completo: ${course}.`,
+    arrivedInAccount: 'Ya está en tu cuenta. Si hace falta, entra en ella.',
+    firstLesson: 'Abrir la primera lección',
     whyHouse: `Recibes este correo porque compraste un curso en Casa Philidor. Dudas sobre el pago: ${CONTACT_EMAIL}.`,
     why: 'Recibes este correo porque compraste un curso que se abre en Casa Philidor. Las dudas sobre el pago son con quien vendió el curso.',
   },
@@ -170,5 +190,27 @@ export function courseDeliveryEmail(language: Language, { courseName, code, link
     action: { label: t.action, link },
     ...(code && { code: { label: t.byHand, value: code }, after: [t.once] }),
     why: soldByHouse ? t.whyHouse : t.why,
+  })
+}
+
+export interface CourseArrival {
+  courseName: string
+  // null: the course is in an account already.
+  code: string | null
+  link: string
+  // `link` opens the first lesson, and not the page of the course.
+  toLesson: boolean
+}
+
+export function courseArrivedEmail(language: Language, { courseName, code, link, toLesson }: CourseArrival) {
+  const t = TEXTS[language]
+  return houseEmail({
+    language,
+    subject: t.arrivedSubject(courseName),
+    hello: t.hello,
+    body: [t.arrived(courseName), code ? t.how : t.arrivedInAccount],
+    action: { label: toLesson ? t.firstLesson : t.action, link },
+    ...(code && { code: { label: t.byHand, value: code }, after: [t.once] }),
+    why: t.whyHouse,
   })
 }

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { MailerModule } from '../../infrastructure/mailer.module'
 import { PrismaAccessCodeRepository } from '../../infrastructure/repositories/prisma-access-code.repository'
 import { PrismaAccountRepository } from '../../infrastructure/repositories/prisma-account.repository'
+import { PrismaArrivalNoticeRepository } from '../../infrastructure/repositories/prisma-arrival-notice.repository'
 import { PrismaCourseAccessRepository } from '../../infrastructure/repositories/prisma-course-access.repository'
 import { PrismaCourseOfferRepository } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { PrismaCoursePriceRepository } from '../../infrastructure/repositories/prisma-course-price.repository'
@@ -26,6 +27,7 @@ import { CheckoutService } from './checkout.service'
     PrismaCoursePriceRepository,
     PrismaCourseOfferRepository,
     PrismaCoursePurchaseRepository,
+    PrismaArrivalNoticeRepository,
     PrismaCourseSaleRepository,
     PrismaCourseAccessRepository,
     PrismaAccessCodeRepository,

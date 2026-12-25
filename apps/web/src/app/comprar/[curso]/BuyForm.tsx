@@ -56,11 +56,13 @@ export function BuyForm({ course, price, countries, children }: { course: string
           </option>
         ))}
       </select>
-      {children}
-      {problem && (
+      {/* Whose account gets the course matters only to who can buy it: the reason takes its place. */}
+      {problem ? (
         <p role="alert" className="mt-4 border-l-2 border-border-strong pl-3 text-body leading-snug text-ink-900">
           {format(t.problems[problem], { country: countries.find(({ code }) => code === country)?.name ?? '' })}
         </p>
+      ) : (
+        children
       )}
       <Button type="submit" size="lg" disabled={leaving} className="mt-4 w-full">
         {leaving ? t.opening : format(t.pay, { price })}

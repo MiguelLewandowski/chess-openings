@@ -4,6 +4,7 @@ import type { Prisma } from '@prisma/client'
 import { isCheckoutOpenTo } from '../../common/env'
 import { PrismaService } from '../prisma.service'
 import { courseWhere } from './prisma-course-access.repository'
+import { lockPurchasesOf } from './prisma-course-purchase.repository'
 
 export const PRICE_COLUMNS = { course: true, currency: true, amount: true, presaleAmount: true, presaleEndsOn: true, arrivesOn: true, calledOffAt: true } as const
 
@@ -19,8 +20,13 @@ export class PrismaCoursePriceRepository implements ICoursePriceRepository {
     return (await this.prisma.opening.count({ where: { ...courseWhere(course), status: 'PUBLISHED', accessMode: 'PAID' } })) > 0
   }
 
-  async save(price: CoursePrice): Promise<void> {
-    await this.prisma.coursePrice.upsert({ where: { course: price.course }, create: price, update: price })
+  async save(price: CoursePrice, deliveredAt: Date | null): Promise<void> {
+    const { course } = price
+    await this.prisma.$transaction(async (tx) => {
+      await lockPurchasesOf(tx, course)
+      if (deliveredAt) await tx.coursePurchase.updateMany({ where: { course, presale: true, deliveredAt: null }, data: { deliveredAt } })
+      await tx.coursePrice.upsert({ where: { course }, create: price, update: price })
+    })
   }
 
   async remove(course: string): Promise<void> {

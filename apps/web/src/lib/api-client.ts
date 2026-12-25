@@ -517,11 +517,13 @@ export const apiClient = {
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
     checkout: (token: string) => apiFetch<AdminCheckout>('/admin/checkout', { token }),
     checkoutPrices: (token: string) => apiFetch<AdminPrice[]>('/admin/checkout/prices', { token }),
-    savePrice: (course: string, price: CoursePriceInput, token: string) =>
+    savePrice: (course: string, price: CoursePriceInput & { delivered: boolean }, token: string) =>
       apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'PUT', body: JSON.stringify(price), token }),
     removePrice: (course: string, token: string) => apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'DELETE', token }),
     callOffPresale: (course: string, agreed: PresaleTally, token: string) =>
       apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/call-off`, { method: 'POST', body: JSON.stringify(agreed), token }),
+    tellBuyers: (course: string, unsure: boolean, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/tell-buyers`, { method: 'POST', body: JSON.stringify({ unsure }), token }),
     retryReturns: (token: string) => apiFetch<{ retried: number }>('/admin/checkout/returns/retry', { method: 'POST', token }),
     errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
     solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),

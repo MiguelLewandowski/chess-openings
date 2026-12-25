@@ -314,6 +314,7 @@ model CoursePurchase {
   currency       String
   country        String?
   presale        Boolean
+  deliveredAt    DateTime?     // o curso da pré-venda chegou: desfazer outra pré-venda não mexe nesta compra
   paidAt         DateTime
   disputed       Boolean       @default(false)
   returnReason   ReturnReason?
@@ -322,6 +323,11 @@ model CoursePurchase {
   returnAttempts Int           @default(0)
   returnTriedAt  DateTime?     // alguém está pedindo a devolução agora, ou pediu há pouco
   returnToldAt   DateTime?     // o e-mail de que o dinheiro voltou saiu
+  // O aviso de que o curso da pré-venda chegou (entities/ArrivalNotice.ts).
+  arrivalAskedAt   DateTime? // o administrador mandou avisar
+  arrivalSendingAt DateTime? // saindo agora; antigo e sem arrivalToldAt = pode ter saído ou não
+  arrivalFailedAt  DateTime? // não saiu, com certeza
+  arrivalToldAt    DateTime? // saiu: nunca se apaga, e por isso o aviso não se repete
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)

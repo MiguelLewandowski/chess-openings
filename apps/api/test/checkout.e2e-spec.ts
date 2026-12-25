@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { CONTACT_EMAIL, type MailMessage } from '@chess-openings/domain'
+import { CONTACT_EMAIL, MailNotSentError, type IMailer, type MailMessage } from '@chess-openings/domain'
 import { MAILER } from '../src/infrastructure/services/mailer'
 import { moneyReturnOf } from '../src/infrastructure/services/stripe-checkout.gateway'
 import { CheckoutScheduler } from '../src/modules/checkout/checkout.scheduler'
@@ -192,6 +192,18 @@ describe('The checkout of the house (e2e)', () => {
       expect(outbox[0].text).toContain(`/openings/${COURSE}`)
       expect(outbox[0].text).not.toContain(code)
       expect(await purchase(payment)).toMatchObject({ amount: 1000, currency: 'USD', country: 'US', presale: true, returnState: null })
+    })
+
+    it.each([
+      ['pt', 'Sua compra está garantida: Sicilian Defense', /[^n]\/resgatar\//],
+      ['en', 'Your purchase is confirmed: Sicilian Defense', /\/en\/resgatar\//],
+      ['es', 'Tu compra está confirmada: Sicilian Defense', /\/es\/resgatar\//],
+    ])('the e-mail of the purchase speaks the language it was made in, and links to it: %s', async (language, subject, link) => {
+      const { body } = await open(null, { language }).expect(200)
+      await notice('checkout.session.completed', stripe.pay(sessionOf(body.url), { email: 'c@example.com' })).expect(200)
+      await until(() => outbox.length > 0)
+      expect(outbox).toMatchObject([{ to: 'c@example.com', subject }])
+      expect(outbox[0].text).toMatch(link)
     })
 
     it('about something else changes nothing', async () => {
@@ -456,6 +468,237 @@ describe('The checkout of the house (e2e)', () => {
       expect((await http().post('/api/admin/checkout/returns/retry').set(as(admin))).body).toEqual({ retried: 0 })
       expect(stripe.returns).toHaveLength(3)
     }, 30_000)
+  })
+
+  describe('a second presale of a course already delivered', () => {
+    const as = (token: string) => ({ Authorization: `Bearer ${token}` })
+    const setPrice = (body: object) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send({ amount: 2000, ...body })
+    const reopen = () => setPrice({ presaleAmount: 1500, presaleEndsOn: '2099-05-31', arrivesOn: '2099-07-15' }).expect(200)
+    const callOff = (agreed: object) => http().post(`/api/admin/checkout/presales/${COURSE}/call-off`).set(as(admin)).send(agreed)
+    const presale = async () => (await http().get('/api/admin/checkout').set(as(admin)).expect(200)).body.presales[0]
+    const paid = async (email: string) => {
+      const { payment } = await buy(null, { email })
+      await notice('checkout.session.completed', payment).expect(200)
+      return payment
+    }
+    const dispute = async (payment: string, status: string) => {
+      stripe.payments.get(payment)!.dispute = status
+      await notice(status === 'needs_response' ? 'charge.dispute.created' : 'charge.dispute.closed', payment).expect(200)
+    }
+    const allReturned = (count: number) => until(async () => (await ctx.prisma.coursePurchase.count({ where: { returnReason: 'PRESALE', returnState: 'DONE' } })) === count)
+    const returns = () => stripe.returns.map(({ payment }) => payment).sort()
+    const isOpen = async (orderId: string) => (await ctx.prisma.courseSale.findFirstOrThrow({ where: { orderId } })).status === 'APPROVED'
+
+    it('called off, returns only what was bought in it, though nobody was told that the first arrived', async () => {
+      const first = { kept: await paid('a1@example.com'), won: await paid('a2@example.com'), lost: await paid('a3@example.com'), returned: await paid('a4@example.com') }
+      await dispute(first.won, 'needs_response')
+      await dispute(first.lost, 'needs_response')
+      stripe.refundByHand(first.returned)
+      await notice('charge.refunded', first.returned).expect(200)
+      expect((await presale()).waiting).toEqual({ count: 1, total: 1000 })
+
+      expect((await setPrice({ arrivesOn: null }).expect(409)).body.code).toBe('PRESALE_DELIVERY')
+      expect((await presale()).waiting.count).toBe(1)
+      await setPrice({ arrivesOn: null, delivered: true }).expect(200)
+      await reopen()
+      expect(await ctx.prisma.coursePurchase.count({ where: { arrivalToldAt: { not: null } } })).toBe(0)
+      expect((await presale()).waiting).toEqual({ count: 0, total: 0 })
+
+      const second = [await paid('b1@example.com'), await paid('b2@example.com')]
+      await setPrice({ amount: 2500, arrivesOn: '2099-08-15' }).expect(200)
+      second.push(await paid('b3@example.com'))
+      await dispute(first.won, 'won')
+      expect((await presale()).waiting).toEqual({ count: 3, total: 5500 })
+      expect((await callOff({ count: 4, total: 6500 }).expect(409)).body.code).toBe('PRESALE_CHANGED')
+
+      await callOff({ count: 3, total: 5500 }).expect(204)
+      await allReturned(3)
+      expect(returns()).toEqual([...second].sort())
+      for (const payment of second) expect(await isOpen(payment)).toBe(false)
+      for (const payment of [first.kept, first.won]) {
+        expect(await purchase(payment)).toMatchObject({ returnReason: null, returnState: null, disputed: false })
+        expect(await isOpen(payment)).toBe(true)
+      }
+      expect(await purchase(first.lost)).toMatchObject({ disputed: true, returnReason: null })
+      expect(await purchase(first.returned)).toMatchObject({ returnReason: 'BY_HAND', returnState: 'DONE' })
+
+      // The bank decides for the house only now, with the second presale already undone.
+      await dispute(first.lost, 'won')
+      expect(await purchase(first.lost)).toMatchObject({ disputed: false, returnReason: null })
+      expect(await isOpen(first.lost)).toBe(true)
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(returns()).toEqual([...second].sort())
+    }, 30_000)
+
+    it('a payment of the first that lands after the delivery is not part of the second', async () => {
+      const late = sessionOf((await open(null).expect(200)).body.url)
+      await setPrice({ arrivesOn: null }).expect(200)
+      const payment = stripe.pay(late, { email: 'late@example.com' })
+      await notice('checkout.session.completed', payment).expect(200)
+      await reopen()
+      const second = await paid('b1@example.com')
+      await callOff({ count: 1, total: 1500 }).expect(204)
+      await allReturned(1)
+      expect(returns()).toEqual([second])
+      expect(await isOpen(payment)).toBe(true)
+    }, 20_000)
+
+    it('a dispute won after its own presale was undone goes back, even without a price', async () => {
+      const payment = await paid('a1@example.com')
+      await dispute(payment, 'needs_response')
+      await callOff({ count: 0, total: 0 }).expect(204)
+      await http().delete(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).expect(204)
+      await dispute(payment, 'won')
+      await allReturned(1)
+      expect(returns()).toEqual([payment])
+    }, 20_000)
+  })
+
+  describe('the course of a presale arrives', () => {
+    const HOUR = 60 * 60_000
+    const ago = (ms: number) => new Date(Date.now() - ms)
+    const as = (token: string) => ({ Authorization: `Bearer ${token}` })
+    const tell = (body: object = {}, token = admin) => http().post(`/api/admin/checkout/presales/${COURSE}/tell-buyers`).set(as(token)).send(body)
+    const arrival = async () => (await http().get('/api/admin/checkout').set(as(admin)).expect(200)).body.presales[0]?.arrival
+    const setPrice = (arrivesOn: string | null) => http().put(`/api/admin/checkout/prices/${COURSE}`).set(as(admin)).send({ amount: 2000, arrivesOn, delivered: true }).expect(200)
+    const paid = async (token: string | null, over: { card?: Card; language?: string } = {}) => {
+      const { body } = await open(token, { language: over.language ?? 'en' }).expect(200)
+      const payment = stripe.pay(sessionOf(body.url), over.card ?? {})
+      await notice('checkout.session.completed', payment).expect(200)
+      return payment
+    }
+    const settled = () => until(async () => (await arrival()).sending === 0, 50)
+    const mailTo = (address: string) => outbox.filter(({ to }) => to === address)
+    let lesson: string
+
+    beforeEach(async () => {
+      await ctx.prisma.lesson.create({ data: { title: 'Retired', order: 1, retiredAt: new Date(), opening: { connect: { slug: COURSE } } } })
+      lesson = (await ctx.prisma.lesson.create({ data: { title: 'First', order: 1, opening: { connect: { slug: COURSE } } } })).id
+    })
+
+    afterEach(async () => {
+      await ctx.prisma.lesson.deleteMany({ where: { opening: { slug: COURSE } } })
+      await ctx.prisma.opening.update({ where: { slug: COURSE }, data: { status: 'PUBLISHED' } })
+    })
+
+    // Four who keep the course (in three languages, one without an account), one returned, one disputed.
+    const sellAndArrive = async () => {
+      await paid(ana, { language: 'pt' })
+      await paid(bia)
+      const guest = await paid(null, { card: { email: 'c@example.com' }, language: 'es' })
+      stripe.refundByHand(await paid(null, { card: { email: 'returned@example.com' } }))
+      const disputed = await paid(null, { card: { email: 'disputed@example.com' } })
+      const returned = [...stripe.payments.keys()].at(-2)!
+      stripe.payments.get(disputed)!.dispute = 'needs_response'
+      await notice('charge.refunded', returned).expect(200)
+      await notice('charge.dispute.created', disputed).expect(200)
+      await until(() => outbox.length >= 3)
+      await setPrice(null)
+      outbox.length = 0
+      return (await ctx.prisma.courseSale.findFirstOrThrow({ where: { orderId: guest }, select: { code: { select: { code: true } } } })).code!.code
+    }
+
+    it('is told by the button of the administrator, once to each buyer who kept it, in the language they paid in', async () => {
+      const code = await sellAndArrive()
+      expect(outbox).toEqual([])
+      expect(await arrival()).toEqual({ ready: true, toTell: 3, sending: 0, failed: 0, unsure: 0, told: 0 })
+      await tell({}, ana).expect(403)
+
+      await Promise.all([tell().expect(204), tell().expect(204), tell().expect(204)])
+      await settled()
+      expect(await arrival()).toMatchObject({ toTell: 0, told: 3 })
+      expect(outbox.map(({ to, subject }) => [to, subject]).sort()).toEqual([
+        ['ana@example.com', 'Seu curso chegou: Sicilian Defense'],
+        ['bia@example.com', 'Your course has arrived: Sicilian Defense'],
+        ['c@example.com', 'Tu curso llegó: Sicilian Defense'],
+      ])
+      expect(mailTo('ana@example.com')[0].text).toMatch(new RegExp(`Abrir a primeira lição: http[^ ]+[^n]/lessons/${lesson}\n`))
+      expect(mailTo('bia@example.com')[0].text).toContain(`/en/lessons/${lesson}`)
+      expect(mailTo('bia@example.com')[0].text).not.toContain('resgatar')
+      expect(mailTo('c@example.com')[0].text).toContain(`/es/resgatar/${code}`)
+    }, 20_000)
+
+    it('is not told again when the course is taken off, promised for another day and published again', async () => {
+      await sellAndArrive()
+      await tell().expect(204)
+      await settled()
+      outbox.length = 0
+      await ctx.prisma.opening.update({ where: { slug: COURSE }, data: { status: 'DRAFT' } })
+      expect((await tell().expect(409)).body.code).toBe('COURSE_NOT_READY')
+      expect(await arrival()).toMatchObject({ ready: false, told: 3 })
+      await ctx.prisma.opening.update({ where: { slug: COURSE }, data: { status: 'PUBLISHED' } })
+      await setPrice('2099-05-01')
+      expect((await tell().expect(409)).body.code).toBe('COURSE_NOT_READY')
+      expect(await arrival()).toBeNull()
+      await setPrice(null)
+      await tell({ unsure: true }).expect(204)
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(outbox).toEqual([])
+    }, 20_000)
+
+    it('waits for a course that has no lesson yet', async () => {
+      await sellAndArrive()
+      await ctx.prisma.lesson.deleteMany({ where: { id: lesson } })
+      expect(await arrival()).toMatchObject({ ready: false, toTell: 3 })
+      await tell().expect(409)
+      expect(outbox).toEqual([])
+    })
+
+    it('an e-mail that failed is tried again later, and only that one', async () => {
+      await sellAndArrive()
+      const mailer = ctx.app.get<IMailer>(MAILER, { strict: false })
+      const real = mailer.send.bind(mailer)
+      const send = jest.spyOn(mailer, 'send').mockImplementation(async (mail) => {
+        if (mail.to === 'bia@example.com') throw new MailNotSentError('refused')
+        await real(mail)
+      })
+      await tell().expect(204)
+      await settled()
+      expect(await arrival()).toMatchObject({ told: 2, failed: 1, sending: 0 })
+
+      send.mockRestore()
+      outbox.length = 0
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(outbox).toEqual([])
+      await ctx.prisma.coursePurchase.updateMany({ where: { arrivalFailedAt: { not: null } }, data: { arrivalFailedAt: ago(61 * 60_000) } })
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(outbox.map(({ to }) => to)).toEqual(['bia@example.com'])
+      expect(await arrival()).toMatchObject({ told: 3, failed: 0 })
+    }, 20_000)
+
+    // What a server that died in the middle leaves behind: one told, one halfway, one not begun.
+    it('after a restart the others go on, and the one halfway is only sent again when asked for', async () => {
+      await sellAndArrive()
+      const mark = (email: string, data: object) => ctx.prisma.coursePurchase.updateMany({ where: { email, returnReason: null }, data: { arrivalAskedAt: ago(HOUR), ...data } })
+      await mark('ana@example.com', { arrivalSendingAt: ago(HOUR), arrivalToldAt: ago(HOUR) })
+      await mark('bia@example.com', { arrivalSendingAt: ago(HOUR) })
+      await mark('c@example.com', {})
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(outbox.map(({ to }) => to)).toEqual(['c@example.com'])
+      expect(await arrival()).toMatchObject({ told: 2, unsure: 1, sending: 0 })
+
+      await tell().expect(204)
+      await settled()
+      expect(outbox).toHaveLength(1)
+      await tell({ unsure: true }).expect(204)
+      await settled()
+      expect(outbox.map(({ to }) => to)).toEqual(['c@example.com', 'bia@example.com'])
+      expect(await arrival()).toMatchObject({ told: 3, unsure: 0 })
+    }, 20_000)
+
+    it('goes to the address the administrator corrected, and to nobody whose account is gone', async () => {
+      const payment = await paid(null, { card: { email: 'typo@example.com' } })
+      const token = await signIn('leaver@example.com')
+      await paid(token)
+      await until(() => outbox.length === 2)
+      await ctx.prisma.courseSale.updateMany({ where: { orderId: payment }, data: { email: 'right@example.com' } })
+      await http().post('/api/account/delete').set(as(token)).send({ password: 'securepass123' }).expect(204)
+      await setPrice(null)
+      outbox.length = 0
+      await tell().expect(204)
+      await settled()
+      expect(outbox.map(({ to }) => to)).toEqual(['right@example.com'])
+    }, 20_000)
   })
 
   it('a deleted account leaves the purchase without a name', async () => {

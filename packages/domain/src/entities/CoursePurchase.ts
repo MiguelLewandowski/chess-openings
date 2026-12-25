@@ -56,6 +56,8 @@ export interface CoursePurchase {
   currency: string
   country: string | null
   presale: boolean
+  // The course of its presale was made. Calling off a later presale of the same course is not about it.
+  deliveredAt: Date | null
   paidAt: Date
   disputed: boolean
   returnReason: ReturnReason | null
@@ -74,12 +76,14 @@ export interface PurchaseContext {
   // The buyer already had the course before this payment: opened, or paid for.
   alreadyHasCourse: boolean
   presaleCalledOff: boolean
+  // The course is made by now: a page to pay opened in the presale stays open for a while.
+  courseReady: boolean
 }
 
-function reasonToReturn(payment: CoursePayment, context: PurchaseContext): ReturnReason | null {
+function reasonToReturn(payment: CoursePayment, context: PurchaseContext, delivered: boolean): ReturnReason | null {
   if (payment.countries.some((country) => context.closedCountries.includes(country))) return 'COUNTRY'
   if (context.alreadyHasCourse) return 'REPEATED'
-  return payment.presale && context.presaleCalledOff ? 'PRESALE' : null
+  return payment.presale && !delivered && context.presaleCalledOff ? 'PRESALE' : null
 }
 
 // What the purchase becomes after reading its payment. Whether the money goes back is decided once, the
@@ -87,7 +91,7 @@ function reasonToReturn(payment: CoursePayment, context: PurchaseContext): Retur
 // the course again, or its presale been called off. Otherwise only the payment company's word changes it.
 export function applyPayment(current: CoursePurchase | null, payment: CoursePayment, context: PurchaseContext): CoursePurchase {
   const undisputed = !!current?.disputed && payment.disputeWon
-  const reason = current && !undisputed ? current.returnReason : (current?.returnReason ?? reasonToReturn(payment, context))
+  const reason = current && !undisputed ? current.returnReason : (current?.returnReason ?? reasonToReturn(payment, context, !!current?.deliveredAt))
   const purchase: CoursePurchase = current ?? {
     paymentId: payment.id,
     course: payment.course,
@@ -98,6 +102,7 @@ export function applyPayment(current: CoursePurchase | null, payment: CoursePaym
     currency: payment.currency,
     country: payment.countries[0] ?? null,
     presale: payment.presale,
+    deliveredAt: payment.presale && context.courseReady ? payment.paidAt : null,
     paidAt: payment.paidAt,
     disputed: false,
     returnReason: reason,
@@ -128,6 +133,15 @@ export const isStuck = ({ returnState, returnProblem }: Pick<CoursePurchase, 're
 
 // The course stays with the buyer.
 export const isKept = ({ disputed, returnReason }: Pick<CoursePurchase, 'disputed' | 'returnReason'>): boolean => !disputed && !returnReason
+
+// Paid for a course still being made: the money goes back if its presale is called off.
+export const awaitsCourse = (purchase: Pick<CoursePurchase, 'presale' | 'deliveredAt' | 'disputed' | 'returnReason'>): boolean =>
+  purchase.presale && !purchase.deliveredAt && isKept(purchase)
+
+export const tallyOf = (purchases: readonly Pick<CoursePurchase, 'amount'>[]): PresaleTally => ({
+  count: purchases.length,
+  total: purchases.reduce((sum, { amount }) => sum + amount, 0),
+})
 
 interface Texts {
   subject: (course: string) => string
