@@ -32,6 +32,15 @@
     },
     {
       "tipo": "play",
+      "fen": "8/8/4k3/R7/1R6/8/8/6K1 w - - 0 1",
+      "pede": "Siga a seta: uma torre fecha a fileira, a outra dá o xeque.",
+      "meta": "mate",
+      "limite": 6,
+      "rival": "defends",
+      "guiado": true
+    },
+    {
+      "tipo": "play",
       "fen": "8/8/8/3k4/8/8/1Q6/4K3 w - - 0 1",
       "pede": "Agora termine a partida: dê o mate em até 15 lances.",
       "meta": "mate",

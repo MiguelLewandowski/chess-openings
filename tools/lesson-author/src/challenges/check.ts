@@ -1,4 +1,5 @@
 import { CHALLENGE_MAX_SQUARES, CHALLENGE_MAX_WORDS, PLAY_GOALS, PLAY_MAX_MOVES, PLAY_RIVALS, VERDICTS, type MoveRule, type PlayGoal, type SquareRule, type Verdict } from '@chess-openings/domain'
+import { followArrow } from '@chess-openings/domain/play/arrow'
 import { Chess, type Move } from 'chess.js'
 import { isSquare, materialFor } from '../chess/facts'
 import { formatLine, sanFromPt, sanToPt, sideToMove } from '../chess/notation'
@@ -128,6 +129,7 @@ export function checkChallenge(entry: ChallengeEntry, evidence: Evidence = { lin
     const words = text.split(/\s+/).filter(Boolean).length
     if (words > CHALLENGE_MAX_WORDS) report.findings.push(error(`"${name}" tem ${words} palavras (o limite é ${CHALLENGE_MAX_WORDS})`))
   }
+  if (entry.guiado && entry.tipo !== 'play') report.findings.push(error(`"guiado" só vale para "play"`))
   if (entry.tipo === 'move') checkMove(entry, evidence, report)
   else if (entry.tipo === 'squares') checkSquares(entry, report)
   else if (entry.tipo === 'verdict') checkVerdict(entry, report)
@@ -293,6 +295,10 @@ function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: C
   if (spoken && Number(spoken[1]) !== limit) findings.push(error(`o pedido diz ${spoken[1]} lances, e o limite é ${limit}`))
   const chess = new Chess(entry.fen)
   if (chess.isGameOver()) findings.push(error('a partida começa acabada'))
+  else if (goal && limit > 0) {
+    const lost = ARROW_DRAWS.filter((luck) => followArrow({ goal, rival: PLAY_RIVALS.find((one) => one === entry.rival) ?? 'random' }, entry.fen, limit, luck()) === null).length
+    if (lost > 0) findings.push((entry.guiado ? error : look)(`a seta não leva à meta em ${limit} lances: falhou em ${lost} de ${ARROW_DRAWS.length} partidas`))
+  }
 
   const pieces = chess.board().flat().filter((p) => p !== null)
   if (goal === 'promote') {
@@ -315,6 +321,13 @@ function checkPlay(entry: ChallengeEntry, { lines, solved }: Evidence, report: C
     else if (best !== null && best > limit) findings.push(look(`contra a melhor defesa o mate leva ${best} lances, e o limite é ${limit}`))
   }
   sayAll(entry, report, entry.fen, [entry.fen])
+}
+
+// The rival's luck in the games that try the arrow: the first answer, the last, and one mixed.
+const ARROW_DRAWS = [() => () => 0, () => () => 0.999, () => dice(7919)]
+
+function dice(seed: number): () => number {
+  return () => (seed = (seed * 16807) % 2147483647) / 2147483647
 }
 
 function stepsToQueen(square: string, color: 'w' | 'b'): number {

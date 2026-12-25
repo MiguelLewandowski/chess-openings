@@ -72,9 +72,11 @@ function answerTags(entry: ChallengeEntry): [ChallengeTag, string][] {
       return choices ? [['Choices', choices.join(',')]] : []
     }
     case 'play':
-      return [['Goal', goalOf(entry) ?? ''], ['Limit', String(entry.limite)], ...(entry.rival ? ([['Rival', entry.rival]] as [ChallengeTag, string][]) : [])]
+      return [['Goal', goalOf(entry) ?? ''], ['Limit', String(entry.limite)], ...given('Rival', entry.rival), ...given('Guided', entry.guiado && '1')]
   }
 }
+
+const given = (tag: ChallengeTag, value: string | false | null | undefined): [ChallengeTag, string][] => (value ? [[tag, value]] : [])
 
 // The move before the question, or the right moves written by hand and then the known mistakes.
 function writeMoves(entry: ChallengeEntry): string {

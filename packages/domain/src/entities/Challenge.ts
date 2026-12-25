@@ -73,6 +73,8 @@ export interface PlayChallenge extends ChallengeBase {
   // The student's moves.
   limit: number
   rival: PlayRival
+  // The arrow shows every move from the first one, and is not a help: showing comes before asking.
+  guided?: true
 }
 
 export type Challenge = MoveChallenge | VerdictChallenge | SquaresChallenge | PlayChallenge
@@ -96,14 +98,14 @@ export interface DraftMove {
   extras: boolean
 }
 
-export const CHALLENGE_TAGS = ['Challenge', 'Accept', 'Choices', 'Goal', 'Limit', 'Rival', 'After'] as const
+export const CHALLENGE_TAGS = ['Challenge', 'Accept', 'Choices', 'Goal', 'Limit', 'Rival', 'Guided', 'After'] as const
 export type ChallengeTag = (typeof CHALLENGE_TAGS)[number]
 
 const TAGS_OF: Record<ChallengeKind, readonly ChallengeTag[]> = {
   move: ['Accept'],
   verdict: ['Choices'],
   squares: ['Accept'],
-  play: ['Goal', 'Limit', 'Rival'],
+  play: ['Goal', 'Limit', 'Rival', 'Guided'],
 }
 
 export class ChallengeError extends Error {}
@@ -226,10 +228,11 @@ function squaresBy(rule: SquareRule, fen: string, board: IChallengeBoard): strin
   }
 }
 
-function playTerms({ tags, fen, side, moves }: ChallengeDraft, board: IChallengeBoard): Pick<PlayChallenge, 'goal' | 'limit' | 'rival'> {
+function playTerms({ tags, fen, side, moves }: ChallengeDraft, board: IChallengeBoard): Pick<PlayChallenge, 'goal' | 'limit' | 'rival' | 'guided'> {
   if (moves.length > 0) throw new ChallengeError('"play" não tem lances escritos: a pessoa joga')
   const goal = oneOf(PLAY_GOALS, tags.Goal, 'Goal')
   const rival = oneOf(PLAY_RIVALS, tags.Rival ?? 'random', 'Rival')
+  if (tags.Guided !== undefined && tags.Guided.trim() !== '1') throw new ChallengeError(`[Guided "${tags.Guided}"] não existe: use "1", ou tire a linha`)
   const limit = Number(tags.Limit)
   if (!Number.isInteger(limit) || limit < 1 || limit > PLAY_MAX_MOVES) throw new ChallengeError(`[Limit] precisa ser um número de 1 a ${PLAY_MAX_MOVES}`)
   const [pieces, turn] = fen.split(' ')
@@ -240,7 +243,7 @@ function playTerms({ tags, fen, side, moves }: ChallengeDraft, board: IChallenge
   const theirs = turn === 'w' ? /[qrbnp]/g : /[QRBNP]/g
   if (goal === 'promote' && !(pieces.match(own) ?? []).some((piece) => piece.toLowerCase() === 'p')) throw new ChallengeError('a meta é promover, mas o aluno não tem peão')
   if (goal === 'capture-all' && !theirs.test(pieces)) throw new ChallengeError('a meta é capturar tudo, mas não há o que capturar')
-  return { goal, limit, rival }
+  return { goal, limit, rival, ...(tags.Guided !== undefined && { guided: true }) }
 }
 
 function oneOf<T extends string>(options: readonly T[], value: string | undefined, tag: ChallengeTag): T {
@@ -273,7 +276,10 @@ export function writeChallengeTags(challenge: Challenge): [ChallengeTag, string]
   if (challenge.kind === 'move' && challenge.rule) tags.push(['Accept', challenge.rule])
   if (challenge.kind === 'squares') tags.push(['Accept', challenge.rule ?? challenge.squares.join(',')])
   if (challenge.kind === 'verdict') tags.push(['Choices', challenge.choices.join(',')])
-  if (challenge.kind === 'play') tags.push(['Goal', challenge.goal], ['Limit', String(challenge.limit)], ['Rival', challenge.rival])
+  if (challenge.kind === 'play') {
+    tags.push(['Goal', challenge.goal], ['Limit', String(challenge.limit)], ['Rival', challenge.rival])
+    if (challenge.guided) tags.push(['Guided', '1'])
+  }
   if (challenge.after) tags.push(['After', challenge.after])
   return tags
 }

@@ -1,7 +1,8 @@
-import { SAFETY_PIECE_VALUES, type PlayRival } from '@chess-openings/domain'
+import type { PlayRival } from '../entities/Challenge'
+import { SAFETY_PIECE_VALUES } from '../entities/SafetyDrill'
 
-// A board of numbers for looking ahead: one arrow looks at thousands of positions, and chess.js
-// would take seconds. The student always plays up the board with positive pieces; a student with
+// A board of numbers for looking ahead: one arrow looks at thousands of positions, and a full
+// set of rules would take seconds. The student always plays up the board with positive pieces; a student with
 // the black ones is read upside down. No castling and no en passant: the arrow never needs them.
 
 export const PAWN = 1

@@ -13,6 +13,10 @@
     "./glossary/*": {
       "types": "./dist/glossary/*.d.ts",
       "default": "./dist/glossary/*.js"
+    },
+    "./play/*": {
+      "types": "./dist/play/*.d.ts",
+      "default": "./dist/play/*.js"
     }
   },
   "scripts": {
