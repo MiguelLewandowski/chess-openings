@@ -85,10 +85,23 @@
    "quem": "Aluno no notebook",
    "preCondicao": "Zoom do navegador em 200%",
    "passos": [
-    "Abra Hoje, Biblioteca, Treino, Partidas e Perfil"
+    "Abra Hoje, Biblioteca, Treino, Partidas e Perfil",
+    "No Treino, abra o das coordenadas e role até \"Começar rodada\""
    ],
-   "esperado": "Nada passa da largura da tela. Se a tela ficar baixa, as abas de baixo somem e o menu de cima continua.",
+   "esperado": "Nada passa da largura da tela. Se a tela ficar baixa, as abas de baixo somem, o menu de cima continua e o tabuleiro do treino não cobre as opções.",
    "verificadoPeloAgente": "640x360 e 320x640, sem rolagem lateral."
+  },
+  {
+   "nome": "Nome comprido",
+   "tipo": "regressao",
+   "quem": "Conta nova",
+   "preCondicao": "",
+   "passos": [
+    "Crie uma conta com um emoji na frente e um nome bem comprido",
+    "Olhe o nome no menu, no computador"
+   ],
+   "esperado": "O nome termina em reticências dentro do menu e a inicial é uma letra.",
+   "verificadoPeloAgente": "Teste automático da inicial; menu em 1280x720."
   },
   {
    "nome": "Celular em pé",
