@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
+import { lineChanged, parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { pairContent } from './content-pairing'
 import { collectMoves, insertContent, orderedIds } from './prisma-content.repository'
@@ -115,6 +115,8 @@ export interface InPlacePlan {
   newLessons: IngestLessonData[] // without the exercises that already exist
   newExercises: { lessonId: string; label: string; data: IngestExerciseData }[]
   exercises: ExerciseChange[]
+  // Lessons whose practice now asks for moves it did not have: who practised before sees them first.
+  lineChanges: { lessonId: string; title: string }[]
   placements: ExercisePlacement[]
   retiredLessons: { lessonId: string; title: string }[]
   retiredExercises: RetiredExercise[]
@@ -140,6 +142,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
     newLessons: isNew.map((lesson) => ({ ...lesson, exercises: pairing.exercises.filter((e) => next.lessons[e.lesson] === lesson && !e.stored).map((e) => e.data) })),
     newExercises: [],
     exercises: [],
+    lineChanges: [],
     placements: [],
     retiredLessons: [],
     retiredExercises: [],
@@ -174,6 +177,9 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
     const change = diffExercise(title, exercise, data)
     if (change) plan.exercises.push(change)
     else if (placed) plan.unchanged++
+    if (change && home && data.type === 'PRACTICE' && data.cardKind === null && lineChanged(change.before.mainLine, change.after.mainLine)) {
+      plan.lineChanges.push({ lessonId: home.id, title })
+    }
   }
 
   plan.retiredLessons = stored.lessons
@@ -647,6 +653,7 @@ export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePla
       for (const { exerciseId, heir } of plan.retiredExercises) if (heir) await shareReviews(tx, exerciseId, heir.exerciseId)
       await tx.exercise.updateMany({ where: { id: { in: plan.retiredExercises.map((e) => e.exerciseId) } }, data: { retiredAt: now } })
       await tx.lesson.updateMany({ where: { id: { in: plan.retiredLessons.map((l) => l.lessonId) } }, data: { retiredAt: now } })
+      await tx.lesson.updateMany({ where: { id: { in: plan.lineChanges.map((l) => l.lessonId) } }, data: { lineChangedAt: now } })
       await recordRelease(tx, plan.openingId, release)
     },
     { timeout: 120_000 },

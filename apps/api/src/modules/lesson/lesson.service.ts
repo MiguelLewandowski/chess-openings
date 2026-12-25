@@ -17,6 +17,10 @@ interface StoredLine {
 
 const sameLine = (a: LessonLine, b: LessonLine): boolean => a.initialFen === b.initialFen && a.sans.join(' ') === b.sans.join(' ')
 
+// The latest practice of an exercise, newest first, is all it takes to know whether it came after the change.
+const practicedSince = (lineChangedAt: Date | null, latest: { createdAt: Date } | undefined): boolean =>
+  lineChangedAt === null || (latest !== undefined && latest.createdAt > lineChangedAt)
+
 const lineOf = ({ initialFen, moves }: StoredLine): LessonLine => ({ initialFen, sans: mainLine(moves).map((move) => move.san) })
 
 @Injectable()
@@ -42,6 +46,7 @@ export class LessonService {
           // the lesson's theory and main practice.
           include: {
             progress: { where: { userId: reader.userId }, select: { id: true } },
+            practiceSubmissions: { where: { userId: reader.userId }, select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
             moves: {
               select: {
                 id: true, san: true, fen: true, parentId: true,
@@ -57,11 +62,13 @@ export class LessonService {
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
     const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
-    const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
-    const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId)])
+    const exercises = lesson.exercises.map(({ progress, practiceSubmissions: _submissions, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
+    const practice = lesson.exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
+    const changed = practice !== undefined && practice.progress.length > 0 && !practicedSince(lesson.lineChangedAt, practice.practiceSubmissions[0])
+    const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId, changed)])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
-    return { ...lesson, opening, exercises, knownMoves, paths } as unknown as LessonDetail
+    return { ...lesson, opening, exercises, knownMoves, paths, changed } as unknown as LessonDetail
   }
 
   private async knownMoves(
@@ -79,26 +86,34 @@ export class LessonService {
         lesson: { openingId: lesson.openingId, retiredAt: null, id: { not: lesson.id } },
         progress: { some: { userId } },
       },
-      select: { initialFen: true, moves: { select: { id: true, parentId: true, san: true } } },
+      select: {
+        initialFen: true,
+        moves: { select: { id: true, parentId: true, san: true } },
+        lesson: { select: { lineChangedAt: true } },
+        practiceSubmissions: { where: { userId }, select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     })
+    // A line that changed after they practised it is not one they know.
+    const known = practiced.filter(({ lesson: { lineChangedAt }, practiceSubmissions }) => practicedSince(lineChangedAt, practiceSubmissions[0]))
     const opponentStarts = mainLine(line.moves)[0]?.isOpponentResponse ?? false
-    return knownStretch({ line: lineOf(line), opponentStarts, firstOfCourse, practiced: practiced.map(lineOf) })
+    return knownStretch({ line: lineOf(line), opponentStarts, firstOfCourse, practiced: known.map(lineOf) })
   }
 
   private async paths(
     { opening, exercises }: { opening: { isTutorial: boolean }; exercises: (StoredLine & { id: string; type: string; cardKind: string | null; progress: unknown[]; moves: PathNode[] })[] },
     userId: string,
+    changed: boolean,
   ): Promise<PracticePaths | null> {
     const theory = exercises.find((exercise) => exercise.type === 'THEORY')
     const practice = exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
     if (opening.isTutorial || !theory || !practice || !sameLine(lineOf(theory), lineOf(practice))) return null
 
-    const practiced = practice.progress.length > 0
-    const runs = practiced
+    const started = practice.progress.length > 0
+    const runs = started
       ? await this.prisma.practiceSubmission.findMany({ where: { userId, exerciseId: practice.id, OR: [{ path: { not: null } }, { shown: { not: Prisma.DbNull } }] }, select: { path: true, shown: true } })
       : []
     const seen = runs.flatMap(({ path, shown }) => [...(path ? [path] : []), ...storedShownPaths(shown)])
-    return practicePathsOf(theory.moves, { practiced, runs: seen.map((sans) => sans.split(' ')) }, Math.random)
+    return practicePathsOf(theory.moves, { practiced: started && !changed, runs: seen.map((sans) => sans.split(' ')) }, Math.random)
   }
 
   // Whether the reader holds the course; throws when they cannot open the lesson.
