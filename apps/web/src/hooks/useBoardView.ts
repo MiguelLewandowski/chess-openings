@@ -1,6 +1,6 @@
-import type { DrawShape } from 'chessground/draw'
-import type { Key } from 'chessground/types'
 import { useEffect, useMemo, useState } from 'react'
+import type { Drawing } from '@/lib/board/drawing'
+import type { Square } from '@/lib/board/squares'
 import { hintShapes, moveArrow } from '@/lib/board-shapes'
 import { lastMoveSquares } from '@/lib/last-move'
 import { findNode, firstChild, isAsking } from '@/lib/lesson-steps'
@@ -10,8 +10,8 @@ import { useGameStore, type Refutation } from '@/store/GameStore'
 
 export interface BoardView {
   fen: string
-  lastMove: [Key, Key] | undefined
-  shapes: DrawShape[]
+  lastMove: [Square, Square] | undefined
+  shapes: Drawing[]
   // The student may move a piece.
   open: boolean
   // The page speaks of the move on the board, so what it cites is drawn; otherwise the board gives nothing away.

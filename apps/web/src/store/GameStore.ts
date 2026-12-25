@@ -1,3 +1,4 @@
+import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
@@ -16,7 +17,6 @@ import {
   type PopularMistake,
   type PracticeDetail,
 } from '@chess-openings/domain'
-import type { Key } from 'chessground/types'
 import { create } from 'zustand'
 
 export type ExerciseMove = MoveSummary
@@ -26,10 +26,10 @@ export type ExerciseMove = MoveSummary
 export interface Refutation {
   san: string
   fen: string
-  squares: [Key, Key]
+  squares: [Square, Square]
   reply: string
   replyFen: string
-  replySquares: [Key, Key]
+  replySquares: [Square, Square]
   // The author's words on it, in the course's language.
   why: string | null
   // It gives little away: the course has a better move, and that is all there is to say.
@@ -55,7 +55,7 @@ export type CompletionStatus = 'idle' | 'saving' | 'saved' | 'failed'
 const fresh = { hintLevel: 0, alsoInRow: 0, tried: [], refutation: null, found: false, lookingAt: null } satisfies Partial<GameState>
 
 // How the course's data says the other side punishes a move, played out from the board.
-function refutationOf(played: { san: string; fen: string; from: Key; to: Key }, known: PopularMistake | undefined, mild: boolean): Refutation | null {
+function refutationOf(played: { san: string; fen: string; from: Square; to: Square }, known: PopularMistake | undefined, mild: boolean): Refutation | null {
   const answer = known?.line[0] ? ChessWrapper.playMove(played.fen, known.line[0]) : null
   if (!answer) return null
   const { san, from, to } = answer.moveDetails

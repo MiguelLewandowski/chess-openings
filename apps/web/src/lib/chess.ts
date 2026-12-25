@@ -1,5 +1,5 @@
 import { Chess, Move } from 'chess.js'
-import { Key } from 'chessground/types';
+import type { Square } from './board/squares'
 
 /**
  * Wrapper utilitário em torno da biblioteca chess.js.
@@ -59,20 +59,16 @@ export const ChessWrapper = {
   },
 
   /**
-   * Gera um Map de destinos válidos para o Chessground.
-   * O Chessground espera um Map<Key, Key[]> onde a chave é a casa de origem ('e2')
-   * e o valor é um array de casas de destino ('e3', 'e4').
+   * Where each piece may go, as the board asks for it: from 'e2' to ['e3', 'e4'].
    */
-  getLegalMovesMap(fen: string): Map<Key, Key[]> {
-    const dests = new Map<Key, Key[]>();
+  getLegalMovesMap(fen: string): Map<Square, Square[]> {
+    const dests = new Map<Square, Square[]>();
     try {
       const game = new Chess(fen)
       const moves = game.moves({ verbose: true });
       
       moves.forEach(move => {
-        const from = move.from as Key;
-        const to = move.to as Key;
-        
+        const { from, to } = move;
         if (dests.has(from)) {
           dests.get(from)?.push(to);
         } else {

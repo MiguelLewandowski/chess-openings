@@ -1,13 +1,13 @@
 'use client'
 
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import '@/components/chess/board/pieces.css'
 import { boardFromFen, type BoardPiece } from '@/lib/fen'
 import { boardSquares, squareCenter, stepSquare, type BoardArrow, type Orientation } from '@/lib/safety-board'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
 import { cn } from '@/lib/cn'
 
-const ROLE: Record<BoardPiece['type'], string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
 const FILES = 'abcdefgh'
 
 export type SquareMark = 'found' | 'missed' | 'extra'
@@ -18,7 +18,7 @@ function pieceAt(rows: (BoardPiece | null)[][], square: string): BoardPiece | nu
 
 // The board of the safety drill: 64 real buttons, so a finger, the keyboard (arrows to walk,
 // Enter or space to mark) and a screen reader ("e5, Cavalo das pretas, marcada") all work. The
-// pieces are chessground's cburnett set, as on the other boards; the arrows are a plain SVG on top.
+// pieces are the ones of the other boards; the arrows are a plain SVG on top.
 export function SafetyBoard({
   fen,
   orientation,
@@ -96,14 +96,7 @@ export function SafetyBoard({
               )}
             >
               {moved && <span aria-hidden className="absolute inset-0 bg-(--move-last)" />}
-              {piece && (
-                // chessground's own <piece> element (fixed class names only), as in the MiniBoard.
-                <span
-                  className="cg-wrap square-piece"
-                  aria-hidden
-                  dangerouslySetInnerHTML={{ __html: `<piece class="${ROLE[piece.type]} ${piece.color === 'w' ? 'white' : 'black'}"></piece>` }}
-                />
-              )}
+              {piece && <span aria-hidden className="absolute inset-0" data-piece={`${piece.color}${piece.type}`} />}
               {isSelected && !mark && <span aria-hidden className="absolute inset-[6%] rounded-full border-[0.9cqi] border-accent bg-accent/15" />}
               {mark === 'found' && <span aria-hidden className="absolute inset-[6%] rounded-full border-[0.9cqi] border-accent" />}
               {mark === 'missed' && <span aria-hidden className="absolute inset-[6%] rounded-full border-[0.9cqi] border-dashed border-margin-ink" />}
