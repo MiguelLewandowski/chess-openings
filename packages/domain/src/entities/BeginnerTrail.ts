@@ -174,14 +174,16 @@ export interface RecordedBotGame extends GameHelp {
   studentMoves: number
 }
 
-// What the trail counts of a game: only a full game (played to the end, enough moves of the
-// student) from the starting position. A game from a set-up position ("Play from here" on a
+// What the trail counts of a game: from the starting position, a full game (played to the end,
+// enough moves of the student) or a mate the student gave, however short: the server replays the
+// moves, and a mate in four is the first win many beginners get. A game from a set-up position ("Play from here" on a
 // lesson, "Redo from this move", /play?fen=...) can start a move from mate, and a resign on
 // move 0 is no game: neither beats a bot. Null when the game does not count. A win with help (a
 // hint, the evaluation bar, more than one undo) is a game played, not a bot beaten.
 export function trailBotGame(game: RecordedBotGame): TrailFacts['botGames'][number] | null {
-  if (!isStartingPosition(game.startFen) || !isFullGame(game)) return null
   const outcome = sparringOutcome(game)
+  const gaveMate = game.ending === 'checkmate' && outcome === 'win'
+  if (!isStartingPosition(game.startFen) || (!isFullGame(game) && !gaveMate)) return null
   return outcome ? { level: game.level, won: outcome === 'win' && isUnaidedGame(game) } : null
 }
 
