@@ -7,7 +7,8 @@ import { mainLine } from './lesson-reader'
 //   known   the start the student already practised in another lesson, which plays by itself
 //   play    the line along the arrow, one half-move and one sentence at a time
 //   recall  the same line from memory. Puzzles, cards and the student's own mistakes are only this
-export type LessonStep = 'open' | 'known' | 'play' | 'recall'
+//   train   after the end, one by one, the moves that got away
+export type LessonStep = 'open' | 'known' | 'play' | 'recall' | 'train'
 
 // Where a run stands. `startNodeId`: the last move of the known start, null when the line is
 // played from its first move.
@@ -19,6 +20,8 @@ export interface LessonPlaceInLine {
 interface LessonLineRun {
   exerciseMoves: ExerciseMove[]
   startNodeId: string | null
+  // An author's card: after each of its moves, too, there is something to read.
+  card?: boolean
 }
 
 export const firstChild = (moves: ExerciseMove[], parentId: string | null) => moves.find((m) => m.parentId === parentId)
@@ -34,18 +37,28 @@ export function pathTo(moves: ExerciseMove[], id: string | null): string[] {
 
 // The run standing at a move, with the control back to whoever goes next. The other side answers by
 // itself; along the arrow, only once the student read what was said of the move on the board.
-export function arriveAt({ exerciseMoves, startNodeId }: LessonLineRun, step: LessonStep, nodeId: string | null): LessonPlaceInLine {
+export function arriveAt({ exerciseMoves, startNodeId, card }: LessonLineRun, step: LessonStep, nodeId: string | null): LessonPlaceInLine {
   if (step === 'open') return { step, currentNodeId: null, status: 'waiting' }
   if (step === 'known') {
     return nodeId === startNodeId ? arriveAt({ exerciseMoves, startNodeId }, 'play', nodeId) : { step, currentNodeId: nodeId, status: 'thinking' }
   }
   const next = firstChild(exerciseMoves, nodeId)
   const at = { step, currentNodeId: nodeId }
+  if (step === 'train') return { ...at, status: next && !next.isOpponentResponse ? 'idle' : 'waiting' }
   if (!next) return { ...at, status: 'completed' }
   if (!next.isOpponentResponse) return { ...at, status: 'idle' }
   // Nothing is said of the last known move: the page starts at the one after it.
-  const said = step === 'play' && nodeId !== startNodeId ? findNode(exerciseMoves, nodeId) : undefined
+  const said = (step === 'play' || card) && nodeId !== startNodeId ? findNode(exerciseMoves, nodeId) : undefined
   return { ...at, status: said && coachComment(said) ? 'waiting' : 'thinking' }
+}
+
+// Whether the board waits for an answer in the middle of the line instead of showing the arrow. What is
+// asked is known by the position it leads to, which the practice shares with the theory.
+export function isAsking(run: { step: LessonStep; status: GameStatus; exerciseMoves: ExerciseMove[]; currentNodeId: string | null; questions: Readonly<Record<string, string | null>>; answered: readonly string[] }): boolean {
+  if (run.status !== 'idle' && run.status !== 'error') return false
+  if (run.step === 'train') return true
+  const next = run.step === 'play' ? firstChild(run.exerciseMoves, run.currentNodeId) : undefined
+  return !!next && !next.isOpponentResponse && next.fen in run.questions && !run.answered.includes(next.fen)
 }
 
 // The last move of a known start of this many half-moves.
