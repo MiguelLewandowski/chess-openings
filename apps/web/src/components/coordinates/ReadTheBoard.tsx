@@ -21,6 +21,7 @@ import { INTRO_SCREENS } from '@/lib/coordinates'
 import { COORDINATES_PATH } from '@/lib/trail'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
+import { sendTwice } from '@/lib/server-action'
 import { cn } from '@/lib/cn'
 
 type Stage = { kind: 'intro'; index: number; solved: boolean } | { kind: 'warmup'; index: number } | { kind: 'saving' } | { kind: 'done'; outcome: CoordinateRoundOutcome } | { kind: 'unsaved' }
@@ -55,7 +56,7 @@ export function ReadTheBoard({ trail }: { trail: TrailProgress | null }) {
     setStage({ kind: 'saving' })
     try {
       const send = () => finishCoordinateRoundAction(roundId.current, { kind: 'warmup', mode: 'find', side: 'white', answers: answers.current })
-      const outcome = await send().catch(() => new Promise((resolve) => setTimeout(resolve, 1000)).then(send))
+      const outcome = await sendTwice(send)
       if (!outcome) throw new Error('no session')
       setStage({ kind: 'done', outcome })
       void readTrail()

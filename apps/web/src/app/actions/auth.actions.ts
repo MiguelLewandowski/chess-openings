@@ -4,13 +4,20 @@ import { isStyleArchetype } from '@chess-openings/domain';
 
 import { createSession, getSession, logout } from '@/lib/session';
 import { apiClient, type AuthResponse } from '@/lib/api-client';
+import { apiErrorStatus } from '@/lib/sparring';
 import { redirect } from 'next/navigation';
 import { safeNextPath } from '@/lib/safe-next-path';
 import { getI18n } from '@/i18n/server';
+import type { Messages } from '@/i18n/messages';
 import { guestTokenOf } from '@/lib/account';
 import { sessionOf } from '@/lib/session-of';
 import { trailLessonPath } from '@/lib/trail';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
+
+// The API that did not answer in time reads the same as no connection at all.
+function failureText(error: unknown, t: Messages, refused: string): string {
+  return apiErrorStatus(error) === null ? t.errors.noAnswer : refused;
+}
 
 async function startSession(auth: AuthResponse) {
   await createSession(sessionOf(auth));
@@ -43,7 +50,7 @@ export async function registerAction(formData: FormData) {
       return { error: t.auth.errors.emailTaken };
     }
     console.error('Register error:', error);
-    return { error: t.auth.errors.registerFailed };
+    return { error: failureText(error, t, t.auth.errors.registerFailed) };
   }
 
   // Back to what the visitor was doing (e.g. redeeming a course code), if it came along.
@@ -68,7 +75,7 @@ export async function loginAction(formData: FormData) {
       return { error: t.auth.errors.invalidCredentials };
     }
     console.error('Login error:', error);
-    return { error: t.auth.errors.loginFailed };
+    return { error: failureText(error, t, t.auth.errors.loginFailed) };
   }
 
   redirect(safeNextPath(formData.get('next'), '/painel'));
@@ -92,7 +99,7 @@ export async function guestAction(next?: string, { trail = false, archetype }: G
       return { error: t.auth.errors.tooManyGuests };
     }
     console.error('Guest error:', error);
-    return { error: t.auth.errors.guestFailed };
+    return { error: failureText(error, t, t.auth.errors.guestFailed) };
   }
 
   const destination = safeNextPath(next, '/painel');
@@ -115,7 +122,7 @@ export async function forgotPasswordAction(formData: FormData): Promise<{ sent: 
       return { error: t.auth.validation.email };
     }
     console.error('Forgot password error:', error);
-    return { error: t.auth.forgot.failed };
+    return { error: failureText(error, t, t.auth.forgot.failed) };
   }
   return { sent: true };
 }
@@ -139,7 +146,7 @@ export async function resetPasswordAction(formData: FormData): Promise<{ error: 
       return { error: t.auth.forgot.tooMany };
     }
     console.error('Reset password error:', error);
-    return { error: t.auth.reset.failed };
+    return { error: failureText(error, t, t.auth.reset.failed) };
   }
 
   // Every session of the account died with the old password, this browser's included.

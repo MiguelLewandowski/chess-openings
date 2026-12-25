@@ -24,6 +24,7 @@ import { CoordinateBoard, type CoordinateMark } from './CoordinateBoard'
 import { COORDINATES_PATH } from '@/lib/trail'
 import { useI18n } from '@/i18n/client'
 import { format } from '@/i18n/format'
+import { sendTwice } from '@/lib/server-action'
 import { cn } from '@/lib/cn'
 
 type Stage = 'setup' | 'playing' | 'saving' | 'done' | 'unsaved'
@@ -73,7 +74,7 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
     setStage('saving')
     try {
       const send = () => finishCoordinateRoundAction(roundId.current, { kind: 'full', mode, side, answers: answers.current })
-      const result = await send().catch(() => new Promise((resolve) => setTimeout(resolve, 1000)).then(send))
+      const result = await sendTwice(send)
       if (!result) throw new Error('no session')
       setOutcome(result)
       setRecent((list) => [{ kind: 'full' as const, mode, side, correct: result.correct, total: result.total, bestCombo: result.bestCombo, at: new Date().toISOString() }, ...list].slice(0, 5))
