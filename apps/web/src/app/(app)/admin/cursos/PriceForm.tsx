@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui'
@@ -57,7 +58,7 @@ export function PriceForm({ course, price, mode }: { course: string; price: Admi
           <input id="presaleEndsOn" name="presaleEndsOn" type="date" defaultValue={price?.presaleEndsOn ?? ''} className={fieldClass} />
         </Field>
       </div>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
           {text.save}
         </Button>
@@ -65,6 +66,11 @@ export function PriceForm({ course, price, mode }: { course: string; price: Admi
           <Button type="button" variant="ghost" disabled={pending} onClick={() => run(() => stopSelling(course))}>
             {text.stop}
           </Button>
+        )}
+        {price && !price.calledOffAt && mode !== 'OFF' && (
+          <Link href={`/comprar/${course}`} className="link-pen text-body">
+            {text.see}
+          </Link>
         )}
       </div>
       <Feedback message={message} />

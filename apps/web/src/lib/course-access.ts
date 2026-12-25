@@ -1,4 +1,4 @@
-import { canOpenLesson, LANGUAGES, type AccessCodeStatus, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
+import { canOpenLesson, LANGUAGES, type AccessCodeStatus, type CourseOffer, type Language, type LessonSummary, type OpeningSummary, type PriceNow } from '@chess-openings/domain'
 import { format } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 
@@ -44,6 +44,8 @@ export interface LockedCourse {
   language: Language | null
   // Where it is sold; null when it is not, or from an API that does not say.
   offer: Pick<CourseOffer, 'buyUrl' | 'priceText'> | null
+  // What the house charges for it; null when the house does not sell it to this reader.
+  price: PriceNow | null
 }
 
 const isLanguage = (value: unknown): value is Language => (LANGUAGES as readonly unknown[]).includes(value)
@@ -51,9 +53,9 @@ const isLanguage = (value: unknown): value is Language => (LANGUAGES as readonly
 // The body of the API's 403 for a paid lesson: { code: 'COURSE_LOCKED', course: { slug, name, language } }.
 export function lockedCourseFrom(body: unknown): LockedCourse | null {
   if (typeof body !== 'object' || body === null) return null
-  const { code, course } = body as { code?: unknown; course?: { offer?: LockedCourse['offer']; slug?: unknown; name?: unknown; language?: unknown } }
+  const { code, course } = body as { code?: unknown; course?: { offer?: LockedCourse['offer']; price?: LockedCourse['price']; slug?: unknown; name?: unknown; language?: unknown } }
   if (code !== 'COURSE_LOCKED' || typeof course?.slug !== 'string' || typeof course.name !== 'string') return null
-  return { slug: course.slug, name: course.name, language: isLanguage(course.language) ? course.language : null, offer: course.offer ?? null }
+  return { slug: course.slug, name: course.name, language: isLanguage(course.language) ? course.language : null, offer: course.offer ?? null, price: course.price ?? null }
 }
 
 export type RedeemErrorCode =

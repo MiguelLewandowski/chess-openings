@@ -13,6 +13,8 @@ export const APP_ROUTES = [
   '/admin/pedidos',
   '/admin/vendas',
   '/ajustes',
+  '/compra/[sessao]',
+  '/comprar/[curso]',
   '/diagnostico',
   '/diagnostico/[plataforma]/[usuario]',
   '/esqueci-senha',
