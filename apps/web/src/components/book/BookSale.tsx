@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { CourseOffer } from '@chess-openings/domain'
+import { BuyLink } from '@/components/metrics/BuyLink'
 import { buttonClasses } from '@/components/ui'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -13,6 +14,7 @@ import { unlockSample } from '@/lib/course-access'
  * without an address to buy at.
  */
 export function BookSale({
+  course,
   offer,
   lessons,
   lead,
@@ -20,6 +22,7 @@ export function BookSale({
   title,
   t,
 }: {
+  course: string
   offer: CourseOffer | null
   lessons: number
   // Buying is the page's main button: there is no free lesson left to play.
@@ -40,9 +43,9 @@ export function BookSale({
       <p className="mt-1.5 text-body leading-snug text-ink-700">
         {plural(locale, lessons, t.lessons)}. {t.reviews}.
       </p>
-      <a href={buyLink(offer.buyUrl, 'curso')} target="_blank" rel="noopener" className={buttonClasses({ size: 'lg', variant: lead ? 'primary' : 'secondary', className: 'mt-4 w-full' })}>
+      <BuyLink href={buyLink(offer.buyUrl, 'curso')} course={course} place="curso" className={buttonClasses({ size: 'lg', variant: lead ? 'primary' : 'secondary', className: 'mt-4 w-full' })}>
         {t.action}
-      </a>
+      </BuyLink>
       <ol aria-label={how.title} className="mt-4 space-y-1 text-body leading-snug text-ink-700">
         {steps.map((step, i) => (
           <li key={step} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
@@ -61,15 +64,15 @@ export function BookSale({
 }
 
 /** Under the last lesson of the index: what the closed ones need, for who read that far. */
-export function BookRest({ offer, free, total, t }: { offer: CourseOffer | null; free: number; total: number; t: Messages['access'] }) {
+export function BookRest({ course, offer, free, total, t }: { course: string; offer: CourseOffer | null; free: number; total: number; t: Messages['access'] }) {
   const { buy, unlock } = t
   return (
     <>
       {unlockSample(unlock, free, total)}{' '}
       {offer?.buyUrl && (
-        <a href={buyLink(offer.buyUrl, 'curso')} target="_blank" rel="noopener" className="link-pen">
+        <BuyLink href={buyLink(offer.buyUrl, 'curso')} course={course} place="curso" className="link-pen">
           {offer.priceText ? format(buy.actionFor, { price: offer.priceText }) : buy.action}
-        </a>
+        </BuyLink>
       )}
     </>
   )
