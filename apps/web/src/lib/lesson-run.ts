@@ -1,6 +1,6 @@
 import type { ExerciseCompletion } from '@chess-openings/domain'
-import type { HintLevel } from '@/store/GameStore'
-import { parsePendingReport, type KeyValueStorage, type PendingReport } from './pending-completion'
+import type { GameState, HintLevel } from '@/store/GameStore'
+import { isPath, parsePendingReport, type KeyValueStorage, type PendingReport } from './pending-completion'
 
 // Where the student is in a lesson, kept in this tab after every move so that a reload comes back to
 // the same move with what the run already cost. The moves are kept as they are written, because the
@@ -8,6 +8,9 @@ import { parsePendingReport, type KeyValueStorage, type PendingReport } from './
 export interface LessonRun extends PendingReport {
   step: 'play' | 'branch' | 'recall'
   path: string[]
+  // From memory: the whole line that was asked, and why (see GameStore.after).
+  way?: string[]
+  after?: GameState['after']
   combo: number
   hintLevel: HintLevel
   startedAt: number
@@ -45,12 +48,14 @@ export function readRun(storage: KeyValueStorage | null, exerciseId: string, now
   }
   const report = parsePendingReport(raw, exerciseId)
   if (!raw || !report?.path) return null
-  const { step, combo, hintLevel, startedAt, completion } = JSON.parse(raw) as Partial<LessonRun>
+  const { step, way, after, combo, hintLevel, startedAt, completion } = JSON.parse(raw) as Partial<LessonRun>
   if ((step !== 'play' && step !== 'branch' && step !== 'recall') || typeof startedAt !== 'number' || now - startedAt > RUN_LIFE_MS) return null
   return {
     ...report,
     path: report.path,
     step,
+    ...(isPath(way) && { way }),
+    after: after === 'known' || after === 'review' ? after : null,
     combo: typeof combo === 'number' ? combo : 0,
     hintLevel: hintLevel === 1 || hintLevel === 2 ? hintLevel : 0,
     startedAt,

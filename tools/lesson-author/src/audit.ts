@@ -1,4 +1,4 @@
-import { COURSE_AUDIT_VERSION, positionKey, type CourseAudit } from '@chess-openings/domain'
+import { comesBackForReview, COURSE_AUDIT_VERSION, positionKey, type CourseAudit } from '@chess-openings/domain'
 import { moveLabel, sideToMove, type Language } from './chess/notation'
 import { bookOf, contradictions, openingMoves, studentMoves, type Course, type StudentMove } from './course'
 import { coverageOf, holeLine, openHoles, percent } from './coverage'
@@ -138,7 +138,10 @@ async function checkCards(course: Course, deps: AuditDeps, measures: Map<string,
       const minor = missing.filter((a) => !matters.includes(a))
       if (minor.length > 0) found.warnings.push(`${name}: ${minor.map((a) => a.san).join(', ')} também serve(m), mas quase ninguém joga ou é por pouco`)
       if (!reach) continue
-      const problem = cardProblem(measure, answer.san, reach.get(key) ?? 0)
+      // A rare position only costs the student when it comes back for review: a Critical card is a
+      // question inside the lesson.
+      const rareCounts = comesBackForReview(card.kind) && !deps.waived.has(key)
+      const problem = cardProblem(measure, answer.san, rareCounts ? (reach.get(key) ?? 0) : 1)
       if (problem) found.blocks.push(`${name}: não merece cartão, ${problem}`)
     }
   }

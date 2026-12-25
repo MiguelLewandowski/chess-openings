@@ -31,6 +31,9 @@ export interface PracticePaths {
   next: string[]
   // The one to show next, with arrows (see nextDeviation); null when none is left.
   fresh: string[] | null
+  // How many of its moves there are up to the reply the student has never met, itself included: on the
+  // way there it may take another one they know.
+  freshReply: number | null
 }
 
 // What the student has done in the lesson: practised it at all, and each way they went through it,
@@ -117,31 +120,34 @@ export function drawPracticePath(paths: readonly PracticePath[], seen: readonly 
 // never seen, whatever comes after it. So the paths are grouped by the reply where they leave what
 // the student knows, and the group that happens most often wins; inside it, the most common path.
 // The main line counts as seen: the lesson always shows it first.
-export function nextDeviation(paths: readonly PracticePath[], seen: readonly PracticePath[]): PracticePath | null {
+export function nextDeviation(paths: readonly PracticePath[], seen: readonly PracticePath[]): { path: PracticePath; reply: number } | null {
   const known = [...paths.slice(0, 1), ...seen]
-  const groups = new Map<string, { weight: number; best: PracticePath }>()
+  const groups = new Map<string, { weight: number; path: PracticePath; reply: number }>()
   for (const path of paths) {
     if (known.includes(path)) continue
-    const length = path.sans.findIndex((_, ply) => !known.some((other) => goesThrough(other.sans, path.sans.slice(0, ply + 1)))) + 1
-    if (length === 0) continue
-    const reply = path.sans.slice(0, length).join(' ')
-    const group = groups.get(reply)
-    groups.set(reply, {
+    const reply = path.sans.findIndex((_, ply) => !known.some((other) => goesThrough(other.sans, path.sans.slice(0, ply + 1)))) + 1
+    if (reply === 0) continue
+    const key = path.sans.slice(0, reply).join(' ')
+    const group = groups.get(key)
+    groups.set(key, {
       weight: (group?.weight ?? 0) + path.weight,
-      best: group && group.best.weight >= path.weight ? group.best : path,
+      path: group && group.path.weight >= path.weight ? group.path : path,
+      reply,
     })
   }
-  return [...groups.values()].sort((a, b) => b.weight - a.weight)[0]?.best ?? null
+  return [...groups.values()].sort((a, b) => b.weight - a.weight)[0] ?? null
 }
 
 export function practicePathsOf(moves: readonly PathNode[], history: PathHistory, random: () => number): PracticePaths {
   const paths = practicePaths(moves)
   const seen = seenPaths(paths, history)
+  const fresh = nextDeviation(paths, seen)
   return {
     seen: seen.length,
     total: paths.length,
     next: drawPracticePath(paths, seen, random)?.sans ?? [],
-    fresh: nextDeviation(paths, seen)?.sans ?? null,
+    fresh: fresh?.path.sans ?? null,
+    freshReply: fresh?.reply ?? null,
   }
 }
 

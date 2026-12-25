@@ -123,7 +123,7 @@ describe('from memory', () => {
     store().handlePlayerMove('g1', 'f3')
     expect(store()).toMatchObject({ status: 'waiting', currentNodeId: 'm2' })
     store().playNextMove()
-    expect(store()).toMatchObject({ step: 'recall', status: 'completed', currentNodeId: 'm4', trained: true })
+    expect(store()).toMatchObject({ step: 'recall', status: 'completed', currentNodeId: 'm4', trained: ['m2'] })
     expect(costs()).toEqual(cost)
   })
 })

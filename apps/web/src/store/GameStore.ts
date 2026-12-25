@@ -8,9 +8,12 @@ import { failedMoves } from '@/lib/memory-page'
 import { newAttemptId, type CompletionFailure, type PendingReport } from '@/lib/pending-completion'
 import {
   judgePracticeMove,
+  lessonVerdict,
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
   PRACTICE_SHOWN_MAX_PATHS,
+  reviewQuality,
+  studentMoveCount,
   studentMoveNumber,
   walkPath,
   type ExerciseCompletion,
@@ -86,8 +89,45 @@ function onward(s: GameState, nodeId: string) {
   return path && !s.shown.some(samePath(path)) ? { ...at, shown: [...s.shown, path].slice(-PRACTICE_SHOWN_MAX_PATHS) } : at
 }
 
-// The reply still to be offered at the end of the line.
-export const toOffer = (s: Pick<GameState, 'deviation' | 'shown'>) => (s.deviation && !s.shown.some(samePath(s.deviation)) ? s.deviation : null)
+// Another reply of the other side: the way through the lesson that has it, and how many moves of that
+// way lead to it, itself included. On the way there may be replies the student has already seen.
+export interface Deviation {
+  path: string[]
+  reply: number
+}
+
+// What a lesson may offer after its line: another reply, or a move to answer again.
+export type Offer = Deviation | { ask: string }
+
+const unseen = ({ deviation, shown }: Pick<GameState, 'deviation' | 'shown'>) => (deviation && !shown.some(samePath(deviation.path)) ? deviation : null)
+
+// What there is to offer now: after the line along the arrow, the reply not seen yet; after memory,
+// the first of the list its end drew up.
+export const toOffer = (s: Pick<GameState, 'deviation' | 'shown' | 'todo'>): Offer | null => (s.todo ? (s.todo[0] ?? null) : unseen(s))
+
+// At the end of the line from memory. Who skipped the arrow gets the question they missed and the
+// reply they never saw; a review, only the reply, and only when the line came back well.
+function offersAfter(s: GameState): Offer[] {
+  if (!s.after) return []
+  const reply = unseen(s)
+  const missed = s.after === 'known' ? failedMoves(s.exerciseMoves, s).find((move) => move.fen in s.questions) : undefined
+  const almost = s.after === 'review' && lessonVerdict({ quality: reviewQuality(s, studentMoveCount(s.exerciseMoves)), revealedMoves: s.revealedMoves }, { isTutorial: false }) === 'almost'
+  return [...(missed ? [{ ask: missed.id }] : []), ...(reply && !almost ? [reply] : [])]
+}
+
+// After memory, with what is still to be offered: its page, or the lesson's end.
+const afterMemory = (s: GameState, todo: Offer[]) => ({
+  ...standing(s, todo.length > 0 ? 'offer' : 'recall', mainLine(s.exerciseMoves).at(-1)?.id ?? null),
+  training: [],
+  todo,
+})
+
+// Where another reply left in the middle had begun.
+function branchStart({ exerciseMoves, deviation }: GameState, path: string[]): string | null {
+  const offered = deviation && deviation.path.slice(0, path.length).join(' ') === path.join(' ') && path.length >= deviation.reply
+  const reply = offered ? walkPath(exerciseMoves, path)[deviation.reply - 1] : deviationOf(exerciseMoves, path)
+  return reply?.parentId ?? null
+}
 
 // One more entry of the run's detail; past the limit the list only stops growing.
 const noted = <T>(list: T[], entry: T): T[] => (list.length < PRACTICE_DETAIL_MAX_MOVES ? [...list, entry] : list)
@@ -117,9 +157,10 @@ export interface SetupOptions {
   // author's text when there is a card about it.
   questions?: Record<string, string | null>
   card?: boolean
-  // The way of the lesson to offer after the line, and the ones already shown in this run.
-  deviation?: string[] | null
+  // The reply to offer after the line, and the ways already shown in this run.
+  deviation?: Deviation | null
   shown?: string[][]
+  after?: GameState['after']
 }
 
 export interface GameState {
@@ -154,9 +195,11 @@ export interface GameState {
   // What was tried in this position and was not it.
   tried: string[]
   refutation: Refutation | null
-  // The moves that got away still to be trained, the one on the board first; `trained` once all were.
+  // The moves that got away still to be trained, the one on the board first; `trained`, the ones that were.
   training: string[]
-  trained: boolean
+  trained: string[]
+  // The lesson's end was already on screen: coming back to it, nothing sounds or walks again.
+  closed: boolean
   // A move of the line the board shows in place of where the run stands.
   lookingAt: string | null
   // Moves as good as the book's tried in a row in this position.
@@ -164,11 +207,19 @@ export interface GameState {
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
-  deviation: string[] | null
+  deviation: Deviation | null
+  // Why the line was asked from memory without the arrow first, which decides what its end offers: the
+  // student said they knew it, or it is its day. Null when nothing is offered.
+  after: 'known' | 'review' | null
+  // What is still to be offered after memory; null until its last move is recorded and read.
+  todo: Offer[] | null
   // The other replies shown with the arrow in this run, kept with its result (see PracticeDetail).
   shown: string[][]
-  // Where the line stopped when another reply was opened in the middle of it; null when it had ended.
-  aside: Pick<GameState, 'exerciseMoves' | 'startNodeId' | 'currentNodeId'> | null
+  // How many of them the server already has.
+  reported: number
+  // The line left for another reply, to come back to: in the middle of it, or once played from memory.
+  // Null when memory comes next.
+  aside: (Pick<GameState, 'exerciseMoves' | 'startNodeId' | 'currentNodeId'> & { step: 'play' | 'recall' }) | null
   // The pieces going back to where another reply begins: the positions still to pass and how many there were.
   rewind: { to: (string | null)[]; count: number } | null
   // The move a reload brought the student back to, until they go on; null when nothing was resumed.
@@ -211,8 +262,11 @@ export interface GameState {
   playPreviousMove: () => void
   goBackTo: (nodeId: string) => void
   // Another reply of the other side, along the arrow; and from its end back to the line it left.
-  openBranch: (path: string[]) => void
+  openBranch: (path: string[], reply?: number) => void
   backToLine: () => void
+  // The last move from memory has been seen: what comes after it. And the offer turned down.
+  endLine: () => void
+  declineOffer: () => void
   // After the end: the moves that got away, one by one. Nothing in it is recorded.
   train: () => void
   lookAt: (nodeId: string | null) => void
@@ -245,9 +299,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   questions: {},
   answered: [],
   training: [],
-  trained: false,
+  trained: [],
+  closed: false,
   deviation: null,
+  after: null,
+  todo: null,
   shown: [],
+  reported: 0,
   aside: null,
   rewind: null,
   ...fresh,
@@ -269,7 +327,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
-    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, questions = {}, deviation = null, shown = [] } = options
+    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, questions = {}, deviation = null, shown = [], after = null } = options
     const firstMove = firstChild(movesTree, null)
     const playerColor = forcedPlayerColor ?? studentSide(initialFen, movesTree)
     const initialComment = autoPlayFirst
@@ -302,9 +360,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       questions,
       answered: [],
       training: [],
-      trained: false,
+      trained: [],
+      closed: false,
       deviation,
+      after,
+      todo: null,
       shown,
+      reported: 0,
       aside: null,
       rewind: null,
       ...fresh,
@@ -474,15 +536,19 @@ export const useGameStore = create<GameState>((set, get) => ({
   playNextMove: () => {
     const s = get()
     const offered = toOffer(s)
-    if (s.step === 'offer' && offered) return s.openBranch(offered)
+    if (s.step === 'offer' && offered) {
+      if ('path' in offered) return s.openBranch(offered.path, offered.reply)
+      return set({ ...standing(s, 'train', findNode(s.exerciseMoves, offered.ask)?.parentId ?? null), training: [offered.ask], todo: s.todo && s.todo.slice(1) })
+    }
     if (s.step === 'play' && s.status === 'completed' && offered) return set(standing(s, 'offer', s.currentNodeId))
     if (s.status === 'completed') return
     if (s.rewind) return set(standing(s, 'branch', s.startNodeId))
     if (s.step === 'train' && s.status === 'waiting') {
-      const [next, ...rest] = s.training.slice(1)
+      const [done, next, ...rest] = s.training
+      const trained = [...s.trained, done]
       const { parentId } = findNode(s.exerciseMoves, next ?? null) ?? {}
-      if (next && parentId !== undefined) return set({ ...standing(s, 'train', parentId), training: [next, ...rest] })
-      return set({ ...standing(s, 'recall', mainLine(s.exerciseMoves).at(-1)?.id ?? null), training: [], trained: true })
+      if (next && parentId !== undefined) return set({ ...standing(s, 'train', parentId), training: [next, ...rest], trained })
+      return set({ ...afterMemory(s, s.todo ?? []), trained })
     }
     if (s.step === 'open') return set(standing(s, s.startNodeId ? 'known' : 'play', null))
     if (s.step === 'known') return set(standing(s, 'play', s.startNodeId))
@@ -548,21 +614,25 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (isGuided(s.step) && findNode(s.exerciseMoves, nodeId)) set({ ...standing(s, s.step, nodeId), streak: 0 })
   },
 
-  openBranch: (sans) => {
+  openBranch: (sans, upTo) => {
     const s = get()
     const path = walkPath(s.exerciseMoves, sans)
     const stood: (string | null)[] = [s.currentNodeId]
     for (let node = findNode(s.exerciseMoves, s.currentNodeId); node; node = findNode(s.exerciseMoves, node.parentId)) stood.push(node.parentId)
-    const reply = path.find((move) => !stood.includes(move.id))
-    if (!reply) return
+    const parting = path.findIndex((move) => !stood.includes(move.id))
+    const at = upTo === undefined ? parting : upTo - 1
+    const reply = path[at]
+    if (parting < 0 || !reply) return
     const exerciseMoves = alongPath(s.exerciseMoves, sans)
-    const back = stood.slice(1, stood.indexOf(reply.parentId) + 1)
+    // Back to where the two ways part, and on through the replies already seen.
+    const back = [...stood.slice(1, stood.indexOf(path[parting].parentId) + 1), ...path.slice(parting, at).map((move) => move.id)]
     set({
       ...standing({ ...s, exerciseMoves }, 'branch', reply.parentId),
       exerciseMoves,
       startNodeId: reply.parentId,
       status: 'thinking',
-      aside: s.step === 'offer' ? null : { exerciseMoves: s.exerciseMoves, startNodeId: s.startNodeId, currentNodeId: s.currentNodeId },
+      aside: s.step === 'offer' && !s.todo ? null : { step: s.todo ? 'recall' : 'play', exerciseMoves: s.exerciseMoves, startNodeId: s.startNodeId, currentNodeId: s.currentNodeId },
+      todo: s.todo && s.todo.slice(1),
       streak: 0,
       // The board goes back move by move, so nobody loses the thread.
       ...(back.length > 0 && { currentNodeId: s.currentNodeId, fen: s.fen, rewind: { to: back, count: back.length } }),
@@ -571,22 +641,38 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   backToLine: () => {
     const s = get()
-    if (s.aside) set({ ...standing({ ...s, ...s.aside }, 'play', s.aside.currentNodeId), ...s.aside, aside: null })
+    if (!s.aside) return
+    const { step, ...line } = s.aside
+    set({ ...line, ...(step === 'recall' ? afterMemory({ ...s, ...line }, s.todo ?? []) : standing({ ...s, ...line }, step, line.currentNodeId)), aside: null })
+  },
+
+  endLine: () => {
+    const s = get()
+    if (s.step !== 'recall' || s.status !== 'completed' || s.todo) return
+    const todo = offersAfter(s)
+    set(todo.length > 0 ? afterMemory(s, todo) : { todo })
+  },
+
+  declineOffer: () => {
+    const s = get()
+    if (s.step === 'offer' && s.todo) set(afterMemory(s, s.todo.slice(1)))
   },
 
   train: () => {
     const s = get()
-    const training = s.step === 'recall' && s.status === 'completed' ? failedMoves(s.exerciseMoves, s) : []
-    if (training.length > 0) set({ ...standing(s, 'train', training[0].parentId), training: training.map((move) => move.id) })
+    const training = s.step === 'recall' && s.status === 'completed' ? failedMoves(s.exerciseMoves, s).filter((move) => !s.trained.includes(move.id)) : []
+    if (training.length > 0) set({ ...standing(s, 'train', training[0].parentId), training: training.map((move) => move.id), closed: true })
   },
 
   lookAt: (nodeId) => set({ lookingAt: nodeId }),
 
-  setCompletion: (completion) => set({ completion, completionStatus: 'saved', completionFailure: null }),
+  // A run sent again only adds what was shown: what it was worth is the first answer.
+  setCompletion: (completion) => set((s) => ({ completion: s.completion ?? completion, completionStatus: 'saved', completionFailure: null })),
 
   startSavingCompletion: () =>
     set((s) => ({
       completionStatus: 'saving',
+      reported: s.shown.length,
       seconds: s.seconds ?? (s.startedAt === null ? null : Math.min(PRACTICE_DETAIL_MAX_SECONDS, Math.max(0, Math.round((Date.now() - s.startedAt) / 1000)))),
     })),
 
@@ -608,7 +694,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { combo, hintLevel, startedAt, completion } = 'step' in run ? run : { combo: 0, hintLevel: 0 as const, startedAt: null, completion: null }
     // In the middle of another reply, the line is the one it opens.
     const branch = 'step' in run && run.step === 'branch' && path
-      ? { step: 'branch' as const, exerciseMoves: alongPath(s.exerciseMoves, path), startNodeId: deviationOf(s.exerciseMoves, path)?.parentId ?? null }
+      ? { step: 'branch' as const, exerciseMoves: alongPath(s.exerciseMoves, path), startNodeId: branchStart(s, path) }
       : null
     const walked = path && walkPath(s.exerciseMoves, path)
     const node = walked && walked.length === path.length ? walked[walked.length - 1] : mainLine(s.exerciseMoves).at(-1)
@@ -617,7 +703,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       ...branch,
       ...at,
+      // Back at the end, nothing is offered again.
+      todo: at.step === 'recall' && at.status === 'completed' ? [] : null,
+      after: ('after' in run && run.after) || s.after,
       shown,
+      reported: completion ? shown.length : 0,
       comment: at.status === 'completed' && node ? landingComment('completed', node, done, done) : at.comment,
       resumedAt: at.currentNodeId === s.startNodeId ? null : at.currentNodeId,
       mistakes,

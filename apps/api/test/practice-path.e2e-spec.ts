@@ -61,16 +61,16 @@ describe('Practice that takes a deviation (e2e)', () => {
 
   it('draws the next practice among the paths seen, and says which deviation to show next', async () => {
     random = jest.spyOn(Math, 'random').mockReturnValue(0.99)
-    expect(await paths()).toEqual({ seen: 0, total: 3, next: MAIN, fresh: BISHOP })
+    expect(await paths()).toEqual({ seen: 0, total: 3, next: MAIN, fresh: BISHOP, freshReply: 4 })
 
     await send({ path: MAIN }).expect(201)
-    expect(await paths()).toEqual({ seen: 1, total: 3, next: MAIN, fresh: BISHOP })
+    expect(await paths()).toEqual({ seen: 1, total: 3, next: MAIN, fresh: BISHOP, freshReply: 4 })
 
     await send({ path: MAIN, shown: [BISHOP] }).expect(201)
-    expect(await paths()).toEqual({ seen: 2, total: 3, next: BISHOP, fresh: PAWN })
+    expect(await paths()).toEqual({ seen: 2, total: 3, next: BISHOP, fresh: PAWN, freshReply: 4 })
 
     await send({ path: PAWN }).expect(201)
-    expect(await paths()).toMatchObject({ seen: 3, total: 3, fresh: null })
+    expect(await paths()).toMatchObject({ seen: 3, total: 3, fresh: null, freshReply: null })
   })
 
   it('adds the deviations accepted after the run was recorded, and nothing else', async () => {

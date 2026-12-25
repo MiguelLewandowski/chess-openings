@@ -18,6 +18,7 @@ export const challenge = defineMessages(
     pieceAt: '{piece} de {square}',
     wrong: {
       flees: 'É xeque, mas o rei foge para {at}.',
+      'king-takes': 'É xeque, mas o rei captura {piece} em {at}.',
       captured: 'É xeque, mas {by} captura em {at}.',
       blocked: 'É xeque, mas {by} entra na frente, em {at}.',
       stalemate: 'Empate: o rei não está em xeque e não tem para onde ir.',
@@ -63,6 +64,7 @@ export const challenge = defineMessages(
       block: 'A peça entrou na frente e tapou o xeque.',
       other: 'Isso.',
       flees: 'É só xeque: o rei foge para {at}.',
+      'king-takes': 'É só xeque: o rei captura {piece} em {at}.',
       captured: 'É só xeque: {by} captura em {at}.',
       blocked: 'É só xeque: {by} entra na frente, em {at}.',
     },
@@ -106,6 +108,7 @@ export const challenge = defineMessages(
       pieceAt: '{piece} on {square}',
       wrong: {
         flees: 'It is check, but the king escapes to {at}.',
+        'king-takes': 'It is check, but the king takes {piece} on {at}.',
         captured: 'It is check, but {by} takes on {at}.',
         blocked: 'It is check, but {by} gets in the way on {at}.',
         stalemate: 'A draw: the king is not in check and has nowhere to go.',
@@ -151,6 +154,7 @@ export const challenge = defineMessages(
         block: 'The piece got in the way and stopped the check.',
         other: 'That is it.',
         flees: 'It is only check: the king escapes to {at}.',
+        'king-takes': 'It is only check: the king takes {piece} on {at}.',
         captured: 'It is only check: {by} takes on {at}.',
         blocked: 'It is only check: {by} gets in the way on {at}.',
       },
@@ -193,6 +197,7 @@ export const challenge = defineMessages(
       pieceAt: '{piece} de {square}',
       wrong: {
         flees: 'Es jaque, pero el rey escapa a {at}.',
+        'king-takes': 'Es jaque, pero el rey captura {piece} en {at}.',
         captured: 'Es jaque, pero {by} captura en {at}.',
         blocked: 'Es jaque, pero {by} se interpone en {at}.',
         stalemate: 'Tablas: el rey no está en jaque y no tiene adónde ir.',
@@ -238,6 +243,7 @@ export const challenge = defineMessages(
         block: 'La pieza se interpuso y tapó el jaque.',
         other: 'Eso es.',
         flees: 'Es solo jaque: el rey escapa a {at}.',
+        'king-takes': 'Es solo jaque: el rey captura {piece} en {at}.',
         captured: 'Es solo jaque: {by} captura en {at}.',
         blocked: 'Es solo jaque: {by} se interpone en {at}.',
       },

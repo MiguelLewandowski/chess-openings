@@ -99,6 +99,19 @@ describe('auditCourse', () => {
     expect(blocks).toEqual(['lição 1, cartão "Crítica: após 2...Cc6": não merece cartão, só 5,0% dos jogadores do nível erram'])
   })
 
+  it('should block a rare card only when it comes back for review and nobody waived it', async () => {
+    const engine = engineOf({ [AFTER_NC6]: [['Nf3', 40], ['h4', -100]] })
+    const explorer = gamesOf({ '1.e4': { e5: 1 }, '1.e4 e5 2.Bc4': { Nc6: 0.004, Nf6: 0.996 }, [AFTER_NC6]: { Nf3: 0.5, h4: 0.5 } })
+    const course = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 Nf6 3. d3')}`
+    const trap = CARD.replaceAll('| Crítica: após', '| Armadilha: após')
+    expect((await audit(`${course}\n${CARD}`, { engine, explorer })).blocks).toEqual([])
+    expect((await audit(`${course}\n${trap}`, { engine, explorer })).blocks).toEqual([
+      'lição 1, cartão "Armadilha: após 2...Cc6": não merece cartão, aparece em 0,40% das partidas (mínimo 0,50%)',
+    ])
+    const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
+    expect((await audit(`${course}\n${trap}`, { engine, explorer, waived })).blocks).toEqual([])
+  })
+
   it('should block a common reply without an answer, unless waived', async () => {
     const explorer = gamesOf({ '1.e4 e5 2.Bc4': { Nc6: 0.9, d6: 0.1 } })
     const two = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 Nf6 3. d3')}`

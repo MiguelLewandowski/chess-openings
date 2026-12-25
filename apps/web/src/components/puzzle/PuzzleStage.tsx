@@ -11,13 +11,14 @@ import type { Messages } from '@/i18n/messages'
 
 // The puzzle's stage: the lesson's board, fed by the store, and the credit at the foot of the sheet
 // (the database's license asks for nothing, but credit is due).
-export function PuzzleStage({ children, credit = true }: { children: ReactNode; credit?: boolean }) {
+// `atRest`: nothing on the board yet, because the student is the one who starts.
+export function PuzzleStage({ children, credit = true, atRest }: { children: ReactNode; credit?: boolean; atRest?: boolean }) {
   const { t } = useI18n()
   return (
     <DrillStage
       board={
         <BoardFrame inked className="w-full aspect-square">
-          <Board />
+          <Board atRest={atRest} />
         </BoardFrame>
       }
       foot={credit && <LichessCredit>{t.puzzle.credit}</LichessCredit>}

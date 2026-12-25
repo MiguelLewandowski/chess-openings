@@ -334,6 +334,37 @@ O pedido é o comentário antes do primeiro lance (até 25 palavras), com as mar
   nenhum lance ou aceita todos, ou a pergunta não tem resposta. `lessons:import <arquivo> --check`
   mostra cada resposta calculada, sem banco.
 
+### Conferindo os desafios antes de importar (`lessons:challenges`)
+
+```bash
+pnpm lessons:challenges desafios.json                  # motor, base de finais e tabuleiro
+pnpm lessons:challenges desafios.json --so-tabuleiro   # sem motor e sem internet
+pnpm lessons:challenges desafios.json --frases         # lista também as frases que ele não sabe conferir
+```
+
+O arquivo é uma lista de desafios, ou `{ "desafios": [...] }`:
+
+```json
+{ "id": "m3", "licao": "O mate do corredor", "ordem": 3, "fen": "...", "vez": "brancas",
+  "tipo": "move", "pede": "Dê o mate.", "aceita": ["Rd8#"], "fala": "", "acerto": "...",
+  "erros": { "Rd7": "A torre não ataca o rei." }, "fonte": "..." }
+```
+
+`aceita` é uma regra da tabela acima, os lances em notação inglesa ou as casas. `verdict` usa `lance`,
+`resposta` e `opcoes`; `play` usa `meta`, `limite` e `rival`. Os nomes do app (`kind`, `ask`, `rule`,
+`accept`, `after`, `misses`...) também servem.
+
+- **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
+  que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
+  fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
+- **confira**: o programa não tem certeza, e uma pessoa olha.
+- O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").
+  Se nenhum serve, ele só avisa quando há outro lance tão bom quanto os aceitos.
+- Das frases ele confere só fatos: peça e casa, fileira e coluna, fuga do rei, quem captura, quem entra
+  na frente, defesa, xeque, mate e afogamento. As outras são contadas, não aprovadas.
+
+As regras são lidas do tabuleiro de novo, sem usar o código do importador.
+
 ## Livros de finais (`lessons:livro`)
 
 Um livro é um JSON em [`livros/`](livros/) com a mesma forma dos tutoriais (lição =
@@ -393,7 +424,7 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 |---|---|
 | Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
-| Cartão repetido, raro (menos de 0,5% das partidas) ou que quase todos acertam | |
+| Cartão repetido ou que quase todos acertam; cartão que volta na revisão (Armadilha) em posição rara, menos de 0,5% das partidas e fora das dispensas | |
 | Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
 | "Decisiva" abaixo de 3,00; "equilibrada" acima de 1,00; "melhor" com desvantagem | "Equilibrada" acima de 0,60; "melhor" abaixo de 0,25 |
 | Linha citada no texto que não é legal | |
@@ -429,6 +460,8 @@ pnpm lessons:alternatives <curso>.medidas.json --slug <slug> --apply
   vale tudo o que cumpre o pedido.
 - Havendo mate em 1, ganhar de outro jeito é deslize: "Ainda ganha, mas havia mate agora."
 - A demonstração de uma lição que tem exercício próprio só recebe os lances que também servem.
+- Lance popular que passa do limite por pouco (perde até 0,50, ou até 0,80 onde o do curso seria a única
+  resposta) é medido de novo, mais fundo, antes de virar erro.
 - **Motivos**: saem do tabuleiro, só em português. Para trocar algum, `--motivos <arquivo>` com
   `[{ "fen", "san", "why" }]`. Num lance que também serve, o motivo passa a recusá-lo neste exercício.
   Motivo sem lugar é avisado, e a saída é com erro.
