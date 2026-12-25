@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { cache } from "react"
-import { ChallengeLesson } from "@/components/challenge/ChallengeLesson"
+import { ChallengeLesson } from "@/components/challenge/ChallengeLessonLoader"
 import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import { FirstPosition } from "@/components/chess/FirstPosition"
