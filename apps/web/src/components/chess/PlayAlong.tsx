@@ -9,24 +9,27 @@ import { format } from '@/i18n/format'
 import { useIdle } from '@/hooks/useIdle'
 import { useNarration } from '@/hooks/useNarration'
 import { citedShapes, moveArrow, withoutPlayableArrows } from '@/lib/board-shapes'
-import { coachComment, coachLine, moveLabel, type CoachLine } from '@/lib/coach-message'
+import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { coachVoice } from '@/lib/coach-voice'
 import { cn } from '@/lib/cn'
 import { lastMoveSquares } from '@/lib/last-move'
 import { mainLine } from '@/lib/lesson-reader'
-import { previousStop } from '@/lib/lesson-steps'
-import { formatMoves, useNotationStyle } from '@/lib/notation-preference'
+import { isAsking, previousStop } from '@/lib/lesson-steps'
+import { odds } from '@/lib/odds'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { IDLE_REMINDER_MS, LANDED_MS, OWN_MOVE_LANDED_MS } from '@/lib/timing'
-import { useCourseLanguage } from './CourseLanguage'
+import { WriteButton, useAnswering } from './Answering'
 import DiagramCaption from './DiagramCaption'
 import { GlossaryText } from './GlossaryText'
 import { PositionText } from './KeyboardMove'
+import { QuestionSlip, useQuestion, useSpokenQuestion } from './LessonQuestion'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { MoveSource } from './MoveSource'
 import { NotationToggle } from './NotationToggle'
 import { PlayFromHere } from './PlayFromHere'
-import { TypedMove } from './TypedMove'
+import { useMoveLabel } from '@/hooks/useMoveLabel'
+
+export { useMoveLabel }
 
 // The first moves say what to do in words; after this many the arrow alone does.
 const TURNS_TOLD = 3
@@ -35,8 +38,9 @@ const PLAYED_FOR_ME = 2
 
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
+// At the moves worth thinking about there is no arrow: the page asks, and the sentence comes after.
 export function PlayAlong({ place, margin, demo = false, applied = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void }) {
-  const { fen, status, comment, streak, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+  const { status, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const m = t.play.along
   const label = useMoveLabel()
@@ -49,29 +53,28 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   // Nothing is said of the moves the student already knew: the page starts after them.
   const here = landedId === startNodeId ? undefined : line[index]
   const next = line[line.findIndex((move) => move.id === currentNodeId) + 1]
-  const turn = !!next && !next.isOpponentResponse && (status === 'idle' || status === 'error')
+  const asking = useGameStore(isAsking)
+  const answering = useAnswering()
+  const question = useQuestion()
+  const spokenQuestion = useSpokenQuestion(question, answering)
+  const turn = answering.turn && !asking
 
   const [openAt, setOpenAt] = useState<string | null>(null)
   const more = !!here && openAt === here.id
-  const [pen, setPen] = useState<{ at: string | null; first: string } | null>(null)
-  const writing = turn && pen?.at === currentNodeId ? pen : null
 
   const full = here ? coachComment(here) : null
   const said = full ? (more ? full : coachVoice(full).said) : null
   const markers = here?.visualMarkers ?? null
   const arrowSan = turn ? next.san : null
-  const draw = useCommentSquares((s) => s.draw)
-  useEffect(() => {
-    if (hushed) return draw(null)
-    const cited = said ? citedShapes(markers, said) : []
-    draw(arrowSan ? [...withoutPlayableArrows(cited, fen), ...moveArrow(fen, arrowSan)] : cited)
-  }, [draw, hushed, said, markers, arrowSan, fen])
-  useEffect(() => () => draw(null), [draw])
+  useDrawnSentence({ said, markers, arrowSan, hidden: hushed || asking })
 
   const played = line.slice(0, index + 1).filter((move) => !move.isOpponentResponse).length
   const reminded = useIdle(turn ? currentNodeId : null, IDLE_REMINDER_MS)
   const refused = comment.kind !== 'text' && (comment.key === 'followArrow' || comment.key === 'alsoFollow')
   const resumed = resumedAt !== null && resumedAt === landedId
+  // The other side's reply is what the question is about; an answer worth telling how rare it is, is.
+  const rare = found && here ? odds(here.share) : null
+  const also = comment.kind === 'move' && comment.key === 'alsoGood'
   const aside = turn && streak > PLAYED_FOR_ME ? m.yours : resumed ? t.play.resumed : turn && here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
   const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
 
@@ -83,30 +86,27 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
       place={place}
       page={landedId}
       hushed={hushed}
-      onType={turn ? (first) => setPen({ at: currentNodeId, first }) : undefined}
+      onType={answering.onType}
+      onNothing={asking ? answering.onNothing : undefined}
       foot={
-        writing ? (
-          <TypedMove key={currentNodeId} first={writing.first} onClose={() => setPen(null)} />
-        ) : (
+        answering.pen ?? (asking ? answering.foot : (
           <>
             <button type="button" className="ls-button" data-square data-back disabled={!back} onClick={playPreviousMove} aria-label={m.back}>
               <ChevronLeft aria-hidden />
             </button>
             {/* One button whose words change, so whoever uses the keyboard never loses it. */}
-            <button type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>
+            <button key="main" type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>
               {turn ? m.forMe : next ? theirs : applied ? m.apply : m.memory}
               {!turn && <ChevronRight aria-hidden />}
             </button>
-            {turn && (
-              <button type="button" className="ls-button" data-typed onClick={() => setPen({ at: currentNodeId, first: '' })}>
-                {t.play.typed.label}
-              </button>
-            )}
+            {turn && <WriteButton key="typed" onClick={() => answering.onType?.('')} />}
           </>
-        )
+        ))
       }
     >
-      {here ? (
+      {asking && !hushed ? (
+        <QuestionSlip key={currentNodeId} question={question} answers={answering.answers} />
+      ) : here ? (
         <div key={here.id}>
           <PlayedMove move={here} squares={lastMoveSquares(exerciseMoves, here.id, initialFen)} />
           {said && <Voice line={coachLine.text(said)} />}
@@ -115,9 +115,13 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
       ) : (
         next && turn && !hushed && <p className="ls-voice ls-enter">{format(m.first, { move: label(next) })}</p>
       )}
-      {refused ? <Voice line={comment} aside /> : aside && <p className="ls-aside ls-enter">{aside}</p>}
+      {refused || also ? (
+        <Voice line={comment} aside />
+      ) : rare ? (
+        <p className="ls-aside ls-enter">{format(rare.k === 1 ? t.play.ask.foundOne : t.play.ask.foundMany, rare)}</p>
+      ) : asking ? null : aside && <p className="ls-aside ls-enter">{aside}</p>}
 
-      {here && (
+      {here && !asking && !rare && (
         <>
           <button type="button" className="ls-more" aria-expanded={more} onClick={() => setOpenAt(more ? null : here.id)}>
             <ChevronRight aria-hidden />
@@ -146,23 +150,16 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
           )}
         </>
       )}
-      <Spoken here={here} said={said} turn={turn ? next : undefined} hushed={hushed} />
+      <Spoken here={here} said={said} turn={turn ? next : undefined} hushed={hushed} instead={asking ? spokenQuestion : null} />
     </LessonSheet>
   )
-}
-
-// A move written for the student: numbered, in the course's letters, or in words.
-export function useMoveLabel(): (move: Pick<ExerciseMove, 'san' | 'fen'>) => string {
-  const courseLanguage = useCourseLanguage()
-  const style = useNotationStyle()
-  return (move) => formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage)
 }
 
 const PIECE: Record<string, string> = { K: 'king', O: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' }
 
 // The move on the board: its piece on the square it reached, and its name. The student's moves are
 // written with the pen; the other side's are in print.
-function PlayedMove({ move, squares }: { move: ExerciseMove; squares: ReturnType<typeof lastMoveSquares> }) {
+export function PlayedMove({ move, squares }: { move: ExerciseMove; squares: ReturnType<typeof lastMoveSquares> }) {
   const label = useMoveLabel()
   const mine = !move.isOpponentResponse
   const to = squares?.[1] ?? 'a1'
@@ -183,7 +180,7 @@ function PlayedMove({ move, squares }: { move: ExerciseMove; squares: ReturnType
 
 // One thing the page says, in the language and notation the student reads. A sentence of the course
 // shows on the board the squares it cites.
-function Voice({ line, aside = false }: { line: CoachLine; aside?: boolean }) {
+export function Voice({ line, aside = false }: { line: CoachLine; aside?: boolean }) {
   const { text, language } = useNarration(line)
   return (
     <p className={cn(aside ? 'ls-aside' : 'ls-voice', 'ls-enter')}>
@@ -209,16 +206,28 @@ function LineSoFar({ line }: { line: ExerciseMove[] }) {
 }
 
 // One short line for a screen reader: the move, its sentence and what to do. The arrow is only on
-// the board, so its move is said.
-function Spoken({ here, said, turn, hushed }: { here?: ExerciseMove; said: string | null; turn?: ExerciseMove; hushed: boolean }) {
+// the board, so its move is said. `instead`: what a question says of itself.
+function Spoken({ here, said, turn, hushed, instead }: { here?: ExerciseMove; said: string | null; turn?: ExerciseMove; hushed: boolean; instead: string | null }) {
   const { t } = useI18n()
   const label = useMoveLabel()
-  const parts = hushed ? [] : [here && `${label(here)}.`, said, turn && format(t.play.playThis, { move: label(turn) })]
+  const parts = hushed ? [] : instead !== null ? [instead] : [here && `${label(here)}.`, said, turn && format(t.play.playThis, { move: label(turn) })]
   return (
     <p className="sr-only" role="status">
       {parts.filter(Boolean).join(' ')}
     </p>
   )
+}
+
+// While a sentence is on the page the board draws what it cites, and the arrow of the move to play.
+export function useDrawnSentence({ said, markers, arrowSan = null, hidden = false }: { said: string | null; markers: ExerciseMove['visualMarkers']; arrowSan?: string | null; hidden?: boolean }) {
+  const fen = useGameStore((s) => s.fen)
+  const draw = useCommentSquares((s) => s.draw)
+  useEffect(() => {
+    if (hidden) return draw(null)
+    const cited = said ? citedShapes(markers, said) : []
+    draw(arrowSan ? [...withoutPlayableArrows(cited, fen), ...moveArrow(fen, arrowSan)] : cited)
+  }, [draw, hidden, said, markers, arrowSan, fen])
+  useEffect(() => () => draw(null), [draw])
 }
 
 // The node whose piece has already landed. The student's own move is there at once.
