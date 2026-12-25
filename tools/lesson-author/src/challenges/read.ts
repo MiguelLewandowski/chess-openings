@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 const ALIASES: Record<string, string> = {
   kind: 'tipo', ask: 'pede', rule: 'regra', accept: 'aceita', squares: 'aceita', after: 'acerto', misses: 'erros',
-  move: 'lance', choices: 'opcoes', goal: 'meta', limit: 'limite', side: 'vez', lesson: 'licao', order: 'ordem', defensor: 'rival',
+  move: 'lance', choices: 'opcoes', goal: 'meta', limit: 'limite', side: 'vez', lesson: 'licao', order: 'ordem', defensor: 'rival', guided: 'guiado',
 }
 
 const label = z.union([z.string(), z.number()]).transform(String)
@@ -29,6 +29,8 @@ const entrySchema = z.object({
   meta: z.string().nullish(),
   limite: z.coerce.number().nullish(),
   rival: z.string().nullish(),
+  // The arrow before every move, from the first one.
+  guiado: z.boolean().nullish(),
   fala: phrase,
   acerto: phrase,
   // Some write an empty list where there is no known mistake.

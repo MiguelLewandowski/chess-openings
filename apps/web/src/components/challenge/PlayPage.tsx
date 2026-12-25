@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { askHelp, challengeHelp, missChallenge, solveChallenge, type PlayChallenge } from '@chess-openings/domain'
+import { adviseMove } from '@chess-openings/domain/play/arrow'
 import type { Move } from 'chess.js'
 import { ChessBoard } from '@/components/chess/board/ChessBoard'
 import { LessonSheet } from '@/components/chess/LessonSheet'
@@ -12,7 +13,6 @@ import type { Drawing } from '@/lib/board/drawing'
 import type { Moves } from '@/lib/board/hand'
 import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
-import { adviseMove } from '@/lib/challenge-coach'
 import { gameAfterMove, gameAfterReply, leavesNoMove, rivalReply, type GameState } from '@/lib/challenge-game'
 import { impossibleReason, moveByHand, shutSquares, type ShutSquare } from '@/lib/challenge-proof'
 import { markDrawings } from '@/lib/challenge-run'
@@ -53,7 +53,9 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
   const [past, setPast] = useState<{ before: Standing; after: string }[]>([])
   // The first time, the move that draws is stopped before it happens.
   const [warned, setWarned] = useState(false)
-  const help = challengeHelp(run)
+  // In a guided game the arrow is the lesson: it was not asked for, and the game still ends clean.
+  const guided = challenge.guided ?? false
+  const help = guided ? 'answer' : challengeHelp(run)
   // Who follows the arrow is not also counted against.
   const limit = help === 'answer' ? Infinity : challenge.limit
   const { goal, rival } = challenge
@@ -182,7 +184,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
         }
       >
         <ChallengeText run={run} ask={challenge.ask} again={again && state !== 'won'} takeFocus={takeFocus} reply={reply}>
-          {state === 'on' && <p className="ls-aside">{help === 'answer' ? (advice ? c.help.answer : '') : format(c.play.count, { n: Math.min(game.moves + 1, challenge.limit), limit: challenge.limit })}</p>}
+          {state === 'on' && <p className="ls-aside">{help === 'answer' ? (advice && !guided ? c.help.answer : '') : format(c.play.count, { n: Math.min(game.moves + 1, challenge.limit), limit: challenge.limit })}</p>}
         </ChallengeText>
       </LessonSheet>
     </ChallengeFrame>

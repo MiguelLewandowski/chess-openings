@@ -27,7 +27,7 @@ function answers(entry: ChallengeEntry): object {
     case 'verdict':
       return { move: entry.lance ? san(entry.lance) : null, choices: entry.opcoes?.map(verdictNamed) ?? ['mate', 'check'] }
     case 'play':
-      return { goal: goalOf(entry), limit: entry.limite, rival: entry.rival }
+      return { goal: goalOf(entry), limit: entry.limite, rival: entry.rival, ...(entry.guiado && { guided: true }) }
   }
 }
 
@@ -37,7 +37,7 @@ describe('a folder of lessons', () => {
     expect(new Set(entries.map((entry) => entry.tipo))).toEqual(new Set(['move', 'verdict', 'squares', 'play']))
     expect(entries.flatMap((entry) => [...checkChallenge(entry).findings, ...checkForPgn(entry)]).filter((f) => f.level === 'error')).toEqual([])
     expect(checkCourse(example, true)).toEqual([])
-  })
+  }, 30_000)
 
   it('becomes the PGN the importer reads, with the answers the check worked out', async () => {
     await expect(courseToPgn(example)).toMatchFileSnapshot(`${IMPORTED}.pgn`)

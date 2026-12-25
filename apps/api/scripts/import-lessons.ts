@@ -248,7 +248,7 @@ function answerOf(challenge: Challenge): string {
     case 'verdict':
       return `${challenge.move ? `depois de ${challenge.move}: ` : ''}${challenge.choices.join(' ou ')}`
     case 'play':
-      return `${challenge.goal} em ${challenge.limit}, adversário ${challenge.rival}`
+      return `${challenge.goal} em ${challenge.limit}, adversário ${challenge.rival}${challenge.guided ? ', com a seta' : ''}`
   }
 }
 

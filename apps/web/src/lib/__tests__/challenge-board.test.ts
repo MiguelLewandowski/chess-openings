@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { doStep, keyOf, legalSteps, nameOf, readBoard, rivalSteps, undoStep } from '../challenge-board'
+import { doStep, keyOf, legalSteps, nameOf, readBoard, rivalSteps, undoStep } from '@chess-openings/domain/play/board'
 import { rivalReply } from '../challenge-game'
 
 const POSITIONS = [
