@@ -24,6 +24,7 @@ export const errors = defineMessages(
       label: 'Carregando',
       text: 'Carregando…',
     },
+    noAnswer: 'Sem resposta. Confira a internet e tente de novo.',
   },
   {
     en: {
@@ -47,6 +48,7 @@ export const errors = defineMessages(
         label: 'Loading',
         text: 'Loading…',
       },
+      noAnswer: 'No answer. Check your connection and try again.',
     },
     es: {
       route: {
@@ -69,6 +71,7 @@ export const errors = defineMessages(
         label: 'Cargando',
         text: 'Cargando…',
       },
+      noAnswer: 'Sin respuesta. Revisa la conexión e inténtalo de nuevo.',
     },
   },
 )

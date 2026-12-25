@@ -3,7 +3,7 @@ import type { LessonStep } from './lesson-steps'
 import type { SparringOutcome } from './sparring'
 
 // When the page-turn and the mate sounds play. Pure, so the rules are tested without a browser;
-// the synthesis lives in sound.ts.
+// the synthesis lives in sound-scores.ts.
 
 // --- Turning a book's pages -------------------------------------------------------------------
 
@@ -38,7 +38,7 @@ export function createPageTurnGate(gapMs = PAGE_TURN_GAP_MS) {
 }
 
 // A thumb riffling through a book: the leaves slipping off it one by one, the thumb dragging
-// along the edge, the pile settling at the end (how each sounds is in sound.ts; `click` is the
+// along the edge, the pile settling at the end (how each sounds is in sound-scores.ts; `click` is the
 // pitch of the leaf, `slide` and `slideLength` its slide). The thumb speeds up
 // (each gap shorter than the one before) and lets go more softly towards the end, and no two
 // leaves are alike. Times in seconds from the start, pitches in Hz (the middle of each filter).

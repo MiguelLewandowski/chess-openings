@@ -9,6 +9,7 @@ import { courseName } from "@/lib/course-name";
 import { courseScreen } from "@/lib/course-language";
 import { getI18n } from "@/i18n/server";
 import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame";
+import { PreviewStrip } from "@/components/course/PreviewStrip";
 import { PathChoice } from "./PathChoice";
 import { CourseNotebook } from "./CourseNotebook";
 
@@ -38,10 +39,15 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   // The whole screen speaks the course language; the menu and the way back keep the interface one.
   const screen = courseScreen((await getI18n()).locale, opening.language);
   const { t, locale } = screen;
+  const strip = opening.access.status === "DRAFT" && (
+    <PreviewStrip>
+      <span lang={screen.interfaceLocale}>{screen.nav.courses.preview.strip}</span>
+    </PreviewStrip>
+  );
 
   if (openingView(opening, { switching: query.trocar !== undefined }) === "choose") {
     return (
-      <CourseScreenFrame screen={screen}>
+      <CourseScreenFrame screen={screen} strip={strip}>
         <PathChoice opening={opening} token={session?.apiToken ?? null} locale={locale} t={t.openings} nav={screen.nav.openings} />
       </CourseScreenFrame>
     );
@@ -58,7 +64,7 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   const [due, opponent] = await Promise.all([dueReviews, suggested]);
 
   return (
-    <CourseScreenFrame screen={screen}>
+    <CourseScreenFrame screen={screen} strip={strip}>
       <CourseNotebook
         opening={opening}
         due={due}

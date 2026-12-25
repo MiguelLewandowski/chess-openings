@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
-import { NextResponse, type NextRequest } from 'next/server'
+import { redirect } from 'next/navigation'
+import type { NextRequest } from 'next/server'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { loginPathFor } from '@/lib/safe-next-path'
@@ -11,8 +12,8 @@ import { TRAIL_FROM_PARAM, TRAIL_PATH, trailFollowTarget, trailOptions } from '@
 // the API does not answer.
 export async function GET(request: NextRequest) {
   const session = await getSession()
-  if (!session) return NextResponse.redirect(new URL(loginPathFor(TRAIL_PATH), request.url))
+  if (!session) redirect(loginPathFor(TRAIL_PATH))
   const trail = await apiClient.trail.progress(session.apiToken, trailOptions(await cookies(), session.userId)).catch(() => null)
   const fromStep = request.nextUrl.searchParams.get(TRAIL_FROM_PARAM)
-  return NextResponse.redirect(new URL(trail ? trailFollowTarget(trail, fromStep) : TRAIL_PATH, request.url))
+  redirect(trail ? trailFollowTarget(trail, fromStep) : TRAIL_PATH)
 }
