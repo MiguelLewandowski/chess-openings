@@ -78,6 +78,16 @@ describe('Lesson whose line changed (e2e)', () => {
     expect(await open(1)).toMatchObject({ changed: false, paths: { seen: 2, total: 2 } })
   })
 
+  it('brings the new line back tomorrow, and the pawn waits where the old one took it', async () => {
+    await practise(1)
+    await ctx.prisma.userProgress.updateMany({ where: { exerciseId: lessons[1].exercises[0].id }, data: { interval: 16, repetitions: 3, rank: 6, nextReview: new Date() } })
+    await update(NEW)
+
+    expect((await practise(1)).body).toMatchObject({ intervalDays: 1, pawn: { from: 6, to: 6, daysAway: null }, celebration: { earlyPractice: false } })
+    // They have seen it now: played again on the same day, it is the extra training it always was.
+    expect((await practise(1)).body).toMatchObject({ intervalDays: 1, celebration: { earlyPractice: true } })
+  })
+
   it('says nothing to who never played it, nor of the lessons that kept their line', async () => {
     await practise(0)
     await update(NEW)
