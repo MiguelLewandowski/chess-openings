@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import { logoutAction } from '@/app/actions/auth.actions'
 import { cn } from '@/lib/cn'
+import { initialOf } from '@/lib/initial'
 import { BrandLogo, BrandSymbol } from '@/components/ui'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
@@ -345,7 +346,7 @@ function NameCard({ user, onNavigate }: { user: ShellUser; onNavigate: () => voi
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <PomodoroChip tone="wood" />
       <Link
         href="/profile"
@@ -354,7 +355,7 @@ function NameCard({ user, onNavigate }: { user: ShellUser; onNavigate: () => voi
         className="flex items-center gap-3 rounded-[6px] p-2 no-underline transition-colors hover:bg-white/[.07]"
       >
         <span aria-hidden className="brass-disc flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
-          {displayName.charAt(0).toUpperCase()}
+          {initialOf(displayName)}
         </span>
         <span className="min-w-0 truncate text-[17px] font-semibold leading-tight text-on-wood">{displayName}</span>
       </Link>
@@ -428,7 +429,7 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
           className="group relative flex h-11 w-11 items-center justify-center rounded-[6px] no-underline hover:bg-white/10"
         >
           <span aria-hidden className="brass-disc flex h-9 w-9 items-center justify-center rounded-full font-display text-[19px] font-semibold italic">
-            {displayName.charAt(0).toUpperCase()}
+            {initialOf(displayName)}
           </span>
           <RailTip>{displayName}</RailTip>
         </Link>
