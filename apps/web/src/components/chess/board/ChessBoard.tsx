@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { Drawing } from '@/lib/board/drawing'
 import type { Moves } from '@/lib/board/hand'
 import { nextScene, readPosition, setScene, type StandingPiece } from '@/lib/board/scene'
@@ -27,6 +27,8 @@ interface ChessBoardProps {
   onMove?: (from: Square, to: Square) => void
   // The student tried to go to a square that is not in `moves`.
   onRefused?: (from: Square, to: Square) => void
+  // The piece in the student's hand, or null once it is put down.
+  onPick?: (square: Square | null) => void
   lastMove?: readonly Square[] | null
   // The side to move is in check.
   check?: boolean
@@ -42,7 +44,7 @@ const place = ({ column, row }: { column: number; row: number }) => ({ '--c': co
 
 // The board of every screen. It draws the position it is given and tells what the hand did; it
 // knows no rule of chess.
-export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, onRefused, lastMove, check = false, marks, drawings = NO_DRAWINGS, drawable = false, label }: ChessBoardProps) {
+export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, onRefused, onPick, lastMove, check = false, marks, drawings = NO_DRAWINGS, drawable = false, label }: ChessBoardProps) {
   const t = useI18n().t.board
   const [said, setSaid] = useState('')
 
@@ -62,6 +64,7 @@ export function ChessBoard({ fen, side, moves = NO_MOVES, onMove, onRefused, las
   )
   const { face, under, color, picked, cursor, on } = useHand({ position, fen, side, moves, onMove, onRefused, onEvent: tell })
   const pen = usePen(fen, drawable)
+  useEffect(() => onPick?.(picked), [onPick, picked])
 
   const targets = picked ? (moves.get(picked) ?? []) : []
   const checked = check ? `${fen.split(' ')[1]}k` : null

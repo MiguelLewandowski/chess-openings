@@ -53,6 +53,7 @@ export const gameEnd = defineMessages(
         opponent: { two: 'Ganhe duas seguidas e jogue contra {opponent}.', one: 'Falta uma vitória para jogar contra {opponent}.' },
       },
       twoInARow: 'Você ganhou duas seguidas.',
+      tryAgain: 'Tente de novo.',
       up: { gift: 'O Bento recebe {gift}.', sharper: 'O Bento agora joga com mais atenção.', opponent: 'Agora é contra {opponent}.' },
       down: { gift: 'O Bento devolve {gift}. Tente de novo.', sharper: 'O Bento volta a se distrair mais. Tente de novo.', opponent: 'Agora é contra {opponent}. Tente de novo.' },
       // What a screen reader is told in place of the two rows of pieces.
@@ -110,6 +111,7 @@ export const gameEnd = defineMessages(
           opponent: { two: 'Win two in a row and play against {opponent}.', one: 'One more win and you play against {opponent}.' },
         },
         twoInARow: 'You won two in a row.',
+        tryAgain: 'Try again.',
         up: { gift: 'Bento gets {gift}.', sharper: 'Bento now plays with more care.', opponent: 'Next up: {opponent}.' },
         down: { gift: 'Bento gives back {gift}. Try again.', sharper: 'Bento goes back to slipping more. Try again.', opponent: 'Next up: {opponent}. Try again.' },
         army: 'Bento has {pieces}.',
@@ -165,6 +167,7 @@ export const gameEnd = defineMessages(
           opponent: { two: 'Gana dos seguidas y juega contra {opponent}.', one: 'Falta una victoria para jugar contra {opponent}.' },
         },
         twoInARow: 'Ganaste dos seguidas.',
+        tryAgain: 'Inténtalo de nuevo.',
         up: { gift: 'Bento recibe {gift}.', sharper: 'Bento ahora juega con más atención.', opponent: 'Ahora toca contra {opponent}.' },
         down: { gift: 'Bento devuelve {gift}. Inténtalo otra vez.', sharper: 'Bento vuelve a distraerse más. Inténtalo otra vez.', opponent: 'Ahora toca contra {opponent}. Inténtalo otra vez.' },
         army: 'Bento tiene {pieces}.',

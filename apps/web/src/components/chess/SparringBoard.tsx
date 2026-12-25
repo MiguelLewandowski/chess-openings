@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Chess } from 'chess.js'
 import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Scale, Undo2, Users } from 'lucide-react'
-import { LIGHT_BENTO, isUnaidedGame, ladderChange, reachedMoveLimit, type LadderPlace, type SparringReward, type TrailProgress } from '@chess-openings/domain'
+import { LIGHT_BENTO, gameWarnings, isUnaidedGame, ladderChange, reachedMoveLimit, warnsOfStalemate, type LadderPlace, type SparringReward, type TrailProgress } from '@chess-openings/domain'
 import { TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH } from '@/lib/trail'
 import { Button, buttonClasses } from '@/components/ui'
@@ -15,6 +15,8 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { endDrawings } from '@/lib/game-end'
 import { material, stepView } from '@/lib/game-panel'
+import { givesStalemate, losingSquares, warningNow } from '@/lib/game-warnings'
+import { countWinWithoutStalemate, useWarningChoice, winsWithoutStalemate } from '@/lib/game-warnings-preference'
 import { chooseOpponentHref, placeHref } from '@/lib/ladder'
 import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { browserSessionStorage } from '@/lib/pending-completion'
@@ -127,6 +129,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // The ply looked at, or null for the live position.
   const [viewed, setViewed] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  // The move that would end in stalemate, given back once; made again, it stands.
+  const [givenBack, setGivenBack] = useState<{ gameId: string; fen: string; uci: string } | null>(null)
+  const [lifted, setLifted] = useState<Square | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
   const networkRef = useRef<MaiaPlayer | null>(null)
   const recordedRef = useRef<string | null>(saved?.reward ? saved.gameId : null)
@@ -193,6 +198,16 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setViewed(null)
   }, [])
 
+  const history = ladder?.place ?? null
+  const warningChoice = useWarningChoice()
+  const told = gameWarnings(history, warningChoice)
+  const warnsStalemate = () => warnsOfStalemate(history, warningChoice, winsWithoutStalemate())
+  const isBack = givenBack?.gameId === gameId && givenBack.fen === fen
+  const playByHand = (uci: string) => {
+    if (!(isBack && givenBack.uci === uci) && givesStalemate(fen, uci) && warnsStalemate()) return setGivenBack({ gameId, fen, uci })
+    play(uci)
+  }
+
   // Looking at the last move is the live position.
   const view = useCallback((ply: number) => setViewed(ply >= last ? null : ply), [last])
 
@@ -203,13 +218,21 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   // Only legal destinations; promotion is always to a queen, like in the lessons.
   const moves = useMemo(() => (mayMove ? ChessWrapper.getLegalMovesMap(shownFen) : undefined), [mayMove, shownFen])
   const inCheck = useMemo(() => new Chess(shownFen).inCheck(), [shownFen])
+  // One sentence at a time, on the student's turn: the move just given back, a mate, a piece in danger.
+  const warning = started && live && phase === 'player' && !hint && !isBack ? warningNow(plies, player, told) : null
+  const warningText = isBack && live ? m.warnings.stalemate : warning && (warning.kind === 'mate' ? m.warnings.mate : m.warnings.danger[warning.piece])
+  const losing = useMemo(() => (lifted && moves && told.danger?.pointed ? losingSquares(shownFen, lifted, moves.get(lifted) ?? []) : []), [lifted, moves, told.danger?.pointed, shownFen])
+  const pointed: Drawing[] = [
+    ...(warning?.pointed ? [{ from: warning.square, ink: warning.kind === 'mate' ? 'green' : 'red' } as const] : []),
+    ...losing.map((from) => ({ from, ink: 'red' }) as const),
+  ]
   const drawings = focus
     ? [uciDrawing(focus.played, 'red'), uciDrawing(focus.best, 'green')]
     : live && hint && hint.stage !== 'thinking'
       ? [uciDrawing(hint.stage === 'piece' ? hint.move.slice(0, 2) : hint.move, 'green')]
       : live && outcome
         ? endDrawings(shownFen, player)
-        : undefined
+        : pointed
 
   // The bot's move (see botReply).
   useEffect(() => {
@@ -252,9 +275,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     return () => window.clearTimeout(id)
   }, [endSound, gameId])
 
+  const wonAlone = outcome?.result === 'win' && givenBack?.gameId !== gameId
   useEffect(() => {
     if (!endReason || recordedRef.current === gameId) return
     recordedRef.current = gameId
+    if (wonAlone) countWinWithoutStalemate()
     const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey, help, lessonId })
     reportRef.current = report
     void answerOr(recordSparringGameAction(report), NO_ANSWER).then((result) => {
@@ -262,7 +287,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
       if (reportRef.current !== report) return
       setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed')
     })
-  }, [endReason, gameId, plies, player, levelKey, help, lessonId])
+  }, [endReason, wonAlone, gameId, plies, player, levelKey, help, lessonId])
 
   useEffect(() => {
     saveGame(browserSessionStorage(), address, { gameId, plies, resigned, help, reward: reward === 'failed' ? null : reward })
@@ -370,7 +395,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const words = outcome && endWords(t, outcome, levelKey, firstWin)
   // One region says it all, once: the opponent's last move, then how the game ended.
   const botMovedLast = !resigned && sideToMove(fen) === player
-  const spoken = words ? [botMovedLast && announcement, words.title, words.why].filter(Boolean).join(' ') : announcement
+  const spoken = (words ? [botMovedLast && announcement, words.title, words.why] : [!isBack && announcement, warningText]).filter(Boolean).join(' ')
   const hintText = hint?.stage === 'thinking' ? m.hintThinking : hint?.stage === 'piece' ? m.hintPiece : null
   const hintSan = hint?.stage === 'move' ? uciToSan(fen, hint.move) : null
   // The rule of the proof, said while it can still be kept; the first game of all has none (any
@@ -381,6 +406,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const ruleFirst = provesWin && unaided && plies.length === 1
   const aidedWin = trailGame === 'counted' && !ladder && outcome?.result === 'win' && !unaided
   const showComment = review !== null || hintText !== null || hintSan !== null
+  // The sentence of a warning has its place kept in the panel for the whole game, and on a phone it
+  // takes the line of the moves: nothing moves when it comes or goes.
+  const keepsLine = !outcome && !showComment && (told.mate !== null || told.danger !== null || isBack)
 
   const action = 'w-full justify-start gap-1.5 px-2.5 whitespace-nowrap'
   // On a phone the four actions are one row of icon over word, so the whole game fits without scrolling.
@@ -440,7 +468,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               fen={shownFen}
               side={player}
               moves={moves}
-              onMove={(from, to) => play(`${from}${to}`)}
+              onMove={(from, to) => playByHand(`${from}${to}`)}
+              onPick={setLifted}
               lastMove={plies[shownIndex].lastMove as [Square, Square] | null}
               check={inCheck}
               drawings={drawings}
@@ -500,7 +529,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               <NotationToggle className="shrink-0" />
             </header>
 
-            <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:items-center max-sm:pr-1">
+            <div className="min-h-0 lg:flex-1 max-sm:flex max-sm:min-h-[50px] max-sm:items-center max-sm:pr-1">
               <Link
                 href={back.href}
                 aria-label={backLabel}
@@ -509,8 +538,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden />
               </Link>
+              {warningText && <p className="flex-1 font-display text-[18px] leading-[21px] text-ink-900 sm:hidden">{warningText}</p>}
               {ruleFirst && <p className="flex-1 py-1.5 text-[16px] leading-snug text-ink-700 sm:hidden">{t.trail.proofRule}</p>}
-              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', ruleFirst && 'max-sm:hidden')}>
+              <div className={cn('min-h-0 min-w-0 flex-1 lg:h-full', (ruleFirst || warningText) && 'max-sm:hidden')}>
                 <GameMoveList
                   sans={plies.slice(1).map((p) => p.san ?? '')}
                   startFen={plies[0].fen}
@@ -522,6 +552,8 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
               </div>
               <div className="flex shrink-0 sm:hidden">{toggles}</div>
             </div>
+
+            {keepsLine && <p className="min-h-20 px-3 py-2 font-display text-[21px] leading-8 text-ink-900 text-balance max-sm:hidden">{warningText}</p>}
 
             {showComment && (
               <div className="lg:max-h-[45%] overflow-y-auto border-t border-border-subtle px-3 py-2.5">
@@ -609,7 +641,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
             {!outcome && (
               // On a touch screen the field stays out of sight until focused, as in the lessons.
               <div className="border-t border-border-subtle p-2 [@media(pointer:coarse)]:sr-only [@media(pointer:coarse)]:focus-within:not-sr-only">
-                <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={play} />
+                <TypedMoveForm fen={fen} enabled={phase === 'player'} onMove={playByHand} />
               </div>
             )}
           </section>
