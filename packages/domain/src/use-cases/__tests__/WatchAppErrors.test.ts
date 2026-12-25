@@ -174,6 +174,14 @@ describe('TellHouseOfErrors', () => {
     expect(outbox).toHaveLength(1)
   })
 
+  it('lists five activities at most, one line each', async () => {
+    for (const place of ['/painel', '/lessons/[lessonId]', '/openings/[slug]', '/treino', '/admin/cursos', '/login', '/register']) for (const kind of ['TypeError', 'RangeError']) await record({ place, kind })
+    await tell()
+    expect(outbox[0].subject).toBe('14 coisas quebraram no site')
+    expect(outbox[0].text.match(/: 2 erros, desde /g)).toHaveLength(5)
+    expect(outbox[0].text).toContain('E mais 4 na lista.')
+  })
+
   it('a hundred different errors at once are one short e-mail', async () => {
     const letters = [...'abcdefghij']
     await allDay(async (minute) => {
@@ -182,7 +190,7 @@ describe('TellHouseOfErrors', () => {
     })
     expect(errors.rows).toHaveLength(100)
     expect(outbox.map(({ subject }) => subject)).toEqual(['100 coisas quebraram no site'])
-    expect(outbox[0].text).toContain('E mais 95 na lista.')
+    expect(outbox[0].text).toMatch(/: 100 erros, desde /)
     expect(outbox[0].text.split('\n').filter(Boolean).length).toBeLessThanOrEqual(10)
   })
 
