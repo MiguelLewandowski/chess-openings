@@ -110,7 +110,7 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
                 {t.play.typed.label}
               </button>
             )}
-            {review && review.paths.total > 1 && <span className="ls-paths">{format(r.paths, { ...review.paths })}</span>}
+            {review && <Paths {...review.paths} />}
           </>
         )
       }
@@ -140,9 +140,12 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
       place={place}
       page={null}
       foot={
-        <button type="button" className="ls-button" disabled>
-          {t.play.ask.hint}
-        </button>
+        <>
+          <button type="button" className="ls-button" disabled>
+            {t.play.ask.hint}
+          </button>
+          {review && <Paths {...review.paths} />}
+        </>
       }
     >
       <Written task={task} said={task.text ? [] : [review ? plural(locale, review.daysAway, r.review) : r.intro]}>
@@ -150,6 +153,11 @@ export function MemoryStart({ place, watch, practice, knownMoves, instructed, re
       </Written>
     </LessonSheet>
   )
+}
+
+function Paths({ seen, total }: ReviewRun['paths']) {
+  const { paths } = useI18n().t.play.recall
+  return total > 1 && <span className="ls-paths">{format(paths, { seen, total })}</span>
 }
 
 // The page between the instruction, when the lesson gives one, and what is answered below.
