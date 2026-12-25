@@ -283,6 +283,7 @@ function printTreePlan(plan: InPlacePlan): void {
     for (const c of change.comments) {
       console.log(`    comentário em ${c.at}:\n      - ${c.before ?? '(nenhum)'}\n      + ${c.after ?? '(nenhum)'}`)
     }
+    for (const s of change.sources) console.log(`    vídeo em ${s.at}: ${s.before ?? '(nenhum)'} → ${s.after ?? '(nenhum)'}`)
   }
 }
 
@@ -300,6 +301,7 @@ function printTextPlan(plan: TextPlan): void {
     if (change.before.comment !== change.after.comment) {
       console.log(`    comentário:\n      - ${change.before.comment ?? '(nenhum)'}\n      + ${change.after.comment ?? '(nenhum)'}`)
     }
+    if (change.before.source !== change.after.source) console.log(`    vídeo: ${change.before.source ?? '(nenhum)'} → ${change.after.source ?? '(nenhum)'}`)
     if (change.before.visualMarkers !== change.after.visualMarkers) {
       console.log(`    setas/círculos: ${change.before.visualMarkers} → ${change.after.visualMarkers}`)
     }

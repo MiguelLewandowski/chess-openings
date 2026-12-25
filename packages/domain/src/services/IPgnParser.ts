@@ -1,5 +1,6 @@
 import type { Language } from '../entities/Language'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
+import type { MoveSource } from '../entities/MoveSource'
 
 export interface VisualMarkers {
   arrows: string[]
@@ -17,6 +18,8 @@ export interface ParsedNode {
   alternatives?: MoveAlternatives | null
   // How often the move is played in its position, when the study says it (see MoveShare).
   share?: number | null
+  // Where the teacher explains the move, when the study says it.
+  source?: MoveSource | null
   children: ParsedNode[]
   isMainLine: boolean
   pieceMoved: string
