@@ -225,6 +225,14 @@ describe('My repertoire (e2e)', () => {
     })
   })
 
+  it('is closed until the games are imported', async () => {
+    const { token } = await guest()
+    const shell = async () => (await request(http()).get('/api/progress/today').set(as(token)).expect(200)).body
+    expect(await shell()).toMatchObject({ repertoireOpen: true })
+    await ctx.prisma.positionFrequency.deleteMany()
+    expect(await shell()).toMatchObject({ repertoireOpen: false })
+  })
+
   it('is part of the day: the menu counts it, and today says how much comes back tomorrow', async () => {
     const { id, token } = await guest()
     const day = async () => (await request(http()).get('/api/progress/day').set(as(token)).expect(200)).body

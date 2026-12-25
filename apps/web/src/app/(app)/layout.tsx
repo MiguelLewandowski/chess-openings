@@ -77,6 +77,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       user={{ name: session.name ?? null, email: session.email, isAdmin: session.role === 'ADMIN', isGuest: isGuestEmail(session.email) }}
       initialCollapsed={sidebarCollapsed}
       cards={loadCards(today, session.userId)}
+      repertoireOpen={today?.repertoireOpen ?? false}
     >
       {children}
     </AppShell>

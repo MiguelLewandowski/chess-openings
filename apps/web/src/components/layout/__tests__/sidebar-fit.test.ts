@@ -26,6 +26,7 @@ async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Pr
     pathname: '/painel',
     onNavigate: () => {},
     cards: Promise.resolve(CARDS_TODAY),
+    repertoireOpen: true,
     ...props,
   })
   const { prelude } = await prerenderToNodeStream(
@@ -149,6 +150,10 @@ describe('the day in the menu', () => {
     expect(today).toContain(`>${CARDS_TODAY}<`)
     expect(today).toContain(`${CARDS_TODAY} cartões para hoje`)
     for (const other of others) expect(other).not.toContain('bg-ribbon')
+  })
+
+  it('leaves the repertoire out while it has no page', async () => {
+    for (const props of [{ collapsed: true, onToggle: () => {} }, {}]) expect(await render({ ...props, repertoireOpen: false })).not.toContain('href="/repertorio"')
   })
 
   it('shows no badge when nothing is due', async () => {

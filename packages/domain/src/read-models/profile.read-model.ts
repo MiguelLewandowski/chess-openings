@@ -33,6 +33,8 @@ export interface ShellSummary extends TodaySummary {
   due: number
   // Moves of the repertoire due now, besides those cards.
   ownMovesDue: number
+  // False until the games the repertoire is measured against are imported: without them there is no page.
+  repertoireOpen: boolean
   xp: number
   level: LevelProgress
 }

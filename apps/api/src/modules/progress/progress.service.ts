@@ -192,8 +192,12 @@ export class ProgressService {
   // What the shell around every page shows. The profile answers it too, but reading the catalog.
   async findShell(userId: string, now: Date = new Date()): Promise<ShellSummary> {
     const [{ xp, lastStudyDate, today }, scope] = await Promise.all([this.readDay(userId, now), findReviewScope(this.prisma, userId)])
-    const [due, ownMoves] = await Promise.all([this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }), findOwnMoves(this.prisma, userId, now)])
-    return { ...today, xp, level: levelFromXp(xp), due, ownMovesDue: ownMoves.length, lastStudyDate: lastStudyDate?.toISOString() ?? null }
+    const [due, ownMoves, counted] = await Promise.all([
+      this.prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }),
+      findOwnMoves(this.prisma, userId, now),
+      this.prisma.positionFrequency.findFirst({ select: { key: true } }),
+    ])
+    return { ...today, xp, level: levelFromXp(xp), due, ownMovesDue: ownMoves.length, repertoireOpen: counted !== null, lastStudyDate: lastStudyDate?.toISOString() ?? null }
   }
 
   async findToday(userId: string, now: Date = new Date()): Promise<TodaySummary> {

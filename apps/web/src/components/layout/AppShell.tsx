@@ -69,13 +69,18 @@ interface Chapter {
   counter?: 'reviews'
 }
 
+const REPERTOIRE = '/repertorio'
+
 const CHAPTERS: Chapter[] = [
   { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
-  { href: '/repertorio', label: 'repertoire' },
+  { href: REPERTOIRE, label: 'repertoire' },
   { href: '/treino', label: 'training' },
   { href: '/play', label: 'games' },
 ]
+
+// The repertoire has no page before the games it is measured against are imported.
+const chaptersFor = (repertoireOpen: boolean) => (repertoireOpen ? CHAPTERS : CHAPTERS.filter(({ href }) => href !== REPERTOIRE))
 
 interface AdminItem {
   href: string
@@ -371,12 +376,13 @@ interface SidebarContentProps {
   pathname: string
   onNavigate: () => void
   cards: CardsPromise
+  repertoireOpen: boolean
   // Only the desktop sidebar collapses; the phone drawer always shows the full menu.
   collapsed?: boolean
   onToggle?: () => void
 }
 
-export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = false, onToggle }: SidebarContentProps) {
+export function SidebarContent({ user, pathname, onNavigate, cards, repertoireOpen, collapsed = false, onToggle }: SidebarContentProps) {
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
 
@@ -394,7 +400,7 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
 
         <nav aria-label={t.common.nav.main}>
           <ol className="flex flex-col items-center gap-0.5">
-            {CHAPTERS.map((chapter, index) => (
+            {chaptersFor(repertoireOpen).map((chapter, index) => (
               <li key={chapter.href}>
                 <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed cards={cards} />
               </li>
@@ -469,7 +475,7 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
 
       <nav aria-label={t.common.nav.main}>
         <ol className="grid gap-0.5 pl-1">
-          {CHAPTERS.map((chapter, index) => (
+          {chaptersFor(repertoireOpen).map((chapter, index) => (
             <li key={chapter.href}>
               <ChapterLink chapter={chapter} index={index} pathname={pathname} onNavigate={onNavigate} collapsed={false} cards={cards} />
             </li>
@@ -507,16 +513,19 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
 }
 
 // The phone's dictionary tabs: the same chapters, the current one raised as paper with the ribbon.
-function TabBar({ pathname, cards }: { pathname: string; cards: CardsPromise }) {
+function TabBar({ pathname, cards, repertoireOpen }: { pathname: string; cards: CardsPromise; repertoireOpen: boolean }) {
   const { t } = useI18n()
   // On a short screen (a phone on its side, a laptop at 200%) two fixed bars would take a third of
   // the height, and the menu at the top already has these chapters.
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden [@media(max-height:480px)]:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.25fr)_repeat(2,minmax(0,1fr))] gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className={cn(
+        'wood-tabs lg:hidden [@media(max-height:480px)]:hidden fixed inset-x-0 bottom-0 z-30 grid gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]',
+        repertoireOpen ? 'grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.25fr)_repeat(2,minmax(0,1fr))]' : 'grid-cols-4',
+      )}
     >
-      {CHAPTERS.map((chapter, index) => {
+      {chaptersFor(repertoireOpen).map((chapter, index) => {
         const active = isActive(pathname, chapter.href)
         return (
           <Link
@@ -546,13 +555,14 @@ interface AppShellProps {
   // What the layout read from the sidebar cookie, so the first paint already has the right width.
   initialCollapsed: boolean
   cards: CardsPromise
+  repertoireOpen: boolean
   children: ReactNode
 }
 
 const CONTENT_ID = 'conteudo'
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
-export default function AppShell({ user, initialCollapsed, cards, children }: AppShellProps) {
+export default function AppShell({ user, initialCollapsed, cards, repertoireOpen, children }: AppShellProps) {
   const { t } = useI18n()
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -624,6 +634,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
             pathname={pathname}
             onNavigate={closeDrawer}
             cards={cards}
+            repertoireOpen={repertoireOpen}
             collapsed={collapsed}
             onToggle={toggleSidebar}
           />
@@ -643,7 +654,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
             >
               <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
-            <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} cards={cards} />
+            <SidebarContent user={user} pathname={pathname} onNavigate={closeDrawer} cards={cards} repertoireOpen={repertoireOpen} />
           </aside>
         </div>
       )}
@@ -682,7 +693,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
           <>
             {/* Room for the fixed tabs, so the end of the page is not hidden under them. */}
             <div aria-hidden className="lg:hidden [@media(max-height:480px)]:hidden h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] shrink-0" />
-            <TabBar pathname={pathname} cards={cards} />
+            <TabBar pathname={pathname} cards={cards} repertoireOpen={repertoireOpen} />
           </>
         )}
       </div>
