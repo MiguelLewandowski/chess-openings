@@ -106,6 +106,7 @@ export const play = defineMessages(
       sheet: 'A linha que você jogou',
       train: 'Treinar {move} de novo',
       trainMany: 'Treinar os {n} lances de novo',
+      mate: 'Xeque-mate!',
       // The verdict on a position never seen before: there was nothing to remember.
       applied: { fromMemory: 'Sem nenhum erro!', remembered: 'Conseguiu.' },
     },
@@ -211,6 +212,7 @@ export const play = defineMessages(
         sheet: 'The line you played',
         train: 'Practise {move} again',
         trainMany: 'Practise the {n} moves again',
+        mate: 'Checkmate!',
         applied: { fromMemory: 'Not a single mistake!', remembered: 'You did it.' },
       },
       source: { hear: 'Hear it in the video, {minute}', title: 'The teacher’s video, from {minute}', openOn: 'Open on {site}', close: 'Close the video', newTab: '(opens in another tab)' },
@@ -312,6 +314,7 @@ export const play = defineMessages(
         sheet: 'La línea que jugaste',
         train: 'Practicar {move} otra vez',
         trainMany: 'Practicar las {n} jugadas otra vez',
+        mate: '¡Jaque mate!',
         applied: { fromMemory: '¡Sin ningún error!', remembered: 'Lo lograste.' },
       },
       source: { hear: 'Escúchalo en la clase, {minute}', title: 'Video de la clase, desde {minute}', openOn: 'Abrir en {site}', close: 'Cerrar el video', newTab: '(se abre en otra pestaña)' },

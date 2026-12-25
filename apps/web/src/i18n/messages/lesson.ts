@@ -4,8 +4,8 @@ import { defineMessages } from '../define'
 export const lesson = defineMessages(
   {
     title: 'Lição',
-    loading: 'Carregando a lição',
-    loadingShort: 'Carregando…',
+    loading: 'Arrumando as peças.',
+    loadingSlow: 'A internet está lenta. As peças já vêm.',
     incomplete: {
       title: 'Lição incompleta',
       body: 'Esta lição ainda não tem exercícios configurados.',
@@ -46,8 +46,8 @@ export const lesson = defineMessages(
   {
     en: {
       title: 'Lesson',
-      loading: 'Loading the lesson',
-      loadingShort: 'Loading…',
+      loading: 'Setting up the pieces.',
+      loadingSlow: 'The internet is slow. The pieces are on their way.',
       incomplete: {
         title: 'Lesson not ready',
         body: 'This lesson has no exercises set up yet.',
@@ -85,8 +85,8 @@ export const lesson = defineMessages(
     },
     es: {
       title: 'Lección',
-      loading: 'Cargando la lección',
-      loadingShort: 'Cargando…',
+      loading: 'Ordenando las piezas.',
+      loadingSlow: 'La conexión va lenta. Las piezas ya vienen.',
       incomplete: {
         title: 'Lección incompleta',
         body: 'Esta lección todavía no tiene ejercicios configurados.',
