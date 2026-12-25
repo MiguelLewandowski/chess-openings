@@ -37,6 +37,15 @@ export const play = defineMessages(
       toLine: 'Voltar à linha',
     },
     // Another reply the other side has. "{move}" is that reply.
+    // Between the last move of the line and the memory.
+    next: {
+      title: 'E agora?',
+      first: 'Dá para tomar algo de graça? Tome. Ele tomou algo? Retome. Atacou algo seu? Cuide disso. Senão, siga os passos.',
+      otherwise: 'Se o golpe não vier',
+      castle: 'Roque',
+      castleLong: 'Roque grande',
+      play: 'Jogar daqui contra o Bento',
+    },
     offer: {
       white: 'E se as brancas jogarem {move}?',
       black: 'E se as pretas jogarem {move}?',
@@ -158,6 +167,14 @@ export const play = defineMessages(
         ofGames: '{n}% of games',
         toLine: 'Back to the line',
       },
+      next: {
+        title: 'What now?',
+        first: 'Can you take something for free? Take it. Did they take something? Take back. Did they attack something? Deal with it. If not, follow the steps.',
+        otherwise: 'If the shot never comes',
+        castle: 'Castle',
+        castleLong: 'Castle long',
+        play: 'Play on from here against Bento',
+      },
       offer: {
         white: 'What if White plays {move}?',
         black: 'What if Black plays {move}?',
@@ -263,6 +280,14 @@ export const play = defineMessages(
         others: 'Otras respuestas',
         ofGames: '{n}% de las partidas',
         toLine: 'Volver a la línea',
+      },
+      next: {
+        title: '¿Y ahora?',
+        first: '¿Puedes comerte algo gratis? Cómetelo. ¿Te comió algo? Recaptura. ¿Atacó algo tuyo? Ocúpate de eso. Si no, sigue los pasos.',
+        otherwise: 'Si el golpe no llega',
+        castle: 'Enroque',
+        castleLong: 'Enroque largo',
+        play: 'Jugar desde aquí contra Bento',
       },
       offer: {
         white: '¿Y si las blancas juegan {move}?',

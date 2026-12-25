@@ -225,7 +225,7 @@ export default async function LessonPage({
         playing: selectedExercise.id,
         back: next.url,
     })
-    const ideas = theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined
+    const ideas = theoryExercise ? { ...lessonIdeas(theoryExercise.moves), otherwise: lesson.next?.otherwise } : undefined
     // Without a promise of its own, a lesson opens with the start of its plan.
     const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
@@ -332,6 +332,7 @@ export default async function LessonPage({
                         deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}
                         fromMemory={fromMemory}
                         once={once ? { takeaway: practiceExercise?.description ?? ideas?.idea ?? null } : undefined}
+                        next={isCard ? null : lesson.next}
                         nextUrl={next.url}
                         nextLabel={next.label}
                         reviewable={!lesson.opening.isTutorial && !once}

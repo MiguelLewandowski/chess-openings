@@ -69,6 +69,10 @@
 .board-drawings circle { fill: none; stroke: var(--ink); stroke-width: .075; }
 .board-drawings .board-edge { stroke: var(--edge); stroke-width: .125; }
 .board-drawings polyline, .board-drawings .board-core { fill: none; stroke: var(--piece-white); stroke-width: .03; }
+/* The number of a move in a plan, on its arrow. */
+.board-drawings > g:has(.board-mark) { opacity: 1; }
+.board-drawings .board-mark circle { fill: var(--piece-white); stroke: var(--ink); stroke-width: .045; }
+.board-drawings .board-mark text { fill: var(--ink); font-family: var(--font-body); font-size: .31px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .board-drawings [data-ink='green'] { --ink: #1F5A43; }
 .board-drawings [data-ink='red'] { --ink: #9B2A24; }
 .board-drawings [data-ink='red'] circle { stroke-width: .105; }

@@ -193,6 +193,10 @@ export function indexParts(groups: IndexGroup[]): { part: LessonPart; groups: In
   return parts.length > 1 ? parts : null
 }
 
+// The course goes on after its lines, all the way to the endgames and the games: its page says so.
+export const teachesWholeOpening = (groups: IndexGroup[]): boolean =>
+  (['MIDDLEGAME', 'ENDGAMES', 'GAMES'] as const).every((part) => groups.some((group) => group.part === part))
+
 // ─── Main action ─────────────────────────────────────────────────────────────
 
 export type CourseAction =
