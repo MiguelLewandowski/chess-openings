@@ -138,6 +138,7 @@
 .ls-stays .ls-page li { display: grid; grid-template-columns: 27px minmax(0, 1fr) minmax(0, 1fr); }
 .ls-stays .ls-page[data-words] { font-size: 16px; }
 .ls-stays .ls-page .ls-number { font-size: 16px; }
+.ls-stays li[data-gap] .ls-number::before { content: "…"; position: absolute; left: 1px; top: 0; line-height: 0; }
 .ls-stays .ls-ring { left: -7px; width: 23px; height: 21px; margin-top: -11px; }
 /* The drawing takes its width from its height, so the height is said here (241 units for 7 squares of 33). */
 .ls-file { display: flex; gap: 8px; min-width: calc(var(--sq) * 1.303 + 56px); min-height: calc(var(--sq) * 7.303); }
@@ -201,6 +202,8 @@
   .ls-stays { --sq: 22px; margin-top: 6px; }
   .ls-stays .ls-page { font-size: 18px; }
   .ls-tidings { margin-top: 4px; font-size: 16px; }
+  /* The offer keeps its words and its button: the cover is the part this page has no room for. */
+  .ls-foot [data-course-invite] > div > :first-child:not(:last-child) { display: none; }
   .ls-book[data-step=close] { grid-template-rows: minmax(130px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
   .ls-book[data-step=close] .ls-sheet { max-height: calc(100cqh - 135px); }
 }

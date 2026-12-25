@@ -211,7 +211,8 @@ export function MemoryPage({
   return (
     <ol className={cn('ls-page', className)} style={{ '--l': rows.length } as CSSProperties} aria-label={label} data-words={words || undefined}>
       {rows.map((row, index) => (
-        <li key={row.number} data-near={row.ahead ? 'ahead' : near?.(index)} aria-hidden={row.ahead || undefined}>
+        // `data-gap`: at the lesson's end the page is cut, and the margin says that moves were left out.
+        <li key={row.number} data-near={row.ahead ? 'ahead' : near?.(index)} data-gap={(index > 0 && row.number > rows[index - 1].number + 1) || undefined} aria-hidden={row.ahead || undefined}>
           <span className="ls-number">
             {[row.white, row.black].some((cell) => cell?.state === 'failed') && (
               <svg className="ls-ring" viewBox="0 0 30 26" aria-hidden>
