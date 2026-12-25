@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { ScheduleModule } from '@nestjs/schedule'
+import { AssistantModule } from './modules/assistant/assistant.module'
 import { SaleModule } from './modules/sale/sale.module'
 import { ClientIpThrottlerGuard } from './common/client-ip-throttler.guard'
 import { OpeningModule } from './modules/opening/opening.module'
@@ -57,6 +58,7 @@ import { getHotmartWebhookToken, getKiwifyWebhookToken, isDataCleanupEnabled, is
     AccountModule,
     RetentionModule,
     SaleModule,
+    AssistantModule,
   ],
   // Counts per visitor, not per web server: see ClientIpThrottlerGuard.
   providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],
