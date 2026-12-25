@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { PublicHeader, publicHeaderLink } from '@/components/layout/PublicHeader'
 import { RepertoireScreen } from '@/components/repertoire/RepertoireScreen'
 import { localizedPath } from '@/i18n/negotiate'
@@ -18,6 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PublicRepertoirePage() {
   const [session, { t, locale }] = await Promise.all([getSession(), getI18n()])
   const page = await apiClient.repertoire.page({ language: locale }, session?.apiToken)
+  // Nobody counted the games yet (see the student's own page).
+  if (!page.readAt) notFound()
   return (
     <div className="flex min-h-dvh flex-col bg-surface-app font-body text-ink-900">
       <PublicHeader homeLabel={t.home.header.home}>

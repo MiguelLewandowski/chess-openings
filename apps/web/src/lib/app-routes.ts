@@ -35,6 +35,7 @@ export const APP_ROUTES = [
   '/redefinir-senha',
   '/register',
   '/repertorio',
+  '/repertorio/treinar',
   '/repertorio/visita',
   '/resgatar/[[...codigo]]',
   '/termos',

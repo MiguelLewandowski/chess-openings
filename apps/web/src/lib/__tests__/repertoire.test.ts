@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OfferedAnswer, RepertoireGapDetail, RepertoirePage, RepertoireSide } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
-import { answerIdea, boardAfter, chesscomText, gapTitle, judgeOwnMove, lineText, nextGap, numbered, shareText, sourceText } from '../repertoire'
+import { answerIdea, boardAfter, chesscomText, gapTitle, judgeOwnMove, lineText, nextGap, numbered, practiceTree, shareText, sourceText } from '../repertoire'
 
 const [en, pt, es] = (['en', 'pt', 'es'] as const).map((locale) => messagesFor(locale).repertoire)
 
@@ -111,4 +111,13 @@ it('says where the numbers come from', () => {
 
 it('gives the band in Chess.com numbers only where they were measured', () => {
   expect((['UP_TO_1000', 'FROM_1000', 'FROM_1800'] as const).map((band) => chesscomText(en.band, band))).toEqual([null, '~500 to 950', 'above ~1550'])
+})
+
+describe('the line played in practice', () => {
+  it('starts at the first move of the game, and the student plays their own side', () => {
+    const tree = practiceTree({ id: 'c', color: 'black', line: ['d4', 'd5', 'Bf4'], san: 'Nf6' })
+    expect(tree.map(({ san, isOpponentResponse }) => [san, isOpponentResponse])).toEqual([['d4', true], ['d5', false], ['Bf4', true], ['Nf6', false]])
+    expect(tree[3].parentId).toBe(tree[2].id)
+    expect(practiceTree({ id: 'c', color: 'white', line: [], san: 'e4' })).toMatchObject([{ san: 'e4', parentId: null, isOpponentResponse: false }])
+  })
 })

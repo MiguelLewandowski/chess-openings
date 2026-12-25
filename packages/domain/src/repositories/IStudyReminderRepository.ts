@@ -8,9 +8,11 @@ export interface ReminderCandidate {
   lastStudyDate: Date | null
   dueCount: number
   oldestDue: Date
-  // The course with the most due reviews: the one the e-mail names.
-  courseName: string
-  courseLanguage: Language
+  // The course with the most due reviews: the one the e-mail names. Null when only moves of the
+  // student's own repertoire are due.
+  courseName: string | null
+  // Of that course, or of the last one practised.
+  language: Language
 }
 
 export interface IStudyReminderRepository {

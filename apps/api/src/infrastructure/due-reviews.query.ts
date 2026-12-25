@@ -4,7 +4,8 @@ import { findLockedLessonIds } from './lesson-access.query'
 import { LINE_LESSON } from './line-lesson.query'
 
 // Shared by the review queue (ProgressService) and the study reminder, so the e-mail counts
-// exactly the reviews the student will find when they open the app.
+// exactly the reviews the student will find when they open the app. The moves chosen outside any
+// course are the other half of the day: see findOwnMoves.
 
 // What the student reviews now: the active path of each family, minus the lessons of a paid course
 // they cannot open. The progress stays stored, so the reviews come back with the access.

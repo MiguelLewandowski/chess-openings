@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { isGuestEmail } from '@chess-openings/domain'
 import { RepertoireScreen } from '@/components/repertoire/RepertoireScreen'
 import { getI18n } from '@/i18n/server'
@@ -17,6 +17,9 @@ export default async function RepertoirePage() {
   if (!session) redirect(loginPathFor('/repertorio'))
   const { locale } = await getI18n()
   const page = await apiClient.repertoire.page({ language: locale }, session.apiToken)
+  // Nobody counted the games yet: there is nothing to answer. The moves already chosen keep their
+  // practice (/repertorio/treinar), which needs no count.
+  if (!page.readAt) notFound()
   const guest = isGuestEmail(session.email)
   return (
     // A guest has a line more on top.
