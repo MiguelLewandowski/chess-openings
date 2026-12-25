@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { SaleKey } from '@chess-openings/domain'
+import type { NoticePlatform, SaleKey } from '@chess-openings/domain'
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
 import { reportError } from '@/lib/report-error'
@@ -9,7 +9,7 @@ import { getI18n } from '@/i18n/server'
 import { plural } from '@/i18n/format'
 
 type Result = { ok: boolean; text: string }
-type Product = Pick<SaleKey, 'platform' | 'productId'>
+type Product = { platform: NoticePlatform; productId: string }
 
 // Server actions are public endpoints: the role is checked here too, not only by the page.
 // `change` answers with what to tell the admin.

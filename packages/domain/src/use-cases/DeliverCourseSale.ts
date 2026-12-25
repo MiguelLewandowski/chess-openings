@@ -1,5 +1,5 @@
 import type { RandomBytes } from '../entities/AccessCode'
-import { applyNotice, courseDeliveryEmail, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type SalesPlatform } from '../entities/CourseSale'
+import { applyNotice, courseDeliveryEmail, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type NoticePlatform } from '../entities/CourseSale'
 import { CONTACT_EMAIL } from '../entities/PreviewNote'
 import { saleAlertEmail, unreadableNoticeEmail, type SaleAlertReason, type UnreadableNotice } from '../entities/SaleAlert'
 import type { ICourseSaleRepository } from '../repositories/ICourseSaleRepository'
@@ -16,7 +16,7 @@ export class RecordSale {
   ) {}
 
   async execute(notice: SaleNotice): Promise<CourseSale> {
-    const course = await this.sales.findCourseOf(notice.platform, notice.productId)
+    const course = notice.platform === 'STRIPE' ? notice.productId : await this.sales.findCourseOf(notice.platform, notice.productId)
     return this.sales.change(notice, (current) => applyNotice(current, notice, course, this.randomBytes))
   }
 }
@@ -28,7 +28,7 @@ export class LinkSoldProduct {
     private readonly randomBytes: RandomBytes,
   ) {}
 
-  async execute({ platform, productId, course }: { platform: SalesPlatform; productId: string; course: string }): Promise<SaleKey[]> {
+  async execute({ platform, productId, course }: { platform: NoticePlatform; productId: string; course: string }): Promise<SaleKey[]> {
     if (!(await this.sales.courseTitle(course))) throw new CourseNotFoundError(course)
     await this.sales.linkProduct(platform, productId, course)
     const waiting = await this.sales.findWithoutCode(platform, productId)
@@ -72,7 +72,13 @@ export class SendCourseCode {
     const course = sale.course ? await this.sales.courseTitle(sale.course) : null
     if (!to || !sale.code || !course || sale.status === 'REVERSED') throw new SaleNotDeliverableError()
 
-    const mail = courseDeliveryEmail(course.language, { courseName: course.name, code: sale.code, link: redeemLink(webOrigin, sale.code) })
+    const mail = courseDeliveryEmail(course.language, {
+      courseName: course.name,
+      code: sale.code,
+      link: redeemLink(webOrigin, sale.code),
+      arrivesOn: course.arrivesOn,
+      soldByHouse: key.platform === 'STRIPE',
+    })
     await this.mailer.send({ to, ...mail })
     await this.sales.setDelivery(key, to, this.now())
   }
@@ -83,7 +89,7 @@ const MINUTE_MS = 60 * 1000
 const DELIVERY_TURN_MS = 10 * MINUTE_MS
 const SETTLE_AFTER_MS = 5 * MINUTE_MS
 
-const salesPageOf = (webOrigin: string) => `${webOrigin.replace(/\/+$/, '')}/admin/vendas`
+export const salesPageOf = (webOrigin: string) => `${webOrigin.replace(/\/+$/, '')}/admin/vendas`
 
 // What went wrong, for the log. Nothing: the code left, or the house was told why not.
 export interface SettleFailures {
@@ -141,7 +147,7 @@ const UNREADABLE_EVERY_MS = 60 * MINUTE_MS
 // A true notice the app could not read belongs to no order, so it is told once an hour at most. The
 // last time is kept in memory: a restart costs one repeated e-mail.
 export class WarnUnreadableNotice {
-  private readonly toldAt = new Map<SalesPlatform, number>()
+  private readonly toldAt = new Map<NoticePlatform, number>()
 
   constructor(
     private readonly mailer: IMailer,

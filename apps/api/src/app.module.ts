@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler'
 import { ScheduleModule } from '@nestjs/schedule'
 import { AssistantModule } from './modules/assistant/assistant.module'
 import { SaleModule } from './modules/sale/sale.module'
+import { CheckoutModule } from './modules/checkout/checkout.module'
 import { ClientIpThrottlerGuard } from './common/client-ip-throttler.guard'
 import { OpeningModule } from './modules/opening/opening.module'
 import { LessonModule } from './modules/lesson/lesson.module'
@@ -27,7 +28,7 @@ import { RetentionModule } from './modules/retention/retention.module'
 import { AppErrorModule } from './modules/app-error/app-error.module'
 import { TrailModule } from './modules/trail/trail.module'
 import { PrismaModule } from './infrastructure/prisma.module'
-import { areErrorAlertsEnabled, getHotmartWebhookToken, getKiwifyWebhookToken, isDataCleanupEnabled, isStudyReminderSchedulerEnabled } from './common/env'
+import { areErrorAlertsEnabled, getHotmartWebhookToken, getKiwifyWebhookToken, getStripeAccount, isDataCleanupEnabled, isStudyReminderSchedulerEnabled } from './common/env'
 
 @Module({
   imports: [
@@ -36,7 +37,7 @@ import { areErrorAlertsEnabled, getHotmartWebhookToken, getKiwifyWebhookToken, i
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     // Only where the study reminder, the cleanup, the sales or the error alerts run: without it no cron timer exists,
     // so development and the test suite (which boots the app in every file) never schedule anything.
-    ...(isStudyReminderSchedulerEnabled() || isDataCleanupEnabled() || getHotmartWebhookToken() || getKiwifyWebhookToken() || areErrorAlertsEnabled() ? [ScheduleModule.forRoot()] : []),
+    ...(isStudyReminderSchedulerEnabled() || isDataCleanupEnabled() || getHotmartWebhookToken() || getKiwifyWebhookToken() || getStripeAccount() || areErrorAlertsEnabled() ? [ScheduleModule.forRoot()] : []),
     PrismaModule,
     OpeningModule,
     LessonModule,
@@ -59,6 +60,7 @@ import { areErrorAlertsEnabled, getHotmartWebhookToken, getKiwifyWebhookToken, i
     AccountModule,
     RetentionModule,
     SaleModule,
+    CheckoutModule,
     AssistantModule,
     AppErrorModule,
   ],

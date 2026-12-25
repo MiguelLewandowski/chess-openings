@@ -119,8 +119,11 @@ export class PrismaCourseSaleRepository implements ICourseSaleRepository {
     })
   }
 
-  async courseTitle(course: string): Promise<{ name: string; language: Language } | null> {
-    const opening = await this.prisma.opening.findFirst({ where: courseWhere(course), select: { name: true, family: true, language: true } })
-    return opening && { name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language }
+  async courseTitle(course: string): Promise<{ name: string; language: Language; arrivesOn: string | null } | null> {
+    const [opening, price] = await Promise.all([
+      this.prisma.opening.findFirst({ where: courseWhere(course), select: { name: true, family: true, language: true } }),
+      this.prisma.coursePrice.findUnique({ where: { course }, select: { arrivesOn: true } }),
+    ])
+    return opening && { name: opening.family ? familyNameOf(opening.name) : opening.name, language: opening.language, arrivesOn: price?.arrivesOn ?? null }
   }
 }

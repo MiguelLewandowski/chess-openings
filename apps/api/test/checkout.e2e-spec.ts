@@ -1,0 +1,332 @@
+import request from 'supertest'
+import { CONTACT_EMAIL, type MailMessage } from '@chess-openings/domain'
+import { MAILER } from '../src/infrastructure/services/mailer'
+import { moneyReturnOf } from '../src/infrastructure/services/stripe-checkout.gateway'
+import { CheckoutScheduler } from '../src/modules/checkout/checkout.scheduler'
+import { createTestApp, resetDatabase, type TestContext } from './setup-app'
+import { StripeStandIn, type Card } from './stripe-stand-in'
+
+const COURSE = 'sicilian-defense'
+const SECRET = 'whsec_invented_for_the_tests'
+const PRICE = { course: COURSE, amount: 2000, presaleAmount: 1000, presaleEndsOn: '2099-01-31', arrivesOn: '2099-03-15' }
+
+describe('The checkout of the house (e2e)', () => {
+  let ctx: TestContext
+  let outbox: MailMessage[]
+  let ana: string
+  let bia: string
+  let admin: string
+  const stripe = new StripeStandIn(SECRET)
+
+  const http = () => request(ctx.app.getHttpServer())
+  const signIn = async (email: string, role?: 'ADMIN') => {
+    await http().post('/api/auth/register').send({ email, password: 'securepass123' }).expect(201)
+    if (role) await ctx.prisma.user.update({ where: { email }, data: { role } })
+    return (await http().post('/api/auth/login').send({ email, password: 'securepass123' })).body.token as string
+  }
+  const open = (token: string | null, over: object = {}) => {
+    const call = http().post('/api/checkout')
+    return (token ? call.set('Authorization', `Bearer ${token}`) : call).send({ course: COURSE, country: 'US', language: 'en', ...over })
+  }
+  const sessionOf = (url: string) => url.slice(url.lastIndexOf('/') + 1)
+  const buy = async (token: string | null, card: Card = {}) => {
+    const { body } = await open(token).expect(200)
+    const session = sessionOf(body.url)
+    return { session, payment: stripe.pay(session, card) }
+  }
+  const send = ({ body, signature }: { body: string; signature: string }) =>
+    http().post('/api/sale-notices/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', signature).send(body)
+  const notice = (type: string, payment: string | null) => send(stripe.notice(type, payment))
+  const comeBack = (checkoutId: string) => http().post('/api/checkout/return').send({ checkoutId })
+  const owns = async (email: string) => (await ctx.prisma.courseAccess.count({ where: { course: COURSE, user: { email } } })) > 0
+  const purchase = (paymentId: string) => ctx.prisma.coursePurchase.findUnique({ where: { paymentId } })
+  // The e-mails and the returns happen after the answer.
+  const until = async (done: () => Promise<boolean> | boolean, after = 200) => {
+    for (let i = 0; i < 250 && !(await done()); i++) await new Promise((resolve) => setTimeout(resolve, 20))
+    await new Promise((resolve) => setTimeout(resolve, after))
+  }
+
+  beforeAll(async () => {
+    process.env.STRIPE_API_URL = await stripe.start()
+    ctx = await createTestApp()
+    outbox = ctx.app.get<{ outbox: MailMessage[] }>(MAILER, { strict: false }).outbox
+    await resetDatabase(ctx.prisma)
+    await ctx.prisma.opening.create({ data: { name: 'Sicilian Defense', slug: COURSE, styleTags: [], accessMode: 'PAID', language: 'en' } })
+    ana = await signIn('ana@example.com')
+    bia = await signIn('bia@example.com')
+    admin = await signIn('owner@example.com', 'ADMIN')
+  }, 60_000)
+
+  beforeEach(async () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_invented'
+    process.env.STRIPE_WEBHOOK_SECRET = SECRET
+    outbox.length = 0
+    stripe.returns.length = 0
+    stripe.refundAnswer = 'succeeded'
+    await ctx.prisma.coursePurchase.deleteMany()
+    await ctx.prisma.courseSale.deleteMany()
+    await ctx.prisma.courseAccess.deleteMany()
+    await ctx.prisma.accessCode.deleteMany()
+    await ctx.prisma.coursePrice.deleteMany()
+    await ctx.prisma.coursePrice.create({ data: PRICE })
+  })
+
+  afterEach(async () => {
+    // An e-mail still on its way would land in the outbox of the next test.
+    await until(async () => (await ctx.prisma.courseSale.count({ where: { status: 'APPROVED', emailedAt: null, email: { not: null } } })) === 0, 0)
+    for (const name of ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_LIVE', 'SALE_CLOSED_COUNTRIES']) delete process.env[name]
+  })
+
+  afterAll(async () => {
+    delete process.env.STRIPE_API_URL
+    await ctx.app.close()
+    await stripe.stop()
+  })
+
+  describe('before paying', () => {
+    it("opens Stripe's page with the price of the house, whatever the browser sends", async () => {
+      const { body } = await open(ana).expect(200)
+      const { fields } = stripe.sessions.get(sessionOf(body.url))!
+      expect(fields).toMatchObject({
+        mode: 'payment',
+        locale: 'en',
+        customer_email: 'ana@example.com',
+        billing_address_collection: 'required',
+        'line_items[0][price_data][currency]': 'usd',
+        'line_items[0][price_data][unit_amount]': '1000',
+        'line_items[0][price_data][product_data][name]': 'Sicilian Defense',
+        'payment_intent_data[metadata][course]': COURSE,
+        'payment_intent_data[metadata][presale]': 'true',
+      })
+      expect(fields.success_url).toMatch(/\/compra\/\{CHECKOUT_SESSION_ID\}$/)
+      const cheap = await open(ana, { amount: 1 }).expect(200)
+      expect(stripe.sessions.get(sessionOf(cheap.body.url))!.fields['line_items[0][price_data][unit_amount]']).toBe('1000')
+    })
+
+    it.each([
+      ['a closed country', { country: 'DE' }, 403, 'COUNTRY_CLOSED'],
+      ['a country whose cards do not pay in dollars', { country: 'BR' }, 403, 'CARD_NOT_SERVED'],
+      ['a course without a price', { course: 'other' }, 404, 'COURSE_NOT_FOR_SALE'],
+    ])('says so before the card: %s', async (_, over, status, code) => {
+      const { body } = await open(ana, over).expect(status)
+      expect(body.code).toBe(code)
+    })
+
+    it('follows the list of closed countries of the hosting', async () => {
+      process.env.SALE_CLOSED_COUNTRIES = 'us, CA'
+      await open(ana).expect(403)
+      await open(ana, { country: 'DE' }).expect(200)
+      process.env.SALE_CLOSED_COUNTRIES = 'none'
+      await open(ana).expect(200)
+    })
+
+    it('does not sell a course already owned', async () => {
+      const { payment } = await buy(ana)
+      await notice('checkout.session.completed', payment).expect(200)
+      expect((await open(ana).expect(409)).body.code).toBe('COURSE_ALREADY_OWNED')
+    })
+
+    it('without a key, or with a live one nobody turned on, there is nothing to buy', async () => {
+      for (const key of ['', 'sk_live_invented']) {
+        process.env.STRIPE_SECRET_KEY = key
+        await open(ana).expect(404)
+        await comeBack('cs_test_000000000000000000000001').expect(404)
+        await notice('checkout.session.completed', 'pi_test_1').expect(404)
+      }
+    })
+
+    it('on the public site, a test key sells to administrators only', async () => {
+      process.env.NODE_ENV = 'production'
+      try {
+        await open(ana).expect(404)
+        await open(null).expect(404)
+        await open(admin).expect(200)
+        process.env.STRIPE_SECRET_KEY = 'sk_live_invented'
+        await open(admin).expect(404)
+      } finally {
+        process.env.NODE_ENV = 'test'
+      }
+    })
+  })
+
+  describe('the notice', () => {
+    it('is refused without the right signature, changed on the way, or sent again much later', async () => {
+      const { payment } = await buy(ana)
+      const good = stripe.notice('checkout.session.completed', payment)
+      await send({ ...good, signature: 't=1,v1=00' }).expect(401)
+      await send(stripe.notice('checkout.session.completed', payment, { secret: 'whsec_other' })).expect(401)
+      await send({ ...good, body: good.body.replace('false', 'true') }).expect(401)
+      await send(stripe.notice('checkout.session.completed', payment, { timestamp: Math.floor(Date.now() / 1000) - 3600 })).expect(401)
+      expect(await owns('ana@example.com')).toBe(false)
+      await send(good).expect(200)
+      expect(await owns('ana@example.com')).toBe(true)
+    })
+
+    it('repeated, or five at once, delivers one code and one e-mail', async () => {
+      const { payment } = await buy(ana)
+      await Promise.all(Array.from({ length: 5 }, () => notice('checkout.session.completed', payment).expect(200)))
+      await notice('checkout.session.completed', payment).expect(200)
+      await until(() => outbox.length > 0)
+      expect(await ctx.prisma.accessCode.count()).toBe(1)
+      expect(await ctx.prisma.courseAccess.count()).toBe(1)
+      expect(outbox).toHaveLength(1)
+      expect(outbox[0]).toMatchObject({ to: 'ana@example.com', subject: 'Your purchase is confirmed: Sicilian Defense' })
+      expect(outbox[0].text).toContain('arrives by March 15, 2099. If it is not made, you get your money back.')
+      expect(await purchase(payment)).toMatchObject({ amount: 1000, currency: 'USD', country: 'US', presale: true, returnState: null })
+    })
+
+    it('about something else changes nothing', async () => {
+      await notice('charge.refunded', null).expect(200)
+      await notice('checkout.session.completed', 'pi_of_another_shop').expect(200)
+      await notice('customer.created', 'pi_test_1').expect(200)
+      expect(await ctx.prisma.coursePurchase.count()).toBe(0)
+    })
+
+    it('a payment the bank has not confirmed opens nothing', async () => {
+      const { payment, session } = await buy(ana, { status: 'processing' })
+      await notice('checkout.session.completed', payment).expect(200)
+      expect((await comeBack(session).expect(200)).body.status).toBe('WAITING')
+      expect(await owns('ana@example.com')).toBe(false)
+      stripe.payments.get(payment)!.status = 'succeeded'
+      await notice('checkout.session.async_payment_succeeded', payment).expect(200)
+      expect(await owns('ana@example.com')).toBe(true)
+    })
+
+    it('a refund or a dispute closes the course, and an approval that comes later does not open it again', async () => {
+      const first = await buy(ana)
+      await notice('checkout.session.completed', first.payment).expect(200)
+      stripe.refundByHand(first.payment)
+      await notice('charge.refunded', first.payment).expect(200)
+      expect(await owns('ana@example.com')).toBe(false)
+
+      const second = await buy(bia)
+      stripe.payments.get(second.payment)!.disputed = true
+      await notice('charge.dispute.created', second.payment).expect(200)
+      await notice('checkout.session.completed', second.payment).expect(200)
+      expect(await owns('bia@example.com')).toBe(false)
+      expect(await purchase(second.payment)).toMatchObject({ disputed: true, returnState: null })
+      expect(stripe.returns).toEqual([])
+    })
+
+    it('a part of the money returned by hand leaves the course open', async () => {
+      const { payment } = await buy(ana)
+      await notice('checkout.session.completed', payment).expect(200)
+      stripe.refundByHand(payment, 500)
+      await notice('charge.refunded', payment).expect(200)
+      expect(await owns('ana@example.com')).toBe(true)
+    })
+  })
+
+  describe('coming back from paying', () => {
+    it('opens the course even before the notice', async () => {
+      const { session, payment } = await buy(ana)
+      expect((await comeBack(session).expect(200)).body).toEqual({ status: 'OPENED', course: COURSE, code: null, reason: null })
+      await notice('checkout.session.completed', payment).expect(200)
+      expect(await ctx.prisma.accessCode.count()).toBe(1)
+    })
+
+    it('without an account, brings the code, which opens the course in the account created next', async () => {
+      const { session } = await buy(null, { email: 'New@Example.com' })
+      const { body } = await comeBack(session).expect(200)
+      expect(body).toMatchObject({ status: 'CODE', code: expect.stringMatching(/^\w{4}-\w{4}-\w{4}$/) })
+      await http().post('/api/access/redeem').set('Authorization', `Bearer ${bia}`).send({ code: body.code }).expect(201)
+      expect(await owns('bia@example.com')).toBe(true)
+      await until(() => outbox.length > 0)
+      expect(outbox[0].to).toBe('new@example.com')
+    })
+
+    it('knows no page that Stripe does not', async () => {
+      expect((await comeBack('cs_test_999999999999999999999999').expect(404)).body.code).toBe('CHECKOUT_NOT_FOUND')
+      await comeBack('../../refunds').expect(400)
+      const { body } = await open(ana).expect(200)
+      await comeBack(sessionOf(body.url)).expect(404)
+    })
+  })
+
+  describe('money that goes back by itself', () => {
+    it.each([
+      ['the bill', { billing: 'DE', card: 'US' }],
+      ['the card', { billing: 'US', card: 'DE' }],
+    ])('a closed country, by %s: notices repeated and out of order give one return and one e-mail', async (_, card) => {
+      const { payment, session } = await buy(ana, card)
+      await notice('refund.updated', payment).expect(200)
+      await Promise.all([notice('checkout.session.completed', payment).expect(200), notice('checkout.session.completed', payment).expect(200)])
+      expect((await comeBack(session).expect(200)).body).toMatchObject({ status: 'RETURNED', reason: 'COUNTRY', code: null })
+      await until(async () => (await purchase(payment))?.returnToldAt != null && outbox.length > 0)
+      await notice('charge.refunded', payment).expect(200)
+      await notice('checkout.session.completed', payment).expect(200)
+      await until(() => outbox.length > 0)
+
+      expect(stripe.returns).toEqual([{ payment, key: `return-${payment}-1` }])
+      expect(await owns('ana@example.com')).toBe(false)
+      expect(await ctx.prisma.accessCode.count()).toBe(0)
+      expect(await purchase(payment)).toMatchObject({ returnReason: 'COUNTRY', returnState: 'DONE', email: null })
+      expect(outbox).toMatchObject([{ to: 'ana@example.com', subject: 'Your money is on its way back: Sicilian Defense' }])
+    }, 20_000)
+
+    it('two payments of one account at once: one stays, the other goes back', async () => {
+      const one = await buy(ana)
+      const two = await buy(ana)
+      await Promise.all([one, two].map(({ payment }) => notice('checkout.session.completed', payment).expect(200)))
+      await until(() => stripe.returns.length > 0)
+      expect(stripe.returns).toHaveLength(1)
+      expect(await owns('ana@example.com')).toBe(true)
+      expect(await ctx.prisma.coursePurchase.count({ where: { returnReason: 'REPEATED', returnState: 'DONE' } })).toBe(1)
+      expect(await ctx.prisma.coursePurchase.count({ where: { returnReason: null } })).toBe(1)
+    }, 20_000)
+
+    it('without balance it is not called returned; it is asked for again and then told', async () => {
+      stripe.refundAnswer = 'refused'
+      const { payment } = await buy(ana, { billing: 'DE' })
+      await notice('checkout.session.completed', payment).expect(200)
+      await until(() => outbox.length > 0)
+      expect(await purchase(payment)).toMatchObject({ returnState: 'ASKED', returnProblem: 'balance_insufficient' })
+      expect(outbox).toMatchObject([{ to: CONTACT_EMAIL }])
+
+      stripe.refundAnswer = 'pending'
+      const again = async () => {
+        await ctx.prisma.coursePurchase.update({ where: { paymentId: payment }, data: { returnTriedAt: new Date(Date.now() - 11 * 60_000) } })
+        await ctx.app.get(CheckoutScheduler).run()
+      }
+      await ctx.app.get(CheckoutScheduler).run()
+      expect(stripe.returns).toHaveLength(1)
+      await again()
+      expect(stripe.returns).toHaveLength(2)
+      expect(await purchase(payment)).toMatchObject({ returnState: 'PENDING', returnProblem: 'insufficient_funds' })
+      await again()
+      expect(stripe.returns).toHaveLength(2)
+      expect(outbox).toHaveLength(1)
+
+      stripe.payments.get(payment)!.refunds[0].status = 'succeeded'
+      await notice('refund.updated', payment).expect(200)
+      await until(() => outbox.length > 1)
+      expect(await purchase(payment)).toMatchObject({ returnState: 'DONE', returnProblem: null })
+      expect(outbox[1].to).toBe('ana@example.com')
+    }, 20_000)
+  })
+
+  it('a deleted account leaves the purchase without a name', async () => {
+    const token = await signIn('gone@example.com')
+    const { payment } = await buy(token)
+    await notice('checkout.session.completed', payment).expect(200)
+    const mine = (await http().get('/api/account/data').set('Authorization', `Bearer ${token}`)).body
+    expect(JSON.stringify(mine)).toContain('"presale":true')
+    await http().post('/api/account/delete').set('Authorization', `Bearer ${token}`).send({ password: 'securepass123' }).expect(204)
+    expect(await purchase(payment)).toMatchObject({ userId: null, email: null })
+  })
+})
+
+describe('what Stripe says about the money going back', () => {
+  const refund = (amount: number, status: string, over: object = {}) => ({ amount, status, ...over })
+
+  it.each([
+    ['nothing asked', [], null],
+    ['a part', [refund(10, 'succeeded')], null],
+    ['all of it', [refund(100, 'succeeded')], { state: 'DONE', problem: null }],
+    ['in two parts', [refund(60, 'succeeded'), refund(40, 'succeeded')], { state: 'DONE', problem: null }],
+    ['on its way', [refund(100, 'pending', { pending_reason: 'processing' })], { state: 'PENDING', problem: null }],
+    ['held for lack of balance', [refund(100, 'pending', { pending_reason: 'insufficient_funds' })], { state: 'PENDING', problem: 'insufficient_funds' }],
+    ['failed after 45 days', [refund(100, 'failed', { failure_reason: 'insufficient_funds' })], { state: 'FAILED', problem: 'insufficient_funds' }],
+    ['failed and asked again', [refund(100, 'pending'), refund(100, 'failed')], { state: 'PENDING', problem: null }],
+  ])('%s', (_, refunds, expected) => expect(moneyReturnOf(100, refunds)).toEqual(expected))
+})
