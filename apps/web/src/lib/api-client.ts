@@ -129,7 +129,7 @@ async function visitorHeaders(): Promise<Record<string, string>> {
   return ip ? { [CLIENT_IP_HEADER]: ip, [CLIENT_IP_SECRET_HEADER]: clientIpSecret() } : {}
 }
 
-type FetchOptions = Omit<RequestInit, 'body'> & { token?: string; body?: string; timeoutMs?: number }
+type FetchOptions = Omit<RequestInit, 'body' | 'signal'> & { token?: string; body?: string; timeoutMs?: number }
 
 export const EXPIRED_SESSION_PATH = '/sessao-expirada'
 
@@ -142,6 +142,18 @@ const asGuest = (guestToken?: string): HeadersInit => (guestToken ? { Authorizat
 
 // A page waits this long for the API and then shows its error screen, instead of hanging with it.
 const READ_TIMEOUT_MS = 10_000
+// And a button this long: past it the answer is "no answer", and the student may try again. The API
+// may still record what it was sent, so whatever pays carries an id that makes a resend safe.
+const WRITE_TIMEOUT_MS = 15_000
+// The end of a lesson has its own shorter wait on the screen (COMPLETION_TIMEOUT_MS), and an answer
+// that arrives after it still counts; a deleted account cannot be asked twice. Both get the time of
+// the API's own transactions, which stop at 15 s.
+const LONG_WRITE_TIMEOUT_MS = 35_000
+// The API itself waits for somebody else: Lichess or Chess.com, behind others in line, or the
+// e-mail server.
+const OUTSIDE_TIMEOUT_MS = 120_000
+// A whole study: the download and a transaction of up to 120 s.
+const IMPORT_TIMEOUT_MS = 180_000
 
 interface ApiAnswer {
   ok: boolean
@@ -159,20 +171,19 @@ const read = cache(async (path: string, token: string | undefined, timeoutMs: nu
   return { ok: res.ok, status: res.status, text: await res.text() }
 })
 
-async function write(path: string, { token, ...init }: Omit<FetchOptions, 'timeoutMs'>): Promise<ApiAnswer> {
+async function write(path: string, { token, timeoutMs = WRITE_TIMEOUT_MS, ...init }: FetchOptions): Promise<ApiAnswer> {
   const headers = new Headers(init.headers)
   for (const [name, value] of Object.entries(await visitorHeaders())) headers.set(name, value)
   headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: 'no-store' })
+  const res = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
   return { ok: res.ok, status: res.status, text: await res.text() }
 }
 
 async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T> {
-  const { timeoutMs = READ_TIMEOUT_MS, ...init } = options
-  const { token } = init
-  const { ok, status, text } = await (init.method ? write(path, init) : read(path, token, timeoutMs))
+  const { token } = options
+  const { ok, status, text } = await (options.method ? write(path, options) : read(path, token, options.timeoutMs ?? READ_TIMEOUT_MS))
   // The API refuses a session token issued before the password was reset (or of an account
   // that no longer exists): the cookie is dead, so it is cleared and the student signs in again.
   if (status === 401 && token) redirect(EXPIRED_SESSION_PATH)
@@ -215,11 +226,8 @@ async function openLesson(id: string, token: string): Promise<LessonOutcome | nu
 export type RedeemResult = { ok: true; course: string; already: boolean } | { ok: false; code: RedeemErrorCode }
 
 async function redeemCode(code: string, token: string): Promise<RedeemResult> {
-  const headers = new Headers(await visitorHeaders())
-  headers.set('Authorization', `Bearer ${token}`)
-  headers.set('Content-Type', 'application/json')
-  const res = await fetch(`${apiBase()}/access/redeem`, { method: 'POST', cache: 'no-store', headers, body: JSON.stringify({ code }) })
-  const body = (await res.json().catch(() => null)) as { course?: string; alreadyHadAccess?: boolean } | null
+  const res = await write('/access/redeem', { method: 'POST', body: JSON.stringify({ code }), token })
+  const body = parseJson(res.text) as { course?: string; alreadyHadAccess?: boolean } | null
   if (res.ok && body?.course) return { ok: true, course: body.course, already: body.alreadyHadAccess ?? false }
   if (res.status >= 500) throw new Error(`API error ${res.status}`)
   return { ok: false, code: redeemErrorCode(res.status, body) }
@@ -245,7 +253,11 @@ export type DiagnosisOutcome =
 
 async function runDiagnosis(platform: GamePlatform, username: string, language: Language): Promise<DiagnosisOutcome> {
   const params = new URLSearchParams({ platform, username, language })
-  const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, { cache: 'no-store', headers: await visitorHeaders() })
+  const res = await fetch(`${apiBase()}/diagnosis?${params.toString()}`, {
+    cache: 'no-store',
+    headers: await visitorHeaders(),
+    signal: AbortSignal.timeout(OUTSIDE_TIMEOUT_MS),
+  })
   if (res.ok) return { ok: true, diagnosis: (await res.json()) as OpeningDiagnosis }
   if (res.status >= 500 && res.status !== 503) throw new Error(`API error ${res.status}: ${await res.text()}`)
 
@@ -266,6 +278,7 @@ async function cachedDiagnosis(platform: GamePlatform, username: string, languag
     const res = await fetch(`${apiBase()}/diagnosis/cached?${params.toString()}`, {
       cache: 'no-store',
       headers: { [CLIENT_IP_SECRET_HEADER]: clientIpSecret() },
+      signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     })
     return res.ok ? ((await res.json()) as OpeningDiagnosis) : null
   } catch {
@@ -339,9 +352,9 @@ export const apiClient = {
   mistakes: {
     games: (platform: GamePlatform, username: string, token: string) =>
       // Reads the platform while the student watches a progress screen, maybe behind others in line.
-      apiFetch<MistakeGames>(`/mistakes/games?${new URLSearchParams({ platform, username }).toString()}`, { token, timeoutMs: 120_000 }),
+      apiFetch<MistakeGames>(`/mistakes/games?${new URLSearchParams({ platform, username }).toString()}`, { token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     save: (platform: GamePlatform, username: string, found: FoundGameMistake[], token: string) =>
-      apiFetch<SavedGameMistakes>('/mistakes', { method: 'POST', body: JSON.stringify({ platform, username, found }), token }),
+      apiFetch<SavedGameMistakes>('/mistakes', { method: 'POST', body: JSON.stringify({ platform, username, found }), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     overview: (token: string) => apiFetch<GameMistakeOverview>('/mistakes/overview', { token }),
     next: (token: string) => apiFetch<GameMistakeNext>('/mistakes/next', { token }),
     attempt: (mistakeId: string, run: PuzzleRun, attemptId: string, token: string) =>
@@ -393,7 +406,7 @@ export const apiClient = {
     // For the owner's numbers. The visitor's IP goes in the visitor headers, like every call.
     record: (input: { type: VisitorEventType | 'lesson_start' | 'session_done'; lessonId?: string; userAgent?: string; source?: VisitSource }, token?: string) =>
       // Server actions of one page run one after another: a slow API must not hold the rest.
-      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, signal: AbortSignal.timeout(EVENT_TIMEOUT_MS) }),
+      apiFetch<void>('/events', { method: 'POST', body: JSON.stringify(input), token, timeoutMs: EVENT_TIMEOUT_MS }),
   },
   previews: {
     // The book a secret link opens; null for a link that no longer works.
@@ -401,7 +414,7 @@ export const apiClient = {
     open: (key: string, token: string) =>
       apiFetch<{ course: string }>('/course-previews/open', { method: 'POST', body: JSON.stringify({ key }), token }),
     note: (note: { lessonId: string; move?: string; fen?: string; text: string }, token: string) =>
-      apiFetch<void>('/course-previews/note', { method: 'POST', body: JSON.stringify(note), token }),
+      apiFetch<void>('/course-previews/note', { method: 'POST', body: JSON.stringify(note), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
   },
   admin: {
     courses: (token: string) => apiFetch<AdminCourse[]>('/admin/courses', { token }),
@@ -426,9 +439,9 @@ export const apiClient = {
       apiFetch<unknown>(`/admin/courses/${encodeURIComponent(course)}/preview-link`, { method: 'POST', token }),
     sales: (token: string) => apiFetch<SalesPage>('/admin/sales', { token }),
     sendSaleCode: (sale: SaleKey & { email: string }, token: string) =>
-      apiFetch<void>('/admin/sales/send-code', { method: 'POST', body: JSON.stringify(sale), token }),
+      apiFetch<void>('/admin/sales/send-code', { method: 'POST', body: JSON.stringify(sale), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     linkProduct: (product: SalesPage['products'][number], token: string) =>
-      apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token }),
+      apiFetch<{ delivered: number }>('/admin/sales/products', { method: 'PUT', body: JSON.stringify(product), token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
     unlinkProduct: ({ platform, productId }: Pick<SaleKey, 'platform' | 'productId'>, token: string) =>
       apiFetch<void>(`/admin/sales/products?${new URLSearchParams({ platform, productId }).toString()}`, { method: 'DELETE', token }),
     metrics: (days: MetricsPeriod, token: string) => apiFetch<ProductMetrics>(`/admin/metrics?days=${days}`, { token }),
@@ -456,6 +469,7 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify({ ...attempt, attemptId }),
         token,
+        timeoutMs: LONG_WRITE_TIMEOUT_MS,
       }),
     dueReviews: (token: string) => apiFetch<DueReview[]>('/progress/reviews/due', { token }),
     completedLessons: (openingId: string, token: string) =>
@@ -495,7 +509,7 @@ export const apiClient = {
     // Handed over as it comes: only the student reads it.
     data: (token: string) => apiFetch<unknown>('/account/data', { token }),
     delete: (password: string, token: string) =>
-      apiFetch<void>('/account/delete', { method: 'POST', body: JSON.stringify({ password }), token }),
+      apiFetch<void>('/account/delete', { method: 'POST', body: JSON.stringify({ password }), token, timeoutMs: LONG_WRITE_TIMEOUT_MS }),
   },
   auth: {
     register: (email: string, password: string, name?: string, guestToken?: string) =>
@@ -536,6 +550,7 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify(dto),
         token,
+        timeoutMs: IMPORT_TIMEOUT_MS,
       }),
   },
 }

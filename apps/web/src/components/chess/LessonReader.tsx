@@ -65,6 +65,7 @@ interface LessonReaderProps {
   nextLessonUrl: string
   nextLabel: string
   reviewable: boolean
+  applied?: boolean
   // The lesson's own line: it moves the lesson's pawn. Off for a card and for a tutorial.
   hasPawn?: boolean
   // What the end screen can quote from the theory (see lesson-closing).
@@ -82,7 +83,7 @@ interface LessonReaderProps {
   backToToday?: boolean
 }
 
-export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, hasPawn = false, ideas, review, invites, offer, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
+export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, reviewable, applied, hasPawn = false, ideas, review, invites, offer, playHref, trail, trailStep = null, quickReview, onRewatch, backToToday = true }: LessonReaderProps) {
   const { comment, status, coached, exerciseMoves, currentNodeId, initialFen, playNextMove, restartExercise } = useGameStore()
   const { t } = useI18n()
 
@@ -92,6 +93,7 @@ export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, 
         place={place}
         margin={margin}
         reviewable={reviewable}
+        applied={applied}
         hasPawn={hasPawn}
         ideas={ideas}
         review={review}
@@ -123,7 +125,7 @@ export default function LessonReader({ place, margin, nextLessonUrl, nextLabel, 
     )
   }
 
-  if (coached) return <MemorySheet place={place} instructed={!reviewable} review={review} />
+  if (coached) return <MemorySheet place={place} instructed={!reviewable} applied={applied} review={review} />
 
   return (
     <LessonSheet place={place} page={currentNodeId} foot={<PracticeActions status={status} onContinue={playNextMove} />}>

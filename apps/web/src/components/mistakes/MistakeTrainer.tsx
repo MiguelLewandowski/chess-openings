@@ -8,6 +8,7 @@ import { usePracticeSounds } from '@/hooks/usePracticeSounds'
 import { answerMistakeAction, nextMistakeAction } from '@/app/actions/mistakes.actions'
 import { buttonClasses } from '@/components/ui'
 import { KeyboardMove } from '@/components/chess/KeyboardMove'
+import { DrillAction } from '@/components/drill/DrillStage'
 import { PuzzleStage } from '@/components/puzzle/PuzzleStage'
 import { HintButton } from '@/components/puzzle/PuzzleTrainer'
 import { useI18n } from '@/i18n/client'
@@ -15,6 +16,7 @@ import { format, plural } from '@/i18n/format'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { PLATFORM_LABEL } from '@/lib/diagnosis'
 import { mistakeTree } from '@/lib/mistake-card'
+import { sendTwice } from '@/lib/server-action'
 import { answerDelayMs } from '@/lib/mistake-timing'
 import { sanToLanguage } from '@/lib/notation-words'
 import { cn } from '@/lib/cn'
@@ -59,12 +61,9 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
         setPhase('saving')
         const attempt = attemptId.current
         const send = () => answerMistakeAction(card.id, { mistakes, pieceHints, revealedMoves }, attempt)
-        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-        // A quick find waits out the API's minimum time instead of being refused; one more try
-        // (same attempt id, so never paid twice) covers a clock a little off.
-        wait(answerDelayMs(shownAt.current, Date.now()))
-          .then(send)
-          .catch(() => wait(1000).then(send))
+        // A quick find waits out the API's minimum time instead of being refused.
+        new Promise((resolve) => setTimeout(resolve, answerDelayMs(shownAt.current, Date.now())))
+          .then(() => sendTwice(send))
           .then((answer) => {
             if (!answer) throw new Error('no session')
             setOutcome(answer)
@@ -122,11 +121,13 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
       <Status phase={phase} outcome={outcome} card={card} />
 
       {finished ? (
-        <div className="mt-6 flex flex-col gap-3">
-          <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-            {noAnswer ? t.errors.route.retry : m.next}
-          </button>
-          {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+        <>
+          <DrillAction className="mt-2 @4xl:mt-4">
+            {noAnswer && <p role="alert" className="mb-2 text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+            <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
+              {noAnswer ? t.errors.route.retry : m.next}
+            </button>
+          </DrillAction>
           <p className="text-[17px] text-ink-500">
             {m.nextKey}
             {dueLeft > 0 && <> · {plural(locale, dueLeft, m.dueLeft)}</>}
@@ -139,7 +140,7 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
               </>
             )}
           </p>
-        </div>
+        </>
       ) : (
         <HintButton disabled={phase !== 'playing'} />
       )}
@@ -183,7 +184,7 @@ function Status({ phase, outcome, card }: { phase: Phase; outcome: GameMistakeAt
   }
 
   return (
-    <div aria-live="polite" className="mt-4 min-h-[4.5rem]">
+    <div aria-live="polite" className="mt-2 min-h-[4.5rem] @4xl:mt-4">
       {lines.map((line, i) => (
         <p
           key={`${i}-${line.text}`}
