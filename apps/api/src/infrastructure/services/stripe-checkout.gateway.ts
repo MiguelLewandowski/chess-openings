@@ -23,6 +23,9 @@ const NOTICES: ReadonlySet<string> = new Set([
   'checkout.session.async_payment_succeeded',
   'charge.refunded',
   'charge.dispute.created',
+  'charge.dispute.closed',
+  // A dispute lost and, much later, won: it was closed already.
+  'charge.dispute.funds_reinstated',
   'refund.created',
   'refund.updated',
   'refund.failed',
@@ -37,6 +40,9 @@ const idOf = (value: unknown): string | null => {
 }
 
 const isMissing = (error: unknown): boolean => error instanceof Stripe.errors.StripeError && error.code === 'resource_missing'
+
+// Disputes the bank decided for the house: won, or a question that never became a dispute.
+const FOR_THE_HOUSE: ReadonlySet<string> = new Set(['won', 'warning_closed'])
 
 // Whether the whole amount is going back. A refund is not money returned until it says "succeeded":
 // without balance it waits up to 45 days and then fails (docs.stripe.com/refunds).
@@ -116,6 +122,9 @@ export class StripeCheckoutGateway implements ICheckoutGateway {
     if (!payment || !course) return null
 
     const charge = typeof payment.latest_charge === 'object' ? payment.latest_charge : null
+    // `charge.disputed` stays true for good: only the disputes themselves tell how they ended.
+    const disputes = charge?.disputed ? (await this.stripe.disputes.list({ charge: charge.id, limit: 100 })).data : []
+    const disputeWon = disputes.length > 0 && disputes.every(({ status }) => FOR_THE_HOUSE.has(status))
     const countries = [charge?.billing_details.address?.country, charge?.payment_method_details?.card?.country]
     return {
       id: payment.id,
@@ -129,7 +138,8 @@ export class StripeCheckoutGateway implements ICheckoutGateway {
       currency: payment.currency.toUpperCase(),
       presale: payment.metadata.presale === 'true',
       countries: countries.filter((country): country is string => typeof country === 'string' && country !== ''),
-      disputed: charge?.disputed ?? false,
+      disputed: (charge?.disputed ?? false) && !disputeWon,
+      disputeWon,
       moneyReturn: moneyReturnOf(payment.amount_received, charge?.refunds?.data ?? []),
     }
   }

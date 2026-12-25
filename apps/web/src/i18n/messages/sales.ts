@@ -5,6 +5,8 @@ export const sales = defineMessages(
   {
     title: 'Vendas',
     intro: 'A compra feita na loja do autor aparece aqui, e o código vai sozinho para o e-mail de quem comprou.',
+    // Not "returned": the course closes at once, and the money of a house sale may still be on its way.
+    undone: 'Desfeitas',
     waiting: { one: '{count} compra esperando você ligar o produto', other: '{count} compras esperando você ligar o produto' },
     ordersTitle: 'Pedidos',
     empty: 'Nenhuma compra ainda.',
@@ -12,6 +14,7 @@ export const sales = defineMessages(
     unlinked: 'Produto {product}, sem curso ligado',
     states: {
       reversed: 'Compra devolvida. O acesso foi retirado.',
+      reversedHere: 'Compra desfeita. O acesso foi retirado. O dinheiro está em Devoluções.',
       unlinked: 'Ligue este produto a um curso, mais abaixo, e o código sai sozinho para quem comprou.',
       unlinkedNoEmail: 'Ligue este produto a um curso, mais abaixo. Não temos o e-mail de quem comprou: depois, digite-o aqui.',
       opened: 'Quem comprou já abriu o curso.',
@@ -50,6 +53,7 @@ export const sales = defineMessages(
     en: {
       title: 'Sales',
       intro: "A purchase made in the author's shop shows here, and the code goes by itself to the buyer's e-mail.",
+      undone: 'Undone',
       waiting: { one: '{count} purchase waiting for you to link the product', other: '{count} purchases waiting for you to link the product' },
       ordersTitle: 'Orders',
       empty: 'No purchase yet.',
@@ -57,6 +61,7 @@ export const sales = defineMessages(
       unlinked: 'Product {product}, no course linked',
       states: {
         reversed: 'Purchase refunded. The access was taken back.',
+        reversedHere: 'Purchase undone. The access was taken back. The money is under Money back.',
         unlinked: 'Link this product to a course, below, and the code goes to the buyer by itself.',
         unlinkedNoEmail: "Link this product to a course, below. We do not have the buyer's e-mail: type it here afterwards.",
         opened: 'The buyer already opened the course.',
@@ -94,6 +99,7 @@ export const sales = defineMessages(
     es: {
       title: 'Ventas',
       intro: 'La compra hecha en la tienda del autor aparece aquí, y el código va solo al correo de quien compró.',
+      undone: 'Deshechas',
       waiting: { one: '{count} compra esperando que enlaces el producto', other: '{count} compras esperando que enlaces el producto' },
       ordersTitle: 'Pedidos',
       empty: 'Todavía no hay compras.',
@@ -101,6 +107,7 @@ export const sales = defineMessages(
       unlinked: 'Producto {product}, sin curso conectado',
       states: {
         reversed: 'Compra devuelta. Se retiró el acceso.',
+        reversedHere: 'Compra deshecha. Se retiró el acceso. El dinero está en Devoluciones.',
         unlinked: 'Conecta este producto a un curso, más abajo, y el código sale solo para quien compró.',
         unlinkedNoEmail: 'Conecta este producto a un curso, más abajo. No tenemos el correo de quien compró: después, escríbelo aquí.',
         opened: 'Quien compró ya abrió el curso.',

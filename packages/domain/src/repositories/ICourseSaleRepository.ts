@@ -7,11 +7,14 @@ export interface ICourseSaleRepository {
   findCourseOf(platform: SalesPlatform, productId: string): Promise<string | null>
   linkProduct(platform: SalesPlatform, productId: string, course: string): Promise<void>
   find(key: SaleKey): Promise<CourseSale | null>
+  // The sale's code already opened the course in someone's account.
+  isOpened(key: SaleKey): Promise<boolean>
   // The approved sales of a product that still have no code.
   findWithoutCode(platform: SalesPlatform, productId: string): Promise<SaleKey[]>
   // Stores what `decide` makes of the sale, with the sale locked meanwhile, so two notices of the
   // same order never make two codes. A new code is created with it, for one use. A sale that ends
-  // up REVERSED loses the access its code gave, and the code stops working.
+  // up REVERSED loses the access its code gave, and the code stops working; one that leaves REVERSED
+  // gets its code working again.
   change(key: SaleKey, decide: (current: CourseSale | null) => CourseSale): Promise<CourseSale>
   // Takes the turn to e-mail the code; false when it already left or someone else has the turn. A
   // turn taken before `staleBefore` was lost with its process, and is up for grabs.

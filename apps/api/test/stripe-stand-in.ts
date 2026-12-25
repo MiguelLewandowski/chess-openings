@@ -22,7 +22,8 @@ interface Payment {
   email: string
   billing: string | null
   card: string
-  disputed: boolean
+  // How the bank decided, or 'needs_response' while it has not; null without a dispute.
+  dispute: string | null
   refunds: Refund[]
 }
 
@@ -92,7 +93,7 @@ export class StripeStandIn {
       email: email ?? fields.customer_email ?? 'buyer@example.com',
       billing,
       card,
-      disputed: false,
+      dispute: null,
       refunds: [],
     })
     session.payment = id
@@ -129,6 +130,12 @@ export class StripeStandIn {
       const payment = this.payments.get(a)
       return payment ? { status: 200, body: this.intent(payment) } : missing
     }
+    if (resource === 'disputes') {
+      const charge = new URL(req.url ?? '/', 'http://stand-in').searchParams.get('charge')
+      const payment = this.payments.get(charge?.replace(/^ch_/, '') ?? '')
+      const data = payment?.dispute ? [{ id: `du_${payment.id}`, object: 'dispute', status: payment.dispute }] : []
+      return { status: 200, body: { object: 'list', url: '/v1/disputes', has_more: false, data } }
+    }
     if (req.method === 'POST' && resource === 'refunds') return this.refund((await read(req)).payment_intent, String(req.headers['idempotency-key']))
     return missing
   }
@@ -145,7 +152,7 @@ export class StripeStandIn {
     return { status: 200, body: refund }
   }
 
-  private intent({ id, status, amount, currency, metadata, email, billing, card, disputed, refunds }: Payment) {
+  private intent({ id, status, amount, currency, metadata, email, billing, card, dispute, refunds }: Payment) {
     const paid = status === 'succeeded'
     return {
       id,
@@ -160,7 +167,7 @@ export class StripeStandIn {
         id: `ch_${id}`,
         object: 'charge',
         created: 1_798_200_000,
-        disputed,
+        disputed: dispute !== null,
         billing_details: { email, address: { country: billing } },
         payment_method_details: { type: 'card', card: { country: card } },
         refunds: { object: 'list', data: refunds },

@@ -6,6 +6,7 @@ import { saleState } from '@/lib/sale-state'
 import { getSession } from '@/lib/session'
 import { getI18n } from '@/i18n/server'
 import { format, formatDate, formatNumber, plural, type DateOptions } from '@/i18n/format'
+import { HouseSales } from './HouseSales'
 import { ProductLinks, SendCode } from './SaleActions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +25,11 @@ export default async function SalesPage() {
   const [session, { t, locale }] = await Promise.all([getSession(), getI18n()])
   const text = t.sales
   const token = session?.apiToken ?? ''
-  const [{ waiting, month, sales, products, platforms }, allCourses] = await Promise.all([apiClient.admin.sales(token), apiClient.admin.courses(token)])
+  const [{ waiting, month, sales, products, platforms }, allCourses, checkout] = await Promise.all([
+    apiClient.admin.sales(token),
+    apiClient.admin.courses(token),
+    apiClient.admin.checkout(token),
+  ])
   const courses = allCourses.filter((course) => !course.isTutorial).map(({ course, name }) => ({ course, name }))
   const nameOf = (course: string) => courses.find((c) => c.course === course)?.name ?? course
 
@@ -50,7 +55,7 @@ export default async function SalesPage() {
           <dl className="mt-2 divide-y divide-border-subtle">
             {([
               [t.courses.report.sales, month.sales],
-              [t.courses.report.refunds, month.refunds],
+              [t.sales.undone, month.refunds],
               [t.courses.report.kept, month.kept],
             ] as const).map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 py-2 text-body last:pb-0">
@@ -60,6 +65,8 @@ export default async function SalesPage() {
             ))}
           </dl>
         </section>
+
+        <HouseSales checkout={checkout} nameOf={nameOf} t={t} locale={locale} cardClass={cardClass} headingClass={headingClass} />
 
         <section className={cardClass}>
           <h2 className={headingClass}>{text.ordersTitle}</h2>
@@ -81,7 +88,7 @@ export default async function SalesPage() {
                     <p className="mt-1 text-body text-ink-800">
                       {format(text.states[state], { date: sale.emailedAt ? formatDate(locale, sale.emailedAt, DATE) : '' })}
                     </p>
-                    {code && state !== 'reversed' && state !== 'opened' && <SendCode sale={{ ...sale, code }} />}
+                    {code && sale.status !== 'REVERSED' && state !== 'opened' && <SendCode sale={{ ...sale, code }} />}
                   </li>
                 )
               })}
@@ -99,9 +106,13 @@ export default async function SalesPage() {
           <h2 className={headingClass}>{text.platformsTitle}</h2>
           <p className="mt-1 text-caption text-ink-600">{text.platformsIntro}</p>
           <dl className="mt-4 space-y-4">
-            {platforms.map(({ platform, ready, noticeUrl }) => (
+            {[
+              ...platforms.map((address) => ({ ...address, name: PLATFORM_NAMES[address.platform] })),
+              // Without a key the house sells nothing itself, so there is no address to give away.
+              ...(checkout.mode === 'OFF' ? [] : [{ platform: 'STRIPE', name: t.checkoutAdmin.stripe, ready: checkout.noticesReady, noticeUrl: checkout.noticeUrl }]),
+            ].map(({ platform, name, ready, noticeUrl }) => (
               <div key={platform}>
-                <dt className="text-body font-semibold text-ink-900">{PLATFORM_NAMES[platform]}</dt>
+                <dt className="text-body font-semibold text-ink-900">{name}</dt>
                 {noticeUrl ? (
                   <dd className="select-all text-body text-ink-800 [overflow-wrap:anywhere]">{noticeUrl}</dd>
                 ) : (

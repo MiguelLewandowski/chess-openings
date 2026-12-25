@@ -14,6 +14,7 @@ describe('missingToSell', () => {
   it('lacks nothing when the course is complete, or free', () => {
     expect(missingToSell('PAID', whole)).toEqual([])
     expect(missingToSell('FREE', null)).toEqual([])
+    expect(missingToSell('PAID', null, true)).toEqual(['author'])
   })
 })
 
