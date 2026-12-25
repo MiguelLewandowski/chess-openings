@@ -21,6 +21,7 @@ import { MetricsModule } from './modules/metrics/metrics.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
 import { SparringModule } from './modules/sparring/sparring.module'
 import { MistakesModule } from './modules/mistakes/mistakes.module'
+import { RepertoireModule } from './modules/repertoire/repertoire.module'
 import { SafetyModule } from './modules/safety/safety.module'
 import { CoordinatesModule } from './modules/coordinates/coordinates.module'
 import { AccountModule } from './modules/account/account.module'
@@ -54,6 +55,7 @@ import { areErrorAlertsEnabled, getHotmartWebhookToken, getKiwifyWebhookToken, g
     RemindersModule,
     SparringModule,
     MistakesModule,
+    RepertoireModule,
     SafetyModule,
     CoordinatesModule,
     TrailModule,
