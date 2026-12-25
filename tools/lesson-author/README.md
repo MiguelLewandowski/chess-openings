@@ -280,7 +280,7 @@ abertura: valor das peças, xeque, mates básicos, táticas, princípios de aber
 finais de peão). Cada lição tem uma demonstração e um capítulo `<lição> | Prática: ...` com
 tarefas; no último passo, todas as respostas em `accept` valem (viram variações). `orientation:
 'black'` faz o aluno jogar de pretas. O gerador joga cada lance no chess.js antes de escrever o
-PGN — o importador corta a linha em silêncio no primeiro lance inválido. A ordem em que o aluno
+PGN — o importador para no primeiro lance inválido. A ordem em que o aluno
 faz os tutoriais está em `TUTORIAL_SEQUENCE` (`packages/domain`), pelo slug do curso.
 
 Nenhuma lição pode ensinar errado, e isso é conferido em duas camadas
