@@ -505,10 +505,12 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
 // The phone's dictionary tabs: the same chapters, the current one raised as paper with the ribbon.
 function TabBar({ pathname, cards }: { pathname: string; cards: CardsPromise }) {
   const { t } = useI18n()
+  // On a short screen (a phone on its side, a laptop at 200%) two fixed bars would take a third of
+  // the height, and the menu at the top already has these four chapters.
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className="wood-tabs lg:hidden [@media(max-height:480px)]:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
     >
       {CHAPTERS.map((chapter, index) => {
         const active = isActive(pathname, chapter.href)
@@ -543,6 +545,7 @@ interface AppShellProps {
   children: ReactNode
 }
 
+const CONTENT_ID = 'conteudo'
 const DESKTOP_QUERY = '(min-width: 1024px)'
 
 export default function AppShell({ user, initialCollapsed, cards, children }: AppShellProps) {
@@ -550,6 +553,8 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
   const pathname = usePathname()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = () => setDrawerOpen(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const collapsed = useSyncExternalStore(
     subscribeSidebar,
     () => readSidebarCollapsed() ?? initialCollapsed,
@@ -575,17 +580,30 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [collapsed])
 
+  // The open drawer takes the focus (the page behind is inert) and gives it back to its button.
   useEffect(() => {
     if (!drawerOpen) return
+    const opener = menuButton.current
+    closeButton.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setDrawerOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      opener?.focus({ preventScroll: true })
+    }
   }, [drawerOpen])
 
   return (
     <div className="flex min-h-screen bg-surface-app text-ink-900 font-body">
+      <a
+        href={`#${CONTENT_ID}`}
+        inert={drawerOpen}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[6px] focus:bg-paper-live focus:px-4 focus:py-2.5 focus:text-body focus:font-semibold focus:text-ink-900"
+      >
+        {t.common.nav.skip}
+      </a>
       {/* Only the width moves; the main column is flex-1, so it takes the space back in step. While
           expanding, the full menu is already at its final width and the aside clips it, so the labels
           are revealed instead of reflowing. The rail lets its labels spill out to the right. */}
@@ -613,6 +631,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
           <div className="drawer-backdrop absolute inset-0 bg-scrim" onClick={closeDrawer} />
           <aside id="app-drawer" className="wood-side drawer-panel absolute inset-y-0 left-0 w-(--sidebar-width) max-w-[85vw] shadow-xl">
             <button
+              ref={closeButton}
               type="button"
               onClick={closeDrawer}
               aria-label={t.common.nav.closeMenu}
@@ -625,7 +644,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div inert={drawerOpen} className="flex-1 min-w-0 flex flex-col">
         {/* Below lg, PageHeader sticks at top-14 so it sits under this bar. */}
         <header className="wood-bar lg:hidden sticky top-0 z-30 flex h-14 items-center gap-2.5 pl-3 pr-2">
           <Link href="/painel" aria-label="Casa Philidor" className="flex h-11 w-11 items-center justify-center rounded-[6px] no-underline">
@@ -636,6 +655,7 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
           </p>
           <PomodoroChip compact tone="wood" />
           <button
+            ref={menuButton}
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={t.common.nav.openMenu}
@@ -650,12 +670,14 @@ export default function AppShell({ user, initialCollapsed, cards, children }: Ap
         {/* The lesson carries its own compact notice in its header, so it keeps the whole screen. */}
         {user.isGuest && !isLesson(pathname) && <GuestNotice />}
 
+        {/* Where "skip to the content" lands: the next Tab goes on from here. */}
+        <span id={CONTENT_ID} tabIndex={-1} className="outline-none" />
         {children}
 
         {showTabs && (
           <>
             {/* Room for the fixed tabs, so the end of the page is not hidden under them. */}
-            <div aria-hidden className="lg:hidden h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] shrink-0" />
+            <div aria-hidden className="lg:hidden [@media(max-height:480px)]:hidden h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] shrink-0" />
             <TabBar pathname={pathname} cards={cards} />
           </>
         )}

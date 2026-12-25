@@ -100,7 +100,7 @@ export function CourseNotebook({
   )
 
   return (
-    <div className="flex-1 px-4 py-3 sm:px-6 sm:py-6 lg:px-8 2xl:px-10">
+    <main className="flex-1 px-4 py-3 sm:px-6 sm:py-6 lg:px-8 2xl:px-10">
       <div className="mx-auto max-w-[1040px]">
         <Link
           href="/openings"
@@ -196,7 +196,7 @@ export function CourseNotebook({
           <CourseColophon course={courseName(opening.name)} byHouse={!author} opening={aboutLines} t={messages.legal} />
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

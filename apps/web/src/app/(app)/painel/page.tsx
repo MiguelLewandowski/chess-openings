@@ -75,7 +75,7 @@ export default async function TodayPage() {
 
   return (
     // Clipped sideways: on a phone the date stamp lands larger than its place and would widen the page.
-    <div className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    <main className="flex-1 overflow-x-clip px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className={cn('mx-auto max-w-[1180px] max-sm:pb-1 lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
         <p className="nb-ink text-[20px] leading-9 first-letter:uppercase">
           {studyDayTitle(locale, now)}
@@ -112,7 +112,7 @@ export default async function TodayPage() {
           </p>
         )}
       </NotebookSheet>
-    </div>
+    </main>
   )
 }
 

@@ -14,7 +14,7 @@ export function BoardSheet({ head, board, children, foot, phoneRoom }: {
   phoneRoom: string
 }) {
   return (
-    <div className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
+    <main className="flex-1 px-2 py-3 sm:px-6 sm:py-8 lg:px-8 2xl:px-10">
       <NotebookSheet className={cn('mx-auto max-w-[1180px] max-sm:pb-1 lg:min-h-[calc(100dvh-4rem)]', RULED_SHEET)}>
         <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr]">
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">{head}</div>
@@ -34,7 +34,7 @@ export function BoardSheet({ head, board, children, foot, phoneRoom }: {
         </div>
         {foot}
       </NotebookSheet>
-    </div>
+    </main>
   )
 }
 
