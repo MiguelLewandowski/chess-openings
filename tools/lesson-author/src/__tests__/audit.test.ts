@@ -198,6 +198,12 @@ describe('auditCourse of a course in parts', () => {
     const taken = '1.e4 e5 2.Bc4 Cc6 3.Cf3 d6 4.Cc3 Cf6 5.d4 exd4'
     const engine = engineOf({ [fenAfter(taken)]: [['Nxd4', 300], ['O-O', 0]], [withTurn(fenAfter(`${taken} 6.Cxd4`), 'WHITE')]: [['O-O', 0]] })
     expect(await about('O-O', { engine })).toEqual([])
+
+    const simpler = (loss: number) => engineOf({ [withTurn(fenAfter(`${taken} 6.Cxd4`), 'WHITE')]: [['Bg5', loss], ['O-O', 0]] })
+    const waived = new Set([positionKey(fenAfter(taken))])
+    expect(await about('O-O', { engine: simpler(80) })).toHaveLength(1)
+    expect(await about('O-O', { engine: simpler(80), waived })).toEqual([])
+    expect(await about('O-O', { engine: simpler(130), waived })).toHaveLength(1)
   })
 
   it('should stop a model game only for a real mistake', async () => {
