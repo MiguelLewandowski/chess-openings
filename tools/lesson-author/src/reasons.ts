@@ -89,7 +89,8 @@ export interface Ask {
 
 const ASKS: { text: RegExp; what: string; obeys: (san: string) => boolean }[] = [
   { text: /\b(re)?capture\b|\btome\b|\bpegue\b|\bcaptura\b(?=.*\?)/i, what: 'a captura', obeys: (san) => san.includes('x') },
-  { text: /\b(dê|encontre|procure)\b[^.!?]*\bxeques?\b/i, what: 'o xeque', obeys: (san) => /[+#]$/.test(san) },
+  // One check, not "dê xeques de longe", which is a plan. \b does not know the letter ê.
+  { text: /(?<!\p{L})(dê|encontre|procure)(?!\p{L})[^.!?]*\bxeque\b/iu, what: 'o xeque', obeys: (san) => /[+#]$/.test(san) },
   { text: /\bpromov/i, what: 'a promoção', obeys: (san) => san.includes('=Q') },
   { text: /\broque\b/i, what: 'o roque', obeys: (san) => san.startsWith('O-O') },
 ]
