@@ -1,11 +1,13 @@
-import { STARTING_FEN, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeShareTag, writeSourceTag, type Language, type VisualMarkers } from '@chess-openings/domain'
-import { canonical, withoutRetired, type StoredExercise, type StoredMove, type StoredOpening } from './repositories/content-in-place'
+import { STARTING_FEN, parseChallenges, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeChallengeTags, writeShareTag, writeSourceTag, type Challenge, type Language, type VisualMarkers } from '@chess-openings/domain'
+import { canonical, withoutRetired, type StoredExercise, type StoredLesson, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
 // comments, arrows, alternatives and videos. It is how a published course is corrected when its PGN is
 // lost or older than what is live: export, edit, `lessons:update-in-place`.
 export function writeCoursePgn(opening: StoredOpening): string {
   const games = withoutRetired(opening).lessons.flatMap((lesson) => {
+    const series = lesson.exercises.flatMap((e) => parseChallenges(e.challenges) ?? [])
+    if (series.length > 0) return series.map((challenge, i) => writeChallenge(challenge, i, lesson, opening))
     const theory = lesson.exercises.find((e) => e.type === 'THEORY')
     if (!theory) throw new Error(`A lição "${lesson.title}" não tem demonstração.`)
     const orientation = studentSide(theory.moves)
@@ -27,9 +29,48 @@ function studentSide(moves: StoredMove[]): 'white' | 'black' {
   return own?.fen.split(' ')[1] === 'w' ? 'black' : 'white'
 }
 
-function writeGame(tags: { study: string; language: Language; orientation: string; chapter: string; key?: string; quickStart?: boolean; promise?: string | null }, exercise: StoredExercise): string {
+interface GameTags {
+  study: string
+  language: Language
+  orientation: string
+  chapter: string
+  key?: string
+  quickStart?: boolean
+  promise?: string | null
+}
+
+function writeGame(tags: GameTags, exercise: StoredExercise): string {
   const fen = exercise.initialFen ?? STARTING_FEN
-  const [, side, , , , number] = fen.split(' ')
+  const intro = exercise.description ? `{${exercise.description}} ` : ''
+  return `${writeTags(tags, fen)}\n\n${intro}${writeMoves(childrenOf(exercise.moves), null, turnOf(fen), true)} *`
+}
+
+// The first one carries what is said of the whole lesson.
+function writeChallenge(challenge: Challenge, index: number, lesson: StoredLesson, opening: StoredOpening): string {
+  const { fen, side, ask, marks } = challenge
+  const tags = {
+    study: opening.name,
+    language: opening.language,
+    orientation: side.toLowerCase(),
+    chapter: `${lesson.title} | Desafio ${index + 1}`,
+    ...(index === 0 && { key: lesson.sourceKey, quickStart: lesson.quickStart, promise: lesson.promise }),
+  }
+  const question = [ask, ...writeMarkers(marks)].join(' ')
+  return `${writeTags(tags, fen, writeChallengeTags(challenge))}\n\n${[`{${question}}`, writeAnswers(challenge)].filter(Boolean).join(' ')} *`
+}
+
+// The move before the question, or the moves the author wrote: the right ones and the known mistakes.
+function writeAnswers(challenge: Challenge): string {
+  const { number, white } = turnOf(challenge.fen)
+  const at = `${number}.${white ? '' : '..'}`
+  if (challenge.kind === 'verdict') return challenge.move ? `${at} ${challenge.move}` : ''
+  if (challenge.kind !== 'move') return ''
+  const right = challenge.rule ? [] : challenge.accept.map((san) => `${at} ${san}`)
+  const wrong = Object.entries(challenge.misses).map(([san, why]) => `${at} ${san} $2 {${why}}`)
+  return [...right, ...wrong].map((move, i) => (i === 0 ? move : `(${move})`)).join(' ')
+}
+
+function writeTags(tags: GameTags, fen: string, more: [string, string][] = []): string {
   const lines = [
     `[Event "${tag(tags.chapter)}"]`,
     `[StudyName "${tag(tags.study)}"]`,
@@ -40,12 +81,21 @@ function writeGame(tags: { study: string; language: Language; orientation: strin
     ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
     ...(tags.promise ? [`[Promise "${tag(tags.promise)}"]`] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),
+    ...more.map(([name, value]) => `[${name} "${tag(value)}"]`),
     '[Result "*"]',
   ]
-  const intro = exercise.description ? `{${exercise.description}} ` : ''
-  const moves = writeMoves(childrenOf(exercise.moves), null, { number: Number(number), white: side === 'w' }, true)
-  return `${lines.join('\n')}\n\n${intro}${moves} *`
+  return lines.join('\n')
 }
+
+function turnOf(fen: string): Turn {
+  const [, side, , , , number] = fen.split(' ')
+  return { number: Number(number), white: side === 'w' }
+}
+
+const writeMarkers = (markers: VisualMarkers | null): string[] => [
+  ...(markers?.arrows.length ? [`[%cal ${markers.arrows.join(',')}]`] : []),
+  ...(markers?.circles.length ? [`[%csl ${markers.circles.join(',')}]`] : []),
+]
 
 interface Turn {
   number: number
@@ -80,8 +130,7 @@ function commentOf(move: StoredMove): string {
   const alternatives = parseMoveAlternatives(move.alternatives)
   return [
     insights?.comment ?? '',
-    markers?.arrows.length ? `[%cal ${markers.arrows.join(',')}]` : '',
-    markers?.circles.length ? `[%csl ${markers.circles.join(',')}]` : '',
+    ...writeMarkers(markers),
     alternatives ? writeAlternativeTags(alternatives) : '',
     move.share === null ? '' : writeShareTag(move.share),
     source ? writeSourceTag(source) : '',
