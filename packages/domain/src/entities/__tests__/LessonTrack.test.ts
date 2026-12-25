@@ -156,3 +156,43 @@ describe('nextLessonAfter (the end of a lesson leads to the one after it, never 
     expect(nextLessonAfter(lessons, 'missing')).toBeUndefined()
   })
 })
+
+describe('a course in parts', () => {
+  // What an opening is (a, b), the lines (two branches), and what comes after them.
+  const PARTS = [
+    { ...lesson('a', 1, null), part: 'START' as const },
+    { ...lesson('b', 2, null), part: 'START' as const },
+    { ...lesson('bc5', 3, '2...Bc5'), part: 'LINES' as const },
+    { ...lesson('cf6-a', 4, '2...Cf6'), part: 'LINES' as const },
+    { ...lesson('cf6-b', 5, '2...Cf6'), part: 'LINES' as const },
+    { ...lesson('plan', 6, null), part: 'MIDDLEGAME' as const },
+    { ...lesson('end', 7, null), part: 'ENDGAMES' as const },
+    { ...lesson('game', 8, null), part: 'GAMES' as const },
+  ]
+  const next = (done: string[], lessons: Parameters<typeof lessonTrack>[0] = PARTS) => lessonTrack(lessons, done).nextLessonId
+
+  it('should lock only a line, and only behind a line', () => {
+    const track = lessonTrack(PARTS, [])
+    expect(track.branches.map((b) => b.part)).toEqual(['START', 'LINES', 'LINES', 'MIDDLEGAME', 'ENDGAMES', 'GAMES'])
+    expect(track.branches.flatMap((b) => b.lessons).filter((l) => l.state === 'LOCKED').map((l) => l.id)).toEqual(['cf6-b'])
+  })
+
+  it('should not make a line without a branch wait for a lesson of another part', () => {
+    const single = PARTS.map((l) => ({ ...l, branch: null }))
+    expect(lessonTrack(single, []).branches.flatMap((b) => b.lessons).find((l) => l.id === 'bc5')?.state).toBe('OPEN')
+  })
+
+  it('should suggest what an opening is before the quick start, until the student goes past it', () => {
+    const quick = PARTS.map((l) => ({ ...l, quickStart: l.id === 'bc5' }))
+    expect(next([], quick)).toBe('a')
+    expect(next(['a'], quick)).toBe('b')
+    expect(next(['b'], quick)).toBe('bc5')
+    expect(next(['a', 'b'], quick)).toBe('bc5')
+    expect(next(['bc5'])).toBe('cf6-a')
+    expect(next(PARTS.slice(1).map((l) => l.id))).toBeNull()
+  })
+
+  it('should go from one part to the next in the course order', () => {
+    expect(PARTS.map((l) => nextLessonAfter(PARTS, l.id)?.id)).toEqual(['b', 'bc5', 'cf6-a', 'cf6-b', 'plan', 'end', 'game', undefined])
+  })
+})

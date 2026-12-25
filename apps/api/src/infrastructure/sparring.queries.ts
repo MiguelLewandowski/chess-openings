@@ -15,15 +15,16 @@ import {
   type RecordedLadderGame,
   type SparringCourse,
 } from '@chess-openings/domain'
+import { LINE_LESSON } from './line-lesson.query'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
-// The end of every lesson the student finished in a course they can still open (a paid course
+// The end of every line the student finished in a course they can still open (a paid course
 // whose access was revoked drops out, as in the lesson page), by course: what the opponent picker
 // offers. A card does not complete a lesson (same rule as findCompletedLessonIds).
 export async function findSparringStarts(db: Prisma.TransactionClient, userId: string): Promise<SparringCourse[]> {
   const done = await db.userProgress.findMany({
-    where: { userId, exercise: { cardKind: null, retiredAt: null, lesson: { opening: { isTutorial: false } } } },
+    where: { userId, exercise: { cardKind: null, retiredAt: null, lesson: LINE_LESSON } },
     select: { exercise: { select: { lessonId: true } } },
   })
   const lessonIds = [...new Set(done.map((d) => d.exercise.lessonId))]
@@ -101,8 +102,8 @@ export function findStoredGames(db: Prisma.TransactionClient, userId: string): P
 }
 
 async function findPlayerStart(db: Prisma.TransactionClient, userId: string): Promise<PlayerStart> {
-  const done = (isTutorial: boolean) => db.userProgress.findFirst({ where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial } } } }, select: { id: true } })
-  const [user, tutorial, opening] = await Promise.all([db.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } }), done(true), done(false)])
+  const done = (lesson: Prisma.LessonWhereInput) => db.userProgress.findFirst({ where: { userId, exercise: { cardKind: null, lesson } }, select: { id: true } })
+  const [user, tutorial, opening] = await Promise.all([db.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } }), done({ opening: { isTutorial: true } }), done(LINE_LESSON)])
   return playerStart({ knowsMoves: user?.knowsMoves != null, tutorialLessonDone: tutorial !== null, openingLessonDone: opening !== null })
 }
 

@@ -4,6 +4,7 @@ import type { ICoachService, CoachInsight, CoachRequest } from '../services/ICoa
 import type { IContentRepository, StudyIdentity } from '../repositories/IContentRepository'
 import { pathOpeningName, type OpeningStyle } from '../entities/OpeningStyle'
 import { DEFAULT_LANGUAGE, type Language } from '../entities/Language'
+import { DEFAULT_LESSON_PART } from '../entities/LessonPart'
 import { isChallengeTitle } from '../entities/Challenge'
 import { branchOf, type LessonLine } from '../entities/LessonBranch'
 import type { CardKind, IngestStudyData, IngestLessonData, IngestExerciseData, IngestMoveNode } from '../entities/StudyContent'
@@ -254,7 +255,7 @@ function buildStudyData(
   insights: Record<string, CoachInsight>,
   options: IngestOptions,
 ): IngestStudyData {
-  const branches = branchOf(groups.map((g) => (g.challenges ? { initialFen: g.lesson.initialFen, sans: [] } : lessonLine(g.lesson))))
+  const branches = branchesOf(groups)
   const keys = lessonKeys(groups)
   return {
     ...studyIdentity(groups, options),
@@ -278,6 +279,16 @@ function lessonKeys(groups: LessonChapters[]): string[] {
     return key
   })
 }
+
+// Only the lines make branches: a model game or a position of the middlegame says nothing about where
+// the opponent leaves the opening.
+function branchesOf(groups: LessonChapters[]): (string | null)[] {
+  const lines = groups.filter((g) => partOf(g) === 'LINES')
+  const branches = branchOf(lines.map((g) => (g.challenges ? { initialFen: g.lesson.initialFen, sans: [] } : lessonLine(g.lesson))))
+  return groups.map((g) => branches[lines.indexOf(g)] ?? null)
+}
+
+const partOf = ({ lesson }: LessonChapters) => lesson.part ?? DEFAULT_LESSON_PART
 
 // Follows the moves marked as main line; variations inside a lesson never make branches.
 function lessonLine(chapter: ParsedChapter): LessonLine {
@@ -304,6 +315,7 @@ function buildLesson(
     order: index + 1,
     branch,
     quickStart: lesson.quickStart ?? false,
+    part: partOf(group),
     promise: lesson.promise,
     initialFen: lesson.initialFen,
     exercises: group.challenges ? [buildSeries(lesson, group.challenges)] : [

@@ -1,4 +1,4 @@
-import { groupLessons, positionKey, type CardKind } from '@chess-openings/domain'
+import { DEFAULT_LESSON_PART, groupLessons, positionKey, type CardKind, type LessonPart } from '@chess-openings/domain'
 import { STARTING_FEN, type Chapter, type Color, type LineNode } from './chess/types'
 import type { Repertoire } from './pgn/lines'
 import { allNodes, mainline, readChapters } from './pgn/read'
@@ -14,9 +14,12 @@ export interface CourseCard {
 export interface CourseLesson {
   number: number
   title: string
+  part: LessonPart
   chapter: Chapter
   cards: CourseCard[]
   practice?: Chapter
+  // The lesson is a series of this many challenges, and its chapter has no line.
+  challenges?: number
 }
 
 export interface Course {
@@ -26,23 +29,31 @@ export interface Course {
 }
 
 export function readCourse(pgn: string): Course {
-  const lessons = groupLessons(readChapters(pgn)).map(({ lesson, cards, practice }, i) => ({
+  const lessons = groupLessons(readChapters(pgn)).map(({ lesson, cards, practice, challenges }, i) => ({
     number: i + 1,
     title: lesson.title,
-    chapter: lesson,
+    part: lesson.part ?? DEFAULT_LESSON_PART,
+    // The moves written in a challenge are its answers, not a line of the course.
+    chapter: challenges ? { ...lesson, roots: [] } : lesson,
     cards: cards.map(({ chapter, kind, title }) => ({ chapter, kind, title })),
     practice,
+    challenges: challenges?.length,
   }))
   if (lessons.length === 0) throw new Error('nenhuma lição encontrada no PGN')
-  return { name: lessons[0].chapter.studyName ?? lessons[0].title, student: lessons[0].chapter.studentColor, lessons }
+  // A challenge may be asked from the other side: a line says which one the course is for.
+  const { studentColor } = (lessons.find((l) => isLine(l) && !l.challenges) ?? lessons[0]).chapter
+  return { name: lessons[0].chapter.studyName ?? lessons[0].title, student: studentColor, lessons }
 }
+
+// The lines are the student's book. The other parts teach ideas and are played once.
+export const isLine = ({ part }: Pick<CourseLesson, 'part'>): boolean => part === 'LINES'
 
 // A repertoire (.txt) before it becomes lessons: every chapter is a lesson without cards.
 export function repertoireCourse({ studyName, chapters }: Pick<Repertoire, 'studyName' | 'chapters'>): Course {
   return {
     name: studyName ?? chapters[0].title,
     student: chapters[0].studentColor,
-    lessons: chapters.map((chapter, i) => ({ number: i + 1, title: chapter.title, chapter, cards: [] })),
+    lessons: chapters.map((chapter, i) => ({ number: i + 1, title: chapter.title, part: DEFAULT_LESSON_PART, chapter, cards: [] })),
   }
 }
 
@@ -51,6 +62,7 @@ export function repertoireCourse({ studyName, chapters }: Pick<Repertoire, 'stud
 export interface StudentMove {
   node: LineNode
   lesson: number
+  part: LessonPart
   where: string
   graded: boolean
   kind: 'line' | 'variation' | CardKind
@@ -58,10 +70,10 @@ export interface StudentMove {
 
 // The practice when it is an exercise of its own (endgames, the basics), not the lesson's line again.
 export function practiceMoves(course: Course): StudentMove[] {
-  return course.lessons.flatMap(({ number, practice }) =>
+  return course.lessons.flatMap(({ number, part, practice }) =>
     allNodes(practice?.roots ?? [])
       .filter((n) => n.color === practice!.studentColor)
-      .map((node): StudentMove => ({ node, lesson: number, where: `lição ${number}, prática`, graded: true, kind: 'line' })),
+      .map((node): StudentMove => ({ node, lesson: number, part, where: `lição ${number}, prática`, graded: true, kind: 'line' })),
   )
 }
 
@@ -70,25 +82,26 @@ export function studentMoves(course: Course): StudentMove[] {
     const own = (chapter: Chapter) => allNodes(chapter.roots).filter((n) => n.color === course.student)
     const main = new Set(mainline(lesson.chapter).map((n) => n.id))
     const where = `lição ${lesson.number}`
+    const { number, part } = lesson
     return [
       ...own(lesson.chapter).map((node): StudentMove => {
         const onMain = main.has(node.id)
-        return { node, lesson: lesson.number, where, graded: onMain && !lesson.practice, kind: onMain ? 'line' : 'variation' }
+        return { node, lesson: number, part, where, graded: onMain && !lesson.practice && isLine(lesson), kind: onMain ? 'line' : 'variation' }
       }),
       ...lesson.cards.flatMap((card) =>
-        own(card.chapter).map((node): StudentMove => ({ node, lesson: lesson.number, where: `${where}, cartão "${card.title}"`, graded: true, kind: card.kind })),
+        own(card.chapter).map((node): StudentMove => ({ node, lesson: number, part, where: `${where}, cartão "${card.title}"`, graded: true, kind: card.kind })),
       ),
     ]
   })
 }
 
 // The student's answer in each position (by position, whatever the move order). `written` is
-// everything the course has; `trained` is only what the app asks for. When a course answers one
+// everything the lines have; `trained` is only what the app asks for. When a course answers one
 // position in two ways, the most repeated answer counts (the audit reports the contradiction).
 export function bookOf(course: Course, which: 'written' | 'trained', lessons = Infinity): Map<string, string> {
   const answers = new Map<string, Map<string, number>>()
-  for (const { node, lesson, graded } of studentMoves(course)) {
-    if (lesson > lessons || (which === 'trained' && !graded)) continue
+  for (const { node, lesson, part, graded } of studentMoves(course)) {
+    if (!isLine({ part }) || lesson > lessons || (which === 'trained' && !graded)) continue
     const key = positionKey(node.fenBefore)
     const sans = answers.get(key) ?? new Map<string, number>()
     answers.set(key, sans.set(node.san, (sans.get(node.san) ?? 0) + 1))
@@ -96,12 +109,13 @@ export function bookOf(course: Course, which: 'written' | 'trained', lessons = I
   return new Map([...answers].map(([key, sans]) => [key, [...sans].reduce((best, s) => (s[1] > best[1] ? s : best))[0]]))
 }
 
-// The moves every lesson shares, up to the student's last one: where the opening starts (a
+// The moves every line shares, up to the student's last one: where the opening starts (a
 // single lesson shares everything with itself, so it starts at the student's first move). Null
 // for a course that does not start from the initial position (endgames).
 export function openingMoves(course: Course): LineNode[] | null {
-  const lines = course.lessons.map((l) => mainline(l.chapter))
-  if (course.lessons.some((l) => l.chapter.initialFen !== STARTING_FEN)) return null
+  const lessons = course.lessons.filter((l) => isLine(l) && !l.challenges)
+  const lines = lessons.map((l) => mainline(l.chapter))
+  if (lessons.length === 0 || lessons.some((l) => l.chapter.initialFen !== STARTING_FEN)) return null
   const [first] = lines
   if (lines.length === 1) return first.slice(0, first.findIndex((n) => n.color === course.student) + 1)
   let length = 0

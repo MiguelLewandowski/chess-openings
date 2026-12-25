@@ -5,7 +5,8 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaAssistantUsageRepository } from '../../infrastructure/repositories/prisma-assistant-usage.repository'
 import { assertCanOpenLesson, type LessonReader } from '../../infrastructure/lesson-access.query'
 import { playedSinceChange } from '../../infrastructure/line-change.query'
-import { courseKeyOf, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
+import { LINE_LESSON } from '../../infrastructure/line-lesson.query'
+import { courseKeyOf, isPlayedOnce, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type LessonPart, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 interface StoredLine {
   initialFen: string | null
@@ -37,7 +38,7 @@ export class LessonService {
           // The secret of the preview link never leaves by a public route.
           omit: { previewKey: true },
           include: {
-            lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true }, orderBy: { order: 'asc' } },
+            lessons: { where: { retiredAt: null }, select: { id: true, title: true, order: true, branch: true, quickStart: true, part: true }, orderBy: { order: 'asc' } },
           },
         },
         exercises: {
@@ -75,18 +76,20 @@ export class LessonService {
   }
 
   private async knownMoves(
-    lesson: { id: string; openingId: string; opening: { lessons: { id: string }[] }; exercises: { initialFen: string | null; moves: (StoredLine['moves'][number] & { isOpponentResponse: boolean })[] }[] },
+    lesson: { id: string; part: LessonPart; openingId: string; opening: { isTutorial: boolean; lessons: { id: string; part: LessonPart }[] }; exercises: { initialFen: string | null; moves: (StoredLine['moves'][number] & { isOpponentResponse: boolean })[] }[] },
     userId: string,
   ): Promise<number> {
     const line = lesson.exercises[0]
-    const firstOfCourse = lesson.opening.lessons[0]?.id === lesson.id
-    if (!line || firstOfCourse) return 0
+    const isLine = ({ part }: { part: LessonPart }) => !isPlayedOnce({ isTutorial: false, part })
+    const firstOfCourse = lesson.opening.lessons.find(isLine)?.id === lesson.id
+    // What is played once is played whole.
+    if (!line || firstOfCourse || !isLine(lesson)) return 0
     const practiced = await this.prisma.exercise.findMany({
       where: {
         type: 'PRACTICE',
         cardKind: null,
         retiredAt: null,
-        lesson: { openingId: lesson.openingId, retiredAt: null, id: { not: lesson.id } },
+        lesson: { part: LINE_LESSON.part, openingId: lesson.openingId, retiredAt: null, id: { not: lesson.id } },
         progress: { some: { userId } },
       },
       select: {
@@ -103,13 +106,13 @@ export class LessonService {
   }
 
   private async paths(
-    { opening, exercises }: { opening: { isTutorial: boolean }; exercises: (StoredLine & { id: string; type: string; cardKind: string | null; progress: unknown[]; moves: PathNode[] })[] },
+    { part, opening, exercises }: { part: LessonPart; opening: { isTutorial: boolean }; exercises: (StoredLine & { id: string; type: string; cardKind: string | null; progress: unknown[]; moves: PathNode[] })[] },
     userId: string,
     changed: boolean,
   ): Promise<PracticePaths | null> {
     const theory = exercises.find((exercise) => exercise.type === 'THEORY')
     const practice = exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
-    if (opening.isTutorial || !theory || !practice || !sameLine(lineOf(theory), lineOf(practice))) return null
+    if (isPlayedOnce({ isTutorial: opening.isTutorial, part }) || !theory || !practice || !sameLine(lineOf(theory), lineOf(practice))) return null
 
     const started = practice.progress.length > 0
     const runs = started

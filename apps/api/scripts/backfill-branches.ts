@@ -19,7 +19,7 @@ async function main(): Promise<void> {
       select: {
         name: true,
         lessons: {
-          where: { retiredAt: null },
+          where: { retiredAt: null, part: 'LINES' },
           select: {
             id: true,
             title: true,

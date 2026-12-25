@@ -312,6 +312,17 @@ O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
 quebrado de propósito.
 
+## As partes de um curso de abertura
+
+`[Part "..."]`, no capítulo da lição (ou no primeiro desafio de uma série), diz em que parte do curso
+ela fica: `start` (o que é uma abertura e a ideia desta), `lines` (as linhas; é o padrão, e não
+precisa ser escrito), `middlegame`, `endgames` ou `games` (partidas modelo). Só as linhas são pedidas
+de memória, voltam na revisão e trancam a próxima do mesmo ramo; o resto se joga uma vez. Exemplo
+completo: `apps/api/test/fixtures/curso-completo.pgn`.
+
+`lessons:audit` mede a cobertura só nas linhas. Numa partida modelo, o lance do aluno reprova quando
+perde mais de um peão e avisa acima de meio, e a pergunta pode ter outro lance bom fora da lista.
+
 ## Lições de desafios
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da

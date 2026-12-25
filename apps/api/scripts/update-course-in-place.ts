@@ -270,6 +270,7 @@ function printTreePlan(plan: InPlacePlan): void {
     if (before.order !== after.order) console.log(`    ordem: ${before.order} → ${after.order}`)
     if (before.branch !== after.branch) console.log(`    ramo: ${before.branch ?? '(nenhum)'} → ${after.branch ?? '(nenhum)'}`)
     if (before.quickStart !== after.quickStart) console.log(`    começo rápido: ${after.quickStart ? 'entra' : 'sai'}`)
+    if (before.part !== after.part) console.log(`    parte: ${before.part} → ${after.part}`)
     if (before.promise !== after.promise) console.log(`    promessa: ${before.promise ?? '(nenhuma)'} → ${after.promise ?? '(nenhuma)'}`)
   }
   for (const { label, returns } of plan.placements) console.log(`\n• ${label}: ${returns ? 'volta ao curso' : 'mudou de lição ou de tipo'}`)

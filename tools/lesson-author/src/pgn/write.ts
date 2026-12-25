@@ -1,4 +1,4 @@
-import { writeAlternativeTags, writeShareTag, type MoveAlternatives } from '@chess-openings/domain'
+import { writeAlternativeTags, writeLessonPart, writeShareTag, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
 import { STARTING_FEN, type Color, type LineNode } from '../chess/types'
 
 export interface NoteOutput {
@@ -21,6 +21,7 @@ export interface ChapterOutput {
   preComment?: string // shown before the first move (the question of a card)
   trailingComment?: string // after the last main-line move (the plan)
   quickStart?: boolean // open to every student from the start; written as [Module]
+  part?: LessonPart // the part of the course, a line when absent; written as [Part]
   promise?: string // what the student takes from the lesson; written as [Promise]
   language?: string // course language ("en", "es"); written as [Language] when not Portuguese
 }
@@ -44,6 +45,7 @@ function writeChapter(chapter: ChapterOutput): string {
   // The app's importer reads it (pt when absent) to know the course language.
   if (chapter.language && chapter.language !== 'pt') headers.push(['Language', chapter.language])
   if (chapter.quickStart) headers.push(['Module', 'quick-start'])
+  if (chapter.part) headers.push(['Part', writeLessonPart(chapter.part)])
   if (chapter.promise) headers.push(['Promise', chapter.promise])
   if (chapter.initialFen !== STARTING_FEN) headers.push(['SetUp', '1'], ['FEN', chapter.initialFen])
 
