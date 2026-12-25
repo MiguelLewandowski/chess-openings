@@ -67,7 +67,6 @@ export const chess = defineMessages(
         lessonDone: 'Lição feita.',
       },
       // "{move}" is a move of the course ("5.hxg3").
-      missingMove: 'O lance que faltou foi {move}.',
       notSaved: 'Não consegui anotar este resultado.',
       notSavedHint: 'Seu resultado ficou guardado nesta aba. Tente de novo; se não der, a página recarrega e ele é enviado sem refazer a lição.',
       saveAgain: 'Tentar de novo',
@@ -291,7 +290,6 @@ export const chess = defineMessages(
           almost: 'Almost.',
           lessonDone: 'Lesson done.',
         },
-        missingMove: 'The move you missed was {move}.',
         notSaved: "I couldn't write down this result.",
         notSavedHint: "Your result is kept in this tab. Try again; if that doesn't work, the page reloads and sends it without redoing the lesson.",
         saveAgain: 'Try saving again',
@@ -514,7 +512,6 @@ export const chess = defineMessages(
           almost: 'Casi.',
           lessonDone: 'Lección hecha.',
         },
-        missingMove: 'La jugada que faltó fue {move}.',
         notSaved: 'No pude anotar este resultado.',
         notSavedHint: 'Tu resultado quedó guardado en esta pestaña. Inténtalo de nuevo; si no funciona, la página se recarga y lo envía sin repetir la lección.',
         saveAgain: 'Intentar de nuevo',
