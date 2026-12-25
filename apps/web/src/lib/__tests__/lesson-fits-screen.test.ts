@@ -62,6 +62,14 @@ describe('the lesson fits the screen', () => {
     expect(end.indexOf('</LessonSheet>', foot)).toBeGreaterThan(end.indexOf(': nextUrl}', foot))
   })
 
+  // Three steps of twelve words were cut under the green button: on a phone the board takes the
+  // height the page leaves, never the other way round.
+  it('gives the page on what to play next the height it needs', () => {
+    const css = read('components/chess/lesson.css').replaceAll('\r', '')
+    expect(css).toContain('.ls-book:has(.ls-plan) { grid-template-rows: minmax(0, 1fr) 5px auto; }')
+    expect(css).toContain('.ls-book:has(.ls-plan) .ls-board { width: auto; height: min(100% - 12px, 100cqw)')
+  })
+
   // The drawing is an <svg> as tall as its box, and its width comes from that height: in a box
   // without one the pawn's file was drawn zero pixels wide.
   it('gives the pawn at the end a height of its own', () => {

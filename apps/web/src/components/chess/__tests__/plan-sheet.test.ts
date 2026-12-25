@@ -6,6 +6,7 @@ import { I18nProvider } from '@/i18n/client'
 import type { Locale } from '@/i18n/locales'
 import { messagesFor } from '@/i18n/messages'
 import { ChessWrapper } from '@/lib/chess'
+import { BOT_LEVELS } from '@/lib/sparring-bot'
 import { useGameStore } from '@/store/GameStore'
 import { demoLine } from '../demo-line'
 import LessonReader from '../LessonReader'
@@ -57,6 +58,9 @@ describe('what to play once the line is over', () => {
     expect(html.split('data-go="true"').length - 1).toBe(1)
     expect(html).toContain('/play?fen=')
     expect(text(html)).toContain('Jogar daqui contra o Bento')
+    // The words name the opponent, so the link has to ask for him: the page's usual one is Clara.
+    expect(BOT_LEVELS.find((level) => level.name === 'Bento')?.key).toBe('l400')
+    expect(html).toContain('level=l400')
     expect(text(sheet('en'))).toContain('What now?')
     expect(text(sheet('en'))).toMatch(/1 Castle :/)
   })
@@ -91,15 +95,26 @@ describe('what to play when the idea of the line never comes', () => {
     vi.unstubAllGlobals()
     useGameStore.setState(initial, true)
   })
-  const end = (san: string) => {
+  const end = (san: string, missed: { move: number; played: string }[] = []) => {
     vi.stubGlobal('window', { localStorage: { getItem: () => null }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
     const moves = LINE.map((move, i) => (i === LINE.length - 1 ? { ...move, san, isOpponentResponse: false } : move))
-    useGameStore.setState({ step: 'recall', status: 'completed', todo: [], attemptId: 'a', exerciseMoves: moves, completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null }, completionStatus: 'saved' })
+    useGameStore.setState({ step: 'recall', status: 'completed', todo: [], missed, attemptId: 'a', exerciseMoves: moves, completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null }, completionStatus: 'saved' })
     const ideas = { idea: 'Olhe f7.', plan: 'Olhe f7.', otherwise: NEXT.otherwise, reasons: {} }
     return text(render(createElement(LessonReader, { place, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, hasPawn: true, playHref: '/jogar', ideas })))
   }
 
   it('closes the lesson, after a mate too', () => {
     for (const san of ['O-O', 'Qxf7#']) expect(end(san)).toContain('Se o golpe não vier Se ...d6 vier antes, jogue c3.')
+  })
+
+  // The three together did not fit in the page: the title already says it is mate.
+  it('gives the line of the mate to a move to train', () => {
+    const clean = end('Qxf7#')
+    const missed = end('Qxf7#', [{ move: 1, played: 'a3' }])
+    expect(missed).toContain('Xeque-mate!')
+    expect(missed).toContain('Treinar')
+    expect(missed).toContain('Se o golpe não vier')
+    expect(clean).toMatch(/Xeque-mate! (?!Se o golpe)/)
+    expect(missed).toMatch(/Xeque-mate! Se o golpe/)
   })
 })

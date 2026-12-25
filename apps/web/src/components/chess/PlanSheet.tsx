@@ -51,7 +51,7 @@ export function PlanSheet({ place, next, onwardLabel, onBack, onOnward }: { plac
             <ChevronRight aria-hidden />
           </button>
           <div className="ls-second">
-            <PlayFromHere className="ls-link" after={next.reply}>
+            <PlayFromHere className="ls-link" after={next.reply} level="l400">
               {m.play}
             </PlayFromHere>
           </div>

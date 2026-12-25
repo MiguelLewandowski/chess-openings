@@ -9,18 +9,20 @@ import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { browserSessionStorage } from '@/lib/pending-completion'
 import { clearSavedGame } from '@/lib/saved-game'
+import type { BotLevelKey } from '@/lib/sparring-bot'
 import { useGameStore } from '@/store/GameStore'
 
 // Opens the current board in a free game against the computer, to try the position out. `after`: the
-// reply already played there, so the game opens on the student's turn. `children`: words of its own,
-// for a link without the icon.
-export function PlayFromHere({ className, after, children }: { className?: string; after?: string | null; children?: ReactNode }) {
+// reply already played there, so the game opens on the student's turn. `level`: the opponent the
+// words name; without it the page picks its usual one. `children`: words of its own, for a link
+// without the icon.
+export function PlayFromHere({ className, after, level, children }: { className?: string; after?: string | null; level?: BotLevelKey; children?: ReactNode }) {
   const here = useGameStore((s) => s.fen)
   const fen = (after && ChessWrapper.playMove(here, after)?.newFen) || here
   const playerColor = useGameStore((s) => s.playerColor)
   const pathname = usePathname()
   const { t } = useI18n()
-  const query = new URLSearchParams({ fen, color: playerColor, from: pathname })
+  const query = new URLSearchParams({ fen, color: playerColor, from: pathname, ...(level && { level }) })
 
   return (
     <Link

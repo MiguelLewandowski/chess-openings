@@ -244,9 +244,7 @@
   .ls-more { margin-top: 0; }
   .ls-kicker + .ls-title { margin-bottom: 7px; }
   .ls-page { --h: 28px; font-size: 21px; }
-  .ls-plan ol { margin-top: 4px; }
   .ls-otherwise { margin-top: 4px; font-size: 16px; line-height: 1.28; }
-  .ls-plan li { padding: 3px 0; font-size: 17px; line-height: 1.26; }
   .ls-page [data-near=fourth] { display: none; }
   .ls-answer { margin-top: 10px; }
   .ls-memory .ls-answer { margin-top: 6px; }
@@ -305,9 +303,8 @@
   .ls-kicker { font-size: 19px; }
   .ls-kicker + .ls-title { margin-bottom: 14px; }
   .ls-move { margin-bottom: 12px; font-size: 34px; }
-  .ls-plan ol { margin-top: 14px; }
   .ls-otherwise { margin-top: 14px; font-size: 19px; }
-  .ls-plan li { grid-template-columns: 30px minmax(0, 1fr); padding: 8px 0; font-size: 22px; }
+  .ls-plan li { grid-template-columns: 30px minmax(0, 1fr); }
   .ls-plan li > span { width: 30px; height: 30px; font-size: 17px; }
   .ls-tile { width: 42px; height: 42px; }
   .ls-page { --h: clamp(21px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
@@ -331,7 +328,7 @@
   .ls-again { margin: 14px -14px 8px; padding: 12px 18px 14px; }
   .ls-again small { display: block; font-size: 18px; }
   /* On a short screen the phrase of the mate takes the line: the rings on the page still say which moves. */
-  .ls-voice + .ls-again small { display: none; }
+  :is(.ls-voice, .ls-otherwise) + .ls-again small { display: none; }
   .ls-again b { min-height: 32px; font-size: 22px; }
   .ls-stays .ls-page { font-size: 21px; }
   .ls-tidings { font-size: 18px; }
@@ -348,7 +345,7 @@
   .ls-context { font-size: 20px; }
   .ls-question { font-size: 36px; }
   .ls-card[data-long] .ls-context { font-size: 18px; }
-  .ls-voice + .ls-again small { display: block; }
+  :is(.ls-voice, .ls-otherwise) + .ls-again small { display: block; }
   .ls-card[data-long] .ls-question { font-size: 30px; }
   .ls-answer .ls-voice[data-long] { font-size: 24px; }
   .ls-answer .ls-voice[data-past] { font-size: 22px; }
@@ -391,6 +388,62 @@
   .ls-file { gap: 14px; }
   .ls-file ol { min-width: 64px; font-size: 19px; }
   .ls-tidings { margin-top: 22px; font-size: 22px; }
+}
+
+/* What to play next is read at once, with no scrolling: the board gives its height to the page. */
+@container ls (max-aspect-ratio: 11/10) {
+  .ls-book:has(.ls-plan) { grid-template-rows: minmax(0, 1fr) 5px auto; }
+  .ls-book:has(.ls-plan) .ls-board { width: auto; height: min(100% - 12px, 100cqw); margin-block: 6px; }
+  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 155px); }
+  .ls-plan .ls-voice { font-size: 19px; line-height: 1.3; }
+  .ls-plan .ls-aside { margin-top: 6px; font-size: 16px; line-height: 1.28; }
+  .ls-plan ol { margin-top: 4px; }
+  .ls-plan li { padding: 4px 0; font-size: 18px; line-height: 1.26; }
+}
+@container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
+  .ls-plan .ls-voice { font-size: 18px; line-height: 1.26; }
+  .ls-plan .ls-aside { margin-top: 4px; line-height: 1.24; }
+  .ls-plan li { padding: 2px 0; font-size: 17px; line-height: 1.24; }
+}
+@container ls (min-aspect-ratio: 11/10) {
+  .ls-book:has(.ls-plan) .ls-body { padding-top: clamp(8px, 2.6cqh, 28px); }
+  .ls-plan .ls-voice { font-size: 22px; line-height: 1.32; }
+  .ls-plan .ls-aside { margin-top: 10px; font-size: 18px; line-height: 1.32; }
+  .ls-plan ol { margin-top: 8px; }
+  .ls-plan li { padding: 6px 0; font-size: 20px; line-height: 1.28; }
+}
+@container ls (min-aspect-ratio: 11/10) and (min-height: 820px) {
+  .ls-plan .ls-voice { font-size: 25px; }
+  .ls-plan .ls-aside { font-size: 20px; }
+  .ls-plan ol { margin-top: 14px; }
+  .ls-plan li { padding: 9px 0; font-size: 23px; }
+}
+/* The way out for a game where the idea never comes takes its lines from the notation, not from the scroll. */
+@container ls (min-aspect-ratio: 11/10) and (max-height: 819.98px) {
+  .ls-close:has(.ls-otherwise) .ls-voice { font-size: 18px; line-height: 1.3; }
+  .ls-close .ls-otherwise { margin-top: 8px; font-size: 17px; line-height: 1.28; }
+  .ls-close:has(.ls-otherwise) .ls-stays { --sq: 22px; margin-top: 6px; }
+  .ls-close:has(.ls-otherwise) .ls-page { font-size: 18px; }
+  .ls-close:has(.ls-otherwise) .ls-tidings { margin-top: 4px; font-size: 17px; }
+}
+@container ls (max-aspect-ratio: 11/10) {
+  .ls-close:has(.ls-otherwise) .ls-stays { --sq: 23px; margin-top: 6px; }
+  .ls-close:has(.ls-otherwise) .ls-page { font-size: 18px; }
+  .ls-close:has(.ls-otherwise) .ls-tidings { margin-top: 5px; }
+}
+@container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
+  .ls-book[data-step=close]:has(.ls-otherwise) { grid-template-rows: minmax(116px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
+  .ls-book[data-step=close]:has(.ls-otherwise) .ls-sheet { max-height: calc(100cqh - 121px); }
+  .ls-close:has(.ls-otherwise) :is(.ls-voice, .ls-otherwise) { font-size: 16px; line-height: 1.24; }
+  .ls-close:has(.ls-otherwise) .ls-stays { --sq: 19px; margin-top: 4px; }
+  .ls-close:has(.ls-otherwise) .ls-page { font-size: 17px; }
+  .ls-close:has(.ls-otherwise) .ls-tidings { margin-top: 2px; }
+}
+/* On the shortest phones the board would be a stamp of 100px: the page about the lesson takes its place. */
+@container ls (max-aspect-ratio: 11/10) and (max-height: 640px) {
+  .ls:not([data-embedded]) .ls-book[data-step=close] { grid-template-rows: 5px minmax(0, 1fr); }
+  .ls:not([data-embedded]) .ls-book[data-step=close] .ls-board { display: none; }
+  .ls:not([data-embedded]) .ls-book[data-step=close] .ls-sheet { max-height: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
