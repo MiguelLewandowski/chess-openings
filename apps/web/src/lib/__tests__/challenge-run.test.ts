@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { missChallenge, nextChallenge, solveChallenge, startRun } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
-import { tellImpossible, tellShut, tellSquare, tellStatus, tellWrong } from '../challenge-words'
+import { tellImpossible, tellShut, tellSquare, tellStatus, tellWrong, tellWrongMove } from '../challenge-words'
 import { impossibleReason, moveByHand, squareReason, wrongReason } from '../challenge-proof'
 import { clearKeptRun, markDrawings, newRun, readKeptRun, runMarks, saveKeptRun } from '../challenge-run'
 
@@ -68,6 +68,16 @@ describe('what the screen says', () => {
     })
     expect(tellImpossible(t, impossibleReason(CORRIDOR, 'a1', 'b2')!).said).toBe('A torre anda só em linha reta: para a frente, para trás e para os lados.')
     expect(tellImpossible(t, impossibleReason(CORRIDOR, 'd1', 'h1')!)).toEqual({ said: 'Tem uma peça no caminho.', where: 'Casa: g1.', drawings: [{ from: 'g1', ink: 'red' }] })
+  })
+
+  it('says where to look when the request was only "your turn"', () => {
+    const quiet = moveByHand(CORRIDOR, 'a1', 'a2')!
+    const look = 'Há coisa melhor. Procure nesta ordem: mate, peça de graça, peça sua em perigo.'
+    expect(tellWrongMove(t, { ask: 'Sua vez.', rule: null }, quiet).said).toBe(look)
+    expect(tellWrongMove(t, { ask: 'Sua vez.', rule: 'mate' }, quiet).said).toBe(look)
+    expect(tellWrongMove(t, { ask: 'Dê o mate.', rule: 'mate' }, quiet).said).toBe('Esse lance não ataca o rei.')
+    // What the move did is still said: it names nothing the student should have looked for.
+    expect(tellWrongMove(t, { ask: 'Sua vez.', rule: 'mate' }, moveByHand(WINDOW, 'd1', 'd8')!).said).toBe('É xeque, mas o rei foge para a casa marcada.')
   })
 
   it('shows which piece it is only when another one looks the same', () => {

@@ -70,10 +70,12 @@ export function positionStatus(fen: string): PositionStatus {
 }
 
 // The move the hand made, null when the rules do not allow it. A pawn that arrives becomes a
-// queen, unless the answer asks for another piece.
+// queen, unless only another piece is right.
 export function moveByHand(fen: string, from: string, to: string, accept: readonly string[] = []): Move | null {
   const options = new Chess(fen).moves({ verbose: true }).filter((move) => move.from === from && move.to === to)
-  return options.find((move) => accept.includes(move.san)) ?? options.find((move) => !move.promotion || move.promotion === 'q') ?? null
+  const plain = options.find((move) => !move.promotion || move.promotion === 'q')
+  if (plain && accept.includes(plain.san)) return plain
+  return options.find((move) => accept.includes(move.san)) ?? plain ?? null
 }
 
 // How the side to move gets out of the check it is in; null when it is mate, or no check.
