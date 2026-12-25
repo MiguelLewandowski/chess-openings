@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useGameStore, type ExerciseMove, type GameState } from '@/store/GameStore'
 import { walkPath } from '@chess-openings/domain'
-import { clearRun, pageCameBack, readRun, saveRun, type LessonRun } from '@/lib/lesson-run'
+import { clearRun, pageCameBack, readOnce, readRun, saveRun, type LessonRun } from '@/lib/lesson-run'
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
@@ -109,12 +109,12 @@ export default function LessonSession({
   const pendingRaw = useSyncExternalStore(subscribeNothing, readPending, () => null)
   const pending = useMemo(() => parsePendingReport(pendingRaw, practice.id), [pendingRaw, practice.id])
   // Where a reload left the student, read once: from here on the tab's copy follows the lesson.
-  const readKept = useMemo(() => {
-    let kept: LessonRun | null | undefined
-    return () => (kept === undefined ? (kept = demo ? null : keptRun({ watch: fromMemory ? null : watch, practice })) : kept)
+  const readKept = useMemo(
+    () => readOnce(() => (demo ? null : keptRun({ watch: fromMemory ? null : watch, practice }))),
     // The page hands over new objects when it refreshes; the lesson is still the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [practice.id, demo])
+    [practice.id, demo],
+  )
   const kept = useSyncExternalStore(subscribeNothing, readKept, () => null)
   // The part of the lesson chosen by a button. Saving the run refreshes the page, which then sees a
   // line no longer due: how the lesson opened is the one of when it opened.

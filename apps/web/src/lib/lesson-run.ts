@@ -64,3 +64,9 @@ export function pageCameBack(): boolean {
   const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   return Boolean(entry) && entry.type !== 'navigate' && new URL(entry.name).pathname === window.location.pathname
 }
+
+// A reader that asks once and keeps the answer: the lesson goes on writing over what it read.
+export function readOnce<T>(read: () => T): () => T {
+  let kept: { value: T } | null = null
+  return () => (kept ??= { value: read() }).value
+}
