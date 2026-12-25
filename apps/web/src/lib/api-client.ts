@@ -501,6 +501,8 @@ export const apiClient = {
     removePrice: (course: string, token: string) => apiFetch<void>(`/admin/checkout/prices/${encodeURIComponent(course)}`, { method: 'DELETE', token }),
     callOffPresale: (course: string, agreed: PresaleTally, token: string) =>
       apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/call-off`, { method: 'POST', body: JSON.stringify(agreed), token }),
+    tellBuyers: (course: string, unsure: boolean, token: string) =>
+      apiFetch<void>(`/admin/checkout/presales/${encodeURIComponent(course)}/tell-buyers`, { method: 'POST', body: JSON.stringify({ unsure }), token }),
     retryReturns: (token: string) => apiFetch<{ retried: number }>('/admin/checkout/returns/retry', { method: 'POST', token }),
     errors: (token: string) => apiFetch<AppErrorList>('/admin/errors', { token }),
     solveError: (id: string, token: string) => apiFetch<void>(`/admin/errors/${encodeURIComponent(id)}/solve`, { method: 'POST', token }),

@@ -62,6 +62,30 @@ export const checkoutAdmin = defineMessages(
       returned: 'Devolvido: {count}, {total}.',
       notReturned: 'Ainda não devolvido: {count}, {total}.',
     },
+    arrival: {
+      notReady: 'O curso ainda não está no ar com as lições. Publique o curso para avisar quem comprou.',
+      toTell: { one: 'O curso chegou. {count} comprador vai receber o aviso por e-mail.', other: 'O curso chegou. {count} compradores vão receber o aviso por e-mail.' },
+      nobodyTold: 'Ninguém recebeu ainda.',
+      told: { one: '{count} comprador já recebeu o aviso.', other: '{count} compradores já receberam o aviso.' },
+      failed: {
+        one: 'O e-mail não saiu para {count} comprador. O site tenta de novo a cada hora, por dois dias.',
+        other: 'O e-mail não saiu para {count} compradores. O site tenta de novo a cada hora, por dois dias.',
+      },
+      unsure: {
+        one: 'O envio parou no meio para {count} comprador, que pode ter recebido ou não. O site não repete sozinho.',
+        other: 'O envio parou no meio para {count} compradores, que podem ter recebido ou não. O site não repete sozinho.',
+      },
+      actions: { send: 'Avisar os compradores', retry: 'Tentar de novo agora', again: 'Enviar de novo mesmo assim' },
+      confirm: {
+        one: 'Isto manda um e-mail para {count} comprador, dizendo que o curso chegou. Quem já recebeu não recebe de novo.',
+        other: 'Isto manda um e-mail para {count} compradores, dizendo que o curso chegou. Quem já recebeu não recebe de novo.',
+      },
+      confirmAgain: { one: 'Se o primeiro e-mail tiver saído, {count} comprador recebe o aviso duas vezes.', other: 'Se os primeiros e-mails tiverem saído, {count} compradores recebem o aviso duas vezes.' },
+      yes: { one: 'Enviar {count} e-mail', other: 'Enviar {count} e-mails' },
+      started: 'Os e-mails estão saindo, um por um.',
+      progress: 'Avisando: {told} de {count}.',
+      notSent: 'Não deu certo. Nenhum e-mail saiu. Tente de novo.',
+    },
     back: {
       title: 'Devoluções',
       unfinished: { one: '{count} compra ainda não devolvida', other: '{count} compras ainda não devolvidas' },
@@ -147,6 +171,30 @@ export const checkoutAdmin = defineMessages(
         returned: 'Returned: {count}, {total}.',
         notReturned: 'Not returned yet: {count}, {total}.',
       },
+      arrival: {
+        notReady: 'The course is not public with its lessons yet. Publish it to tell the buyers.',
+        toTell: { one: 'The course arrived. {count} buyer will get the notice by e-mail.', other: 'The course arrived. {count} buyers will get the notice by e-mail.' },
+        nobodyTold: 'Nobody got it yet.',
+        told: { one: '{count} buyer already got the notice.', other: '{count} buyers already got the notice.' },
+        failed: {
+          one: 'The e-mail did not leave for {count} buyer. The site tries again every hour, for two days.',
+          other: 'The e-mail did not leave for {count} buyers. The site tries again every hour, for two days.',
+        },
+        unsure: {
+          one: 'Sending stopped halfway for {count} buyer, who may have got it or not. The site does not repeat it by itself.',
+          other: 'Sending stopped halfway for {count} buyers, who may have got it or not. The site does not repeat it by itself.',
+        },
+        actions: { send: 'Tell the buyers', retry: 'Try again now', again: 'Send again anyway' },
+        confirm: {
+          one: 'This sends an e-mail to {count} buyer, saying that the course arrived. Whoever got it does not get it again.',
+          other: 'This sends an e-mail to {count} buyers, saying that the course arrived. Whoever got it does not get it again.',
+        },
+        confirmAgain: { one: 'If the first e-mail did leave, {count} buyer gets the notice twice.', other: 'If the first e-mails did leave, {count} buyers get the notice twice.' },
+        yes: { one: 'Send {count} e-mail', other: 'Send {count} e-mails' },
+        started: 'The e-mails are leaving, one at a time.',
+        progress: 'Telling: {told} of {count}.',
+        notSent: 'That did not work. No e-mail was sent. Try again.',
+      },
       back: {
         title: 'Money back',
         unfinished: { one: '{count} purchase not returned yet', other: '{count} purchases not returned yet' },
@@ -230,6 +278,30 @@ export const checkoutAdmin = defineMessages(
         progress: 'Devolviendo: {returned} de {count}.',
         returned: 'Devuelto: {count}, {total}.',
         notReturned: 'Todavía sin devolver: {count}, {total}.',
+      },
+      arrival: {
+        notReady: 'El curso todavía no está publicado con sus lecciones. Publícalo para avisar a quienes compraron.',
+        toTell: { one: 'El curso llegó. {count} comprador va a recibir el aviso por correo.', other: 'El curso llegó. {count} compradores van a recibir el aviso por correo.' },
+        nobodyTold: 'Todavía no lo recibió nadie.',
+        told: { one: '{count} comprador ya recibió el aviso.', other: '{count} compradores ya recibieron el aviso.' },
+        failed: {
+          one: 'El correo no salió para {count} comprador. El sitio lo intenta de nuevo cada hora, durante dos días.',
+          other: 'El correo no salió para {count} compradores. El sitio lo intenta de nuevo cada hora, durante dos días.',
+        },
+        unsure: {
+          one: 'El envío se cortó a la mitad para {count} comprador, que puede haberlo recibido o no. El sitio no lo repite solo.',
+          other: 'El envío se cortó a la mitad para {count} compradores, que pueden haberlo recibido o no. El sitio no lo repite solo.',
+        },
+        actions: { send: 'Avisar a los compradores', retry: 'Intentar de nuevo ahora', again: 'Enviar otra vez de todos modos' },
+        confirm: {
+          one: 'Esto envía un correo a {count} comprador, diciendo que el curso llegó. Quien ya lo recibió no lo recibe otra vez.',
+          other: 'Esto envía un correo a {count} compradores, diciendo que el curso llegó. Quien ya lo recibió no lo recibe otra vez.',
+        },
+        confirmAgain: { one: 'Si el primer correo salió, {count} comprador recibe el aviso dos veces.', other: 'Si los primeros correos salieron, {count} compradores reciben el aviso dos veces.' },
+        yes: { one: 'Enviar {count} correo', other: 'Enviar {count} correos' },
+        started: 'Los correos están saliendo, uno por uno.',
+        progress: 'Avisando: {told} de {count}.',
+        notSent: 'No funcionó. No salió ningún correo. Inténtalo de nuevo.',
       },
       back: {
         title: 'Devoluciones',
