@@ -10,6 +10,9 @@ export const MAX_RESET_EMAILS_PER_HOUR = 3
 // Same floor as the sign-up form.
 export const MIN_PASSWORD_LENGTH = 8
 
+// Room for any real name; the menu, the profile and the e-mails are not made for a page of text.
+export const MAX_NAME_LENGTH = 80
+
 export const RESET_PASSWORD_PATH = '/redefinir-senha'
 
 export const MAIL_SENDER = 'Casa Philidor <contato@casaphilidor.com>'

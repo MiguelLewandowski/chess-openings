@@ -2,7 +2,9 @@
 
 import { useState, useTransition, type MouseEvent, type ReactNode } from 'react'
 import { guestAction } from '@/app/actions/auth.actions'
+import { useI18n } from '@/i18n/client'
 import { cn } from '@/lib/cn'
+import { answerOr } from '@/lib/server-action'
 
 // Around the landing's lesson, whose end screen is the app's own and leads on with an ordinary
 // link. Here a plain click on that link enters as a guest, straight into the lesson, instead of
@@ -17,6 +19,7 @@ export function GuestDoor({
   door: string | null
   children: ReactNode
 }) {
+  const { t } = useI18n()
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
 
@@ -29,7 +32,7 @@ export function GuestDoor({
     if (isPending) return
     setError('')
     startTransition(async () => {
-      const result = await guestAction(door)
+      const result = await answerOr(guestAction(door), { error: t.errors.noAnswer })
       if (result?.error) setError(result.error)
     })
   }

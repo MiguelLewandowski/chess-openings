@@ -49,6 +49,14 @@ describe('AuthController (e2e)', () => {
     expect(res.body.message).toEqual(['Enter a valid e-mail address.'])
   })
 
+  it('POST /api/auth/register with a page of text for a name → 400', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ ...credentials, name: 'a'.repeat(81) })
+
+    expect(res.status).toBe(400)
+  })
+
   it('POST /api/auth/login with valid credentials → 200 + token', async () => {
     await request(app.getHttpServer()).post('/api/auth/register').send(credentials)
     const res = await request(app.getHttpServer())
