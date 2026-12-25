@@ -113,6 +113,7 @@ describe('a right answer that is a bad move, a mistake that is a good one', () =
     const mates = evidence(line('Qxe4', 900), { san: ['Qb8+', 'Re8', 'Qxe8#'], cp: null, mate: 2 })
     expect(check({ ...capture, erros: { 'Qb8+': 'A torre entra na frente.' } }, mates).errors).toEqual(['Db8+ está em "erros", mas dá mate em 2'])
     expect(check({ ...capture, erros: { 'Qb8+': 'Também ganha, mas demora mais.' } }, mates).errors).toEqual([])
+    expect(check({ ...capture, erros: { 'Qb8+': 'That wins too, but it takes a move longer.' } }, mates).errors).toEqual([])
     // Not what was asked, and no mate: the request says enough.
     expect(check({ ...capture, erros: { Qb7: 'A dama não capturou nada.' } }, evidence(line('Qxe4', 900), line('Qb7', 900))).errors).toEqual([])
     const good = check({ ...defend, aceita: ['g6'], erros: { Qe7: 'Atrapalha o bispo.' } }, evidence(line('g6', 20), line('Qe7', 40)))
