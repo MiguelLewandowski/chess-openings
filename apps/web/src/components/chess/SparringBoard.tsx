@@ -751,7 +751,7 @@ function TypedMoveForm({ fen, enabled, onMove }: { fen: string; enabled: boolean
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'sparring-typed-move-error' : undefined}
-          className="min-w-0 flex-1 h-11 sm:h-[42px] rounded-[6px] bg-surface-card px-3 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
+          className="min-w-0 flex-1 h-11 sm:h-[42px] rounded-[6px] bg-surface-card px-3 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] outline-none! focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
         />
         <Button type="submit" variant="secondary" size="md">
           {k.play}

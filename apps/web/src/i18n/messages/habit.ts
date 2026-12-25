@@ -11,8 +11,6 @@ export const habit = defineMessages(
     pomodoro: {
       title: 'Foco',
       start: 'Começar foco de {minutes} min',
-      startShort: 'Foco',
-      startTitle: 'Começar um bloco de foco de {minutes} min',
       presetLabel: '{focus} min, pausa de {pause}',
       focus: 'Foco',
       pause: 'Pausa',
@@ -58,8 +56,6 @@ export const habit = defineMessages(
       pomodoro: {
         title: 'Focus',
         start: 'Start a {minutes}-minute focus',
-        startShort: 'Focus',
-        startTitle: 'Start a {minutes}-minute focus block',
         presetLabel: '{focus} min, {pause} min break',
         focus: 'Focus',
         pause: 'Break',
@@ -104,8 +100,6 @@ export const habit = defineMessages(
       pomodoro: {
         title: 'Foco',
         start: 'Empezar foco de {minutes} min',
-        startShort: 'Foco',
-        startTitle: 'Empezar un bloque de foco de {minutes} min',
         presetLabel: '{focus} min, pausa de {pause}',
         focus: 'Foco',
         pause: 'Pausa',
