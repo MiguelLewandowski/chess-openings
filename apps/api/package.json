@@ -14,6 +14,7 @@
     "schema": "../../prisma/schema.prisma"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0",
     "@chess-openings/domain": "workspace:*",
     "@google/generative-ai": "^0.24.1",
     "@mliebelt/pgn-parser": "^1.4.19",

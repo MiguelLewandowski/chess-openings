@@ -2,9 +2,11 @@
 
 import { useId, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { WARNING_CHOICES, type WarningChoice } from '@chess-openings/domain'
 import { setStudyRemindersAction } from '@/app/actions/reminders.actions'
 import { startPomodoro } from '@/components/habit/Pomodoro'
 import { TickedChoice, type TickedOption } from '@/components/notebook'
+import { setWarningChoice, useWarningChoice } from '@/lib/game-warnings-preference'
 import { setNotationStyle, useNotationStyle, type NotationStyle } from '@/lib/notation-preference'
 import { POMODORO_PRESETS, savePomodoroSettings, usePomodoroSettings, usePomodoroState } from '@/lib/pomodoro-store'
 import { setSoundOn, sounds, useSoundOn } from '@/lib/sound'
@@ -57,6 +59,7 @@ export function SettingsChoices({ theme: savedTheme, pomodorosToday, reminders }
   const notation = useNotationStyle()
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => savedTheme)
   const soundOn = useSoundOn()
+  const warnings = useWarningChoice()
   const focus = usePomodoroSettings()
   const timer = usePomodoroState()
   const s = t.settings
@@ -102,6 +105,14 @@ export function SettingsChoices({ theme: savedTheme, pomodorosToday, reminders }
           { value: 'off', label: s.sound.off },
         ]}
       />
+      <Setting<WarningChoice>
+        name={s.warnings.label}
+        value={warnings}
+        onChoose={setWarningChoice}
+        options={WARNING_CHOICES.map((each) => ({ value: each, label: s.warnings[each] }))}
+      >
+        <p className={NOTE}>{s.warnings.hint}</p>
+      </Setting>
       <Setting
         name={p.title}
         value={String(focus.focusMinutes)}
