@@ -51,7 +51,8 @@ const SHADE: Record<EngravedSide, Record<Cut, number[]>> = {
 }
 const SHADE_WIDTH: Record<Cut, number> = { small: 1.15, middle: 0.8, big: 0.5 }
 
-function Shape({ kind }: { kind: EngravedKind }) {
+// The bare outline, in the ink its parent gives it: for pawns too many and too small for shading.
+export function Shape({ kind }: { kind: EngravedKind }) {
   const { paths, balls } = SHAPES[kind]
   return (
     <>

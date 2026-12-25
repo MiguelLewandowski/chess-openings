@@ -34,6 +34,8 @@ export const APP_ROUTES = [
   '/quiz/carta/[estilo]',
   '/redefinir-senha',
   '/register',
+  '/repertorio',
+  '/repertorio/visita',
   '/resgatar/[[...codigo]]',
   '/termos',
   '/treino',

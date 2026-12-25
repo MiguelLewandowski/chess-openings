@@ -96,3 +96,5 @@
 .board-ranks span { padding: .15em 0 0 .2em; }
 .board-files span { padding: 0 .2em .15em 0; }
 .board-ranks span:nth-child(even), .board-files span:nth-child(odd) { color: var(--piece-white); --halo: var(--board-dark); }
+/* On a board this small the names would be written over the pieces. */
+@container (max-width: 250px) { .board-names { display: none; } }

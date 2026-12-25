@@ -13,7 +13,7 @@ export class CatalogCache {
     this.entries = new TtlCache(ttlMs)
   }
 
-  remember<T>(key: 'openings' | 'covers' | 'minutes', load: () => Promise<T>): Promise<T> {
+  remember<T>(key: 'openings' | 'covers' | 'minutes' | 'lesson-moves', load: () => Promise<T>): Promise<T> {
     const kept = this.entries.get(key) as Promise<T> | undefined
     if (kept) return kept
     const entries = this.entries
