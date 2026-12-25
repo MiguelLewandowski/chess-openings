@@ -23,8 +23,8 @@ import { lessonIdeas } from "@/lib/lesson-closing"
 import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
-import { afterFreeLesson, type LockedCourse } from "@/lib/course-access"
-import { courseInvite, type CourseInviteView } from "@/lib/course-invite"
+import { afterFreeLesson, offerAtEnd, type LockedCourse } from "@/lib/course-access"
+import { courseInvite, courseLine, type CourseInviteView } from "@/lib/course-invite"
 import { CourseInvite } from "@/components/course/CourseInvite"
 import { getI18n } from "@/i18n/server"
 import type { Messages } from "@/i18n/messages"
@@ -130,11 +130,12 @@ export default async function LessonPage({
     const isCard = Boolean(selectedExercise?.cardKind)
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
-    const { next: nextLesson, shut } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
+    const { next: nextLesson, offer: rest } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
     const fromTrail = trailVisit || followsTrail(trailRead, trailAnswers(cookieStore, session.userId))
     const trail = fromTrail ? trailRead : null
     // The last free lesson of a course the student does not have ends offering the rest.
-    const sells = shut > 0 && !requested && !fromTrail
+    const offers = offerAtEnd(rest, { requested: Boolean(requested), fromTrail })
+    const sells = offers === 'whole'
     // After a card, the next card of the lesson; after the last one, back to its practice.
     const nextCard = isCard ? cards[cards.findIndex(c => c.id === selectedExercise?.id) + 1] : undefined
     // A requested exercise that is due is a review of the day's session: its end leads to the
@@ -144,16 +145,15 @@ export default async function LessonPage({
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
-    const offer = sells
-        ? apiClient.openings.findBySlug(lesson.opening.slug, session.apiToken).then(opening => opening && courseInvite(opening, 'fim', screen.locale, t), () => null)
-        : null
+    // Read together with the rest; without an answer (API hiccup) the lesson ends as usual.
+    const onSale = offers ? apiClient.openings.findBySlug(lesson.opening.slug, session.apiToken).catch(() => null) : null
     const reviewedToday = parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId)
     const quickRun = requested ? parseQuickRun(resolvedSearch) : null
     const review = requested && due.some(r => r.exercise.id === requested.id)
         ? reviewQueueAfter(quickRun ? shortestFirst(due) : due, requested.id, [...reviewedToday, requested.id])
         : null
     const quickNext = quickRun ? quickRunNext(quickRun, review?.next ?? null) : null
-    const afterLesson = wayOnToNextLesson({ next: nextLesson, shut, queue: reviewQueueAfter(due, selectedExercise?.id ?? '', reviewedToday), locale: screen.locale, t })
+    const afterLesson = wayOnToNextLesson({ next: nextLesson, closed: rest === 'whole', queue: reviewQueueAfter(due, selectedExercise?.id ?? '', reviewedToday), locale: screen.locale, t })
     const next: WayOn = fromTrail
         ? { url: TRAIL_PATH, label: t.trail.backToTrail }
         : quickNext
@@ -250,7 +250,9 @@ export default async function LessonPage({
     const opensByEnd = line.watch !== null && !fromMemory
     const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
-    const invite = await offer
+    const opening = await onSale
+    const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
+    const teaser = opening && !sells ? courseLine(opening, screen.locale, t) : null
 
     return (
         <CourseScreenFrame
@@ -295,13 +297,19 @@ export default async function LessonPage({
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                         invites={{
                             account: isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />,
-                            email: (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
+                            // The first place of all: the rest of the course goes there, before any other.
+                            email: teaser ? (
+                                <Link href={teaser.href} className="ls-link">
+                                    {teaser.label}
+                                </Link>
+                            ) : (await askReminder) && <ReminderQuestion t={interfaceT.reminders.question} />,
                         }}
                         offer={invite && <CourseInvite invite={invite} />}
                         review={run}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
-                        quickReview={quickReview}
+                        // Not even decided when the course takes its place: it would count as offered.
+                        quickReview={teaser ? undefined : quickReview}
                         // A page that opens from memory is already drawn by the server.
                         loading={line.watch && fromMemory && <MemoryStart place={place} {...line} instructed={lesson.opening.isTutorial} review={run} />}
                     />

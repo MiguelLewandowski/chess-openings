@@ -34,7 +34,7 @@ export class TrackBranchDto {
 export class LessonTrackDto {
   @ApiProperty({ type: [TrackBranchDto], description: 'Branches in the order of their first lesson.' }) branches: TrackBranchDto[]
 
-  @ApiProperty({ nullable: true, description: 'The lesson to suggest: the first one not done, walking the branches in order.' })
+  @ApiProperty({ nullable: true, description: 'The lesson to suggest: the first one not done, in the course order when the course has a quick start, else branch by branch.' })
   nextLessonId: string | null
 }
 

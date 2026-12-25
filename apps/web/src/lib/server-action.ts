@@ -11,3 +11,20 @@ export async function answerOr<T, F>(action: Promise<T>, failure: F): Promise<T 
     return failure
   }
 }
+
+// Longer than any refusal takes, shorter than the API client's deadline.
+const REFUSED_WITHIN_MS = 5_000
+
+// An answer sent once more after a second: it covers a clock a little off and a blink of the
+// connection. Only after a quick failure: past that the API is silent, and a second try would
+// double the wait. The same attempt id goes in both, so it is never paid twice.
+export async function sendTwice<T>(send: () => Promise<T>): Promise<T> {
+  const startedAt = Date.now()
+  try {
+    return await send()
+  } catch (error) {
+    if (Date.now() - startedAt > REFUSED_WITHIN_MS) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    return send()
+  }
+}

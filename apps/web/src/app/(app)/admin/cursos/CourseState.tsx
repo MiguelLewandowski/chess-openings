@@ -2,14 +2,22 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import type { CourseStatus } from '@chess-openings/domain'
+import type { CourseStatus, MissingToSell } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { renewPreviewLink, setCourseStatus } from '@/app/actions/course.actions'
 import { useI18n } from '@/i18n/client'
 
 type Message = { ok: boolean; text: string }
 
-export function CourseState({ course, status, previewKey }: { course: string; status: CourseStatus; previewKey: string | null }) {
+interface CourseStateProps {
+  course: string
+  status: CourseStatus
+  previewKey: string | null
+  // What the course lacks to be sold, said before it is published.
+  missing: MissingToSell[]
+}
+
+export function CourseState({ course, status, previewKey, missing }: CourseStateProps) {
   const text = useI18n().t.courses.admin
   const router = useRouter()
   const [message, setMessage] = useState<Message | null>(null)
@@ -40,6 +48,17 @@ export function CourseState({ course, status, previewKey }: { course: string; st
       <div>
         <h3 className="text-caption font-semibold text-ink-900">{text.stateTitle}</h3>
         <p className="mt-1 text-caption text-ink-700">{draft ? text.draftNote : text.publishedNote}</p>
+        {draft && missing.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-caption font-semibold text-ink-900">{text.missingTitle}</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-body leading-snug text-ink-700">
+              {missing.map((field) => (
+                <li key={field}>{text.missing[field]}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-body leading-snug text-ink-700">{text.missingWhere}</p>
+          </div>
+        )}
         <Button
           type="button"
           variant={draft ? 'primary' : 'secondary'}
@@ -47,7 +66,7 @@ export function CourseState({ course, status, previewKey }: { course: string; st
           disabled={pending}
           onClick={() => run(() => setCourseStatus(course, draft ? 'PUBLISHED' : 'DRAFT'))}
         >
-          {draft ? text.publish : text.unpublish}
+          {!draft ? text.unpublish : missing.length > 0 ? text.publishAnyway : text.publish}
         </Button>
         <p className="mt-2 text-caption text-ink-600">{draft ? text.publishNote : text.unpublishNote}</p>
       </div>

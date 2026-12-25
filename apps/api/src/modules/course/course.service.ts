@@ -134,9 +134,9 @@ export class CourseService {
   }
 
   // Awaited: whoever wrote it keeps the text when it does not leave.
-  async note(userId: string, { lessonId, move, text }: PreviewNoteDto): Promise<void> {
+  async note(userId: string, { lessonId, move, fen, text }: PreviewNoteDto): Promise<void> {
     try {
-      await this.sendPreviewNote.execute({ userId, lessonId, move: move ?? null, text, webUrl: getWebOrigin() })
+      await this.sendPreviewNote.execute({ userId, lessonId, move: move ?? null, fen: fen ?? null, text, webUrl: getWebOrigin() })
     } catch (error) {
       if (error instanceof DraftLessonNotFoundError) throw new NotFoundException(error.message)
       this.logger.error(`A note about lesson ${lessonId} could not be e-mailed.`, error instanceof Error ? error.stack : undefined)

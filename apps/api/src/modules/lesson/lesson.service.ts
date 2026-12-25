@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { courseLocked, holdsCourse } from '../../infrastructure/lesson-access.query'
+import { courseLocked, opensCourse } from '../../infrastructure/lesson-access.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { canOpenLesson, courseKeyOf, knownStretch, mainLine, practicePathsOf, storedShownPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
@@ -123,7 +123,7 @@ export class LessonService {
       where: { userId_course: { userId: reader.userId, course } },
       select: { id: true },
     })
-    const hasAccess = holdsCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
+    const hasAccess = opensCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
     const allowed = canOpenLesson({
       status: opening.status,
       accessMode: opening.accessMode,
