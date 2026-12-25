@@ -35,7 +35,7 @@ const PLAYED_FOR_ME = 2
 
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
-export function PlayAlong({ place, margin, demo = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; onRecall: () => void }) {
+export function PlayAlong({ place, margin, demo = false, applied = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void }) {
   const { fen, status, comment, streak, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const m = t.play.along
@@ -94,7 +94,7 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
             </button>
             {/* One button whose words change, so whoever uses the keyboard never loses it. */}
             <button type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>
-              {turn ? m.forMe : next ? theirs : m.memory}
+              {turn ? m.forMe : next ? theirs : applied ? m.apply : m.memory}
               {!turn && <ChevronRight aria-hidden />}
             </button>
             {turn && (
