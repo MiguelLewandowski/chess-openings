@@ -110,7 +110,7 @@ describe('drawPracticePath', () => {
 
 describe('nextDeviation', () => {
   const paths = practicePaths(tree(LINES, SHARES))
-  const next = (...seen: number[]) => sans(nextDeviation(paths, seen.map((i) => paths[i])))
+  const next = (...seen: number[]) => sans(nextDeviation(paths, seen.map((i) => paths[i]))?.path ?? null)
 
   it('should choose the most common reply, not the most common path', () => {
     // 2...d6 is met in 0.33 of the games, split in two paths of 0.18 and 0.15; 2...Bc5, in 0.2.
