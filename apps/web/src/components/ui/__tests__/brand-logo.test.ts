@@ -4,7 +4,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import manifest from '@/app/manifest'
-import { BrandLogo, BrandSymbol } from '../BrandLogo'
+import { BrandLogo } from '../BrandLogo'
+import { BrandSymbol } from '../BrandSymbol'
 import { SYMBOL_PATH, SYMBOL_SMALL_PATH } from '../brand-paths'
 
 const webRoot = join(__dirname, '..', '..', '..', '..')

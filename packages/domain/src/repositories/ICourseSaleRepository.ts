@@ -1,5 +1,6 @@
 import type { CourseSale, SaleKey, SalesPlatform } from '../entities/CourseSale'
 import type { Language } from '../entities/Language'
+import type { SaleAlertReason } from '../entities/SaleAlert'
 
 export interface ICourseSaleRepository {
   // The course a product of a platform opens; null when nobody linked it.
@@ -12,6 +13,15 @@ export interface ICourseSaleRepository {
   // same order never make two codes. A new code is created with it, for one use. A sale that ends
   // up REVERSED loses the access its code gave, and the code stops working.
   change(key: SaleKey, decide: (current: CourseSale | null) => CourseSale): Promise<CourseSale>
+  // Takes the turn to e-mail the code; false when it already left or someone else has the turn. A
+  // turn taken before `staleBefore` was lost with its process, and is up for grabs.
+  claimDelivery(key: SaleKey, now: Date, staleBefore: Date): Promise<boolean>
+  releaseDelivery(key: SaleKey): Promise<void>
+  // Takes the turn to tell the house about a sale; false when this reason was already told.
+  claimAlert(key: SaleKey, reason: SaleAlertReason): Promise<boolean>
+  releaseAlert(key: SaleKey, reason: SaleAlertReason): Promise<void>
+  // Approved sales, untouched since `before`, whose code did not leave and nobody was told why.
+  findUnsettled(before: Date): Promise<SaleKey[]>
   setDelivery(key: SaleKey, email: string, emailedAt: Date): Promise<void>
   // The course as the buyer knows it.
   courseTitle(course: string): Promise<{ name: string; language: Language } | null>
