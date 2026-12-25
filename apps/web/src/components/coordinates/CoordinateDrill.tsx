@@ -145,13 +145,13 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
                 </p>
               </div>
             ) : (
-              <p className="font-display text-[26px] leading-snug text-ink-900 @4xl:text-[30px]">{d.lead}</p>
+              <p className="font-display text-[20px] leading-snug text-ink-900 @4xl:text-[30px]">{d.lead}</p>
             )}
-            <div className="mt-4 flex flex-col">
+            <div className="mt-2 flex flex-col @4xl:mt-4">
               <TickedChoice label={d.mode} value={mode} onChoose={setMode} options={(['find', 'name'] as const).map((m) => ({ value: m, label: d.modes[m] }))} />
               <TickedChoice label={d.side} value={side} onChoose={setSide} options={(['white', 'black'] as const).map((s) => ({ value: s, label: d.sides[s] }))} />
             </div>
-            <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'mt-5 w-full' })}>
+            <button type="button" onClick={start} className={buttonClasses({ size: 'lg', className: 'mt-3 w-full @4xl:mt-5' })}>
               {stage === 'done' ? d.again : d.start}
             </button>
             {recent.length > 0 && (
@@ -176,18 +176,18 @@ export function CoordinateDrill({ overview }: { overview: CoordinateOverview | n
               <span>{format(d.progress, { count: index + 1, total: COORD_ROUND_SIZE })}</span>
               {combo > 1 && <span className="nb-ink">{format(d.combo, { count: combo })}</span>}
             </p>
-            <h2 className="mt-1 font-display font-semibold text-[30px] @4xl:text-[34px] leading-tight text-ink-900">
+            <h2 className="mt-1 font-display font-semibold text-[24px] @4xl:text-[34px] leading-tight text-ink-900">
               {mode === 'find' ? format(d.prompts.find[question.kind], { target: question.target }) : d.prompts.name[question.kind]}
             </h2>
             {mode === 'name' && (
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="mt-3 grid grid-cols-4 gap-2 @4xl:mt-4 @4xl:grid-cols-2 @4xl:gap-3">
                 {choices.map((choice, i) => (
                   <button
                     key={choice}
                     type="button"
                     onClick={() => answer(choice)}
                     className={cn(
-                      buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full font-display text-[24px]' }),
+                      buttonClasses({ variant: 'secondary', size: 'lg', className: 'w-full min-w-0 px-0 font-display text-[24px]' }),
                       reveal && choice === reveal.target && 'outline-2 outline-accent',
                     )}
                   >
