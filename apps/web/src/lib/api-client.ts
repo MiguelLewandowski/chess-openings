@@ -48,6 +48,10 @@ import type {
   OpeningCover,
   OpeningSummary,
   PieceColor,
+  KeptMove,
+  RatingBand,
+  RepertoireMoveSource,
+  RepertoirePage,
   PracticeAttempt,
   PracticeDetail,
   ProductMetrics,
@@ -402,6 +406,14 @@ export const apiClient = {
         body: JSON.stringify({ ...run, attemptId }),
         token,
       }),
+  },
+  repertoire: {
+    // Without a token, the repertoire of who has nothing yet.
+    page: ({ band, language }: { band?: RatingBand; language: Language }, token?: string) =>
+      apiFetch<RepertoirePage>(`/repertoire?${new URLSearchParams({ language, ...(band && { band }) }).toString()}`, { token }),
+    chooseBand: (band: RatingBand, token: string) => apiFetch<{ band: RatingBand }>('/repertoire/band', { method: 'PATCH', body: JSON.stringify({ band }), token }),
+    keep: (choice: { color: PieceColor; line: string[]; move: string; source: RepertoireMoveSource }, token: string) =>
+      apiFetch<KeptMove>('/repertoire/moves', { method: 'POST', body: JSON.stringify(choice), token }),
   },
   safety: {
     overview: (token: string) => apiFetch<SafetyOverview>('/safety/overview', { token }),

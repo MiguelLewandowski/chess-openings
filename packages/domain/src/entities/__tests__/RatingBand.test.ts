@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bandAfter, bandOf, lichessRating, nextBand } from '../RatingBand'
+import { RATING_BANDS, bandAfter, bandOf, chesscomRange, lichessRating, nextBand } from '../RatingBand'
 
 describe('bandOf', () => {
   it('should put each limit in the band it opens', () => {
@@ -50,5 +50,11 @@ describe('lichessRating', () => {
 
   it('should stop at the last row for who is above it', () => {
     expect(lichessRating({ platform: 'chesscom', speed: 'blitz', rating: 3200 })).toBe(2745)
+  })
+})
+
+describe('chesscomRange', () => {
+  it('should give the bands in Chess.com ratings, and nothing where nobody measured', () => {
+    expect(RATING_BANDS.map(chesscomRange)).toEqual([null, { from: 500, to: 950 }, { from: 950, to: 1550 }, { from: 1550, to: null }])
   })
 })
