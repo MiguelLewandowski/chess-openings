@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@ne
 import { Throttle } from '@nestjs/throttler'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
-import { KeepMoveDto, RatingBandDto, RepertoireAttemptDto, RepertoireQueryDto } from './dto/repertoire.dto'
+import { KeepMoveDto, RatingBandDto, RepertoireAttemptDto, RepertoireClimbQueryDto, RepertoireGamesQueryDto, RepertoireQueryDto } from './dto/repertoire.dto'
 import { RepertoireService } from './repertoire.service'
 
 interface AuthenticatedRequest extends Request {
@@ -32,8 +32,31 @@ export class RepertoireController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Say against whom to measure the repertoire' })
   @ApiResponse({ status: 200, description: 'The band, kept.' })
-  setBand(@Body() { band }: RatingBandDto, @Request() req: AuthenticatedRequest) {
-    return this.repertoire.setBand(req.user.userId, band)
+  setBand(@Body() { band, source }: RatingBandDto, @Request() req: AuthenticatedRequest) {
+    return this.repertoire.setBand(req.user.userId, band, source)
+  }
+
+  // As the diagnosis: each call downloads games, and the platforms' limits are shared by everybody.
+  @Get('games')
+  @UseGuards(OptionalJwtAuthGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @ApiOperation({
+    summary: "What a player's public games say about their repertoire",
+    description: 'The rating of their last games, with the band it falls in, and the moves they repeat where they have no answer yet. Only proposed: nothing is stored. Login optional.',
+  })
+  @ApiResponse({ status: 200, description: 'What was read. No rating when there are too few games.' })
+  @ApiResponse({ status: 404, description: 'No such player on the platform.' })
+  @ApiResponse({ status: 503, description: 'The platform is rate limiting or did not answer.' })
+  games(@Query() { platform, username }: RepertoireGamesQueryDto, @Request() req: { user: { userId: string } | null }) {
+    return this.repertoire.games(platform, username, req.user?.userId)
+  }
+
+  @Get('climb')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'What became common since another band', description: "The positions with no answer yet that are common in the student's band and were not in the one before, with how often each band meets them." })
+  @ApiResponse({ status: 200, description: 'The positions, the most common first; none when the student did not move up.' })
+  climb(@Query() { from }: RepertoireClimbQueryDto, @Request() req: AuthenticatedRequest) {
+    return this.repertoire.climb(req.user.userId, from)
   }
 
   @Post('moves')

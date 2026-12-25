@@ -5,11 +5,14 @@ import {
   OPPONENTS,
   isCostlyMove,
   chesscomRange,
+  type GamePlatform,
   type MoveFact,
   type MoveSummary,
   type OfferedAnswer,
   type PieceColor,
   type RatingBand,
+  type RatingRead,
+  type RepeatedMove,
   type RepertoireCard,
   type RepertoireGapDetail,
   type RepertoirePage,
@@ -162,4 +165,24 @@ export function chesscomText(t: Text['band'], band: RatingBand): string | null {
 
 export function sourceText(t: Text, locale: Locale, { games, band, date }: { games: number; band: RepertoirePage['band']; date: string }): string {
   return format(t.source.body, { games: plural(locale, games, t.source.games), band: t.band.names[band], date })
+}
+
+// "900 blitz on Chess.com is about 1360 on Lichess": what the last games say, always as an estimate.
+export function ratingText(t: Text['games']['band'], locale: Locale, { speed, rating, games, lichess }: RatingRead, platform: GamePlatform): string {
+  const template = platform === 'lichess' ? t.lichess : lichess === null ? t.chesscomLow : t.chesscom
+  return format(template, { games, speed: t.speeds[speed], rating: String(rating), lichess: String(lichess) })
+}
+
+// What the student plays in a position, as they would say it.
+export function repeatedText(t: Text, locale: Locale, { color, line, san }: Pick<RepeatedMove, 'color' | 'line' | 'san'>): string {
+  const { first, after, reach } = t.games.moves
+  const template = line.length === 0 ? first : line.length <= LINE_IN_TITLE ? after : reach
+  return format(template, { side: t.side.with[color], move: numbered(line.length, san, locale), line: lineText(line, locale) })
+}
+
+// The list without what only comes up behind the move at `at`.
+export function withoutMove<T extends Pick<RepeatedMove, 'color' | 'line' | 'san'>>(moves: readonly T[], at: number): T[] {
+  const { color, line, san } = moves[at]
+  const way = [...line, san]
+  return moves.filter((move, i) => i <= at || move.color !== color || !way.every((step, ply) => move.line[ply] === step))
 }

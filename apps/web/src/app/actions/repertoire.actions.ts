@@ -2,9 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { unstable_rethrow } from 'next/navigation'
-import type { PieceColor, PuzzleRun, RatingBand, RepertoireAttemptOutcome, RepertoireMoveSource, RepertoireNext, RepertoirePage } from '@chess-openings/domain'
+import type { GamePlatform, PieceColor, PuzzleRun, RatingBand, RatingBandSource, RepertoireAttemptOutcome, RepertoireClimb, RepertoireGames, RepertoireMoveSource, RepertoireNext, RepertoirePage } from '@chess-openings/domain'
 import { getLocale } from '@/i18n/server'
 import { apiClient } from '@/lib/api-client'
+import { callPlatform, type PlatformCall } from '@/lib/platform-call'
 import { reportError } from '@/lib/report-error'
 import { createSession, getSession } from '@/lib/session'
 import { sessionOf } from '@/lib/session-of'
@@ -47,16 +48,34 @@ async function tokenOrGuest(band: RatingBand): Promise<string> {
 }
 
 // The page measured against other opponents. Null when there was no answer.
-export async function chooseBandAction(band: RatingBand): Promise<RepertoirePage | null> {
+export async function chooseBandAction(band: RatingBand, source: RatingBandSource = 'CHOSEN'): Promise<RepertoirePage | null> {
   try {
     const [session, language] = await Promise.all([getSession(), getLocale()])
-    if (session) await apiClient.repertoire.chooseBand(band, session.apiToken)
+    if (session) await apiClient.repertoire.chooseBand(band, session.apiToken, source)
     return await apiClient.repertoire.page({ band, language }, session?.apiToken)
   } catch (error) {
     unstable_rethrow(error)
     reportError('chooseBand', error)
     return null
   }
+}
+
+// What the student's public games say. Only read: the page confirms each thing before keeping it.
+export async function readGamesAction(platform: GamePlatform, username: string): Promise<PlatformCall<RepertoireGames>> {
+  const session = await getSession()
+  return callPlatform(() => apiClient.repertoire.games(platform, username, session?.apiToken))
+}
+
+// What became common for who just moved up. Null for a visitor, who has no band to move up from.
+export async function climbAction(from: RatingBand): Promise<RepertoireClimb | null> {
+  const session = await getSession()
+  return session && apiClient.repertoire.climb(from, session.apiToken)
+}
+
+// The page open on one of the positions with no answer. Null when there was no answer.
+export async function openGapAction(line: string[], band: RatingBand): Promise<RepertoirePage | null> {
+  const [session, language] = await Promise.all([getSession(), getLocale()])
+  return apiClient.repertoire.page({ band, language, at: line }, session?.apiToken)
 }
 
 // The next move due, asked from the board without reloading the page.

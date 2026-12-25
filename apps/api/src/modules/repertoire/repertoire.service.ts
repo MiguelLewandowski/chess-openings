@@ -4,33 +4,46 @@ import {
   AnswerGap,
   BAND_DEPTH,
   DEFAULT_RATING_BAND,
+  GAME_SPEEDS,
   PracticeRepertoireMove,
   RepertoireAnswerRefusedError,
   RepertoireMoveNotFoundError,
+  RATING_BANDS,
+  REPERTOIRE_GAMES,
   RepertoireMoveRefusedError,
+  climbedGaps,
   dataVolume,
   isEssential,
   levelFromXp,
   offerAnswers,
   positionKey,
+  readRating,
   readRepertoire,
+  repeatedMoves,
   sideToOpen,
   studyDayStart,
+  type GamePlatform,
+  type IGameHistorySource,
   type KeptMove,
   type Language,
   type PieceColor,
   type PuzzleResult,
   type PuzzleRun,
   type RatingBand,
+  type RatingBandSource,
   type ReadyMove,
   type RepertoireAttemptOutcome,
+  type RepertoireClimb,
+  type RepertoireGames,
   type RepertoireGapDetail,
   type RepertoireMoveSource,
   type RepertoireNext,
   type RepertoirePage,
+  type RepertoireGap,
   type RepertoireReading,
   type RepertoireSide,
 } from '@chess-openings/domain'
+import { answeringForThePlatform } from '../../common/platform-errors'
 import { cardColumns, cardOutcome, studentColumns } from '../../infrastructure/card-practice.columns'
 import { PositionTableQuery, type BandFrequencies } from '../../infrastructure/position-table'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -39,7 +52,9 @@ import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma
 import { PrismaRepertoireRepository } from '../../infrastructure/repositories/prisma-repertoire.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { findOwnMoves, findStudentRepertoire, type StudentRepertoire } from '../../infrastructure/student-repertoire.query'
+import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
 import { ChessGamePositions } from '../../infrastructure/services/chess-game-positions.service'
+import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
 import { ProgressService } from '../progress/progress.service'
 
 interface Reader {
@@ -52,6 +67,7 @@ const NOTHING: StudentRepertoire = { answers: { white: new Map(), black: new Map
 @Injectable()
 export class RepertoireService {
   private readonly answerGap: AnswerGap
+  private readonly sources: Readonly<Record<GamePlatform, IGameHistorySource>>
 
   constructor(
     private readonly prisma: PrismaService,
@@ -60,24 +76,31 @@ export class RepertoireService {
     private readonly query: RepertoireQuery,
     private readonly positions: ChessGamePositions,
     repertoire: PrismaRepertoireRepository,
+    lichess: LichessGamesSource,
+    chesscom: ChessComGamesSource,
   ) {
+    this.sources = { lichess, chesscom }
     this.answerGap = new AnswerGap(positions, repertoire)
   }
 
   // Without an account it is the repertoire of who has nothing yet.
-  async page({ band: asked, ...reader }: Reader & { band?: RatingBand }, now: Date = new Date()): Promise<RepertoirePage> {
+  // `at`: the way to the hole to open on, SAN; the one worth an answer first when it is not one any more.
+  async page({ band: asked, at, ...reader }: Reader & { band?: RatingBand; at?: string }, now: Date = new Date()): Promise<RepertoirePage> {
     const { userId } = reader
+    const askedFor = at === undefined ? null : this.positions.replay(at.split(' '))
+    const askedKey = askedFor && positionKey(askedFor.fen)
     const [student, repertoire, chosenToday] = await Promise.all([
-      userId ? this.prisma.user.findUnique({ where: { id: userId }, select: { ratingBand: true, ratingBandSource: true } }) : null,
+      userId ? this.findBand(userId) : null,
       userId ? findStudentRepertoire(this.prisma, userId) : NOTHING,
-      userId ? this.prisma.repertoireMove.count({ where: { userId, chosenAt: { gte: studyDayStart(now) } } }) : 0,
+      userId ? this.countChosen(userId, now) : 0,
     ])
     const band = asked ?? student?.ratingBand ?? DEFAULT_RATING_BAND
     const counted = await this.table.frequencies(band)
     const read = (color: PieceColor) => readRepertoire({ color, depth: BAND_DEPTH[band], frequencies: counted.positions, answers: repertoire.answers[color] })
     const [white, black] = [read('white'), read('black')]
-    const summary = (color: PieceColor, reading: RepertoireReading) => ({ started: repertoire.answers[color].size > 0, gap: reading.gaps[0] })
-    const side = (color: PieceColor, reading: RepertoireReading) => this.side(color, reading, { repertoire, counted, reader })
+    const gapOf = ({ gaps }: RepertoireReading) => gaps.find(({ key }) => key === askedKey) ?? gaps[0]
+    const summary = (color: PieceColor, reading: RepertoireReading) => ({ started: repertoire.answers[color].size > 0, gap: gapOf(reading) })
+    const side = (color: PieceColor, reading: RepertoireReading) => this.side(color, reading, gapOf(reading), { repertoire, counted, reader })
     return {
       band,
       bandSource: student?.ratingBandSource ?? null,
@@ -92,10 +115,10 @@ export class RepertoireService {
   private async side(
     color: PieceColor,
     reading: RepertoireReading,
+    gap: RepertoireGap | undefined,
     { repertoire, counted, reader }: { repertoire: StudentRepertoire; counted: BandFrequencies; reader: Reader },
   ): Promise<RepertoireSide> {
     const answers = repertoire.answers[color]
-    const [gap] = reading.gaps
     return {
       color,
       ready: [...reading.ready],
@@ -178,9 +201,52 @@ export class RepertoireService {
     }
   }
 
-  async setBand(userId: string, band: RatingBand): Promise<{ band: RatingBand }> {
-    await this.prisma.user.update({ where: { id: userId }, data: { ratingBand: band, ratingBandSource: 'CHOSEN' } })
+  private findBand(userId: string) {
+    return this.prisma.user.findUnique({ where: { id: userId }, select: { ratingBand: true, ratingBandSource: true } })
+  }
+
+  // The few new answers of a day. What the student already played before is not new to them.
+  private countChosen(userId: string, now: Date): Promise<number> {
+    return this.prisma.repertoireMove.count({ where: { userId, source: { not: 'GAMES' }, chosenAt: { gte: studyDayStart(now) } } })
+  }
+
+  async setBand(userId: string, band: RatingBand, source: RatingBandSource = 'CHOSEN'): Promise<{ band: RatingBand }> {
+    await this.prisma.user.update({ where: { id: userId }, data: { ratingBand: band, ratingBandSource: source } })
     return { band }
+  }
+
+  async games(platform: GamePlatform, username: string, userId?: string): Promise<RepertoireGames> {
+    const [history, student, { answers }] = await Promise.all([
+      answeringForThePlatform(() => this.sources[platform].recentGames({ username, maxGames: REPERTOIRE_GAMES, speeds: [...GAME_SPEEDS] })),
+      userId ? this.findBand(userId) : null,
+      userId ? findStudentRepertoire(this.prisma, userId) : NOTHING,
+    ])
+    const rating = readRating(history.games, platform, student?.ratingBand ?? null)
+    const depth = BAND_DEPTH[rating?.band ?? student?.ratingBand ?? DEFAULT_RATING_BAND]
+    const repeated = repeatedMoves(
+      history.games.map(({ playerColor, moves }) => ({ color: playerColor, plies: this.positions.plies(moves.slice(0, depth * 2)) })),
+      answers,
+      depth,
+    )
+    const keys = repeated.map(({ line }) => positionKey(this.positions.replay(line)?.fen ?? ''))
+    const evaluated = await this.table.answers(keys)
+    return {
+      games: history.games.length,
+      partial: !history.complete,
+      rating,
+      moves: repeated.map((move, i) => ({ ...move, checked: evaluated.filter(({ key, san }) => key === keys[i] && san === move.san).map(({ san, loss, reply }) => ({ san, loss, reply })) })),
+    }
+  }
+
+  async climb(userId: string, from: RatingBand): Promise<RepertoireClimb> {
+    const [student, { answers }] = await Promise.all([this.findBand(userId), findStudentRepertoire(this.prisma, userId)])
+    const band = student?.ratingBand ?? DEFAULT_RATING_BAND
+    const [upTo1000, from1000, from1400, from1800] = await Promise.all(RATING_BANDS.map((each) => this.table.frequencies(each)))
+    const read = (color: PieceColor, { positions }: BandFrequencies) => readRepertoire({ color, depth: BAND_DEPTH[band], frequencies: positions, answers: answers[color] })
+    const became = (['white', 'black'] as const).flatMap((color) =>
+      climbedGaps(color, { UP_TO_1000: read(color, upTo1000), FROM_1000: read(color, from1000), FROM_1400: read(color, from1400), FROM_1800: read(color, from1800) }, from, band),
+    )
+    return { from, band, became: became.sort((a, b) => b.reach[band] - a.reach[band]) }
   }
 
   async keep(userId: string, choice: { color: PieceColor; line: string[]; move: string; source: RepertoireMoveSource }): Promise<KeptMove> {
