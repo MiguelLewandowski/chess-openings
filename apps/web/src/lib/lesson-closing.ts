@@ -30,7 +30,7 @@ export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachIns
 }
 
 // What the author says of the move that mates. The title already says that it is mate.
-const MATE_CRY = /^(?:xeque-?mate|mate|checkmate|¡?jaque mate)\s*[!.:]\s*/i
+const MATE_CRY = /^(?:xeque-?mate|mate|checkmate|¡?jaque mate)\s*[!.:,]\s*/i
 
 export function mateWords(move: Pick<MoveSummary, 'coachInsights'>): string | null {
   const words = coachComment(move)?.replace(MATE_CRY, '').trim()

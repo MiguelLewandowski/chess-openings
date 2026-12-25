@@ -24,6 +24,7 @@ describe('mateWords', () => {
   it('says why it is mate, without repeating that it is', () => {
     expect(said('Xeque-mate! Os próprios peões pretos prendem o rei.')).toBe('Os próprios peões pretos prendem o rei.')
     expect(said('Mate: uma torre fecha a 7ª e a outra dá o xeque na 8ª.')).toBe('Uma torre fecha a 7ª e a outra dá o xeque na 8ª.')
+    expect(said('Mate, com a dama protegida pelo rei.')).toBe('Com a dama protegida pelo rei.')
   })
 
   it('keeps a mate that has a name, and what follows it', () => {
