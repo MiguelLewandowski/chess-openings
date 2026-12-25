@@ -25,6 +25,7 @@ export function LessonSheet({
   hushed = false,
   page,
   onType,
+  onNothing,
 }: {
   place: LessonPlace
   // Before the lesson begins its name is the page's subject, and the header says where one came from.
@@ -37,6 +38,8 @@ export function LessonSheet({
   page: string | null
   // On the student's turn: a letter or "/" starts writing the move.
   onType?: (first: string) => void
+  // → or Enter while the page has nothing to press: the answer is the student's.
+  onNothing?: () => void
 }) {
   const body = useRef<HTMLDivElement>(null)
   const Name = place.back ? 'h1' : 'h2'
@@ -54,7 +57,7 @@ export function LessonSheet({
       if (!sheet) return
       const press = (selector: string) => {
         const button = sheet.querySelector<HTMLElement>(`${selector}:not(:disabled)`)
-        if (!button) return
+        if (!button) return selector !== '[data-back]' && selector !== '[data-hint]' && onNothing?.()
         event.preventDefault()
         button.click()
         // From the first key on, the focus lives in the page.
@@ -74,7 +77,7 @@ export function LessonSheet({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onType])
+  }, [onType, onNothing])
 
   return (
     <>

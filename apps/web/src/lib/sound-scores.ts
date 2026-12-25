@@ -338,6 +338,8 @@ export const scores = {
   // listening page, the owner's pick). Pass the riffle the book is turning on screen, so the
   // clicks land on its leaves. When it may play is sound-cues.ts.
   pageTurn: (riffle: Riffle = riffleVariation(APP_RIFFLE)) => pageTurnScore(riffle),
+  // One page of the lesson turned: a single leaf, without the thumb or the pile.
+  page: () => pageTurnScore({ leaves: [{ at: 0, gain: 1, click: 850, slide: 470, slideLength: 0.16 }], drag: { band: 360, level: 0 }, settle: { at: 0.16, length: 0.08, band: 280, gain: 0.3 } }),
   // The end of a game: a low, settled chord.
   gameEnd: (): Score => (ctx, to, now) => {
     knock(ctx, to, now, { pitch: 0.9, weight: 1 })

@@ -1,0 +1,10 @@
+[Event "O bispo antes do peão"]
+[Site "?"]
+[Result "*"]
+[Orientation "white"]
+[StudyName "Curso do Professor Exemplo"]
+[ChapterName "O bispo antes do peão"]
+[Language "pt"]
+[Promise "O bispo sai antes do peão de e3 e fica olhando para c7."]
+
+1. d4 {O peão da dama toma o centro e abre o caminho do bispo de c1. [%cal Gd4e5] [%src https://www.youtube.com/watch?v=exemplo0001 12 "Quem joga d4 já sabe para onde vai o bispo."]} 1... d5 {Ele responde no centro e segura o avanço para e4. [%cal Rd5e4]} 2. Bf4 {O bispo sai agora. Depois de e3 ele ficaria preso atrás dos peões. [%cal Gf4c7] [%src https://www.youtube.com/watch?v=exemplo0001 246 "O bispo sai antes, senão o peão de e3 tranca a porta dele e você passa a partida inteira procurando uma casa para essa peça, que era a melhor do time."]} 2... Nf6 {O cavalo vigia e4. [%cal Rf6e4] [%src https://www.youtube.com/watch?v=exemplo0001 371]} 3. e3 {Com o bispo já fora, o peão pode fechar a corrente. [%cal Ge3d4] [%src https://vimeo.com/123456789 65 "Agora sim, e3."]} 3... e6 {Ele fecha o próprio bispo de c8. É o preço de segurar d5. [%cal Be6d5]} 4. Nf3 {O cavalo entra em jogo e olha para e5. [%cal Gf3e5] [%src https://video.exemplo.com/watch?v=abc 3725 "O cavalo quer morar em e5."]} 4... Bd6 {Ele oferece a troca dos bispos. [%cal Rd6f4]} 5. Bg3 {O bispo recua um passo. Se ele trocar, a sua torre ganha a coluna h. [%cal Gh2g3]} *
