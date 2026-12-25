@@ -18,9 +18,10 @@ export interface CoursePrice {
 
 // Whether saving `next` ends a presale with the course made, so that whoever bought in it has what was
 // promised. Clearing the day says so; a day set on a course that had none opens another presale, and
-// nobody from before is part of it. Moving the day, or starting over after calling off, is neither.
+// nobody from before is part of it. Moving the day, or starting over after calling off, is neither; nor
+// is a first price: without one, nothing says that the course was made.
 export function deliversPresale(current: CoursePrice | null, next: CoursePrice): boolean {
-  return !next.arrivesOn || (!current?.arrivesOn && !current?.calledOffAt)
+  return !next.arrivesOn || (current !== null && !current.arrivesOn && !current.calledOffAt)
 }
 
 // What a buyer is asked for today.

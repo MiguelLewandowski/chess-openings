@@ -86,7 +86,8 @@ export class PresaleChangedError extends Error {
 }
 
 // The course will not be made: nothing else is sold and every purchase that waits for it asks for its
-// money back. Whoever bought in a presale already delivered keeps the course. The money itself leaves one by one (ReturnMoney). Run again, it finds nothing to mark.
+// money back. Whoever bought in a presale already delivered keeps the course. The money itself leaves one
+// by one (ReturnMoney). Run again, it finds nothing to mark.
 export class CallOffPresale {
   constructor(
     private readonly prices: ICoursePriceRepository,

@@ -129,6 +129,16 @@ describe('the price of a course', () => {
     expect(returned()).toEqual(['late'])
   })
 
+  it('does not count as delivered what was bought before the price was taken away', async () => {
+    await edit.execute(COURSE, INPUT)
+    buy('disputed', { disputed: true })
+    await callOff.execute(COURSE, waiting())
+    beingReturned = 0
+    await edit.execute(COURSE, null)
+    await edit.execute(COURSE, INPUT)
+    expect(rows.get('disputed')?.deliveredAt).toBeNull()
+  })
+
   it('a course sold as ready before its presale owes nothing to those buyers', async () => {
     buy('unmarked')
     await edit.execute(COURSE, READY)
