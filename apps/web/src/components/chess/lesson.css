@@ -376,18 +376,23 @@
   .ls-answer .ls-voice[data-past] { font-size: 23px; }
   .ls-answer .ls-aside[data-long] { font-size: 19px; }
   .ls-memory .ls-voice[data-long] { font-size: 24px; }
-  .ls-close .ls-title { margin-bottom: 14px; font-size: 52px; }
-  .ls-close .ls-voice { font-size: 26px; }
-  .ls-close .ls-voice[data-long] { font-size: 24px; }
-  .ls-again { margin-top: 20px; padding-block: 16px 18px; }
-  .ls-again small { font-size: 22px; }
-  .ls-again b { font-size: 28px; }
-  .ls-stays { --sq: 46px; gap: 34px; margin-top: 28px; }
-  .ls-stays[data-alone] { max-width: 420px; }
-  .ls-stays .ls-page { font-size: 29px; }
-  .ls-file { gap: 14px; }
-  .ls-file ol { min-width: 64px; font-size: 19px; }
-  .ls-tidings { margin-top: 22px; font-size: 22px; }
+}
+/* A wide page on a low screen has no height for these sizes: the closing page keeps the ones above. */
+@container ls (min-height: 880px) {
+  @container sheet (min-width: 470px) {
+    .ls-close .ls-title { margin-bottom: 14px; font-size: 52px; }
+    .ls-close .ls-voice { font-size: 26px; }
+    .ls-close .ls-voice[data-long] { font-size: 24px; }
+    .ls-again { margin-top: 20px; padding-block: 16px 18px; }
+    .ls-again small { font-size: 22px; }
+    .ls-again b { font-size: 28px; }
+    .ls-stays { --sq: 46px; gap: 34px; margin-top: 28px; }
+    .ls-stays[data-alone] { max-width: 420px; }
+    .ls-stays .ls-page { font-size: 29px; }
+    .ls-file { gap: 14px; }
+    .ls-file ol { min-width: 64px; font-size: 19px; }
+    .ls-tidings { margin-top: 22px; font-size: 22px; }
+  }
 }
 
 /* What to play next is read at once, with no scrolling: the board gives its height to the page. */
@@ -403,6 +408,7 @@
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
   /* A glossary word is touched a little below its line: on the last one, that reach would let the page drag. */
   .ls-plan { padding-bottom: 7px; }
+  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 145px); }
   .ls-plan .ls-voice { font-size: 18px; line-height: 1.26; }
   .ls-plan .ls-aside { margin-top: 4px; line-height: 1.24; }
   .ls-plan li { padding: 2px 0; font-size: 17px; line-height: 1.24; }
