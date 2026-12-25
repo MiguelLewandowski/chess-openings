@@ -34,7 +34,7 @@ describe('The table of positions (e2e)', () => {
     const query = new PositionTableQuery(ctx.prisma)
 
     const { positions, readAt } = await query.frequencies('FROM_1000')
-    expect([...positions.values()].sort((a, b) => a.games - b.games)).toEqual(table().positions.slice(0, 2).map(({ band: _band, ...position }) => position))
+    expect([...positions.values()].sort((a, b) => a.games - b.games)).toEqual(table().positions.slice(0, 2).map(({ key, games, cost, moves }) => ({ key, games, cost, moves })))
     expect(readAt).toEqual(new Date('2026-12-25T12:00:00.000Z'))
     expect(await query.answers([D4, 'unknown'])).toEqual([table().answers[1], table().answers[0]])
   })
