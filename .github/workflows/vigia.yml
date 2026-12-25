@@ -1,0 +1,29 @@
+name: Vigia do site
+
+# Opens the site every 15 minutes, as a visitor. A failed run is the alert: GitHub e-mails it to
+# whoever last changed the cron line below, if that person has Actions notifications on.
+# Schedules run only from the default branch, and GitHub turns them off in a public repository
+# after 60 days without activity in it.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigia
+
+jobs:
+  site:
+    name: O site abre
+    # A copy of the repository has no site to watch.
+    if: github.repository == 'MiguelLewandowski/chess-openings'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - run: bash .github/scripts/vigia.sh
