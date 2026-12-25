@@ -37,7 +37,6 @@
 .ls-voice { font-size: 21px; line-height: 1.36; color: var(--color-ink-900); text-wrap: pretty; }
 .ls-voice .square-ref { white-space: nowrap; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--square-ink) 48%, transparent); }
 .ls-aside { margin-top: 12px; font-size: 18px; line-height: 1.38; color: var(--color-ink-600); }
-.ls-nowrap { white-space: nowrap; }
 .ls-title { font-size: 30px; line-height: 1.08; font-weight: 600; letter-spacing: -.012em; color: var(--color-ink-900); text-wrap: balance; outline: none; }
 .ls-kicker { margin-bottom: 4px; font-size: 17px; font-style: italic; color: var(--color-ink-600); }
 .ls-kicker + .ls-title { margin-bottom: 10px; }
@@ -102,7 +101,7 @@
   .ls-head :is(a, button):hover, .ls-more:hover, .ls-link[data-soft]:hover { color: var(--color-ink-900); }
   .ls-button:not(:disabled, [data-go]):hover { background: var(--color-surface-raised); }
   .ls-button[data-go]:hover { background: var(--color-act-hover); }
-  .ls-link:hover, .ls-source:hover .ls-hear, .ls-video-foot > :hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ls-link:hover, .ls-again:hover b, .ls-source:hover .ls-hear, .ls-video-foot > :hover { text-decoration: underline; text-underline-offset: 4px; }
   .ls-replies button:hover { color: var(--color-accent); }
   .ls-line button:hover { background: var(--color-surface-sunken); }
 }
@@ -151,7 +150,8 @@
 .ls-sides, .ls-page :is([data-near=old], [data-near=ahead]) { display: none; }
 
 /* ── The question: a slip of paper over the page ── */
-.ls-card { margin: 0 -8px; padding: 0 14px 12px; border-radius: 2px; background: var(--slip); box-shadow: 0 1px 0 var(--color-border-subtle), 0 1px 2px rgba(48, 30, 14, .16), 0 8px 18px -6px rgba(48, 30, 14, .24); }
+.ls-card, .ls-again { border-radius: 2px; background: var(--slip); box-shadow: 0 1px 0 var(--color-border-subtle), 0 1px 2px rgba(48, 30, 14, .16), 0 8px 18px -6px rgba(48, 30, 14, .24); }
+.ls-card { margin: 0 -8px; padding: 0 14px 12px; }
 .ls-context { padding: 9px 0 6px; border-bottom: 1.5px solid var(--margin-line); font-size: 17px; line-height: 1.32; color: var(--color-ink-700); text-wrap: pretty; }
 .ls-question { padding-top: 11px; font-size: 27px; line-height: 1.16; font-weight: 600; letter-spacing: -.01em; color: var(--color-ink-900); text-wrap: balance; }
 .ls-card[data-long] .ls-context { font-size: 16px; line-height: 1.28; }
@@ -161,13 +161,18 @@
 .ls-answer .ls-aside[data-long] { font-size: 16px; line-height: 1.3; }
 .ls-answer .ls-voice[data-past] { font-size: 18px; color: var(--color-ink-700); }
 .ls-memory .ls-voice[data-long] { font-size: 17px; line-height: 1.3; }
-.ls-train { margin-bottom: -4px; }
-.ls-train .ls-link { margin: 0; }
 
 /* ── What stays: the page written from memory and the pawn that walked with it ── */
 .ls-close { min-height: 100%; display: flex; flex-direction: column; }
 .ls-close .ls-title { margin-bottom: 4px; font-size: 32px; }
 .ls-close .ls-voice { font-size: 18px; line-height: 1.34; }
+/* What got away, on a slip like the question's: the best advice of the page, and still not a second button. */
+.ls-again { flex: none; min-height: 44px; margin: 8px -8px 4px; padding: 7px 14px 9px; text-align: left; }
+/* On a phone the ringed rows are right below. */
+.ls-again small { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; line-height: 1.3; color: var(--color-ink-600); }
+.ls-again i { color: var(--color-margin-ink); }
+.ls-again b { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-size: 19px; line-height: 1.2; font-weight: 600; color: var(--color-accent); }
+.ls-again svg { flex: none; width: 20px; height: 20px; }
 /* The words' links are quiet here: the page has one thing to press. */
 .ls-close .ls-voice :is(.square-ref, button):not(:hover, :focus-visible) { text-decoration-color: transparent; border-color: transparent; }
 .ls-stays { --sq: 27px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; margin-top: 10px; }
@@ -251,6 +256,7 @@
   .ls-close .ls-title { font-size: 27px; }
   .ls-close .ls-voice { font-size: 17px; line-height: 1.3; }
   .ls-close .ls-voice[data-long] { font-size: 16px; line-height: 1.28; }
+  .ls-again { margin-block: 5px 2px; padding-block: 4px; }
   .ls-stays { --sq: 22px; margin-top: 6px; }
   .ls-stays .ls-page { font-size: 18px; }
   .ls-tidings { margin-top: 4px; font-size: 16px; }
@@ -307,6 +313,11 @@
   .ls-close .ls-title { margin-bottom: 6px; font-size: 38px; }
   .ls-close .ls-voice { font-size: 20px; }
   .ls-close .ls-voice[data-long] { font-size: 18px; }
+  .ls-again { margin: 14px -14px 8px; padding: 12px 18px 14px; }
+  .ls-again small { display: block; font-size: 18px; }
+  /* On a short screen the phrase of the mate takes the line: the rings on the page still say which moves. */
+  .ls-voice + .ls-again small { display: none; }
+  .ls-again b { min-height: 32px; font-size: 22px; }
   .ls-stays .ls-page { font-size: 21px; }
   .ls-tidings { font-size: 18px; }
   .ls-source { margin-top: 12px; }
@@ -322,6 +333,7 @@
   .ls-context { font-size: 20px; }
   .ls-question { font-size: 36px; }
   .ls-card[data-long] .ls-context { font-size: 18px; }
+  .ls-voice + .ls-again small { display: block; }
   .ls-card[data-long] .ls-question { font-size: 30px; }
   .ls-answer .ls-voice[data-long] { font-size: 24px; }
   .ls-answer .ls-voice[data-past] { font-size: 22px; }
@@ -355,6 +367,9 @@
   .ls-close .ls-title { margin-bottom: 14px; font-size: 52px; }
   .ls-close .ls-voice { font-size: 26px; }
   .ls-close .ls-voice[data-long] { font-size: 24px; }
+  .ls-again { margin-top: 20px; padding-block: 16px 18px; }
+  .ls-again small { font-size: 22px; }
+  .ls-again b { font-size: 28px; }
   .ls-stays { --sq: 46px; gap: 34px; margin-top: 28px; }
   .ls-stays[data-alone] { max-width: 420px; }
   .ls-stays .ls-page { font-size: 29px; }

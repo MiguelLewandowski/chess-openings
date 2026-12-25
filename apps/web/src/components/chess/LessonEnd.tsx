@@ -9,7 +9,7 @@ import { useNarration } from '@/hooks/useNarration'
 import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { coachLine } from '@/lib/coach-message'
-import { closingInvite, type LessonIdeas } from '@/lib/lesson-closing'
+import { closingInvite, mateWords, type LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
 import { closingRows, failedMoves, memoryRows, moveMark } from '@/lib/memory-page'
 import { pawnClosing } from '@/lib/pawn'
@@ -88,13 +88,18 @@ export function LessonEnd(props: LessonEndProps) {
   // One thing to take home: the moves that got away, while they wait to be trained; then the lesson's idea.
   const toTrain = useMemo(() => failedMoves(run.exerciseMoves, run).filter((move) => !run.trained.includes(move.id)), [run])
   const shown = toTrain[0]?.id ?? null
+  const last = line.at(-1)
+  const mate = last !== undefined && practiceFinishSound(last) === 'mate'
+  // The board goes back to what got away, unless the page is telling the mate that is on it.
   const { lookAt } = run
+  const seen = mate ? null : shown
   useEffect(() => {
-    lookAt(shown)
+    lookAt(seen)
     return () => lookAt(null)
-  }, [lookAt, shown])
+  }, [lookAt, seen])
   const pawn = completion && pawnClosing(t.pawn, locale, completion)
-  const mate = line.length > 0 && practiceFinishSound(line[line.length - 1]) === 'mate'
+  // Why it is mate is worth more than the lesson's idea.
+  const why = mate ? mateWords(last) : !offer && !shown ? ideas?.idea : null
   const landed = usePawnLanding(hasPawn ? completion : null, !mate, run.closed)
   const queen = Boolean(pawn?.promoted) && landed
 
@@ -108,11 +113,12 @@ export function LessonEnd(props: LessonEndProps) {
     return () => window.clearTimeout(chord)
   }, [hasPawn, mate])
 
-  // Playing from the keyboard, the field the student typed in is gone: take focus to the verdict,
+  // Playing from the keyboard, the field the student typed in is gone, or the focus is on the whole lesson: take it to the verdict,
   // so the screen reader reads it and Tab goes on from here instead of from the top of the page.
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (document.activeElement === document.body || document.activeElement === null) heading.current?.focus({ preventScroll: true })
+    const focused = document.activeElement
+    if (!focused || focused.contains(heading.current)) heading.current?.focus({ preventScroll: true })
   }, [])
 
   const saved = completion !== null
@@ -194,7 +200,7 @@ export function LessonEnd(props: LessonEndProps) {
     >
       <section className="ls-close ls-enter" aria-labelledby="chapter-closing">
         <h2 id="chapter-closing" ref={heading} tabIndex={-1} className="ls-title">
-          {queen ? t.pawn.queen.title : { ...t.chess.result.verdict, ...(applied && c.applied) }[verdict]}
+          {queen ? t.pawn.queen.title : mate ? c.mate : { ...t.chess.result.verdict, ...(applied && c.applied) }[verdict]}
         </h2>
         {queen ? (
           <p className="ls-voice">
@@ -202,14 +208,18 @@ export function LessonEnd(props: LessonEndProps) {
           </p>
         ) : (
           // The offer of the course needs this room; the whole plan is still in the details.
-          !offer && !shown && ideas?.idea && <Said text={ideas.idea} />
+          why && <Said text={why} />
         )}
         {shown && (
-          <p className="ls-train">
-            <button type="button" className="ls-link" onClick={run.train}>
+          <button type="button" className="ls-again" onClick={run.train}>
+            <small>
+              {c.slipped}: <i>{toTrain.map(label).join(', ')}</i>
+            </small>{' '}
+            <b>
               {toTrain.length > 1 ? format(c.trainMany, { n: toTrain.length }) : format(c.train, { move: label(toTrain[0]) })}
-            </button>
-          </p>
+              <ChevronRight aria-hidden />
+            </b>
+          </button>
         )}
         <div className="ls-stays" data-alone={!hasPawn || undefined}>
           <MemoryPage rows={rows} label={c.sheet} />

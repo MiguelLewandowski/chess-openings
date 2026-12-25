@@ -12,6 +12,7 @@ export function usePracticeSounds() {
     () =>
       useGameStore.subscribe((next, prev) => {
         if (prev.rewind && next.step === 'branch' && next.currentNodeId !== prev.currentNodeId) sounds.move('move', { opponent: true })
+        if (next.step === 'offer' && prev.step !== 'offer') sounds.page()
         const cue = practiceSound(next, prev)
         if (!cue) return
         if (cue.answer === 'wrong') sounds.wrong()
