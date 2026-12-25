@@ -135,7 +135,7 @@ describe('a move off the arrow', () => {
   it('is still judged from memory', () => {
     open(LONDON, 'recall')
     store().handlePlayerMove('a2', 'a3')
-    expect(memory()).toContain(t.chess.coach.wrong)
+    expect(text(memory())).toContain('1.a3 não é o lance da lição.')
   })
 })
 

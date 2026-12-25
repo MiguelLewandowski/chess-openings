@@ -21,9 +21,10 @@ vi.mock('@/store/GameStore', async (importOriginal) => {
 const t = messagesFor('pt')
 const initial = useGameStore.getState()
 
-// The end screen of a practice run.
+// The end of an author's card; a lesson keeps this way back in its details.
 function closing(backToToday?: boolean, more: Partial<ComponentProps<typeof LessonReader>> = {}) {
   useGameStore.setState({
+    card: true,
     step: 'recall',
     status: 'completed',
     completion: { quality: 5, xpEarned: 30, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null },
@@ -43,7 +44,7 @@ describe('the end screen\'s way back to the day\'s page', () => {
 
   it('is there for a student, as before', () => {
     const html = closing()
-    expect(html).toContain('id="chapter-closing"')
+    expect(html).toContain('data-closing-actions')
     expect(html).toContain('href="/painel"')
     expect(html).toContain(t.lesson.reader.backToToday)
   })
@@ -57,7 +58,7 @@ describe('the end screen\'s way back to the day\'s page', () => {
 
   it('is gone for the landing\'s visitor, who has no day\'s page', () => {
     const html = closing(false)
-    expect(html).toContain('id="chapter-closing"')
+    expect(html).toContain('data-closing-actions')
     expect(html).not.toContain('href="/painel"')
     expect(html).toContain('href="/lessons/next"')
   })
