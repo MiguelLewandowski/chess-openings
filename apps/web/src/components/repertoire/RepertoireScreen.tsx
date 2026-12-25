@@ -118,7 +118,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
   return (
     <NotebookSheet ruled={false} as="section" className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-2 px-3.5 pt-2 pb-3 lg:gap-3.5 lg:px-8 lg:py-4.5">
       <div className="flex flex-col-reverse gap-x-6 gap-y-0.5 lg:flex-row lg:items-start lg:justify-between">
-        <h1 aria-live="polite" className="font-display text-[25px] short-phone:text-[22px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px]">
+        <h1 aria-live="polite" className="font-display text-[22px] short-phone:text-[21px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px]">
           {title}
           {asking && <span className="text-ribbon-ink"> {asking.line.length ? r.gap.missing : r.gap.firstMissing}</span>}
         </h1>
@@ -167,7 +167,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
 
           {asking && (
             <>
-              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600">{r.gap.uncommon}</p>}
+              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600 max-lg:hidden">{r.gap.uncommon}</p>}
               {own || unchecked ? <OwnMove gap={asking} move={move} /> : <AnswerChoice gap={asking} chosen={move} onChoose={setMove} signedIn={signedIn} />}
               {error && <Problem>{error}</Problem>}
               {/* On a phone the button is always in sight, whatever the title and the answers take. */}

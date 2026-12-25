@@ -145,8 +145,11 @@ export function OwnMoveTrainer({ initial, dueLeft: initialDueLeft, userId, lesso
             )}
           </DrillAction>
           <p className="text-[17px] text-ink-500">
-            {p.nextKey}
-            {dueLeft > 0 && <> · {plural(locale, dueLeft, p.left)}</>}
+            <span className="[@media(pointer:coarse)]:hidden">
+              {p.nextKey}
+              {dueLeft > 0 && ' · '}
+            </span>
+            {dueLeft > 0 && plural(locale, dueLeft, p.left)}
           </p>
         </>
       ) : (

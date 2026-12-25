@@ -18,7 +18,7 @@ export function OpponentPawns({ ready, gap, label }: { ready: readonly number[];
   const y = (climbed: number) => (top - climbed) * SQUARE
 
   return (
-    <div role="img" aria-label={label} className="border-2 border-ink-900 bg-paper p-0.5 short-phone:w-4/5 short-phone:self-center">
+    <div role="img" aria-label={label} className="border-2 border-ink-900 bg-paper p-0.5 short-phone:w-[70%] short-phone:self-center">
       <svg viewBox={`0 0 ${OPPONENTS * SQUARE} ${(top + 1) * SQUARE}`} aria-hidden className="block h-auto w-full border border-ink-900">
         <defs>
           <pattern id={hatch} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
