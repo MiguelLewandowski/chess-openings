@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Lightbulb } from 'lucide-react'
-import { PUZZLE_RATING_SHOWN_FROM, puzzleRatingShown, puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, puzzleRatingShown, puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzleNext, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { useGameStore } from '@/store/GameStore'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
@@ -49,7 +49,8 @@ export function PuzzleTrainer({
   const [rated, setRated] = useState(player.ratedAttempts)
   const [phase, setPhase] = useState<Phase>('playing')
   const [outcome, setOutcome] = useState<PuzzleAttemptOutcome | null>(null)
-  const [upcoming, setUpcoming] = useState<Promise<PuzzleCard | null> | null>(null)
+  const [upcoming, setUpcoming] = useState<Promise<PuzzleNext | null> | null>(null)
+  const [noAnswer, setNoAnswer] = useState(false)
   const attemptId = useRef<string>('')
   const nextButton = useRef<HTMLButtonElement>(null)
   const { read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
@@ -76,7 +77,7 @@ export function PuzzleTrainer({
 
   const nextSource: PuzzleSource = source === 'daily' ? 'adaptive' : source
   const fetchNext = useCallback(
-    () => nextPuzzleAction(nextSource, nextSource === 'theme' ? theme : undefined, card?.id).then((n) => n?.puzzle ?? null).catch(() => null),
+    () => nextPuzzleAction(nextSource, nextSource === 'theme' ? theme : undefined, card?.id).catch(() => null),
     [nextSource, theme, card?.id],
   )
 
@@ -107,12 +108,15 @@ export function PuzzleTrainer({
   )
 
   const goNext = useCallback(async () => {
-    const next = await (upcoming ?? fetchNext())
+    setNoAnswer(false)
+    // Asked again when the one asked ahead got no answer: that is not the end of the puzzles.
+    const next = (await upcoming) ?? (await fetchNext())
     setUpcoming(null)
+    if (!next) return setNoAnswer(true)
     setOutcome(null)
     setSource(nextSource)
     setPhase('playing')
-    setCard(next)
+    setCard(next.puzzle)
   }, [upcoming, fetchNext, nextSource])
 
   // The way on gets the focus (the keyboard and the screen reader land on it), and Enter takes it
@@ -162,8 +166,9 @@ export function PuzzleTrainer({
             </>
           )}
           <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
-            {p.next}
+            {noAnswer ? t.errors.route.retry : p.next}
           </button>
+          {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
           <p className="text-caption text-ink-500">
             {p.nextKey} ·{' '}
             <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
