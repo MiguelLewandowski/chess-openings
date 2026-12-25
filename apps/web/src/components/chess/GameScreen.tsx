@@ -97,6 +97,10 @@ export function GameBoardFrame({ children }: { children: ReactNode }) {
   )
 }
 
+// A black piece on the night page has nothing to stand out from: a thin light line goes around it.
+const NIGHT_OUTLINE =
+  'dark:[filter:drop-shadow(.5px_0_0_var(--color-piece-white))_drop-shadow(-.5px_0_0_var(--color-piece-white))_drop-shadow(0_.5px_0_var(--color-piece-white))_drop-shadow(0_-.5px_0_var(--color-piece-white))]'
+
 const PIECE_NAME: Record<CapturedRole, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' }
 
 // A player above or below the board: a monogram, the name, the rating (bots), the pieces this
@@ -145,7 +149,7 @@ export function PlayerBar({
           <span key={group.role} className="flex shrink-0 mr-1">
             {Array.from({ length: group.count }, (_, i) => (
               // eslint-disable-next-line @next/next/no-img-element -- tiny static SVGs, no optimization to gain
-              <img key={i} src={`/pieces/cburnett/${taken}${PIECE_NAME[group.role]}.svg`} alt="" className={cn('h-5 w-5', i > 0 && '-ml-2.5')} />
+              <img key={i} src={`/pieces/cburnett/${taken}${PIECE_NAME[group.role]}.svg`} alt="" className={cn('h-5 w-5', i > 0 && '-ml-2.5', taken === 'b' && NIGHT_OUTLINE)} />
             ))}
           </span>
         ))}
