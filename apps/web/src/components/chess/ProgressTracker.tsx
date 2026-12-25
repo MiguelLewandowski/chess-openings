@@ -65,7 +65,7 @@ export function retryRecording() {
     void recordPracticeRun(exerciseId);
 }
 
-// Records a finished practice run. It only reports what happened (mistakes and hints): the
+// Records a finished practice run, or a lesson that is played once. It only reports what happened (mistakes and hints): the
 // SM-2 quality and the XP are the domain's call, and the answer comes back for the result
 // screen. Watching the demonstration records nothing.
 export default function ProgressTracker() {
@@ -74,7 +74,7 @@ export default function ProgressTracker() {
     const exerciseId = useGameStore(state => state.exerciseId);
 
     useEffect(() => {
-        if (status !== 'completed' || step !== 'recall' || !exerciseId) return;
+        if (status !== 'completed' || (step !== 'recall' && step !== 'close') || !exerciseId) return;
         // Sent once: the end comes back on screen after a reload and after the training.
         if (useGameStore.getState().completionStatus !== 'idle') return;
         void recordPracticeRun(exerciseId);

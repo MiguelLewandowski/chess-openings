@@ -147,7 +147,7 @@ describe('what stops the import', () => {
   it('a last sentence where nobody would see it', async () => {
     const takeaway = '[Takeaway "Rei preso atrás dos peões leva mate na última fileira."]\n'
     const moved = EXAMPLE.replace(takeaway, '').replace('[Challenge "verdict"]\n', `[Challenge "verdict"]\n${takeaway}`)
-    await expect(parse(moved)).rejects.toThrow('"O mate do corredor | Desafio 2": [Takeaway] só vale no primeiro desafio')
+    await expect(parse(moved)).rejects.toThrow('"O mate do corredor | Desafio 2": [Takeaway] só vale no começo')
     await expect(parse(`[Event "Peão"]\n${takeaway}\n1. e4 *\n`)).rejects.toThrow('[Takeaway] só vale')
   })
 

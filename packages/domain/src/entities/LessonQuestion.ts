@@ -4,6 +4,8 @@ import { mainLine } from './MoveLine'
 import { positionKey } from './GameStart'
 
 export const LESSON_QUESTIONS_MAX = 3
+// A whole game, played once.
+export const GAME_QUESTIONS_MAX = 6
 // Below it, most players do not find the move by themselves.
 const HARD_TO_FIND_SHARE = 0.5
 
@@ -29,6 +31,8 @@ export interface LessonQuestionsInput<M, C> {
   knownMoves: number
   // The lesson's exercises: only the critical cards count.
   cards: readonly C[]
+  // The lesson is played once (see isPlayedOnce): its cards are its questions, and nothing else is.
+  playedOnce?: boolean
 }
 
 export interface LessonQuestion<M, C> {
@@ -44,13 +48,17 @@ export interface LessonQuestion<M, C> {
 // most players miss it. When there are too many, the ones with a card stay, then the ones fewer
 // players find.
 export function lessonQuestions<M extends QuestionMove, C extends QuestionCard>(
-  { moves, initialFen, knownMoves, cards }: LessonQuestionsInput<M, C>,
+  { moves, initialFen, knownMoves, cards, playedOnce = false }: LessonQuestionsInput<M, C>,
 ): LessonQuestion<M, C>[] {
   const cardAt = new Map(cards.filter((card) => card.cardKind === 'CRITICAL').map((card) => [positionKey(card.initialFen ?? STARTING_FEN), card]))
   const line = mainLine(moves)
-  return line
+  const asked = line
     .map((move, ply) => ({ move, ply, card: cardAt.get(positionKey(line[ply - 1]?.fen ?? initialFen ?? STARTING_FEN)) ?? null }))
     .filter(({ move, ply }) => ply >= knownMoves && !move.isOpponentResponse)
+  if (playedOnce) {
+    return asked.filter(({ card }) => card !== null).slice(0, GAME_QUESTIONS_MAX).map(({ move, card }) => ({ move, card }))
+  }
+  return asked
     .filter(({ move }, i) => i > 0 || (knownMoves > 0 && typeof move.share === 'number' && move.share < HARD_TO_FIND_SHARE))
     .filter(({ move, card }) => isWorthAsking(move, card !== null))
     .sort((a, b) => Number(b.card !== null) - Number(a.card !== null) || (a.move.share ?? 1) - (b.move.share ?? 1))

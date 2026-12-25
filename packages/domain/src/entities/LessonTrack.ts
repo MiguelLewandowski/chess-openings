@@ -35,12 +35,26 @@ export function lessonTrack(lessons: LessonSummary[], completedLessonIds: Iterab
 
   // What an opening is comes first, unless the student went past it; then the quick start, in the course
   // order; then the story goes on, or branch by branch.
-  const furthest = Math.max(...lessons.filter((l) => completed.has(l.id)).map((l) => l.order))
+  const behind = new Set(leftBehind(lessons, completed))
   const isStart = (l: LessonSummary) => partOf(l) === 'START'
-  const pending = branches.flatMap((b) => b.lessons).filter((l) => l.state !== 'DONE' && !(isStart(l) && l.order < furthest))
+  const pending = branches.flatMap((b) => b.lessons).filter((l) => l.state !== 'DONE' && !behind.has(l.id))
   if (isStory(lessons)) pending.sort(inOrder)
   const next = pending.find(isStart) ?? pending.find((l) => l.quickStart) ?? pending[0]
   return { branches, nextLessonId: next?.id ?? null }
+}
+
+type PlacedLesson = Pick<LessonSummary, 'id' | 'order' | 'part'>
+
+// What an opening is, for a student who is already past it: they skipped it, or it came to the course
+// after they had started. It stays open in the contents, but it is no debt: nothing sends them there.
+function leftBehind(lessons: PlacedLesson[], completed: ReadonlySet<string>): string[] {
+  const furthest = Math.max(...lessons.filter((l) => completed.has(l.id)).map((l) => l.order))
+  return lessons.filter((l) => l.part === 'START' && l.order < furthest && !completed.has(l.id)).map((l) => l.id)
+}
+
+// How many lessons the course has for this student: the total their progress is measured against.
+export function courseLength(lessons: PlacedLesson[], completedLessonIds: Iterable<string>): number {
+  return lessons.length - leftBehind(lessons, new Set(completedLessonIds)).length
 }
 
 // The end of a lesson's "next lesson": inside the quick start, its next lesson; then the next one of

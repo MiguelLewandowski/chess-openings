@@ -50,6 +50,15 @@ describe('a folder of lessons', () => {
   })
 })
 
+describe('the part of an opening course', () => {
+  it('goes on the first challenge of the lesson', () => {
+    const written = courseToPgn([lesson({ parte: 'start' })])
+    expect(written.split('[Part "start"]')).toHaveLength(2)
+    expect(written.indexOf('[Part')).toBeLessThan(written.indexOf('| Desafio 2'))
+    expect(() => lesson({ parte: 'abertura' })).toThrow('parte')
+  })
+})
+
 describe('what a course cannot have', () => {
   const errors = (lessons: ReturnType<typeof lesson>[], whole = true) => texts(checkCourse(lessons, whole), 'error')
   const second = { ordem: 2, chave: 'outra', titulo: 'Outra' }

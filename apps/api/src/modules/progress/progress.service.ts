@@ -16,6 +16,7 @@ import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
   comesBackForReview,
+  courseLength,
   isReviewDue,
   studentMoveCount,
   CompleteExercise,
@@ -307,7 +308,6 @@ export class ProgressService {
                 language: true,
                 status: true,
                 accessMode: true,
-                _count: { select: { lessons: { where: { retiredAt: null } } } },
               },
             },
           },
@@ -343,7 +343,7 @@ export class ProgressService {
     // The lessons done once this run is recorded: a card does not complete its lesson.
     const completedLessons = await this.completedLessonSet(tx, userId)
     if (exercise.cardKind === null) completedLessons.add(exercise.lessonId)
-    const course = await this.courseProgress(tx, exercise.lesson.opening.id, exercise.lesson.opening._count.lessons, completedLessons)
+    const course = await this.courseProgress(tx, exercise.lesson.opening.id, completedLessons)
 
     const stats: AchievementStats = {
       lessonsCompleted: completedLessons.size,
@@ -534,9 +534,9 @@ export class ProgressService {
     return new Set(rows.map((r) => r.exercise.lessonId))
   }
 
-  private async courseProgress(db: Prisma.TransactionClient, openingId: string, totalLessons: number, completed: Set<string>) {
-    const lessons = await db.lesson.findMany({ where: { openingId, retiredAt: null }, select: { id: true } })
-    return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons }
+  private async courseProgress(db: Prisma.TransactionClient, openingId: string, completed: Set<string>) {
+    const lessons = await db.lesson.findMany({ where: { openingId, retiredAt: null }, select: { id: true, order: true, part: true } })
+    return { completedLessons: lessons.filter((l) => completed.has(l.id)).length, totalLessons: courseLength(lessons, completed) }
   }
 
   async findDueReviews(userId: string, now: Date = new Date()) {
@@ -711,7 +711,7 @@ export class ProgressService {
       language: opening.language,
       isTutorial: opening.isTutorial,
       completedLessons: opening.lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length,
-      totalLessons: opening.lessons.length,
+      totalLessons: courseLength(opening.lessons, completedLessonIds),
       lastStudiedAt: latestOf(opening.lessons.map((lesson) => lastByLesson.get(lesson.id)))?.toISOString() ?? null,
     }))
 
@@ -801,7 +801,7 @@ export class ProgressService {
         startFen: first?.initialFen ?? null,
         side: first ? studentSide(first.initialFen ?? STARTING_FEN, mainLine(first.moves)) : null,
         done: opening.lessons.filter((l) => completedLessonIds.has(l.id)).length,
-        total: opening.lessons.length,
+        total: courseLength(opening.lessons, completedLessonIds),
         opening,
         next: opening.lessons.find((l) => l.id === nextId) ?? null,
       }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lessonTrack, nextLessonAfter } from '../LessonTrack'
+import { courseLength, lessonTrack, nextLessonAfter } from '../LessonTrack'
 
 const lesson = (id: string, order: number, branch: string | null) => ({ id, title: `Lição ${id}`, order, branch })
 
@@ -190,6 +190,16 @@ describe('a course in parts', () => {
     expect(next(['a', 'b'], quick)).toBe('bc5')
     expect(next(['bc5'])).toBe('cf6-a')
     expect(next(PARTS.slice(1).map((l) => l.id))).toBeNull()
+  })
+
+  it('should not count what an opening is against who is already past it', () => {
+    expect(courseLength(PARTS, [])).toBe(8)
+    expect(courseLength(PARTS, ['a'])).toBe(8)
+    // Skipped, or added to the course later.
+    expect(courseLength(PARTS, ['bc5'])).toBe(6)
+    expect(courseLength(PARTS, ['b', 'bc5'])).toBe(7)
+    expect(courseLength(PARTS, PARTS.slice(2).map((l) => l.id))).toBe(6)
+    expect(courseLength(PARTS, PARTS.map((l) => l.id))).toBe(8)
   })
 
   it('should go from one part to the next in the course order', () => {
