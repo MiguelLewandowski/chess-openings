@@ -61,6 +61,8 @@ export interface LessonDetail {
   // The student practised this lesson, its line changed since and they have not played the new one yet:
   // it is shown again before being asked from memory.
   changed: boolean
+  // The course's assistant takes questions now. Absent while it is off: the lesson is then the same as ever.
+  assistant?: true
   opening: {
     id: string
     name: string

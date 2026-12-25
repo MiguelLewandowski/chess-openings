@@ -188,6 +188,11 @@ describe('AskCreatorAssistant', () => {
     expect(answer.source).toBeNull()
   })
 
+  it('does not say twice a line of a single move', async () => {
+    const { answer } = await answered({ drafts: [null], facts: { best: [{ ...LINE, san: ['b3'] }] } })
+    expect(answer.text).toBe('Não consegui escrever a resposta agora. O motor prefere 5.b3.')
+  })
+
   it('does not start a second try without time for it', async () => {
     const { answer, assignments } = await answered({ slowness: 20_000, problems: [[{ rule: 'size', reason: 'x' }]] })
     expect(assignments.map((a) => a.timeoutMs)).toEqual([ASSISTANT_TIME_LIMIT_MS])

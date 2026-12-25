@@ -75,20 +75,18 @@ describe('Course assistant (e2e)', () => {
         res.on('end', () => done(null, text))
       })
   const linesOf = (body: unknown) => String(body).trim().split('\n').map((line) => JSON.parse(line))
-  const availability = (token: string, lessonId: string) => request(http()).get(`/api/assistant/lessons/${lessonId}`).set('Authorization', `Bearer ${token}`)
+  const lessonFor = (token: string, lessonId: string) => request(http()).get(`/api/lessons/${lessonId}`).set('Authorization', `Bearer ${token}`)
 
   it('does not exist without the key', async () => {
     delete process.env.ANTHROPIC_API_KEY
     const { free } = await createCourse()
     const { token } = await signUp()
     expect((await ask(token, free.exerciseId)).status).toBe(404)
-    expect((await availability(token, free.lessonId)).status).toBe(404)
-    expect((await request(http()).get(`/api/assistant/lessons/${free.lessonId}`)).status).toBe(404)
   })
 
   it('asks for a session', async () => {
     const { free } = await createCourse()
-    expect((await request(http()).get(`/api/assistant/lessons/${free.lessonId}`)).status).toBe(401)
+    expect((await request(http()).post('/api/assistant/ask').send({ exerciseId: free.exerciseId, moves: [], question: 'x', language: 'pt' })).status).toBe(401)
   })
 
   it('is born off in every course', async () => {
@@ -96,16 +94,26 @@ describe('Course assistant (e2e)', () => {
     await ctx.prisma.courseAssistant.deleteMany()
     await ctx.prisma.courseAssistant.create({ data: { course: 'italiana' } })
     const { token } = await signUp()
-    expect((await availability(token, free.lessonId)).body).toEqual({ available: false })
     expect((await ask(token, free.exerciseId)).status).toBe(404)
     expect(assignments).toEqual([])
+  })
+
+  it('leaves the lesson exactly as it was while it is off', async () => {
+    const { free } = await createCourse({ enabled: false })
+    const { token } = await signUp()
+    const off = (await lessonFor(token, free.lessonId).expect(200)).body
+    expect(off).not.toHaveProperty('assistant')
+    delete process.env.ANTHROPIC_API_KEY
+    await ctx.prisma.courseAssistant.updateMany({ data: { enabled: true } })
+    expect((await lessonFor(token, free.lessonId).expect(200)).body).toEqual(off)
+    process.env.ANTHROPIC_API_KEY = 'test'
+    expect((await lessonFor(token, free.lessonId).expect(200)).body).toEqual({ ...off, assistant: true })
   })
 
   it('answers with what the engine knows first, and then the text', async () => {
     const { free } = await createCourse()
     await ctx.prisma.lessonEngineNote.create({ data: { position: AFTER_E5.split(' ').slice(0, 4).join(' '), lines: [{ san: ['Nf3', 'Nc6', 'Bb5'], cp: 30, mate: null }] } })
     const { token, id } = await signUp()
-    expect((await availability(token, free.lessonId)).body).toEqual({ available: true })
 
     const res = await ask(token, free.exerciseId)
 
@@ -146,7 +154,6 @@ describe('Course assistant (e2e)', () => {
     const { token, id } = await signUp()
     expect((await ask(token, free.exerciseId)).status).toBe(200)
     expect((await ask(token, second.exerciseId)).status).toBe(403)
-    expect((await availability(token, second.lessonId)).status).toBe(403)
     expect(assignments).toHaveLength(1)
     await ctx.prisma.courseAccess.create({ data: { userId: id, course: 'italiana', source: 'CODE' } })
     expect((await ask(token, second.exerciseId)).status).toBe(200)
@@ -157,9 +164,9 @@ describe('Course assistant (e2e)', () => {
     const { token } = await signUp()
     const spend = (day: string) => ctx.prisma.assistantQuestion.create({ data: { course: 'italiana', lessonId: free.lessonId, day, fen: START, question: 'x', origin: 'engine', durationMs: 1, costMicros: 10_000 } })
     await spend('2020-01-31')
-    expect((await availability(token, free.lessonId)).body).toEqual({ available: true })
+    expect((await lessonFor(token, free.lessonId)).body.assistant).toBe(true)
     await spend(today)
-    expect((await availability(token, free.lessonId)).body).toEqual({ available: false })
+    expect((await lessonFor(token, free.lessonId)).body).not.toHaveProperty('assistant')
     expect((await ask(token, free.exerciseId)).status).toBe(404)
     expect(assignments).toEqual([])
   })

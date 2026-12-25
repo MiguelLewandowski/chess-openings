@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { cache } from "react"
 import { ChallengeLesson } from "@/components/challenge/ChallengeLessonLoader"
 import { LessonFrame } from "@/components/chess/LessonFrame"
+import { LessonAssistant } from "@/components/assistant/LessonAssistantLoader"
 import LessonSession from "@/components/chess/LessonSession"
 import { FirstPosition } from "@/components/chess/FirstPosition"
 import { MemoryStart } from "@/components/chess/MemorySheet"
@@ -10,6 +11,7 @@ import { LessonStartBeacon } from "@/components/metrics/LessonStartBeacon"
 import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { ChessWrapper } from "@/lib/chess"
+import { ClientMessages } from "@/i18n/ClientMessages"
 import { notFound, redirect } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import Link from "next/link"
@@ -345,6 +347,11 @@ export default async function LessonPage({
                         // A page that opens from memory is already drawn by the server.
                         loading={line.watch && fromMemory && <MemoryStart place={place} {...line} instructed={lesson.opening.isTutorial} review={run} />}
                     />
+                    {lesson.assistant && (
+                        <ClientMessages locale={screen.locale} areas={['assistant']}>
+                            <LessonAssistant />
+                        </ClientMessages>
+                    )}
                 </LessonFrame>
             </main>
         </CourseScreenFrame>
