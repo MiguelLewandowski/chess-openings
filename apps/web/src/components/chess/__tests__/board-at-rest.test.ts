@@ -34,7 +34,7 @@ describe('the board before an exercise is open', () => {
 
   it('gives its place to the exercise as soon as there is one', () => {
     const fen = '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1'
-    const mate: ExerciseMove = { id: 'm0', parentId: null, san: 'Ra8#', fen: ChessWrapper.playMove(fen, 'Ra8#')!.newFen, isOpponentResponse: false, isMainLine: true }
+    const mate: ExerciseMove = { id: 'm0', parentId: null, san: 'Ra8#', fen: ChessWrapper.playMove(fen, 'Ra8#')!.newFen, isOpponentResponse: false }
     useGameStore.getState().setupExercise(fen, [mate], { exerciseId: 'x', playerColor: 'white' })
     expect(pieces({ atRest: true })).toBe(6)
   })
