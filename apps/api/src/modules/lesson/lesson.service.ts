@@ -46,7 +46,6 @@ export class LessonService {
           // the lesson's theory and main practice.
           include: {
             progress: { where: { userId: reader.userId }, select: { id: true } },
-            practiceSubmissions: { where: { userId: reader.userId }, select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
             moves: {
               select: {
                 id: true, san: true, fen: true, parentId: true,
@@ -62,13 +61,18 @@ export class LessonService {
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
     const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
-    const exercises = lesson.exercises.map(({ progress, practiceSubmissions: _submissions, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
+    const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
     const practice = lesson.exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
-    const changed = practice !== undefined && practice.progress.length > 0 && !practicedSince(lesson.lineChangedAt, practice.practiceSubmissions[0])
+    const changed = practice !== undefined && practice.progress.length > 0 && !(await this.hasPracticedSince(lesson.lineChangedAt, practice.id, reader.userId))
     const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId, changed)])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
     return { ...lesson, opening, exercises, knownMoves, paths, changed } as unknown as LessonDetail
+  }
+
+  private async hasPracticedSince(lineChangedAt: Date | null, exerciseId: string, userId: string): Promise<boolean> {
+    if (lineChangedAt === null) return true
+    return (await this.prisma.practiceSubmission.count({ where: { userId, exerciseId, createdAt: { gt: lineChangedAt } } })) > 0
   }
 
   private async knownMoves(
