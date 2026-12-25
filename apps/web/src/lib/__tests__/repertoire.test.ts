@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OfferedAnswer, RepertoireGapDetail, RepertoirePage, RepertoireSide } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
-import { answerIdea, boardAfter, gapTitle, judgeOwnMove, lineText, nextGap, numbered, shareText, sourceText } from '../repertoire'
+import { answerIdea, boardAfter, chesscomText, gapTitle, judgeOwnMove, lineText, nextGap, numbered, shareText, sourceText } from '../repertoire'
 
 const [en, pt, es] = (['en', 'pt', 'es'] as const).map((locale) => messagesFor(locale).repertoire)
 
@@ -105,6 +105,10 @@ it('plays the line on the board, and reads the hand', () => {
 
 it('says where the numbers come from', () => {
   expect(sourceText(en, 'en', { games: 1234567, band: 'FROM_1000', date: 'December 25, 2026' })).toBe(
-    '1,234,567 public Lichess games where the two players average 1000 to 1400, blitz or slower, counted on December 25, 2026. Ratings are the Lichess ones, usually higher than on Chess.com.',
+    '1,234,567 public Lichess games where the two players average 1000 to 1400, blitz or slower, counted on December 25, 2026. Ratings are the Lichess ones; the Chess.com number, when shown, is an approximate conversion.',
   )
+})
+
+it('gives the band in Chess.com numbers only where they were measured', () => {
+  expect((['UP_TO_1000', 'FROM_1000', 'FROM_1800'] as const).map((band) => chesscomText(en.band, band))).toEqual([null, '~500 to 950', 'above ~1550'])
 })

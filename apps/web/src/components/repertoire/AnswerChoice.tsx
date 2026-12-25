@@ -16,6 +16,7 @@ export function AnswerChoice({ gap, chosen, onChoose, signedIn }: { gap: Reperto
       {gap.answers.map((answer) => (
         <AnswerRow key={answer.san} {...{ gap, answer, name, signedIn }} checked={answer.san === chosen} onChoose={() => onChoose(answer.san)} />
       ))}
+      {gap.volume !== 'enough' && <p className="pt-1.5 text-[16px] text-ink-600 max-lg:hidden">{t.repertoire.answers.few}</p>}
     </div>
   )
 }

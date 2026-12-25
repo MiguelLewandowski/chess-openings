@@ -4,9 +4,11 @@ import {
   NEW_ANSWERS_PER_DAY,
   OPPONENTS,
   isCostlyMove,
+  chesscomRange,
   type MoveFact,
   type OfferedAnswer,
   type PieceColor,
+  type RatingBand,
   type RepertoireGapDetail,
   type RepertoirePage,
 } from '@chess-openings/domain'
@@ -135,6 +137,13 @@ export function nextGap(page: RepertoirePage, side: PieceColor): NextGap | null 
   const other: PieceColor = side === 'white' ? 'black' : 'white'
   const next = [side, other].find((color) => page[color].gap?.essential) ?? [side, other].find((color) => page[color].gap)
   return next ? { side: next, enough: page.chosenToday >= NEW_ANSWERS_PER_DAY || !page[next].gap?.essential } : null
+}
+
+// The band in the numbers of who plays on Chess.com; null where nobody measured it.
+export function chesscomText(t: Text['band'], band: RatingBand): string | null {
+  const range = chesscomRange(band)
+  if (!range) return null
+  return range.to === null ? format(t.chesscom.above, { from: range.from }) : format(t.chesscom.between, { from: range.from, to: range.to })
 }
 
 export function sourceText(t: Text, locale: Locale, { games, band, date }: { games: number; band: RepertoirePage['band']; date: string }): string {

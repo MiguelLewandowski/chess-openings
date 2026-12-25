@@ -8,8 +8,9 @@ export const repertoire = defineMessages(
     meta: { title: 'Repertório', description: 'Veja o que os seus próximos adversários vão jogar, escolha a sua resposta e treine até sair sem pensar.' },
     side: { label: 'Suas peças', white: 'Brancas', black: 'Pretas', with: { white: 'De brancas', black: 'De pretas' } },
     band: {
-      label: 'Seu rating na Lichess',
+      label: 'Seu rating',
       names: { UP_TO_1000: 'até 1000', FROM_1000: '1000 a 1400', FROM_1400: '1400 a 1800', FROM_1800: 'acima de 1800' },
+      chesscom: { between: '~{from} a {to}', above: 'acima de ~{from}' },
     },
     gap: {
       first: 'De brancas, qual é o seu primeiro lance?',
@@ -64,6 +65,7 @@ export const repertoire = defineMessages(
       play: 'Jogar outro lance',
       onBoard: 'Faça o seu lance no tabuleiro.',
       back: 'Voltar às respostas',
+      another: 'Jogar outro lance',
       costly: 'Fica {pawns} atrás do melhor lance. A resposta é {reply}.',
       costlyAlone: 'Fica {pawns} atrás do melhor lance.',
       pawns: { one: 'uns {count} peão', other: 'uns {count} peões' },
@@ -100,7 +102,7 @@ export const repertoire = defineMessages(
     source: {
       title: 'De onde vêm estes números',
       games: { one: '{count} partida pública da Lichess', other: '{count} partidas públicas da Lichess' },
-      body: '{games} em que a média dos dois jogadores é {band}, blitz ou mais lentas, contadas em {date}. O rating é o da Lichess, que costuma ser mais alto que o do Chess.com.',
+      body: '{games} em que a média dos dois jogadores é {band}, blitz ou mais lentas, contadas em {date}. O rating é o da Lichess; o número do Chess.com, quando aparece, é uma conversão aproximada.',
     },
   },
   {
@@ -108,8 +110,9 @@ export const repertoire = defineMessages(
       meta: { title: 'Repertoire', description: 'See what your next opponents will play, choose your answer and practice it until it comes without thinking.' },
       side: { label: 'Your pieces', white: 'White', black: 'Black', with: { white: 'With White', black: 'With Black' } },
       band: {
-        label: 'Your Lichess rating',
+        label: 'Your rating',
         names: { UP_TO_1000: 'up to 1000', FROM_1000: '1000 to 1400', FROM_1400: '1400 to 1800', FROM_1800: 'above 1800' },
+        chesscom: { between: '~{from} to {to}', above: 'above ~{from}' },
       },
       gap: {
         first: 'With White, what is your first move?',
@@ -163,6 +166,7 @@ export const repertoire = defineMessages(
         play: 'Play my own move',
         onBoard: 'Play your move on the board.',
         back: 'Back to the answers',
+        another: 'Play another move',
         costly: 'It is {pawns} worse than the best move. The reply is {reply}.',
         costlyAlone: 'It is {pawns} worse than the best move.',
         pawns: { one: 'about {count} pawn', other: 'about {count} pawns' },
@@ -199,15 +203,16 @@ export const repertoire = defineMessages(
       source: {
         title: 'Where these numbers come from',
         games: { one: '{count} public Lichess game', other: '{count} public Lichess games' },
-        body: '{games} where the two players average {band}, blitz or slower, counted on {date}. Ratings are the Lichess ones, usually higher than on Chess.com.',
+        body: '{games} where the two players average {band}, blitz or slower, counted on {date}. Ratings are the Lichess ones; the Chess.com number, when shown, is an approximate conversion.',
       },
     },
     es: {
       meta: { title: 'Repertorio', description: 'Mira qué van a jugar tus próximos rivales, elige tu respuesta y practícala hasta que salga sin pensar.' },
       side: { label: 'Tus piezas', white: 'Blancas', black: 'Negras', with: { white: 'Con blancas', black: 'Con negras' } },
       band: {
-        label: 'Tu rating en Lichess',
+        label: 'Tu rating',
         names: { UP_TO_1000: 'hasta 1000', FROM_1000: '1000 a 1400', FROM_1400: '1400 a 1800', FROM_1800: 'más de 1800' },
+        chesscom: { between: '~{from} a {to}', above: 'más de ~{from}' },
       },
       gap: {
         first: 'Con blancas, ¿cuál es tu primera jugada?',
@@ -261,6 +266,7 @@ export const repertoire = defineMessages(
         play: 'Jugar otra jugada',
         onBoard: 'Haz tu jugada en el tablero.',
         back: 'Volver a las respuestas',
+        another: 'Hacer otra jugada',
         costly: 'Queda {pawns} por detrás de la mejor jugada. La respuesta es {reply}.',
         costlyAlone: 'Queda {pawns} por detrás de la mejor jugada.',
         pawns: { one: 'cerca de {count} peón', other: 'cerca de {count} peones' },
@@ -297,7 +303,7 @@ export const repertoire = defineMessages(
       source: {
         title: 'De dónde salen estos números',
         games: { one: '{count} partida pública de Lichess', other: '{count} partidas públicas de Lichess' },
-        body: '{games} en las que el promedio de los dos jugadores es {band}, blitz o más lentas, contadas el {date}. El rating es el de Lichess, que suele ser más alto que el de Chess.com.',
+        body: '{games} en las que el promedio de los dos jugadores es {band}, blitz o más lentas, contadas el {date}. El rating es el de Lichess; el número de Chess.com, cuando aparece, es una conversión aproximada.',
       },
     },
   },

@@ -11,7 +11,7 @@ import { buttonClasses } from '@/components/ui'
 import { useI18n } from '@/i18n/client'
 import { format, formatDate } from '@/i18n/format'
 import { cn } from '@/lib/cn'
-import { boardAfter, gapTitle, judgeOwnMove, nextGap, numbered, sourceText, type NextGap } from '@/lib/repertoire'
+import { boardAfter, chesscomText, gapTitle, judgeOwnMove, nextGap, numbered, sourceText, type NextGap } from '@/lib/repertoire'
 import { answerOr } from '@/lib/server-action'
 import { AnswerChoice, LessonLink } from './AnswerChoice'
 import { OpponentPawns } from './OpponentPawns'
@@ -53,6 +53,8 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
   const line = kept?.line ?? asking?.line
   const played = kept?.san ?? move
   const board = useMemo(() => boardAfter([...(line ?? []), ...(played ? [played] : [])]), [line, played])
+  // Nobody checked an answer to it yet: the board is the only way to give one.
+  const unchecked = asking?.answers.length === 0
   const judged = asking && own && move ? judgeOwnMove(r.own, locale, move, asking) : null
   const next = nextGap(page, side)
 
@@ -135,24 +137,13 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
               </button>
             ))}
           </div>
-          <select
-            aria-label={r.band.label}
-            value={page.band}
-            disabled={pending}
-            onChange={(event) => chooseBand(event.target.value as RatingBand)}
-            className="min-h-11 cursor-pointer bg-paper text-[16px] text-pen underline underline-offset-4 max-lg:ml-auto lg:min-h-9"
-          >
-            {RATING_BANDS.map((band) => (
-              <option key={band} value={band}>
-                {r.band.names[band]}
-              </option>
-            ))}
-          </select>
+          <BandChoice band={page.band} disabled={pending} onChoose={chooseBand} />
         </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,min(49%,calc(100dvh-182px-var(--above,0px))))_minmax(0,1fr)] lg:items-start lg:gap-[30px] [@media(min-width:1600px)_and_(min-height:900px)]:grid-cols-[minmax(0,58%)_minmax(0,1fr)]">
-        <figure className="m-0 aspect-square w-[min(100%,calc(100dvh-var(--around)),340px)] min-w-[168px] self-center rounded-[10px] bg-(--board-frame) p-1 shadow-(--shadow-board) lg:w-full lg:self-start lg:p-1.5">
+        {/* With no list to choose from, the board on a phone takes the room the list leaves. */}
+        <figure className={cn(unchecked && 'max-lg:[--list:100px]', 'm-0 aspect-square w-[min(100%,calc(100dvh-var(--around)+var(--list,0px)),340px)] min-w-[168px] self-center rounded-[10px] bg-(--board-frame) p-1 shadow-(--shadow-board) lg:w-full lg:self-start lg:p-1.5')}>
           <div className="h-full w-full overflow-hidden rounded-[7px]">
             <ChessBoard
               fen={board.fen}
@@ -177,16 +168,20 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
           {asking && (
             <>
               {!asking.essential && <p className="text-[16px] leading-snug text-ink-600">{r.gap.uncommon}</p>}
-              {own ? <OwnMove gap={asking} move={move} /> : <AnswerChoice gap={asking} chosen={move} onChoose={setMove} signedIn={signedIn} />}
+              {own || unchecked ? <OwnMove gap={asking} move={move} /> : <AnswerChoice gap={asking} chosen={move} onChoose={setMove} signedIn={signedIn} />}
               {error && <Problem>{error}</Problem>}
               {/* On a phone the button is always in sight, whatever the title and the answers take. */}
               <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-x-4.5">
-                <button type="button" disabled={!move || pending} onClick={() => move && keep(asking, move)} className={buttonClasses({ size: 'lg', className: 'max-lg:sticky max-lg:bottom-[calc(var(--below,0px)+8px)] max-lg:z-[4] max-lg:w-full' })}>
-                  {move ? (pending ? r.keep.saving : format(judged?.costly ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
-                </button>
-                <button type="button" disabled={pending} onClick={() => startOwnMove(!own)} className="link-pen min-h-11 cursor-pointer self-center text-[16px]">
-                  {own ? r.own.back : r.own.play}
-                </button>
+                {(move || !unchecked) && (
+                  <>
+                    <button type="button" disabled={!move || pending} onClick={() => move && keep(asking, move)} className={buttonClasses({ size: 'lg', className: 'max-lg:sticky max-lg:bottom-[calc(var(--below,0px)+8px)] max-lg:z-[4] max-lg:w-full' })}>
+                      {move ? (pending ? r.keep.saving : format(judged?.costly ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
+                    </button>
+                    <button type="button" disabled={pending} onClick={() => startOwnMove(!own)} className="link-pen min-h-11 cursor-pointer self-center text-[16px]">
+                      {unchecked ? r.own.another : own ? r.own.back : r.own.play}
+                    </button>
+                  </>
+                )}
               </div>
               {!signedIn && <LegalNote />}
               {page.readAt && <Source games={asking.games} band={page.band} readAt={page.readAt} />}
@@ -200,6 +195,39 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
         </div>
       </div>
     </NotebookSheet>
+  )
+}
+
+// The band in both sites' numbers, since most people know theirs in only one of them. The select
+// lies over the two lines: a closed one shows a single line, cut on a phone.
+function BandChoice({ band, disabled, onChoose }: { band: RatingBand; disabled: boolean; onChoose: (band: RatingBand) => void }) {
+  const b = useI18n().t.repertoire.band
+  const inChesscom = chesscomText(b, band)
+  return (
+    <div className="relative flex min-h-11 items-center gap-2 text-[16px] leading-tight max-lg:ml-auto has-focus-visible:outline-2 has-focus-visible:outline-(--focus) lg:min-h-9">
+      <span aria-hidden className="text-ink-600 max-lg:hidden">{b.label}</span>
+      <span aria-hidden>
+        <span className="text-pen underline underline-offset-4">Lichess {b.names[band]}</span>
+        {inChesscom && <span className="block pt-0.5 text-ink-600">Chess.com {inChesscom}</span>}
+      </span>
+      <select
+        aria-label={b.label}
+        value={band}
+        disabled={disabled}
+        onChange={(event) => onChoose(event.target.value as RatingBand)}
+        className="absolute inset-0 w-full cursor-pointer bg-paper text-ink-900 opacity-0"
+      >
+        {RATING_BANDS.map((other) => {
+          const there = chesscomText(b, other)
+          return (
+            <option key={other} value={other}>
+              Lichess {b.names[other]}
+              {there && ` · Chess.com ${there}`}
+            </option>
+          )
+        })}
+      </select>
+    </div>
   )
 }
 
@@ -221,7 +249,7 @@ function OwnMove({ gap, move }: { gap: RepertoireGapDetail; move: string | null 
           {judgeOwnMove(t.repertoire.own, locale, move, gap).text}
         </>
       ) : (
-        t.repertoire.own.onBoard
+        gap.answers.length ? t.repertoire.own.onBoard : t.repertoire.answers.none
       )}
     </div>
   )
@@ -231,8 +259,8 @@ function Source({ games, band, readAt }: { games: number; band: RatingBand; read
   const { t, locale } = useI18n()
   const date = formatDate(locale, readAt, { dateStyle: 'long', timeZone: 'UTC' })
   return (
-    <details className="text-[16px] leading-[1.35] text-ink-600 max-lg:hidden">
-      <summary className="cursor-pointer list-none underline underline-offset-4 [&::-webkit-details-marker]:hidden">{t.repertoire.source.title}</summary>
+    <details className="text-[16px] leading-[1.35] text-ink-600">
+      <summary className="cursor-pointer list-none max-lg:py-2.5 max-lg:text-center underline underline-offset-4 [&::-webkit-details-marker]:hidden">{t.repertoire.source.title}</summary>
       <p className="mt-1.5">{sourceText(t.repertoire, locale, { games, band, date })}</p>
     </details>
   )
