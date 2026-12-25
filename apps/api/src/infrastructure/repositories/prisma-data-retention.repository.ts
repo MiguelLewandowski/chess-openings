@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { GUEST_EMAIL_DOMAIN, type IDataRetentionRepository } from '@chess-openings/domain'
+import { GUEST_EMAIL_DOMAIN, metricsDay, type IDataRetentionRepository } from '@chess-openings/domain'
 import { PrismaService } from '../prisma.service'
 import { deleteStudents } from './delete-students'
 
@@ -47,6 +47,16 @@ export class PrismaDataRetentionRepository implements IDataRetentionRepository {
 
   async forgetUnlinkedBuyersBefore(date: Date): Promise<number> {
     return (await this.prisma.courseSale.updateMany({ where: { codeId: null, email: { not: null }, createdAt: { lt: date } }, data: { email: null } })).count
+  }
+
+  async forgetAppErrorsBefore(date: Date): Promise<number> {
+    const day = { lt: metricsDay(date) }
+    const [{ count }] = await this.prisma.$transaction([
+      this.prisma.appError.deleteMany({ where: { lastSeenAt: { lt: date } } }),
+      this.prisma.appErrorDay.deleteMany({ where: { day } }),
+      this.prisma.appErrorPerson.deleteMany({ where: { day } }),
+    ])
+    return count
   }
 
   async deleteVisitorSaltsBefore(day: string): Promise<number> {

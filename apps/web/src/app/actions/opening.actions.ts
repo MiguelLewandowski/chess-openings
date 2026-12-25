@@ -2,6 +2,7 @@
 
 import { apiClient } from '@/lib/api-client'
 import { getSession } from '@/lib/session'
+import { reportError } from '@/lib/report-error'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { OPENING_STYLES, type OpeningStyle } from '@chess-openings/domain'
@@ -19,7 +20,7 @@ export async function deleteOpening(id: string) {
     revalidatePath('/openings')
     return { success: true }
   } catch (error) {
-    console.error('Failed to delete opening:', error)
+    reportError('admin: deleteOpening', error)
     return { success: false, error: t.deleteFailed }
   }
 }
