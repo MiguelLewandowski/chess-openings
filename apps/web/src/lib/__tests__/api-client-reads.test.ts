@@ -4,6 +4,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
 import { apiClient } from '../api-client'
+import { COMPLETION_TIMEOUT_MS } from '../pending-completion'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -18,7 +19,7 @@ function silentApi() {
   return deadline
 }
 
-describe('apiClient reads', () => {
+describe('apiClient deadlines', () => {
   it('gives up after 10 s, so the page shows its error instead of hanging with the API', async () => {
     const deadline = silentApi()
     await expect(apiClient.progress.today('t')).rejects.toThrow('late')
@@ -32,11 +33,17 @@ describe('apiClient reads', () => {
     expect(deadline.mock.calls).toEqual([[120_000]])
   })
 
-  it('does not cut a write: what it recorded would be unknown', async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => new Response('{}'))
-    vi.stubGlobal('fetch', fetchMock)
-    await apiClient.progress.finishPomodoro('2026-12-14T12:00:00Z', '2026-12-14T12:25:00Z', 't')
-    expect(fetchMock.mock.calls[0][1]?.signal).toBeUndefined()
+  it('gives a write 15 s, so its button comes back', async () => {
+    const deadline = silentApi()
+    await expect(apiClient.auth.login('a@b.c', 'secret')).rejects.toThrow('late')
+    await expect(apiClient.access.redeem('ABC', 't')).rejects.toThrow('late')
+    expect(deadline.mock.calls).toEqual([[15_000], [15_000]])
+  })
+
+  it('waits for the end of a lesson longer than its screen does: a late answer still counts', async () => {
+    const deadline = silentApi()
+    await expect(apiClient.progress.complete('e1', { mistakes: 0, pieceHints: 0, revealedMoves: 0 }, 't')).rejects.toThrow('late')
+    expect(deadline.mock.calls[0][0]).toBeGreaterThan(COMPLETION_TIMEOUT_MS)
   })
 
   it('tells a locked course from any other refusal', async () => {
