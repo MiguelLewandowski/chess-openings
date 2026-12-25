@@ -20,6 +20,7 @@ import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { alongPath } from "@/lib/lesson-steps"
 import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
@@ -234,9 +235,14 @@ export default async function LessonPage({
         ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
         : { href: backHref, label: backLabel }
 
+    // A lesson with other replies is asked for on its whole tree, so the line from memory can take one
+    // of them: on its day, the way drawn among those already seen; else, the lesson's own line.
+    const paths = watchExercise ? lesson.paths : null
+    const watch = watchExercise ? toSession(watchExercise) : null
+    const practice = toSession(selectedExercise)
     const line = {
-        watch: watchExercise ? toSession(watchExercise) : null,
-        practice: toSession(selectedExercise),
+        watch,
+        practice: watch && paths ? { ...practice, moves: review ? alongPath(watch.moves, paths.next) : watch.moves } : practice,
         knownMoves: lesson.knownMoves,
     }
     // The moves worth thinking about are asked in the middle of the line, with the author's card if any.
@@ -286,7 +292,7 @@ export default async function LessonPage({
                         opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
                         {...line}
                         questions={questions}
-                        deviation={lesson.paths?.fresh}
+                        deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}
                         fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}

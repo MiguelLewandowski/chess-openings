@@ -25,6 +25,8 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
   const part = useGameStore((s) => (s.exerciseId ? s.step : recallOnly ? 'recall' : embedded ? 'play' : 'open'))
   const status = useGameStore((s) => s.status)
   const step = useLineEnded() ? 'close' : part
+  // What is offered after memory is already past the line.
+  const recalled = useGameStore((s) => s.todo !== null)
   // A card, too, stops after a move to be read.
   const watching = useGameStore((s) => s.card) || part !== 'recall'
   const refuted = useGameStore(isRefuted)
@@ -57,7 +59,7 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
           </BoardFrame>
           <BoardResizeHandle className="ls-grip" />
         </figure>
-        <Ribbon step={step} recallOnly={recallOnly} />
+        <Ribbon step={recalled ? 'close' : step} recallOnly={recallOnly} />
         <section ref={sheet} className="ls-sheet" data-lesson-sheet tabIndex={-1}>
           {children}
         </section>

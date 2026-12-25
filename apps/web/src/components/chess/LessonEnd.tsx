@@ -86,7 +86,7 @@ export function LessonEnd(props: LessonEndProps) {
   const quality = completion?.quality ?? reviewQuality(run, reviewable ? studentMoveCount(run.exerciseMoves) : undefined)
   const verdict = lessonVerdict({ quality, revealedMoves: run.revealedMoves }, { isTutorial: !reviewable })
   // One thing to take home: the moves that got away, while they wait to be trained; then the lesson's idea.
-  const toTrain = useMemo(() => (run.trained ? [] : failedMoves(run.exerciseMoves, run)), [run])
+  const toTrain = useMemo(() => failedMoves(run.exerciseMoves, run).filter((move) => !run.trained.includes(move.id)), [run])
   const shown = toTrain[0]?.id ?? null
   const { lookAt } = run
   useEffect(() => {
@@ -95,13 +95,13 @@ export function LessonEnd(props: LessonEndProps) {
   }, [lookAt, shown])
   const pawn = completion && pawnClosing(t.pawn, locale, completion)
   const mate = line.length > 0 && practiceFinishSound(line[line.length - 1]) === 'mate'
-  const landed = usePawnLanding(hasPawn ? completion : null, !mate, run.trained)
+  const landed = usePawnLanding(hasPawn ? completion : null, !mate, run.closed)
   const queen = Boolean(pawn?.promoted) && landed
 
   // The page turns. Without a pawn to walk, the chord closes the lesson at once.
   useEffect(() => {
     // Back from the training the lesson had already closed.
-    if (useGameStore.getState().trained) return
+    if (useGameStore.getState().closed) return
     sounds.page()
     if (hasPawn || mate) return
     const chord = window.setTimeout(sounds.complete, 260)
@@ -213,7 +213,7 @@ export function LessonEnd(props: LessonEndProps) {
         )}
         <div className="ls-stays" data-alone={!hasPawn || undefined}>
           <MemoryPage rows={rows} label={c.sheet} />
-          {hasPawn && !failed && <PawnWalk completion={completion} side={run.playerColor} still={run.trained} />}
+          {hasPawn && !failed && <PawnWalk completion={completion} side={run.playerColor} still={run.closed} />}
         </div>
         <p className="ls-tidings" role="status">
           {failed ? (
