@@ -728,9 +728,9 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 }
 
 /* On a phone the landing's shelf starts below the first screen, and laying out its books takes longer
-   than everything above them. It sits out the first frame, holding its place (the height it has on
-   any phone), and is laid out in the next one: the title and the board show sooner, and nothing
-   moves. The animation is only that one frame's delay; without support the shelf comes with the
+   than everything above them. It sits out the first frame, holding its place (its height on most
+   phones), and is laid out in the next one: the title and the board show sooner, and nothing in
+   sight moves. The animation is only that one frame's delay; without support the shelf comes with the
    rest, as before. */
 @media (max-width: 639px) {
   .after-first-paint {
