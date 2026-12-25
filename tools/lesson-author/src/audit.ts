@@ -85,7 +85,8 @@ async function checkNext(course: Course, deps: AuditDeps, found: Findings): Prom
     const measure = await measurePosition(fen, course.student, deps.engine, NO_GAMES, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
-    else if (loss > NEXT_LOSS) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
+    // Waived by the position after the usual reply: the simpler plan, with the reason written down.
+    else if (loss > (deps.waived.has(positionKey(replied ?? last.fenAfter)) ? WAIVED_LOSS.block : NEXT_LOSS)) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
   }
   if (silent.length > 0) found.warnings.push(`${silent.length === 1 ? 'lição' : 'lições'} ${silent.join(', ')} sem [Next]: a linha acaba sem dizer o que jogar depois`)
 }
