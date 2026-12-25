@@ -459,14 +459,15 @@ cada faixa de rating: em quantas o aluno ainda tem resposta nos lances 3, 5, 8, 
 cada lição acrescenta e quais são os maiores buracos. "Treinado" é o que o app cobra (linha
 principal e cartões); "escrito" inclui as variantes. Sai com erro se faltar resposta para algo que
 aparece em 1% ou mais das partidas. Buraco deixado de propósito vai em `<curso>.dispensas.txt`,
-com o motivo: `1.d4 g6: o mesmo esquema serve`.
+com o motivo: `1.d4 g6: o mesmo esquema serve`. No `lessons:audit`, a mesma lista também mantém o
+cartão daquela posição (raro ou fácil) e o lance do aluno que perde até 1,00, que vira aviso.
 
 **`lessons:audit`** usa Stockfish, explorer e tabela de finais, e grava
 `<curso>.conferencia.json` ao lado do PGN, com o hash do texto conferido.
 
 | Bloqueia | Só avisa |
 |---|---|
-| Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
+| Lance do aluno que perde mais de 0,50 (1,00 com dispensa; medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
 | Cartão repetido ou que quase todos acertam; cartão que volta na revisão (Armadilha) em posição rara, menos de 0,5% das partidas e fora das dispensas | |
 | Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
