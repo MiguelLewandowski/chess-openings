@@ -432,8 +432,8 @@
   .ls-close:has(.ls-otherwise) .ls-tidings { margin-top: 5px; }
 }
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
-  .ls-book[data-step=close]:has(.ls-otherwise) { grid-template-rows: minmax(116px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
-  .ls-book[data-step=close]:has(.ls-otherwise) .ls-sheet { max-height: calc(100cqh - 121px); }
+  .ls-book[data-step=close]:has(.ls-otherwise) { grid-template-rows: minmax(104px, calc(46cqw + 12px)) 5px minmax(min-content, 1fr); }
+  .ls-book[data-step=close]:has(.ls-otherwise) .ls-sheet { max-height: calc(100cqh - 109px); }
   .ls-close:has(.ls-otherwise) :is(.ls-voice, .ls-otherwise) { font-size: 16px; line-height: 1.24; }
   .ls-close:has(.ls-otherwise) .ls-stays { --sq: 19px; margin-top: 4px; }
   .ls-close:has(.ls-otherwise) .ls-page { font-size: 17px; }
