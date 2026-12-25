@@ -37,6 +37,10 @@
 @custom-variant short-phone {
   @media (max-width: 599.98px) and (max-height: 780px) { @slot; }
 }
+/* The columns of a laptop, on a screen too low for them at full size. */
+@custom-variant short-desk {
+  @media (min-width: 1024px) and (max-height: 760px) { @slot; }
+}
 @custom-variant light {
   &:where([data-theme=light], [data-theme=light] *) { @slot; }
   @media not (prefers-color-scheme: dark) {

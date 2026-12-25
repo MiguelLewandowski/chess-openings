@@ -144,7 +144,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
   return (
     <Sheet>
       <div className="flex flex-col-reverse gap-x-6 gap-y-0.5 lg:flex-row lg:items-start lg:justify-between">
-        <h1 aria-live="polite" className="font-display text-[22px] short-phone:text-[21px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px]">
+        <h1 aria-live="polite" className="font-display text-[22px] short-phone:text-[21px] font-semibold leading-[1.16] text-balance text-ink-900 lg:min-h-[2.32em] lg:text-[32px] short-desk:text-[28px]">
           {title}
           {asking && <span className="text-ribbon-ink"> {asking.line.length ? r.gap.missing : r.gap.firstMissing}</span>}
         </h1>
@@ -182,7 +182,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
 
           {asking && (
             <>
-              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600 max-lg:hidden">{r.gap.uncommon}</p>}
+              {!asking.essential && <p className="text-[16px] leading-snug text-ink-600 max-lg:hidden short-desk:hidden">{r.gap.uncommon}</p>}
               {own || unchecked ? <OwnMove gap={asking} move={move} /> : <AnswerChoice gap={asking} chosen={move} onChoose={setMove} signedIn={signedIn} />}
               {error && <Problem>{error}</Problem>}
               {/* On a phone the button is always in sight, whatever the title and the answers take. */}
@@ -199,8 +199,10 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
                 )}
               </div>
               {!signedIn && <LegalNote />}
-              {page.readAt && <Source games={asking.games} band={page.band} readAt={page.readAt} />}
-              {gamesLink}
+              <div className="contents lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-6">
+                {page.readAt && <Source games={asking.games} band={page.band} readAt={page.readAt} />}
+                {gamesLink}
+              </div>
             </>
           )}
 
@@ -284,7 +286,7 @@ function Source({ games, band, readAt }: { games: number; band: RatingBand; read
   const { t, locale } = useI18n()
   const date = formatDate(locale, readAt, { dateStyle: 'long', timeZone: 'UTC' })
   return (
-    <details className="text-[16px] leading-[1.35] text-ink-600">
+    <details className="lg:open:basis-full text-[16px] leading-[1.35] text-ink-600">
       <summary className="cursor-pointer list-none max-lg:py-2.5 max-lg:text-center underline underline-offset-4 [&::-webkit-details-marker]:hidden">{t.repertoire.source.title}</summary>
       <p className="mt-1.5">{sourceText(t.repertoire, locale, { games, band, date })}</p>
     </details>
