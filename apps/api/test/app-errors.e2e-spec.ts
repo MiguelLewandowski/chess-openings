@@ -5,7 +5,7 @@ import request from 'supertest'
 import type { AppErrorList } from '@chess-openings/domain'
 import { createTestApp, resetDatabase } from './setup-app'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER } from '../src/common/client-ip-throttler.guard'
-import { getClientIpSecret } from '../src/common/env'
+import { getClientIpSecret, getWebOrigin } from '../src/common/env'
 import type { PrismaService } from '../src/infrastructure/prisma.service'
 import { PrismaAppErrorRepository } from '../src/infrastructure/repositories/prisma-app-error.repository'
 import { MAILER, type DevMailer } from '../src/infrastructure/services/mailer'
@@ -115,7 +115,7 @@ describe('error box (e2e)', () => {
     await inbox.settled()
     expect(await service.tell()).toBe(0)
     expect(mailer.outbox).toHaveLength(1)
-    expect(mailer.outbox[0].text).toContain('http://localhost:3000/admin/erros')
+    expect(mailer.outbox[0].text).toContain(`${getWebOrigin()}/admin/erros`)
   })
 
   it('does not make the answer wait for the write', async () => {
