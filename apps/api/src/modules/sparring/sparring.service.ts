@@ -12,7 +12,7 @@ import {
   type GameBookNote,
   type GameHelp,
   type GamePly,
-  type OpponentLevel,
+  type NextOpponent,
   type SparringCourse,
   type SparringPayout,
   type StreakAdvance,
@@ -23,7 +23,7 @@ import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-u
 import { PrismaSparringGameRepository } from '../../infrastructure/repositories/prisma-sparring-game.repository'
 import { PrismaGameBookRepository } from '../../infrastructure/repositories/prisma-game-book.repository'
 import { SparringReplayerService } from '../../infrastructure/services/sparring-replayer.service'
-import { findSparringStarts, findSuggestedOpponent, sparringCounts } from '../../infrastructure/sparring.queries'
+import { findSparringStarts, findNextOpponent, sparringCounts } from '../../infrastructure/sparring.queries'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import { ProgressService } from '../progress/progress.service'
 import type { RecordSparringGameDto } from './dto/sparring.dto'
@@ -178,8 +178,8 @@ export class SparringService {
     return findSparringStarts(this.prisma, userId)
   }
 
-  async suggestedOpponent(userId: string): Promise<{ level: OpponentLevel }> {
-    return { level: await findSuggestedOpponent(this.prisma, userId) }
+  nextOpponent(userId: string): Promise<NextOpponent> {
+    return findNextOpponent(this.prisma, userId)
   }
 }
 

@@ -1,5 +1,17 @@
 import type { Prisma } from '@prisma/client'
-import { MIN_STUDENT_MOVES_BEFORE_RESIGN, MIN_STUDENT_MOVES_FOR_XP, canOpenLesson, courseKeyOf, isUnaidedGame, mainLine, sparringOutcome, suggestOpponent, type OpponentLevel, type SparringCourse, type SparringEnding } from '@chess-openings/domain'
+import {
+  canOpenLesson,
+  courseKeyOf,
+  earnsGameMark,
+  isFullGame,
+  ladderPlace,
+  mainLine,
+  opponentOf,
+  toLadderGame,
+  type NextOpponent,
+  type RecordedLadderGame,
+  type SparringCourse,
+} from '@chess-openings/domain'
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
@@ -72,40 +84,37 @@ export async function findSparringStarts(db: Prisma.TransactionClient, userId: s
   return [...courses.values()]
 }
 
-// Enough games to see a run of wins or losses, few enough to follow a student who got better.
-const GAMES_FOR_LEVEL = 20
-
-// The opponent to offer when a game starts without the picker.
-export async function findSuggestedOpponent(db: Prisma.TransactionClient, userId: string): Promise<OpponentLevel> {
-  const games = await db.sparringGame.findMany({
-    where: { userId, ending: { not: 'ongoing' }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } },
-    orderBy: { createdAt: 'desc' },
-    take: GAMES_FOR_LEVEL,
-    select: { level: true, startFen: true, moves: true, player: true, ending: true, hints: true, undos: true, evalShown: true },
-  })
-  return suggestOpponent(
-    games.map((game) => ({
-      level: game.level,
-      outcome: sparringOutcome({ startFen: game.startFen, moveCount: game.moves.length, ending: game.ending as SparringEnding, player: game.player }),
-      unaided: isUnaidedGame(game),
-    })),
-  )
+export interface StoredGame extends RecordedLadderGame {
+  reviewed: boolean
 }
 
-// The two counters of the sparring achievements (see AchievementStats): the games that earn a mark
-// (the same rule as earnsGameMark) and the reviews of full games.
+// Every game of the student against a bot, oldest first. The moves only counted, never loaded: the
+// rules ask how many, not which.
+export function findStoredGames(db: Prisma.TransactionClient, userId: string): Promise<StoredGame[]> {
+  return db.$queryRaw<StoredGame[]>`
+    SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves",
+      "hints", "undos", "evalShown", "lessonId", "reviewedAt" IS NOT NULL AS "reviewed"
+    FROM "SparringGame" WHERE "userId" = ${userId} ORDER BY "createdAt", "id"`
+}
+
+// Learning the moves on the trail: a lesson of the tutorial done, none of an opening, and never
+// said to know how the pieces move.
+async function comesFromZero(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
+  const done = (isTutorial: boolean) => db.userProgress.findFirst({ where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial } } } }, select: { id: true } })
+  const [user, tutorial, opening] = await Promise.all([db.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } }), done(true), done(false)])
+  return user?.knowsMoves == null && tutorial !== null && opening === null
+}
+
+// The game to offer: the student's place on the ladder, and who to play when it starts elsewhere
+// (the end of a lesson, a puzzle), where nobody gives pieces away.
+export async function findNextOpponent(db: Prisma.TransactionClient, userId: string): Promise<NextOpponent> {
+  const [games, fromZero] = await Promise.all([findStoredGames(db, userId), comesFromZero(db, userId)])
+  const ladder = ladderPlace(games.map(toLadderGame), { fromZero })
+  return { level: opponentOf(ladder.level) ?? ladder.level, ladder }
+}
+
+// The two counters of the sparring achievements (see AchievementStats).
 export async function sparringCounts(db: Prisma.TransactionClient, userId: string): Promise<{ sparringGames: number; gameReviews: number }> {
-  const [sparringGames, gameReviews] = await Promise.all([
-    db.sparringGame.count({
-      where: {
-        userId,
-        OR: [
-          { ending: { notIn: ['ongoing', 'resigned'] }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } },
-          { ending: 'resigned', studentMoves: { gte: MIN_STUDENT_MOVES_BEFORE_RESIGN } },
-        ],
-      },
-    }),
-    db.sparringGame.count({ where: { userId, reviewedAt: { not: null }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
-  ])
-  return { sparringGames, gameReviews }
+  const games = await findStoredGames(db, userId)
+  return { sparringGames: games.filter(earnsGameMark).length, gameReviews: games.filter((game) => game.reviewed && isFullGame(game)).length }
 }

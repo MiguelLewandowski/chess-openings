@@ -24,17 +24,17 @@ export class SparringController {
   }
 
   @Get('opponent')
-  @ApiOperation({ summary: 'Who to play next', description: 'The opponent for a game started without the picker, from the results of the last games.' })
-  @ApiResponse({ status: 200, description: 'The level.' })
+  @ApiOperation({ summary: 'Who to play next', description: 'The place on the ladder of opponents, from the results of the games, and who to play when the game starts elsewhere.' })
+  @ApiResponse({ status: 200, description: 'The level and the ladder place: rung, start, wins to go and what comes next.' })
   opponent(@Request() req: AuthenticatedRequest) {
-    return this.sparringService.suggestedOpponent(req.user.userId)
+    return this.sparringService.nextOpponent(req.user.userId)
   }
 
   @Post('games')
   @HttpCode(200)
   // A game takes minutes: more than a few a minute is a script.
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  @ApiOperation({ summary: 'Record a finished game', description: 'Replays the moves; pays XP for a full game (never more for winning). A resend of the same gameId pays nothing.' })
+  @ApiOperation({ summary: 'Record a finished game', description: 'Replays the moves; pays XP for a full game or a mate given (never more for winning). A resend of the same gameId pays nothing.' })
   @ApiResponse({ status: 200, description: 'Reward of the game.', type: SparringRewardDto })
   @ApiResponse({ status: 400, description: 'Illegal moves or a game that has not ended.' })
   record(@Body() dto: RecordSparringGameDto, @Request() req: AuthenticatedRequest) {
