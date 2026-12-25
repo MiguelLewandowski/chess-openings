@@ -27,12 +27,12 @@ export function Sentences({ children }: { children: string }) {
 }
 
 // Bento's sixteen pieces as they stand on the board: in ink the ones he has, in pencil the ones to
-// come. With `from`, the rung before, the new ones go from pencil to ink, one by one.
+// come (a short phone has room only for the words). With `from`, the rung before, the new ones go from pencil to ink, one by one.
 export function BentoArmy({ rung, from, className }: { rung: number; from?: number; className?: string }) {
   const rows = armyRows(rung, from)
   const arriving = rows.flat().filter((piece) => piece.state === 'arrives').length
   return (
-    <div aria-hidden className={cn('army grid w-fit', className)}>
+    <div aria-hidden className={cn('army grid w-fit [@media(max-width:639px)_and_(max-height:780px)]:hidden', className)}>
       {rows.flat().map((piece, i, all) => {
         const order = all.slice(0, i).filter((other) => other.state === 'arrives').length
         return (
@@ -95,7 +95,7 @@ export function LadderSheet({
       {!first && (
         <>
           <p className="sr-only">{armyWords(t, place)}</p>
-          <BentoArmy rung={place.rung} className="mx-0.5 mt-1 grid-cols-[repeat(8,27px)] lg:mt-9 lg:grid-cols-[repeat(8,36px)]" />
+          <BentoArmy rung={place.rung} className="mx-0.5 mt-1 grid-cols-[repeat(8,24px)] lg:mt-9 lg:grid-cols-[repeat(8,36px)]" />
         </>
       )}
       <p className={cn('text-[18px] leading-6 text-ink-800 lg:text-[20px] lg:leading-9', first ? 'mt-1 lg:mt-9' : 'mt-1.5 lg:mt-9')}>
@@ -108,7 +108,7 @@ export function LadderSheet({
           </Button>
         </div>
         <div className="flex flex-wrap justify-between gap-x-5 lg:min-h-9">
-          <Link href={otherHref} className="link-pen inline-flex min-h-10 items-center text-[17px] sm:min-h-9">
+          <Link href={otherHref} className="link-pen inline-flex min-h-9 items-center text-[17px]">
             {m.other}
           </Link>
           <Link href={back.href} className="link-pen inline-flex min-h-10 items-center text-[17px] sm:hidden">
