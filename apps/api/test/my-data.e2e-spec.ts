@@ -60,6 +60,7 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.sparringGame.create({ data: { userId, gameId: 'g', startFen: 'x', moves: ['e4'], player: 'white', ending: 'win', studentMoves: 1, xpEarned: 5 } })
     await prisma.userOpeningChoice.create({ data: { userId, family: 'italiana', style: 'BALANCED' } })
     await prisma.courseAccess.create({ data: { userId, course: 'italiana', source: 'CODE' } })
+    await prisma.coursePurchase.create({ data: { paymentId: `pi_${userId}`, userId, course: 'italiana', email: `ana-${userId}@example.com`, language: 'pt', amount: 100, currency: 'USD', presale: false, paidAt: new Date() } })
     await prisma.courseRequest.create({ data: { userId, requester: `user:${userId}`, family: 'English', familyKey: 'english', color: 'white', platform: 'lichess', language: 'pt', day: '2026-12-01' } })
     await prisma.passwordResetToken.create({ data: { userId, tokenHash: `h-${userId}`, expiresAt: new Date() } })
     await prisma.studyReminderSent.create({ data: { userId, day: '2026-12-01' } })

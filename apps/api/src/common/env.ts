@@ -1,4 +1,4 @@
-import { MAIL_SENDER } from '@chess-openings/domain'
+import { CLOSED_COUNTRIES, MAIL_SENDER } from '@chess-openings/domain'
 
 // Environment access with a hard failure in production.
 //
@@ -88,6 +88,41 @@ export function getPublicApiUrl(): string | null {
 // (404), so neither is required to start: only whoever sells on that platform sets it.
 export const getHotmartWebhookToken = (): string | null => process.env.HOTMART_WEBHOOK_TOKEN?.trim() || null
 export const getKiwifyWebhookToken = (): string | null => process.env.KIWIFY_WEBHOOK_TOKEN?.trim() || null
+
+// The house's own checkout. Without the key nothing about buying here exists. The address is for tests
+// against a stand-in.
+export interface StripeAccount {
+  key: string
+  // Real money moves.
+  live: boolean
+  apiUrl: string | null
+}
+
+// Real money takes two deliberate steps in production: the live key and STRIPE_LIVE=true. A live key
+// anywhere else, or by itself, is as good as none.
+export function getStripeAccount(): StripeAccount | null {
+  const key = process.env.STRIPE_SECRET_KEY?.trim()
+  if (!key) return null
+  const live = !/^(sk|rk)_test_/.test(key)
+  if (live && !(isProduction() && process.env.STRIPE_LIVE === 'true')) return null
+  return { key, live, apiUrl: (!live && process.env.STRIPE_API_URL?.trim()) || null }
+}
+
+export const getStripeWebhookSecret = (): string | null => process.env.STRIPE_WEBHOOK_SECRET?.trim() || null
+
+// On the public site a test key sells to administrators only: anyone else would "buy" with the test
+// card everybody knows.
+export function isCheckoutOpenTo(role: string | undefined): boolean {
+  const account = getStripeAccount()
+  return account !== null && getStripeWebhookSecret() !== null && (account.live || !isProduction() || role === 'ADMIN')
+}
+
+// Comma-separated country codes; "none" closes no country. Unset: the list of the domain.
+export function getClosedCountries(): readonly string[] {
+  const list = process.env.SALE_CLOSED_COUNTRIES?.trim().toUpperCase()
+  if (!list) return CLOSED_COUNTRIES
+  return list.split(',').map((country) => country.trim()).filter((country) => /^[A-Z]{2}$/.test(country))
+}
 
 // The course assistant. Without the key it does not exist (404); with it, each course still has to be
 // turned on. The model and the address are tuning knobs: the address is for tests against a stand-in.
