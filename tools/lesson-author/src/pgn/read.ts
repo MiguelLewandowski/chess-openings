@@ -14,6 +14,7 @@ interface PgnMove {
 }
 
 interface PgnGame {
+  gameComment?: { comment?: string }
   tags?: Record<string, string | undefined>
   moves: PgnMove[]
 }
@@ -45,6 +46,7 @@ function readChapter(game: PgnGame, index: number): Chapter {
     studyName: tags.StudyName,
     studentColor: studentColorOf(tags.Orientation, initialFen),
     initialFen,
+    intro: game.gameComment?.comment?.trim(),
     roots: buildSequence(game.moves ?? [], initialFen, 1, true, index, ids),
   }
 }

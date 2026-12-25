@@ -7,6 +7,7 @@ import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
 import { BookPawns } from '@/components/book/BookPawns'
 import { BookRest, BookSale } from '@/components/book/BookSale'
+import { CourseViewBeacon } from '@/components/metrics/CourseViewBeacon'
 import { PawnCount } from '@/components/book/PawnCount'
 import { PlayLesson } from '@/components/book/PlayLesson'
 import { MarginLabel, PencilProgress, Taped } from '@/components/notebook'
@@ -103,6 +104,8 @@ export function CourseNotebook({
 
   return (
     <main className="flex-1 px-4 py-3 sm:px-6 sm:py-6 lg:px-8 2xl:px-10">
+      {/* Who has the course comes back to its page to study, not to see what it is. */}
+      {!opening.access.granted && <CourseViewBeacon course={opening.slug} />}
       <div className="mx-auto max-w-[1040px]">
         <Link
           href="/openings"
@@ -121,7 +124,7 @@ export function CourseNotebook({
             facts={started ? [] : courseFacts({ audience: opening.audience, minutesPerLesson: opening.minutesPerLesson, author: author?.name ?? null }, messages.book.facts)}
             author={author}
             by={messages.book.by}
-            sale={sold && <BookSale offer={opening.offer} lessons={total} lead={shut} locale={locale} title={messages.book.whole} t={messages.access.buy} />}
+            sale={sold && <BookSale course={opening.slug} offer={opening.offer} lessons={total} lead={shut} locale={locale} title={messages.book.whole} t={messages.access.buy} />}
           >
             {total > 0 && (
               <>
@@ -176,7 +179,7 @@ export function CourseNotebook({
               locale={locale}
               student
               t={messages}
-              foot={sold && paywalled.size > 0 && <BookRest offer={opening.offer} free={free} total={total} t={messages.access} />}
+              foot={sold && paywalled.size > 0 && <BookRest course={opening.slug} offer={opening.offer} free={free} total={total} t={messages.access} />}
               // Nothing until the first plan: an empty column says nothing to who has just arrived.
               aside={notes.shown.length > 0 && <Notes notes={notes} language={opening.language} orientation={cover?.player ?? 'white'} locale={locale} t={t} />}
             />

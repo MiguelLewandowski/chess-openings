@@ -5,6 +5,7 @@ import { BookAbout } from '@/components/book/BookAbout'
 import { BookContents } from '@/components/book/BookContents'
 import { BookOpening } from '@/components/book/BookOpening'
 import { BookRest, BookSale } from '@/components/book/BookSale'
+import { CourseViewBeacon } from '@/components/metrics/CourseViewBeacon'
 import { PlayLesson } from '@/components/book/PlayLesson'
 import { GuestEntryButton } from '@/components/GuestButton'
 import { buttonClasses } from '@/components/ui'
@@ -61,6 +62,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
 
   return (
     <div className="min-h-dvh bg-surface-app font-body text-ink-900">
+      <CourseViewBeacon course={course.slug} />
       <PublicHeader homeLabel={t.home.header.home}>
         <Link href="/#estante" className={`${publicHeaderLink} max-sm:hidden`}>
           {t.home.header.shelf}
@@ -77,7 +79,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           facts={courseFacts({ audience: detail?.audience ?? null, minutesPerLesson: detail?.minutesPerLesson ?? null, author: offer?.author?.name ?? null }, t.book.facts)}
           author={offer?.author ?? null}
           by={t.book.by}
-          sale={sold && <BookSale offer={offer} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t.access.buy} />}
+          sale={sold && <BookSale course={course.slug} offer={offer} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t.access.buy} />}
         >
           {course.firstLesson && course.first ? (
             <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
@@ -113,7 +115,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           language={course.language}
           locale={locale}
           t={t}
-          foot={sold && <BookRest offer={offer} free={free} total={course.lessons} t={t.access} />}
+          foot={sold && <BookRest course={course.slug} offer={offer} free={free} total={course.lessons} t={t.access} />}
         />
         <p className="text-center">
           <Link href="/#estante" className="inline-block py-2 font-display text-body font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">

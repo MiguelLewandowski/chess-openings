@@ -8,8 +8,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.licenses.title }
 }
 
-// The licence notice of the free software delivered to the browser. Stockfish, Maia and Chessground
-// are GPL: whoever receives them is owed the notice, the licence text and the way to the source of
+// The licence notice of the free software delivered to the browser. Stockfish and Maia are
+// GPL: whoever receives them is owed the notice, the licence text and the way to the source of
 // the exact version shipped. Static: nothing here is fetched.
 export default async function LicensesPage() {
   const { t } = await getI18n()
@@ -43,16 +43,6 @@ export default async function LicensesPage() {
           <ul className="flex flex-col gap-1 list-disc pl-6">
             <li><a className={link} href="https://github.com/CSSLab/maia-chess/tree/1303068186418e38e2e1f93f058e8efd9efccefd">{l.maia.source}</a></li>
             <li><a className={link} href="https://github.com/LeelaChessZero/lc0">{l.maia.sourceFormat}</a></li>
-            <li><a className={link} href="/licencas/gpl-3.0.txt">{l.gplText}</a></li>
-          </ul>
-        </section>
-
-        <section aria-labelledby="lic-chessground" className="flex flex-col gap-2">
-          <h2 id="lic-chessground" className="font-display font-semibold text-[24px] text-ink-900">{l.chessground.title}</h2>
-          <p>{l.chessground.what}</p>
-          <p>{l.chessground.license}</p>
-          <ul className="flex flex-col gap-1 list-disc pl-6">
-            <li><a className={link} href="https://github.com/lichess-org/chessground/tree/v9.2.1">{l.chessground.source}</a></li>
             <li><a className={link} href="/licencas/gpl-3.0.txt">{l.gplText}</a></li>
           </ul>
         </section>

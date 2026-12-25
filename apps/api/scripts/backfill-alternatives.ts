@@ -1,8 +1,8 @@
-// Fills Move.alternatives and Move.share of the opening courses already in the database: which other
+// Fills Move.alternatives and Move.share of the courses already in the database: which other
 // moves are as good as the course's (playing one is not a mistake), which popular ones are worse and
-// what punishes them, and how often each move is played. It reads measurements made offline (engine
-// and real games) and writes only those two columns, so lessons, exercises and the students' progress
-// keep their ids. Safe to run again.
+// what punishes them, and how often each move is played. It reads measurements made offline
+// (pnpm lessons:measure) and writes only those two columns, so lessons, exercises and the students'
+// progress keep their ids. Safe to run again. A tutorial is only touched when named by --slug.
 //
 //   pnpm lessons:alternatives <medidas.json>                  (dry run)
 //   pnpm lessons:alternatives <medidas.json> --lances         (dry run, move by move)

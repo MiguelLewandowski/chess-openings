@@ -1,6 +1,6 @@
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
-import { IngestStudy, type IContentRepository, type ICoachService, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
+import { IngestStudy, type IContentRepository, type ICoachService, type IEngineService, type IngestStudyData, type MoveAlternatives } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
@@ -140,9 +140,24 @@ describe('Move alternatives (e2e)', () => {
     expect((await practiceMoves())[0]).toMatchObject({ alternatives: { also: [], miss: [] }, share: null })
   })
 
-  it('leaves a tutorial alone, even from the same position', async () => {
+  it('leaves a tutorial alone, even from the same position, unless it is named', async () => {
     await importStudy(PLAIN, true)
     expect(await planAlternatives(ctx.prisma, MEASURED)).toEqual([])
+    expect(await planAlternatives(ctx.prisma, MEASURED, 'peao-do-rei')).toMatchObject([{ measured: 4, unmeasured: 0 }])
+  })
+
+  it('takes answers ready for the move of the course, with their reasons and moves that end the game', async () => {
+    const stalemate = study('1. Kb6 {Fecha o canto.}').replace('\n\n', '\n[SetUp "1"]\n[FEN "k7/8/8/1K6/8/8/8/2Q5 w - - 0 1"]\n\n')
+    await importStudy(stalemate)
+    const answer: MoveAlternatives = {
+      also: [{ san: 'Ka6', share: 0 }],
+      miss: [{ san: 'Qc7', share: 0, loss: 10, line: [], why: 'Afoga o rei preto: é empate.' }],
+      slip: [{ san: 'Kb4', share: 0, loss: 0, line: ['Kb7'], why: 'Ainda ganha, mas solta o rei: são 4 lances a mais até o mate.' }],
+    }
+    await applyAlternatives(ctx.prisma, await planAlternatives(ctx.prisma, [{ fen: 'k7/8/8/1K6/8/8/8/2Q5 w - - 0 1', moves: [], answers: { Kb6: answer } }]))
+    expect(await practiceMoves()).toMatchObject([{ san: 'Kb6', alternatives: answer, share: null }])
+    // The exported PGN carries them too.
+    expect(planInPlaceUpdate(await stored(), await parse(writeCoursePgn(await stored()))).exercises).toEqual([])
   })
 
   it('an update in place keeps the stored ones when the PGN has none, and follows a PGN that has', async () => {
