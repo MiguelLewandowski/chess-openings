@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { PLATFORM_NAMES, redeemLink, SALES_PLATFORMS, type SalesPlatform } from '@chess-openings/domain'
+import { NOTICE_PLATFORMS, PLATFORM_NAMES, redeemLink, type NoticePlatform } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { linkProduct, sendSaleCode, unlinkProduct } from '@/app/actions/sale.actions'
 import { useI18n } from '@/i18n/client'
@@ -102,7 +102,7 @@ export function ProductLinks({ products, courses }: { products: SalesPage['produ
           event.preventDefault()
           const data = new FormData(event.currentTarget)
           const value = (name: string) => String(data.get(name) ?? '').trim()
-          run(() => linkProduct({ platform: value('platform') as SalesPlatform, productId: value('productId'), course: value('course') }))
+          run(() => linkProduct({ platform: value('platform') as NoticePlatform, productId: value('productId'), course: value('course') }))
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -111,7 +111,7 @@ export function ProductLinks({ products, courses }: { products: SalesPage['produ
               {text.platform}
             </label>
             <select id="platform" name="platform" className={fieldClass}>
-              {SALES_PLATFORMS.map((platform) => (
+              {NOTICE_PLATFORMS.map((platform) => (
                 <option key={platform} value={platform}>
                   {PLATFORM_NAMES[platform]}
                 </option>

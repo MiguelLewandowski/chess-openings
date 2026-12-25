@@ -23,6 +23,6 @@ export interface ICourseSaleRepository {
   // Approved sales, untouched since `before`, whose code did not leave and nobody was told why.
   findUnsettled(before: Date): Promise<SaleKey[]>
   setDelivery(key: SaleKey, email: string, emailedAt: Date): Promise<void>
-  // The course as the buyer knows it.
-  courseTitle(course: string): Promise<{ name: string; language: Language } | null>
+  // The course as the buyer knows it. `arrivesOn`: the day promised for one still being made.
+  courseTitle(course: string): Promise<{ name: string; language: Language; arrivesOn: string | null } | null>
 }

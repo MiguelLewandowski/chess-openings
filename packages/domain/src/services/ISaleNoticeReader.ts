@@ -1,4 +1,4 @@
-import type { SaleNotice, SalesPlatform } from '../entities/CourseSale'
+import type { NoticePlatform, SaleNotice } from '../entities/CourseSale'
 import type { UnreadableNotice } from '../entities/SaleAlert'
 
 // A request as it arrived: the body still in bytes, because a signature covers them exactly.
@@ -15,6 +15,6 @@ export type ReadNotice = { kind: 'off' } | { kind: 'forged' } | { kind: 'ignored
 
 // One per sales platform.
 export interface ISaleNoticeReader {
-  readonly platform: SalesPlatform
+  readonly platform: NoticePlatform
   read(notice: RawNotice): ReadNotice
 }

@@ -11,5 +11,6 @@ import { SaleService } from './sale.service'
   imports: [MailerModule],
   controllers: [SaleNoticeController, AdminSaleController],
   providers: [SaleService, SaleScheduler, PrismaCourseSaleRepository, HotmartNoticeReader, KiwifyNoticeReader],
+  exports: [SaleService],
 })
 export class SaleModule {}

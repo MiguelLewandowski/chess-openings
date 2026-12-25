@@ -1,10 +1,16 @@
 import { generateAccessCode, type RandomBytes } from './AccessCode'
 import { houseEmail } from './HouseEmail'
 import type { Language } from './Language'
+import { CONTACT_EMAIL } from './PreviewNote'
 
-// The sales platforms the app takes notices from. The author sells there; the app never charges.
-export type SalesPlatform = 'HOTMART' | 'KIWIFY'
-export const SALES_PLATFORMS: readonly SalesPlatform[] = ['HOTMART', 'KIWIFY']
+// The sales platforms the app takes notices from: the author sells there, products of their own.
+export type NoticePlatform = 'HOTMART' | 'KIWIFY'
+export const NOTICE_PLATFORMS: readonly NoticePlatform[] = ['HOTMART', 'KIWIFY']
+
+// STRIPE: the house's own checkout (see BuyCourse). It sells courses by name, so the product of such a
+// sale is the course itself.
+export type SalesPlatform = NoticePlatform | 'STRIPE'
+export const SALES_PLATFORMS: readonly SalesPlatform[] = [...NOTICE_PLATFORMS, 'STRIPE']
 
 // REVERSED: refunded, or charged back by the card.
 export type SaleStatus = 'APPROVED' | 'REVERSED'
@@ -65,7 +71,12 @@ interface Texts {
   action: string
   byHand: string
   once: string
+  // A course still being made, bought in its presale.
+  presaleSubject: (course: string) => string
+  presale: (course: string, day: string) => string
+  presaleHow: string
   why: string
+  whyHouse: string
 }
 
 const TEXTS: Record<Language, Texts> = {
@@ -77,6 +88,10 @@ const TEXTS: Record<Language, Texts> = {
     action: 'Abrir o curso',
     byHand: 'Se preferir digitar, este é o seu código:',
     once: 'O link e o código valem para uma conta só: não repasse este e-mail.',
+    presaleSubject: (course) => `Sua compra está garantida: ${course}`,
+    presale: (course, day) => `Sua compra de ${course} foi aprovada. O curso inteiro chega até ${day}. Se ele não for feito, seu dinheiro volta.`,
+    presaleHow: 'As lições que já estão prontas abrem agora: toque em “Abrir o curso” e crie sua conta, ou entre na que já tem.',
+    whyHouse: `Você recebe este e-mail porque comprou um curso na Casa Philidor. Dúvidas sobre o pagamento: ${CONTACT_EMAIL}.`,
     why: 'Você recebe este e-mail porque comprou um curso que abre na Casa Philidor. Dúvidas sobre o pagamento são com quem vendeu o curso.',
   },
   en: {
@@ -87,6 +102,10 @@ const TEXTS: Record<Language, Texts> = {
     action: 'Open the course',
     byHand: 'If you prefer to type it, this is your code:',
     once: 'The link and the code work for one account only: do not pass this e-mail on.',
+    presaleSubject: (course) => `Your purchase is confirmed: ${course}`,
+    presale: (course, day) => `Your purchase of ${course} was approved. The whole course arrives by ${day}. If it is not made, you get your money back.`,
+    presaleHow: 'The lessons already made open now: press “Open the course” and create your account, or sign in to the one you have.',
+    whyHouse: `You get this e-mail because you bought a course on Casa Philidor. Questions about the payment: ${CONTACT_EMAIL}.`,
     why: 'You get this e-mail because you bought a course that opens on Casa Philidor. For questions about the payment, contact whoever sold you the course.',
   },
   es: {
@@ -97,20 +116,40 @@ const TEXTS: Record<Language, Texts> = {
     action: 'Abrir el curso',
     byHand: 'Si prefieres escribirlo, este es tu código:',
     once: 'El enlace y el código valen para una sola cuenta: no reenvíes este correo.',
+    presaleSubject: (course) => `Tu compra está confirmada: ${course}`,
+    presale: (course, day) => `Tu compra de ${course} fue aprobada. El curso entero llega a más tardar el ${day}. Si no se hace, te devolvemos el dinero.`,
+    presaleHow: 'Las lecciones que ya están listas se abren ahora: toca “Abrir el curso” y crea tu cuenta, o entra en la que ya tienes.',
+    whyHouse: `Recibes este correo porque compraste un curso en Casa Philidor. Dudas sobre el pago: ${CONTACT_EMAIL}.`,
     why: 'Recibes este correo porque compraste un curso que se abre en Casa Philidor. Las dudas sobre el pago son con quien vendió el curso.',
   },
 }
 
-export function courseDeliveryEmail(language: Language, { courseName, code, link }: { courseName: string; code: string; link: string }) {
+const LOCALES: Record<Language, string> = { pt: 'pt-BR', en: 'en-US', es: 'es' }
+
+// A plain date, the same for every reader: "January 31, 2027".
+export const longDay = (language: Language, day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(LOCALES[language], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export interface CourseDelivery {
+  courseName: string
+  code: string
+  link: string
+  // Set while the course is still being made.
+  arrivesOn?: string | null
+  // Sold on the house's own checkout: questions about the payment are for the house.
+  soldByHouse?: boolean
+}
+
+export function courseDeliveryEmail(language: Language, { courseName, code, link, arrivesOn = null, soldByHouse = false }: CourseDelivery) {
   const t = TEXTS[language]
   return houseEmail({
     language,
-    subject: t.subject(courseName),
+    subject: arrivesOn ? t.presaleSubject(courseName) : t.subject(courseName),
     hello: t.hello,
-    body: [t.ready(courseName), t.how],
+    body: arrivesOn ? [t.presale(courseName, longDay(language, arrivesOn)), t.presaleHow] : [t.ready(courseName), t.how],
     action: { label: t.action, link },
     code: { label: t.byHand, value: code },
     after: [t.once],
-    why: t.why,
+    why: soldByHouse ? t.whyHouse : t.why,
   })
 }

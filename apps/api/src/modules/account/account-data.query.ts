@@ -40,6 +40,10 @@ export const ACCOUNT_DATA = {
     orderBy: oldestFirst,
   },
   openingChoices: { select: { family: true, style: true, updatedAt: true } },
+  coursePurchases: {
+    select: { course: true, email: true, amount: true, currency: true, country: true, presale: true, paidAt: true, disputed: true, returnReason: true, returnState: true },
+    orderBy: { paidAt: 'asc' },
+  },
   courseAccesses: { select: { course: true, source: true, grantedAt: true } },
   courseRequests: { select: { family: true, color: true, platform: true, language: true, day: true }, orderBy: oldestFirst },
   puzzleProfile: { select: { rating: true, ratedAttempts: true, rushBest: true, updatedAt: true } },
