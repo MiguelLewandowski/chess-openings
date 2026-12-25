@@ -73,7 +73,13 @@ async function checkNext(course: Course, deps: AuditDeps, found: Findings): Prom
     const san = next.split('|')[1]?.split(':')[0].trim()
     // A line that ends in mate has nothing to play next.
     if (!san) continue
-    const fen = (reply && fenAfterMove(last.fenAfter, reply)) || withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
+    const replied = reply ? fenAfterMove(last.fenAfter, reply) : null
+    if (replied && !fenAfterMove(replied, san)) {
+      found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} não é possível depois de ${reply}, a resposta mais comum`)
+      continue
+    }
+    // Whoever loses something takes it back first, as the page says: the plan is for the move after.
+    const fen = replied && !reply?.includes('x') ? replied : withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
     const measure = await measurePosition(fen, course.student, deps.engine, NO_GAMES, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
