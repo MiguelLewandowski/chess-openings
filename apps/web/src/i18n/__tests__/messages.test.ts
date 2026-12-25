@@ -24,7 +24,6 @@ const SAME_EVERYWHERE = new Set([
   'WhatsApp',
   'Instagram',
   'Stockfish 19',
-  'Chessground 9.2.1',
   'Menu',
   'Idioma',
   'Perfil',
