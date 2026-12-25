@@ -191,7 +191,8 @@ export function LessonEnd(props: LessonEndProps) {
         ) : toKeep ? (
           <MissingMove move={toKeep} />
         ) : (
-          ideas?.idea && <Said text={ideas.idea} />
+          // The offer of the course needs this room; the whole plan is still in the details.
+          !offer && ideas?.idea && <Said text={ideas.idea} />
         )}
         <div className="ls-stays" data-alone={!hasPawn || undefined}>
           <MemoryPage rows={rows} label={c.sheet} />

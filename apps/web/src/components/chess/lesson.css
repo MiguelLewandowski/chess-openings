@@ -145,6 +145,8 @@
 .ls-file ol { display: grid; min-width: 48px; font-size: 16px; color: var(--color-ink-600); }
 .ls-file li { display: flex; align-items: center; white-space: nowrap; }
 .ls-file li[data-here] { font-weight: 600; color: var(--color-ink-900); }
+/* A course on sale ends in a link of its own: the details share its line. */
+.ls-foot:has([data-course-invite] > a + a) .ls-second { width: auto; margin: -40px 0 0 auto; }
 .ls-tidings { margin-top: 8px; font-size: 17px; line-height: 1.32; color: var(--color-ink-800); }
 .ls-tidings:empty { display: none; }
 .ls-tidings b { font-weight: 600; }
