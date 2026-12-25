@@ -6,6 +6,7 @@ import type { SparringReward } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import type { SparringColor } from '@/lib/sparring'
 import { keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
+import { answerOr } from '@/lib/server-action'
 import type { StockfishEngine } from '@/lib/stockfish'
 import { sanToLanguage } from '@/lib/notation-words'
 import { reviewSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
@@ -16,6 +17,9 @@ import type { Ply } from '@/lib/sparring'
 // Each position is read at this depth: enough to see a hung piece or a short mate, quick
 // enough (a fraction of a second) for a 40-move game to be reviewed in seconds.
 const REVIEW_DEPTH = 11
+
+// What a send that never reached the server is worth: the same as an API that did not answer.
+export const NO_ANSWER: SparringActionResult = { status: 'error' }
 
 export type ReviewState =
   | { stage: 'analyzing'; done: number; total: number }
@@ -115,8 +119,8 @@ export function ReviewFinish({ gameId, resendGame, onDone }: { gameId: string; r
 
   const finish = async () => {
     setReward('sending')
-    let result = await reviewSparringGameAction(gameId)
-    if (result.status === 'not-found' && (await resendGame()).status === 'ok') result = await reviewSparringGameAction(gameId)
+    let result = await answerOr(reviewSparringGameAction(gameId), NO_ANSWER)
+    if (result.status === 'not-found' && (await resendGame()).status === 'ok') result = await answerOr(reviewSparringGameAction(gameId), NO_ANSWER)
     if (result.status !== 'ok') {
       setReward('failed')
       return
@@ -158,14 +162,31 @@ export function useMomentArrows(review: ReviewState | null, viewed: number): { i
 }
 
 // Whether a finished game (or review) was kept, in one line; `null` while it is being sent.
-// "failed": the API did not answer, so nothing is claimed (the review offers to try again).
-export function SparringRewardNote({ reward, kind }: { reward: SparringReward | 'failed' | null; kind: 'game' | 'review' }) {
+// "failed": the API did not answer, so nothing is claimed, and `onRetry` offers to send it again.
+export function SparringRewardNote({ reward, kind, onRetry }: { reward: SparringReward | 'failed' | null; kind: 'game' | 'review'; onRetry?: () => Promise<unknown> }) {
   const { t } = useI18n()
   const m = t.chess.sparring.reward
+  const [sending, setSending] = useState(false)
   if (reward === null) return null
   const text =
     reward === 'failed'
       ? kind === 'game' ? m.offline : m.reviewFailed
       : reward.reason === 'already-reviewed' ? m.reviewAlready : kind === 'review' ? m.reviewDone : null
-  return text && <p role="status" className="text-[17px] text-ink-600">{text}</p>
+  if (!text) return null
+  const note = <p role="status" className="text-[17px] text-ink-600">{text}</p>
+  if (reward !== 'failed' || !onRetry) return note
+
+  const retry = async () => {
+    setSending(true)
+    await onRetry()
+    setSending(false)
+  }
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {note}
+      <Button variant="secondary" size="md" onClick={retry} disabled={sending}>
+        {m.retry}
+      </Button>
+    </div>
+  )
 }

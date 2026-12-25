@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { material, stepView } from '@/lib/game-panel'
 import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { browserSessionStorage } from '@/lib/pending-completion'
+import { answerOr } from '@/lib/server-action'
 import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
 import { botLevel, chooseBotMove, networkTemperature, slipRateAt, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
@@ -29,7 +30,7 @@ import { SoundToggle } from '@/components/habit/SoundToggle'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { NotationToggle } from './NotationToggle'
 import { ChessBoard } from './board/ChessBoard'
-import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
+import { NO_ANSWER, ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
 import { GameBookNoteText } from './GameBookNoteText'
@@ -238,7 +239,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     recordedRef.current = gameId
     const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey, help, lessonId })
     reportRef.current = report
-    recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
+    void answerOr(recordSparringGameAction(report), NO_ANSWER).then((result) => {
+      // A late answer belongs to its own game, not to the next one already on the board.
+      if (reportRef.current !== report) return
+      setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed')
+    })
   }, [endReason, gameId, plies, player, levelKey, help, lessonId])
 
   useEffect(() => {
@@ -279,9 +284,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   const resendGame = useCallback(async (): Promise<SparringActionResult> => {
     const report = reportRef.current
-    if (!report) return { status: 'error' }
-    const result = await recordSparringGameAction(report)
-    if (result.status === 'ok') setReward(result.reward)
+    if (!report) return NO_ANSWER
+    const result = await answerOr(recordSparringGameAction(report), NO_ANSWER)
+    if (result.status === 'ok' && reportRef.current === report) setReward(result.reward)
     return result
   }, [])
 
@@ -324,6 +329,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setConfirmResign(false)
     setHint(null)
     setReward(null)
+    reportRef.current = null
     setReviewOn(false)
     setViewed(null)
     setOverlayClosed(false)
@@ -455,7 +461,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   {resultScore(outcome, player)} · {m.outcome[outcome.reason]}
                 </p>
                 <div className="mt-2">
-                  <SparringRewardNote reward={reward} kind="game" />
+                  <SparringRewardNote reward={reward} kind="game" onRetry={resendGame} />
                 </div>
                 {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-2" />}
                 {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
@@ -581,7 +587,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                 <div role="status" className="flex flex-col gap-0.5">
                   <p className={cn('font-display text-[20px] font-semibold', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{outcomeTitle}</p>
                   <p className="text-[16px] text-ink-600">{m.outcome[outcome.reason]}</p>
-                  <SparringRewardNote reward={reward} kind="game" />
+                  <SparringRewardNote reward={reward} kind="game" onRetry={resendGame} />
                   {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-1" />}
                 </div>
               ) : (
