@@ -340,8 +340,8 @@ da **demonstração** da linha (nunca na prática, num cartão ou fora das linha
 [NextElse "Se ...d6 vier antes, jogue d3 e roque."]
 ```
 
-Linha que acaba em mate: só a frase, sem lance e sem `[NextReply]`. O `[NextElse]` é opcional e aparece na
-própria folha.
+Linha que acaba em mate não mostra a folha: vai direto para a memória, e o "Se o golpe não vier" aparece no
+fim da lição. Nela o `[Next]` leva só a frase, sem lance e sem `[NextReply]`, e o `[NextElse]` é opcional.
 
 ```
 [Next "O cavalo deu mate: o rei preto não tinha para onde ir"]

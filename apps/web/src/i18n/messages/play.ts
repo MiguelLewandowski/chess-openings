@@ -40,7 +40,7 @@ export const play = defineMessages(
     // Between the last move of the line and the memory.
     next: {
       title: 'E agora?',
-      first: 'Ele tomou algo? Retome. Atacou algo seu? Cuide disso. Senão, siga os passos.',
+      first: 'Dá para tomar algo de graça? Tome. Ele tomou algo? Retome. Atacou algo seu? Cuide disso. Senão, siga os passos.',
       otherwise: 'Se o golpe não vier',
       castle: 'Roque',
       castleLong: 'Roque grande',
@@ -169,7 +169,7 @@ export const play = defineMessages(
       },
       next: {
         title: 'What now?',
-        first: 'Did they take something? Take back. Did they attack something? Deal with that first. Otherwise, follow the steps.',
+        first: 'Can you take something for free? Take it. Did they take something? Take back. Did they attack something? Deal with it. If not, follow the steps.',
         otherwise: 'If the shot never comes',
         castle: 'Castle',
         castleLong: 'Castle long',
@@ -283,7 +283,7 @@ export const play = defineMessages(
       },
       next: {
         title: '¿Y ahora?',
-        first: '¿Te comió algo? Recaptura. ¿Atacó algo tuyo? Resuélvelo. Si no, sigue los pasos.',
+        first: '¿Puedes comerte algo gratis? Cómetelo. ¿Te comió algo? Recaptura. ¿Atacó algo tuyo? Ocúpate de eso. Si no, sigue los pasos.',
         otherwise: 'Si el golpe no llega',
         castle: 'Enroque',
         castleLong: 'Enroque largo',

@@ -206,6 +206,8 @@ export default function LessonSession({
   const part = useGameStore((s) => s.step)
   // The page on what to play next, over the end of the line.
   const [planning, setPlanning] = useState(false)
+  // A line that ends in mate has nothing to play next: it goes on to the memory.
+  const plan = next?.steps.length ? next : null
   const lineOver = useGameStore((s) => s.step === 'play' && s.status === 'completed')
   const offered = useGameStore((s) => toOffer(s) !== null)
   const playNextMove = useGameStore((s) => s.playNextMove)
@@ -253,12 +255,12 @@ export default function LessonSession({
       </>
     )
   }
-  if (next && planning && lineOver && reader && (ready || leaving === 'play')) {
+  if (plan && planning && lineOver && reader && (ready || leaving === 'play')) {
     const along = t.play.along
     return (
       <reader.PlanSheet
         place={place}
-        next={next}
+        next={plan}
         onwardLabel={offered ? along.go : applied ? along.apply : along.memory}
         onBack={() => setPlanning(false)}
         onOnward={offered ? playNextMove : onRecall}
@@ -282,7 +284,7 @@ export default function LessonSession({
     return (
       <>
         {recorder}
-        <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} onPlan={next ? () => setPlanning(true) : undefined} onKnown={playedOnce ? undefined : onKnown} />
+        <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} onPlan={plan ? () => setPlanning(true) : undefined} onKnown={playedOnce ? undefined : onKnown} />
       </>
     )
   }

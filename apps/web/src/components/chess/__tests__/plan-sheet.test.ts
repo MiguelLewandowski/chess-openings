@@ -8,6 +8,7 @@ import { messagesFor } from '@/i18n/messages'
 import { ChessWrapper } from '@/lib/chess'
 import { useGameStore } from '@/store/GameStore'
 import { demoLine } from '../demo-line'
+import LessonReader from '../LessonReader'
 import { PlanSheet } from '../PlanSheet'
 import { PlayAlong } from '../PlayAlong'
 
@@ -68,15 +69,11 @@ describe('what to play once the line is over', () => {
     expect(from(sheet('pt', { ...NEXT, reply: null }))).toBe(store().fen)
   })
 
-  it('has no moves nor game after a mate, but what to do when it never comes', () => {
+  it('says what comes before the steps, in the three languages', () => {
     toTheEnd()
-    const html = sheet('pt', { ...NEXT, steps: [], reply: null })
-    expect(text(html)).toContain('Se o golpe não vier Se ...d6 vier antes, jogue c3.')
-    expect(text(html)).toContain('De memória')
-    expect(html).not.toContain('/play?fen=')
-    expect(text(html)).not.toContain('siga os passos')
-    expect(text(sheet())).toContain('Senão, siga os passos.')
-    expect(text(sheet())).not.toContain('Se o golpe não vier')
+    expect(text(sheet())).toContain('Dá para tomar algo de graça? Tome. Ele tomou algo? Retome.')
+    expect(text(sheet('en'))).toContain('Can you take something for free? Take it.')
+    expect(text(sheet('es'))).toContain('Si no, sigue los pasos.')
   })
 
   it('is the way on from the end of the line, and only when the lesson has it', () => {
@@ -86,5 +83,23 @@ describe('what to play once the line is over', () => {
     expect(along(() => {})).toContain(m.go)
     expect(along(() => {})).not.toContain(m.memory)
     expect(along()).toContain(m.memory)
+  })
+})
+
+describe('what to play when the idea of the line never comes', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useGameStore.setState(initial, true)
+  })
+  const end = (san: string) => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => null }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) })
+    const moves = LINE.map((move, i) => (i === LINE.length - 1 ? { ...move, san, isOpponentResponse: false } : move))
+    useGameStore.setState({ step: 'recall', status: 'completed', todo: [], attemptId: 'a', exerciseMoves: moves, completion: { quality: 5, xpEarned: 15, intervalDays: 1, nextReview: '2026-12-18T12:00:00.000Z', pawn: null }, completionStatus: 'saved' })
+    const ideas = { idea: 'Olhe f7.', plan: 'Olhe f7.', otherwise: NEXT.otherwise, reasons: {} }
+    return text(render(createElement(LessonReader, { place, nextLessonUrl: '/lessons/next', nextLabel: 'Próxima lição', reviewable: true, hasPawn: true, playHref: '/jogar', ideas })))
+  }
+
+  it('closes the lesson, after a mate too', () => {
+    for (const san of ['O-O', 'Qxf7#']) expect(end(san)).toContain('Se o golpe não vier Se ...d6 vier antes, jogue c3.')
   })
 })

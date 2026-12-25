@@ -101,8 +101,8 @@ export function LessonEnd(props: LessonEndProps) {
   const pawn = completion && pawnClosing(t.pawn, locale, completion)
   // Why it is mate is worth more than the lesson's idea.
   const why = mate ? mateWords(last) : !offer && !shown ? ideas?.idea : null
-  // The idea is the sign to look for; this is for a game where it never comes. A line that ends in mate said it on the board.
-  const otherwise = why && !mate ? ideas?.otherwise : null
+  // The idea is the sign to look for; this is for a game where it never comes.
+  const otherwise = !offer && (mate || !shown) ? ideas?.otherwise : null
   const landed = usePawnLanding(hasPawn ? completion : null, !mate, run.closed)
   const queen = Boolean(pawn?.promoted) && landed
 
