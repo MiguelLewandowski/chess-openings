@@ -12,7 +12,8 @@ describe('saleState', () => {
     ['opened', { redeemed: true }],
     ['notSent', { emailedAt: null }],
     ['noEmail', { emailedAt: null, email: null }],
-    ['unlinked', { code: null, course: null, email: null, emailedAt: null }],
+    ['unlinked', { code: null, course: null, emailedAt: null }],
+    ['unlinkedNoEmail', { code: null, course: null, email: null, emailedAt: null }],
     ['reversed', { status: 'REVERSED', redeemed: true, email: null }],
   ] as const)('%s', (state, change) => {
     expect(saleState({ ...SALE, ...change })).toBe(state)

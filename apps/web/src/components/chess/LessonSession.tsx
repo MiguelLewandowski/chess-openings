@@ -7,7 +7,7 @@ import { clearRun, pageCameBack, readOnce, readRun, saveRun, type LessonRun } fr
 import { browserSessionStorage, latchedReader, parsePendingReport, readPendingRaw } from '@/lib/pending-completion'
 import type { LessonIdeas } from '@/lib/lesson-closing'
 import { mainLine } from '@/lib/lesson-reader'
-import { knownInPractice, pathTo, type LessonStep } from '@/lib/lesson-steps'
+import { isApplied, knownInPractice, pathTo, type LessonStep } from '@/lib/lesson-steps'
 import { KnownStart, LessonOpening, type LessonOpeningCopy } from './LessonOpening'
 import { LessonSheet, type LessonPlace } from './LessonSheet'
 import { PlayAlong } from './PlayAlong'
@@ -191,13 +191,14 @@ export default function LessonSession({
       setChosen('recall')
     }, fail)
   }
+  const applied = isApplied(watch, practice)
   const line = useMemo(() => (watch ? mainLine(watch.moves) : []), [watch])
   // The board changes part in the effect above: until then the page is still the one before.
   const leaving = chosen === 'recall' && !ready ? part : null
   // The opening needs nothing from the store: the server already draws it.
-  if (opening && (leaving === 'open' || (step === 'open' && (!ready || part === 'open')))) return <LessonOpening place={place} opening={opening} line={line} onRecall={onRecall} />
+  if (opening && (leaving === 'open' || (step === 'open' && (!ready || part === 'open')))) return <LessonOpening place={place} opening={opening} line={line} applied={applied} onRecall={onRecall} />
   if (part === 'known' && ready) return <KnownStart place={place} />
-  if (leaving === 'play' || (step !== 'recall' && ready)) return <PlayAlong place={place} margin={margin} demo={demo} onRecall={onRecall} />
+  if (leaving === 'play' || (step !== 'recall' && ready)) return <PlayAlong place={place} margin={margin} demo={demo} applied={applied} onRecall={onRecall} />
   if (!ready || !Reader) {
     if (loading) return loading
     return (
@@ -216,6 +217,7 @@ export default function LessonSession({
         nextLessonUrl={reviewWay?.nextUrl ?? nextUrl}
         nextLabel={reviewWay?.nextLabel ?? nextLabel}
         reviewable={reviewable}
+        applied={applied}
         hasPawn={hasPawn}
         ideas={ideas}
         review={reviewWay?.review}

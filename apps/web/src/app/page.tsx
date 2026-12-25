@@ -69,7 +69,7 @@ export default async function Home() {
         />
 
         {shelf.books.length > 0 && (
-          <div id="estante" className="scroll-mt-4 pt-10 sm:pt-14">
+          <div id="estante" className="after-first-paint scroll-mt-4 pt-10 sm:pt-14">
             <Bookshelf shelf={shelf} covers={coverById} startFens={startFenById} locale={locale} t={home.shelf} />
             <p className="mt-6 px-4 text-center font-display text-body text-ink-700">
               {home.shelf.quizAsk}{" "}

@@ -74,7 +74,7 @@ const pt: LegalPages = {
         title: 'Por quanto tempo',
         text: [
           'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra fica só o número do pedido. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
-          'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90.',
+          'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90. Se a loja avisar a compra de um produto que ainda não abre um curso aqui, o e-mail do pedido espera até 7 dias e é apagado.',
           'As contagens de visita não têm prazo, porque já não levam a uma pessoa. Antes de mudanças grandes copiamos o banco de dados, e o que for apagado pode continuar nessas cópias por algum tempo.',
         ],
       },
@@ -210,7 +210,7 @@ const en: LegalPages = {
         title: 'For how long',
         text: [
           'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the order number stays. A guest account is deleted, with all it had, 30 days after your last visit.',
-          'A request for a new password stays 7 days, and the record that we sent a reminder, 90.',
+          'A request for a new password stays 7 days, and the record that we sent a reminder, 90. If the shop tells us about a product that does not open a course here yet, the e-mail of that order waits up to 7 days and is deleted.',
           'Visit counts have no time limit, because they no longer lead to a person. Before big changes we copy the database, and what is deleted may remain in those copies for some time.',
         ],
       },
@@ -346,7 +346,7 @@ const es: LegalPages = {
         title: 'Por cuánto tiempo',
         text: [
           'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra queda solo el número del pedido. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
-          'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90.',
+          'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90. Si la tienda avisa la compra de un producto que todavía no abre un curso aquí, el correo del pedido espera hasta 7 días y se borra.',
           'Los conteos de visitas no tienen plazo, porque ya no llevan a una persona. Antes de cambios grandes copiamos la base de datos, y lo que se borre puede seguir en esas copias por algún tiempo.',
         ],
       },

@@ -16,6 +16,7 @@ import { format, formatNumber } from '@/i18n/format'
 import { isTypingTarget } from '@/lib/lesson-reader'
 import { AUTO_ADVANCE_MS } from '@/lib/timing'
 import { cn } from '@/lib/cn'
+import { DrillAction } from '@/components/drill/DrillStage'
 import { PuzzleStage, puzzleSourceLabel } from './PuzzleStage'
 
 type Phase = 'playing' | 'saving' | 'done' | 'unsaved'
@@ -157,25 +158,29 @@ export function PuzzleTrainer({
       <Status phase={phase} outcome={outcome} card={card} rated={rated} />
 
       {finished ? (
-        <div className="mt-6 flex flex-col gap-3">
+        <>
           {goalMet && (
-            <>
+            <div className="mt-4">
               <StepGoalNote read={trailRead} />
               <PhaseClosedNote read={trailRead} />
-              <TrailNextButton read={trailRead} className="w-full" />
-            </>
+            </div>
           )}
-          <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
-            {noAnswer ? t.errors.route.retry : p.next}
-          </button>
-          {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+          <DrillAction className="mt-2 @4xl:mt-4">
+            {noAnswer && <p role="alert" className="mb-2 text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
+            <div className="flex flex-col gap-2">
+              {goalMet && <TrailNextButton read={trailRead} className="w-full" />}
+              <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', variant: goalMet ? 'secondary' : 'primary', className: 'w-full' })}>
+                {noAnswer ? t.errors.route.retry : p.next}
+              </button>
+            </div>
+          </DrillAction>
           <p className="text-caption text-ink-500">
             {p.nextKey} ·{' '}
             <a href={`https://lichess.org/training/${card.lichessId}`} target="_blank" rel="noreferrer" className="link-pen">
               {p.lichess}
             </a>
           </p>
-        </div>
+        </>
       ) : (
         <HintButton disabled={phase !== 'playing'} />
       )}
@@ -267,15 +272,17 @@ export function HintButton({ disabled }: { disabled: boolean }) {
   const requestHint = useGameStore((s) => s.requestHint)
   const label = hintLevel === 0 ? p.hint : hintLevel === 1 ? p.showMove : p.hintShown
   return (
-    <Button
-      variant="secondary"
-      size="lg"
-      onClick={requestHint}
-      disabled={disabled || hintLevel === 2 || (status !== 'idle' && status !== 'error')}
-      className="mt-6 w-full"
-    >
-      <Lightbulb className="w-4 h-4 text-reward-strong" aria-hidden />
-      {label}
-    </Button>
+    <DrillAction className="mt-2 @4xl:mt-4">
+      <Button
+        variant="secondary"
+        size="lg"
+        onClick={requestHint}
+        disabled={disabled || hintLevel === 2 || (status !== 'idle' && status !== 'error')}
+        className="w-full"
+      >
+        <Lightbulb className="w-4 h-4 text-reward-strong" aria-hidden />
+        {label}
+      </Button>
+    </DrillAction>
   )
 }

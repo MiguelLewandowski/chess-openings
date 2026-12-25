@@ -45,6 +45,8 @@ export interface LessonEndProps {
   nextUrl: string
   nextLabel: string
   reviewable: boolean
+  // See isApplied.
+  applied?: boolean
   hasPawn: boolean
   ideas?: LessonIdeas
   review?: ReviewRun
@@ -67,7 +69,7 @@ export interface LessonEndProps {
 // What stays when the lesson ends: the page the student wrote, the pawn that walked with it, one way
 // on and one invitation. Everything else waits in the details.
 export function LessonEnd(props: LessonEndProps) {
-  const { place, nextUrl, nextLabel, reviewable, hasPawn, ideas, review, invites, offer, playHref, trail, trailStep } = props
+  const { place, nextUrl, nextLabel, reviewable, applied, hasPawn, ideas, review, invites, offer, playHref, trail, trailStep } = props
   const { t, locale } = useI18n()
   const c = t.play.close
   const run = useGameStore()
@@ -182,7 +184,7 @@ export function LessonEnd(props: LessonEndProps) {
     >
       <section className="ls-close ls-enter" aria-labelledby="chapter-closing">
         <h2 id="chapter-closing" ref={heading} tabIndex={-1} className="ls-title">
-          {queen ? t.pawn.queen.title : t.chess.result.verdict[verdict]}
+          {queen ? t.pawn.queen.title : { ...t.chess.result.verdict, ...(applied && c.applied) }[verdict]}
         </h2>
         {queen ? (
           <p className="ls-voice">

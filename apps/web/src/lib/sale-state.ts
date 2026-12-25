@@ -19,14 +19,12 @@ export interface SalesPage {
   sales: AdminSale[]
 }
 
-export const PLATFORM_NAMES: Record<SalesPlatform, string> = { HOTMART: 'Hotmart', KIWIFY: 'Kiwify' }
-
-export type SaleState = 'reversed' | 'unlinked' | 'opened' | 'sent' | 'notSent' | 'noEmail'
+export type SaleState = 'reversed' | 'unlinked' | 'unlinkedNoEmail' | 'opened' | 'sent' | 'notSent' | 'noEmail'
 
 // The one thing the admin needs to know about a sale.
 export function saleState(sale: AdminSale): SaleState {
   if (sale.status === 'REVERSED') return 'reversed'
-  if (!sale.code) return 'unlinked'
+  if (!sale.code) return sale.email ? 'unlinked' : 'unlinkedNoEmail'
   if (sale.redeemed) return 'opened'
   if (sale.emailedAt) return 'sent'
   return sale.email ? 'notSent' : 'noEmail'

@@ -232,7 +232,7 @@ describe('My data: download, delete, forget (e2e)', () => {
       await ctx.prisma.studyReminderSent.createMany({ data: [{ userId: id, day: '2026-01-01', createdAt: daysAgo(91) }, { userId: id, day: '2026-01-02', createdAt: daysAgo(89) }] })
       await ctx.prisma.visitorSalt.createMany({ data: [{ day: '2020-01-01', salt: 'a' }, { day: '2999-01-01', salt: 'b' }] })
 
-      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, visitorSalts: 1 })
+      expect(await forget()).toEqual({ guests: 0, passwordLinks: 1, reminderRecords: 1, buyerEmails: 0, visitorSalts: 1 })
 
       expect((await ctx.prisma.passwordResetToken.findMany()).map((t) => t.tokenHash)).toEqual(['new'])
       expect((await ctx.prisma.visitorSalt.findMany()).map((s) => s.day)).toEqual(['2999-01-01'])

@@ -235,8 +235,15 @@ model CourseProduct {
   @@id([platform, productId])
 }
 
+// Por que uma compra aprovada não chegou a quem comprou (entities/SaleAlert.ts).
+enum SaleAlert {
+  UNLINKED      // o produto não está ligado a um curso
+  NO_EMAIL      // há código, mas não há para onde mandar
+  MAIL_NOT_SENT // o e-mail com o código não saiu
+}
+
 // Uma compra feita na plataforma do autor, avisada por ela. Do comprador só o e-mail, para entregar
-// o código; some quando a compra é devolvida e nem é gravado se o produto não tem curso.
+// o código; some quando a compra é devolvida, ou em 7 dias se ninguém ligar o produto a um curso.
 model CourseSale {
   platform  SalesPlatform
   orderId   String
@@ -245,6 +252,8 @@ model CourseSale {
   course    String?
   email     String?
   emailedAt DateTime?
+  sendingAt DateTime?     // alguém está mandando o código agora: dois avisos juntos, um e-mail só
+  alerted   SaleAlert[]   @default([]) // o que a casa já contou ao dono sobre este pedido
   codeId    String?       @unique
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
