@@ -102,7 +102,7 @@ export function LadderSheet({
         <Sentences>{(first ? m.first : aheadWords(t, place)) ?? ''}</Sentences>
       </p>
       <div className="flex flex-col lg:mt-auto">
-        <div ref={green} className="pt-2 pb-1 lg:py-3">
+        <div ref={green} className="pt-2 pb-0.5 lg:py-3">
           <Button size="lg" data-go className="w-full max-lg:h-11!" onClick={onPlay}>
             {m.play}
           </Button>

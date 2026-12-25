@@ -78,7 +78,7 @@ export default async function PlayPage({
         // `level` names an opponent of the list, or the first win, the way the trail opens it.
         const named: BotLevelKey | null = isBotLevelKey(level) ? level : null
         const next = named || level === LIGHT_BENTO ? null : await nextGame(session)
-        const place = level === LIGHT_BENTO ? ladderPlace([], { fromZero: true }) : (next?.ladder ?? null)
+        const place = level === LIGHT_BENTO ? ladderPlace([], { from: 'zero' }) : (next?.ladder ?? null)
         const onLadder = session && place && isBotRung(place.rung) && params.trocar === undefined ? place : null
         return (
             <PlayHome

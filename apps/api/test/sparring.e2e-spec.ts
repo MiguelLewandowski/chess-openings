@@ -216,6 +216,12 @@ describe('SparringController (e2e)', () => {
     expect(await opponent()).toMatchObject({ level: 'l1200', ladder: { winsToGo: 2 } })
   })
 
+  it('GET /api/sparring/opponent begins on the list for who knows how the pieces move', async () => {
+    await ctx.prisma.user.update({ where: { email: 'player@example.com' }, data: { knowsMoves: 'library' } })
+    const { body } = await request(app.getHttpServer()).get('/api/sparring/opponent').set('Authorization', auth).expect(200)
+    expect(body).toMatchObject({ level: 'l600', ladder: { key: 'l600', startFen: START, winsToGo: 2 } })
+  })
+
   it('ends the first win as a draw after 40 moves, and refuses the start a browser made up', async () => {
     const long = await send({ gameId: randomUUID(), startFen: FIRST_WIN, moves: quietGame(80, FIRST_WIN), player: 'white', resigned: false, level: 'l300' })
     expect(long.body).toMatchObject({ counted: true })

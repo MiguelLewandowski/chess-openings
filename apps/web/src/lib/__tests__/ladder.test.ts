@@ -8,7 +8,7 @@ const pt = messagesFor('pt')
 
 const win = (rung: number): LadderGame => ({ startFen: GAME_LADDER[rung].startFen, level: GAME_LADDER[rung].level, outcome: 'win', unaided: true, fromLesson: false })
 // The place of a student who won every game from the first on.
-const after = (...rungs: number[]): LadderPlace => ladderPlace(rungs.map(win), { fromZero: true })
+const after = (...rungs: number[]): LadderPlace => ladderPlace(rungs.map(win), { from: 'zero' })
 const at = (rung: number, oneWin = false): LadderPlace => after(0, ...Array.from({ length: rung - 1 }, (_, i) => [i + 1, i + 1]).flat(), ...(oneWin ? [rung] : []))
 
 describe('what the page says before a game of the ladder', () => {

@@ -7,9 +7,11 @@ import {
   ladderPlace,
   mainLine,
   opponentOf,
+  playerStart,
   toLadderGame,
   type LadderPlace,
   type NextOpponent,
+  type PlayerStart,
   type RecordedLadderGame,
   type SparringCourse,
 } from '@chess-openings/domain'
@@ -98,19 +100,17 @@ export function findStoredGames(db: Prisma.TransactionClient, userId: string): P
     FROM "SparringGame" WHERE "userId" = ${userId} ORDER BY "createdAt", "id"`
 }
 
-// Learning the moves on the trail: a lesson of the tutorial done, none of an opening, and never
-// said to know how the pieces move.
-async function comesFromZero(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
+async function findPlayerStart(db: Prisma.TransactionClient, userId: string): Promise<PlayerStart> {
   const done = (isTutorial: boolean) => db.userProgress.findFirst({ where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial } } } }, select: { id: true } })
   const [user, tutorial, opening] = await Promise.all([db.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } }), done(true), done(false)])
-  return user?.knowsMoves == null && tutorial !== null && opening === null
+  return playerStart({ knowsMoves: user?.knowsMoves != null, tutorialLessonDone: tutorial !== null, openingLessonDone: opening !== null })
 }
 
 // The student's place on the ladder, and the one before the latest game.
 export async function findLadder(db: Prisma.TransactionClient, userId: string): Promise<{ place: LadderPlace; before: LadderPlace }> {
-  const [stored, fromZero] = await Promise.all([findStoredGames(db, userId), comesFromZero(db, userId)])
+  const [stored, from] = await Promise.all([findStoredGames(db, userId), findPlayerStart(db, userId)])
   const games = stored.map(toLadderGame)
-  return { place: ladderPlace(games, { fromZero }), before: ladderPlace(games.slice(0, -1), { fromZero }) }
+  return { place: ladderPlace(games, { from }), before: ladderPlace(games.slice(0, -1), { from }) }
 }
 
 // The game to offer: the student's place on the ladder, and who to play when it starts elsewhere

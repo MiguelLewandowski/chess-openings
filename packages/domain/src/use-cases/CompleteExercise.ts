@@ -17,6 +17,9 @@ export interface CompleteExerciseInput {
   studentMoves?: number
   // The exercise is the line of an opening lesson: the one that has a pawn (see LessonPawn).
   hasPawn?: boolean
+  // The line changed since the student last practised it (see lineChanged): they have just been shown
+  // the new one.
+  lineChanged?: boolean
 }
 
 export interface PawnWalk {
@@ -55,24 +58,27 @@ export class CompleteExercise {
 
   // Returns computed values only — the caller is responsible for persisting them
   // atomically (e.g., inside a database transaction).
-  async execute({ userId, exerciseId, attempt, studentMoves, hasPawn = false }: CompleteExerciseInput, now: Date = new Date()): Promise<CompleteExerciseResult> {
+  async execute({ userId, exerciseId, attempt, studentMoves, hasPawn = false, lineChanged = false }: CompleteExerciseInput, now: Date = new Date()): Promise<CompleteExerciseResult> {
     const [progress, user] = await Promise.all([
       this.progressRepo.findByUserAndExercise(userId, exerciseId),
       this.userRepo.findStreak(userId),
     ])
 
+    // A line that changed is a new one: it is scheduled like a first practice and says nothing of what
+    // the student remembered, so the pawn stays where the old one took it.
+    const known = lineChanged ? null : progress
     const quality = reviewQuality(attempt, studentMoves)
-    const { sm2Result, early } = schedulePractice(progress, quality, now)
+    const { sm2Result, early } = schedulePractice(known, quality, now)
     // The kind comes from the state before this run: how hard the line was when it was asked.
-    const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(progress), early })
+    const xpBreakdown = practiceXpBreakdown(attempt, { kind: practiceKind(known), early })
     const xpEarned = xpBreakdown.total
 
     const rank = progress?.rank ?? PAWN_HOME
     const pawn: PawnWalk | null = hasPawn
       ? {
           from: rank,
-          to: walkPawn(rank, { quality, revealedMoves: attempt.revealedMoves, before: progress }, now),
-          daysAway: progress && countsAsReview(progress, now) ? daysAway(progress, now) : null,
+          to: walkPawn(rank, { quality, revealedMoves: attempt.revealedMoves, before: known }, now),
+          daysAway: known && countsAsReview(known, now) ? daysAway(known, now) : null,
         }
       : null
 

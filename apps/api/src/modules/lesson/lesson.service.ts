@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { courseLocked, opensCourse } from '../../infrastructure/lesson-access.query'
+import { playedSinceChange } from '../../infrastructure/line-change.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
 import { canOpenLesson, courseKeyOf, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
@@ -63,16 +64,11 @@ export class LessonService {
     const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
     const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
     const practice = lesson.exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
-    const changed = practice !== undefined && practice.progress.length > 0 && !(await this.hasPracticedSince(lesson.lineChangedAt, practice.id, reader.userId))
+    const changed = practice !== undefined && practice.progress.length > 0 && !(await playedSinceChange(this.prisma, { userId: reader.userId, exerciseId: practice.id, lineChangedAt: lesson.lineChangedAt }))
     const [knownMoves, paths] = await Promise.all([this.knownMoves(lesson, reader.userId), this.paths(lesson, reader.userId, changed)])
     const { status, accessMode: mode, freeLessonCount } = lesson.opening
     const opening = { ...lesson.opening, access: { status, mode, freeLessonCount, granted } }
     return { ...lesson, opening, exercises, knownMoves, paths, changed } as unknown as LessonDetail
-  }
-
-  private async hasPracticedSince(lineChangedAt: Date | null, exerciseId: string, userId: string): Promise<boolean> {
-    if (lineChangedAt === null) return true
-    return (await this.prisma.practiceSubmission.count({ where: { userId, exerciseId, createdAt: { gt: lineChangedAt } } })) > 0
   }
 
   private async knownMoves(
