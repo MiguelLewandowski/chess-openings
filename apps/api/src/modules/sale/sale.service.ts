@@ -7,7 +7,8 @@ import {
   SaleNotDeliverableError,
   SaleNotFoundError,
   SendCourseCode,
-  type CourseSale,
+  SettleSale,
+  WarnUnreadableNotice,
   type IMailer,
   type ISaleNoticeReader,
   type RawNotice,
@@ -45,6 +46,8 @@ export class SaleService {
   private readonly recordSale: RecordSale
   private readonly linkSoldProduct: LinkSoldProduct
   private readonly sendCourseCode: SendCourseCode
+  private readonly settleSale: SettleSale
+  private readonly warnUnreadable: WarnUnreadableNotice
 
   constructor(
     private readonly prisma: PrismaService,
@@ -57,6 +60,8 @@ export class SaleService {
     this.recordSale = new RecordSale(sales, (size) => randomBytes(size))
     this.linkSoldProduct = new LinkSoldProduct(sales, (size) => randomBytes(size))
     this.sendCourseCode = new SendCourseCode(sales, mailer)
+    this.settleSale = new SettleSale(sales, this.sendCourseCode, mailer)
+    this.warnUnreadable = new WarnUnreadableNotice(mailer)
   }
 
   async receive(platform: SalesPlatform, raw: RawNotice): Promise<void> {
@@ -68,6 +73,9 @@ export class SaleService {
     }
     if (read.kind === 'unreadable') {
       this.logger.warn(`${platform} notice refused: could not read "${read.field}".`)
+      void this.warnUnreadable
+        .execute({ platform, field: read.field, fields: read.fields }, getWebOrigin())
+        .catch((error: unknown) => this.logger.error(`${platform}: the house was not told about an unreadable notice (${mailFailure(error)}).`))
       throw new UnprocessableEntityException({ code: 'NOTICE_UNREADABLE', message: `Could not read "${read.field}".` })
     }
     if (read.kind === 'ignored') return
@@ -75,15 +83,28 @@ export class SaleService {
     const sale = await this.recordSale.execute(read.notice)
     this.logger.log(`${platform} ${sale.orderId}: ${sale.status}${sale.course ? '' : ', product not linked to a course'}`)
     // After the answer: the platform gives up on a slow one, and sends the notice again.
-    if (sale.status === 'APPROVED' && sale.code && sale.email && !sale.emailedAt) void this.deliver(sale)
+    void this.settle(sale)
   }
 
-  private async deliver(sale: CourseSale): Promise<void> {
+  // Nobody waits for it, so it never throws.
+  private async settle(key: SaleKey): Promise<void> {
+    const order = `${key.platform} ${key.orderId}`
     try {
-      await this.sendCourseCode.execute({ key: sale, webOrigin: getWebOrigin() })
+      const { codeNotSent, houseNotTold } = await this.settleSale.execute({ key, webOrigin: getWebOrigin() })
+      if (codeNotSent) this.logger.error(`${order}: the e-mail with the code did not leave (${mailFailure(codeNotSent)}).`)
+      if (houseNotTold) this.logger.error(`${order}: the house was not told (${mailFailure(houseNotTold)}).`)
     } catch (error) {
-      this.logger.error(`${sale.platform} ${sale.orderId}: the e-mail with the code did not leave (${mailFailure(error)}).`)
+      this.logger.error(`${order}: not settled (${mailFailure(error)}).`)
     }
+  }
+
+  // One at a time: the mail server may be the one in trouble.
+  private async settleAll(keys: readonly SaleKey[]): Promise<void> {
+    for (const key of keys) await this.settle(key)
+  }
+
+  async settlePending(): Promise<void> {
+    await this.settleAll(await this.settleSale.findUnsettled())
   }
 
   // The admin's button: waits for the e-mail, to say whether it left.
@@ -100,7 +121,9 @@ export class SaleService {
 
   async linkProduct(link: LinkProductDto): Promise<{ delivered: number }> {
     try {
-      return { delivered: await this.linkSoldProduct.execute(link) }
+      const waiting = await this.linkSoldProduct.execute(link)
+      void this.settleAll(waiting)
+      return { delivered: waiting.length }
     } catch (error) {
       throw toHttp(error)
     }

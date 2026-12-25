@@ -1,5 +1,7 @@
 import type { RandomBytes } from '../entities/AccessCode'
 import { applyNotice, courseDeliveryEmail, linkSale, redeemLink, type CourseSale, type SaleKey, type SaleNotice, type SalesPlatform } from '../entities/CourseSale'
+import { CONTACT_EMAIL } from '../entities/PreviewNote'
+import { saleAlertEmail, unreadableNoticeEmail, type SaleAlertReason, type UnreadableNotice } from '../entities/SaleAlert'
 import type { ICourseSaleRepository } from '../repositories/ICourseSaleRepository'
 import type { IMailer } from '../services/IMailer'
 import { CourseNotFoundError } from './ManageCourseAccess'
@@ -19,15 +21,14 @@ export class RecordSale {
   }
 }
 
-// Says which course a product opens. Sales already approved get their code. Their buyers' e-mails were not
-// kept, so the admin sends each link, or has the platform send the notice again.
+// Says which course a product opens. Sales already approved get their code; SettleSale sends it.
 export class LinkSoldProduct {
   constructor(
     private readonly sales: ICourseSaleRepository,
     private readonly randomBytes: RandomBytes,
   ) {}
 
-  async execute({ platform, productId, course }: { platform: SalesPlatform; productId: string; course: string }): Promise<number> {
+  async execute({ platform, productId, course }: { platform: SalesPlatform; productId: string; course: string }): Promise<SaleKey[]> {
     if (!(await this.sales.courseTitle(course))) throw new CourseNotFoundError(course)
     await this.sales.linkProduct(platform, productId, course)
     const waiting = await this.sales.findWithoutCode(platform, productId)
@@ -37,7 +38,7 @@ export class LinkSoldProduct {
         return linkSale(current, course, this.randomBytes)
       })
     }
-    return waiting.length
+    return waiting
   }
 }
 
@@ -74,5 +75,89 @@ export class SendCourseCode {
     const mail = courseDeliveryEmail(course.language, { courseName: course.name, code: sale.code, link: redeemLink(webOrigin, sale.code) })
     await this.mailer.send({ to, ...mail })
     await this.sales.setDelivery(key, to, this.now())
+  }
+}
+
+const MINUTE_MS = 60 * 1000
+// Longer than the mailer's slowest try.
+const DELIVERY_TURN_MS = 10 * MINUTE_MS
+const SETTLE_AFTER_MS = 5 * MINUTE_MS
+
+const salesPageOf = (webOrigin: string) => `${webOrigin.replace(/\/+$/, '')}/admin/vendas`
+
+// What went wrong, for the log. Nothing: the code left, or the house was told why not.
+export interface SettleFailures {
+  codeNotSent?: unknown
+  houseNotTold?: unknown
+}
+
+// Whoever paid gets the code, or the house hears why, once per order and reason. Safe to repeat and
+// to run twice at the same time.
+export class SettleSale {
+  constructor(
+    private readonly sales: ICourseSaleRepository,
+    private readonly sendCourseCode: SendCourseCode,
+    private readonly mailer: IMailer,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async execute({ key, webOrigin }: { key: SaleKey; webOrigin: string }): Promise<SettleFailures> {
+    const sale = await this.sales.find(key)
+    if (!sale || sale.status === 'REVERSED' || sale.emailedAt) return {}
+    if (!sale.code) return this.tellHouse(key, 'UNLINKED', webOrigin)
+    if (!sale.email) return this.tellHouse(key, 'NO_EMAIL', webOrigin)
+
+    const now = this.now()
+    if (!(await this.sales.claimDelivery(key, now, new Date(now.getTime() - DELIVERY_TURN_MS)))) return {}
+    try {
+      await this.sendCourseCode.execute({ key, webOrigin })
+      return {}
+    } catch (codeNotSent) {
+      await this.sales.releaseDelivery(key)
+      return { codeNotSent, ...(await this.tellHouse(key, 'MAIL_NOT_SENT', webOrigin)) }
+    }
+  }
+
+  // The sales nobody finished: the process died in the middle, or the mail server was down and not
+  // even the warning left.
+  findUnsettled(): Promise<SaleKey[]> {
+    return this.sales.findUnsettled(new Date(this.now().getTime() - SETTLE_AFTER_MS))
+  }
+
+  private async tellHouse(key: SaleKey, reason: SaleAlertReason, webOrigin: string): Promise<SettleFailures> {
+    if (!(await this.sales.claimAlert(key, reason))) return {}
+    try {
+      await this.mailer.send({ to: CONTACT_EMAIL, ...saleAlertEmail(reason, key, salesPageOf(webOrigin)) })
+      return {}
+    } catch (houseNotTold) {
+      await this.sales.releaseAlert(key, reason)
+      return { houseNotTold }
+    }
+  }
+}
+
+const UNREADABLE_EVERY_MS = 60 * MINUTE_MS
+
+// A true notice the app could not read belongs to no order, so it is told once an hour at most. The
+// last time is kept in memory: a restart costs one repeated e-mail.
+export class WarnUnreadableNotice {
+  private readonly toldAt = new Map<SalesPlatform, number>()
+
+  constructor(
+    private readonly mailer: IMailer,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async execute(notice: UnreadableNotice, webOrigin: string): Promise<void> {
+    const { platform } = notice
+    const now = this.now().getTime()
+    if (now - (this.toldAt.get(platform) ?? -Infinity) < UNREADABLE_EVERY_MS) return
+    this.toldAt.set(platform, now)
+    try {
+      await this.mailer.send({ to: CONTACT_EMAIL, ...unreadableNoticeEmail(notice, salesPageOf(webOrigin)) })
+    } catch (error) {
+      this.toldAt.delete(platform)
+      throw error
+    }
   }
 }
