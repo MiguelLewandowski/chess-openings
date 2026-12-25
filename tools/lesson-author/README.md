@@ -424,7 +424,7 @@ com o motivo: `1.d4 g6: o mesmo esquema serve`.
 |---|---|
 | Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
-| Cartão repetido, raro (menos de 0,5% das partidas) ou que quase todos acertam | |
+| Cartão repetido ou que quase todos acertam; cartão que volta na revisão (Armadilha) em posição rara, menos de 0,5% das partidas e fora das dispensas | |
 | Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |
 | "Decisiva" abaixo de 3,00; "equilibrada" acima de 1,00; "melhor" com desvantagem | "Equilibrada" acima de 0,60; "melhor" abaixo de 0,25 |
 | Linha citada no texto que não é legal | |
@@ -460,6 +460,8 @@ pnpm lessons:alternatives <curso>.medidas.json --slug <slug> --apply
   vale tudo o que cumpre o pedido.
 - Havendo mate em 1, ganhar de outro jeito é deslize: "Ainda ganha, mas havia mate agora."
 - A demonstração de uma lição que tem exercício próprio só recebe os lances que também servem.
+- Lance popular que passa do limite por pouco (perde até 0,50, ou até 0,80 onde o do curso seria a única
+  resposta) é medido de novo, mais fundo, antes de virar erro.
 - **Motivos**: saem do tabuleiro, só em português. Para trocar algum, `--motivos <arquivo>` com
   `[{ "fen", "san", "why" }]`. Num lance que também serve, o motivo passa a recusá-lo neste exercício.
   Motivo sem lugar é avisado, e a saída é com erro.

@@ -1,8 +1,8 @@
-import { ALSO_GOOD_MAX_LOSS, alternativesTo, MISS_MIN_LOSS, popularMistakes, positionKey, SHARE_MIN_GAMES, WHY_MAX_LENGTH, type MoveAlternatives, type PopularMistake } from '@chess-openings/domain'
+import { ALSO_GOOD_MAX_LOSS, alternativesTo, hasOneAnswer, MISS_MIN_LOSS, popularMistakes, positionKey, SHARE_MIN_GAMES, WHY_MAX_LENGTH, type MoveAlternatives, type PopularMistake } from '@chess-openings/domain'
 import { Chess } from 'chess.js'
 import type { Chapter, Color } from './chess/types'
 import { contradictions, practiceMoves, studentMoves, type Contradiction, type Course } from './course'
-import { alternativesOf, clampedCp, measurePosition, type Explorer } from './measure'
+import { alternativesOf, clampedCp, measurePosition, type Explorer, type PositionMeasure } from './measure'
 import { allNodes } from './pgn/read'
 import { askOf, damageOf, disobeys, MATE_MISSED, temptation, type Ask } from './reasons'
 import { solvedAnswer } from './solved'
@@ -172,7 +172,7 @@ async function measureAsked({ fen, student, sans, graded }: Asked, deps: Measure
   if (stats && stats.total >= SHARE_MIN_GAMES) {
     const measure = await measurePosition(fen, student, deps.engine, deps.explorer!, [...sans.keys()])
     for (const san of sans.keys()) {
-      const found = measure && alternativesOf(measure, san)
+      const found = measure && (await secondLook(fen, student, measure, san, deps))
       if (found) answers[san] = explained(fen, found)
     }
     return { games: stats.total, shares: stats.moves.map(({ san, share }) => ({ san, share })), answers }
@@ -182,6 +182,34 @@ async function measureAsked({ fen, student, sans, graded }: Asked, deps: Measure
     if (found) answers[san] = graded ? found : { also: found.also, miss: [] }
   }
   return { shares: [], answers }
+}
+
+// Pawns. Near the border the quick measure is often wrong: of 103 popular moves it called a mistake
+// in one course, 24 were as good as the course's. None of those had lost more than this.
+const NEAR_LOSS = 0.5
+// Further where the course's move would be the only answer: another good one spoils the question.
+const NEAR_LOSS_OF_ONE_ANSWER = 0.8
+
+async function secondLook(fen: string, student: Color, measure: PositionMeasure, san: string, deps: MeasureDeps): Promise<MoveAlternatives | null> {
+  const quick = alternativesOf(measure, san)
+  const own = measure.moves.find((m) => m.san === san)
+  if (!quick || !own) return quick
+  const near = hasOneAnswer(own.share, quick) ? NEAR_LOSS_OF_ONE_ANSWER : NEAR_LOSS
+  const unsure = popularMistakes(quick).filter((m) => m.loss <= near).map((m) => m.san)
+  if (unsure.length === 0) return quick
+
+  const book = await settled(fen, own, student, deps)
+  const moves: PositionMeasure['moves'] = []
+  for (const move of measure.moves) {
+    if (!unsure.includes(move.san)) {
+      moves.push(move)
+      continue
+    }
+    const { cp, line } = await settled(fen, move, student, deps)
+    // Deep against deep; the moves nobody looked at again stay quick against quick.
+    moves.push({ ...move, line, cp: own.cp - (book.cp - cp) })
+  }
+  return alternativesOf({ ...measure, moves }, san)
 }
 
 const explained = (fen: string, { also, miss, slip }: MoveAlternatives): MoveAlternatives => {
