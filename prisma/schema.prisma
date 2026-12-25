@@ -834,6 +834,48 @@ model CoordinateRound {
   @@index([userId, createdAt])
 }
 
+// --- MEU REPERTÓRIO ---
+
+// Faixa de rating, na escala da Lichess (RatingBand, no domínio).
+enum RatingBand {
+  UP_TO_1000
+  FROM_1000
+  FROM_1400
+  FROM_1800
+}
+
+// O que se joga em cada posição, por faixa. Dado público da Lichess, sem ligação com pessoa: só a
+// importação escreve (pnpm repertoire:import).
+model PositionFrequency {
+  // FEN sem os contadores (positionKey, no domínio).
+  key    String
+  band   RatingBand
+  // A posição inicial já passa de 2 bilhões de partidas numa faixa: não cabe em Int.
+  games  BigInt
+  // Quantos peões se perde ali em média, contra o melhor lance; nulo sem avaliação.
+  cost   Float?
+  // [{ san, games, next }]; next é a chave da posição seguinte.
+  moves  Json
+  readAt DateTime
+
+  @@id([key, band])
+  @@index([band])
+}
+
+// Quanto custa cada lance e o que ele faz no tabuleiro. Não depende da faixa.
+model PositionAnswer {
+  key    String
+  san    String
+  loss   Float
+  // A melhor resposta do outro lado (SAN).
+  reply  String?
+  // MoveFact[], no domínio: fato conferido por programa, nunca frase solta.
+  facts  Json
+  readAt DateTime
+
+  @@id([key, san])
+}
+
 // --- SISTEMA DE GESTÃO (B2B / PROFESSORES) ---
 
 model Classroom {
