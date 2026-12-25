@@ -112,6 +112,25 @@ describe('auditCourse', () => {
     expect((await audit(`${course}\n${trap}`, { engine, explorer, waived })).blocks).toEqual([])
   })
 
+  it('should keep an easy card when the course says why', async () => {
+    const engine = engineOf({ [AFTER_NC6]: [['Nf3', 40], ['h4', -100]] })
+    const explorer = gamesOf({ ...ALWAYS, [AFTER_NC6]: { Nf3: 0.95, h4: 0.05 } })
+    const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
+    expect((await audit(`${LESSON}\n${CARD}`, { engine, explorer, waived })).blocks).toEqual([])
+  })
+
+  it('should let a waived move lose a little, and still say so, but never a blunder', async () => {
+    const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
+    const losing = (cp: number) => ({ engine: engineOf({ [AFTER_NC6]: [['d4', cp], ['Nf3', 0]] }) })
+    expect((await audit(LESSON, losing(63))).blocks).toHaveLength(1)
+
+    const small = await audit(LESSON, { ...losing(63), waived })
+    expect(small.blocks).toEqual([])
+    expect(small.warnings).toContainEqual(expect.stringContaining('perde 0,63'))
+
+    expect((await audit(LESSON, { ...losing(140), waived })).blocks).toHaveLength(1)
+  })
+
   it('should block a common reply without an answer, unless waived', async () => {
     const explorer = gamesOf({ '1.e4 e5 2.Bc4': { Nc6: 0.9, d6: 0.1 } })
     const two = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 Nf6 3. d3')}`

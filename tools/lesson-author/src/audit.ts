@@ -22,7 +22,8 @@ export interface AuditDeps {
   explorer: Explorer
   tablebase: Tablebase
   language: Language
-  // Holes left open on purpose (see readWaivers), by position.
+  // Exceptions written down with their reason (see readWaivers), by position: a hole left open, a
+  // card kept, a move the engine likes less than another.
   waived: ReadonlySet<string>
   onProgress?: (done: number, total: number) => void
 }
@@ -30,6 +31,8 @@ export interface AuditDeps {
 const LOSS = { block: 50, warn: 25 }
 // A model game is one somebody played: only a real mistake of the student's side stops it.
 const GAME_LOSS = { block: 100, warn: 50 }
+// A waiver covers a matter of taste, never a blunder.
+const WAIVED_LOSS = { block: 100, warn: 25 }
 // Another good move blocks a card when people play it and it is not a close call.
 const POPULAR_SHARE = 0.05
 const CLEARLY_AS_GOOD_CP = 20
@@ -114,7 +117,7 @@ async function checkMoves(course: Course, deps: AuditDeps, found: Findings): Pro
       found.moves++
       continue
     }
-    const limits = move.part === 'GAMES' ? GAME_LOSS : LOSS
+    const limits = move.part === 'GAMES' ? GAME_LOSS : deps.waived.has(positionKey(fenBefore)) ? WAIVED_LOSS : LOSS
     const measure = await measurePosition(fenBefore, course.student, deps.engine, deps.explorer, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) {
@@ -182,10 +185,10 @@ async function checkCards(course: Course, deps: AuditDeps, measures: Map<string,
       if (matters.length > 0) found.blocks.push(`${name}: ${matters.map((a) => a.san).join(', ')} também serve e contaria como erro`)
       const minor = missing.filter((a) => !matters.includes(a))
       if (minor.length > 0) found.warnings.push(`${name}: ${minor.map((a) => a.san).join(', ')} também serve(m), mas quase ninguém joga ou é por pouco`)
-      if (!reach) continue
+      if (!reach || deps.waived.has(key)) continue
       // A rare position only costs the student when it comes back for review: a Critical card is a
       // question inside the lesson.
-      const rareCounts = isLine(lesson) && comesBackForReview(card.kind) && !deps.waived.has(key)
+      const rareCounts = isLine(lesson) && comesBackForReview(card.kind)
       const problem = cardProblem(measure, answer.san, rareCounts ? (reach.get(key) ?? 0) : 1)
       if (problem) found.blocks.push(`${name}: não merece cartão, ${problem}`)
     }
