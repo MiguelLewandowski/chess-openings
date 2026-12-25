@@ -21,7 +21,7 @@ import { bookOffer } from '@/lib/book-offer'
 import { bookCover, isOpeningBook, shelfCover } from '@/lib/bookshelf'
 import { courseFacts } from '@/lib/course-facts'
 import { courseSale } from '@/lib/course-sale'
-import { courseAction, courseIndex, notebookNotes, type CourseAction, type NotebookNote } from '@/lib/course-index'
+import { courseAction, courseIndex, notebookNotes, teachesWholeOpening, type CourseAction, type NotebookNote } from '@/lib/course-index'
 import { paywalledLessonIds, unlockSample } from '@/lib/course-access'
 import { courseName } from '@/lib/course-name'
 import { whenBack } from '@/lib/pawn'
@@ -120,7 +120,7 @@ export function CourseNotebook({
         <div className="mt-2 space-y-7 sm:mt-3 sm:space-y-8">
           <BookOpening
             book={book}
-            promise={opening.description ?? (over ? t.finished : messages.book.promise)}
+            promise={opening.description ?? (over ? t.finished : messages.book[teachesWholeOpening(groups) ? 'wholePromise' : 'promise'])}
             moves={aboutLines ? (cover?.moves ?? null) : null}
             facts={started ? [] : courseFacts({ audience: opening.audience, minutesPerLesson: opening.minutesPerLesson, author: author?.name ?? null }, messages.book.facts)}
             author={author}
