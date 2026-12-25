@@ -1,4 +1,4 @@
-import type { MoveSummary } from '@chess-openings/domain'
+import type { LessonNextStep, MoveSummary } from '@chess-openings/domain'
 import type { Drawing, Ink } from './board/drawing'
 import type { Square } from './board/squares'
 import { ChessWrapper } from './chess'
@@ -54,6 +54,31 @@ export function hintShapes(fen: string, san: string | undefined, level: 0 | 1 | 
 // The arrow of a move to play, in the green of "go".
 export function moveArrow(fen: string, san: string): Drawing[] {
   return hintShapes(fen, san, 2).map((shape) => ({ ...shape, ink: 'green' }))
+}
+
+// The moves of a plan, numbered. Castling and then the rook to e1 go along the same squares: each
+// arrow keeps to its side.
+export function planArrows(steps: readonly Pick<LessonNextStep, 'from' | 'to'>[]): Drawing[] {
+  return steps.map((step, index) => ({
+    from: step.from as Square,
+    to: step.to as Square,
+    ink: 'green',
+    mark: String(index + 1),
+    aside: steps.some((other) => other !== step && overlap(step, other)),
+  }))
+}
+
+type Way = Pick<LessonNextStep, 'from' | 'to'>
+const pointOf = (square: string) => [square.charCodeAt(0), Number(square[1])]
+
+// On one straight line, with a stretch in common.
+function overlap(a: Way, b: Way): boolean {
+  const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = [a.from, a.to, b.from, b.to].map(pointOf)
+  const away = (x: number, y: number) => (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+  if (away(cx, cy) !== 0 || away(dx, dy) !== 0) return false
+  const along = (x: number, y: number) => (bx - ax) * (x - ax) + (by - ay) * (y - ay)
+  const [low, high] = [along(cx, cy), along(dx, dy)].sort((one, other) => one - other)
+  return low < along(bx, by) && high > 0
 }
 
 // The author's drawings the sentence on the page is about: a square it names, an arrow to a square

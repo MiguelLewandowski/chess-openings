@@ -162,10 +162,18 @@
 .ls-answer .ls-voice[data-past] { font-size: 18px; color: var(--color-ink-700); }
 .ls-memory .ls-voice[data-long] { font-size: 17px; line-height: 1.3; }
 
+/* ── What now: what the student has, and the next moves as they are numbered on the board ── */
+.ls-plan ol { margin-top: 10px; }
+.ls-plan li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 6px 0; font-size: 19px; line-height: 1.32; color: var(--color-ink-900); }
+.ls-plan li > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--color-accent); border-radius: 50%; font-family: var(--font-body); font-size: 16px; line-height: 1; font-weight: 700; color: var(--color-accent); }
+.ls-plan b { font-weight: 600; }
+
 /* ── What stays: the page written from memory and the pawn that walked with it ── */
 .ls-close { min-height: 100%; display: flex; flex-direction: column; }
 .ls-close .ls-title { margin-bottom: 4px; font-size: 32px; }
 .ls-close .ls-voice { font-size: 18px; line-height: 1.34; }
+.ls-otherwise { margin-top: 8px; font-size: 17px; line-height: 1.32; color: var(--color-ink-800); }
+.ls-otherwise h3 { font-weight: 600; color: var(--color-ink-900); }
 /* What got away, on a slip like the question's: the best advice of the page, and still not a second button. */
 .ls-again { flex: none; min-height: 44px; margin: 8px -8px 4px; padding: 7px 14px 9px; text-align: left; }
 /* On a phone the ringed rows are right below. */
@@ -236,6 +244,9 @@
   .ls-more { margin-top: 0; }
   .ls-kicker + .ls-title { margin-bottom: 7px; }
   .ls-page { --h: 28px; font-size: 21px; }
+  .ls-plan ol { margin-top: 4px; }
+  .ls-otherwise { margin-top: 4px; font-size: 16px; line-height: 1.28; }
+  .ls-plan li { padding: 3px 0; font-size: 17px; line-height: 1.26; }
   .ls-page [data-near=fourth] { display: none; }
   .ls-answer { margin-top: 10px; }
   .ls-memory .ls-answer { margin-top: 6px; }
@@ -294,6 +305,10 @@
   .ls-kicker { font-size: 19px; }
   .ls-kicker + .ls-title { margin-bottom: 14px; }
   .ls-move { margin-bottom: 12px; font-size: 34px; }
+  .ls-plan ol { margin-top: 14px; }
+  .ls-otherwise { margin-top: 14px; font-size: 19px; }
+  .ls-plan li { grid-template-columns: 30px minmax(0, 1fr); padding: 8px 0; font-size: 22px; }
+  .ls-plan li > span { width: 30px; height: 30px; font-size: 17px; }
   .ls-tile { width: 42px; height: 42px; }
   .ls-page { --h: clamp(21px, (100cqh - 372px) / var(--l, 8), 44px); font-size: min(27px, var(--h) * .78); }
   .ls-sides, .ls-page :is([data-near=old], [data-near=fourth], [data-near=ahead]) { display: grid; }

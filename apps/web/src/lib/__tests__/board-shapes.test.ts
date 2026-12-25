@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { citedShapes, hintShapes, moveArrow, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
+import { citedShapes, hintShapes, moveArrow, planArrows, toBoardShapes, withoutPlayableArrows } from '@/lib/board-shapes'
 
 describe('toBoardShapes', () => {
   it('returns no shapes when there are no markers', () => {
@@ -23,6 +23,25 @@ describe('toBoardShapes', () => {
 
   it('falls back to green for an unknown color code', () => {
     expect(toBoardShapes({ arrows: ['Xc4f7'] })).toEqual([{ from: 'c4', to: 'f7', ink: 'green' }])
+  })
+})
+
+describe('planArrows', () => {
+  const step = (way: string) => ({ from: way.slice(0, 2), to: way.slice(2) })
+  const aside = (...ways: string[]) => planArrows(ways.map(step)).map((arrow) => arrow.aside)
+
+  it('numbers the moves in order', () => {
+    expect(planArrows([step('g1f3'), step('d2d4')])).toEqual([
+      { from: 'g1', to: 'f3', ink: 'green', mark: '1', aside: false },
+      { from: 'd2', to: 'd4', ink: 'green', mark: '2', aside: false },
+    ])
+  })
+
+  it('sets apart only the arrows that share a stretch of the same line', () => {
+    expect(aside('e1g1', 'f1e1', 'd2d4')).toEqual([true, true, false])
+    expect(aside('d1b3', 'b3f7')).toEqual([false, false])
+    expect(aside('e2e3', 'e3e4')).toEqual([false, false])
+    expect(aside('a1a4', 'b1b4')).toEqual([false, false])
   })
 })
 
