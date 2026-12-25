@@ -194,6 +194,18 @@ describe('The checkout of the house (e2e)', () => {
       expect(await purchase(payment)).toMatchObject({ amount: 1000, currency: 'USD', country: 'US', presale: true, returnState: null })
     })
 
+    it.each([
+      ['pt', 'Sua compra está garantida: Sicilian Defense', /[^n]\/resgatar\//],
+      ['en', 'Your purchase is confirmed: Sicilian Defense', /\/en\/resgatar\//],
+      ['es', 'Tu compra está confirmada: Sicilian Defense', /\/es\/resgatar\//],
+    ])('the e-mail of the purchase speaks the language it was made in, and links to it: %s', async (language, subject, link) => {
+      const { body } = await open(null, { language }).expect(200)
+      await notice('checkout.session.completed', stripe.pay(sessionOf(body.url), { email: 'c@example.com' })).expect(200)
+      await until(() => outbox.length > 0)
+      expect(outbox).toMatchObject([{ to: 'c@example.com', subject }])
+      expect(outbox[0].text).toMatch(link)
+    })
+
     it('about something else changes nothing', async () => {
       await notice('charge.refunded', null).expect(200)
       await notice('checkout.session.completed', 'pi_of_another_shop').expect(200)
