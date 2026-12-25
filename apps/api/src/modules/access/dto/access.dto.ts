@@ -21,7 +21,7 @@ export class RedeemAccessCodeResponseDto {
 
 export class AccessCodePreviewDto {
   @ApiProperty({ example: 'defesa-siciliana', description: 'The course: a family slug, or an opening slug.' }) course: string
-  @ApiProperty({ enum: ['ready', 'expired', 'used'] }) status: AccessCodeStatus
+  @ApiProperty({ enum: ['ready', 'expired', 'used', 'refunded'] }) status: AccessCodeStatus
 }
 
 export class GenerateAccessCodesDto {

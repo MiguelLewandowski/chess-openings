@@ -178,7 +178,9 @@ describe('Sale notices (e2e)', () => {
 
     await refund().expect(200)
     expect(await ctx.prisma.courseAccess.count()).toBe(0)
-    await redeem(student, code).expect(410)
+    // The old link says the purchase was refunded, not that the code expired, with or without an account.
+    expect((await redeem(student, code).expect(410)).body.code).toBe('ACCESS_CODE_REFUNDED')
+    expect((await http().post('/api/access/preview').send({ code }).expect(200)).body.status).toBe('refunded')
     expect((await sales()).sales).toMatchObject([{ status: 'REVERSED', email: null }])
   })
 

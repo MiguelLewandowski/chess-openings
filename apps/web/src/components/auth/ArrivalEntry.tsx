@@ -3,6 +3,7 @@
 import type { AccessCodeStatus } from '@chess-openings/domain';
 import { GuestEntryButton } from '@/components/GuestButton';
 import { FormError, FormNote } from '@/components/auth/FormParts';
+import { CodeHelp } from '@/components/course/CodeHelp';
 import { LegalNote } from '@/components/legal/LegalNote';
 import { useI18n } from '@/i18n/client';
 
@@ -21,8 +22,17 @@ export function ArrivalEntry({ next, startNow, codeStatus }: ArrivalEntryProps) 
   const text = t.auth.arrival;
 
   if (next.startsWith('/resgatar')) {
-    if (codeStatus === 'invalid') return <FormError message={t.access.errors.ACCESS_CODE_INVALID} />;
-    return <FormNote>{codeStatus === 'used' ? text.codeUsed : codeStatus === 'expired' ? text.codeExpired : t.access.redeem.registerHint}</FormNote>;
+    if (codeStatus === null || codeStatus === 'ready') return <FormNote>{t.access.redeem.registerHint}</FormNote>;
+    const { redeem, errors } = t.access;
+    const code = next.split('/').pop() ?? '';
+    return (
+      <>
+        {codeStatus === 'invalid' ? <FormError message={errors.ACCESS_CODE_INVALID} /> : <FormNote>{text.problems[codeStatus]}</FormNote>}
+        <p className="-mt-2 mb-5 text-body leading-snug text-ink-700">
+          <CodeHelp text={codeStatus === 'refunded' ? redeem.helpMistake : redeem.help} code={code} subject={redeem.helpSubject} />
+        </p>
+      </>
+    );
   }
   if (!startNow) return null;
 

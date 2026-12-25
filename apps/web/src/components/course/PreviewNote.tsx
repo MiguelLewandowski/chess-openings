@@ -32,7 +32,7 @@ export function PreviewNote({ course, lessonId, lesson }: { course: string; less
   }
   const send = () =>
     startTransition(async () => {
-      const sent = await sendPreviewNote({ lessonId, move, text: note }).catch(() => false)
+      const sent = await sendPreviewNote({ lessonId, move, fen: current?.fen ?? null, text: note }).catch(() => false)
       if (sent) setNote('')
       setState(sent ? 'sent' : 'failed')
     })

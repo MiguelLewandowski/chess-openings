@@ -1,4 +1,4 @@
-import { canOpenLesson, LANGUAGES, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
+import { canOpenLesson, LANGUAGES, type AccessCodeStatus, type CourseOffer, type Language, type LessonSummary, type OpeningSummary } from '@chess-openings/domain'
 import { format } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 
@@ -52,11 +52,12 @@ export type RedeemErrorCode =
   | 'ACCESS_CODE_INVALID'
   | 'ACCESS_CODE_EXPIRED'
   | 'ACCESS_CODE_EXHAUSTED'
+  | 'ACCESS_CODE_REFUNDED'
   | 'GUEST_CANNOT_REDEEM'
   | 'TOO_MANY'
   | 'UNKNOWN'
 
-const API_CODES = ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'GUEST_CANNOT_REDEEM'] as const
+const API_CODES = ['ACCESS_CODE_INVALID', 'ACCESS_CODE_EXPIRED', 'ACCESS_CODE_EXHAUSTED', 'ACCESS_CODE_REFUNDED', 'GUEST_CANNOT_REDEEM'] as const
 
 // Why a redeem failed, from the API's status and error code; the screen writes it in its language.
 export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode {
@@ -67,6 +68,17 @@ export function redeemErrorCode(status: number, body: unknown): RedeemErrorCode 
   // 400: the validation refused the text before looking it up, so it is not a code either.
   if (status === 400) return 'ACCESS_CODE_INVALID'
   return 'UNKNOWN'
+}
+
+const STATUS_PROBLEM = {
+  used: 'ACCESS_CODE_EXHAUSTED',
+  expired: 'ACCESS_CODE_EXPIRED',
+  refunded: 'ACCESS_CODE_REFUNDED',
+} as const satisfies Record<Exclude<AccessCodeStatus, 'ready'>, RedeemErrorCode>
+
+/** Why a code looked up before there is an account opens nothing; null when it is good. */
+export function codeProblem(status: AccessCodeStatus): RedeemErrorCode | null {
+  return status === 'ready' ? null : STATUS_PROBLEM[status]
 }
 
 /** The account pages, coming back to the code. Only what fits a safe path (see safeNextPath). */

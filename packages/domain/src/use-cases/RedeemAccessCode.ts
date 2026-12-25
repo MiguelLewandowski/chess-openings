@@ -20,6 +20,12 @@ export class AccessCodeExhaustedError extends Error {
   }
 }
 
+export class AccessCodeRefundedError extends Error {
+  constructor() {
+    super('A compra deste código foi devolvida, e ele não abre mais o curso.')
+  }
+}
+
 export class GuestCannotRedeemError extends Error {
   constructor() {
     super('Crie uma conta para usar o código: assim o curso fica salvo com você.')
@@ -58,6 +64,7 @@ export class RedeemAccessCode {
     if (await this.access.hasAccess(userId, found.course)) return { course: found.course, alreadyHadAccess: true }
 
     const status = accessCodeStatus(found, this.now())
+    if (status === 'refunded') throw new AccessCodeRefundedError()
     if (status === 'expired') throw new AccessCodeExpiredError()
     if (status === 'used') throw new AccessCodeExhaustedError()
     if (!(await this.codes.consumeAndGrant(found.id, userId))) throw new AccessCodeExhaustedError()

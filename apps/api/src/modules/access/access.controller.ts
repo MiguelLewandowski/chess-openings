@@ -28,7 +28,7 @@ export class AccessController {
   @ApiResponse({ status: 403, description: 'GUEST_CANNOT_REDEEM: a guest account.' })
   @ApiResponse({ status: 404, description: 'ACCESS_CODE_INVALID.' })
   @ApiResponse({ status: 409, description: 'ACCESS_CODE_EXHAUSTED: no uses left.' })
-  @ApiResponse({ status: 410, description: 'ACCESS_CODE_EXPIRED.' })
+  @ApiResponse({ status: 410, description: 'ACCESS_CODE_EXPIRED, or ACCESS_CODE_REFUNDED: the purchase was undone.' })
   @ApiResponse({ status: 429, description: 'Too many attempts.' })
   redeem(@Body() dto: RedeemAccessCodeDto, @Request() req: AuthenticatedRequest) {
     return this.accessService.redeem(req.user, dto.code)
