@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
+import { FIRST_STEPS, beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
 import {
   KNOWS_MOVES_COOKIE,
   TRAIL_PARAM,
@@ -45,7 +45,7 @@ describe('stepHref', () => {
 
 describe('trailNextHref', () => {
   it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
-    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    const facts = { ...emptyTrailFacts(), lessons: [{ ...FIRST_STEPS.pawn, id: 'p1', completed: false }] }
     expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
     expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true, studiesOpenings: false, knowsMoves: null })).toBe('/trilha')
   })
@@ -144,7 +144,7 @@ describe('followsTrail (one next step for the whole account)', () => {
 
 describe('trailFollowHref', () => {
   it('leads to the next step, or to the trail page when nothing is left', () => {
-    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    const facts = { ...emptyTrailFacts(), lessons: [{ ...FIRST_STEPS.pawn, id: 'p1', completed: false }] }
     expect(trailFollowHref(beginnerTrailProgress(facts).next)).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
     expect(trailFollowHref(null)).toBe('/trilha')
   })
