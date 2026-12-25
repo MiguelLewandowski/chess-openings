@@ -147,8 +147,8 @@
   .ls-tile { width: 30px; height: 30px; }
   .ls-more { margin-top: 0; }
   .ls-kicker + .ls-title { margin-bottom: 7px; }
-  .ls-source { margin-top: 0; padding: 2px 0 0; }
-  .ls-source .ls-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ls-source { min-height: 44px; margin-top: 0; padding: 0; }
+  .ls-source .ls-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
   /* The lesson's name gives its line to the video. */
   .ls-sheet:has(.ls-video) .ls-head { display: none; }
   .ls-book[data-step=open] .ls-foot { flex-wrap: nowrap; }
