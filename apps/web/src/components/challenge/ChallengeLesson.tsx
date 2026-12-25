@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { isRunOver, isSecondRound, nextChallenge, startRun, type Challenge, type TrailProgress } from '@chess-openings/domain'
+import { isRunOver, isSecondRound, nextChallenge, startRun, type Challenge, type ChallengeRun, type TrailProgress } from '@chess-openings/domain'
 import type { LessonPlace } from '@/components/chess/LessonSheet'
 import { clearKeptRun, newRun, readKeptRun, saveKeptRun, type KeptRun } from '@/lib/challenge-run'
 import { readOnce } from '@/lib/lesson-run'
 import { browserSessionStorage } from '@/lib/pending-completion'
 import { ChallengePage } from './ChallengePage'
+import { PlayPage } from './PlayPage'
 import { SeriesEnd } from './SeriesEnd'
 
 const subscribeNothing = () => () => {}
@@ -66,20 +67,18 @@ function Series({ kept, exerciseId, challenges, nextUrl, nextLabel, ...props }: 
       />
     )
   }
-  return (
-    <ChallengePage
-      key={run.at}
-      {...props}
-      challenge={challenges[run.order[run.at]]}
-      run={run}
-      again={isSecondRound(run)}
-      takeFocus={turned}
-      onRun={(change) => setKept((now) => ({ ...now, run: change(now.run) }))}
-      onNext={(board) => {
-        setLeft(board)
-        setTurned(true)
-        setKept((now) => ({ ...now, run: nextChallenge(now.run) }))
-      }}
-    />
-  )
+  const challenge = challenges[run.order[run.at]]
+  const page = {
+    ...props,
+    run,
+    again: isSecondRound(run),
+    takeFocus: turned,
+    onRun: (change: (run: ChallengeRun) => ChallengeRun) => setKept((now) => ({ ...now, run: change(now.run) })),
+    onNext: (board: typeof left) => {
+      setLeft(board)
+      setTurned(true)
+      setKept((now) => ({ ...now, run: nextChallenge(now.run) }))
+    },
+  }
+  return challenge.kind === 'play' ? <PlayPage key={run.at} {...page} challenge={challenge} /> : <ChallengePage key={run.at} {...page} challenge={challenge} />
 }
