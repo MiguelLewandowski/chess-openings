@@ -60,6 +60,7 @@ export default async function BuyPage({ params }: { params: Promise<{ curso: str
             </h1>
             {author && <p className="mt-1.5 text-body leading-tight text-ink-900 [overflow-wrap:anywhere]">{format(t.book.by, { author: author.name })}</p>}
             <p className="mt-1.5 text-body leading-snug text-ink-700">{plural(locale, opening.lessons.length, t.access.buy.lessons)}.</p>
+            {book.language !== locale && <p className="mt-1 text-body leading-snug text-ink-700">{t.common.courseLanguage.notice[book.language]}.</p>}
           </div>
           <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:self-start">
             <p className="font-display text-title font-semibold leading-tight text-ink-900">
@@ -67,7 +68,7 @@ export default async function BuyPage({ params }: { params: Promise<{ curso: str
               {sale.here.laterAmount !== null && <span className="ml-2.5 text-body font-medium text-margin-ink">{purchase.presale.name}</span>}
             </p>
             {terms.length > 0 && (
-              <ul className="mt-2 space-y-1.5 text-body leading-snug text-ink-900">
+              <ul className="mt-2 space-y-1.5 text-body leading-snug text-ink-900 text-pretty">
                 {terms.map((term) => (
                   <li key={term}>{term}</li>
                 ))}

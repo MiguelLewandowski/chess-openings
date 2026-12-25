@@ -58,7 +58,7 @@ export function BuyForm({ course, price, countries, children }: { course: string
       </select>
       {children}
       {problem && (
-        <p role="alert" className="mt-4 border-l-2 border-danger pl-3 text-body leading-snug text-ink-900">
+        <p role="alert" className="mt-4 border-l-2 border-border-strong pl-3 text-body leading-snug text-ink-900">
           {format(t.problems[problem], { country: countries.find(({ code }) => code === country)?.name ?? '' })}
         </p>
       )}

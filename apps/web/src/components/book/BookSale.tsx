@@ -4,6 +4,7 @@ import { buttonClasses } from '@/components/ui'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import type { Messages } from '@/i18n/messages'
+import { cn } from '@/lib/cn'
 import { unlockSample } from '@/lib/course-access'
 import { saleSteps, type CourseSale } from '@/lib/course-sale'
 
@@ -33,6 +34,8 @@ export function BookSale({
 }) {
   const { buy } = t.access
   const presale = Boolean(sale.here?.arrivesOn)
+  // Steps to follow, or, in a presale, terms to know: only the steps are numbered.
+  const Steps = presale ? 'ul' : 'ol'
   return (
     <section aria-labelledby="curso-completo" className="printed-slip px-6 py-5">
       <h2 id="curso-completo" className="font-display text-body font-semibold leading-tight text-ink-900">
@@ -50,16 +53,18 @@ export function BookSale({
       <BuyLink href={sale.href} course={course} place="curso" className={buttonClasses({ size: 'lg', variant: lead ? 'primary' : 'secondary', className: 'mt-4 w-full' })}>
         {buy.action}
       </BuyLink>
-      <ol aria-label={buy.how.title} className="mt-4 space-y-1 text-body leading-snug text-ink-700">
+      <Steps aria-label={buy.how.title} className={cn('mt-4 text-body leading-snug text-ink-700', presale ? 'space-y-2' : 'space-y-1')}>
         {saleSteps(sale, author, locale, t).map((step, i) => (
-          <li key={step} className="grid grid-cols-[1.25rem_minmax(0,1fr)]">
-            <span aria-hidden className="font-display font-semibold text-margin-ink">
-              {i + 1}
-            </span>
+          <li key={step} className={cn(!presale && 'grid grid-cols-[1.25rem_minmax(0,1fr)]')}>
+            {!presale && (
+              <span aria-hidden className="font-display font-semibold text-margin-ink">
+                {i + 1}
+              </span>
+            )}
             {step}
           </li>
         ))}
-      </ol>
+      </Steps>
       <Link href="/resgatar" className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
         {buy.haveCode}
       </Link>
