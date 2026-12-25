@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
-import { knownMoveMs, knownInPractice, pathTo, studentSide } from '../lesson-steps'
+import { isApplied, knownMoveMs, knownInPractice, pathTo, studentSide } from '../lesson-steps'
 
 // The passages between the parts of a lesson, driven through the store's actions as the screen does.
 
@@ -109,6 +109,20 @@ describe('the practice of a line with a known start', () => {
 
   it('starts from its own position when it is another one', () => {
     expect(knownInPractice(line, { ...line, initialFen: '8/8/8/8/8/8/8/K1k5 w - - 0 1' }, 2)).toBe(0)
+  })
+})
+
+describe('a practice from another position', () => {
+  const line = { initialFen: START, moves: LONDON }
+  const other = { ...line, initialFen: '8/8/8/4k3/7R/8/8/K5R1 w - - 0 1' }
+
+  it('applies the idea instead of asking for a line from memory', () => {
+    expect(isApplied(line, other)).toBe(true)
+    expect(isApplied(line, line)).toBe(false)
+  })
+
+  it('is not said of an exercise opened by itself, with no line to compare', () => {
+    expect(isApplied(null, other)).toBe(false)
   })
 })
 

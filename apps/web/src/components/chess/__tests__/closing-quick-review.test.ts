@@ -98,6 +98,13 @@ describe('the quick review at the end of a lesson', () => {
     expect(html).not.toContain('data-invite=')
   })
 
+  it('never says a position seen for the first time was remembered', () => {
+    expect(closing(undefined)).toContain(t.chess.result.verdict.fromMemory)
+    const html = closing(undefined, { applied: true })
+    expect(html).toContain(t.play.close.applied.fromMemory)
+    expect(html).not.toContain(t.chess.result.verdict.fromMemory)
+  })
+
   it('stays away when nothing is due: the next lesson as always', () => {
     const html = closing(undefined)
     expect(html).not.toContain('data-quick-review')

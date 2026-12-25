@@ -24,7 +24,7 @@ export interface LessonOpeningCopy {
 }
 
 // The lesson opens by its end: the position the line reaches, one sentence about it and one button.
-export function LessonOpening({ place, opening, line, onRecall }: { place: LessonPlace; opening: LessonOpeningCopy; line: ExerciseMove[]; onRecall: () => void }) {
+export function LessonOpening({ place, opening, line, applied, onRecall }: { place: LessonPlace; opening: LessonOpeningCopy; line: ExerciseMove[]; applied: boolean; onRecall: () => void }) {
   const { t } = useI18n()
   const m = t.play.open
   const begin = useGameStore((s) => s.playNextMove)
@@ -44,7 +44,7 @@ export function LessonOpening({ place, opening, line, onRecall }: { place: Lesso
       foot={
         <>
           <button type="button" className="ls-button" data-onward data-go onClick={again ? onRecall : begin}>
-            {again ? m.again : m.start}
+            {!again ? m.start : applied ? t.play.along.apply : m.again}
             <ChevronRight aria-hidden />
           </button>
           <div className="ls-second">
