@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { randomUUID } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
-import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, TRAIL_BLOCK_SINCE, type TrailProgress } from '@chess-openings/domain'
+import { FIRST_STEPS, FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG, TRAIL_BLOCK_SINCE, type TrailProgress } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -10,6 +10,8 @@ const LONG_MATE = [
   'a2a3', 'a7a6', 'h2h3', 'h7h6', 'b2b3', 'a6a5', 'g2g3', 'h6h5', 'h3h4', 'a8a7', 'e2e4',
   'h8h7', 'f1c4', 'a7a8', 'd1f3', 'h7h8', 'g1e2', 'a8a7', 'b1c3', 'h8h7', 'f3f7',
 ]
+// The scholar's mate: a true win in four moves.
+const SHORT_MATE = ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6', 'h5f7']
 // Back-rank mate in one, as "Play from here", "Redo from this move" or /play?fen=... hand it over.
 const CORRIDOR = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'
 
@@ -145,6 +147,31 @@ describe('TrailController (e2e)', () => {
     expect(await step('beat-elisa')).toMatchObject({ done: false })
     await send({ hints: 0, undos: 1, evalShown: false })
     expect(await step('beat-elisa')).toMatchObject({ done: true })
+  })
+
+  it('counts a short mate from the starting position as a bot beaten, and pays it no XP', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/sparring/games')
+      .set('Authorization', auth)
+      .send({ startFen: START, moves: SHORT_MATE, player: 'white', level: 'l400', resigned: false, gameId: randomUUID(), hints: 0, undos: 0, evalShown: false })
+      .expect(200)
+    expect(res.body).toMatchObject({ countsForTrail: true, xpEarned: 0, reason: 'too-short' })
+    const steps = (await trail()).phases.flatMap((p) => p.steps)
+    expect(steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true })
+    expect(steps.find((s) => s.key === 'beat-bento')).toMatchObject({ current: 1 })
+  })
+
+  it('follows the lesson by its key through a new order, and drops the one that left the course', async () => {
+    const lessons = await course(FIRST_STEPS_SLUG, 10)
+    await course(FUNDAMENTALS_SLUG, 20)
+    const keys = Object.values(FIRST_STEPS).map((ref) => ref.key)
+    for (const [i, { id }] of lessons.entries()) await ctx.prisma.lesson.update({ where: { id }, data: { sourceKey: keys[i], order: 10 - i } })
+    expect((await trail()).next).toMatchObject({ step: 'first-piece', to: { lessonId: lessons[0].id } })
+
+    const enPassant = keys.indexOf(FIRST_STEPS.enPassant.key)
+    await ctx.prisma.lesson.update({ where: { id: lessons[enPassant].id }, data: { retiredAt: new Date() } })
+    const special = (await trail()).phases[0].steps.find((s) => s.key === 'special-moves')
+    expect(special).toMatchObject({ target: 2, to: { lessonId: lessons[keys.indexOf(FIRST_STEPS.castling.key)].id } })
   })
 
   it('keeps "I already know how the pieces move" in the account, and refuses anything else', async () => {

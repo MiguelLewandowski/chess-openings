@@ -40,7 +40,7 @@ export class TrailService {
     const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, gamesReviewed, games] = await Promise.all([
       this.prisma.lesson.findMany({
         where: { retiredAt: null, opening: { ...PUBLISHED, slug: { in: [...TRAIL_COURSES] } } },
-        select: { id: true, order: true, opening: { select: { slug: true } } },
+        select: { id: true, order: true, sourceKey: true, opening: { select: { slug: true } } },
       }),
       // A lesson is done once its main exercise has progress (the rule of findCompletedLessonIds).
       this.prisma.userProgress.findMany({
@@ -84,7 +84,7 @@ export class TrailService {
     const botGames = games.flatMap((game) => trailBotGame(game) ?? [])
 
     return {
-      lessons: trailLessons.map((l) => ({ course: l.opening.slug, order: l.order, id: l.id, completed: done.has(l.id) })),
+      lessons: trailLessons.map((l) => ({ course: l.opening.slug, key: l.sourceKey, order: l.order, id: l.id, completed: done.has(l.id) })),
       answersByTheme,
       solvedBefore,
       safetySolved,

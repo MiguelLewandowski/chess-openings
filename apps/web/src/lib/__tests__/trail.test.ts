@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
+import { FIRST_STEPS, beginnerTrailProgress, emptyTrailFacts } from '@chess-openings/domain'
 import {
   KNOWS_MOVES_COOKIE,
   TRAIL_PARAM,
@@ -45,7 +45,7 @@ describe('stepHref', () => {
 
 describe('trailNextHref', () => {
   it('leads a newcomer to the first lesson, and to the trail itself once it is complete', () => {
-    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    const facts = { ...emptyTrailFacts(), lessons: [{ ...FIRST_STEPS.pawn, id: 'p1', completed: false }] }
     expect(trailNextHref(beginnerTrailProgress(facts))).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
     expect(trailNextHref({ phases: [], next: null, pawn: 8, doneSteps: 1, totalSteps: 1, started: true, studiesOpenings: false, knowsMoves: null })).toBe('/trilha')
   })
@@ -144,7 +144,7 @@ describe('followsTrail (one next step for the whole account)', () => {
 
 describe('trailFollowHref', () => {
   it('leads to the next step, or to the trail page when nothing is left', () => {
-    const facts = { ...emptyTrailFacts(), lessons: [{ course: 'primeiros-passos-como-as-pecas-se-movem', order: 1, id: 'p1', completed: false }] }
+    const facts = { ...emptyTrailFacts(), lessons: [{ ...FIRST_STEPS.pawn, id: 'p1', completed: false }] }
     expect(trailFollowHref(beginnerTrailProgress(facts).next)).toBe(`/lessons/p1?${TRAIL_PARAM}=1`)
     expect(trailFollowHref(null)).toBe('/trilha')
   })
@@ -153,9 +153,8 @@ describe('trailFollowHref', () => {
 // "Next step" clicked while the lesson is still being saved: the address carries the step the
 // lesson belongs to, so the follow route leads on from it and not back to an earlier one.
 describe('trailFollowPath / trailFollowTarget (the way on read on the click)', () => {
-  const pp = 'primeiros-passos-como-as-pecas-se-movem'
   const trailWith = (done: number[]) =>
-    beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, lessons: Array.from({ length: 10 }, (_, i) => ({ course: pp, order: i + 1, id: `p${i + 1}`, completed: done.includes(i + 1) })) })
+    beginnerTrailProgress({ ...emptyTrailFacts(), coordinateRounds: 1, lessons: Object.values(FIRST_STEPS).map((ref) => ({ ...ref, id: `p${ref.order}`, completed: done.includes(ref.order) })) })
 
   it('names the step in the address, and leaves it out when there is none', () => {
     expect(trailFollowPath('special-moves')).toBe('/trilha/seguir?passo=special-moves')
