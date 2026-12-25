@@ -58,6 +58,15 @@ export const ChessWrapper = {
     }
   },
 
+  // Whether the side to move is in check; false for a position that cannot be read.
+  isCheck(fen: string): boolean {
+    try {
+      return new Chess(fen).inCheck()
+    } catch {
+      return false
+    }
+  },
+
   /**
    * Where each piece may go, as the board asks for it: from 'e2' to ['e3', 'e4'].
    */
