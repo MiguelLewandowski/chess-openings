@@ -6,6 +6,7 @@ import { LichessTablebase } from '../sources/tablebase'
 import { checkChallenge, gatherEvidence } from './check'
 import type { Finding } from './claims'
 import { checkCourse, isLessonFile, readLesson, type CourseLesson } from './course'
+import { checkLessons, type LessonToCheck } from './lessons'
 import { checkForPgn, courseToPgn } from './pgn'
 import { readChallenges, type ChallengeEntry } from './read'
 
@@ -31,7 +32,7 @@ Opções:
   --pgn <saida.pgn>        escreve o curso, se não houver nenhum erro
   --frases                 lista as frases que o programa não sabe conferir
   --so-tabuleiro           sem motor e sem internet (não diz se o lance perde material)
-  --depth <n>              profundidade do Stockfish (padrão: 12)
+  --depth <n>              profundidade do Stockfish (padrão: 16)
   --stockfish <caminho>    executável do Stockfish (ou STOCKFISH_PATH)
 `
 
@@ -42,7 +43,7 @@ async function main(): Promise<number> {
       pgn: { type: 'string' },
       frases: { type: 'boolean', default: false },
       'so-tabuleiro': { type: 'boolean', default: false },
-      depth: { type: 'string', default: '12' },
+      depth: { type: 'string', default: '16' },
       stockfish: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
@@ -61,13 +62,13 @@ async function main(): Promise<number> {
     const report = checkChallenge(entry, evidence.get(entry))
     return loose.includes(entry) ? report : { ...report, findings: [...report.findings, ...checkForPgn(entry)] }
   })
-  const course = checkCourse(lessons, whole)
+  const course = [...checkCourse(lessons, whole), ...checkLessons([...lessons.map(courseLesson), ...looseLessons(loose)])]
 
   for (const { where, findings } of reports.filter((r) => r.findings.length > 0)) {
     console.log(where)
     print(findings)
   }
-  if (course.length > 0) console.log('O curso')
+  if (course.length > 0) console.log('As lições')
   print(course)
   const count = (level: Finding['level']) => [...course, ...reports.flatMap((r) => r.findings)].filter((f) => f.level === level).length
   const sentences = reports.reduce((sum, r) => sum + r.sentences, 0)
@@ -84,6 +85,19 @@ async function main(): Promise<number> {
     console.log(`PGN de "${lessons[0].curso}", com ${lessons.length} lições: ${resolveUserPath(values.pgn)}`)
   }
   return 0
+}
+
+const courseLesson = ({ titulo, promessa, fica, ensinaCasas, challenges }: CourseLesson): LessonToCheck => ({
+  name: `lição "${titulo}"`,
+  challenges,
+  texts: [promessa, fica].filter((text) => text != null),
+  teachesSquares: ensinaCasas ?? false,
+})
+
+// A loose list says the lesson in each challenge.
+function looseLessons(entries: ChallengeEntry[]): LessonToCheck[] {
+  const names = [...new Set(entries.map((entry) => entry.licao))]
+  return names.map((name) => ({ name: name ? `lição ${name}` : 'lista', challenges: entries.filter((entry) => entry.licao === name) }))
 }
 
 function print(findings: Finding[]): void {

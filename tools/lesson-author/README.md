@@ -364,6 +364,7 @@ Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
   antes de cada lance; o `pede` diz que é para seguir a seta).
 - Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
 - `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+- `ensinaCasas: true` marca a lição que ensina o nome das casas. Antes dela, frase que diz "e4" é aviso.
 
 O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou
 pulada, chave ou título repetido, promessa ou `fica` acima do limite. Menos de 3 ou mais de 12 desafios
@@ -379,7 +380,14 @@ O que ele confere em cada desafio:
 - **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
   que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
   fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
-- **confira**: o programa não tem certeza, e uma pessoa olha.
+- Com o motor, também é **ERRO**: lance aceito que fica 2 peões ou mais abaixo do melhor sem ganhar a
+  partida, que entrega uma peça de graça ou que leva mate em até 6; lance em `erros` tão bom quanto o
+  aceito em posição sem vantagem decidida, ou que dá mate em até 3 quando o aceito não dá mate mais rápido.
+- **confira**: o programa não tem certeza, e uma pessoa olha. Aqui entram o lance aceito 1,5 a 2 peões
+  abaixo do melhor, ou que ganha, mas longe do melhor, e o lance em `erros` que também ganha: a frase precisa dizer isso.
+- Partida (`play`) contra `defends` que acaba em um lance é **ERRO**.
+- De cada lição ele avisa: quantos mates pedidos têm o mate como único xeque, três ou mais vereditos
+  seguidos com a mesma resposta, frases com nome de casa antes da hora e posição repetida.
 - Em cada `play` ele joga três partidas seguindo a seta de ajuda. Se ela não chega à meta dentro do
   limite, é **confira**; com `guiado`, é **ERRO**.
 - O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").

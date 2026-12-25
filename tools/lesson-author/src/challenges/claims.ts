@@ -1,3 +1,4 @@
+import type { PositionStatus } from '@chess-openings/domain'
 import { Chess, type Move } from 'chess.js'
 import { sideToMove } from '../chess/notation'
 import type { Color } from '../chess/types'
@@ -24,6 +25,9 @@ export interface Scene {
   played?: Move
   // Where the accepted moves land: a request that names a line must lead there.
   landings?: string[]
+  // The sentence is read at the end of a game, in a position nobody knows yet: only how it stands
+  // there can be checked. Null when not even that is known.
+  ended?: PositionStatus | null
   role: 'ask' | 'right' | 'wrong'
 }
 
@@ -62,6 +66,10 @@ export function readClaims(text: string, scene: Scene): Reading {
   const claim = (holds: boolean, problem: string, level: Finding['level'] = 'error') => {
     claims++
     if (!holds) findings.push({ level, text: problem })
+  }
+  if (scene.ended !== undefined) {
+    if (scene.ended) for (const clause of clausesOf(text)) if (!HYPOTHESIS.test(clause)) readStatus(clause, scene.ended, claim)
+    return { findings, claims }
   }
   const status = statusOf(scene.now)
   const next = legalMoves(scene.now)
@@ -115,17 +123,7 @@ export function readClaims(text: string, scene: Scene): Reading {
     }
 
     if (about && !supposed) {
-      const said = (pattern: RegExp): boolean | null => {
-        const found = pattern.exec(clause)
-        // "A peça que dá xeque" says which piece, not what the move does.
-        return found && !/ que $/i.test(clause.slice(0, found.index)) ? !denied(found.index) : null
-      }
-      const mate = said(IS_MATE)
-      if (mate !== null) claim((status === 'mate') === mate, mate ? 'não é mate' : 'é mate')
-      const check = said(IS_CHECK) ?? said(HITS_KING)
-      if (check !== null) claim((status === 'check' || status === 'mate') === check, check ? 'o rei não está em xeque' : 'o rei está em xeque')
-      const stuck = said(STALEMATE)
-      if (stuck !== null) claim((status === 'stalemate') === stuck, stuck ? 'não é afogamento' : 'é afogamento')
+      readStatus(clause, status, claim)
       if (scene.played?.captured) defence(clause, scene.played, next, claim)
     }
 
@@ -154,7 +152,23 @@ export function readClaims(text: string, scene: Scene): Reading {
   return { findings, claims }
 }
 
-function defence(clause: string, played: Move, next: Move[], claim: (holds: boolean, problem: string) => void): void {
+type Claim = (holds: boolean, problem: string) => void
+
+function readStatus(clause: string, status: PositionStatus, claim: Claim): void {
+  const said = (pattern: RegExp): boolean | null => {
+    const found = pattern.exec(clause)
+    // "A peça que dá xeque" says which piece, not what the move does.
+    return found && !/ que $/i.test(clause.slice(0, found.index)) ? !NO.test(clause.slice(0, found.index)) : null
+  }
+  const mate = said(IS_MATE)
+  if (mate !== null) claim((status === 'mate') === mate, mate ? 'não é mate' : 'é mate')
+  const check = said(IS_CHECK) ?? said(HITS_KING)
+  if (check !== null) claim((status === 'check' || status === 'mate') === check, check ? 'o rei não está em xeque' : 'o rei está em xeque')
+  const stuck = said(STALEMATE)
+  if (stuck !== null) claim((status === 'stalemate') === stuck, stuck ? 'não é afogamento' : 'é afogamento')
+}
+
+function defence(clause: string, played: Move, next: Move[], claim: Claim): void {
   const takenBack = next.some((m) => m.captured && m.to === played.to)
   const guarded = word('defendid[oa]|protegid[oa]').exec(clause)
   if (guarded) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkChallenge, gatherEvidence, type Evidence } from '../challenges/check'
+import { checkLessons } from '../challenges/lessons'
 import { readChallenges } from '../challenges/read'
 import type { Engine, EngineLine } from '../sources/engine'
 
@@ -81,6 +82,90 @@ describe('the answer of a move challenge', () => {
   })
 })
 
+describe('a right answer that is a bad move, a mistake that is a good one', () => {
+  // The scholar's mate: the queen and the bishop aim at f7.
+  const defend = { fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 1', vez: 'pretas', pede: 'Impeça o mate.' }
+
+  it('refuses the accepted move that stays far behind the best one', () => {
+    const lines = evidence(line('g6', 20), line('Qe7', 60), line('d5 Bxd5', 330))
+    expect(check({ ...defend, aceita: ['g6', 'Qe7', 'd5'] }, lines).errors).toEqual(['aceita d5, mas fica 3,1 abaixo do melhor (g6): 1...d5 2.Bxd5'])
+    const near = check({ ...defend, aceita: ['g6', 'Qe7'] }, evidence(line('g6', 20), line('Qe7', 190)))
+    expect(near.errors).toEqual([])
+    expect(near.looks.join()).toContain('aceita De7, mas fica 1,7 abaixo do melhor')
+  })
+
+  it('only asks a person when the accepted move still wins', () => {
+    const lines = evidence(line('Qa8', 900), line('Qb7 h6', 600))
+    const found = check({ fen: '6k1/5ppp/8/8/8/8/1Q6/6K1 w - - 0 1', pede: 'Avance a dama.', aceita: ['Qa3', 'Qb7'] }, lines)
+    expect(found.errors).toEqual([])
+    expect(found.looks.join()).toContain('aceita Db7: ganha, mas fica longe do melhor (Da8)')
+  })
+
+  it('refuses a defence that gives the piece away in a lost game, and one that is mated anyway', () => {
+    const lost = { fen: '3r3k/ppp2p1p/5p2/7P/P6r/5R2/5PP1/6K1 w - - 0 1', pede: 'Impeça o mate.' }
+    expect(check({ ...lost, aceita: ['g3', 'Rd3'] }, evidence(line('g3', -790), line('Rd3 Rxd3', -900))).errors).toEqual(['aceita Td3, mas entrega a peça: 1.Td3 Txd3'])
+    const mated: EngineLine = { san: ['g3', 'Rd1+'], cp: null, mate: -5 }
+    expect(check({ ...lost, aceita: ['g3'] }, evidence(mated)).errors).toEqual(['aceita g3, mas leva mate em 5, e nenhum lance evita: 1.g3 Td1+'])
+  })
+
+  it('refuses to call a mistake what is as good, or mates', () => {
+    const capture = { fen: '6k1/5ppp/8/8/4r3/8/8/1Q4K1 w - - 0 1', pede: 'Capture a torre com a dama.', aceita: ['Qxe4'] }
+    const mates = evidence(line('Qxe4', 900), { san: ['Qb8+', 'Re8', 'Qxe8#'], cp: null, mate: 2 })
+    expect(check({ ...capture, erros: { 'Qb8+': 'A torre entra na frente.' } }, mates).errors).toEqual(['Db8+ está em "erros", mas dá mate em 2'])
+    expect(check({ ...capture, erros: { 'Qb8+': 'Também ganha, mas demora mais.' } }, mates).errors).toEqual([])
+    // Not what was asked, and no mate: the request says enough.
+    expect(check({ ...capture, erros: { Qb7: 'A dama não capturou nada.' } }, evidence(line('Qxe4', 900), line('Qb7', 900))).errors).toEqual([])
+    const good = check({ ...defend, aceita: ['g6'], erros: { Qe7: 'Atrapalha o bispo.' } }, evidence(line('g6', 20), line('Qe7', 40)))
+    expect(good.errors).toEqual(['De7 está em "erros", mas é tão bom quanto o que é aceito'])
+    const lost = { fen: '3r3k/ppp2p1p/5p2/7P/P6r/5R2/5PP1/6K1 w - - 0 1', pede: 'Impeça o mate.', aceita: ['g3'], erros: { Rd3: 'A torre dele captura a sua.' } }
+    expect(check(lost, evidence(line('g3', -790), line('Rd3 Rxd3', -800))).errors).toEqual([])
+  })
+
+  it('asks for the word when a mistake mates later than the answer', () => {
+    const slow = { ...evidence(line('Ra8#', 9990), { san: ['Rd7'], cp: null, mate: 3 }) }
+    expect(check({ aceita: 'mate', erros: { Rd7: 'A torre não ataca o rei.' } }, slow)).toMatchObject({ errors: [], looks: ['Td7 está em "erros", mas dá mate em 3: a frase precisa dizer que também ganha, só que demora mais'] })
+  })
+
+  it('counts the mate of a reply from before the move', async () => {
+    const engine: Engine = {
+      name: 'fake',
+      analyse: async (fen) => ({ source: 'fake', depth: 12, lines: [fen === CORRIDOR ? { san: ['Ra8#'], cp: null, mate: 1 } : { san: ['h6', 'Ra8#'], cp: null, mate: 1 }] }),
+      close: async () => {},
+    }
+    const [entry] = readChallenges([{ fen: CORRIDOR, tipo: 'move', pede: 'Dê o mate.', aceita: 'mate', erros: { Rd7: 'Não ataca o rei.' } }])
+    const found = await gatherEvidence([entry], engine, null)
+    expect(found.get(entry)?.lines?.at(-1)).toEqual({ san: ['Rd7', 'h6', 'Ra8#'], cp: null, mate: 2 })
+  })
+})
+
+describe('the lessons', () => {
+  const lesson = (name: string, challenges: object[], more: { texts?: string[]; teachesSquares?: boolean } = {}) => ({ name, challenges: readChallenges(challenges), ...more })
+  const looks = (...lessons: ReturnType<typeof lesson>[]) => checkLessons(lessons).map((f) => f.text)
+  const quiet = { tipo: 'squares', fen: '7k/8/8/8/8/8/8/R5K1 b - - 0 1', pede: 'Para onde o rei pode ir?', aceita: 'king-flights' }
+
+  it('counts the mates that are the only check', () => {
+    const only = { tipo: 'move', fen: CORRIDOR, pede: 'Dê o mate.', aceita: 'mate' }
+    const chosen = { ...only, fen: '6k1/5ppp/8/8/2B5/8/5PPP/R5K1 w - - 0 1' }
+    expect(looks(lesson('A', [only, chosen]))).toEqual(['A: em 1 de 2 mates pedidos, o mate é o único xeque'])
+  })
+
+  it('counts the verdicts in a row with the same answer', () => {
+    const verdict = (rook: string) => ({ tipo: 'verdict', fen: `6k1/5pp1/7p/8/8/8/${rook}/3R2K1 w - - 0 1`, pede: 'É mate?', lance: 'Rd8+' })
+    expect(looks(lesson('A', [verdict('5PPP'), quiet, verdict('P4PPP'), verdict('1P3PPP')]))).toEqual(['A: 3 vereditos seguidos têm a mesma resposta'])
+    expect(looks(lesson('A', [verdict('5PPP'), verdict('P4PPP')]))).toEqual([])
+  })
+
+  it('counts the sentences that name a square before the lesson that teaches them', () => {
+    const named = { ...quiet, acerto: 'O rei foi para g7.' }
+    const other = { ...quiet, fen: '7k/8/8/8/8/8/8/1R4K1 b - - 0 1', acerto: 'Jogue Td8.' }
+    expect(looks(lesson('A', [named], { texts: ['A torre em a1.'] }), lesson('B', [other], { teachesSquares: true }))).toEqual(['A: 2 frases dizem nome de casa, e nenhuma lição até aqui ensinou'])
+  })
+
+  it('finds the position asked twice', () => {
+    expect(looks(lesson('A', [quiet]), lesson('B', [{ ...quiet, id: 'b1' }]))).toEqual(['desafio 1 (b1) repete a posição de desafio 1'])
+  })
+})
+
 describe('the position and the sentences', () => {
   it('stops at an impossible position and at the wrong turn', () => {
     expect(check({ fen: '8/8/8/8/8/8/5PPP/R2R2K1 w - - 0 1' }).errors[0]).toContain('posição impossível')
@@ -150,6 +235,21 @@ describe('the other kinds', () => {
     const play = { fen: '7k/8/8/8/8/8/P7/4K3 w - - 0 1', tipo: 'play', pede: 'Leve o peão até o fim em 4 lances.', meta: 'promote', limite: 4 }
     expect(check(play).errors).toEqual(['o peão precisa de 5 lances, e o limite é 4'])
     expect(check({ ...play, meta: 'mate', limite: 6 }).errors).toEqual(['o pedido diz 4 lances, e o limite é 6'])
+  }, 30_000)
+
+  it('refuses a game against a defence that is over in one move', () => {
+    const play = { fen: '4k3/7R/8/8/8/8/8/R3K3 w - - 0 1', tipo: 'play', pede: 'Dê o mate em 5 lances.', meta: 'mate', limite: 5, rival: 'defends' }
+    expect(check(play).errors).toEqual(['a partida contra quem se defende acaba em um lance: Ta8#'])
+    expect(check({ ...play, rival: 'random' }).errors).toEqual([])
+    const pawn = { ...play, fen: '7k/P7/8/8/8/8/8/4K3 w - - 0 1', pede: 'Promova o peão.', meta: 'promote' }
+    expect(check(pawn).errors.join()).toContain('acaba em um lance: a8=D+')
+  }, 30_000)
+
+  it('reads what is said at the end of a game at its end', () => {
+    const play = { fen: '8/8/4k3/R7/1R6/8/8/6K1 w - - 0 1', tipo: 'play', pede: 'Dê o mate.', meta: 'mate', limite: 12, rival: 'defends' }
+    expect(check({ ...play, acerto: 'Isso é xeque-mate. O rei não tem casa.' }).errors).toEqual([])
+    expect(check({ ...play, acerto: 'Isso não é xeque-mate.' }).errors).toEqual(['acerto: "Isso não é xeque-mate.": é mate'])
+    expect(check({ ...play, fen: '7k/8/8/8/8/8/P7/4K3 w - - 0 1', meta: 'promote', acerto: 'Agora o rei está em xeque.' }).errors).toEqual([])
   }, 30_000)
 
   it('follows the arrow, which has to get there when it is the lesson', () => {
