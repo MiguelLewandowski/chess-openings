@@ -21,7 +21,8 @@ interface Refused {
 }
 
 // The board of the lesson and of the drills, fed by the store.
-export default function Board() {
+// `atRest`: the pieces wait on their first squares while no exercise is open.
+export default function Board({ atRest = false }: { atRest?: boolean }) {
   const playerColor = useGameStore((s) => s.playerColor)
   const loaded = useGameStore((s) => s.exerciseMoves.length > 0)
   const { fen, lastMove, shapes, open, told } = useBoardView()
@@ -70,6 +71,7 @@ export default function Board() {
 
   return (
     <div className="h-full w-full" onPointerDownCapture={takeBack}>
+      {!loaded && atRest && <ChessBoard fen={ChessWrapper.STARTING_FEN} side="white" />}
       {/* Until the script opens an exercise there is no position to show. */}
       {loaded && (
         <ChessBoard
