@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client'
-import { lineChanged, parseChallenges, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
+import { lineChanged, parseChallenges, parseLessonNext, parseMoveAlternatives, parseMoveSource, positionKey, writeSourceTag, type Challenge, type IngestExerciseData, type IngestLessonData, type IngestMoveNode, type IngestStudyData, type Language, type LessonNext, type LessonPart, type MoveAlternatives } from '@chess-openings/domain'
 import type { PrismaService } from '../prisma.service'
 import { pairContent } from './content-pairing'
 import { collectMoves, insertContent, orderedIds } from './prisma-content.repository'
@@ -46,6 +46,8 @@ export interface StoredLesson {
   quickStart: boolean
   part: LessonPart
   promise: string | null
+  // See LessonNext.
+  next: Prisma.JsonValue
   sourceKey: string
   retiredAt: Date | null
   // Ordered by id: the order the import created them in (theory, practice, cards).
@@ -83,7 +85,7 @@ export interface ExerciseChange {
   data: IngestExerciseData
 }
 
-type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart' | 'part' | 'promise'>
+type LessonFields = Pick<StoredLesson, 'title' | 'order' | 'branch' | 'quickStart' | 'part' | 'promise'> & { next: LessonNext | null }
 
 export interface LessonChange {
   lessonId: string
@@ -152,7 +154,10 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
 
   pairing.lessons.forEach((lesson, i) => {
     if (!lesson) return
-    const [before, after] = [fieldsOf(lesson), fieldsOf({ ...next.lessons[i], promise: next.lessons[i].promise === undefined ? lesson.promise : next.lessons[i].promise })]
+    const revised = next.lessons[i]
+    // What the file does not say stays as it is stored.
+    const kept = { promise: revised.promise === undefined ? lesson.promise : revised.promise, next: revised.next === undefined ? lesson.next : revised.next }
+    const [before, after] = [fieldsOf(lesson), fieldsOf({ ...revised, ...kept })]
     if (lesson.retiredAt || canonical(before) !== canonical(after)) plan.lessons.push({ lessonId: lesson.id, before, after, returns: lesson.retiredAt !== null })
   })
 
@@ -190,7 +195,7 @@ export function planInPlaceUpdate(stored: StoredOpening, revised: IngestStudyDat
   return plan
 }
 
-const fieldsOf = ({ title, order, branch, quickStart, part, promise }: LessonFields): LessonFields => ({ title, order, branch, quickStart, part, promise })
+const fieldsOf = ({ title, order, branch, quickStart, part, promise, next }: Omit<LessonFields, 'next'> & { next: unknown }): LessonFields => ({ title, order, branch, quickStart, part, promise, next: parseLessonNext(next) })
 
 function planRetirements(stored: StoredOpening, kept: StoredExercise[]): RetiredExercise[] {
   const all = stored.lessons.flatMap((lesson) => lesson.exercises.map((exercise) => ({ exercise, label: `${lesson.title} › ${exercise.title}` })))
@@ -601,6 +606,7 @@ export async function loadStoredOpening(prisma: PrismaService, slug: string): Pr
           quickStart: true,
           part: true,
           promise: true,
+          next: true,
           sourceKey: true,
           retiredAt: true,
           exercises: {
@@ -634,7 +640,7 @@ export async function applyInPlaceUpdate(prisma: PrismaService, plan: InPlacePla
     async (tx) => {
       const nextId = orderedIds()
       const now = new Date()
-      for (const { lessonId, after } of plan.lessons) await tx.lesson.update({ where: { id: lessonId }, data: { ...after, retiredAt: null } })
+      for (const { lessonId, after } of plan.lessons) await tx.lesson.update({ where: { id: lessonId }, data: { ...after, next: jsonOrNull(after.next), retiredAt: null } })
       await insertContent(tx, plan.openingId, { lessons: plan.newLessons, exercises: plan.newExercises }, nextId)
       for (const { exerciseId, lessonId, newLesson, cardKind } of plan.placements) {
         const lesson = lessonId

@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js'
 import { comesBackForReview, COURSE_AUDIT_VERSION, positionKey, withTurn, type CourseAudit } from '@chess-openings/domain'
 import { moveLabel, sideToMove, type Language } from './chess/notation'
 import { STARTING_FEN } from './chess/types'
@@ -53,26 +54,37 @@ export async function auditCourse(course: Course, deps: AuditDeps): Promise<Find
   return found
 }
 
-// A line ends by saying what to play next, and the first move of that plan is a good one. The other
-// moves depend on what the other side answers: a person looks at them.
+// A line ends by saying what to play next, and the first move of that plan is a good one after the
+// usual reply. The other moves depend on what the other side answers: a person looks at them.
 async function checkNext(course: Course, deps: AuditDeps, found: Findings): Promise<void> {
   const silent: number[] = []
   for (const lesson of course.lessons) {
     // A course of endings has positions, not the end of an opening.
     if (!isLine(lesson) || lesson.challenges || lesson.chapter.initialFen !== STARTING_FEN) continue
     const last = mainline(lesson.chapter).at(-1)
-    const san = lesson.chapter.next?.split('|')[1]?.split(':')[0].trim()
-    if (!last || !san) {
+    const { next, reply } = lesson.chapter.next ?? {}
+    if (!last || !next) {
       silent.push(lesson.number)
       continue
     }
-    const fen = withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
+    const san = next.split('|')[1]?.split(':')[0].trim()
+    // A line that ends in mate has nothing to play next.
+    if (!san) continue
+    const fen = (reply && fenAfterMove(last.fenAfter, reply)) || withTurn(last.fenAfter, lesson.chapter.studentColor === 'w' ? 'WHITE' : 'BLACK')
     const measure = await measurePosition(fen, course.student, deps.engine, NO_GAMES, [san])
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
     else if (loss > NEXT_LOSS) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
   }
   if (silent.length > 0) found.warnings.push(`${silent.length === 1 ? 'lição' : 'lições'} ${silent.join(', ')} sem [Next]: a linha acaba sem dizer o que jogar depois`)
+}
+
+function fenAfterMove(fen: string, san: string): string | null {
+  try {
+    return new Chess(fen).move(san).after
+  } catch {
+    return null
+  }
 }
 
 export const auditHeader = (sha256: string, engine: string, players: string): Pick<CourseAudit, 'version' | 'sha256' | 'auditedAt' | 'engine' | 'players'> => ({

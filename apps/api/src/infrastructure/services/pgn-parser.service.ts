@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { parse } from '@mliebelt/pgn-parser'
 import { ChessWrapper } from '../chess'
 import { normalizeAlternatives } from '../move-alternatives'
-import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonPart, readLessonPromise, readShareTag, readSourceTag, readTakeaway, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
+import { CHALLENGE_TAGS, ChallengeError, StudyFileError, buildChallenge, isChallengeTitle, parseLanguage, readAlternativeTags, readLessonNext, readLessonPart, readLessonPromise, readShareTag, readSourceTag, readTakeaway, type AlternativeTags, type Challenge, type IPgnParser, type DraftMove, type ParsedNode, type ParsedChapter, type MoveSource, type VisualMarkers } from '@chess-openings/domain'
 import { ChessChallengeBoard } from './chess-challenge-board.service'
 
 // `also`, `miss`, `slip`, `why`, `share` and `src` are not standard commands: they are the course's
@@ -31,6 +31,12 @@ interface PgnGame {
   moves: PgnMove[]
 }
 
+// Where the main line ends.
+function endOf(nodes: ParsedNode[]): string | undefined {
+  const main = nodes.find((node) => node.isMainLine) ?? nodes[0]
+  return main && (endOf(main.children) ?? main.fen)
+}
+
 @Injectable()
 export class PgnParserService implements IPgnParser {
   private readonly board = new ChessChallengeBoard()
@@ -48,6 +54,7 @@ export class PgnParserService implements IPgnParser {
       const impossible = ChessWrapper.fenProblem(initialFen)
       if (impossible) report(`posição impossível: ${impossible}`)
       const studentColor = this.studentColor(tags.Orientation, initialFen)
+      const rootNodes = impossible ? [] : this.buildTree(game.moves, initialFen, report)
       return {
         title,
         studyName: tags.StudyName || undefined,
@@ -57,11 +64,12 @@ export class PgnParserService implements IPgnParser {
         quickStart: tags.Module === 'quick-start',
         part: this.orReport(report, () => readLessonPart(tags.Part)),
         promise: readLessonPromise(tags.Promise),
+        next: impossible ? undefined : this.orReport(report, () => readLessonNext({ next: tags.Next, reply: tags.NextReply, otherwise: tags.NextElse }, { fen: endOf(rootNodes) ?? initialFen, side: studentColor }, this.board)),
         takeaway: this.orReport(report, () => readTakeaway(tags.Takeaway)),
         studentColor,
         intro: game.gameComment?.comment?.trim() ?? '',
         initialFen,
-        rootNodes: impossible ? [] : this.buildTree(game.moves, initialFen, report),
+        rootNodes,
         challenge: impossible ? undefined : this.readChallenge(game, { title, initialFen, studentColor }, report),
       }
     })

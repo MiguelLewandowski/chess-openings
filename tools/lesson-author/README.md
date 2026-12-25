@@ -323,18 +323,37 @@ completo: `apps/api/test/fixtures/curso-completo.pgn`.
 `lessons:audit` mede a cobertura só nas linhas. Numa partida modelo, o lance do aluno reprova quando
 perde mais de um peão e avisa acima de meio, e a pergunta pode ter outro lance bom fora da lista.
 
-`[Next "..."]`, no capítulo da demonstração de uma linha, é a folha "E agora?", entre o último lance e a
-memória: o que o aluno conseguiu (uma frase, até 16 palavras) e de um a três lances dele, cada um com o
-motivo (até 12 palavras), separados por `|`. No repertório `.txt`, a linha é `e agora: ...`.
+### O que jogar quando a linha acaba
+
+A folha "E agora?" vem entre o último lance da linha e a memória. São três marcas no cabeçalho do capítulo
+da **demonstração** da linha (nunca na prática, num cartão ou fora das linhas):
+
+| Marca | O que é | Regra |
+|---|---|---|
+| `[Next "frase \| lance: motivo \| ..."]` | O que o aluno conseguiu e o plano dele | frase até 16 palavras; de 1 a 3 lances, cada motivo até 12 |
+| `[NextReply "lance"]` | A resposta mais jogada; "Jogar daqui" começa depois dela, na vez do aluno | opcional; sem ela, o adversário escolhe |
+| `[NextElse "texto"]` | "Se o golpe não vier", no fim da lição | obrigatória com `[Next]`, até 25 palavras |
 
 ```
 [Next "Um peão a mais, e o rei preto ficou no meio | O-O: o rei sai do centro | Re1: mira a coluna aberta"]
+[NextReply "d6"]
+[NextElse "Se ...d6 vier antes, jogue d3 e roque."]
 ```
 
-Os lances vão em inglês, e o importador recusa o que não é possível, jogando um depois do outro com o
-adversário passando a vez. Com a marca, a segunda frase do `Plano:` aparece no fim da lição como "Se o
-golpe não vier". Sem ela, a lição fica como era e `lessons:audit` avisa; o primeiro lance reprova quando
-perde mais de 0,40. PGN sem a marca não apaga o que está no banco; `[Next ""]` apaga.
+Linha que acaba em mate: só a frase, sem lance e sem `[NextReply]`. O `[NextElse]` é opcional e aparece na
+própria folha.
+
+```
+[Next "O cavalo deu mate: o rei preto não tinha para onde ir"]
+[NextElse "Se o rei escapar antes, jogue d3 e roque."]
+```
+
+Os lances vão em inglês, sem número (`Rxd6`, `O-O`), separados do motivo por dois-pontos. Dentro dos textos,
+o lance das pretas vai com reticências (`...d6`) e a frase dispensa ponto final. O importador recusa lance
+impossível, jogando os passos um depois do outro com o adversário passando a vez, e `[Next]` sem
+`[NextElse]` numa linha que não acaba em mate. Linha sem as marcas fica como era, e `lessons:audit` avisa;
+o primeiro lance, depois da resposta mais jogada, reprova quando perde mais de 0,40. Um PGN sem as marcas
+não apaga o que está no banco; `[Next ""]` apaga.
 
 ## Lições de desafios
 

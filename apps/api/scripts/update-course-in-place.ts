@@ -24,7 +24,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { IngestStudy, type IContentRepository, type EngineEvaluation, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
+import { IngestStudy, writeLessonNext, type IContentRepository, type EngineEvaluation, type IEngineService, type IngestStudyData } from '@chess-openings/domain'
 import { SHEETS_DIR, loadCourseSheet, planCourseSheet, sheetPath, sheetSlugs, writeCourseSheet } from '../src/infrastructure/course-sheets'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
@@ -272,6 +272,8 @@ function printTreePlan(plan: InPlacePlan): void {
     if (before.quickStart !== after.quickStart) console.log(`    começo rápido: ${after.quickStart ? 'entra' : 'sai'}`)
     if (before.part !== after.part) console.log(`    parte: ${before.part} → ${after.part}`)
     if (before.promise !== after.promise) console.log(`    promessa: ${before.promise ?? '(nenhuma)'} → ${after.promise ?? '(nenhuma)'}`)
+    const [had, has] = [before.next, after.next].map((next) => (next ? Object.values(writeLessonNext(next)).join(' / ') : '(nada)'))
+    if (had !== has) console.log(`    e agora: ${had} → ${has}`)
   }
   for (const { label, returns } of plan.placements) console.log(`\n• ${label}: ${returns ? 'volta ao curso' : 'mudou de lição ou de tipo'}`)
   for (const change of plan.exercises) {

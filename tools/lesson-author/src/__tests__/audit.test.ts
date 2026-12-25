@@ -126,7 +126,8 @@ describe('auditCourse', () => {
     expect((await audit(says('Temos vantagem decisiva.'), { engine: engine(250) })).blocks).toHaveLength(1)
     expect((await audit(says('Temos vantagem decisiva.'), { engine: engine(320) })).blocks).toEqual([])
     expect((await audit(says('A posição está equilibrada.'), { engine: engine(150) })).blocks).toHaveLength(1)
-    expect((await audit(says('A posição está equilibrada.'), { engine: engine(80) })).warnings).toHaveLength(1)
+    const { warnings } = await audit(says('A posição está equilibrada.'), { engine: engine(80) })
+    expect(warnings.filter((warning) => !warning.includes('[Next]'))).toHaveLength(1)
     expect((await audit(says('Ficamos melhor.'), { engine: engine(-10) })).blocks).toHaveLength(1)
   })
 
@@ -165,6 +166,9 @@ describe('auditCourse of a course in parts', () => {
     const engine = (cp: number) => engineOf({ [withTurn(fenAfter(`${AFTER_NC6} 3.Cf3`), 'WHITE')]: [['d3', cp], ['O-O', 0]] })
     expect((await audit(TWO, { engine: engine(40) })).blocks).toEqual([])
     expect((await audit(TWO, { engine: engine(60) })).blocks).toEqual(['lição 1, "E agora?": O-O perde 0,60 para d3'])
+    const replied = engineOf({ [fenAfter(`${AFTER_NC6} 3.Cf3 d6`)]: [['d3', 60], ['O-O', 0]] })
+    const withReply = TWO.replace('[Orientation', '[NextReply "d6"]\n[Orientation')
+    expect((await audit(withReply, { engine: replied })).blocks).toEqual(['lição 1, "E agora?": O-O perde 0,60 para d3'])
   })
 
   it('should stop a model game only for a real mistake', async () => {

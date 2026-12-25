@@ -138,6 +138,53 @@ describe('a course in parts (e2e)', () => {
     expect(problems).toEqual([expect.stringMatching(/O peão que vira dama.*\[Part "ending"\] não existe/)])
   })
 
+  it('says what to play after a line, and keeps it when a new file does not say', async () => {
+    await ingest(COMPLETE)
+    const nexts = async () => Promise.all((await stored()).lessons.map(async ({ id }) => (await get<LessonDetail>(`lessons/${id}`)).next))
+    const plan = {
+      sentence: 'O centro abriu, e o rei preto ainda está no meio',
+      steps: [
+        { san: 'O-O', from: 'e1', to: 'g1', why: 'o rei sai do centro' },
+        { san: 'Qb3', from: 'd1', to: 'b3', why: 'a dama mira f7' },
+      ],
+      reply: 'Bb6',
+      otherwise: 'Se o bispo preto não tomar em b4, jogue c3 e d4.',
+    }
+    expect(await nexts()).toEqual([null, plan, null, null, null, null, null])
+
+    const tag = /(\[Next\w* "[^"]*"\]\n)+/
+    const planned = async (pgn: string) => planInPlaceUpdate(await stored(), await parse(pgn))
+    expect(isEmptyPlan(await planned(COMPLETE.replace(tag, '')))).toBe(true)
+
+    const shorter = COMPLETE.replace(' | Qb3: a dama mira f7', '')
+    await applyInPlaceUpdate(ctx.prisma, await planned(shorter), { pgn: shorter, current: writeCoursePgn(await stored()) })
+    expect((await nexts())[1]).toEqual({ ...plan, steps: plan.steps.slice(0, 1) })
+    expect(writeCoursePgn(await stored())).toBe(shorter)
+
+    const none = COMPLETE.replace(tag, '[Next ""]\n')
+    await applyInPlaceUpdate(ctx.prisma, await planned(none), { pgn: none, current: writeCoursePgn(await stored()) })
+    expect((await nexts())[1]).toBeNull()
+    expect(writeCoursePgn(await stored())).toBe(COMPLETE.replace(tag, ''))
+  })
+
+  it('refuses a next move that cannot be played, and one outside the lines', async () => {
+    const problems = async (pgn: string) => parse(pgn).then(() => [], (error: unknown) => (error instanceof StudyFileError ? error.problems : [String(error)]))
+    expect(await problems(COMPLETE.replace('Qb3: a dama', 'Qg4: a dama'))).toEqual([expect.stringMatching(/O gambito.*\[Next\] Qg4 não é um lance possível/)])
+    expect(await problems(COMPLETE.replace('[NextReply "Bb6"]', '[NextReply "Bb3"]'))).toEqual([expect.stringMatching(/O gambito.*\[NextReply\] Bb3 não é uma resposta possível/)])
+    expect(await problems(COMPLETE.replace(/\[NextElse.*\]\n/, ''))).toEqual([expect.stringMatching(/O gambito.*\[Next\] precisa de \[NextElse\]/)])
+    expect(await problems(COMPLETE.replace('[Part "start"]\n', '[Part "start"]\n[Next "O rei saiu | d3: abre o bispo"]\n[NextElse "Jogue d3."]\n'))).toEqual([expect.stringMatching(/O que é uma abertura.*\[Next\] só vale na demonstração de uma linha/)])
+  })
+
+  // A check hides every other move of the student, and a mate leaves none: neither may refuse a good file.
+  it.each([
+    ['a check', '1. e4 e5 2. Bc4 Nc6 3. Bxf7+ {Xeque.} *', '[Next "O rei preto não roca mais | Nf3: ataca e5 | O-O: o rei sai do centro"]\n[NextReply "Kxf7"]\n[NextElse "Jogue d3 e roque."]', { reply: 'Kxf7', steps: [{ san: 'Nf3', from: 'g1', to: 'f3', why: 'ataca e5' }, { san: 'O-O', from: 'e1', to: 'g1', why: 'o rei sai do centro' }] }],
+    ['a mate', '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# {Mate.} *', '[Next "Mate em f7"]\n[NextElse "Se ...g6 vier antes, volte com Df3."]', { reply: null, steps: [], otherwise: 'Se ...g6 vier antes, volte com Df3.' }],
+    ['a mate and nothing else', '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# {Mate.} *', '[Next "Mate em f7"]', { reply: null, steps: [], otherwise: null }],
+  ])('reads the plan of a line that ends in %s', async (_, moves, tags, expected) => {
+    const file = `[Event "Uma linha"]\n[StudyName "Curso de exemplo"]\n[ChapterName "Uma linha"]\n[Orientation "white"]\n${tags}\n[Result "*"]\n\n${moves}\n`
+    expect((await parse(file)).lessons.map(({ next }) => next)).toEqual([expect.objectContaining(expected)])
+  })
+
   it('brings back only the lines: review, notebook, reminder, game book, bots, diagnosis', async () => {
     await ingest(COMPLETE)
     await playEverything()
