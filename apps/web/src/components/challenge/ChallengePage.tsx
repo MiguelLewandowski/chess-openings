@@ -25,9 +25,9 @@ import type { Drawing } from '@/lib/board/drawing'
 import type { Moves } from '@/lib/board/hand'
 import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
-import { answerMove, impossibleReason, moveByHand, positionStatus, shutSquares, squareReason, verdictReason, wayOut, wrongReason, type ShutSquare } from '@/lib/challenge-proof'
+import { answerMove, impossibleReason, moveByHand, positionStatus, shutSquares, squareReason, verdictReason, wayOut, type ShutSquare } from '@/lib/challenge-proof'
 import { markDrawings } from '@/lib/challenge-run'
-import { sayRightMove, tellImpossible, tellShut, tellSquare, tellStatus, tellWrong } from '@/lib/challenge-words'
+import { sayRightMove, tellImpossible, tellShut, tellSquare, tellStatus, tellWrong, tellWrongMove } from '@/lib/challenge-words'
 import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
 import { ChallengeFrame, boardSide } from './ChallengeFrame'
@@ -100,7 +100,7 @@ export function ChallengePage(props: ChallengePageProps) {
       const { said: proof, where } = tellShut(c, locale, move.after)
       return right({ ...board, title: c.right.checkmate, said: challenge.after ?? proof, proof: challenge.after ? proof : undefined, where, shut: shutSquares(move.after) })
     }
-    const told = tellWrong(c, move.after, wrongReason(ask.rule, move))
+    const told = tellWrongMove(c, ask, move)
     wrong({ ...board, ...told, said: ask.misses[move.san] ?? told.said, stop: 'wrong' })
   }
 

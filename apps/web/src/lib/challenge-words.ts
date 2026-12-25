@@ -3,7 +3,7 @@ import { format, plural } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 import { Chess, type Move, type Square } from 'chess.js'
 import type { MoveChallenge, PositionStatus } from '@chess-openings/domain'
-import { capturedPiece, shutSquares, shutters, wayOut, type ImpossibleReason, type PieceAt, type SquareReason, type VerdictReason, type WrongReason } from './challenge-proof'
+import { capturedPiece, shutSquares, shutters, wayOut, wrongReason, type ImpossibleReason, type PieceAt, type SquareReason, type VerdictReason, type WrongReason } from './challenge-proof'
 import type { Drawing, Ink } from './board/drawing'
 import type { PieceType } from './fen'
 
@@ -57,6 +57,18 @@ export function tellWrong(t: T, fen: string, reason: WrongReason | VerdictReason
     default:
       return { said: t.wrong[reason.kind], drawings: [] }
   }
+}
+
+// A challenge of the mixed series says only that it is the student's turn, in the language of the lesson.
+const ASKS_NOTHING = /^(?:sua vez|your turn|(?:es )?tu turno|te toca)[.!]?$/i
+const ABOUT_THE_REQUEST: readonly WrongReason['kind'][] = ['no-check', 'no-capture', 'king-stays', 'not-between', 'elsewhere']
+
+// Why the move is not the answer. When the request said nothing, a reason that leans on it would
+// give away what to look for, or send the student to read it again: say where to look instead.
+export function tellWrongMove(t: T, { ask, rule }: Pick<MoveChallenge, 'ask' | 'rule'>, move: Move): Told {
+  const reason = wrongReason(rule, move)
+  if (ASKS_NOTHING.test(ask.trim()) && ABOUT_THE_REQUEST.includes(reason.kind)) return { said: t.wrong.yourTurn, drawings: [] }
+  return tellWrong(t, move.after, reason)
 }
 
 function tellWayOut(t: T, says: T['wrong'] | T['right'], fen: string, reason: Extract<WrongReason, { kind: 'flees' | 'king-takes' | 'captured' | 'blocked' }>, ink: Ink): Told {

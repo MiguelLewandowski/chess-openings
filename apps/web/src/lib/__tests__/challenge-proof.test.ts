@@ -98,6 +98,8 @@ describe('the proof of a mate', () => {
     const fen = '8/5P1k/8/6K1/8/8/8/8 w - - 0 1'
     expect(moveByHand(fen, 'f7', 'f8')?.san).toBe('f8=Q')
     expect(moveByHand(fen, 'f7', 'f8', ['f8=N+'])?.san).toBe('f8=N+')
+    // Both mate, and the library lists the rook first.
+    expect(moveByHand('6k1/3P1ppp/8/8/8/8/8/6K1 w - - 0 1', 'd7', 'd8', ['d8=R#', 'd8=Q#'])?.san).toBe('d8=Q#')
     expect(moveByHand(fen, 'g5', 'g7')).toBeNull()
     expect(answerMove({ fen: CORRIDOR, accept: ['Rd8#', 'Ra8#'], rule: null })?.from).toBe('d1')
     // The queen would block the check too, and be lost for a rook.
