@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { PUZZLE_RATING_SHOWN_FROM, type MarkPosition, type PuzzleStrength, type StudentRecord, type UserProfile } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, opponentOf, type MarkPosition, type PuzzleStrength, type StudentRecord, type UserProfile } from '@chess-openings/domain'
 import { sanToLanguage } from '@/lib/notation-words'
 import { MiniBoard } from '@/components/chess/MiniBoard'
 import { MoveText } from '@/components/chess/MoveText'
@@ -89,7 +89,7 @@ export function Week({ profile, now, locale, t: messages }: { profile: UserProfi
 // Three firsts, each on the board it happened on. One not reached yet keeps its place, with what
 // it takes.
 export function Marks({ marks: { queen, mistake, mate }, locale, t }: { marks: StudentRecord['marks']; locale: Locale; t: T['marks'] }) {
-  const bot = BOT_LEVELS.find((level) => level.key === mate?.level)?.name
+  const bot = BOT_LEVELS.find((level) => level.key === opponentOf(mate?.level ?? null))?.name
   const san = (move: string) => sanToLanguage(move, locale)
   // Three blank boards need less room than one that has something on it.
   const size = queen || mistake || mate ? 'h-[108px] w-[108px] sm:h-[144px] sm:w-[144px]' : 'h-[108px] w-[108px]'

@@ -2,21 +2,21 @@ import { Injectable } from '@nestjs/common'
 import {
   AnswerKnowsMoves,
   BEGINNER_TRAIL,
-  MIN_STUDENT_MOVES_FOR_XP,
   TRAIL_COURSES,
   TRAIL_PUZZLE_THEMES,
   beginnerTrailProgress,
+  isFullGame,
   toKnowsMoves,
   trailBotGame,
   trailPuzzleFacts,
   type KnowsMoves,
-  type RecordedBotGame,
   type TrailFacts,
   type TrailOptions,
   type TrailProgress,
 } from '@chess-openings/domain'
 import { PUBLISHED } from '../../infrastructure/course-visibility.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
+import { findStoredGames } from '../../infrastructure/sparring.queries'
 import { PrismaTrailAnswerRepository } from '../../infrastructure/repositories/prisma-trail-answer.repository'
 
 // A read (CQRS-lite): gathers what the student already did and lets the domain lay the trail.
@@ -37,7 +37,7 @@ export class TrailService {
   }
 
   private async facts(userId: string): Promise<TrailFacts> {
-    const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, gamesReviewed, games] = await Promise.all([
+    const [trailLessons, doneLessonRows, puzzleAnswers, safetySolved, coordinateRounds, mistakesSolved, games] = await Promise.all([
       this.prisma.lesson.findMany({
         where: { retiredAt: null, opening: { ...PUBLISHED, slug: { in: [...TRAIL_COURSES] } } },
         select: { id: true, order: true, sourceKey: true, opening: { select: { slug: true } } },
@@ -55,11 +55,7 @@ export class TrailService {
       this.prisma.safetyAttempt.count({ where: { userId, result: 'solved' } }),
       this.prisma.coordinateRound.count({ where: { userId } }),
       this.prisma.gameMistakeAttempt.count({ where: { userId, result: 'solved' } }),
-      this.prisma.sparringGame.count({ where: { userId, reviewedAt: { not: null }, studentMoves: { gte: MIN_STUDENT_MOVES_FOR_XP } } }),
-      // The moves only counted, never loaded: the trail needs how many, not which.
-      this.prisma.$queryRaw<RecordedBotGame[]>`
-        SELECT "startFen", coalesce(cardinality("moves"), 0)::int AS "moveCount", "player", "level", "ending", "studentMoves", "hints", "undos", "evalShown"
-        FROM "SparringGame" WHERE "userId" = ${userId}`,
+      findStoredGames(this.prisma, userId),
     ])
 
     const done = new Set(doneLessonRows.map((r) => r.exercise.lessonId))
@@ -78,7 +74,7 @@ export class TrailService {
       botGames,
       openingLessonsDone: openingLessons.size,
       mistakesSolved,
-      gamesReviewed,
+      gamesReviewed: games.filter((game) => game.reviewed && isFullGame(game)).length,
     }
   }
 }

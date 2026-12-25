@@ -1,9 +1,9 @@
 'use client'
 
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import type { SparringReward } from '@chess-openings/domain'
+import { isBotRung, type LadderPlace, type SparringReward } from '@chess-openings/domain'
 import { NotebookSheet } from '@/components/notebook'
 import { PhaseClosedNote, TrailNextButton, type TrailRead } from '@/components/trail/TrailNext'
 import { Button } from '@/components/ui'
@@ -12,10 +12,12 @@ import { format, formatNumber } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 import { cn } from '@/lib/cn'
 import { endMoment, wayOn, type EndMoment } from '@/lib/game-end'
+import { armyWords, changeWords } from '@/lib/ladder'
 import type { Ply, SparringOutcome } from '@/lib/sparring'
-import type { BotLevelKey } from '@/lib/sparring-bot'
+import { opponentKey, type GameLevelKey } from '@/lib/sparring-bot'
 import { TRAIL_PATH, trailFollowHref, trailFollowPath } from '@/lib/trail'
 import { GameBookNoteText } from './GameBookNoteText'
+import { BentoArmy, Sentences } from './LadderSheet'
 import { SparringRewardNote, type ReviewState } from './SparringReview'
 
 // What the game was worth to the trail: null outside it, or while the API has not answered.
@@ -43,12 +45,12 @@ export function useEndMoment(review: ReviewState | null, plies: Ply[], outcome: 
 const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 // What happened, in one or two short sentences.
-export function endWords(t: Messages, outcome: SparringOutcome, level: BotLevelKey): { title: string; why: string | null } {
+export function endWords(t: Messages, outcome: SparringOutcome, level: GameLevelKey, firstWin = false): { title: string; why: string | null } {
   const { result, why } = t.gameEnd
   const { reason } = outcome
   if (reason === 'checkmate' || reason === 'resigned') {
-    const title = reason === 'resigned' ? result.resigned : outcome.result === 'win' ? result.mate : result.mated
-    return { title: format(title, { opponent: capital(t.chess.sparring.opponents[level]) }), why: null }
+    const title = reason === 'resigned' ? result.resigned : outcome.result === 'win' ? (firstWin ? result.firstMate : result.mate) : result.mated
+    return { title: format(title, { opponent: capital(t.chess.sparring.opponents[opponentKey(level)]) }), why: null }
   }
   return { title: result[reason], why: why[reason] }
 }
@@ -66,6 +68,8 @@ export function GameEnd({
   reward,
   trailGame,
   onTrail,
+  ladder,
+  change,
   trailRead,
   aidedWin,
   back,
@@ -82,6 +86,10 @@ export function GameEnd({
   reward: SparringReward | 'failed' | null
   trailGame: TrailGame
   onTrail: boolean
+  // A game of the ladder; `withHelp`: won, but with help, so Bento stays as he is.
+  ladder: { withHelp: boolean } | null
+  // The rung this game moved the student to.
+  change: { from: number; place: LadderPlace } | null
   trailRead: TrailRead | null
   aidedWin: boolean
   back: { href: string; label: string; lesson: boolean }
@@ -94,7 +102,7 @@ export function GameEnd({
 }) {
   const { t, locale } = useI18n()
   const m = t.gameEnd
-  const way = wayOn({ result: outcome.result, moment, onTrail, counts: trailGame === null ? null : trailGame === 'counted' })
+  const way = wayOn({ result: outcome.result, moment, onTrail, counts: trailGame === null ? null : trailGame === 'counted', onLadder: ladder !== null })
   const bookNote = reward !== null && reward !== 'failed' ? (reward.book ?? null) : null
 
   // Enter answers with the green button. It is another element when the win turns out not to count:
@@ -108,8 +116,11 @@ export function GameEnd({
 
   const redo = t.chess.sparring.review.redo
   const won = outcome.result === 'win'
+  // The first win of all is enough to go up: the title says it.
+  const twoInARow = change !== null && change.place.rung > change.from && change.from > 0
+  const gained = change && change.place.rung > change.from && isBotRung(change.place.rung) ? change : null
   const trailNote =
-    trailGame === 'counted' ? <PhaseClosedNote read={trailRead} className="leading-6! lg:leading-9!" /> : trailGame === 'not-counted' ? <p className={NOTE}>{t.trail.gameNotCounted}</p> : null
+    trailGame === 'counted' ? <PhaseClosedNote read={trailRead} className="leading-6! lg:leading-9!" /> : trailGame === 'not-counted' && (won || !ladder) ? <p className={NOTE}>{t.trail.gameNotCounted}</p> : null
   return (
     <NotebookSheet
       as="section"
@@ -120,20 +131,26 @@ export function GameEnd({
         {back.label}
       </Link>
       <h1 className="font-display text-[24px] font-semibold leading-7 tracking-[-0.01em] text-ink-900 text-balance lg:mt-8 lg:pb-1 lg:text-[31px] lg:font-medium lg:leading-9">
-        {/* A sentence never breaks to leave one word of the next behind it. */}
-        {words.title.split(/(?<=[.!]) /).map((sentence, i) => (
-          <Fragment key={i}>
-            {i > 0 && ' '}
-            <span className="inline-block">{sentence}</span>
-          </Fragment>
-        ))}
+        <Sentences>{words.title}</Sentences>
       </h1>
       {words.why && <p className="text-[18px] leading-6 text-ink-800 lg:text-[20px] lg:leading-9">{words.why}</p>}
       {aidedWin && <p className={NOTE}>{t.trail.wonWithHelp}</p>}
+      {ladder?.withHelp && <p className={NOTE}>{m.ladder.withHelp}</p>}
       {/* In a game that was won the sentence ends with the way back to the move: one line more. */}
       <div role="status" className={cn('mt-1 text-[18px] leading-6 text-ink-800 lg:mt-9 lg:min-h-27 lg:text-[20px] lg:leading-9', won && !aidedWin ? 'min-h-18' : 'min-h-12')}>
         {won && trailNote}
-        {moment && (
+        {change && <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
+            {/* A phone has one line for it above the pieces, and the title already says who won. */}
+            {twoInARow && <span className={cn('inline-block', gained && 'max-sm:sr-only')}>{t.gameEnd.ladder.twoInARow}</span>} <Sentences>{changeWords(t, change.from, change.place)}</Sentences>
+          </p>}
+        {/* The prize: the pieces he gets, one by one. It takes the place of the lesson of the game. */}
+        {gained && (
+          <>
+            <p className="sr-only">{armyWords(t, gained.place)}</p>
+            <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 mt-1 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
+          </>
+        )}
+        {moment && !gained && (
           <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
             {format(moment.decided ? m.decided : m.look, {
               number: formatNumber(locale, moment.moveNumber),

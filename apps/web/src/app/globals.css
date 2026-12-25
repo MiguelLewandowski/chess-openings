@@ -1064,6 +1064,18 @@ p { text-wrap-style: pretty; }
 
   /* Handwriting in pen: Garamond italic, the blue ink. Sparingly (a date, a margin note). */
   .nb-ink { font-family: var(--font-display); font-style: italic; color: var(--color-pen); }
+  /* Bento's two rows of the board, before and after a game: in ink the pieces he has, in pencil the
+     ones to come. An arriving piece goes from one to the other, 300ms each, after its own wait
+     (--arrives). */
+  .army { background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 100%; box-shadow: 0 0 0 2px var(--board-frame); border-radius: 1px; }
+  .army-piece[data-state='missing'] { opacity: .2; }
+  @media (prefers-reduced-motion: no-preference) {
+    .army-piece[data-state='arrives'] { animation: army-arrives 300ms cubic-bezier(.22, 1, .36, 1) var(--arrives) backwards; }
+  }
+  @keyframes army-arrives {
+    from { opacity: .2; transform: scale(.86); }
+  }
+
   /* A small label written in the margin's red. */
   .nb-label {
     font: 600 16px/1.5 var(--font-body);

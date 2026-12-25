@@ -4,6 +4,8 @@ import { ReviewSparringGame, SparringGameNotFoundError } from '../ReviewSparring
 import type { ISparringGameRepository, StoredSparringGame } from '../../repositories/ISparringGameRepository'
 import type { IUserRepository } from '../../repositories/IUserRepository'
 import type { ISparringReplayer, ReplayedSparringGame } from '../../services/ISparringReplayer'
+import { FIRST_WIN_MOVES } from '../../entities/GameLadder'
+import { ODDS_STARTS } from '../../entities/GameStart'
 import { SPARRING_DAILY_LIMIT, SPARRING_GAME_XP, SPARRING_REVIEW_XP } from '../../entities/SparringGame'
 
 // 13:00 in Brasília.
@@ -55,6 +57,18 @@ describe('RecordSparringGame', () => {
     expect(result).toMatchObject({ status: 'new', ending: 'resigned', verdict: { counted: true } })
   })
 
+  it('should end the first win as a draw after its last move, and leave the other games open', async () => {
+    const open = { replayed: { studentMoves: FIRST_WIN_MOVES, ending: 'ongoing' as const, plies: [] } }
+    const { gameRepo, userRepo, replayer } = make(open)
+    const first = await new RecordSparringGame(gameRepo, userRepo, replayer).execute({ ...input, startFen: ODDS_STARTS.firstWin }, now)
+    expect(first).toMatchObject({ ending: 'draw', verdict: { counted: true } })
+    expect(gameRepo.isLessonPosition).not.toHaveBeenCalled()
+
+    const other = make(open)
+    const pawns = await new RecordSparringGame(other.gameRepo, other.userRepo, other.replayer).execute({ ...input, startFen: ODDS_STARTS.pawns }, now)
+    expect(pawns).toMatchObject({ ending: 'ongoing' })
+  })
+
   it('should pay a game from a position of a lesson, and nothing from a made-up one', async () => {
     const lessonEnd = 'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
     const known = make({ inLesson: true })
@@ -81,7 +95,7 @@ describe('RecordSparringGame', () => {
   })
 
   it('should answer a resend with the stored game and pay nothing again', async () => {
-    const stored: StoredSparringGame = { startFen: START, ending: 'checkmate', studentMoves: 20, reviewed: false, xpEarned: 5, reviewXp: 0 }
+    const stored: StoredSparringGame = { startFen: START, moveCount: 40, player: 'white', ending: 'checkmate', studentMoves: 20, reviewed: false, xpEarned: 5, reviewXp: 0 }
     const { gameRepo, userRepo, replayer } = make({ stored })
 
     const result = await new RecordSparringGame(gameRepo, userRepo, replayer).execute(input, now)
@@ -105,7 +119,7 @@ describe('RecordSparringGame', () => {
 })
 
 describe('ReviewSparringGame', () => {
-  const stored: StoredSparringGame = { startFen: START, ending: 'checkmate', studentMoves: 12, reviewed: false, xpEarned: 5, reviewXp: 0 }
+  const stored: StoredSparringGame = { startFen: START, moveCount: 24, player: 'white', ending: 'checkmate', studentMoves: 12, reviewed: false, xpEarned: 5, reviewXp: 0 }
 
   it('should not pay the review of a game whose start the student never studied', async () => {
     const odd = '4k3/8/8/8/8/8/8/R3K3 w - - 0 1'

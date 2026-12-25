@@ -5,6 +5,9 @@ import type { INestApplication } from '@nestjs/common'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+// Queen, rooks, bishop and two pawns against a king and two pawns, and a mate from there.
+const FIRST_WIN = '4k3/3pp3/8/8/8/8/3PP3/R2QKB1R w KQ - 0 1'
+const FIRST_WIN_MATE = ['d1c1', 'e8d8', 'a1a8']
 // Fool's mate: Black mates on move 2.
 const FOOLS_MATE = ['f2f3', 'e7e5', 'g2g4', 'd8h4']
 
@@ -86,15 +89,22 @@ describe('SparringController (e2e)', () => {
     expect((await send({ gameId: randomUUID(), startFen: START, moves: quietGame(20), player: 'white', resigned: true, hints: -1 })).status).toBe(400)
   })
 
-  it('records a quick mate without XP, and pays nothing for its review either', async () => {
+  it('pays a mate the student gave, however quick, and its review', async () => {
     const gameId = randomUUID()
     const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'black', resigned: false })
-    expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
-    // A mate the student gave counts for the beginner trail, however short.
-    expect(res.body.countsForTrail).toBe(true)
+    expect(res.body).toMatchObject({ counted: true, reason: null, countsForTrail: true })
+    expect(res.body.newAchievements).toContain('first-game')
 
     const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
+    expect(review.body).toMatchObject({ counted: true })
+  })
 
+  it('pays nothing for a quick mate received, nor for its review', async () => {
+    const gameId = randomUUID()
+    const res = await send({ gameId, startFen: START, moves: FOOLS_MATE, player: 'white', resigned: false })
+    expect(res.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short', countsForTrail: false })
+
+    const review = await request(app.getHttpServer()).post(`/api/sparring/games/${gameId}/review`).set('Authorization', auth)
     expect(review.status).toBe(200)
     expect(review.body).toMatchObject({ counted: false, xpEarned: 0, reason: 'too-short' })
     expect(review.body.newAchievements).not.toContain('first-review')
@@ -183,17 +193,42 @@ describe('SparringController (e2e)', () => {
     expect(await ctx.prisma.sparringGame.count()).toBe(0)
   })
 
-  it('GET /api/sparring/opponent offers the next one to who beat an opponent twice without help', async () => {
+  it('GET /api/sparring/opponent gives the place on the ladder, from the first win up', async () => {
     const opponent = async () => (await request(app.getHttpServer()).get('/api/sparring/opponent').set('Authorization', auth).expect(200)).body
-    expect(await opponent()).toEqual({ level: 'l600' })
+    expect(await opponent()).toMatchObject({ level: 'l400', ladder: { rung: 0, key: 'first-win', level: 'l300', startFen: FIRST_WIN, winsToGo: 1, next: { key: 'pawns' } } })
 
+    // The first win, sent by the browser: known by the server, paid, and it opens the next rung.
+    const won = await send({ gameId: randomUUID(), startFen: FIRST_WIN, moves: FIRST_WIN_MATE, player: 'white', resigned: false, level: 'l300', hints: 0, undos: 0 })
+    expect(won.body).toMatchObject({ counted: true, reason: null, countsForTrail: true, ladder: { from: 0, place: { rung: 1, key: 'pawns' } } })
+    expect(await opponent()).toMatchObject({ ladder: { rung: 1, key: 'pawns', winsToGo: 2, next: { receives: ['n', 'n', 'b', 'b'] } } })
+  })
+
+  it('GET /api/sparring/opponent keeps who only played the listed opponents among them', async () => {
+    const opponent = async () => (await request(app.getHttpServer()).get('/api/sparring/opponent').set('Authorization', auth).expect(200)).body
     const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'player@example.com' } })
     // 21 half-moves from the start: the last one, and so the mate, is White's.
     const won = (hints: number) => ({ userId: user.id, gameId: randomUUID(), startFen: START, moves: quietGame(21), player: 'white', level: 'l1000', ending: 'checkmate', studentMoves: 11, xpEarned: 0, hints, undos: 0, evalShown: false })
-    await ctx.prisma.sparringGame.createMany({ data: [won(0), won(4)] })
-    expect(await opponent()).toEqual({ level: 'l1000' })
+    await ctx.prisma.sparringGame.createMany({ data: [won(4)] })
+    expect(await opponent()).toMatchObject({ level: 'l600', ladder: { key: 'l600', startFen: START, winsToGo: 2 } })
     await ctx.prisma.sparringGame.create({ data: won(0) })
-    expect(await opponent()).toEqual({ level: 'l1200' })
+    expect(await opponent()).toMatchObject({ level: 'l1000', ladder: { winsToGo: 1 } })
+    await ctx.prisma.sparringGame.create({ data: won(0) })
+    expect(await opponent()).toMatchObject({ level: 'l1200', ladder: { winsToGo: 2 } })
+  })
+
+  it('GET /api/sparring/opponent begins on the list for who knows how the pieces move', async () => {
+    await ctx.prisma.user.update({ where: { email: 'player@example.com' }, data: { knowsMoves: 'library' } })
+    const { body } = await request(app.getHttpServer()).get('/api/sparring/opponent').set('Authorization', auth).expect(200)
+    expect(body).toMatchObject({ level: 'l600', ladder: { key: 'l600', startFen: START, winsToGo: 2 } })
+  })
+
+  it('ends the first win as a draw after 40 moves, and refuses the start a browser made up', async () => {
+    const long = await send({ gameId: randomUUID(), startFen: FIRST_WIN, moves: quietGame(80, FIRST_WIN), player: 'white', resigned: false, level: 'l300' })
+    expect(long.body).toMatchObject({ counted: true })
+    expect(await ctx.prisma.sparringGame.findFirstOrThrow()).toMatchObject({ ending: 'draw', studentMoves: 40 })
+
+    const madeUp = await send({ gameId: randomUUID(), startFen: '4k3/8/8/8/8/8/3PP3/R2QKB1R w KQ - 0 1', moves: ['a1a8'], player: 'white', resigned: true, level: 'l300' })
+    expect(madeUp.body).toMatchObject({ counted: false })
   })
 
   it('a review of a game never sent → 404', async () => {

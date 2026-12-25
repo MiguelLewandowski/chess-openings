@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { BOT_LEVELS, botLevel, chooseBotMove, collectCandidates, networkTemperature, parseCandidateLine, scoreFromUci, seededRandom, slipRateAt, type Candidate } from '../sparring-bot'
+import {
+  BOT_LEVELS,
+  botLevel,
+  chooseBotMove,
+  collectCandidates,
+  isBotLevelKey,
+  isGameLevelKey,
+  needsNetwork,
+  networkTemperature,
+  opponentKey,
+  parseCandidateLine,
+  scoreFromUci,
+  seededRandom,
+  slipRateAt,
+  type Candidate,
+} from '../sparring-bot'
 
 const candidates: Candidate[] = [
   { move: 'e2e4', score: 30 },
@@ -100,18 +115,45 @@ describe('who plays the turn', () => {
 
   it('gives the opening of every level to the network, with no random move', () => {
     for (const level of BOT_LEVELS) {
-      expect(networkTemperature(early, level)).toBe(1)
+      expect(networkTemperature(early, level, true)).toBe(1)
       expect(slipRateAt(early, level)).toBe(0)
     }
   })
 
   it('leaves the rest to the engine below Gabi', () => {
-    const network = BOT_LEVELS.filter((level) => networkTemperature(late, level) !== null).map((level) => level.name)
+    const network = BOT_LEVELS.filter((level) => networkTemperature(late, level, true) !== null).map((level) => level.name)
     expect(network).toEqual(['Gabi', 'Heitor'])
     expect(slipRateAt(late, botLevel('l600'))).toBe(botLevel('l600').slipRate)
   })
 
   it('does not take an endgame from a lesson for an opening', () => {
-    expect(networkTemperature('8/5k2/8/4P3/4K3/8/8/8 w - - 0 1', botLevel('l400'))).toBeNull()
+    expect(networkTemperature('8/5k2/8/4P3/4K3/8/8/8 w - - 0 1', botLevel('l400'), true)).toBeNull()
+  })
+})
+
+describe('the light Bento', () => {
+  it('is Bento with half of the moves at random, outside the list the student picks from', () => {
+    const light = botLevel('l300')
+    expect(light).toMatchObject({ key: 'l300', name: 'Bento', slipRate: 0.5, depth: botLevel('l400').depth })
+    expect(opponentKey(light.key)).toBe('l400')
+    expect(BOT_LEVELS).not.toContain(light)
+    expect([isBotLevelKey('l300'), isGameLevelKey('l300'), isGameLevelKey('l600'), isGameLevelKey('x')]).toEqual([false, true, true, false])
+  })
+})
+
+describe('Bento without the network', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+  it('opens a free game on his own, and downloads nothing for it', () => {
+    for (const key of ['l300', 'l400']) {
+      expect(networkTemperature(start, botLevel(key), false)).toBeNull()
+      expect(needsNetwork(botLevel(key), false)).toBe(false)
+    }
+    expect(networkTemperature(start, botLevel('l600'), false)).toBe(1)
+  })
+
+  it('still answers like people in a game that comes from a lesson', () => {
+    expect(networkTemperature(start, botLevel('l400'), true)).toBe(1)
+    expect(needsNetwork(botLevel('l400'), true)).toBe(true)
   })
 })

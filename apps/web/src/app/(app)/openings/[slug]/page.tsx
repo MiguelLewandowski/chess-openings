@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { apiClient, type DueReview } from "@/lib/api-client";
 import { openingView } from "@/lib/opening-paths";
-import { DEFAULT_BOT_LEVEL, botLevel } from "@/lib/sparring-bot";
+import { DEFAULT_BOT_LEVEL, botLevel, opponentKey } from "@/lib/sparring-bot";
 import { courseName } from "@/lib/course-name";
 import { courseScreen } from "@/lib/course-language";
 import { getI18n } from "@/i18n/server";
@@ -59,7 +59,7 @@ export default async function OpeningPage({ params, searchParams }: OpeningPageP
   const studied = opening.track.branches.some((branch) => branch.lessons.some((lesson) => lesson.state === "DONE"));
   const suggested =
     session && studied && !opening.isTutorial
-      ? apiClient.sparring.opponent(session.apiToken).then((o) => botLevel(o.level).key).catch(() => DEFAULT_BOT_LEVEL)
+      ? apiClient.sparring.opponent(session.apiToken).then((o) => opponentKey(botLevel(o.level).key)).catch(() => DEFAULT_BOT_LEVEL)
       : null;
   const [due, opponent] = await Promise.all([dueReviews, suggested]);
 

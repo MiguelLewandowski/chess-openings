@@ -45,6 +45,8 @@ export function moveRows(moves: string[], startFen: string): MoveRow[] {
 export type SparringOutcome =
   | { result: 'win' | 'loss'; reason: 'checkmate' }
   | { result: 'draw'; reason: 'stalemate' | 'repetition' | 'insufficient' | 'fifty-moves' }
+  // Only the first win of the ladder ends there (see reachedMoveLimit).
+  | { result: 'draw'; reason: 'move-limit' }
   // Only the student resigns; the board never says so (see SparringBoard).
   | { result: 'loss'; reason: 'resigned' }
 

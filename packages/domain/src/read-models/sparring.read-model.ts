@@ -1,5 +1,6 @@
 import type { AchievementKey } from '../entities/Achievement'
 import type { BookDeparture } from '../entities/GameBook'
+import type { LadderPlace } from '../entities/GameLadder'
 import type { TodaySummary } from './profile.read-model'
 
 // Where a game against the engine can start: the end of a lesson the student already finished,
@@ -18,6 +19,13 @@ export interface SparringCourse {
   starts: SparringStart[]
 }
 
+// The next game to offer (see findNextOpponent).
+export interface NextOpponent {
+  // Who to play away from the ladder, by the name the student knows: never the light Bento.
+  level: string
+  ladder: LadderPlace
+}
+
 // The answer to a finished game or to a finished review.
 export interface SparringReward {
   counted: boolean
@@ -31,6 +39,9 @@ export interface SparringReward {
   countsForTrail: boolean
   // Where the student left the book of the openings they study; null when they did not.
   book: GameBookNote | null
+  // The rung before this game and the place after it: the end of the game says when it changed.
+  // Null when nothing was recorded now.
+  ladder: { from: number; place: LadderPlace } | null
 }
 
 // See BookDeparture. Moves in SAN.
