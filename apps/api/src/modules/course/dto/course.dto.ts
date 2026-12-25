@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Transform } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator'
-import { CourseOfferDto } from '../../opening/dto/opening-response.dto'
-import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, type AccessMode, type CourseStatus, type Language } from '@chess-openings/domain'
+import { CourseOfferDto, OpeningDetailDto } from '../../opening/dto/opening-response.dto'
+import { ACCESS_MODES, COURSE_STATUSES, LANGUAGES, MAX_PREVIEW_NOTE, type AccessMode, type CourseStatus, type Language } from '@chess-openings/domain'
 
 export class CourseStatusDto {
   @ApiProperty({ enum: COURSE_STATUSES })
@@ -77,7 +78,12 @@ export class CourseContentDto {
 
 export class CoursePreviewDto extends CourseStatusDto {
   @ApiProperty({ example: 'defesa-siciliana' }) course: string
-  @ApiProperty() name: string
-  @ApiProperty({ enum: LANGUAGES }) language: Language
-  @ApiProperty() lessonCount: number
+  @ApiProperty({ type: OpeningDetailDto, nullable: true, description: 'The draft, as its own page shows it; null once published.' })
+  book: OpeningDetailDto | null
+}
+
+export class PreviewNoteDto {
+  @ApiProperty() @IsString() @MaxLength(60) lessonId: string
+  @ApiPropertyOptional({ example: '4.Cf3', description: 'The move on the board, as the page writes it.' }) @IsOptional() @IsString() @MaxLength(20) move?: string
+  @ApiProperty() @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value)) @IsString() @MinLength(1) @MaxLength(MAX_PREVIEW_NOTE) text: string
 }

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import request from 'supertest'
 import type { INestApplication } from '@nestjs/common'
-import { IngestStudy, PlayerNotFoundError, type GameHistory, type GameHistoryQuery, type ICoachService, type IEngineService, type IGameHistorySource, type PlayedGame } from '@chess-openings/domain'
+import { CONTACT_EMAIL, IngestStudy, PlayerNotFoundError, type GameHistory, type GameHistoryQuery, type ICoachService, type IEngineService, type IGameHistorySource, type PlayedGame } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
 import { LichessGamesSource } from '../src/infrastructure/services/lichess-games.source'
 import { PgnParserService } from '../src/infrastructure/services/pgn-parser.service'
+import { MAILER, type DevMailer } from '../src/infrastructure/services/mailer'
 import { PrismaContentRepository } from '../src/infrastructure/repositories/prisma-content.repository'
 
 // Names no route may say: the answers are searched for them.
@@ -189,13 +190,48 @@ describe('Draft course (e2e)', () => {
     expect(body.totalLessons).toBe(1)
   })
 
-  it('the page of the link names the course without an account, and refuses a wrong secret', async () => {
-    const { previewKey } = await draftRow()
-    const res = await post('/api/course-previews/look', { key: previewKey }).expect(200)
-    expect(res.body).toEqual({ course: DRAFT, status: 'DRAFT', name: DRAFT_NAME, language: 'pt', lessonCount: 3 })
+  it('the page of the link shows the whole book without an account, and refuses a wrong secret', async () => {
+    const { previewKey, lessons } = await draftRow()
+    const { body, text } = await post('/api/course-previews/look', { key: previewKey }).expect(200)
+    expect(body).toMatchObject({
+      course: DRAFT,
+      status: 'DRAFT',
+      book: { name: DRAFT_NAME, language: 'pt', access: { status: 'DRAFT', granted: true }, offer: { author: { name: AUTHOR } } },
+    })
+    expect(body.book.lessons.map((l: { id: string }) => l.id)).toEqual(lessons.map((l) => l.id))
+    expect(body.book.cover.moves.length).toBeGreaterThan(0)
+    expect(text).not.toContain(previewKey)
     const wrong = await post('/api/course-previews/look', { key: 'errado' }).expect(404)
     expect(wrong.body.code).toBe('PREVIEW_LINK_INVALID')
     await post('/api/course-previews/open', { key: previewKey }).expect(401)
+  })
+
+  it('the link of a published course says only where its page is', async () => {
+    const { previewKey } = await draftRow()
+    await setStatus('PUBLISHED', await account('dono@example.com', 'ADMIN')).expect(200)
+    const { body } = await post('/api/course-previews/look', { key: previewKey }).expect(200)
+    expect(body).toEqual({ course: DRAFT, status: 'PUBLISHED', book: null })
+  })
+
+  it('a note about a lesson reaches the house by e-mail, only from who opened the draft', async () => {
+    const outbox = () => app.get<DevMailer>(MAILER).outbox.filter((mail) => mail.to === CONTACT_EMAIL)
+    const [lesson] = (await draftRow()).lessons
+    const note = { lessonId: lesson.id, move: '3.d4', text: 'Eu diria de outro jeito.' }
+    const reader = await guest()
+    await post('/api/course-previews/note', note).expect(401)
+    await post('/api/course-previews/note', note, reader).expect(404)
+    await openDraft(reader)
+    await post('/api/course-previews/note', { ...note, text: '  ' }, reader).expect(400)
+    expect(outbox()).toEqual([])
+
+    await post('/api/course-previews/note', note, reader).expect(204)
+    expect(outbox()).toHaveLength(1)
+    expect(outbox()[0].subject).toBe(`Prévia de ${DRAFT_NAME}: ${lesson.title}`)
+    for (const said of ['3.d4', note.text, `/lessons/${lesson.id}`]) expect(outbox()[0].text).toContain(said)
+
+    // A published course is not written about here, by whoever plays it.
+    const published = await ctx.prisma.lesson.findFirstOrThrow({ where: { opening: { slug: 'defesa-da-casa' } } })
+    await post('/api/course-previews/note', { ...note, lessonId: published.id }, reader).expect(404)
   })
 
   it('an admin lists the draft, publishes it, and the preview ends while a bought access stays', async () => {

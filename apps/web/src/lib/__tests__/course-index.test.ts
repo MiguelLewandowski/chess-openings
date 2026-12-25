@@ -117,6 +117,12 @@ describe('courseIndex', () => {
     expect(index().map((g) => g.percent)).toEqual([12, 35, undefined])
   })
 
+  it('leaves nothing locked in a draft, whose author reads in any order', () => {
+    const groups = courseIndex({ branches: BISHOP, nextLessonId: 'l6', paywalled: new Set(), openingName: 'Abertura do Bispo', tutorial: false, replies: {}, allOpen: true })
+    expect(row(groups, 'l8')).toMatchObject({ state: 'open', opensAfter: null })
+    expect(row(groups, 'l6').state).toBe('current')
+  })
+
   it('says which lesson opens a locked one, once a chapter, and when a finished one comes back', () => {
     const groups = index()
     expect(row(groups, 'l8')).toMatchObject({ opensAfter: 6, firstShut: true })
