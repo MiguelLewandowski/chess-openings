@@ -190,6 +190,16 @@ describe('auditCourse of a course in parts', () => {
     expect((await audit(withReply, { engine: replied })).blocks).toEqual(['lição 1, "E agora?": O-O perde 0,60 para d3'])
   })
 
+  it('should stop a plan the usual reply makes impossible, and let a capture be taken back first', async () => {
+    const line = (step: string) =>
+      chapter('Um', '1. e4 e5 2. Bc4 Nc6 3. Nf3 d6 4. Nxe5').replace('[Orientation', `[Next "Frase. | ${step}: motivo"]\n[NextReply "Nxe5"]\n[NextElse "Outra."]\n[Orientation`)
+    const about = async (step: string, over = {}) => (await audit(line(step), over)).blocks.filter((block) => block.includes('E agora'))
+    expect(await about('Nxf7')).toEqual(['lição 1, "E agora?": Nxf7 não é possível depois de Nxe5, a resposta mais comum'])
+    const taken = '1.e4 e5 2.Bc4 Cc6 3.Cf3 d6 4.Cxe5'
+    const engine = engineOf({ [fenAfter(`${taken} Cxe5`)]: [['d4', 300], ['O-O', 0]], [withTurn(fenAfter(taken), 'WHITE')]: [['O-O', 0]] })
+    expect(await about('O-O', { engine })).toEqual([])
+  })
+
   it('should stop a model game only for a real mistake', async () => {
     const losing = (cp: number) => ({ engine: engineOf({ [AFTER_D6]: [['d4', cp], ['h4', 0]] }) })
     const of = async (cp: number) => {
