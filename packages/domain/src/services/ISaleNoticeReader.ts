@@ -1,4 +1,5 @@
 import type { SaleNotice, SalesPlatform } from '../entities/CourseSale'
+import type { UnreadableNotice } from '../entities/SaleAlert'
 
 // A request as it arrived: the body still in bytes, because a signature covers them exactly.
 export interface RawNotice {
@@ -10,7 +11,7 @@ export interface RawNotice {
 // 'off': the platform is not set up here. 'forged': the signature does not match. 'unreadable': a
 // field the app needs is missing or strange, and guessing it could open a course to the wrong
 // person. 'ignored': a notice about something else (a boleto printed, a card refused).
-export type ReadNotice = { kind: 'off' } | { kind: 'forged' } | { kind: 'ignored' } | { kind: 'unreadable'; field: string } | { kind: 'sale'; notice: SaleNotice }
+export type ReadNotice = { kind: 'off' } | { kind: 'forged' } | { kind: 'ignored' } | ({ kind: 'unreadable' } & Omit<UnreadableNotice, 'platform'>) | { kind: 'sale'; notice: SaleNotice }
 
 // One per sales platform.
 export interface ISaleNoticeReader {

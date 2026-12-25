@@ -37,6 +37,22 @@ function emailAt(body: unknown, ...path: string[]): string | null {
   return email.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ? email : null
 }
 
+const MAX_FIELDS = 80
+const MAX_DEPTH = 4
+// A name, and never something of the buyer's used as a key.
+const FIELD_NAME = /^[A-Za-z_]\w{0,39}$/
+
+// The names of the fields of a body, as paths: enough to see which one changed, without what was in them.
+function fieldNames(value: unknown, path: readonly string[] = []): string[] {
+  if (Array.isArray(value)) return fieldNames(value[0], path)
+  if (typeof value !== 'object' || value === null || path.length === MAX_DEPTH) return path.length > 0 ? [path.join('.')] : []
+  const entries = Object.entries(value).filter(([key]) => FIELD_NAME.test(key))
+  if (entries.length === 0) return path.length > 0 ? [path.join('.')] : []
+  return entries.flatMap(([key, inner]) => fieldNames(inner, [...path, key])).slice(0, MAX_FIELDS)
+}
+
+const unreadable = (json: unknown, field: string): ReadNotice => ({ kind: 'unreadable', field, fields: fieldNames(json) })
+
 // https://developers.hotmart.com/docs/pt-BR/2.0.0/webhook/purchase-webhook/
 // Hotmart sends the account's token in a header. PURCHASE_COMPLETE (the refund period ended) also
 // proves the payment: it delivers a sale whose approval was lost.
@@ -58,20 +74,20 @@ export class HotmartNoticeReader implements ISaleNoticeReader {
 
     const json = parse(body)
     const event = at(json, 'event')
-    if (typeof event !== 'string') return { kind: 'unreadable', field: 'event' }
+    if (typeof event !== 'string') return unreadable(json, 'event')
     const status = HOTMART_EVENTS.get(event)
     if (!status) return { kind: 'ignored' }
-    if (at(json, 'version') !== '2.0.0') return { kind: 'unreadable', field: 'version' }
+    if (at(json, 'version') !== '2.0.0') return unreadable(json, 'version')
 
     // Part of the money came back: the buyer still has the course.
     const purchase = at(json, 'data', 'purchase', 'status')
     if (purchase === 'PARTIALLY_REFUNDED') return { kind: 'ignored' }
-    if (status === 'APPROVED' && purchase !== 'APPROVED' && purchase !== 'COMPLETE') return { kind: 'unreadable', field: 'data.purchase.status' }
+    if (status === 'APPROVED' && purchase !== 'APPROVED' && purchase !== 'COMPLETE') return unreadable(json, 'data.purchase.status')
 
     const orderId = idAt(json, 'data', 'purchase', 'transaction')
-    if (!orderId) return { kind: 'unreadable', field: 'data.purchase.transaction' }
+    if (!orderId) return unreadable(json, 'data.purchase.transaction')
     const productId = idAt(json, 'data', 'product', 'id')
-    if (!productId) return { kind: 'unreadable', field: 'data.product.id' }
+    if (!productId) return unreadable(json, 'data.product.id')
     return { kind: 'sale', notice: { platform: this.platform, orderId, productId, status, email: emailAt(json, 'data', 'buyer', 'email') } }
   }
 }
@@ -97,14 +113,15 @@ export class KiwifyNoticeReader implements ISaleNoticeReader {
     // An abandoned cart comes without a type.
     const event = KIWIFY_EVENTS.get(at(json, 'webhook_event_type'))
     if (!event) return { kind: 'ignored' }
-    if (at(json, 'order_status') !== event.orderStatus) return { kind: 'unreadable', field: 'order_status' }
+    if (at(json, 'order_status') !== event.orderStatus) return unreadable(json, 'order_status')
 
     const orderId = idAt(json, 'order_id')
-    if (!orderId) return { kind: 'unreadable', field: 'order_id' }
-    // The documentation names the Product and Customer blocks but not what is inside them. These two
-    // names are an assumption: without the product the notice is refused, never guessed.
-    const productId = idAt(json, 'Product', 'product_id')
-    if (!productId) return { kind: 'unreadable', field: 'Product.product_id' }
+    if (!orderId) return unreadable(json, 'order_id')
+    // The documentation names the Product and Customer blocks but not what is inside them. `product_id`
+    // and `email` are what its test notice carries, as integrators publish it; `id` is the name in
+    // Kiwify's own sales API. Without either the notice is refused, never guessed.
+    const productId = idAt(json, 'Product', 'product_id') ?? idAt(json, 'Product', 'id')
+    if (!productId) return unreadable(json, 'Product.product_id')
     return { kind: 'sale', notice: { platform: this.platform, orderId, productId, status: event.status, email: emailAt(json, 'Customer', 'email') } }
   }
 }

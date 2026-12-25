@@ -36,8 +36,9 @@ export interface CourseSale extends SaleKey {
 // What the sale becomes after a notice. Notices may repeat and arrive out of order:
 // - a repeated approval changes nothing (the code is made once);
 // - a reversal is final: an approval that arrives after it does not open the course again;
-// - of a product no course is linked to, only the order number is kept, never the buyer's e-mail
-//   (the author may sell other things in the same account).
+// - of a product no course is linked to, the buyer's e-mail waits for the link, but not for long
+//   (SALE_EMAIL_WAIT_DAYS): the author may sell other things in the same account;
+// - once the code left, the e-mail has done its job: a later notice does not bring it back.
 export function applyNotice(current: CourseSale | null, notice: SaleNotice, course: string | null, randomBytes: RandomBytes): CourseSale {
   const { platform, orderId, productId } = notice
   const sale = current ?? { platform, orderId, productId, status: 'APPROVED' as const, course: null, email: null, code: null, emailedAt: null }
@@ -45,7 +46,7 @@ export function applyNotice(current: CourseSale | null, notice: SaleNotice, cour
     // Nothing left to deliver: the e-mail goes.
     return { ...sale, course: sale.course ?? course, status: 'REVERSED', email: null }
   }
-  return linkSale({ ...sale, email: course ? (sale.email ?? notice.email) : null }, course, randomBytes)
+  return linkSale({ ...sale, email: sale.email ?? (sale.emailedAt ? null : notice.email) }, course, randomBytes)
 }
 
 // Gives an approved sale its course and its code, once.

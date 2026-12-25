@@ -4,11 +4,12 @@ import { PrismaCourseSaleRepository } from '../../infrastructure/repositories/pr
 import { HotmartNoticeReader, KiwifyNoticeReader } from '../../infrastructure/services/sale-notice-readers'
 import { AdminSaleController } from './admin-sale.controller'
 import { SaleNoticeController } from './sale-notice.controller'
+import { SaleScheduler } from './sale.scheduler'
 import { SaleService } from './sale.service'
 
 @Module({
   imports: [MailerModule],
   controllers: [SaleNoticeController, AdminSaleController],
-  providers: [SaleService, PrismaCourseSaleRepository, HotmartNoticeReader, KiwifyNoticeReader],
+  providers: [SaleService, SaleScheduler, PrismaCourseSaleRepository, HotmartNoticeReader, KiwifyNoticeReader],
 })
 export class SaleModule {}
