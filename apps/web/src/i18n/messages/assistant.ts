@@ -1,0 +1,78 @@
+import { defineMessages } from '../define'
+
+// "Ask the course assistant", inside a lesson. The answers come written from the API.
+export const assistant = defineMessages(
+  {
+    invite: 'Pergunte ao assistente do curso',
+    title: 'Assistente do curso',
+    close: 'Voltar à lição',
+    label: 'Sua dúvida sobre esta posição',
+    example: 'Por que não tomar o peão?',
+    ask: 'Perguntar',
+    waiting: 'A resposta chega em alguns segundos.',
+    another: 'Outra pergunta',
+    // Where the answer came from.
+    origins: {
+      lecture: 'Da aula',
+      engine: 'Do motor',
+      both: 'Da aula e do motor',
+      general: 'Explicação geral, não é das aulas',
+    },
+    quick: 'no cálculo rápido',
+    // The class shows this position or names this move; or only something close to it.
+    same: 'Na aula, em {minute}',
+    near: 'Parecido na aula, {minute}',
+    newTab: '(abre em outra aba)',
+    line: 'Linha: {moves}',
+    failed: 'A resposta não chegou. Tente de novo daqui a pouco.',
+    tooFast: 'Espere um minuto e pergunte de novo.',
+  },
+  {
+    en: {
+      invite: 'Ask the course assistant',
+      title: 'Course assistant',
+      close: 'Back to the lesson',
+      label: 'Your question about this position',
+      example: 'Why not take the pawn?',
+      ask: 'Ask',
+      waiting: 'The answer comes in a few seconds.',
+      another: 'Another question',
+      origins: {
+        lecture: 'From the class',
+        engine: 'From the engine',
+        both: 'From the class and the engine',
+        general: 'General explanation, not from the classes',
+      },
+      quick: 'in a quick calculation',
+      same: 'In the class, at {minute}',
+      near: 'Similar in class, {minute}',
+      newTab: '(opens in another tab)',
+      line: 'Line: {moves}',
+      failed: 'The answer did not arrive. Try again in a little while.',
+      tooFast: 'Wait a minute and ask again.',
+    },
+    es: {
+      invite: 'Pregunta al asistente del curso',
+      title: 'Asistente del curso',
+      close: 'Volver a la lección',
+      label: 'Tu duda sobre esta posición',
+      example: '¿Por qué no tomar el peón?',
+      ask: 'Preguntar',
+      waiting: 'La respuesta llega en unos segundos.',
+      another: 'Otra pregunta',
+      origins: {
+        lecture: 'De la clase',
+        engine: 'Del motor',
+        both: 'De la clase y del motor',
+        general: 'Explicación general, no es de las clases',
+      },
+      quick: 'en el cálculo rápido',
+      same: 'En la clase, en {minute}',
+      near: 'Parecido en clase, {minute}',
+      newTab: '(se abre en otra pestaña)',
+      line: 'Línea: {moves}',
+      failed: 'La respuesta no llegó. Prueba de nuevo en un rato.',
+      tooFast: 'Espera un minuto y pregunta de nuevo.',
+    },
+  },
+)

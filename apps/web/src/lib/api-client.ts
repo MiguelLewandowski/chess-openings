@@ -66,6 +66,7 @@ import { redirect } from 'next/navigation'
 import { apiBase } from './api-base'
 import { CLIENT_IP_HEADER, CLIENT_IP_SECRET_HEADER, clientIpFrom, clientIpSecret } from './client-ip'
 import { lockedCourseFrom, redeemErrorCode, type LockedCourse, type RedeemErrorCode } from './course-access'
+import { reportError } from './report-error'
 import type { SalesPage } from './sale-state'
 import type { SparringReport } from './sparring'
 
@@ -247,6 +248,24 @@ async function redeemCode(code: string, token: string): Promise<RedeemResult> {
   if (res.ok && body?.course) return { ok: true, course: body.course, already: body.alreadyHadAccess ?? false }
   if (res.status >= 500) throw new Error(`API error ${res.status}`)
   return { ok: false, code: redeemErrorCode(res.status, body) }
+}
+
+// The API gives up writing at 25 s.
+const ASSISTANT_TIMEOUT_MS = 35_000
+
+// Handed over as it arrives: the first line comes seconds before the last one.
+async function askAssistant(body: string, token: string, signal: AbortSignal): Promise<Response> {
+  const headers = new Headers(await visitorHeaders())
+  headers.set('Authorization', `Bearer ${token}`)
+  headers.set('Content-Type', 'application/json')
+  try {
+    const res = await fetch(`${apiBase()}/assistant/ask`, { method: 'POST', cache: 'no-store', headers, body, signal: AbortSignal.any([signal, AbortSignal.timeout(ASSISTANT_TIMEOUT_MS)]) })
+    // The reason of a refusal is for the logs of the API, not for the page.
+    return res.ok ? new Response(res.body, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' } }) : new Response(null, { status: res.status })
+  } catch (error) {
+    if (!signal.aborted) reportError('assistant: ask', error)
+    return new Response(null, { status: 504 })
+  }
 }
 
 export interface AccessCodeRow {
@@ -566,6 +585,9 @@ export const apiClient = {
         token,
       }),
     me: (token: string) => apiFetch<ApiUser>('/auth/me', { token }),
+  },
+  assistant: {
+    ask: askAssistant,
   },
   ingestor: {
     study: (dto: IngestStudyInput, token: string) =>
