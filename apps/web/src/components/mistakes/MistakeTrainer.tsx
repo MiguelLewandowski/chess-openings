@@ -32,6 +32,7 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
   const [dueLeft, setDueLeft] = useState(initialDueLeft)
   const [phase, setPhase] = useState<Phase>('playing')
   const [outcome, setOutcome] = useState<GameMistakeAttemptOutcome | null>(null)
+  const [noAnswer, setNoAnswer] = useState(false)
   const attemptId = useRef<string>('')
   const shownAt = useRef(0)
   const nextButton = useRef<HTMLButtonElement>(null)
@@ -75,11 +76,14 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
   )
 
   const goNext = useCallback(async () => {
+    setNoAnswer(false)
     const next = await nextMistakeAction().catch(() => null)
+    // No answer is not the end of the list: the screen stays, and the button asks again.
+    if (!next) return setNoAnswer(true)
     setOutcome(null)
     setPhase('playing')
-    setDueLeft(next?.dueLeft ?? 0)
-    setCard(next?.card ?? null)
+    setDueLeft(next.dueLeft)
+    setCard(next.card)
   }, [])
 
   const finished = phase === 'done' || phase === 'unsaved'
@@ -120,8 +124,9 @@ export function MistakeTrainer({ initial, dueLeft: initialDueLeft }: { initial: 
       {finished ? (
         <div className="mt-6 flex flex-col gap-3">
           <button ref={nextButton} type="button" onClick={() => void goNext()} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-            {m.next}
+            {noAnswer ? t.errors.route.retry : m.next}
           </button>
+          {noAnswer && <p role="alert" className="text-[17px] text-margin-ink">{t.errors.noAnswer}</p>}
           <p className="text-[17px] text-ink-500">
             {m.nextKey}
             {dueLeft > 0 && <> · {plural(locale, dueLeft, m.dueLeft)}</>}

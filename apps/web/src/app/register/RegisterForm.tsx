@@ -7,8 +7,10 @@ import GuestButton from '@/components/GuestButton';
 import { ArrivalEntry, type ArrivalEntryProps } from '@/components/auth/ArrivalEntry';
 import { LegalNote } from '@/components/legal/LegalNote';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
+import { focusFirstError, FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
+import { MAX_NAME_LENGTH } from '@chess-openings/domain';
 import { useI18n } from '@/i18n/client';
+import { answerOr } from '@/lib/server-action';
 import type { Messages } from '@/i18n/messages';
 
 type Validation = Messages['auth']['validation'];
@@ -53,13 +55,14 @@ export function RegisterForm({
     };
     if (errors.name || errors.email || errors.password) {
       setFieldErrors(errors);
+      focusFirstError(e.currentTarget, errors);
       return;
     }
 
     setIsLoading(true);
     setError('');
 
-    const result = await registerAction(formData);
+    const result = await answerOr(registerAction(formData), { error: t.errors.noAnswer });
     if (result?.error) {
       setError(result.error);
       setIsLoading(false);
@@ -81,6 +84,7 @@ export function RegisterForm({
           type="text"
           autoComplete="name"
           required
+          maxLength={MAX_NAME_LENGTH}
           error={fieldErrors.name}
           onBlur={e => handleBlur('name', e.target.value)}
           onChange={e => fieldErrors.name && handleBlur('name', e.target.value)}

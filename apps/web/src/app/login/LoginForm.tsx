@@ -7,8 +7,9 @@ import { loginAction } from '@/app/actions/auth.actions';
 import GuestButton from '@/components/GuestButton';
 import { ArrivalEntry, type ArrivalEntryProps } from '@/components/auth/ArrivalEntry';
 import { AuthField } from '@/components/auth/AuthField';
-import { FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
+import { focusFirstError, FormError, FormNote, quietSubmitClasses, submitClasses } from '@/components/auth/FormParts';
 import { useI18n } from '@/i18n/client';
+import { answerOr } from '@/lib/server-action';
 import type { Messages } from '@/i18n/messages';
 
 type Validation = Messages['auth']['validation'];
@@ -55,14 +56,16 @@ export function LoginForm({
     const emailErr = validateEmail(formData.get('email') as string, v);
     const passErr = validatePassword(formData.get('password') as string, v);
     if (emailErr || passErr) {
-      setFieldErrors({ email: emailErr, password: passErr });
+      const errors = { email: emailErr, password: passErr };
+      setFieldErrors(errors);
+      focusFirstError(e.currentTarget, errors);
       return;
     }
 
     setIsLoading(true);
     setError('');
 
-    const result = await loginAction(formData);
+    const result = await answerOr(loginAction(formData), { error: t.errors.noAnswer });
     if (result?.error) {
       setError(result.error);
       setIsLoading(false);

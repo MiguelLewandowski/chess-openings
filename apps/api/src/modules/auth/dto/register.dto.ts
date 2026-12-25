@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator'
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
+import { MAX_NAME_LENGTH } from '@chess-openings/domain'
 import { NormalizedEmail } from '../../../common/normalized-email.decorator'
 
 export class RegisterDto {
@@ -19,5 +20,6 @@ export class RegisterDto {
   @ApiProperty({ example: 'João Silva', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(MAX_NAME_LENGTH)
   name?: string
 }
