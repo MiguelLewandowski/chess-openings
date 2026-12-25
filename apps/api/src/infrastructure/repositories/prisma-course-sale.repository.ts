@@ -35,6 +35,10 @@ export class PrismaCourseSaleRepository implements ICourseSaleRepository {
     return row && { ...row, code: row.code?.code ?? null }
   }
 
+  async isOpened(key: SaleKey): Promise<boolean> {
+    return (await this.prisma.courseSale.count({ where: { ...idOf(key), code: { accesses: { some: {} } } } })) > 0
+  }
+
   findWithoutCode(platform: SalesPlatform, productId: string): Promise<SaleKey[]> {
     return this.prisma.courseSale.findMany({
       where: { platform, productId, status: 'APPROVED', codeId: null },
@@ -60,7 +64,12 @@ export class PrismaCourseSaleRepository implements ICourseSaleRepository {
         await tx.accessCode.update({ where: { id: codeId }, data: { maxUses: 0, expiresAt: new Date() } })
         await tx.courseAccess.deleteMany({ where: { codeId } })
       }
-      const data = { status: next.status, course: next.course, email: next.email, codeId }
+      const reinstated = row?.status === 'REVERSED' && next.status === 'APPROVED'
+      if (reinstated && row.codeId) {
+        // The access it gave is gone, so the use it spent comes back.
+        await tx.accessCode.update({ where: { id: row.codeId }, data: { maxUses: 1, usedCount: 0, expiresAt: null } })
+      }
+      const data = { status: next.status, course: next.course, email: next.email, codeId, ...(reinstated && { emailedAt: null, sendingAt: null, alerted: [] }) }
       await tx.courseSale.upsert({ where: keyOf(key), create: { platform, orderId, productId, ...data }, update: data })
       return next
     })
@@ -117,6 +126,12 @@ export class PrismaCourseSaleRepository implements ICourseSaleRepository {
       where: { ...idOf(key), status: 'APPROVED' },
       data: { email, emailedAt, sendingAt: null },
     })
+  }
+
+  async boughtHere({ platform, orderId }: SaleKey): Promise<{ language: Language; delivered: boolean } | null> {
+    if (platform !== 'STRIPE') return null
+    const purchase = await this.prisma.coursePurchase.findUnique({ where: { paymentId: orderId }, select: { language: true, deliveredAt: true } })
+    return purchase && { language: purchase.language, delivered: purchase.deliveredAt !== null }
   }
 
   async courseTitle(course: string): Promise<{ name: string; language: Language; arrivesOn: string | null } | null> {

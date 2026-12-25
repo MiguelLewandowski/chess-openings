@@ -5,6 +5,7 @@ import { ChessWrapper } from '../../infrastructure/chess'
 import { coverMoves } from '../../infrastructure/course-sheets'
 import { PUBLISHED, openableBy } from '../../infrastructure/course-visibility.query'
 import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
+import { findPriceNow } from '../../infrastructure/repositories/prisma-course-price.repository'
 import { commentOf } from '../../infrastructure/coach-insights'
 import { LINE_LESSON } from '../../infrastructure/line-lesson.query'
 import { PrismaService } from '../../infrastructure/prisma.service'
@@ -191,8 +192,8 @@ export class OpeningService {
 
   // A family slug answers with the family entry; any other slug with that opening. Either way
   // with the trail of the opening it describes, and the student's progress on it.
-  async findBySlug(slug: string, userId?: string): Promise<OpeningDetail> {
-    return this.detail(await this.findSummaryBySlug(slug, userId), userId)
+  async findBySlug(slug: string, userId?: string, role?: string): Promise<OpeningDetail> {
+    return this.detail(await this.findSummaryBySlug(slug, userId), userId, role)
   }
 
   // A draft for the page of its secret link, which has checked the secret. Whole: the link opens it all.
@@ -200,12 +201,14 @@ export class OpeningService {
     return this.detail(await this.findSummaryBySlug(course, undefined, { status: 'DRAFT' }))
   }
 
-  private async detail(summary: OpeningSummary, userId?: string): Promise<OpeningDetail> {
-    const [completed, notebook, cover, offer, minutes] = await Promise.all([
+  private async detail(summary: OpeningSummary, userId?: string, role?: string): Promise<OpeningDetail> {
+    const { status, mode } = summary.access
+    const [completed, notebook, cover, offer, price, minutes] = await Promise.all([
       userId ? this.progressService.findCompletedLessonIds(userId, summary.id) : [],
       summary.isTutorial ? null : this.progressService.findNotebook(summary.id, userId),
       this.findCover(summary),
       findCourseOffer(this.prisma, courseKeyOf(summary)),
+      status === 'PUBLISHED' && mode === 'PAID' ? findPriceNow(this.prisma, courseKeyOf(summary), role) : null,
       this.findMinutes(summary),
     ])
     // The plan is text of the lesson: a student who lost the access to a paid course stops getting it.
@@ -219,7 +222,7 @@ export class OpeningService {
         hasAccess: summary.access.granted,
       }),
     )
-    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, minutesPerLesson: minutes }
+    return { ...summary, track: lessonTrack(summary.lessons, completed), notes: await this.findNotes(open, completed), notebook, cover, offer, price, minutesPerLesson: minutes }
   }
 
   // Where a game of the course begins: a position chosen by hand for the courses of the house, or

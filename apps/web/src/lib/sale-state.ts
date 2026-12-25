@@ -22,11 +22,12 @@ export interface SalesPage {
   sales: AdminSale[]
 }
 
-export type SaleState = 'reversed' | 'unlinked' | 'unlinkedNoEmail' | 'opened' | 'sent' | 'notSent' | 'noEmail'
+export type SaleState = 'reversed' | 'reversedHere' | 'unlinked' | 'unlinkedNoEmail' | 'opened' | 'sent' | 'notSent' | 'noEmail'
 
 // The one thing the admin needs to know about a sale.
 export function saleState(sale: AdminSale): SaleState {
-  if (sale.status === 'REVERSED') return 'reversed'
+  // The money of the house's own sales has a list of its own: here only the access is known to be gone.
+  if (sale.status === 'REVERSED') return sale.platform === 'STRIPE' ? 'reversedHere' : 'reversed'
   if (!sale.code) return sale.email ? 'unlinked' : 'unlinkedNoEmail'
   if (sale.redeemed) return 'opened'
   if (sale.emailedAt) return 'sent'

@@ -93,8 +93,8 @@ export default async function LessonPage({
     if (outcome.status === 'locked') {
         // An API without the course language (older deploy) leaves the screen in the interface one.
         const screen = courseScreen(interfaceLocale, outcome.course.language ?? interfaceLocale)
-        // Sold on a site: the book, its price and one button. Otherwise there is only the code.
-        const opening = outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
+        // On sale: the book, its price and one button. Otherwise there is only the code.
+        const opening = outcome.course.price || outcome.course.offer?.buyUrl ? await apiClient.openings.findBySlug(outcome.course.slug, session.apiToken).catch(() => null) : null
         const invite = opening && courseInvite(opening, 'licao', screen.locale, screen.t)
         return (
             <CourseScreenFrame screen={screen}>

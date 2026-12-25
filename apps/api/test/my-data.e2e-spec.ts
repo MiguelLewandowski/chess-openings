@@ -75,6 +75,8 @@ describe('My data: download, delete, forget (e2e)', () => {
     await prisma.gameMistakeAttempt.create({ data: { userId, attemptId: 'a', mistakeId: mistake.id, result: 'solved', quality: 5, xpEarned: 5 } })
     const card = await prisma.safetyCard.create({ data: { userId, puzzleId: puzzle.id, kind: 'hanging' } })
     await prisma.safetyAttempt.create({ data: { userId, attemptId: 'a', cardId: card.id, result: 'solved', quality: 5, xpEarned: 5, squares: [] } })
+    const own = await prisma.repertoireMove.create({ data: { userId, color: 'black', positionKey: 'x', nextKey: 'y', line: 'd4', san: 'd5', source: 'OWN', nextReview: new Date() } })
+    await prisma.repertoireAttempt.create({ data: { userId, attemptId: 'a', moveId: own.id, result: 'solved', quality: 5, xpEarned: 5 } })
     await prisma.assistantUsage.create({ data: { userId, day: '2026-12-01', count: 2 } })
     await prisma.coordinateRound.create({ data: { userId, roundId: 'r', kind: 'name', mode: 'timed', side: 'white', correct: 1, total: 1, bestCombo: 1, xpEarned: 1 } })
   }

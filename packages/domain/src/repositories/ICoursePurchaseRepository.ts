@@ -1,10 +1,11 @@
-import type { CoursePayment, CoursePurchase } from '../entities/CoursePurchase'
+import type { CoursePayment, CoursePurchase, PresaleTally } from '../entities/CoursePurchase'
 
 export interface SeenBefore {
   // The same account, or the same e-mail when one of the two has no account, keeps this course from
   // another payment.
   bought: boolean
   presaleCalledOff: boolean
+  courseReady: boolean
 }
 
 export interface ICoursePurchaseRepository {
@@ -24,4 +25,12 @@ export interface ICoursePurchaseRepository {
   // The buyer was told: the address goes.
   forgetEmail(paymentId: string): Promise<void>
   findReturnsToTell(): Promise<string[]>
+  // The purchases that wait for the course (see awaitsCourse): what the presale would have to return.
+  tallyPresale(course: string): Promise<PresaleTally>
+  countPresaleBeingReturned(course: string): Promise<number>
+  // Marks the presale as called off and the purchases that wait as to be returned, all at once. false, and
+  // nothing changes, when they are no longer the ones in `agreed`.
+  callOffPresale(course: string, agreed: PresaleTally, now: Date): Promise<boolean>
+  // The returns that did not leave are asked for again now, without waiting for their turn.
+  retryStuckReturns(): Promise<number>
 }

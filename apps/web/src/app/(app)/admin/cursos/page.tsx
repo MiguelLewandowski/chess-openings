@@ -9,6 +9,7 @@ import { getI18n } from '@/i18n/server'
 import { plural } from '@/i18n/format'
 import { CourseState } from './CourseState'
 import { OfferForm, VideosForm } from './OfferForm'
+import { PriceForm } from './PriceForm'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n()
@@ -24,7 +25,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
   const token = session?.apiToken ?? ''
   const courses = (await apiClient.admin.courses(token)).filter((course) => !course.isTutorial)
   const selected = courses.find((course) => course.course === curso) ?? courses.find((course) => course.status === 'DRAFT') ?? courses[0]
-  const content = selected ? await apiClient.admin.courseContent(selected.course, token) : null
+  const [content, checkout, prices] = await Promise.all([
+    selected ? apiClient.admin.courseContent(selected.course, token) : null,
+    apiClient.admin.checkout(token),
+    apiClient.admin.checkoutPrices(token),
+  ])
+  // A purchase needs both: the key opens the page to pay, and the signed notice delivers the course.
+  const mode = checkout.noticesReady ? checkout.mode : 'OFF'
+  const price = prices.find(({ course }) => course === selected?.course) ?? null
 
   return (
     <div className="flex-1">
@@ -48,7 +56,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-caption text-ink-600">
               {plural(locale, selected.lessonCount, text.lessons)}, {selected.holders === 0 ? text.noHolders : plural(locale, selected.holders, text.holders)}
             </p>
-            <CourseState key={selected.course} course={selected.course} status={selected.status} previewKey={selected.previewKey} missing={missingToSell(selected.mode, content?.offer ?? null)} />
+            <CourseState key={selected.course} course={selected.course} status={selected.status} previewKey={selected.previewKey} missing={missingToSell(selected.mode, content?.offer ?? null, mode !== 'OFF' && price !== null && price.calledOffAt === null)} />
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-border-subtle pt-4">
               {/* A draft by its link: what the teacher who gets it sees. */}
               <Link href={selected.status === 'DRAFT' && selected.previewKey ? `/previa/${selected.previewKey}` : `/openings/${selected.course}`} className={linkClass}>
@@ -71,6 +79,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
               <p className="mt-1 text-caption text-ink-600">{t.courses.offer.intro}</p>
               <OfferForm key={selected.course} course={selected.course} offer={content.offer} />
             </section>
+
+            {(mode !== 'OFF' || price) && (
+              <section className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
+                <h2 className="font-display font-semibold text-sub text-ink-900">{t.checkoutAdmin.price.title}</h2>
+                <p className="mt-1 text-caption text-ink-600">{t.checkoutAdmin.price.intro}</p>
+                <PriceForm key={selected.course} course={selected.course} price={price} mode={mode} />
+              </section>
+            )}
 
             <details className="rounded-[14px] border border-border-default bg-surface-card p-5 sm:p-6 shadow-sm">
               <summary className="cursor-pointer font-display font-semibold text-sub text-ink-900">{t.courses.offer.videosTitle}</summary>

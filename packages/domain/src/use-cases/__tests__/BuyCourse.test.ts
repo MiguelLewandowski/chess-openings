@@ -21,12 +21,13 @@ const ORIGIN = 'https://casa.example'
 const PRICE: CoursePrice = { course: COURSE, currency: 'USD', amount: 2000, presaleAmount: 1000, presaleEndsOn: '2027-01-31', arrivesOn: '2027-03-15', calledOffAt: null }
 const PAID: CoursePayment = {
   id: 'pi_1', course: COURSE, paid: true, paidAt: new Date('2027-01-10T12:00:00Z'), userId: 'ana', email: 'ana@example.com', language: 'en',
-  amount: 1000, currency: 'USD', presale: true, countries: ['US', 'US'], disputed: false, moneyReturn: null,
+  amount: 1000, currency: 'USD', presale: true, countries: ['US', 'US'], disputed: false, disputeWon: false, moneyReturn: null,
 }
 
 describe('buying a course of the house', () => {
   let now: Date
   let price: CoursePrice | null
+  let sellable: boolean
   let payments: Map<string, CoursePayment>
   let opened: NewCheckout[]
   let ordered: { id: string; attempt: number }[]
@@ -45,6 +46,7 @@ describe('buying a course of the house', () => {
   beforeEach(() => {
     now = new Date('2027-01-10T12:00:00Z')
     price = PRICE
+    sellable = true
     payments = new Map([['pi_1', PAID]])
     opened = []
     ordered = []
@@ -73,6 +75,7 @@ describe('buying a course of the house', () => {
         const seen: SeenBefore = {
           bought: [...purchases.values()].some((other) => other.paymentId !== payment.id && other.course === payment.course && isKept(other) && same(other)),
           presaleCalledOff: price?.calledOffAt != null,
+          courseReady: price !== null && !price.arrivesOn && !price.calledOffAt,
         }
         const next = decide(purchases.get(payment.id) ?? null, seen)
         purchases.set(payment.id, next)
@@ -96,6 +99,10 @@ describe('buying a course of the house', () => {
       releaseReturnMail: async (id) => void told.delete(id),
       forgetEmail: async (id) => void purchases.set(id, { ...purchases.get(id)!, email: null }),
       findReturnsToTell: async () => [],
+      tallyPresale: async () => ({ count: 0, total: 0 }),
+      countPresaleBeingReturned: async () => 0,
+      callOffPresale: async () => true,
+      retryStuckReturns: async () => 0,
     }
     const idOf = (key: SaleKey) => [key.platform, key.orderId, key.productId].join('/')
     const sales = {
@@ -123,7 +130,7 @@ describe('buying a course of the house', () => {
     let byte = 0
     const recordSale = new RecordSale(sales, (size) => Uint8Array.from({ length: size }, () => byte++ % 200))
     const closed = () => CLOSED_COUNTRIES
-    open = new OpenCheckout({ find: async () => price }, sales, accessRepo, gateway, closed, () => now)
+    open = new OpenCheckout({ find: async () => price, isSellable: async () => sellable, save: async () => {}, remove: async () => {} }, sales, accessRepo, gateway, closed, () => now)
     settle = new SettlePayment(gateway, purchaseRepo, accessRepo, accountRepo, recordSale, new RedeemAccessCode(codes, accessRepo), closed)
     giveBack = new ReturnMoney(gateway, purchaseRepo, settle, sales, mailer, () => now)
   })
@@ -143,6 +150,8 @@ describe('buying a course of the house', () => {
       await expect(buy()).rejects.toThrow(CourseNotForSaleError)
       price = PRICE
       await expect(buy({ course: 'nenhum' })).rejects.toThrow(CourseNotForSaleError)
+      sellable = false
+      await expect(buy()).rejects.toThrow(CourseNotForSaleError)
       expect(opened).toEqual([])
     })
 
@@ -197,6 +206,55 @@ describe('buying a course of the house', () => {
       expect(await settle.execute('pi_2')).toMatchObject({ kind: 'returned', reason: 'DISPUTED' })
       expect(access.size).toBe(0)
     })
+
+    describe('a dispute the bank decides for the house', () => {
+      const won = () => change({ disputed: false, disputeWon: true })
+      beforeEach(async () => {
+        await settle.execute('pi_1')
+        change({ disputed: true })
+        await settle.execute('pi_1')
+        expect(access.size).toBe(0)
+      })
+
+      it('opens the course again, with the same code and a new e-mail to send', async () => {
+        const [{ code }] = [...saleRows.values()]
+        won()
+        for (let i = 0; i < 2; i++) expect(await settle.execute('pi_1')).toMatchObject({ kind: 'kept', opened: true, code })
+        expect([...saleRows.values()]).toMatchObject([{ status: 'APPROVED', email: 'ana@example.com', emailedAt: null }])
+        expect(purchases.get('pi_1')).toMatchObject({ disputed: false, returnReason: null })
+      })
+
+      it('returns the money instead when the buyer paid again meanwhile, or the presale was called off', async () => {
+        payments.set('pi_2', { ...PAID, id: 'pi_2' })
+        expect(await settle.execute('pi_2')).toMatchObject({ kind: 'kept' })
+        won()
+        expect(await settle.execute('pi_1')).toMatchObject({ kind: 'returned', reason: 'REPEATED', purchase: { returnState: 'ASKED' } })
+        expect(access.has('ana')).toBe(true)
+
+        payments.set('pi_3', { ...PAID, id: 'pi_3', userId: 'bia', email: 'bia@example.com', disputed: true })
+        await settle.execute('pi_3')
+        price = { ...PRICE, calledOffAt: now }
+        change({ disputed: false, disputeWon: true }, 'pi_3')
+        expect(await settle.execute('pi_3')).toMatchObject({ kind: 'returned', reason: 'PRESALE', purchase: { returnState: 'ASKED' } })
+      })
+
+      it('keeps the course of a presale that was delivered, even when a later one was called off', async () => {
+        purchases.set('pi_1', { ...purchases.get('pi_1')!, deliveredAt: now })
+        price = { ...PRICE, calledOffAt: now }
+        won()
+        expect(await settle.execute('pi_1')).toMatchObject({ kind: 'kept', opened: true, course: COURSE })
+        expect(purchases.get('pi_1')).toMatchObject({ returnReason: null, returnState: null })
+      })
+
+      it('asks for the return the dispute had stopped', async () => {
+        payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', countries: ['DE'], disputed: true })
+        await settle.execute('pi_2')
+        change({ disputed: false, disputeWon: true }, 'pi_2')
+        await settle.execute('pi_2')
+        await giveBack.execute('pi_2', ORIGIN)
+        expect(ordered).toEqual([{ id: 'pi_2', attempt: 1 }])
+      })
+    })
   })
 
   describe('money that goes back by itself', () => {
@@ -242,6 +300,15 @@ describe('buying a course of the house', () => {
       expect(await settle.execute('pi_1')).toMatchObject({ kind: 'returned', reason: 'PRESALE' })
       payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', email: 'bia@example.com', presale: false })
       expect(await settle.execute('pi_2')).toMatchObject({ kind: 'kept' })
+    })
+
+    it('a payment of the presale that lands once the course is ready is delivered at once', async () => {
+      await settle.execute('pi_1')
+      expect(purchases.get('pi_1')?.deliveredAt).toBeNull()
+      price = { ...PRICE, presaleAmount: null, presaleEndsOn: null, arrivesOn: null }
+      payments.set('pi_2', { ...PAID, id: 'pi_2', userId: 'bia', email: 'bia@example.com' })
+      expect(await settle.execute('pi_2')).toMatchObject({ kind: 'kept' })
+      expect(purchases.get('pi_2')?.deliveredAt).toEqual(PAID.paidAt)
     })
 
     it('is not asked for when the bank of the card is already taking it', async () => {

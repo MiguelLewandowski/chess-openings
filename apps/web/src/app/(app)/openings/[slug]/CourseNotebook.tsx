@@ -20,6 +20,7 @@ import { EmptyState, buttonClasses } from '@/components/ui'
 import { bookOffer } from '@/lib/book-offer'
 import { bookCover, isOpeningBook, shelfCover } from '@/lib/bookshelf'
 import { courseFacts } from '@/lib/course-facts'
+import { courseSale } from '@/lib/course-sale'
 import { courseAction, courseIndex, notebookNotes, type CourseAction, type NotebookNote } from '@/lib/course-index'
 import { paywalledLessonIds, unlockSample } from '@/lib/course-access'
 import { courseName } from '@/lib/course-name'
@@ -90,7 +91,7 @@ export function CourseNotebook({
   // how it will be sold.
   const shut = action.kind === 'unlock'
   const over = action.kind === 'finished'
-  const sold = Boolean(opening.offer?.buyUrl) && (paywalled.size > 0 || draft)
+  const sale = paywalled.size > 0 || draft ? courseSale(opening, 'curso', locale) : null
   const openable = new Set(rows.filter((r) => r.state !== 'locked' && r.state !== 'paywalled').map((r) => r.id))
   const notes = notebookNotes(opening.notes ?? [], groups)
   const next = 'next' in action ? action.next : 'row' in action ? action.row : null
@@ -124,7 +125,7 @@ export function CourseNotebook({
             facts={started ? [] : courseFacts({ audience: opening.audience, minutesPerLesson: opening.minutesPerLesson, author: author?.name ?? null }, messages.book.facts)}
             author={author}
             by={messages.book.by}
-            sale={sold && <BookSale course={opening.slug} offer={opening.offer} lessons={total} lead={shut} locale={locale} title={messages.book.whole} t={messages.access.buy} />}
+            sale={sale && <BookSale course={opening.slug} sale={sale} author={author?.name ?? null} lessons={total} lead={shut} locale={locale} title={messages.book.whole} t={messages} />}
           >
             {total > 0 && (
               <>
@@ -136,7 +137,7 @@ export function CourseNotebook({
                     </span>
                   </div>
                 )}
-                {shut && sold ? (
+                {shut && sale ? (
                   <p className="max-w-[36rem] text-body text-ink-700">{unlockSample(messages.access.unlock, free, total)}</p>
                 ) : over && !opening.description ? null : (
                   <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
@@ -179,14 +180,14 @@ export function CourseNotebook({
               locale={locale}
               student
               t={messages}
-              foot={sold && paywalled.size > 0 && <BookRest course={opening.slug} offer={opening.offer} free={free} total={total} t={messages.access} />}
+              foot={sale && paywalled.size > 0 && <BookRest course={opening.slug} sale={sale} free={free} total={total} t={messages.access} />}
               // Nothing until the first plan: an empty column says nothing to who has just arrived.
               aside={notes.shown.length > 0 && <Notes notes={notes} language={opening.language} orientation={cover?.player ?? 'white'} locale={locale} t={t} />}
             />
           )}
 
           {/* Sold only by code: no slip above, so the code goes here. */}
-          {paywalled.size > 0 && !sold && (
+          {paywalled.size > 0 && !sale && (
             <div id="desbloquear" className="scroll-mt-6">
               <UnlockCourse description={unlockSample(messages.access.unlock, free, total)} t={messages.access} />
             </div>

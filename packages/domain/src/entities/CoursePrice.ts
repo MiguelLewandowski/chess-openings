@@ -16,6 +16,14 @@ export interface CoursePrice {
   calledOffAt: Date | null
 }
 
+// Whether saving `next` ends a presale with the course made, so that whoever bought in it has what was
+// promised. Clearing the day says so; a day set on a course that had none opens another presale, and
+// nobody from before is part of it. Moving the day, or starting over after calling off, is neither; nor
+// is a first price: without one, nothing says that the course was made.
+export function deliversPresale(current: CoursePrice | null, next: CoursePrice): boolean {
+  return !next.arrivesOn || (current !== null && !current.arrivesOn && !current.calledOffAt)
+}
+
 // What a buyer is asked for today.
 export interface PriceNow {
   currency: Currency
@@ -57,4 +65,24 @@ export type CountryProblem = 'CLOSED' | 'CARD'
 export function countryProblem(country: string, currency: Currency, closed: readonly string[]): CountryProblem | null {
   if (closed.includes(country)) return 'CLOSED'
   return country === 'BR' && currency === 'USD' ? 'CARD' : null
+}
+
+// What the administrator fills in. A course that is ready has no `arrivesOn`, and then no presale.
+export type CoursePriceInput = Pick<CoursePrice, 'amount' | 'presaleAmount' | 'presaleEndsOn' | 'arrivesOn'>
+
+// AMOUNT: out of reach, almost always cents typed as dollars or the other way round.
+export type PriceProblem = 'AMOUNT' | 'PRESALE_INCOMPLETE' | 'PRESALE_NOT_LOWER' | 'PRESALE_AFTER_ARRIVAL' | 'ARRIVAL_PAST'
+
+const LOWEST = 100
+const HIGHEST = 100_000
+const isAmount = (cents: number) => Number.isInteger(cents) && cents >= LOWEST && cents <= HIGHEST
+
+export function priceProblem({ amount, presaleAmount, presaleEndsOn, arrivesOn }: CoursePriceInput, now: Date): PriceProblem | null {
+  if (!isAmount(amount) || (presaleAmount !== null && !isAmount(presaleAmount))) return 'AMOUNT'
+  if (arrivesOn && dayIsOver(arrivesOn, now)) return 'ARRIVAL_PAST'
+  if (presaleAmount === null && presaleEndsOn === null) return null
+  // Without the day the course arrives, the page could not say what the lower price is for.
+  if (presaleAmount === null || !presaleEndsOn || !arrivesOn) return 'PRESALE_INCOMPLETE'
+  if (presaleAmount >= amount) return 'PRESALE_NOT_LOWER'
+  return presaleEndsOn > arrivesOn ? 'PRESALE_AFTER_ARRIVAL' : null
 }

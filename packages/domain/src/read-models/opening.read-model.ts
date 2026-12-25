@@ -7,6 +7,7 @@ import type { LessonPart } from '../entities/LessonPart'
 import type { OpeningStyle } from '../entities/OpeningStyle'
 import type { Notebook } from './pawn.read-model'
 import type { AccessMode, CourseStatus } from '../entities/CourseAccess'
+import type { PriceNow } from '../entities/CoursePrice'
 
 export interface LessonSummary {
   id: string
@@ -84,7 +85,7 @@ export interface CourseAuthor {
   links: string[]
 }
 
-// Who wrote a course and where it is sold: outside the app, for now. A house course has none.
+// Who wrote a course and where the author sells it, outside the app. A house course has none.
 export interface CourseOffer {
   author: CourseAuthor | null
   buyUrl: string | null
@@ -122,6 +123,8 @@ export interface OpeningDetail extends OpeningSummary {
   // The same line GET /openings/covers gives, and the only way to a draft's.
   cover: OpeningCover | null
   offer: CourseOffer | null
+  // What the house itself charges today; null when this reader cannot buy it here.
+  price: PriceNow | null
   // How long one of its lessons takes, on average (see minutesPerLesson).
   minutesPerLesson: number | null
 }

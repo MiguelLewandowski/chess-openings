@@ -1,7 +1,8 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
-import { canOpenLesson, courseKeyOf, familyNameOf, type CourseOffer, type CourseStatus } from '@chess-openings/domain'
+import { canOpenLesson, courseKeyOf, familyNameOf, type CourseOffer, type CourseStatus, type PriceNow } from '@chess-openings/domain'
 import { findCourseOffer } from './repositories/prisma-course-offer.repository'
+import { findPriceNow } from './repositories/prisma-course-price.repository'
 
 // The lessons this student cannot open now: of a paid course (bought and lost, or never bought) and
 // of a draft. Almost always empty, so every read that must respect the access can afford it: with
@@ -59,6 +60,7 @@ export function opensCourse(reader: CourseReader, opening: HeldCourse): boolean 
 export function courseLocked(
   opening: { name: string; slug: string; family: string | null; language: string },
   offer: CourseOffer | null = null,
+  price: PriceNow | null = null,
 ): ForbiddenException {
   return new ForbiddenException({
     code: 'COURSE_LOCKED',
@@ -68,6 +70,7 @@ export function courseLocked(
       name: opening.family ? familyNameOf(opening.name) : opening.name,
       language: opening.language,
       offer: offer && { buyUrl: offer.buyUrl, priceText: offer.priceText },
+      price,
     },
   })
 }
@@ -102,5 +105,5 @@ export async function assertCanOpenLesson(
 
   // Saying it is locked would tell that the draft exists.
   if (opening.status === 'DRAFT') throw new NotFoundException(`Lesson '${lessonId}' not found.`)
-  throw courseLocked(opening, await findCourseOffer(db, course))
+  throw courseLocked(opening, await findCourseOffer(db, course), await findPriceNow(db, course, reader.role))
 }

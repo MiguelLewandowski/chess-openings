@@ -27,8 +27,8 @@ export function missingOfferField(input: CourseOfferInput): MissingOfferField | 
 export type MissingToSell = 'buyUrl' | 'priceText' | 'author'
 
 // What a paid course still lacks to be sold, in the order it hurts: without the address nobody can
-// buy it. A free course sells nothing.
-export function missingToSell(mode: AccessMode, offer: CourseOffer | null): MissingToSell[] {
+// buy it. A free course sells nothing, and one sold by the house needs no shop.
+export function missingToSell(mode: AccessMode, offer: CourseOffer | null, soldHere = false): MissingToSell[] {
   if (mode === 'FREE') return []
-  return (['buyUrl', 'priceText', 'author'] as const).filter((field) => !offer?.[field])
+  return (['buyUrl', 'priceText', 'author'] as const).filter((field) => !offer?.[field] && !(soldHere && field !== 'author'))
 }

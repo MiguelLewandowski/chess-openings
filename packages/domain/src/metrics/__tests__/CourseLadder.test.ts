@@ -27,6 +27,11 @@ describe('coursesOnSale', () => {
     expect(coursesOnSale([opening({ status: 'DRAFT' }), opening({ accessMode: 'FREE' })], offers)).toEqual([])
   })
 
+  it('counts a course the house sells itself, without an address of the author', () => {
+    expect(coursesOnSale([opening()], [], ['defesa-do-professor'])).toHaveLength(1)
+    expect(coursesOnSale([opening({ accessMode: 'FREE' })], [], ['defesa-do-professor'])).toEqual([])
+  })
+
   it('puts the paths of one course together', () => {
     const paths = [
       opening({ slug: 'bispo-tatico', family: 'bispo', name: 'Bispo', lessons: [{ id: 't1', order: 1 }, { id: 't2', order: 2 }], freeLessonCount: 1 }),

@@ -57,9 +57,9 @@ export class OpenCheckout {
   ) {}
 
   async execute({ course, country, language, buyer, webOrigin }: OpenCheckoutInput): Promise<{ url: string }> {
-    const [price, title] = await Promise.all([this.prices.find(course), this.sales.courseTitle(course)])
+    const [price, sellable, title] = await Promise.all([this.prices.find(course), this.prices.isSellable(course), this.sales.courseTitle(course)])
     const today = priceNow(price, this.now())
-    if (!today || !title) throw new CourseNotForSaleError()
+    if (!today || !sellable || !title) throw new CourseNotForSaleError()
     const problem = countryProblem(country, today.currency, this.closedCountries())
     if (problem) throw new CountryNotServedError(problem)
     if (buyer && (await this.access.hasAccess(buyer.userId, course))) throw new CourseAlreadyOwnedError()
@@ -103,7 +103,7 @@ export class SettlePayment {
     // Only counts the first time: later on this very purchase is what opened the course.
     const opened = userId !== null && (await this.access.hasAccess(userId, course))
     const purchase = await this.purchases.record(payment, (current, seen) =>
-      applyPayment(current, payment, { closedCountries: this.closedCountries(), alreadyHasCourse: opened || seen.bought, presaleCalledOff: seen.presaleCalledOff }),
+      applyPayment(current, payment, { closedCountries: this.closedCountries(), alreadyHasCourse: opened || seen.bought, presaleCalledOff: seen.presaleCalledOff, courseReady: seen.courseReady }),
     )
 
     const key: SaleKey = { platform: 'STRIPE', orderId: paymentId, productId: course }
@@ -111,7 +111,8 @@ export class SettlePayment {
       await this.recordSale.execute({ ...key, status: 'REVERSED', email: null })
       return { kind: 'returned', key, course, reason: purchase.returnReason ?? 'DISPUTED', purchase }
     }
-    const { code } = await this.recordSale.execute({ ...key, status: 'APPROVED', email: purchase.email })
+    const status = payment.disputeWon ? 'REINSTATED' : 'APPROVED'
+    const { code } = await this.recordSale.execute({ ...key, status, email: purchase.email })
     return { kind: 'kept', key, course, code, opened: userId !== null && code !== null && (await this.openWith(code, userId)) }
   }
 

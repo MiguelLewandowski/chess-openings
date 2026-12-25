@@ -545,6 +545,30 @@ pnpm lessons:update-in-place --fichas --apply    # grava
 Importar de novo um curso que já tem aluno também é recusado: trocar as lições apagaria o progresso.
 Use `lessons:update-in-place`; o erro mostra o comando.
 
+## O que se joga em cada posição (`repertoire:count`)
+
+O "Meu repertório" do site diz a cada aluno o lance que ele mais vai encontrar e para o qual não tem
+resposta. Os números vêm de uma tabela lida aqui, offline: nenhum clique no site pergunta à Lichess.
+
+```powershell
+pnpm repertoire:count <curso.pgn> <outro.pgn> --saida posicoes.json
+pnpm repertoire:import posicoes.json --check   # só confere o arquivo
+pnpm repertoire:import posicoes.json           # grava no banco do DATABASE_URL
+```
+
+- **Que posições entram:** nas quatro faixas de rating, as que o aluno de cada curso encontra em 1 de
+  cada 100 partidas ou mais, e as de quem não segue curso (respostas com 1 em 30 ou mais, contra cada
+  lance que pelo menos 10% das pessoas escolhem).
+- **Faixa:** o explorer usa a média do rating dos dois jogadores da partida.
+- **Custo de um lance:** a diferença para o melhor, em peões. O melhor vem da avaliação em nuvem da
+  Lichess; o lance que não está entre os cinco primeiros passa pelo Stockfish. Sem avaliação de 80% das
+  partidas, a posição fica sem custo médio.
+- **O que o lance faz** ("vigia e4", "abre o bispo de f8") sai de regras que jogam o lance no tabuleiro
+  (`src/repertoire/move-facts.ts`). Cada regra tem teste de uma posição em que vale e de outra em que não.
+- **Tempo:** uma requisição por vez. O que já foi lido fica no cache, então uma rodada interrompida
+  continua de onde parou. `--sem-motor` lê só as partidas.
+- Importar de novo troca as posições do arquivo e deixa as outras como estão.
+
 ## Cartões
 
 | Tipo | Como é escolhido | O que o aluno faz |

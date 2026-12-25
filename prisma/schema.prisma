@@ -52,6 +52,10 @@ model User {
   // "Já sei mexer as peças", respondido uma vez: 'library' em Hoje (foi escolher uma abertura) ou
   // 'trail' na própria trilha (segue nela, depois das regras). Nulo: não respondeu.
   knowsMoves        String?
+  // Contra quem o "Meu repertório" mede o que falta, e de onde veio: o aluno disse ou as partidas dele.
+  // Nulo: ninguém disse, a tela parte de um palpite.
+  ratingBand        RatingBand?
+  ratingBandSource  RatingBandSource?
 
   // Relações
   progress          UserProgress[]
@@ -75,6 +79,8 @@ model User {
   gameMistakeAttempts GameMistakeAttempt[]
   safetyCards       SafetyCard[]
   safetyAttempts    SafetyAttempt[]
+  repertoireMoves   RepertoireMove[]
+  repertoireAttempts RepertoireAttempt[]
   coordinateRounds  CoordinateRound[]
   assistantUsage    AssistantUsage[]
   classroomsManaged Classroom[]    @relation("TeacherClassrooms")
@@ -308,6 +314,7 @@ model CoursePurchase {
   currency       String
   country        String?
   presale        Boolean
+  deliveredAt    DateTime?     // o curso da pré-venda chegou: desfazer outra pré-venda não mexe nesta compra
   paidAt         DateTime
   disputed       Boolean       @default(false)
   returnReason   ReturnReason?
@@ -316,6 +323,11 @@ model CoursePurchase {
   returnAttempts Int           @default(0)
   returnTriedAt  DateTime?     // alguém está pedindo a devolução agora, ou pediu há pouco
   returnToldAt   DateTime?     // o e-mail de que o dinheiro voltou saiu
+  // O aviso de que o curso da pré-venda chegou (entities/ArrivalNotice.ts).
+  arrivalAskedAt   DateTime? // o administrador mandou avisar
+  arrivalSendingAt DateTime? // saindo agora; antigo e sem arrivalToldAt = pode ter saído ou não
+  arrivalFailedAt  DateTime? // não saiu, com certeza
+  arrivalToldAt    DateTime? // saiu: nunca se apaga, e por isso o aviso não se repete
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -831,6 +843,107 @@ model CoordinateRound {
   createdAt DateTime @default(now())
 
   @@unique([userId, roundId])
+  @@index([userId, createdAt])
+}
+
+// --- MEU REPERTÓRIO ---
+
+// Faixa de rating, na escala da Lichess (RatingBand, no domínio).
+enum RatingBand {
+  UP_TO_1000
+  FROM_1000
+  FROM_1400
+  FROM_1800
+}
+
+// O que se joga em cada posição, por faixa. Dado público da Lichess, sem ligação com pessoa: só a
+// importação escreve (pnpm repertoire:import).
+model PositionFrequency {
+  // FEN sem os contadores (positionKey, no domínio).
+  key    String
+  band   RatingBand
+  // A posição inicial já passa de 2 bilhões de partidas numa faixa: não cabe em Int.
+  games  BigInt
+  // Quantos peões se perde ali em média, contra o melhor lance; nulo sem avaliação.
+  cost   Float?
+  // [{ san, games, next }]; next é a chave da posição seguinte.
+  moves  Json
+  readAt DateTime
+
+  @@id([key, band])
+  @@index([band])
+}
+
+// Quanto custa cada lance e o que ele faz no tabuleiro. Não depende da faixa.
+model PositionAnswer {
+  key    String
+  san    String
+  loss   Float
+  // A melhor resposta do outro lado (SAN).
+  reply  String?
+  // MoveFact[], no domínio: fato conferido por programa, nunca frase solta.
+  facts  Json
+  readAt DateTime
+
+  @@id([key, san])
+}
+
+enum RatingBandSource {
+  CHOSEN
+  GAMES
+}
+
+enum RepertoireMoveSource {
+  SUGGESTED
+  OWN
+  GAMES
+}
+
+// O que o aluno decidiu jogar numa posição, fora de curso (o que vem de curso é lido das lições, não
+// copiado). Volta por SM-2 enquanto for a resposta dele: ensinado depois por um curso em estudo,
+// aposenta (isStillOwn, no domínio).
+model RepertoireMove {
+  id             String               @id @default(cuid())
+  userId         String
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  color          String               // 'white' | 'black'
+  // A posição em que ele joga e aquela a que o lance leva (positionKey, no domínio).
+  positionKey    String
+  nextKey        String
+  // Os lances desde o começo (SAN, separados por espaço): o treino joga o caminho.
+  line           String
+  san            String
+  source         RepertoireMoveSource
+  // A última vez que ele escolheu este lance, não a primeira: decide contra o que um curso ensina.
+  chosenAt       DateTime             @default(now())
+  easinessFactor Float                @default(2.5)
+  interval       Int                  @default(0)
+  repetitions    Int                  @default(0)
+  nextReview     DateTime
+  // Quando a API entregou o cartão, como em GameMistake.
+  servedAt       DateTime?
+  attempts       RepertoireAttempt[]
+
+  @@unique([userId, color, positionKey])
+  @@index([userId, nextReview])
+}
+
+// Cada treino de um lance do repertório. O attemptId torna o envio idempotente; o XP entra no teto
+// diário dos puzzles, como GameMistakeAttempt.
+model RepertoireAttempt {
+  id        String         @id @default(cuid())
+  userId    String
+  attemptId String
+  moveId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  move      RepertoireMove @relation(fields: [moveId], references: [id], onDelete: Cascade)
+  // solved | solved-with-hint | failed
+  result    String
+  quality   Int
+  xpEarned  Int
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, attemptId])
   @@index([userId, createdAt])
 }
 

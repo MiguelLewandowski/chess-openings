@@ -58,13 +58,13 @@ const pt: LegalPages = {
           { name: 'Uso do site, sem ligação com a conta', text: 'contamos por dia as visitas, de onde elas vieram (busca, YouTube, link direto e outros), quem jogou a lição da página inicial até o fim, quem viu um diagnóstico, quem abriu a página de um curso e quem tocou em Comprar. No lugar do seu endereço de internet fica um código, e o segredo que o gerou é apagado depois que o dia acaba.' },
           { name: 'Uso do site, ligado à conta', text: 'o dia do cadastro, as lições que você abriu e os dias em que terminou o que tinha para estudar. Serve para saber quais lições funcionam.' },
           { name: 'Pedidos e códigos de curso', text: 'a abertura que você pediu, com a cor e o idioma, e os cursos que você liberou com um código. No pedido fica a sua conta ou, sem conta, um código do dia, feito como o das visitas, para não contar duas vezes.' },
-          { name: 'Compra de curso', text: 'quando você compra um curso na loja do autor, a loja nos manda o número do pedido, o produto e o seu e-mail, para entregarmos o código. O pagamento e os dados do cartão ficam na loja. Se a compra for devolvida, apagamos o e-mail do pedido.' },
+          { name: 'Compra de curso', text: 'quando você compra um curso na loja do autor, a loja nos manda o número do pedido, o produto e o seu e-mail, para entregarmos o código. O pagamento e os dados do cartão ficam na loja. Quando você compra aqui, o pagamento é na página da Stripe, e guardamos o número do pagamento, o curso, o valor, a data, o seu e-mail e o país do cartão. O número do cartão nunca chega até nós. Se a compra for devolvida, apagamos o e-mail do pedido.' },
           { name: 'Segurança', text: 'a empresa que hospeda o site registra o endereço de internet e as páginas abertas. Quando algo quebra, o nosso registro de erros guarda a página e o número interno da conta.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede; o código do curso, quando você compra um; e o lembrete de revisão, no máximo um por dia. O lembrete só vai para quem pediu; nas contas criadas até 24 de dezembro de 2026, ele nasceu ligado. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
+        text: ['Mandamos três tipos: o link para trocar a senha, quando você pede; o aviso de uma compra, com o curso ou com o dinheiro de volta; e o lembrete de revisão, no máximo um por dia. O lembrete só vai para quem pediu; nas contas criadas até 24 de dezembro de 2026, ele nasceu ligado. Você desliga no perfil ou com um clique no próprio e-mail, e ele para sozinho depois de uma semana sem estudo.'],
       },
       base: {
         title: 'Por que a lei permite',
@@ -73,7 +73,7 @@ const pt: LegalPages = {
       prazo: {
         title: 'Por quanto tempo',
         text: [
-          'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra fica só o número do pedido. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
+          'O que está ligado à sua conta fica enquanto ela existir. Se você apagar a conta no perfil, tudo some na hora; de uma compra ficam só o número, o curso, o valor, a data e o país, para as contas da casa. A conta de visitante é apagada, com tudo o que tinha, 30 dias depois da sua última visita.',
           'O pedido de senha nova fica 7 dias, e o registro de que mandamos um lembrete, 90. A lista do que quebrou no site também fica 90 dias, e não diz com quem aconteceu. Se a loja avisar a compra de um produto que ainda não abre um curso aqui, o e-mail do pedido espera até 7 dias e é apagado.',
           'As contagens de visita não têm prazo, porque já não levam a uma pessoa. Antes de mudanças grandes copiamos o banco de dados, e o que for apagado pode continuar nessas cópias por algum tempo.',
         ],
@@ -83,6 +83,7 @@ const pt: LegalPages = {
         text: [
           'A Railway hospeda o site e o banco de dados. A Zoho entrega os e-mails. A Lichess e o Chess.com recebem o nome de usuário que você pede para consultar. O autor de um curso recebe quantos códigos foram usados e quantas pessoas estudaram o curso no mês, sem nome nem e-mail, e grupos com menos de 5 pessoas não são contados para ele. Ninguém recebe os seus dados para fazer anúncio, e nenhum dado seu é enviado a uma inteligência artificial, fora a pergunta ao assistente do curso.',
           'Quando você pergunta ao assistente do curso, a Anthropic, dos Estados Unidos, recebe a pergunta, a posição, os lances e trechos das aulas, sem o seu nome nem e-mail, para a inteligência artificial dela escrever a resposta. Guardamos a pergunta por 90 dias, sem ligação com a sua conta, para o autor saber o que explicar melhor.',
+          'Quando você compra um curso aqui, a Stripe recebe o e-mail e o número interno da sua conta e o curso escolhido. O cartão e o endereço de cobrança, com o país, você escreve na página dela. Ela fica nos Estados Unidos e guarda esses dados pelas regras dela.',
           'Quando você abre o vídeo de uma aula dentro da lição, ele vem do YouTube ou do Vimeo. Só nesse momento esse site recebe o seu endereço de internet e pode usar os cookies dele.',
           'O contrato da Railway diz que o processamento principal é nos Estados Unidos. Por isso os seus dados podem ficar fora do Brasil.',
         ],
@@ -146,7 +147,12 @@ const pt: LegalPages = {
       },
       preco: {
         title: 'Quanto custa',
-        text: ['Os cursos livres não custam nada. Se um curso for pago, a página dele mostra quem vende, e a compra acontece no site do vendedor, com as regras dele. O curso liberado com um código fica na sua conta. Se a compra for devolvida, ele sai dela.'],
+        text: [
+          'Os cursos livres não custam nada. Se um curso for pago, a página dele mostra quem vende. Quando é o autor, a compra acontece no site dele, com as regras dele. Quando é a Casa Philidor, você paga em dólar, na página da Stripe.',
+          'O curso comprado ou liberado com um código fica na sua conta. Se a compra for devolvida ou contestada no banco, ele sai dela.',
+          'Na pré-venda, você compra um curso que ainda está sendo feito. A página diz, antes de você pagar, em que dia ele chega e até quando vale o preço menor. Se o curso não for feito, devolvemos o valor inteiro para o mesmo cartão, sem você precisar pedir.',
+          'Ainda não vendemos para todos os países. Se o cartão for de um país onde não vendemos, ou se você pagar duas vezes pelo mesmo curso, o dinheiro volta inteiro. Para pedir a devolução de uma compra, escreva para {contact}.',
+        ],
       },
       licoes: {
         title: 'Como as lições são feitas',
@@ -195,13 +201,13 @@ const en: LegalPages = {
           { name: 'Site use, not linked to an account', text: 'each day we count visits, where they came from (search, YouTube, direct link and others), who played the home page lesson to the end, who saw a diagnosis, who opened the page of a course and who tapped Buy. Instead of your internet address we keep a code, and the secret that made it is deleted once the day is over.' },
           { name: 'Site use, linked to your account', text: 'the day you signed up, the lessons you opened and the days you finished what you had to study. It tells us which lessons work.' },
           { name: 'Course requests and codes', text: 'the opening you asked for, with the colour and the language, and the courses you unlocked with a code. A request keeps your account or, without one, a code of the day, made like the one for visits, so it is not counted twice.' },
-          { name: 'Course purchase', text: 'when you buy a course in the author\'s shop, the shop sends us the order number, the product and your e-mail, so we can deliver the code. The payment and the card details stay with the shop. If the purchase is refunded, we delete the e-mail from the order.' },
+          { name: 'Course purchase', text: 'when you buy a course in the author\'s shop, the shop sends us the order number, the product and your e-mail, so we can deliver the code. The payment and the card details stay with the shop. When you buy here, you pay on Stripe\'s page, and we keep the payment number, the course, the amount, the date, your e-mail and the country of the card. The card number never reaches us. If the purchase is refunded, we delete the e-mail from the order.' },
           { name: 'Security', text: 'the company that hosts the site logs the internet address and the pages opened. When something breaks, our error log keeps the page and the internal number of the account.' },
         ],
       },
       emails: {
         title: 'E-mails',
-        text: ['We send three kinds: the link to change your password, when you ask for it; the course code, when you buy one; and the review reminder, one a day at most. The reminder only goes to those who asked for it; in accounts created up to 24 December 2026 it came switched on. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
+        text: ['We send three kinds: the link to change your password, when you ask for it; the notice of a purchase, with the course or with your money back; and the review reminder, one a day at most. The reminder only goes to those who asked for it; in accounts created up to 24 December 2026 it came switched on. You can switch it off in your profile or with one click in the e-mail itself, and it stops by itself after a week without study.'],
       },
       base: {
         title: 'Why the law allows it',
@@ -210,7 +216,7 @@ const en: LegalPages = {
       prazo: {
         title: 'For how long',
         text: [
-          'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the order number stays. A guest account is deleted, with all it had, 30 days after your last visit.',
+          'What is linked to your account stays while the account exists. If you delete the account in your profile, everything goes at once; of a purchase only the number, the course, the amount, the date and the country stay, for the accounts of the house. A guest account is deleted, with all it had, 30 days after your last visit.',
           'A request for a new password stays 7 days, and the record that we sent a reminder, 90. The list of what broke on the site also stays 90 days, and does not say who it happened to. If the shop tells us about a product that does not open a course here yet, the e-mail of that order waits up to 7 days and is deleted.',
           'Visit counts have no time limit, because they no longer lead to a person. Before big changes we copy the database, and what is deleted may remain in those copies for some time.',
         ],
@@ -220,6 +226,7 @@ const en: LegalPages = {
         text: [
           'Railway hosts the site and the database. Zoho delivers the e-mails. Lichess and Chess.com receive the username you ask us to look up. The author of a course receives how many codes were used and how many people studied it in the month, without names or e-mails, and groups under 5 people are not counted for them. Nobody receives your data for advertising, and none of your data is sent to an artificial intelligence, except a question to the course assistant.',
           'When you ask the course assistant, Anthropic, in the United States, receives the question, the position, the moves and excerpts of the classes, without your name or e-mail, so that its artificial intelligence can write the answer. We keep the question for 90 days, not linked to your account, so the author knows what to explain better.',
+          'When you buy a course here, Stripe receives the e-mail and the internal number of your account and the course you chose. You type the card and the billing address, with the country, on its own page. Stripe is in the United States and keeps these data under its own rules.',
           'When you open a teacher’s video inside a lesson, it comes from YouTube or Vimeo. Only then does that site receive your internet address, and it may use its own cookies.',
           'The Railway contract says its main processing is in the United States, so your data may be stored outside Brazil.',
         ],
@@ -283,7 +290,12 @@ const en: LegalPages = {
       },
       preco: {
         title: 'What it costs',
-        text: ['Free courses cost nothing. If a course is paid, its page shows who sells it, and the purchase happens on the seller\'s site, under their rules. A course unlocked with a code stays in your account. If the purchase is refunded, it leaves it.'],
+        text: [
+          'Free courses cost nothing. If a course is paid, its page shows who sells it. When it is the author, the purchase happens on their site, under their rules. When it is Casa Philidor, you pay in US dollars, on Stripe\'s page.',
+          'A course you bought or unlocked with a code stays in your account. If the purchase is refunded, or disputed with your bank, it leaves it.',
+          'In a presale you buy a course that is still being made. Before you pay, the page says on which day it arrives and until when the lower price is good. If the course is not made, we return the full amount to the same card, without you having to ask.',
+          'We do not sell to every country yet. If your card is from a country we do not sell to, or if you pay twice for the same course, all the money goes back. To ask for a refund, write to {contact}.',
+        ],
       },
       licoes: {
         title: 'How the lessons are made',
@@ -332,13 +344,13 @@ const es: LegalPages = {
           { name: 'Uso del sitio, sin relación con la cuenta', text: 'contamos por día las visitas, de dónde vinieron (buscador, YouTube, enlace directo y otros), quién jugó hasta el final la lección de la página de inicio, quién vio un diagnóstico, quién abrió la página de un curso y quién tocó Comprar. En lugar de tu dirección de internet queda un código, y el secreto que lo generó se borra cuando termina el día.' },
           { name: 'Uso del sitio, unido a la cuenta', text: 'el día del registro, las lecciones que abriste y los días en que terminaste lo que tenías para estudiar. Sirve para saber qué lecciones funcionan.' },
           { name: 'Pedidos y códigos de curso', text: 'la apertura que pediste, con el color y el idioma, y los cursos que desbloqueaste con un código. En el pedido queda tu cuenta o, sin cuenta, un código del día, hecho como el de las visitas, para no contar dos veces.' },
-          { name: 'Compra de curso', text: 'cuando compras un curso en la tienda del autor, la tienda nos envía el número del pedido, el producto y tu correo, para entregarte el código. El pago y los datos de la tarjeta quedan en la tienda. Si la compra se devuelve, borramos el correo del pedido.' },
+          { name: 'Compra de curso', text: 'cuando compras un curso en la tienda del autor, la tienda nos envía el número del pedido, el producto y tu correo, para entregarte el código. El pago y los datos de la tarjeta quedan en la tienda. Cuando compras aquí, el pago es en la página de Stripe, y guardamos el número del pago, el curso, el importe, la fecha, tu correo y el país de la tarjeta. El número de la tarjeta nunca llega a nosotros. Si la compra se devuelve, borramos el correo del pedido.' },
           { name: 'Seguridad', text: 'la empresa que aloja el sitio registra la dirección de internet y las páginas abiertas. Cuando algo falla, nuestro registro de errores guarda la página y el número interno de la cuenta.' },
         ],
       },
       emails: {
         title: 'Correos',
-        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides; el código del curso, cuando compras uno; y el recordatorio de repaso, como máximo uno al día. El recordatorio solo llega a quien lo pidió; en las cuentas creadas hasta el 24 de diciembre de 2026 nació activado. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
+        text: ['Enviamos tres tipos: el enlace para cambiar la contraseña, cuando lo pides; el aviso de una compra, con el curso o con tu dinero de vuelta; y el recordatorio de repaso, como máximo uno al día. El recordatorio solo llega a quien lo pidió; en las cuentas creadas hasta el 24 de diciembre de 2026 nació activado. Lo desactivas en el perfil o con un clic en el propio correo, y se detiene solo después de una semana sin estudiar.'],
       },
       base: {
         title: 'Por qué la ley lo permite',
@@ -347,7 +359,7 @@ const es: LegalPages = {
       prazo: {
         title: 'Por cuánto tiempo',
         text: [
-          'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra queda solo el número del pedido. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
+          'Lo que está unido a tu cuenta queda mientras la cuenta exista. Si borras la cuenta en el perfil, todo desaparece al momento; de una compra quedan solo el número, el curso, el importe, la fecha y el país, para las cuentas de la casa. La cuenta de invitado se borra, con todo lo que tenía, 30 días después de tu última visita.',
           'El pedido de contraseña nueva queda 7 días, y el registro de que enviamos un recordatorio, 90. La lista de lo que falló en el sitio también queda 90 días, y no dice a quién le pasó. Si la tienda avisa la compra de un producto que todavía no abre un curso aquí, el correo del pedido espera hasta 7 días y se borra.',
           'Los conteos de visitas no tienen plazo, porque ya no llevan a una persona. Antes de cambios grandes copiamos la base de datos, y lo que se borre puede seguir en esas copias por algún tiempo.',
         ],
@@ -357,6 +369,7 @@ const es: LegalPages = {
         text: [
           'Railway aloja el sitio y la base de datos. Zoho entrega los correos. Lichess y Chess.com reciben el nombre de usuario que pides consultar. El autor de un curso recibe cuántos códigos se usaron y cuántas personas lo estudiaron en el mes, sin nombre ni correo, y los grupos de menos de 5 personas no se le cuentan. Nadie recibe tus datos para hacer publicidad, y ningún dato tuyo se envía a una inteligencia artificial, salvo la pregunta al asistente del curso.',
           'Cuando le preguntas al asistente del curso, Anthropic, de Estados Unidos, recibe la pregunta, la posición, las jugadas y fragmentos de las clases, sin tu nombre ni tu correo, para que su inteligencia artificial escriba la respuesta. Guardamos la pregunta 90 días, sin relación con tu cuenta, para que el autor sepa qué explicar mejor.',
+          'Cuando compras un curso aquí, Stripe recibe el correo y el número interno de tu cuenta y el curso elegido. La tarjeta y la dirección de cobro, con el país, las escribes en su página. Stripe está en Estados Unidos y guarda esos datos según sus propias reglas.',
           'Cuando abres el video de una clase dentro de la lección, viene de YouTube o de Vimeo. Solo en ese momento ese sitio recibe tu dirección de internet y puede usar sus propias cookies.',
           'El contrato de Railway dice que el procesamiento principal es en Estados Unidos. Por eso tus datos pueden quedar fuera de Brasil.',
         ],
@@ -420,7 +433,12 @@ const es: LegalPages = {
       },
       preco: {
         title: 'Cuánto cuesta',
-        text: ['Los cursos libres no cuestan nada. Si un curso es de pago, su página muestra quién lo vende, y la compra ocurre en el sitio del vendedor, con sus reglas. El curso desbloqueado con un código queda en tu cuenta. Si la compra se devuelve, sale de ella.'],
+        text: [
+          'Los cursos libres no cuestan nada. Si un curso es de pago, su página muestra quién lo vende. Cuando es el autor, la compra ocurre en su sitio, con sus reglas. Cuando es Casa Philidor, pagas en dólares, en la página de Stripe.',
+          'El curso comprado o desbloqueado con un código queda en tu cuenta. Si la compra se devuelve o se disputa en el banco, sale de ella.',
+          'En la preventa compras un curso que todavía se está haciendo. La página dice, antes de que pagues, qué día llega y hasta cuándo vale el precio menor. Si el curso no se hace, devolvemos el importe completo a la misma tarjeta, sin que tengas que pedirlo.',
+          'Todavía no vendemos a todos los países. Si tu tarjeta es de un país donde no vendemos, o si pagas dos veces el mismo curso, el dinero vuelve completo. Para pedir la devolución de una compra, escribe a {contact}.',
+        ],
       },
       licoes: {
         title: 'Cómo se hacen las lecciones',

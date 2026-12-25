@@ -23,6 +23,8 @@ class FakeSales implements ICourseSaleRepository {
   findCourseOf = async (_: string, productId: string) => this.products.get(productId) ?? null
   linkProduct = async (_: string, productId: string, course: string) => void this.products.set(productId, course)
   find = async (key: SaleKey) => this.sales.get(idOf(key)) ?? null
+  opened = false
+  isOpened = async () => this.opened
   findWithoutCode = async (_: string, productId: string) => [...this.sales.values()].filter((s) => s.productId === productId && !s.code && s.status === 'APPROVED')
   change = async (key: SaleKey, decide: (current: CourseSale | null) => CourseSale) => {
     const next = decide(this.sales.get(idOf(key)) ?? null)
@@ -43,6 +45,8 @@ class FakeSales implements ICourseSaleRepository {
   claimAlert = async (key: SaleKey, reason: SaleAlertReason) => !this.told.has(idOf(key) + reason) && !!this.told.add(idOf(key) + reason)
   releaseAlert = async (key: SaleKey, reason: SaleAlertReason) => void this.told.delete(idOf(key) + reason)
   findUnsettled = async () => [...this.sales.values()]
+  bought: Awaited<ReturnType<ICourseSaleRepository['boughtHere']>> = null
+  boughtHere = async () => this.bought
   arrivesOn: string | null = null
   courseTitle = async (course: string) => (course === 'siciliana' ? { name: 'Defesa <Siciliana>', language: 'pt' as const, arrivesOn: this.arrivesOn } : null)
 }
@@ -119,6 +123,48 @@ describe('sales of a course', () => {
     expect(outbox[0].subject).toBe('Sua compra está garantida: Defesa <Siciliana>')
     expect(outbox[0].text).toContain('chega até 15 de março de 2027. Se ele não for feito, seu dinheiro volta.')
     expect(outbox[0].text).toContain(`Dúvidas sobre o pagamento: ${CONTACT_EMAIL}.`)
+  })
+
+  it.each([
+    ['en', 'Your purchase is confirmed: Defesa <Siciliana>', 'https://casa.example/en/resgatar/'],
+    ['es', 'Tu compra está confirmada: Defesa <Siciliana>', 'https://casa.example/es/resgatar/'],
+    ['pt', 'Sua compra está garantida: Defesa <Siciliana>', 'https://casa.example/resgatar/'],
+  ] as const)('sold by the house, speaks the language of the purchase and links to it: %s', async (language, subject, link) => {
+    const key: SaleKey = { platform: 'STRIPE', orderId: 'pi_1', productId: 'siciliana' }
+    const { code } = await record.execute({ ...key, status: 'APPROVED', email: 'comprador@example.com' })
+    sales.arrivesOn = '2027-03-15'
+    sales.bought = { language, delivered: false }
+    await send.execute({ key, webOrigin: 'https://casa.example/' })
+    expect(outbox[0].subject).toBe(subject)
+    expect(outbox[0].text).toContain(link + code)
+    sales.opened = true
+    await send.execute({ key, webOrigin: 'https://casa.example/' })
+    expect(outbox[1].text).toContain(link.replace('resgatar/', 'openings/siciliana'))
+  })
+
+  it('sent again after the course arrived, does not promise the day of a later presale', async () => {
+    const key: SaleKey = { platform: 'STRIPE', orderId: 'pi_1', productId: 'siciliana' }
+    await record.execute({ ...key, status: 'APPROVED', email: 'comprador@example.com' })
+    sales.arrivesOn = '2027-09-15'
+    sales.bought = { language: 'en', delivered: true }
+    await send.execute({ key, webOrigin: 'https://casa.example' })
+    expect(outbox[0].subject).toBe('Your course is ready: Defesa <Siciliana>')
+    expect(outbox[0].text).not.toContain('2027')
+  })
+
+  it.each([
+    [null, 'The course is already in your account'],
+    ['2027-03-15', 'The lessons already made are in your account'],
+  ])('a buyer whose account already has the course gets the course, not a code to redeem (arrives: %s)', async (arrivesOn, says) => {
+    await record.execute(APPROVED)
+    sales.opened = true
+    sales.arrivesOn = arrivesOn
+    sales.courseTitle = async () => ({ name: 'The Sicilian', language: 'en' as const, arrivesOn })
+    await send.execute({ key: KEY, webOrigin: 'https://casa.example/' })
+    const [{ text, html }] = outbox
+    expect(text).toContain(says)
+    expect(text).toContain('https://casa.example/openings/siciliana')
+    for (const body of [text, html]) expect(body).not.toMatch(/resgatar|your code|\b\w{4}-\w{4}-\w{4}\b/)
   })
 
   it('sends the link that opens the course, and says when', async () => {

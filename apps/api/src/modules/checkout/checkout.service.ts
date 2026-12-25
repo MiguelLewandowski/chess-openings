@@ -9,6 +9,7 @@ import {
   RedeemAccessCode,
   ReturnMoney,
   SettlePayment,
+  TellPresaleBuyers,
   isGuestEmail,
   isStuck,
   type IMailer,
@@ -18,6 +19,7 @@ import {
 import { getClosedCountries, getWebOrigin, isCheckoutOpenTo } from '../../common/env'
 import { PrismaAccessCodeRepository } from '../../infrastructure/repositories/prisma-access-code.repository'
 import { PrismaAccountRepository } from '../../infrastructure/repositories/prisma-account.repository'
+import { PrismaArrivalNoticeRepository } from '../../infrastructure/repositories/prisma-arrival-notice.repository'
 import { PrismaCourseAccessRepository } from '../../infrastructure/repositories/prisma-course-access.repository'
 import { PrismaCoursePriceRepository } from '../../infrastructure/repositories/prisma-course-price.repository'
 import { PrismaCoursePurchaseRepository } from '../../infrastructure/repositories/prisma-course-purchase.repository'
@@ -55,6 +57,9 @@ export class CheckoutService {
   private readonly openCheckout: OpenCheckout
   private readonly settlePayment: SettlePayment
   private readonly returnMoney: ReturnMoney
+  private readonly tellPresaleBuyers: TellPresaleBuyers
+  private finishing = false
+  private telling = false
 
   constructor(
     private readonly gateway: StripeCheckoutGateway,
@@ -65,6 +70,7 @@ export class CheckoutService {
     access: PrismaCourseAccessRepository,
     codes: PrismaAccessCodeRepository,
     accounts: PrismaAccountRepository,
+    notices: PrismaArrivalNoticeRepository,
     @Inject(MAILER) mailer: IMailer,
   ) {
     this.openCheckout = new OpenCheckout(prices, saleRepo, access, gateway, getClosedCountries)
@@ -78,6 +84,7 @@ export class CheckoutService {
       getClosedCountries,
     )
     this.returnMoney = new ReturnMoney(gateway, purchases, this.settlePayment, saleRepo, mailer)
+    this.tellPresaleBuyers = new TellPresaleBuyers(notices, mailer)
   }
 
   async open({ course, country, language }: OpenCheckoutDto, user: Buyer | null): Promise<CheckoutPageDto> {
@@ -136,10 +143,56 @@ export class CheckoutService {
     }
   }
 
-  // The returns left halfway: Stripe out of reach, no balance, or a deploy in the middle.
+  // The returns left halfway (Stripe out of reach, no balance, a deploy in the middle) and those of a
+  // presale called off. One at a time, until there is none to ask for: each one asked for leaves the
+  // list for a while, whatever Stripe answers. Never throws: the admin's button does not wait for it.
   async finishReturns(): Promise<void> {
-    if (!isCheckoutOpenTo('ADMIN')) return
-    const pending = new Set([...(await this.returnMoney.findToAsk()), ...(await this.returnMoney.findToTell())])
-    for (const paymentId of pending) await this.finishReturn(paymentId)
+    if (!isCheckoutOpenTo('ADMIN') || this.finishing) return
+    this.finishing = true
+    const tried = new Set<string>()
+    try {
+      let pending = [...(await this.returnMoney.findToAsk()), ...(await this.returnMoney.findToTell())]
+      while (pending.length > 0) {
+        for (const paymentId of pending) {
+          tried.add(paymentId)
+          await this.finishReturn(paymentId)
+        }
+        // Tried and still there: the database refused the turn. The next run of the scheduler sees to it.
+        pending = (await this.returnMoney.findToAsk()).filter((paymentId) => !tried.has(paymentId))
+      }
+    } catch (error) {
+      this.logger.error(`Pending returns stopped (${failureOf(error)}).`)
+    } finally {
+      this.finishing = false
+    }
+  }
+
+  // Marks who hears that the course arrived; the e-mails leave after the answer.
+  async askToTellBuyers(course: string, unsure: boolean): Promise<void> {
+    await this.tellPresaleBuyers.ask(course, { unsure })
+    void this.tellBuyers()
+  }
+
+  // The notices asked for that did not leave yet, one at a time. Each is tried once per run: what
+  // failed, or was cut by a deploy, is for the scheduler. Never throws.
+  async tellBuyers(): Promise<void> {
+    if (this.telling) return
+    this.telling = true
+    const tried = new Set<string>()
+    try {
+      const untried = async () => (await this.tellPresaleBuyers.findToTell()).filter(({ paymentId }) => !tried.has(paymentId))
+      for (let next = await untried(); next.length > 0; next = await untried()) {
+        for (const purchase of next) {
+          tried.add(purchase.paymentId)
+          await this.tellPresaleBuyers
+            .execute({ ...purchase, webOrigin: getWebOrigin() })
+            .catch((error: unknown) => this.logger.error(`${purchase.paymentId}: the notice that the course arrived did not leave (${failureOf(error)}).`))
+        }
+      }
+    } catch (error) {
+      this.logger.error(`The notices that a course arrived stopped (${failureOf(error)}).`)
+    } finally {
+      this.telling = false
+    }
   }
 }
