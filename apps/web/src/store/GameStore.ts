@@ -22,15 +22,14 @@ import { create } from 'zustand'
 
 export type ExerciseMove = MoveSummary
 
-// The answer the other side has to a move that does not work. While the page tells it the board shows it;
-// once the student goes back to the position, only the sentence stays.
+// What a move that does not work leads to. While the page tells it the board shows it; once the student
+// goes back to the position, only the sentence stays.
 export interface Refutation {
   san: string
   fen: string
   squares: [Square, Square]
-  reply: string
-  replyFen: string
-  replySquares: [Square, Square]
+  // The other side's answer; null when the move ends the game (a stalemate).
+  reply: { san: string; fen: string; squares: [Square, Square] } | null
   // The author's words on it, in the course's language.
   why: string | null
   // It gives little away: the course has a better move, and that is all there is to say.
@@ -55,12 +54,14 @@ export type CompletionStatus = 'idle' | 'saving' | 'saved' | 'failed'
 // A position the student has not tried anything in yet.
 const fresh = { hintLevel: 0, alsoInRow: 0, tried: [], refutation: null, found: false, lookingAt: null } satisfies Partial<GameState>
 
-// How the course's data says the other side punishes a move, played out from the board.
+// How the course's data says the other side punishes a move, played out from the board, or why there is
+// nothing left to play.
 function refutationOf(played: { san: string; fen: string; from: Square; to: Square }, known: PopularMistake | undefined, mild: boolean): Refutation | null {
   const answer = known?.line[0] ? ChessWrapper.playMove(played.fen, known.line[0]) : null
-  if (!answer) return null
-  const { san, from, to } = answer.moveDetails
-  return { san: played.san, fen: played.fen, squares: [played.from, played.to], reply: san, replyFen: answer.newFen, replySquares: [from, to], why: known?.why ?? null, mild }
+  const why = known?.why ?? null
+  if (!answer && !why) return null
+  const reply = answer && { san: answer.moveDetails.san, fen: answer.newFen, squares: [answer.moveDetails.from, answer.moveDetails.to] as [Square, Square] }
+  return { san: played.san, fen: played.fen, squares: [played.from, played.to], reply, why, mild }
 }
 
 export const isRefuted = (s: Pick<GameState, 'status' | 'refutation'>) => s.status === 'error' && s.refutation !== null
