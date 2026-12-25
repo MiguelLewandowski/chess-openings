@@ -64,5 +64,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # The build leaves test/ and scripts/ out, and Jest does not check types.
+      - name: Types of the API's tests and scripts
+        run: pnpm --filter @chess-openings/api check:types
+
       - name: Test
         run: pnpm test
