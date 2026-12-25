@@ -18,8 +18,10 @@ const TO_TELL = {
   email: { not: null },
 } satisfies Prisma.CoursePurchaseWhereInput
 
-// Whoever still waits for the course of a presale. A disputed one is with the bank of the card.
-const waitingFor = (course: string) => ({ course, presale: true, disputed: false, returnReason: null }) satisfies Prisma.CoursePurchaseWhereInput
+// The purchases of a presale that stay with the buyer. A disputed one is with the bank of the card.
+export const KEPT_PRESALE = { presale: true, disputed: false, returnReason: null } satisfies Prisma.CoursePurchaseWhereInput
+
+const waitingFor = (course: string) => ({ ...KEPT_PRESALE, course }) satisfies Prisma.CoursePurchaseWhereInput
 
 const toAsk = (staleBefore: Date) =>
   ({ returnState: 'ASKED', OR: [{ returnTriedAt: null }, { returnTriedAt: { lt: staleBefore } }] }) satisfies Prisma.CoursePurchaseWhereInput

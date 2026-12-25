@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { IsInt, IsOptional, Matches, Min } from 'class-validator'
+import { IsBoolean, IsInt, IsOptional, Matches, Min } from 'class-validator'
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
@@ -21,11 +21,25 @@ export class CoursePriceDto extends EditPriceDto {
   @ApiProperty({ type: Date, nullable: true }) calledOffAt: Date | null
 }
 
+export class TellBuyersDto {
+  @ApiProperty({ required: false, description: 'Also the ones that may have got the e-mail already.' }) @IsOptional() @IsBoolean() unsure?: boolean
+}
+
+export class ArrivalDto {
+  @ApiProperty({ description: 'Published, with lessons, and no longer being made.' }) ready: boolean
+  @ApiProperty() toTell: number
+  @ApiProperty({ description: 'Asked for, and leaving.' }) sending: number
+  @ApiProperty({ description: 'Did not leave; tried again by itself for a while.' }) failed: number
+  @ApiProperty({ description: 'May have left or not; only sent again when asked to.' }) unsure: number
+  @ApiProperty() told: number
+}
+
 export class PresaleDto {
   @ApiProperty() course: string
   @ApiProperty() currency: string
   @ApiProperty({ type: String, nullable: true }) arrivesOn: string | null
   @ApiProperty({ type: Date, nullable: true }) calledOffAt: Date | null
+  @ApiProperty({ type: ArrivalDto, nullable: true, description: 'The notice that the course arrived; null while it is promised, or called off.' }) arrival: ArrivalDto | null
   @ApiProperty({ type: PresaleTallyDto, description: 'The purchases that wait for the course.' }) waiting: PresaleTallyDto
   @ApiProperty({ type: PresaleTallyDto, description: 'Called off, and the money is back.' }) returned: PresaleTallyDto
   @ApiProperty({ type: PresaleTallyDto, description: 'Called off, and the money has not left yet.' }) notReturned: PresaleTallyDto

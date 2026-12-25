@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courseDeliveryEmail } from '../CourseSale'
+import { courseArrivedEmail, courseDeliveryEmail } from '../CourseSale'
 import { LANGUAGES } from '../Language'
 import { passwordResetEmail } from '../PasswordReset'
 import { studyReminderEmail } from '../StudyReminder'
@@ -9,6 +9,7 @@ const STOP = 'https://casa.example/parar?token=x'
 
 const mails = LANGUAGES.flatMap((language) => [
   { kind: 'purchase', language, ...courseDeliveryEmail(language, { courseName: 'Curso <Um>', code: 'ABCD-2345', link: LINK }) },
+  { kind: 'arrival', language, ...courseArrivedEmail(language, { courseName: 'Curso <Um>', code: null, link: LINK, toLesson: true }) },
   { kind: 'password', language, ...passwordResetEmail(language, { name: 'Ana <3', link: LINK }) },
   {
     kind: 'reminder',

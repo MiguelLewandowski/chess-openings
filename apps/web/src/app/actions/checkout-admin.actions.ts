@@ -55,6 +55,15 @@ export async function callOffPresale(course: string, agreed: PresaleTally): Prom
   })
 }
 
+// `unsure`: also the ones that may have got the e-mail already.
+export async function tellBuyers(course: string, unsure: boolean): Promise<Result> {
+  const text = (await getI18n()).t.checkoutAdmin.arrival
+  return asAdmin(text.notSent, { COURSE_NOT_READY: text.notReady }, async (token) => {
+    await apiClient.admin.tellBuyers(course, unsure, token)
+    return text.started
+  })
+}
+
 export async function retryReturns(): Promise<Result> {
   const { t, locale } = await getI18n()
   return asAdmin(t.checkoutAdmin.back.failed, {}, async (token) => {

@@ -7,8 +7,9 @@ import { CheckoutService } from './checkout.service'
 export class CheckoutScheduler {
   constructor(private readonly checkout: CheckoutService) {}
 
-  @Cron('5-59/10 * * * *', { name: 'pending-returns' })
-  run(): Promise<void> {
-    return this.checkout.finishReturns()
+  @Cron('5-59/10 * * * *', { name: 'pending-checkout' })
+  async run(): Promise<void> {
+    await this.checkout.finishReturns()
+    await this.checkout.tellBuyers()
   }
 }

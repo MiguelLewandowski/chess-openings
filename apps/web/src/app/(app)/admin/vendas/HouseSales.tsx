@@ -3,8 +3,10 @@ import type { Messages } from '@/i18n/messages'
 import { format, formatDate, formatDay, formatNumber, plural, type DateOptions } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
 import { formatMoney } from '@/lib/money'
-import { canRetry, isMoving, moneyBackStep, type AdminCheckout, type Presale } from '@/lib/money-back'
-import { CallOff, FollowReturns, RetryReturns } from './MoneyBack'
+import { canRetry, isMoving, moneyBackStep, nextTell, type AdminCheckout, type Arrival, type Presale } from '@/lib/money-back'
+import { CallOff, RetryReturns } from './MoneyBack'
+import { TellBuyers } from './TellBuyers'
+import { Following } from './use-answer'
 
 const PAID_ON: DateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }
 
@@ -31,14 +33,18 @@ export function HouseSales({ checkout, nameOf, t, locale, cardClass, headingClas
         <section className={cardClass}>
           <h2 className={headingClass}>{text.presales.title}</h2>
           <ul className="mt-3 divide-y divide-border-subtle">
-            {presales.map(({ course, currency, arrivesOn, calledOffAt, waiting, returned, notReturned }) => (
+            {presales.map(({ course, currency, arrivesOn, calledOffAt, arrival, waiting, returned, notReturned }) => (
               <li key={course} className="space-y-1 py-4 text-body text-ink-800 last:pb-0">
                 <h3 className="font-semibold text-ink-900">{nameOf(course)}</h3>
-                {calledOffAt ? (
+                {arrival ? (
+                  <ArrivalNotice course={course} arrival={arrival} text={text.arrival} locale={locale} />
+                ) : calledOffAt ? (
                   <>
                     <p>{text.presales.calledOff}</p>
                     {notReturned.count > 0 && isMoving(checkout) && (
-                      <FollowReturns returned={formatNumber(locale, returned.count)} count={formatNumber(locale, returned.count + notReturned.count)} />
+                      <Following
+                        text={format(text.presales.progress, { returned: formatNumber(locale, returned.count), count: formatNumber(locale, returned.count + notReturned.count) })}
+                      />
                     )}
                     {returned.count > 0 && <p>{tally(text.presales.returned, returned, currency)}</p>}
                     {notReturned.count > 0 && <p className="font-semibold text-danger">{tally(text.presales.notReturned, notReturned, currency)}</p>}
@@ -86,6 +92,23 @@ export function HouseSales({ checkout, nameOf, t, locale, cardClass, headingClas
           </ul>
         </section>
       )}
+    </>
+  )
+}
+
+// The course arrived: who was told, who was not, and the button that tells them.
+function ArrivalNotice({ course, arrival, text, locale }: { course: string; arrival: Arrival; text: Messages['checkoutAdmin']['arrival']; locale: Locale }) {
+  const { ready, toTell, sending, failed, unsure, told } = arrival
+  const next = nextTell(arrival)
+  if (!ready && toTell + sending + failed + unsure > 0) return <p>{text.notReady}</p>
+  if (sending > 0) return <Following text={format(text.progress, { told: formatNumber(locale, told), count: formatNumber(locale, told + sending) })} />
+  return (
+    <>
+      {toTell > 0 && <p>{plural(locale, toTell, text.toTell)}</p>}
+      {(told > 0 || toTell > 0) && <p>{told === 0 ? text.nobodyTold : plural(locale, told, text.told)}</p>}
+      {failed > 0 && <p className="text-danger">{plural(locale, failed, text.failed)}</p>}
+      {unsure > 0 && <p className="text-danger">{plural(locale, unsure, text.unsure)}</p>}
+      {next && <TellBuyers key={next.step} course={course} {...next} />}
     </>
   )
 }

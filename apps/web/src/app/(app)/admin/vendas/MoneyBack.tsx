@@ -1,35 +1,13 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import type { PresaleTally } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import { callOffPresale, retryReturns } from '@/app/actions/checkout-admin.actions'
 import { useI18n } from '@/i18n/client'
-import { format, plural } from '@/i18n/format'
+import { plural } from '@/i18n/format'
 import { formatMoney } from '@/lib/money'
-
-const REFRESH_MS = 4000
-
-type Message = { ok: boolean; text: string }
-
-function useAnswer() {
-  const router = useRouter()
-  const [message, setMessage] = useState<Message | null>(null)
-  const [pending, startTransition] = useTransition()
-  // Refreshed after a refusal too: it often means the numbers on the page are old.
-  const run = (change: () => Promise<Message>) =>
-    startTransition(async () => {
-      setMessage(await change())
-      router.refresh()
-    })
-  const feedback = message && (
-    <p role={message.ok ? 'status' : 'alert'} className={`text-caption font-medium ${message.ok ? 'text-success-strong' : 'text-danger'}`}>
-      {message.text}
-    </p>
-  )
-  return { run, pending, feedback }
-}
+import { useAnswer } from './use-answer'
 
 // Gives back the money of a whole presale: the number and the total are read before the second press,
 // and go with it, so what is returned is what was read.
@@ -89,17 +67,4 @@ export function RetryReturns() {
       {feedback}
     </div>
   )
-}
-
-// While money is on its way out, the page follows it.
-export function FollowReturns({ returned, count }: { returned: string; count: string }) {
-  const { t } = useI18n()
-  const router = useRouter()
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') router.refresh()
-    }, REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [router])
-  return <p role="status">{format(t.checkoutAdmin.presales.progress, { returned, count })}</p>
 }
