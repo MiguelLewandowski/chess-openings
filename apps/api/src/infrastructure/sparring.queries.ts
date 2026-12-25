@@ -7,8 +7,10 @@ import {
   ladderPlace,
   mainLine,
   opponentOf,
+  playerStart,
   toLadderGame,
   type NextOpponent,
+  type PlayerStart,
   type RecordedLadderGame,
   type SparringCourse,
 } from '@chess-openings/domain'
@@ -97,19 +99,17 @@ export function findStoredGames(db: Prisma.TransactionClient, userId: string): P
     FROM "SparringGame" WHERE "userId" = ${userId} ORDER BY "createdAt", "id"`
 }
 
-// Learning the moves on the trail: a lesson of the tutorial done, none of an opening, and never
-// said to know how the pieces move.
-async function comesFromZero(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
+async function findPlayerStart(db: Prisma.TransactionClient, userId: string): Promise<PlayerStart> {
   const done = (isTutorial: boolean) => db.userProgress.findFirst({ where: { userId, exercise: { cardKind: null, lesson: { opening: { isTutorial } } } }, select: { id: true } })
   const [user, tutorial, opening] = await Promise.all([db.user.findUnique({ where: { id: userId }, select: { knowsMoves: true } }), done(true), done(false)])
-  return user?.knowsMoves == null && tutorial !== null && opening === null
+  return playerStart({ knowsMoves: user?.knowsMoves != null, tutorialLessonDone: tutorial !== null, openingLessonDone: opening !== null })
 }
 
 // The game to offer: the student's place on the ladder, and who to play when it starts elsewhere
 // (the end of a lesson, a puzzle), where nobody gives pieces away.
 export async function findNextOpponent(db: Prisma.TransactionClient, userId: string): Promise<NextOpponent> {
-  const [games, fromZero] = await Promise.all([findStoredGames(db, userId), comesFromZero(db, userId)])
-  const ladder = ladderPlace(games.map(toLadderGame), { fromZero })
+  const [games, from] = await Promise.all([findStoredGames(db, userId), findPlayerStart(db, userId)])
+  const ladder = ladderPlace(games.map(toLadderGame), { from })
   return { level: opponentOf(ladder.level) ?? ladder.level, ladder }
 }
 

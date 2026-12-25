@@ -103,6 +103,15 @@ export interface LadderPlace extends LadderRung {
   next: { key: string; level: LadderLevel; receives: LadderPiece[] } | null
 }
 
+// Who the student is before the games say it: learning the moves, already knowing them, or nothing
+// known yet.
+export type PlayerStart = 'zero' | 'knows' | 'unknown'
+
+export function playerStart({ knowsMoves, tutorialLessonDone, openingLessonDone }: { knowsMoves: boolean; tutorialLessonDone: boolean; openingLessonDone: boolean }): PlayerStart {
+  if (knowsMoves || openingLessonDone) return 'knows'
+  return tutorialLessonDone ? 'zero' : 'unknown'
+}
+
 // One win may be luck, two in a row say the rung is behind. The first win of all is enough.
 const WINS_TO_CLIMB = 2
 const winsAsked = (rung: number) => (rung === 0 ? 1 : WINS_TO_CLIMB)
@@ -111,15 +120,16 @@ const winsAsked = (rung: number) => (rung === 0 ? 1 : WINS_TO_CLIMB)
 // A win counts from the student's rung up and a loss from it down: beating someone easier, or losing
 // to someone stronger, says nothing new. `games` come oldest first.
 //
-// It begins at the first win, except for who only ever played the listed opponents: they begin where
-// the list did and never go below it. `fromZero` is who is learning the moves on the trail: losing
-// to the list is what sends them to the first win.
-export function ladderPlace(games: readonly LadderGame[], { fromZero }: { fromZero: boolean }): LadderPlace {
+// It begins at the first win, except for who only ever played the listed opponents, or knows the game
+// and has not played yet: they begin where the list did and never go below it. For who is learning
+// the moves, losing to the list is what sends them to the first win.
+export function ladderPlace(games: readonly LadderGame[], { from }: { from: PlayerStart }): LadderPlace {
   const played = games.flatMap((game) => {
     const rung = rungOf(game)
     return rung === null || game.outcome === null ? [] : [{ ...game, rung }]
   })
-  const listed = !fromZero && played.length > 0 && played.every((game) => game.rung >= FIRST_LISTED)
+  const onTheList = played.length > 0 ? played.every((game) => game.rung >= FIRST_LISTED) : from === 'knows'
+  const listed = from !== 'zero' && onTheList
   const floor = listed ? FIRST_LISTED : 0
   const top = GAME_LADDER.length - 1
 

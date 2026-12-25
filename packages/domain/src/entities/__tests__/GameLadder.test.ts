@@ -11,6 +11,8 @@ import {
   rungOf,
   toLadderGame,
   type LadderGame,
+  playerStart,
+  type PlayerStart,
   type RecordedLadderGame,
 } from '../GameLadder'
 import { ODDS_STARTS, isGameStart, isOddsStart } from '../GameStart'
@@ -26,8 +28,8 @@ const game = (rung: number, outcome: LadderGame['outcome'], unaided = true): Lad
 const win = (rung: number) => game(rung, 'win')
 const loss = (rung: number) => game(rung, 'loss')
 const [FIRST_WIN, PAWNS, MINOR, NO_QUEEN, ALL, BENTO, CLARA, DAVI] = GAME_LADDER.keys()
-const place = (games: LadderGame[], fromZero = false) => {
-  const { rung, winsToGo } = ladderPlace(games, { fromZero })
+const place = (games: LadderGame[], from: PlayerStart = 'unknown') => {
+  const { rung, winsToGo } = ladderPlace(games, { from })
   return [rung, winsToGo]
 }
 
@@ -107,9 +109,28 @@ describe('toLadderGame', () => {
   })
 })
 
+describe('playerStart', () => {
+  const nothing = { knowsMoves: false, tutorialLessonDone: false, openingLessonDone: false }
+
+  it.each([
+    ['learning on the trail', { ...nothing, tutorialLessonDone: true }, 'zero', FIRST_WIN],
+    ['with no sign at all', nothing, 'unknown', FIRST_WIN],
+    ['who said they know the moves', { ...nothing, knowsMoves: true, tutorialLessonDone: true }, 'knows', CLARA],
+    ['who did an opening lesson', { ...nothing, openingLessonDone: true, tutorialLessonDone: true }, 'knows', CLARA],
+  ] as const)('of a student %s, before the first game', (_who, signs, start, rung) => {
+    expect(playerStart(signs)).toBe(start)
+    expect(place([], start)).toEqual([rung, rung === FIRST_WIN ? 1 : 2])
+  })
+
+  it('lets who knows the moves climb from the first win once they choose to play it', () => {
+    expect(place([win(FIRST_WIN)], 'knows')).toEqual([PAWNS, 2])
+    expect(place([loss(CLARA)], 'knows')).toEqual([BENTO, 2])
+  })
+})
+
 describe('ladderPlace', () => {
   it('starts at the first win for who never finished a game', () => {
-    expect(ladderPlace([], { fromZero: false })).toMatchObject({
+    expect(ladderPlace([], { from: 'unknown' })).toMatchObject({
       rung: 0,
       key: 'first-win',
       startFen: ODDS_STARTS.firstWin,
@@ -155,15 +176,15 @@ describe('ladderPlace', () => {
   })
 
   it('gives the first win to who is learning the moves, even after losing to the listed ones', () => {
-    expect(place([loss(BENTO), loss(CLARA)], true)).toEqual([FIRST_WIN, 1])
+    expect(place([loss(BENTO), loss(CLARA)], 'zero')).toEqual([FIRST_WIN, 1])
     // A win against Bento already is more than that.
-    expect(place([loss(BENTO), win(BENTO)], true)).toEqual([BENTO, 1])
+    expect(place([loss(BENTO), win(BENTO)], 'zero')).toEqual([BENTO, 1])
     // Leaving the trail later does not take the place away from who already climbed from there.
     expect(place([loss(BENTO), win(FIRST_WIN), win(PAWNS)])).toEqual([PAWNS, 1])
   })
 
   it('stops at the last opponent', () => {
     const top = GAME_LADDER.length - 1
-    expect(ladderPlace([win(top), win(top), win(top)], { fromZero: false })).toMatchObject({ rung: top, winsToGo: 0, next: null })
+    expect(ladderPlace([win(top), win(top), win(top)], { from: 'unknown' })).toMatchObject({ rung: top, winsToGo: 0, next: null })
   })
 })
