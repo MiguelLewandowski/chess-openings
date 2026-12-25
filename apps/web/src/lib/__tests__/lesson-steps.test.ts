@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { useGameStore, type ExerciseMove } from '@/store/GameStore'
-import { knownMoveMs, knownInPractice, studentSide } from '../lesson-steps'
+import { knownMoveMs, knownInPractice, pathTo, studentSide } from '../lesson-steps'
 
 // The passages between the parts of a lesson, driven through the store's actions as the screen does.
 
@@ -119,5 +119,14 @@ describe('the side the student plays', () => {
     expect(studentSide(START, reply)).toBe('black')
     expect(studentSide(START.replace(' w ', ' b '), LONDON)).toBe('black')
     expect(studentSide(START.replace(' w ', ' b '), reply)).toBe('white')
+  })
+})
+
+describe('pathTo', () => {
+  it('writes the moves that lead to a position, along the branch that was played', () => {
+    const branch: ExerciseMove = { ...LONDON[3], id: 'b', parentId: 'm3', san: 'c5' }
+    expect(pathTo([...LONDON, branch], 'm4')).toEqual(['d4', 'd5', 'Bf4', 'e6'])
+    expect(pathTo([...LONDON, branch], 'b')).toEqual(['d4', 'd5', 'Bf4', 'c5'])
+    expect(pathTo(LONDON, null)).toEqual([])
   })
 })

@@ -2,15 +2,16 @@ import { ChessWrapper } from '@/lib/chess'
 import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
 import { arriveAt, findNode, firstChild, previousStop, startOf, studentSide, type LessonStep } from '@/lib/lesson-steps'
-import { newAttemptId, type CompletionFailure } from '@/lib/pending-completion'
+import type { LessonRun } from '@/lib/lesson-run'
+import { newAttemptId, type CompletionFailure, type PendingReport } from '@/lib/pending-completion'
 import {
   judgePracticeMove,
   PRACTICE_DETAIL_MAX_MOVES,
   PRACTICE_DETAIL_MAX_SECONDS,
   studentMoveNumber,
+  walkPath,
   type ExerciseCompletion,
   type MoveSummary,
-  type PracticeAttempt,
   type PracticeDetail,
 } from '@chess-openings/domain'
 import { create } from 'zustand'
@@ -38,6 +39,7 @@ const standing = (s: GameState, step: LessonStep, nodeId: string | null) => ({
   fen: findNode(s.exerciseMoves, nodeId)?.fen ?? s.initialFen,
   comment: s.initialComment,
   moveComments: [],
+  resumedAt: null,
 })
 
 // One more entry of the run's detail; past the limit the list only stops growing.
@@ -66,7 +68,7 @@ export interface SetupOptions {
   coached?: boolean
 }
 
-interface GameState {
+export interface GameState {
   status: GameStatus
   // Which part of the lesson is on screen (see lesson-steps); everything but a lesson is `recall`.
   step: LessonStep
@@ -93,6 +95,8 @@ interface GameState {
   // A card's question. Shown instead of the first move's comment, which on a card explains
   // the answer and would give it away.
   intro: string | null
+  // The move a reload brought the student back to, until they go on; null when nothing was resumed.
+  resumedAt: string | null
   // Moves in a row the demonstration played for the student ("Jogue por mim").
   streak: number
   // What the practice run cost; the domain turns these into the SM-2 quality and the XP.
@@ -133,9 +137,9 @@ interface GameState {
   failCompletion: (reason: CompletionFailure['reason']) => void
   // The id of the finished run, created on the first call.
   claimAttemptId: () => string
-  // A finished run whose result never reached the server (the page was reloaded): back to the
-  // end of the line with what it cost, so the result is recorded without playing it again.
-  restoreFinishedRun: (attempt: PracticeAttempt & PracticeDetail & { attemptId?: string }) => void
+  // A run left by a reload: back to the move it was at, with what it cost. A report that never
+  // reached the server is a run at the end of its line.
+  resumeRun: (run: PendingReport | LessonRun) => void
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -155,6 +159,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   coached: false,
   alsoInRow: 0,
   intro: null,
+  resumedAt: null,
   streak: 0,
   mistakes: 0,
   pieceHints: 0,
@@ -203,6 +208,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       coached,
       alsoInRow: 0,
       intro,
+      resumedAt: null,
       streak: 0,
       mistakes: 0,
       pieceHints: 0,
@@ -416,30 +422,32 @@ export const useGameStore = create<GameState>((set, get) => ({
     return attemptId
   },
 
-  restoreFinishedRun: ({ mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId }) => {
+  resumeRun: (run) => {
     const s = get()
-    if (s.step !== 'recall') return
-    let last: ExerciseMove | undefined
-    for (let next = firstChild(s.exerciseMoves, null); next; next = firstChild(s.exerciseMoves, next.id)) last = next
-    if (!last) return
+    const { path, mistakes, pieceHints, revealedMoves, bestCombo = 0, missed = [], helped = [], seconds = null, attemptId = null } = run
+    // Only a run still going knows its clock and its hint; one played before the reload has its seconds.
+    const { combo, hintLevel, startedAt, completion } = 'step' in run ? run : { combo: 0, hintLevel: 0 as const, startedAt: null, completion: null }
+    const walked = path && walkPath(s.exerciseMoves, path)
+    const node = walked && walked.length === path.length ? walked[walked.length - 1] : mainLine(s.exerciseMoves).at(-1)
+    const at = standing(s, s.step, node?.id ?? null)
+    const done = coachLine.copy('lessonCompleted')
     set({
-      fen: last.fen,
-      currentNodeId: last.id,
-      status: 'completed',
-      hintLevel: 0,
+      ...at,
+      comment: at.status === 'completed' && node ? landingComment('completed', node, done, done) : at.comment,
+      resumedAt: at.currentNodeId === s.startNodeId ? null : at.currentNodeId,
       mistakes,
       pieceHints,
       revealedMoves,
       missed,
       helped,
-      // Played before the reload: this page's clock knows nothing about it.
-      startedAt: null,
-      seconds,
-      combo: 0,
+      combo,
       bestCombo,
-      attemptId: attemptId ?? null,
-      comment: landingComment('completed', last, coachLine.copy('lessonCompleted'), coachLine.copy('lessonCompleted')),
-      moveComments: [],
+      hintLevel,
+      startedAt,
+      seconds,
+      attemptId,
+      completion,
+      completionStatus: completion ? 'saved' : 'idle',
     })
   },
 }))

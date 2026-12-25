@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/GameStore';
 import { completeExerciseAction } from '@/app/actions/progress.actions';
+import { pathTo } from '@/lib/lesson-steps';
 import {
     COMPLETION_TIMEOUT_MS,
     browserSessionStorage,
@@ -19,8 +20,9 @@ export async function recordPracticeRun(exerciseId: string) {
     // The same id on every send of this run (resend, reload): the server records it once.
     const attemptId = useGameStore.getState().claimAttemptId();
     useGameStore.getState().startSavingCompletion();
-    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds } = useGameStore.getState();
-    const report = { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, ...(seconds !== null && { seconds }) };
+    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds, exerciseMoves, currentNodeId } = useGameStore.getState();
+    const path = pathTo(exerciseMoves, currentNodeId);
+    const report = { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, path, ...(seconds !== null && { seconds }) };
     const storage = browserSessionStorage();
     savePendingReport(storage, { exerciseId, ...report, attemptId });
 
@@ -77,6 +79,8 @@ export default function ProgressTracker() {
         }
 
         if (step !== 'recall' || !exerciseId || hasTracked.current) return;
+        // The end of a run already recorded, back on screen after a reload.
+        if (useGameStore.getState().completionStatus === 'saved') return;
         hasTracked.current = true;
         void recordPracticeRun(exerciseId);
     }, [status, step, exerciseId]);

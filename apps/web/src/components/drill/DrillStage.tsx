@@ -8,7 +8,8 @@ import { cn } from '@/lib/cn'
 // The board beside a sheet of paper, as in a lesson: the board grows with the space but never
 // past the visible height, and the sheet is as tall as the board. On a phone the board sticks under
 // the top bar while the sheet scrolls, with a margin narrow enough to keep each square a full
-// finger wide (44 px at 390).
+// finger wide (44 px at 390). On a short screen (a phone on its side, a laptop at 200%) it scrolls
+// away with the page: stuck, it would cover the sheet.
 // From the two-column layout the student can make it smaller with the handle at its corner.
 // `--drill-board` is the board's side beside the sheet, as in the lesson: the height left under the
 // way back (36px + 8px) and the page's padding (2rem; below lg the phone bar and the wider padding),
@@ -25,7 +26,7 @@ export function DrillStage({ board, children, foot, boardOnPhone = true }: {
     <div className="grid grid-cols-1 gap-3 sm:gap-6 [--drill-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-4.75rem),calc(100cqw-22rem-1.25rem))] max-lg:[--drill-board:min(max(280px,var(--board-pref,100000px)),calc(100dvh-9.75rem),calc(100cqw-22rem-1.25rem))] @4xl:grid-cols-[var(--drill-board)_minmax(22rem,28.75rem)] @4xl:justify-center @4xl:gap-5 @4xl:items-start">
       <figure
         className={cn(
-          'm-0 flex justify-center min-w-0 sticky top-14 z-[5] -mx-4 px-2 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent',
+          'm-0 flex justify-center min-w-0 sticky [@media(max-height:560px)]:static top-14 z-[5] -mx-4 px-2 pb-2 bg-surface-app sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 @4xl:static @4xl:mx-0 @4xl:px-0 @4xl:pb-0 @4xl:bg-transparent',
           !boardOnPhone && '@max-4xl:hidden',
         )}
       >

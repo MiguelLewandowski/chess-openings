@@ -37,7 +37,7 @@ const PLAYED_FOR_ME = 2
 // The line played along the arrow: the move on the board, one sentence about it and one thing to
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 export function PlayAlong({ place, margin, demo = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; onRecall: () => void }) {
-  const { fen, status, comment, streak, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
+  const { fen, status, comment, streak, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, restartExercise } = useGameStore()
   const { t } = useI18n()
   const m = t.play.along
   const label = useMoveLabel()
@@ -72,7 +72,8 @@ export function PlayAlong({ place, margin, demo = false, onRecall }: { place: Le
   const played = line.slice(0, index + 1).filter((move) => !move.isOpponentResponse).length
   const reminded = useIdle(turn ? currentNodeId : null, IDLE_REMINDER_MS)
   const refused = comment.kind !== 'text' && (comment.key === 'followArrow' || comment.key === 'alsoFollow')
-  const aside = !turn ? null : streak > PLAYED_FOR_ME ? m.yours : here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
+  const resumed = resumedAt !== null && resumedAt === landedId
+  const aside = turn && streak > PLAYED_FOR_ME ? m.yours : resumed ? t.play.resumed : turn && here && ((!startNodeId && played < TURNS_TOLD) || reminded) ? m.turn : null
   const back = previousStop({ exerciseMoves, startNodeId }, currentNodeId) !== null
 
   const onward = status === 'completed' ? onRecall : playNextMove

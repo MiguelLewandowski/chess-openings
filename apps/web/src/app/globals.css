@@ -1215,6 +1215,13 @@ p { text-wrap-style: pretty; }
     background: var(--wood-surface);
     box-shadow: inset 0 3px 0 rgba(195,154,74,.35), 0 -4px 12px rgba(0,0,0,.18);
   }
+  /* What the keyboard reaches scrolls clear of the bar and of the tabs, never under them. */
+  @media (max-width: 1023px) {
+    html:has(.wood-bar) { scroll-padding-block: 64px 24px; }
+  }
+  @media (max-width: 1023px) and (min-height: 481px) {
+    html:has(.wood-tabs) { scroll-padding-bottom: calc(var(--tabbar-height) + 24px + env(safe-area-inset-bottom)); }
+  }
 
   /* A chapter of the contents. The leader is a dotted rule between the name and the count. */
   .toc-leader { border-bottom: 1.5px dotted rgba(230,200,135,.45); transform: translateY(-5px); }

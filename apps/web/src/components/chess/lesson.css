@@ -153,6 +153,7 @@
 .ls-stays .ls-page li { display: grid; grid-template-columns: 27px minmax(0, 1fr) minmax(0, 1fr); }
 .ls-stays .ls-page[data-words] { font-size: 16px; }
 .ls-stays .ls-page .ls-number { font-size: 16px; }
+.ls-stays li[data-gap] .ls-number::before { content: "…"; position: absolute; left: 1px; top: 0; line-height: 0; }
 .ls-stays .ls-ring { left: -7px; width: 23px; height: 21px; margin-top: -11px; }
 /* The drawing takes its width from its height, so the height is said here (241 units for 7 squares of 33). */
 .ls-file { display: flex; gap: 8px; min-width: calc(var(--sq) * 1.303 + 56px); min-height: calc(var(--sq) * 7.303); }

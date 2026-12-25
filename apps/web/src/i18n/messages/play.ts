@@ -39,6 +39,8 @@ export const play = defineMessages(
       off: '{move} não é o lance da lição. Tente outro ou peça uma pista.',
       nudge: 'Este é com você. Se travar, peça uma pista.',
     },
+    // Under the sentence after a reload.
+    resumed: 'Paramos aqui.',
     pieces: { king: 'o rei', queen: 'a dama', rook: 'a torre', bishop: 'o bispo', knight: 'o cavalo', pawn: 'o peão' },
     recall: {
       intro: 'Agora sem seta. O que você lembrar vira tinta.',
@@ -113,6 +115,7 @@ export const play = defineMessages(
         off: '{move} is not the lesson’s move. Try another one or ask for a hint.',
         nudge: 'This one is yours. If you get stuck, ask for a hint.',
       },
+      resumed: 'We stopped here.',
       pieces: { king: 'the king', queen: 'the queen', rook: 'the rook', bishop: 'the bishop', knight: 'the knight', pawn: 'the pawn' },
       recall: {
         intro: 'No arrow now. What you remember turns to ink.',
@@ -181,6 +184,7 @@ export const play = defineMessages(
         off: '{move} no es la jugada de la lección. Prueba otra o pide una pista.',
         nudge: 'Esta es tuya. Si te atascas, pide una pista.',
       },
+      resumed: 'Nos quedamos aquí.',
       pieces: { king: 'el rey', queen: 'la dama', rook: 'la torre', bishop: 'el alfil', knight: 'el caballo', pawn: 'el peón' },
       recall: {
         intro: 'Ahora sin flecha. Lo que recuerdes queda en tinta.',

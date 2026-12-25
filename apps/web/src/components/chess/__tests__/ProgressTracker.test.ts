@@ -49,7 +49,7 @@ describe('the run id sent with the result', () => {
 
     expect(completeExerciseAction).toHaveBeenCalledWith(
       'ex',
-      { mistakes: 1, pieceHints: 0, revealedMoves: 0, bestCombo: 1, missed: [{ move: 1, played: 'd4' }], helped: [], seconds: expect.any(Number) },
+      { mistakes: 1, pieceHints: 0, revealedMoves: 0, bestCombo: 1, missed: [{ move: 1, played: 'd4' }], helped: [], path: ['e4'], seconds: expect.any(Number) },
       expect.stringMatching(UUID),
     )
     expect(store().completionStatus).toBe('saved')
@@ -77,7 +77,7 @@ describe('the run id sent with the result', () => {
     // The reload: a fresh page sets the exercise up again and restores the stored report.
     const pending = readPendingReport(storage, 'ex')
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
-    store().restoreFinishedRun(pending!)
+    store().resumeRun(pending!)
     await recordPracticeRun('ex')
 
     const [first, second] = sentAttemptIds()
@@ -99,7 +99,7 @@ describe('the run id sent with the result', () => {
       vi.setSystemTime(9_000_000)
       const pending = readPendingReport(storage, 'ex')
       store().setupExercise(START, LINE, { exerciseId: 'ex' })
-      store().restoreFinishedRun(pending!)
+      store().resumeRun(pending!)
       await recordPracticeRun('ex')
 
       const [first, second] = completeExerciseAction.mock.calls.map((call) => call[1])
@@ -126,7 +126,7 @@ describe('the run id sent with the result', () => {
   it('is created when an older pending report has none', async () => {
     completeExerciseAction.mockResolvedValue(COMPLETION)
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
-    store().restoreFinishedRun({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
+    store().resumeRun({ exerciseId: 'ex', mistakes: 0, pieceHints: 0, revealedMoves: 0 })
     await recordPracticeRun('ex')
 
     expect(sentAttemptIds()[0]).toMatch(UUID)
