@@ -166,6 +166,7 @@ export class CheckoutService {
       this.finishing = false
     }
   }
+
   // Marks who hears that the course arrived; the e-mails leave after the answer.
   async askToTellBuyers(course: string, unsure: boolean): Promise<void> {
     await this.tellPresaleBuyers.ask(course, { unsure })
