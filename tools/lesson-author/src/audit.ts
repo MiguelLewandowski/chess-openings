@@ -38,6 +38,7 @@ const POPULAR_SHARE = 0.05
 const CLEARLY_AS_GOOD_CP = 20
 // The first move of "what now?" is advice for a real game, where there is time to choose.
 const NEXT_LOSS = 40
+const STILL_WON_CP = 500
 const BALANCED = { block: 100, warn: 60 }
 const BETTER = { block: 0, warn: 25 }
 
@@ -86,7 +87,9 @@ async function checkNext(course: Course, deps: AuditDeps, found: Findings): Prom
     const loss = measure && lossOf(measure, san)
     if (!measure || loss === null) found.warnings.push(`lição ${lesson.number}, "E agora?": ${san} sem avaliação do motor`)
     // Waived by the position after the usual reply: the simpler plan, with the reason written down.
-    else if (loss > (deps.waived.has(positionKey(replied ?? last.fenAfter)) ? WAIVED_LOSS.block : NEXT_LOSS)) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
+    // Five pawns up, a pawn more or less changes nothing for the student.
+    else if (deps.waived.has(positionKey(replied ?? last.fenAfter)) && (loss <= WAIVED_LOSS.block || measure.moves[0].cp - loss >= STILL_WON_CP)) continue
+    else if (loss > NEXT_LOSS) found.blocks.push(`lição ${lesson.number}, "E agora?": ${san} perde ${pawns(loss)} para ${measure.moves[0].san}`)
   }
   if (silent.length > 0) found.warnings.push(`${silent.length === 1 ? 'lição' : 'lições'} ${silent.join(', ')} sem [Next]: a linha acaba sem dizer o que jogar depois`)
 }
