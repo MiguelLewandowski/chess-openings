@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CodeHelp } from '@/components/course/CodeHelp'
 import { CodeForm } from '@/components/course/CodeForm'
 import { buttonClasses } from '@/components/ui'
 import { switchAccount } from '@/app/actions/access.actions'
@@ -10,6 +11,7 @@ const PROBLEM = {
   ACCESS_CODE_INVALID: 'unknown',
   ACCESS_CODE_EXPIRED: 'expired',
   ACCESS_CODE_EXHAUSTED: 'used',
+  ACCESS_CODE_REFUNDED: 'refunded',
   // A guest never gets here: the page asks for the account first.
   GUEST_CANNOT_REDEEM: 'failed',
   TOO_MANY: 'busy',
@@ -22,17 +24,24 @@ export function CodeProblem({ reason, code, email, t }: { reason: RedeemErrorCod
   const { title, body } = t.problems[problem]
   // Whoever spent the code has the course in the account that spent it.
   const elsewhere = problem === 'used' || problem === 'expired'
+  // Waiting is all there is to do about these two; for the others there is someone to write to.
+  const wait = problem === 'busy' || problem === 'failed'
   return (
     <div className="w-full max-w-md">
       <h1 className="font-display text-title font-medium leading-tight text-ink-900 text-balance">{title}</h1>
       <p className="mt-2 text-body leading-snug text-ink-700">{body}</p>
       {email && elsewhere && <p className="mt-2 text-body leading-snug text-ink-700 [overflow-wrap:anywhere]">{format(t.signedInAs, { email })}</p>}
+      {!wait && (
+        <p className="mt-2 text-body leading-snug text-ink-700">
+          <CodeHelp text={problem === 'refunded' ? t.helpMistake : t.help} code={code} subject={t.helpSubject} />
+        </p>
+      )}
       <div className="mt-6">
-        {problem === 'unknown' ? (
+        {problem === 'unknown' || wait ? (
           <CodeForm typed={code} t={t} />
-        ) : elsewhere ? (
+        ) : (
           <>
-            {email ? (
+            {!elsewhere ? null : email ? (
               <form action={switchAccount.bind(null, code)}>
                 <button type="submit" className={buttonClasses({ size: 'lg', className: 'w-full' })}>
                   {t.otherAccount}
@@ -47,11 +56,6 @@ export function CodeProblem({ reason, code, email, t }: { reason: RedeemErrorCod
               {t.otherCode}
             </Link>
           </>
-        ) : (
-          // A whole load, not a Link to the page already open: it tries the code again.
-          <a href={`/resgatar/${code}`} className={buttonClasses({ size: 'lg', className: 'w-full' })}>
-            {t.tryAgain}
-          </a>
         )}
       </div>
     </div>

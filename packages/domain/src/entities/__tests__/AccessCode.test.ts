@@ -57,4 +57,9 @@ describe('accessCodeStatus', () => {
     expect(accessCodeStatus({ ...code, usedCount: 1 }, now)).toBe('used')
     expect(accessCodeStatus({ ...code, expiresAt: now }, now)).toBe('expired')
   })
+
+  it('is refunded, not expired, once the refund took its uses away', () => {
+    expect(accessCodeStatus({ usedCount: 1, maxUses: 0, expiresAt: now }, now)).toBe('refunded')
+    expect(accessCodeStatus({ usedCount: 0, maxUses: 0, expiresAt: null }, now)).toBe('refunded')
+  })
 })

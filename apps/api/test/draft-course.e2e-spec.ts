@@ -175,14 +175,25 @@ describe('Draft course (e2e)', () => {
     expect(await playDraft(reader)).toEqual([201, 201, 201])
   })
 
-  it('without the link nobody opens it or records in it, an admin included, and the answer is "not found"', async () => {
+  it('without the link no student opens it or records in it, and the answer is "not found"', async () => {
+    const student = await account('aluno@example.com')
+    const { lessons } = await draftRow()
+    await get(`/api/openings/${DRAFT}`, student).expect(404)
+    await get(`/api/lessons/${lessons[0].id}`, student).expect(404)
+    expect(await playDraft(student)).toEqual([404, 404, 404])
+  })
+
+  it('an admin opens any lesson of a draft by its address, and it stays out of their own lists', async () => {
     const admin = await account('dono@example.com', 'ADMIN')
     const { lessons } = await draftRow()
-    for (const token of [await account('aluno@example.com'), admin]) {
-      await get(`/api/openings/${DRAFT}`, token).expect(404)
-      await get(`/api/lessons/${lessons[0].id}`, token).expect(404)
-      expect(await playDraft(token)).toEqual([404, 404, 404])
-    }
+    const page = await get(`/api/openings/${DRAFT}`, admin).expect(200)
+    expect(page.body.access).toMatchObject({ status: 'DRAFT', granted: true })
+    for (const lesson of lessons) await get(`/api/lessons/${lesson.id}`, admin).expect(200)
+    expect(await playDraft(admin)).toEqual([201, 201, 201])
+
+    expect((await get('/api/openings', admin)).body.map((o: { slug: string }) => o.slug)).toEqual(['defesa-da-casa'])
+    expect((await get('/api/progress/reviews/due', admin)).body).toEqual([])
+    expect((await get('/api/progress/profile', admin)).text).not.toContain(DRAFT_NAME)
   })
 
   it('the free lessons in the totals of the profile do not count the draft', async () => {
@@ -216,7 +227,8 @@ describe('Draft course (e2e)', () => {
   it('a note about a lesson reaches the house by e-mail, only from who opened the draft', async () => {
     const outbox = () => app.get<DevMailer>(MAILER).outbox.filter((mail) => mail.to === CONTACT_EMAIL)
     const [lesson] = (await draftRow()).lessons
-    const note = { lessonId: lesson.id, move: '3.d4', text: 'Eu diria de outro jeito.' }
+    const { fen } = await ctx.prisma.move.findFirstOrThrow({ where: { exercise: { lessonId: lesson.id, type: 'THEORY' }, coachInsights: { path: ['comment'], string_contains: COMMENT } } })
+    const note = { lessonId: lesson.id, move: '3.d4', fen, text: 'Eu diria de outro jeito.' }
     const reader = await guest()
     await post('/api/course-previews/note', note).expect(401)
     await post('/api/course-previews/note', note, reader).expect(404)
@@ -227,7 +239,14 @@ describe('Draft course (e2e)', () => {
     await post('/api/course-previews/note', note, reader).expect(204)
     expect(outbox()).toHaveLength(1)
     expect(outbox()[0].subject).toBe(`Prévia de ${DRAFT_NAME}: ${lesson.title}`)
-    for (const said of ['3.d4', note.text, `/lessons/${lesson.id}`]) expect(outbox()[0].text).toContain(said)
+    for (const said of ['3.d4', note.text, `/lessons/${lesson.id}`, `Como está hoje:\n${COMMENT}`, 'alguém com o link, sem conta']) expect(outbox()[0].text).toContain(said)
+
+    // With an account, the house knows who wrote; without a phrase there, it says nothing of it.
+    const professor = await account('professor@example.com')
+    await openDraft(professor)
+    await post('/api/course-previews/note', { lessonId: lesson.id, text: note.text }, professor).expect(204)
+    expect(outbox()[1].text).toContain('Quem escreveu: Aluno')
+    expect(outbox()[1].text).not.toContain('Como está hoje')
 
     // A published course is not written about here, by whoever plays it.
     const published = await ctx.prisma.lesson.findFirstOrThrow({ where: { opening: { slug: 'defesa-da-casa' } } })

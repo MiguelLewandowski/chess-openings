@@ -48,7 +48,7 @@
  "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/290",
  "ambiente": "http://localhost:3000",
  "geradoEm": "24/12/2026",
- "oQueMudou": "Nada novo neste PR. É o caminho inteiro da venda, de ponta a ponta, depois das cinco partes que o formam: página do curso, convite no fim da lição grátis, aviso de compra, e-mail, \"É seu.\" e a lição 2. O curso, quem ensina e o preço são de exemplo.",
+ "oQueMudou": "É o caminho inteiro da venda, de ponta a ponta: página do curso, convite no fim das lições grátis, aviso de compra, e-mail, \"É seu.\" e a lição paga. Agora também com o que pode dar errado depois do pagamento. O curso, quem ensina e o preço são de exemplo.",
  "foraDoEscopo": [
   "O pagamento, que acontece na loja de quem vende o curso. Aqui o aviso de compra é mandado à mão, com o formato da documentação da Hotmart.",
   "Uma compra de verdade com cartão e a entrega do e-mail numa caixa de entrada. Só dá para conferir com a conta da loja e o SMTP ligados."
@@ -75,7 +75,7 @@
     "Toque em \"Jogar a lição 1\"",
     "Toque em \"Já conheço a linha\" e jogue até o fim"
    ],
-   "esperado": "A lição abre sem pedir conta. No fim, no lugar de \"Próxima lição\", o convite: quantas lições faltam, quem recebe o pagamento e o preço.",
+   "esperado": "A lição abre sem pedir conta. No fim da última lição grátis, no lugar de \"Próxima lição\", o convite: quantas lições faltam, quem recebe o pagamento e o preço. Se há mais lições grátis, o fim de cada uma mostra uma linha com o livro inteiro e o preço, e o botão continua \"Próxima lição\".",
    "verificadoPeloAgente": "Navegador, 390x844 e 1280x720 (prints 1 a 3)."
   },
   {
@@ -114,6 +114,33 @@
    ],
    "esperado": "\"Seu curso está pronto.\", depois \"É seu.\" com o botão para a lição 2, porque a 1 já foi jogada como visitante. A lição 2 abre e aceita o lance. Em Vendas: \"Quem comprou já abriu o curso.\"",
    "verificadoPeloAgente": "Navegador, 390x844 e 1280x720, uma conta nova por tamanho, sem erro no console (prints 6 a 12)."
+  },
+  {
+   "nome": "Quando a compra não vira código",
+   "tipo": "negativo",
+   "quem": "A loja, depois a administração",
+   "preCondicao": "A API ligada com HOTMART_WEBHOOK_TOKEN com um valor de teste.",
+   "passos": [
+    "Mande o aviso de uma compra de um produto que não está ligado a curso nenhum",
+    "Abra \"Vendas\" e toque em \"1 compra esperando você ligar o produto\"",
+    "Ligue o produto ao curso",
+    "Mande um aviso sem o e-mail de quem comprou",
+    "Mande um aviso com a assinatura certa e sem o número do produto"
+   ],
+   "esperado": "A casa recebe um e-mail para cada caso, dizendo o que houve e o que fazer. Ao ligar o produto, o código sai sozinho para quem já tinha comprado.",
+   "verificadoPeloAgente": "Avisos mandados à API local, e-mails no terminal; ligação do produto pela tela (roteiro \"compra-sem-codigo\")."
+  },
+  {
+   "nome": "Quando o código não abre",
+   "tipo": "negativo",
+   "quem": "Quem comprou, sem conta",
+   "preCondicao": "Um código usado, um vencido e um de compra devolvida.",
+   "passos": [
+    "Abra o link de cada um",
+    "Abra um link com o código errado, seis vezes em um minuto"
+   ],
+   "esperado": "Cada tela diz o que houve e traz o contato da casa, com o código já no assunto. A devolvida diz que a compra foi devolvida. Na sexta tentativa: \"Muitas tentativas. Espere um minuto e tente de novo.\"",
+   "verificadoPeloAgente": "Navegador, 390x844 e 1280x720 (roteiro \"quem-comprou-tem-saida\")."
   }
  ]
 }

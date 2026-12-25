@@ -5,7 +5,7 @@ import { PrismaService } from '../../infrastructure/prisma.service'
 import { PrismaUserProgressRepository } from '../../infrastructure/repositories/prisma-user-progress.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { dueReviewsWhere, findReviewScope } from '../../infrastructure/due-reviews.query'
-import { courseLocked, findLockedLessonIds } from '../../infrastructure/lesson-access.query'
+import { courseLocked, findLockedLessonIds, opensCourse } from '../../infrastructure/lesson-access.query'
 import { PrismaPomodoroRepository } from '../../infrastructure/repositories/prisma-pomodoro.repository'
 import { sparringCounts } from '../../infrastructure/sparring.queries'
 import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
@@ -314,7 +314,7 @@ export class ProgressService {
     })
     if (!exercise) throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
     const { status, accessMode } = exercise.lesson.opening
-    if ((status === 'DRAFT' || accessMode === 'PAID') && (await findLockedLessonIds(tx, userId)).has(exercise.lessonId)) {
+    if ((status === 'DRAFT' || accessMode === 'PAID') && (await findLockedLessonIds(tx, userId, opensCourse)).has(exercise.lessonId)) {
       if (status === 'DRAFT') throw new NotFoundException(`Exercise '${exerciseId}' not found.`)
       throw courseLocked(exercise.lesson.opening)
     }

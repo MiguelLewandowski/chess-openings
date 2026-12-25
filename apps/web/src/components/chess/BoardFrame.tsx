@@ -24,9 +24,10 @@ export default function BoardFrame({ children, className, inked = false }: { chi
   const mistakes = useGameStore((s) => s.mistakes)
   const currentNodeId = useGameStore((s) => s.currentNodeId)
   const status = useGameStore((s) => s.status)
+  const found = useGameStore((s) => s.found)
 
   // Green only at the moment of the move (the opponent's think time), not for the whole turn.
-  const flash = feedback === 'wrong' ? 'wrong' : feedback === 'correct' && status === 'thinking' ? 'correct' : null
+  const flash = feedback === 'wrong' ? 'wrong' : found || (feedback === 'correct' && status === 'thinking') ? 'correct' : null
 
   const frameRef = useRef<HTMLDivElement>(null)
   useEffect(() => {

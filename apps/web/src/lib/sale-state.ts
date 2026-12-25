@@ -1,4 +1,4 @@
-import type { SalesPlatform, SaleStatus } from '@chess-openings/domain'
+import type { SalesPlatform, SaleStatus, SaleTally } from '@chess-openings/domain'
 
 export interface AdminSale {
   platform: SalesPlatform
@@ -14,6 +14,9 @@ export interface AdminSale {
 }
 
 export interface SalesPage {
+  // Approved purchases of a product not linked to a course.
+  waiting: number
+  month: SaleTally & { month: string }
   platforms: { platform: SalesPlatform; ready: boolean; noticeUrl: string | null }[]
   products: { platform: SalesPlatform; productId: string; course: string }[]
   sales: AdminSale[]

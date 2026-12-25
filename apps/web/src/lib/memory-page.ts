@@ -1,5 +1,6 @@
 import type { PracticeDetail } from '@chess-openings/domain'
 import type { ExerciseMove } from '@/store/GameStore'
+import { mainLine } from './lesson-reader'
 
 // The page the student writes from memory: the line in two columns, each of their moves marked by
 // what it cost. Pure, so the page at the end of the lesson is the very one written during it.
@@ -29,6 +30,13 @@ type RunDetail = Pick<PracticeDetail, 'missed' | 'helped'>
 export function moveMark({ missed = [], helped = [] }: RunDetail, move: number): MoveMark {
   if (missed.some((m) => m.move === move) || helped.some((h) => h.move === move && h.help === 'answer')) return 'failed'
   return helped.some((h) => h.move === move) ? 'pencil' : 'ink'
+}
+
+// The moves of the line that got away, in its order: the ones the end of the lesson offers to train.
+export function failedMoves(moves: ExerciseMove[], detail: RunDetail): ExerciseMove[] {
+  return mainLine(moves)
+    .filter((move) => !move.isOpponentResponse)
+    .filter((_, index) => moveMark(detail, index + 1) === 'failed')
 }
 
 export function memoryRows(
