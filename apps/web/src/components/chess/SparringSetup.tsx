@@ -15,23 +15,21 @@ import { format } from '@/i18n/format'
 import { MiniBoard } from './MiniBoard'
 
 const FROM_START = 'initial'
-type Choosing = 'opponent' | 'lesson' | null
+// In sight from the start; the stronger ones are a tap away.
+const NEAREST = 4
 
-// The games page: one opponent, one button, and the board as the game starts. The other opponents
-// and the ends of the lessons are a tap away, one at a time, in the same place.
+// The games page: the opponent of the student's strength, one button, and the board as the game
+// starts. The strongest opponents and the ends of the lessons are a tap away.
 export function SparringLobby({
   courses,
   initialLevel,
   initialColor,
-  choosing,
   back,
   guest,
 }: {
   courses: SparringCourse[]
   initialLevel: BotLevelKey
   initialColor: SparringColor
-  // Opened to change the opponent of the game before: the list starts in sight.
-  choosing: boolean
   back: PlayBackLink
   guest: boolean
 }) {
@@ -43,7 +41,8 @@ export function SparringLobby({
   const [color, setColor] = useState<ColorChoice>(initialColor)
   // Or "<openingSlug>/<lessonId>", for the end of a finished lesson.
   const [start, setStart] = useState(FROM_START)
-  const [open, setOpen] = useState<Choosing>(choosing ? 'opponent' : null)
+  const [allLevels, setAllLevels] = useState(BOT_LEVELS.findIndex((bot) => bot.key === initialLevel) >= NEAREST)
+  const [lessonsOpen, setLessonsOpen] = useState(false)
   const lessonStart = courses.flatMap((c) => c.starts.map((st) => ({ value: `${c.openingSlug}/${st.lessonId}`, st }))).find((s) => s.value === start)?.st
   // The board turns with the side chosen; the draw shows White's.
   const shownColor: SparringColor = lessonStart?.color ?? (color === 'black' ? 'black' : 'white')
@@ -54,21 +53,15 @@ export function SparringLobby({
     else router.push(playHref({ color: pickColor(color, Math.random), level: levelKey, from }))
   }
 
-  const disclosure = (which: Exclude<Choosing, null>, label: string) => (
-    <button
-      type="button"
-      aria-expanded={open === which}
-      aria-controls={open === which ? listId : undefined}
-      onClick={() => setOpen(open === which ? null : which)}
-      className="link-pen cursor-pointer text-body leading-9"
-    >
-      {label}
-    </button>
-  )
+  const link = 'link-pen cursor-pointer text-body leading-9'
 
   return (
     <BoardSheet
-      phoneRoom={guest ? '[--room:clamp(160px,100dvh-605px,100%)]' : '[--room:clamp(160px,100dvh-565px,100%)]'}
+      phoneRoom={
+        allLevels
+          ? guest ? '[--room:clamp(160px,100dvh-677px,100%)]' : '[--room:clamp(160px,100dvh-637px,100%)]'
+          : guest ? '[--room:clamp(160px,100dvh-641px,100%)]' : '[--room:clamp(160px,100dvh-601px,100%)]'
+      }
       head={
         <>
           {back.target !== 'openings' && (
@@ -88,35 +81,25 @@ export function SparringLobby({
       board={<MiniBoard fen={lessonStart?.fen ?? ChessWrapper.STARTING_FEN} orientation={shownColor} label={lessonStart?.lessonTitle ?? m.start.initial} className="w-full" />}
       foot={
         <>
-          {open && (
+          {lessonsOpen && (
             <div id={listId}>
-              {open === 'opponent' ? (
-                <TickedChoice
-                  label={m.game.changeOpponent}
-                  value={levelKey}
-                  onChoose={setLevelKey}
-                  className="grid w-fit grid-cols-2 gap-x-10 sm:grid-cols-4"
-                  options={BOT_LEVELS.map((bot) => ({ value: bot.key, label: <>{bot.name} <span className="font-normal tabular-nums text-ink-600">{bot.rating}</span></> }))}
-                />
-              ) : (
-                <select
-                  aria-label={m.start.title}
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                  className="my-[13px] h-11 w-full max-w-[420px] rounded-[6px] bg-paper px-2.5 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
-                >
-                  <option value={FROM_START}>{m.start.initial}</option>
-                  {courses.map((course) => (
-                    <optgroup key={course.openingSlug} label={course.openingName}>
-                      {course.starts.map((st) => (
-                        <option key={st.lessonId} value={`${course.openingSlug}/${st.lessonId}`}>
-                          {st.order}. {st.lessonTitle}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              )}
+              <select
+                aria-label={m.start.title}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+                className="my-[13px] h-11 w-full max-w-[420px] rounded-[6px] bg-paper px-2.5 text-[16px] text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-act)]"
+              >
+                <option value={FROM_START}>{m.start.initial}</option>
+                {courses.map((course) => (
+                  <optgroup key={course.openingSlug} label={course.openingName}>
+                    {course.starts.map((st) => (
+                      <option key={st.lessonId} value={`${course.openingSlug}/${st.lessonId}`}>
+                        {st.order}. {st.lessonTitle}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
             </div>
           )}
           <p className="w-fit text-body leading-9">
@@ -125,6 +108,13 @@ export function SparringLobby({
         </>
       }
     >
+      <TickedChoice
+        label={m.game.changeOpponent}
+        value={levelKey}
+        onChoose={setLevelKey}
+        className="mb-2 grid w-fit grid-cols-2 gap-x-7 sm:mb-0 sm:grid-cols-4"
+        options={(allLevels ? BOT_LEVELS : BOT_LEVELS.slice(0, NEAREST)).map((bot) => ({ value: bot.key, label: bot.name }))}
+      />
       {lessonStart ? (
         <p className="text-body leading-9 text-ink-700">{lessonStart.color === 'white' ? m.playingWhite : m.playingBlack}</p>
       ) : (
@@ -139,8 +129,16 @@ export function SparringLobby({
         {m.game.play}
       </Button>
       <div className="flex flex-wrap gap-x-7">
-        {disclosure('opponent', m.game.changeOpponent)}
-        {courses.length > 0 && disclosure('lesson', m.start.title)}
+        {!allLevels && (
+          <button type="button" onClick={() => setAllLevels(true)} className={link}>
+            {m.game.stronger}
+          </button>
+        )}
+        {courses.length > 0 && (
+          <button type="button" aria-expanded={lessonsOpen} aria-controls={lessonsOpen ? listId : undefined} onClick={() => setLessonsOpen(!lessonsOpen)} className={link}>
+            {m.start.title}
+          </button>
+        )}
       </div>
     </BoardSheet>
   )

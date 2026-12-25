@@ -14,10 +14,11 @@ export class PrismaSparringGameRepository implements ISparringGameRepository {
   async findGame(userId: string, gameId: string): Promise<StoredSparringGame | null> {
     const row = await this.prisma.sparringGame.findUnique({
       where: { userId_gameId: { userId, gameId } },
-      select: { startFen: true, ending: true, studentMoves: true, reviewedAt: true, xpEarned: true, reviewXp: true },
+      select: { startFen: true, moves: true, player: true, ending: true, studentMoves: true, reviewedAt: true, xpEarned: true, reviewXp: true },
     })
     if (!row) return null
-    return { startFen: row.startFen, ending: toEnding(row.ending), studentMoves: row.studentMoves, reviewed: row.reviewedAt !== null, xpEarned: row.xpEarned, reviewXp: row.reviewXp }
+    const { moves, ending, reviewedAt, ...game } = row
+    return { ...game, moveCount: moves.length, ending: toEnding(ending), reviewed: reviewedAt !== null }
   }
 
   async isLessonPosition(userId: string, fen: string): Promise<boolean> {

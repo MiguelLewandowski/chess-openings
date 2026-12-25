@@ -163,13 +163,13 @@ describe('TrailController (e2e)', () => {
     expect(await step('beat-elisa')).toMatchObject({ done: true })
   })
 
-  it('counts a short mate from the starting position as a bot beaten, and pays it no XP', async () => {
+  it('counts a short mate from the starting position as a bot beaten, and pays it like any other game', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/sparring/games')
       .set('Authorization', auth)
       .send({ startFen: START, moves: SHORT_MATE, player: 'white', level: 'l400', resigned: false, gameId: randomUUID(), hints: 0, undos: 0, evalShown: false })
       .expect(200)
-    expect(res.body).toMatchObject({ countsForTrail: true, xpEarned: 0, reason: 'too-short' })
+    expect(res.body).toMatchObject({ countsForTrail: true, xpEarned: 5, reason: null })
     const steps = (await trail()).phases.flatMap((p) => p.steps)
     expect(steps.find((s) => s.key === 'first-game')).toMatchObject({ done: true })
     expect(steps.find((s) => s.key === 'beat-bento')).toMatchObject({ current: 1 })

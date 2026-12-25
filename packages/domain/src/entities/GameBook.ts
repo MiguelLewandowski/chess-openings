@@ -1,5 +1,5 @@
 import type { AlsoGoodMove } from './MoveAlternatives'
-import { isStartingPosition, positionKey } from './SparringGame'
+import { isStartingPosition, positionKey } from './GameStart'
 
 // A finished game against the courses the student studies: the move at which the student, not the
 // opponent, left the book. Positions are compared, not move orders, so a line reached by another
