@@ -9,7 +9,7 @@ comentada, joga-a de memória contra a máquina e revê no tempo certo (algoritm
 - **Frontend:** Next.js 16 (App Router) · React 19 · TypeScript · Zustand · Tailwind CSS v4 — porta **3000**
 - **Backend:** NestJS 10 · Prisma 6 · PostgreSQL · Swagger — porta **3001**
 - **Domínio compartilhado:** `@chess-openings/domain` (regras de negócio e tipos, sem framework)
-- **Extras:** chess.js + chessground (tabuleiro) · Stockfish.js (engine no navegador) · Google Gemini (explicações)
+- **Extras:** tabuleiro próprio (`components/chess/board`) + chess.js (regras) · Stockfish.js (engine no navegador) · Google Gemini (explicações)
 
 ## Funcionalidades
 
