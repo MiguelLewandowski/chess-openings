@@ -39,6 +39,8 @@ export interface FoundGameMistake {
 export interface SavedGameMistakes {
   // New cards stored; already known ones (same game and move) are not counted twice.
   saved: number
+  // In positions the student already has an answer for: its review comes sooner, with no new card.
+  inRepertoire: number
   // Found mistakes not kept, in all and by reason, so the student knows why.
   rejected: number
   refused: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OfferedAnswer, RepertoireGapDetail, RepertoirePage, RepertoireSide } from '@chess-openings/domain'
 import { messagesFor } from '@/i18n/messages'
-import { answerIdea, boardAfter, chesscomText, gapTitle, judgeOwnMove, lineText, nextGap, numbered, practiceTree, shareText, sourceText } from '../repertoire'
+import { answerIdea, boardAfter, chesscomText, gapTitle, judgeOwnMove, lineText, nextGap, numbered, practiceTree, ratingText, repeatedText, shareText, sourceText, withoutMove } from '../repertoire'
 
 const [en, pt, es] = (['en', 'pt', 'es'] as const).map((locale) => messagesFor(locale).repertoire)
 
@@ -67,13 +67,13 @@ describe('a move of the student', () => {
   ]
 
   it('is to confirm when it gives a pawn away', () => {
-    expect(judgeOwnMove(en.own, 'en', 'g5', gap({ checked }))).toEqual({ costly: true, text: 'It is about 2.3 pawns worse than the best move. The reply is 2.Bxg5.' })
-    expect(judgeOwnMove(pt.own, 'pt', 'h5', gap({ checked }))).toEqual({ costly: true, text: 'Fica uns 1 peão atrás do melhor lance.' })
+    expect(judgeOwnMove(en.own, 'en', 'g5', gap({ checked }))).toEqual({ verdict: 'costly', text: 'It is about 2.3 pawns worse than the best move. The reply is 2.Bxg5.' })
+    expect(judgeOwnMove(pt.own, 'pt', 'h5', gap({ checked }))).toEqual({ verdict: 'costly', text: 'Fica uns 1 peão atrás do melhor lance.' })
   })
 
   it('is fine otherwise, and says so when nobody checked it', () => {
-    expect(judgeOwnMove(en.own, 'en', 'a6', gap({ checked }))).toEqual({ costly: false, text: en.own.sound })
-    expect(judgeOwnMove(en.own, 'en', 'b6', gap({ checked }))).toEqual({ costly: false, text: en.own.unknown })
+    expect(judgeOwnMove(en.own, 'en', 'a6', gap({ checked }))).toEqual({ verdict: 'sound', text: en.own.sound })
+    expect(judgeOwnMove(en.own, 'en', 'b6', gap({ checked }))).toEqual({ verdict: 'unknown', text: en.own.unknown })
   })
 })
 
@@ -119,5 +119,30 @@ describe('the line played in practice', () => {
     expect(tree.map(({ san, isOpponentResponse }) => [san, isOpponentResponse])).toEqual([['d4', true], ['d5', false], ['Bf4', true], ['Nf6', false]])
     expect(tree[3].parentId).toBe(tree[2].id)
     expect(practiceTree({ id: 'c', color: 'white', line: [], san: 'e4' })).toMatchObject([{ san: 'e4', parentId: null, isOpponentResponse: false }])
+  })
+})
+
+describe('what the games say', () => {
+  const read = { speed: 'blitz', rating: 900, games: 20, lichess: 1360, band: 'FROM_1000' } as const
+
+  it('gives the rating as an estimate, in the scale the numbers use', () => {
+    expect(ratingText(en.games.band, 'en', read, 'chesscom')).toBe('900 blitz on Chess.com is about 1360 on Lichess.')
+    expect(ratingText(en.games.band, 'en', { ...read, rating: 1430 }, 'lichess')).toBe('Your last 20 blitz games are around 1430 on Lichess.')
+  })
+
+  it('converts nothing under what was measured', () => {
+    expect(ratingText(en.games.band, 'en', { ...read, rating: 420, lichess: null }, 'chesscom')).toBe('Your last 20 blitz games are around 420 on Chess.com.')
+  })
+
+  it('says a move as the student would', () => {
+    expect(repeatedText(en, 'en', { color: 'white', line: [], san: 'e4' })).toBe('With White, your first move is 1.e4.')
+    expect(repeatedText(pt, 'pt', { color: 'black', line: ['e4', 'e5', 'Nf3'], san: 'Nc6' })).toBe('De pretas, você responde 1.e4 e5 2.Cf3 com 2...Cc6.')
+  })
+
+  it('takes away what came behind a move they do not play, and nothing else', () => {
+    const move = (color: 'white' | 'black', line: string, san: string) => ({ color, line: line.split(' ').filter(Boolean), san })
+    const [first, reply, behind, other] = [move('black', 'e4', 'e5'), move('black', 'd4', 'd5'), move('black', 'e4 e5 Nf3', 'Nc6'), move('white', 'e4 e5', 'Nf3')]
+    expect(withoutMove([first, reply, behind, other], 0)).toEqual([first, reply, other])
+    expect(withoutMove([first, reply, behind, other], 1)).toEqual([first, reply, behind, other])
   })
 })

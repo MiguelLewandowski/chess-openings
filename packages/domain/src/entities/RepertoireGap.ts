@@ -177,6 +177,9 @@ export const OPPONENTS = 20
 // keeps 0.4 * 20 from coming out as 7.
 const wholeOpponents = (part: number): number => Math.min(OPPONENTS, Math.floor(part * OPPONENTS + 1e-9))
 
+// The opponents the student has an answer for in every move looked at: the pawns that got to the end.
+export const readyOpponents = (ready: readonly number[]): number => wholeOpponents(ready[ready.length - 1] ?? 0)
+
 // How many squares each pawn has climbed: one for each move of the student's that is ready against
 // that opponent, the best prepared first.
 export function opponentPawns(ready: readonly number[]): number[] {

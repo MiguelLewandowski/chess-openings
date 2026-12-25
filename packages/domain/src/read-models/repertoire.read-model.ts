@@ -1,5 +1,7 @@
 import type { RatingBand, RatingBandSource } from '../entities/RatingBand'
 import type { MoveFact } from '../entities/RepertoireAnswer'
+import type { RatingRead, RepeatedMove } from '../entities/OwnGames'
+import type { ClimbedGap } from '../entities/RepertoireClimb'
 import type { DataVolume } from '../entities/RepertoireGap'
 import type { PieceColor } from '../services/IGameHistorySource'
 import type { GameMistakeAttemptOutcome } from './game-mistake.read-model'
@@ -40,7 +42,14 @@ export interface RepertoireGapDetail {
   volume: DataVolume
   answers: OfferedAnswer[]
   // Every move somebody evaluated here, to judge the student's own at once.
-  checked: { san: string; loss: number; reply: string | null }[]
+  checked: CheckedMove[]
+}
+
+export interface CheckedMove {
+  san: string
+  loss: number
+  // The move that makes it cost; null when there is no single one.
+  reply: string | null
 }
 
 export interface RepertoireSide {
@@ -67,6 +76,24 @@ export interface RepertoirePage {
   chosenToday: number
   // When the games were counted, ISO; null when nothing was counted yet.
   readAt: string | null
+}
+
+// What the student's public games say. Nothing of it is stored.
+export interface RepertoireGames {
+  games: number
+  // The platform sent only a part of them in time.
+  partial: boolean
+  // Null: too few games, so the student is asked.
+  rating: RatingRead | null
+  // Moves to confirm one by one. `checked`: empty when nobody evaluated the move.
+  moves: (RepeatedMove & { checked: CheckedMove[] })[]
+}
+
+// What became common for who moved up to a band, and still has no answer.
+export interface RepertoireClimb {
+  from: RatingBand
+  band: RatingBand
+  became: ClimbedGap[]
 }
 
 export interface KeptMove {
