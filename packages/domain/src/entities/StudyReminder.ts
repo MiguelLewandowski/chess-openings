@@ -1,3 +1,4 @@
+import { greeting, houseEmail } from './HouseEmail'
 import type { Language } from './Language'
 
 // The reminder goes out once a day, in the evening, on the Brasília calendar: "studied today"
@@ -111,9 +112,6 @@ const TEXTS: Record<Language, Texts> = {
   },
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
 export interface StudyReminderContent {
   name: string | null
   dueCount: number
@@ -126,37 +124,14 @@ export interface StudyReminderContent {
 
 export function studyReminderEmail(language: Language, content: StudyReminderContent) {
   const t = TEXTS[language]
-  const greeting = content.name ? `${t.hello}, ${content.name}.` : `${t.hello},`
-  const waiting = t.waiting(content.dueCount, content.courseName)
-
-  const text = [
-    greeting,
-    waiting,
-    `${t.action}: ${content.reviewsLink}`,
-    ...(content.final ? [t.final] : []),
-    'Casa Philidor',
-    `${t.why} ${t.unsubscribe}: ${content.unsubscribeLink}`,
-  ].join('\n\n') + '\n'
-
-  const htmlGreeting = content.name ? `${t.hello}, ${escapeHtml(content.name)}.` : `${t.hello},`
-  const htmlWaiting = escapeHtml(t.waiting(content.dueCount, '\u0000')).replace(
-    '\u0000',
-    `<strong>${escapeHtml(content.courseName)}</strong>`,
-  )
-  // Plain, table-free markup with inline styles: it renders the same in Gmail, Outlook and
-  // phone clients, and is light enough not to look like a newsletter.
-  const html = `<!DOCTYPE html>
-<html lang="${language}">
-<body style="margin:0;padding:24px 16px;background:#f6f4ef;font-family:Georgia,'Times New Roman',serif;color:#1f1d1a">
-<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e4dfd3;border-radius:12px;padding:28px 24px">
-<p style="margin:0 0 16px;font-size:17px">${htmlGreeting}</p>
-<p style="margin:0 0 24px;font-size:17px;line-height:1.5">${htmlWaiting}</p>
-<p style="margin:0 0 24px"><a href="${escapeHtml(content.reviewsLink)}" style="display:inline-block;background:#1f1d1a;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold">${t.action}</a></p>
-${content.final ? `<p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#5a554c">${escapeHtml(t.final)}</p>\n` : ''}<p style="margin:0;font-size:15px">Casa Philidor</p>
-</div>
-<p style="max-width:480px;margin:16px auto 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#7a7468;text-align:center">${escapeHtml(t.why)} <a href="${escapeHtml(content.unsubscribeLink)}" style="color:#7a7468">${escapeHtml(t.unsubscribe)}</a></p>
-</body>
-</html>
-`
-  return { subject: t.subject(content.dueCount), text, html }
+  return houseEmail({
+    language,
+    subject: t.subject(content.dueCount),
+    hello: greeting(t.hello, content.name),
+    body: [t.waiting(content.dueCount, content.courseName)],
+    action: { label: t.action, link: content.reviewsLink },
+    after: content.final ? [t.final] : [],
+    why: t.why,
+    stop: { label: t.unsubscribe, link: content.unsubscribeLink },
+  })
 }
