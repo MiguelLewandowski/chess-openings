@@ -2,9 +2,6 @@
    in layout.tsx, which exposes --font-eb-garamond / --font-public-sans /
    --font-jetbrains-mono; the shell's Cormorant SC (--font-cormorant-sc) comes from (app)/layout.tsx. Nothing is fetched from Google, at build time or at run time. */
 @import "tailwindcss";
-@import "chessground/assets/chessground.base.css";
-@import "chessground/assets/chessground.brown.css";
-@import "chessground/assets/chessground.cburnett.css";
 
 /* The device's serif at EB Garamond's width and line height: what the text is set in while the font
    travels, so no line breaks elsewhere when it lands. Times is on iPhone, Mac and Windows, Noto
@@ -500,32 +497,8 @@ p { text-wrap-style: pretty; }
   :is(h1, h2, h3, h4) .moves { font-size: 1em; }
 }
 
-/* ─── Board: the walnut of the design system ───────────────────────
-   The previews (MiniBoard) already use these tokens; the interactive board kept chessground's
-   default brown, so the two boards of the app did not match. */
-cg-board {
-  background-color: var(--board-light);
-  /* One 2×2 tile (light, dark / dark, light) repeated four times each way: a8 and h1 light. */
-  background-image: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%);
-  background-size: 25% 25%;
-}
-cg-board square.last-move { background-color: var(--move-last); }
-cg-board square.selected { background-color: var(--move-from); }
-cg-board square.move-dest {
-  background: radial-gradient(rgba(20,22,26,.28) 21%, rgba(20,22,26,0) 23%);
-}
-cg-board square.oc.move-dest {
-  background: radial-gradient(transparent 0%, transparent 78%, rgba(20,22,26,.3) 80%);
-}
-cg-board square.move-dest:hover { background: var(--move-to); }
-/* A square the comment cites: a dashed frame inside it, the same dash as under the word in the
-   text. Only an outline, so the last move's fill and the author's arrows and circles show through.
-   A cited file is a light wash; the square pointed at in the text, a solid frame and a fill. */
-cg-board square.comment-mark { outline: 2px dashed rgba(var(--square-cite),.78); outline-offset: -4px; }
-cg-board square.comment-line { background-color: rgba(var(--square-cite),.10); }
-cg-board square.comment-focus { outline: 3px solid rgba(var(--square-cite),.9); outline-offset: -3px; background-color: rgba(var(--square-cite),.22); }
-cg-board square.comment-line.comment-focus { outline: none; background-color: rgba(var(--square-cite),.24); }
-/* The same squares in the comment's words. */
+/* A square the comment cites, in its words: the same dash that frames it on the board
+   (components/chess/board/chess-board.css). */
 .square-ref {
   border-radius: 3px;
   text-decoration-line: underline;
@@ -539,44 +512,12 @@ cg-board square.comment-line.comment-focus { outline: none; background-color: rg
 @media (hover: hover) {
   .square-ref:hover { background-color: color-mix(in srgb, var(--square-ink) 16%, transparent); text-decoration-style: solid; text-decoration-color: var(--square-ink); }
 }
-.cg-wrap { touch-action: none; }
-/* MiniBoard: the same ground as the interactive board, and one chessground piece per occupied
-   square. The board never moves, so its pieces give up the layer of their own (will-change) that
-   chessground asks for: the landing alone would ask the phone for some 800 of them. They are not
-   absolute either: an absolute piece would run from its square to the far corner of the grid. */
+/* MiniBoard: the same ground as the interactive board, and one element per piece, each on its square
+   of the grid. */
 .mini-pieces {
-  height: 100%; display: grid; grid: repeat(8, 12.5%) / repeat(8, 12.5%); touch-action: auto;
+  height: 100%; display: grid; grid: repeat(8, 12.5%) / repeat(8, 12.5%);
   background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%;
 }
-.mini-pieces piece { position: static; width: 100%; height: 100%; will-change: auto; }
-/* SafetyBoard: one chessground piece inside each square, which is a button. */
-.square-piece { position: absolute; inset: 0; touch-action: auto; }
-.square-piece piece { width: 100%; height: 100%; }
-
-/* chessground rounds the board down to whole pixels per square: centred, the few pixels left show
-   the walnut frame evenly around it instead of a light strip on two sides. */
-.cg-wrap cg-container { inset: 0; margin: auto; container-type: inline-size; }
-/* The coordinates, inside their own square at any board size: each letter and number gets a box of
-   exactly one square (chessground's own rules push them by fixed pixels, which on a phone put the
-   "a" under the b-file). They are drawn over the pieces, sized by the board. */
-.cg-wrap coords { opacity: 1; z-index: 2; font-family: var(--font-body); font-weight: 700; font-size: clamp(11px, 2.3cqi, 14px); line-height: 1; }
-.cg-wrap coords.ranks { left: 0; top: 0; }
-.cg-wrap coords.files { left: 0; bottom: 0; height: auto; text-align: right; text-transform: lowercase; }
-.cg-wrap coords coord { flex: 0 0 12.5%; }
-.cg-wrap coords.ranks coord { padding: .15em 0 0 .2em; transform: none; }
-.cg-wrap coords.files coord { padding: 0 .2em .15em 0; }
-/* Ranks sit on the a-file (h-file for Black); file letters sit at the right edge of their own
-   square. So a1 (dark) takes the light ink and b1 (light) the frame brown, each with a thin halo
-   of its square's color, which keeps it readable over the foot of a piece on a small board. */
-.orientation-white .ranks :nth-child(odd),
-.orientation-white .files :nth-child(odd),
-.orientation-black .ranks :nth-child(even),
-.orientation-black .files :nth-child(even) { color: var(--piece-white); --halo: var(--board-dark); }
-.orientation-white .ranks :nth-child(even),
-.orientation-white .files :nth-child(even),
-.orientation-black .ranks :nth-child(odd),
-.orientation-black .files :nth-child(odd) { color: var(--board-frame); --halo: var(--board-light); }
-.cg-wrap coords coord { text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
 
 /* Practice feedback on the board itself: a ring that fades out once per move. */
 @keyframes board-flash {

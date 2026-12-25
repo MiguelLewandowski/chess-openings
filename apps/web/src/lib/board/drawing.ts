@@ -17,7 +17,7 @@ const SHAFT = 0.16
 const HEAD_LENGTH = 0.46
 const HEAD_WIDTH = 0.62
 
-export const CIRCLE = { radius: 0.465, line: 0.07 }
+export const CIRCLE = { radius: 0.445 }
 
 // The outline of an arrow, one shape for the shaft and the head: two translucent shapes would show
 // a darker patch where they meet.
@@ -32,6 +32,13 @@ export function arrowOutline(from: Point, to: Point): Point[] {
     y: from.y + along.y * ahead + along.x * aside,
   })
   return [at(START, -SHAFT / 2), at(neck, -SHAFT / 2), at(neck, -HEAD_WIDTH / 2), at(length, 0), at(neck, HEAD_WIDTH / 2), at(neck, SHAFT / 2), at(START, SHAFT / 2)]
+}
+
+// The line along the middle of the shaft.
+export function arrowCore(from: Point, to: Point): Point[] {
+  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  const at = (ahead: number): Point => ({ x: from.x + ((to.x - from.x) * ahead) / length, y: from.y + ((to.y - from.y) * ahead) / length })
+  return length === 0 ? [] : [at(START), at(length - HEAD_LENGTH)]
 }
 
 export const toPoints = (outline: Point[]) => outline.map(({ x, y }) => `${+x.toFixed(3)},${+y.toFixed(3)}`).join(' ')

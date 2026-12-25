@@ -45,7 +45,6 @@
 .board-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 
 /* A piece is one square in size and stands on column --c and row --r; a new square, and it slides. */
-[data-piece] { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
 .board-piece {
   position: absolute; left: 0; top: 0; z-index: 1; width: 12.5%; height: 12.5%; pointer-events: none;
   transform: translate(calc(var(--c) * 100%), calc(var(--r) * 100%));
@@ -63,12 +62,20 @@
 }
 
 .board-drawings { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
-.board-drawings > * { fill: var(--ink); opacity: .6; }
-.board-drawings > circle { fill: none; stroke: var(--ink); }
-.board-drawings > [data-ink='green'] { --ink: #15781b; }
-.board-drawings > [data-ink='red'] { --ink: #882020; }
-.board-drawings > [data-ink='blue'] { --ink: #003088; }
-.board-drawings > [data-ink='yellow'] { --ink: #e68f00; }
+/* The inks of the notebook, the same in both themes because the wood is almost the same. Each has a
+   thin edge, pale around a dark ink and dark around the brass: the ink alone fades on the dark square. */
+.board-drawings > g { --edge: var(--piece-white); opacity: .8; }
+.board-drawings polygon { fill: var(--ink); stroke: var(--edge); stroke-width: .05; stroke-linejoin: round; paint-order: stroke; }
+.board-drawings circle { fill: none; stroke: var(--ink); stroke-width: .075; }
+.board-drawings .board-edge { stroke: var(--edge); stroke-width: .125; }
+.board-drawings polyline, .board-drawings .board-core { fill: none; stroke: var(--piece-white); stroke-width: .03; }
+.board-drawings [data-ink='green'] { --ink: #1F5A43; }
+.board-drawings [data-ink='red'] { --ink: #9B2A24; }
+.board-drawings [data-ink='blue'] { --ink: rgb(var(--square-cite)); }
+.board-drawings [data-ink='yellow'] { --ink: #E3B65A; --edge: var(--board-frame); }
+/* The quiz: a move among others to choose from, and the one the student chose. */
+.board-drawings [data-ink='option'] { --ink: #4A4D55; opacity: .36; }
+.board-drawings [data-ink='yours'] { --ink: #4A4D55; }
 
 /* The names of ranks and files, inside the squares of the edge and over the pieces. Each takes the
    ink that reads on its own square, with a thin halo of the square's colour. */

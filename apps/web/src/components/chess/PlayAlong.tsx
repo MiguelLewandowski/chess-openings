@@ -27,6 +27,7 @@ import { MoveSource } from './MoveSource'
 import { NotationToggle } from './NotationToggle'
 import { PlayFromHere } from './PlayFromHere'
 import { TypedMove } from './TypedMove'
+import './board/pieces.css'
 
 // The first moves say what to do in words; after this many the arrow alone does.
 const TURNS_TOLD = 3
@@ -157,7 +158,7 @@ export function useMoveLabel(): (move: Pick<ExerciseMove, 'san' | 'fen'>) => str
   return (move) => formatMoves(moveLabel(move.san, move.fen, courseLanguage), style, courseLanguage)
 }
 
-const PIECE: Record<string, string> = { K: 'king', O: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' }
+const PIECE: Record<string, string> = { K: 'k', O: 'k', Q: 'q', R: 'r', B: 'b', N: 'n' }
 
 // The move on the board: its piece on the square it reached, and its name. The student's moves are
 // written with the pen; the other side's are in print.
@@ -166,12 +167,11 @@ function PlayedMove({ move, squares }: { move: ExerciseMove; squares: ReturnType
   const mine = !move.isOpponentResponse
   const to = squares?.[1] ?? 'a1'
   const light = ('abcdefgh'.indexOf(to[0]) + Number(to[1])) % 2 === 0
-  const color = move.fen.split(' ')[1] === 'w' ? 'black' : 'white'
+  const color = move.fen.split(' ')[1] === 'w' ? 'b' : 'w'
   return (
     <p className={cn('ls-move', !mine && 'ls-enter')} data-mine={mine || undefined} data-fresh>
       <span className="ls-tile" data-light={light || undefined} aria-hidden>
-        {/* chessground's own <piece> element (fixed class names only), as in the MiniBoard. */}
-        <span className="cg-wrap" dangerouslySetInnerHTML={{ __html: `<piece class="${PIECE[move.san[0]] ?? 'pawn'} ${color}"></piece>` }} />
+        <span data-piece={`${color}${PIECE[move.san[0]] ?? 'p'}`} />
       </span>
       <span className="ls-san">
         <span>{label(move)}</span>

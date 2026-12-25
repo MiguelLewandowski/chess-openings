@@ -25,7 +25,7 @@ export function pieceCss() {
       return `[data-piece='${color}${letter}'] { background-image: url("data:image/svg+xml,${asUrl(svg)}"); }`
     }),
   )
-  return `/* Written by scripts/piece-css.mjs. Drawings by Colin M. L. Burnett: licenses/chess-pieces. */\n${rules.join('\n')}\n`
+  return `/* Written by scripts/piece-css.mjs. Drawings by Colin M. L. Burnett: licenses/chess-pieces. */\n[data-piece] { background: center / 100% 100% no-repeat; }\n${rules.join('\n')}\n`
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(PIECE_CSS, pieceCss())
