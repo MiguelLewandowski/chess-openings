@@ -1,15 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../infrastructure/prisma.service'
-import { courseLocked, opensCourse } from '../../infrastructure/lesson-access.query'
+import { assertCanOpenLesson, type LessonReader } from '../../infrastructure/lesson-access.query'
 import { playedSinceChange } from '../../infrastructure/line-change.query'
-import { findCourseOffer } from '../../infrastructure/repositories/prisma-course-offer.repository'
-import { canOpenLesson, courseKeyOf, knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type CourseStatus, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
-
-export interface LessonReader {
-  userId: string
-  role: string
-}
+import { knownStretch, mainLine, parseChallenges, practicePathsOf, storedShownPaths, type LessonDetail, type LessonLine, type PathNode, type PracticePaths } from '@chess-openings/domain'
 
 interface StoredLine {
   initialFen: string | null
@@ -61,7 +55,7 @@ export class LessonService {
     })
 
     if (!lesson) throw new NotFoundException(`Lesson '${id}' not found.`)
-    const granted = await this.assertCanOpen(lesson.id, lesson.opening, reader)
+    const granted = await assertCanOpenLesson(this.prisma, lesson.id, lesson.opening, reader)
     const exercises = lesson.exercises.map(({ progress, ...exercise }) => ({ ...exercise, challenges: parseChallenges(exercise.challenges), played: progress.length > 0 }))
     const practice = lesson.exercises.find((exercise) => exercise.type === 'PRACTICE' && exercise.cardKind === null)
     const changed = practice !== undefined && practice.progress.length > 0 && !(await playedSinceChange(this.prisma, { userId: reader.userId, exerciseId: practice.id, lineChangedAt: lesson.lineChangedAt }))
@@ -114,43 +108,5 @@ export class LessonService {
       : []
     const seen = runs.flatMap(({ path, shown }) => [...(path ? [path] : []), ...storedShownPaths(shown)])
     return practicePathsOf(theory.moves, { practiced: started && !changed, runs: seen.map((sans) => sans.split(' ')) }, Math.random)
-  }
-
-  // Whether the reader holds the course; throws when they cannot open the lesson.
-  private async assertCanOpen(
-    lessonId: string,
-    opening: {
-      name: string
-      slug: string
-      family: string | null
-      language: string
-      status: CourseStatus
-      accessMode: 'FREE' | 'PAID'
-      freeLessonCount: number
-      lessons: { id: string; order: number }[]
-    },
-    reader: LessonReader,
-  ): Promise<boolean> {
-    if (opening.accessMode === 'FREE' && opening.status === 'PUBLISHED') return false
-
-    const course = courseKeyOf(opening)
-    const access = await this.prisma.courseAccess.findUnique({
-      where: { userId_course: { userId: reader.userId, course } },
-      select: { id: true },
-    })
-    const hasAccess = opensCourse({ role: reader.role, owned: new Set(access ? [course] : []) }, opening)
-    const allowed = canOpenLesson({
-      status: opening.status,
-      accessMode: opening.accessMode,
-      freeLessonCount: opening.freeLessonCount,
-      lessons: opening.lessons,
-      lessonId,
-      hasAccess,
-    })
-    if (allowed) return hasAccess
-
-    // Saying it is locked would tell that the draft exists.
-    if (opening.status === 'DRAFT') throw new NotFoundException(`Lesson '${lessonId}' not found.`)
-    throw courseLocked(opening, await findCourseOffer(this.prisma, course))
   }
 }
