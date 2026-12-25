@@ -64,11 +64,17 @@ export function studentSide(initialFen: string, moves: ExerciseMove[]): 'white' 
   return (initialFen.split(' ')[1] === 'b') === !firstChild(moves, null)?.isOpponentResponse ? 'black' : 'white'
 }
 
+// Whether the practice starts somewhere else than the line that was shown: its moves were never seen,
+// so nothing is asked from memory. The student applies the idea, from the author's instruction.
+export function isApplied(watch: Line | null, practice: Line): boolean {
+  return watch !== null && watch.initialFen !== practice.initialFen
+}
+
 // How much of the known start the practice shares: an ending is practised from another position, and
 // a review may leave the line before the known start is over.
 export function knownInPractice(watch: Line | null, practice: Line, knownMoves: number): number {
   if (!watch) return knownMoves
-  if (watch.initialFen !== practice.initialFen) return 0
+  if (isApplied(watch, practice)) return 0
   const line = mainLine(watch.moves)
   const apart = mainLine(practice.moves).findIndex((move, index) => move.san !== line[index]?.san)
   return apart < 0 ? knownMoves : Math.min(knownMoves, apart)
