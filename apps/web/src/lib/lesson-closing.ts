@@ -1,5 +1,6 @@
 import { firstSentence, lessonPlanOf, type MoveSummary } from '@chess-openings/domain'
 import { coachComment } from './coach-message'
+import { coachVoice } from './coach-voice'
 
 // What a lesson leaves at its end: the idea to keep, and why each of its moves is played, in one
 // sentence each. Both come from the theory (the practice carries no comments), so the server
@@ -26,6 +27,14 @@ export function lessonIdeas(theory: readonly Pick<MoveSummary, 'fen' | 'coachIns
     if (own) reasons[move.fen] = firstSentence(own)
   }
   return { idea: whole && firstSentence(whole), plan: whole, reasons }
+}
+
+// What the author says of the move that mates. The title already says that it is mate.
+const MATE_CRY = /^(?:xeque-?mate|mate|checkmate|¡?jaque mate)\s*[!.:,]\s*/i
+
+export function mateWords(move: Pick<MoveSummary, 'coachInsights'>): string | null {
+  const words = coachComment(move)?.replace(MATE_CRY, '').trim()
+  return words ? words[0].toUpperCase() + coachVoice(words).said.slice(1) : null
 }
 
 export type ClosingInvite = 'email' | 'quick' | 'account' | 'play'

@@ -137,6 +137,20 @@ describe('TrailController (e2e)', () => {
     expect(all.find((s) => s.key === 'forks')).toMatchObject({ done: true })
   })
 
+  it('counts an answer in the step of its theme only', async () => {
+    const at = new Date(TRAIL_BLOCK_SINCE.getTime() + 60_000)
+    const answer = async (id: string, themes: string[], theme: string | null) => {
+      const puzzle = await ctx.prisma.puzzle.create({ data: { lichessId: id, fen: START, moves: 'e2e4 e7e5', rating: 800, themes, band: 16 } })
+      await ctx.prisma.puzzleAttempt.create({ data: { userId, attemptId: id, puzzleId: puzzle.id, result: 'solved', rated: true, ratingBefore: 800, ratingAfter: 800, xpEarned: 0, source: theme ? 'theme' : 'adaptive', theme, createdAt: at } })
+    }
+    await answer('chosen', ['hangingPiece', 'fork', 'pin'], 'fork')
+    await answer('free', ['pin', 'hangingPiece', 'mate', 'mateIn2'], null)
+
+    const all = (await trail()).phases.flatMap((p) => p.steps)
+    const current = (key: string) => all.find((s) => s.key === key)?.current
+    expect(['hanging-pieces', 'mate-in-one', 'forks', 'pins', 'mate-in-two'].map(current)).toEqual([0, 0, 1, 1, 0])
+  })
+
   it('counts a win with hints as a played game, not as a bot beaten', async () => {
     const won = { startFen: START, moves: LONG_MATE, player: 'white', level: 'l1000', resigned: false }
     const send = (body: Record<string, unknown>) => request(app.getHttpServer()).post('/api/sparring/games').set('Authorization', auth).send({ ...won, gameId: randomUUID(), ...body }).expect(200)

@@ -21,6 +21,7 @@ import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
+import { alongPath } from "@/lib/lesson-steps"
 import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
 import { coachVoice } from "@/lib/coach-voice"
 import { UnlockCourse } from "@/components/UnlockCourse"
@@ -235,9 +236,14 @@ export default async function LessonPage({
         ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
         : { href: backHref, label: backLabel }
 
+    // A lesson with other replies is asked for on its whole tree, so the line from memory can take one
+    // of them: on its day, the way drawn among those already seen; else, the lesson's own line.
+    const paths = watchExercise ? lesson.paths : null
+    const watch = watchExercise ? toSession(watchExercise) : null
+    const practice = toSession(selectedExercise)
     const line = {
-        watch: watchExercise ? toSession(watchExercise) : null,
-        practice: toSession(selectedExercise),
+        watch,
+        practice: watch && paths ? { ...practice, moves: review ? alongPath(watch.moves, paths.next) : watch.moves } : practice,
         knownMoves: lesson.knownMoves,
     }
     // The moves worth thinking about are asked in the middle of the line, with the author's card if any.
@@ -245,9 +251,11 @@ export default async function LessonPage({
         lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards })
             .map(({ move, card }) => [move.fen, card?.description ?? null]),
     )
-    const fromMemory = Boolean(requested)
+    // A line that changed since the student practised it is new to them, on its day too: shown first.
+    const changed = lesson.changed && watchExercise !== undefined
+    const fromMemory = Boolean(requested) && !changed
     const opensByEnd = line.watch !== null && !fromMemory
-    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: lesson.paths ?? { seen: 1, total: 1 } } : undefined
+    const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: { seen: (lesson.paths?.seen ?? 1) + Number(changed && lesson.paths !== null), total: lesson.paths?.total ?? 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
     const opening = await onSale
     const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
@@ -267,6 +275,7 @@ export default async function LessonPage({
                         key={selectedExercise.id}
                         exerciseId={selectedExercise.id}
                         challenges={selectedExercise.challenges}
+                        takeaway={selectedExercise.description}
                         place={place}
                         nextUrl={next.url}
                         nextLabel={next.label}
@@ -307,10 +316,10 @@ export default async function LessonPage({
                                 {!isDraft && <ReportMistake course={courseName(lesson.opening.name)} lesson={lessonName} className="mt-3 inline-flex min-h-11 items-center" />}
                             </>
                         }
-                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) && !changed, changed }}
                         {...line}
                         questions={questions}
-                        deviation={lesson.paths?.fresh}
+                        deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}
                         fromMemory={fromMemory}
                         nextUrl={next.url}
                         nextLabel={next.label}

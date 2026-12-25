@@ -20,7 +20,10 @@ export async function recordPracticeRun(exerciseId: string) {
     // The same id on every send of this run (resend, reload): the server records it once.
     const attemptId = useGameStore.getState().claimAttemptId();
     useGameStore.getState().startSavingCompletion();
-    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds, shown, exerciseMoves, currentNodeId } = useGameStore.getState();
+    const run = useGameStore.getState();
+    const { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, seconds, shown } = run;
+    // Another reply seen after the line is on the board now: what was played from memory is the line.
+    const { exerciseMoves, currentNodeId } = run.aside ?? run;
     const path = pathTo(exerciseMoves, currentNodeId);
     const report = { mistakes, pieceHints, revealedMoves, bestCombo, missed, helped, path, ...(shown.length > 0 && { shown }), ...(seconds !== null && { seconds }) };
     const storage = browserSessionStorage();
@@ -76,6 +79,12 @@ export default function ProgressTracker() {
         if (useGameStore.getState().completionStatus !== 'idle') return;
         void recordPracticeRun(exerciseId);
     }, [status, step, exerciseId]);
+
+    // Another reply seen once the run was recorded: the same run goes again, with it.
+    const late = useGameStore(state => state.completionStatus === 'saved' && state.shown.length > state.reported);
+    useEffect(() => {
+        if (late && exerciseId) void recordPracticeRun(exerciseId);
+    }, [late, exerciseId]);
 
     return null;
 }

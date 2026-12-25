@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Lightbulb } from 'lucide-react'
-import { PUZZLE_RATING_SHOWN_FROM, puzzleRatingShown, puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzleNext, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress } from '@chess-openings/domain'
+import { PUZZLE_RATING_SHOWN_FROM, TRAIL_PUZZLE_THEMES, puzzleRatingShown, puzzleResult, type PuzzleAttemptOutcome, type PuzzleCard, type PuzzleNext, type PuzzlePlayerSummary, type PuzzleSource, type TrailProgress, type TrailStepView } from '@chess-openings/domain'
 import { PhaseClosedNote, StepGoalNote, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { useGameStore } from '@/store/GameStore'
 import { useOpponentReveal } from '@/hooks/useOpponentReveal'
@@ -32,12 +32,15 @@ export function PuzzleTrainer({
   player,
   source: initialSource,
   theme,
+  fromTrail = false,
   trail,
 }: {
   initial: PuzzleCard | null
   player: PuzzlePlayerSummary
   source: PuzzleSource
   theme?: string
+  // Opened from the trail, even when the trail itself could not be read.
+  fromTrail?: boolean
   // Opened as a step of the beginner trail: once its goal is met, the way on is the next step.
   trail?: TrailProgress | null
 }) {
@@ -55,6 +58,9 @@ export function PuzzleTrainer({
   const attemptId = useRef<string>('')
   const nextButton = useRef<HTMLButtonElement>(null)
   const { read: trailRead, refresh: readTrail } = useTrailAdvance(trail)
+  // A block of the trail is what a beginner is counting: ten right, not a rating they do not have.
+  const onBlock = fromTrail && (TRAIL_PUZZLE_THEMES as readonly string[]).includes(theme ?? '')
+  const block = onBlock ? blockStep(trailRead?.after ?? trail, theme) : undefined
   const goalMet = (trailRead?.advance.doneSteps.length ?? 0) > 0
 
   const setupExercise = useGameStore((s) => s.setupExercise)
@@ -100,7 +106,7 @@ export function PuzzleTrainer({
             setRating(answer.ratingAfter)
             if (answer.rated) setRated((n) => n + 1)
             setPhase('done')
-            if (answer.result !== 'failed') void readTrail()
+            void readTrail()
           })
           .catch(() => setPhase('unsaved'))
           .finally(() => setUpcoming(fetchNext()))
@@ -151,11 +157,11 @@ export function PuzzleTrainer({
     <PuzzleStage>
       <p className="text-caption font-semibold text-ink-600">
         {puzzleSourceLabel(t, source, theme)}
-        <span className="font-normal text-ink-500"> · {format(p.puzzleRating, { rating: formatNumber(locale, card.rating) })}</span>
+        {!onBlock && <span className="font-normal text-ink-500"> · {format(p.puzzleRating, { rating: formatNumber(locale, card.rating) })}</span>}
       </p>
-      <RatingLine rating={rating} rated={rated} outcome={outcome} />
+      {onBlock ? block && <BlockLine step={block} /> : <RatingLine rating={rating} rated={rated} outcome={outcome} />}
 
-      <Status phase={phase} outcome={outcome} card={card} rated={rated} />
+      <Status phase={phase} outcome={outcome} card={card} rated={rated} showRating={!onBlock} />
 
       {finished ? (
         <>
@@ -190,6 +196,23 @@ export function PuzzleTrainer({
   )
 }
 
+function blockStep(trail: TrailProgress | null | undefined, theme: string | undefined): TrailStepView | undefined {
+  return trail?.phases.flatMap((phase) => phase.steps).find((step) => step.to.kind === 'puzzles' && step.to.theme === theme)
+}
+
+// How far the block of the trail is, in the rating's place. Read out on its own when it changes.
+function BlockLine({ step: { current, target } }: { step: TrailStepView }) {
+  const { t } = useI18n()
+  return (
+    <p aria-live="polite" className="mt-1 text-[17px] leading-tight text-ink-700">
+      <span className="mr-1 inline-block font-display font-semibold text-[34px] @4xl:text-[44px] leading-tight text-ink-900 tabular-nums">
+        {format(t.puzzle.trainer.block, { current, target })}
+      </span>{' '}
+      <span className="inline-block @4xl:block">{t.puzzle.trainer.blockOf}</span>
+    </p>
+  )
+}
+
 // The student's puzzle rating, large, once there are answers enough behind it; after an answer the change shows beside it in brass (gain)
 // or in the margin's ink (loss).
 function RatingLine({ rating, rated, outcome }: { rating: number; rated: number; outcome: PuzzleAttemptOutcome | null }) {
@@ -214,7 +237,7 @@ function RatingLine({ rating, rated, outcome }: { rating: number; rated: number;
   )
 }
 
-function Status({ phase, outcome, card, rated }: { phase: Phase; outcome: PuzzleAttemptOutcome | null; card: PuzzleCard; rated: number }) {
+function Status({ phase, outcome, card, rated, showRating }: { phase: Phase; outcome: PuzzleAttemptOutcome | null; card: PuzzleCard; rated: number; showRating: boolean }) {
   const { t, locale } = useI18n()
   const p = t.puzzle.trainer
   const status = useGameStore((s) => s.status)
@@ -227,8 +250,8 @@ function Status({ phase, outcome, card, rated }: { phase: Phase; outcome: Puzzle
   if (phase === 'done' && outcome) {
     lines = [{ text: p.result[outcome.result], tone: outcome.result === 'failed' ? 'bad' : 'good' }]
     // The large number above shows the change; here it is said for whoever does not see it.
-    if (!outcome.rated) lines.push({ text: p.unrated })
-    else if (rated > PUZZLE_RATING_SHOWN_FROM) {
+    if (showRating && !outcome.rated) lines.push({ text: p.unrated })
+    else if (showRating && rated > PUZZLE_RATING_SHOWN_FROM) {
       lines.push({ text: format(p.ratingChange, { from: formatNumber(locale, outcome.ratingBefore), to: formatNumber(locale, outcome.ratingAfter) }), unseen: true })
     }
   } else if (phase === 'unsaved') {

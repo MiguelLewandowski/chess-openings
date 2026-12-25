@@ -26,9 +26,18 @@ describe('lessonQuestions', () => {
   })
 
   it('should start after the known stretch, whose next move is shown too', () => {
-    expect(ask(line([0.2, 0.3, 0.4, 0.5]), { knownMoves: 2 })).toEqual(['m04', 'm06'])
+    expect(ask(line([0.2, 0.6, 0.4, 0.5]), { knownMoves: 2 })).toEqual(['m04', 'm06'])
     // The stretch may end on the student's move: the next one of theirs is m04.
-    expect(ask(line([0.2, 0.3, 0.4, 0.5]), { knownMoves: 3 })).toEqual(['m06'])
+    expect(ask(line([0.2, 0.3, 0.6, 0.5]), { knownMoves: 3 })).toEqual(['m06'])
+  })
+
+  it('should ask the first new move when most players miss it, only after a known stretch', () => {
+    expect(ask(line([0.8, 0.21, 0.9]), { knownMoves: 2 })).toEqual(['m02'])
+    expect(ask(line([0.8, 0.5, 0.9]), { knownMoves: 2 })).toEqual([])
+    expect(ask(line([0.8, 0.21, 0.9], MANY_ANSWERS), { knownMoves: 2 })).toEqual([])
+    // Nobody measured it: a card alone does not say it is hard to find.
+    expect(ask(line([0.8, null, 0.9]), { knownMoves: 2, cards: [critical(2)] })).toEqual([])
+    expect(ask(line([0.21, 0.9]))).toEqual([])
   })
 
   it('should not take the opponent opening the line for the first move of the student', () => {

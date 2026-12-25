@@ -5,11 +5,11 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { trailAdvance, type TrailAdvance, type TrailProgress } from '@chess-openings/domain'
 import { trailProgressAction } from '@/app/actions/trail.actions'
-import { TRAIL_PATH, latestOnly, phaseNumber, trailFollowHref, trailFollowPath } from '@/lib/trail'
+import { TRAIL_PATH, latestOnly, trailFollowHref, trailFollowPath } from '@/lib/trail'
 import { buttonClasses } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { useI18n } from '@/i18n/client'
-import { format, formatNumber } from '@/i18n/format'
+import { format } from '@/i18n/format'
 import type { Messages } from '@/i18n/messages'
 
 type T = Messages['trail']
@@ -63,20 +63,16 @@ export function SeeTrailLink({ className }: { className?: string }) {
   )
 }
 
-// A phase closed by this very action: one short line, then the way on. Shown once, since the next
-// screen opens with the phase already done.
-export function PhaseClosedNote({ read }: { read: TrailRead | null }) {
-  const { t, locale } = useI18n()
+// A phase closed by this very action: one sentence, with its name. Shown once, since the next
+// screen opens with the phase already done; the button beside it names what comes next.
+export function PhaseClosedNote({ read, className = 'mt-3' }: { read: TrailRead | null; className?: string }) {
+  const { t } = useI18n()
   const key = read?.advance.closedPhase
-  if (!read || !key) return null
+  if (!key) return null
   const phases = t.trail.phases as Record<string, { name: string }>
-  const nextPhase = read.advance.next?.phase
   return (
-    <p role="status" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[19px] leading-snug text-ink-900">
-      <span className="font-semibold text-ink-900">
-        {format(t.trail.phaseClosed, { number: formatNumber(locale, phaseNumber(read.after, key)), phase: phases[key]?.name ?? key })}
-      </span>
-      {nextPhase && nextPhase !== key && <span className="text-ink-700">· {format(t.trail.phaseClosedNext, { phase: phases[nextPhase]?.name ?? nextPhase })}</span>}
+    <p role="status" className={cn('font-display text-[19px] font-semibold leading-snug text-ink-900', className)}>
+      {format(t.trail.phaseClosed, { phase: phases[key]?.name ?? key })}
     </p>
   )
 }

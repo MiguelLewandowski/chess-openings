@@ -32,7 +32,7 @@ const PHONE_ROWS_INSTRUCTED = 2
 // end. What the author says of each reply often names the next move, so it is left out.
 // `review`: days since the line was last played, and how many of its paths were already seen.
 export function MemorySheet({ place, instructed = false, applied = false, review }: { place: LessonPlace; instructed?: boolean; applied?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
-  const { status, resumedAt, missed, helped, tried, intro, exerciseMoves, startNodeId, currentNodeId } = useGameStore()
+  const { status, resumedAt, missed, helped, tried, intro, playerColor, exerciseMoves, startNodeId, currentNodeId } = useGameStore()
   const { t, locale } = useI18n()
   const r = t.play.recall
   const label = useMoveLabel()
@@ -47,7 +47,9 @@ export function MemorySheet({ place, instructed = false, applied = false, review
   const task = useNarration(coachLine.text(taskText({ instructed, applied, asked, intro })))
   const read = applied && !!task.text && (!first || answers.length > 0)
   const resumed = resumedAt !== null && resumedAt === currentNodeId
-  const opening = answers.length > 0 ? null : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
+  // The reply on the board is not the one the lesson teaches first (its nodes are numbered in its order).
+  const varied = asked?.id === currentNodeId && exerciseMoves.some((move) => move.parentId === asked.parentId && move.id < asked.id)
+  const opening = answers.length > 0 ? null : varied ? format(playerColor === 'white' ? r.varied.black : r.varied.white, { move: label(asked) }) : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
   const said = opening ? [{ text: opening }] : answers
 
   const open = rows.filter((row) => !row.ahead).length

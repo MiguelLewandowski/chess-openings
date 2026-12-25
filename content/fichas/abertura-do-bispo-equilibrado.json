@@ -1,15 +1,16 @@
 {
-  "promise": "Depois de 1.e4 e5, o bispo em c4 mira f7 já no segundo lance.",
+  "promise": "Depois de 1.e4 e5 2.Bc4, você sabe quando tomar o peão de e5 e quando atacar f7.",
   "audience": "Quem abre com 1.e4 contra adversários de 1000 a 1600 na Lichess",
   "outcomes": [
-    "Responder às quatro defesas mais jogadas pelas pretas",
-    "Rocar cedo e preparar a luta pelo centro",
-    "Castigar o salto apressado do cavalo a g4"
+    "Ver quando o peão de e5 perdeu a defesa e tomá-lo sem medo",
+    "Saber quando o ataque a f7 funciona e quando ele falha",
+    "Responder às defesas que aparecem em quase 9 de cada 10 partidas"
   ],
   "replies": {
     "2...Cf6": 35,
     "2...Cc6": 29,
     "2...Bc5": 12,
-    "2...d6": 9
+    "2...d6": 9,
+    "2...Df6": 3
   }
 }

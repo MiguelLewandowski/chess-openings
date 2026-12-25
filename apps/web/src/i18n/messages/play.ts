@@ -10,6 +10,7 @@ export const play = defineMessages(
       known: 'Já conheço a linha',
       again: 'Jogar de memória',
       rewatch: 'Rever a linha',
+      changed: 'Esta lição mudou. Veja a linha nova antes de jogar de memória.',
     },
     // The start of the line already practised in another lesson, which plays by itself.
     start: { said: 'Este começo você já sabe.', skip: 'Ir ao lance {n}' },
@@ -42,6 +43,10 @@ export const play = defineMessages(
       yes: 'Quero ver',
       no: 'Agora não',
       title: 'E se {move}?',
+      // After memory: another reply, and the question that got away.
+      fresh: 'Novo',
+      missed: 'O lance {n} escapou. Tentar de novo?',
+      tryIt: 'Tentar',
     },
     // From memory. "{piece}" is one of `pieces`, article included; "{square}", where it stands.
     ask: {
@@ -79,6 +84,10 @@ export const play = defineMessages(
       yourTurn: 'Sua vez.',
       // Written in the blank where the next move goes.
       yourTurnHere: 'sua vez',
+      varied: {
+        white: 'As brancas mudaram para {move}. Este caminho você já viu.',
+        black: 'As pretas mudaram para {move}. Este caminho você já viu.',
+      },
       paths: '{seen} de {total} caminhos',
       // Said after each move of the student to a screen reader, in place of its colour.
       marks: { ink: 'sem ajuda', pencil: 'com pista', failed: 'escapou' },
@@ -98,6 +107,7 @@ export const play = defineMessages(
       sheet: 'A linha que você jogou',
       train: 'Treinar {move} de novo',
       trainMany: 'Treinar os {n} lances de novo',
+      mate: 'Xeque-mate!',
       // The verdict on a position never seen before: there was nothing to remember.
       applied: { fromMemory: 'Sem nenhum erro!', remembered: 'Conseguiu.' },
     },
@@ -121,6 +131,7 @@ export const play = defineMessages(
         known: 'I already know this line',
         again: 'Play from memory',
         rewatch: 'Watch the line',
+        changed: 'This lesson has changed. See the new line before playing it from memory.',
       },
       start: { said: 'You already know this start.', skip: 'Go to move {n}' },
       along: {
@@ -149,6 +160,9 @@ export const play = defineMessages(
         yes: 'Show me',
         no: 'Not now',
         title: 'What if {move}?',
+        fresh: 'New',
+        missed: 'Move {n} got away. Try it again?',
+        tryIt: 'Try it',
       },
       ask: {
         hint: 'Hint',
@@ -179,6 +193,10 @@ export const play = defineMessages(
         sheet: 'Moves so far',
         yourTurn: 'Your move.',
         yourTurnHere: 'your move',
+        varied: {
+          white: 'White switched to {move}. You have seen this path.',
+          black: 'Black switched to {move}. You have seen this path.',
+        },
         paths: '{seen} of {total} paths',
         marks: { ink: 'no help', pencil: 'with a hint', failed: 'got away' },
       },
@@ -196,6 +214,7 @@ export const play = defineMessages(
         sheet: 'The line you played',
         train: 'Practise {move} again',
         trainMany: 'Practise the {n} moves again',
+        mate: 'Checkmate!',
         applied: { fromMemory: 'Not a single mistake!', remembered: 'You did it.' },
       },
       source: { hear: 'Hear it in the video, {minute}', title: 'The teacher’s video, from {minute}', openOn: 'Open on {site}', close: 'Close the video', newTab: '(opens in another tab)' },
@@ -215,6 +234,7 @@ export const play = defineMessages(
         known: 'Ya conozco la línea',
         again: 'Jugar de memoria',
         rewatch: 'Repasar la línea',
+        changed: 'Esta lección cambió. Mira la línea nueva antes de jugarla de memoria.',
       },
       start: { said: 'Este comienzo ya lo sabes.', skip: 'Ir a la jugada {n}' },
       along: {
@@ -243,6 +263,9 @@ export const play = defineMessages(
         yes: 'Quiero verlo',
         no: 'Ahora no',
         title: '¿Y si {move}?',
+        fresh: 'Nuevo',
+        missed: 'Se te escapó la jugada {n}. ¿Otra vez?',
+        tryIt: 'Probar',
       },
       ask: {
         hint: 'Pista',
@@ -273,6 +296,10 @@ export const play = defineMessages(
         sheet: 'Jugadas hasta aquí',
         yourTurn: 'Tu turno.',
         yourTurnHere: 'tu turno',
+        varied: {
+          white: 'Las blancas cambiaron a {move}. Este camino ya lo viste.',
+          black: 'Las negras cambiaron a {move}. Este camino ya lo viste.',
+        },
         paths: '{seen} de {total} caminos',
         marks: { ink: 'sin ayuda', pencil: 'con pista', failed: 'se escapó' },
       },
@@ -290,6 +317,7 @@ export const play = defineMessages(
         sheet: 'La línea que jugaste',
         train: 'Practicar {move} otra vez',
         trainMany: 'Practicar las {n} jugadas otra vez',
+        mate: '¡Jaque mate!',
         applied: { fromMemory: '¡Sin ningún error!', remembered: 'Lo lograste.' },
       },
       source: { hear: 'Escúchalo en la clase, {minute}', title: 'Video de la clase, desde {minute}', openOn: 'Abrir en {site}', close: 'Cerrar el video', newTab: '(se abre en otra pestaña)' },

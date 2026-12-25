@@ -39,7 +39,7 @@ const PLAYED_FOR_ME = 2
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 // At the moves worth thinking about there is no arrow: the page asks, and the sentence comes after.
 // Another reply of the other side is played the same way, under its own name.
-export function PlayAlong({ place, margin, demo = false, applied = false, onRecall }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void }) {
+export function PlayAlong({ place, margin, demo = false, applied = false, onRecall, onKnown }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void; onKnown: () => void }) {
   const { status, step, aside: left, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, backToLine } = useGameStore()
   const offered = useGameStore(toOffer)
   const { t } = useI18n()
@@ -87,7 +87,7 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   const branch = step === 'branch'
   const [onward, onwardLabel] =
     status !== 'completed' ? [playNextMove, null]
-    : branch && left ? [backToLine, m.toLine]
+    : branch && left ? [backToLine, left.step === 'recall' ? m.go : m.toLine]
     : !branch && offered ? [playNextMove, m.go]
     : [onRecall, applied ? m.apply : m.memory]
   const reply = branch ? line[line.findIndex((move) => move.id === startNodeId) + 1] : undefined
@@ -141,7 +141,7 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
           </button>
           {more && More && (
             <div className="ls-fold ls-enter">
-              <More played={line.slice(0, index + 1)} branch={branch} demo={demo} onRecall={onRecall} />
+              <More played={line.slice(0, index + 1)} branch={branch} demo={demo} onKnown={onKnown} />
               {margin}
             </div>
           )}

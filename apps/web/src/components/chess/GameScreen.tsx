@@ -21,10 +21,13 @@ import type { SparringColor } from '@/lib/sparring'
 // `guest`: the guest notice above the page takes about 2.5rem of the height.
 export function PlayScreen({
   guest,
+  spoken,
   board,
   panel,
 }: {
   guest: boolean
+  // What a screen reader is told as the game goes. The region outlives both panels.
+  spoken: string
   board: ReactNode
   panel: ReactNode
 }) {
@@ -45,6 +48,9 @@ export function PlayScreen({
         <div className="w-full px-3 sm:px-4 lg:px-0 lg:w-auto lg:flex-1 lg:min-w-[18rem] lg:max-w-[26rem] lg:h-[calc(var(--board)+5.5rem)]">
           {panel}
         </div>
+        <p className="sr-only" aria-live="polite">
+          {spoken}
+        </p>
       </div>
     </div>
   )
@@ -55,11 +61,14 @@ export function PlayScreen({
 export function BoardColumn({
   top,
   bottom,
+  over = false,
   evalBar,
   children,
 }: {
   top: ReactNode
   bottom: ReactNode
+  // On a phone the last page of the game takes the place of the student's bar.
+  over?: boolean
   evalBar?: ReactNode
   children: ReactNode
 }) {
@@ -74,7 +83,7 @@ export function BoardColumn({
           <BoardResizeHandle className="hidden lg:flex" />
         </div>
       </div>
-      <div className="px-3 sm:px-0 lg:pl-4">{bottom}</div>
+      <div className={cn('px-3 sm:px-0 lg:pl-4', over && 'max-sm:hidden')}>{bottom}</div>
     </div>
   )
 }

@@ -299,6 +299,20 @@ describe('CompleteExercise', () => {
       expect(result.sm2Result.interval).toBe(15)
     })
 
+    it('should take a line that changed for a new one and leave the pawn where the old one took it', async () => {
+      const firm: StoredProgress = { easinessFactor: 2.1, interval: 40, repetitions: 5, nextReview: new Date('2026-12-24T03:00:00Z'), practicedAt: new Date('2026-11-14T15:00:00Z'), leftBookAt: null, rank: 7 }
+      const notDue = { ...firm, nextReview: new Date('2027-01-20T03:00:00Z') }
+
+      for (const existing of [firm, notDue]) {
+        const { progressRepo, userRepo } = makeRepos({ existing })
+        const result = await new CompleteExercise(progressRepo, userRepo).execute({ userId: 'user-1', exerciseId: 'ex-1', attempt: perfect, hasPawn: true, lineChanged: true }, now)
+
+        expect(result.pawn).toEqual({ from: 7, to: 7, daysAway: null })
+        expect(result.sm2Result).toMatchObject({ interval: 1, repetitions: 1 })
+        expect(result.earlyPractice).toBe(false)
+      }
+    })
+
     it('should have no pawn for what is not the line of a lesson', async () => {
       expect((await run(null, perfect, false)).pawn).toBeNull()
     })

@@ -48,7 +48,7 @@ export default async function PuzzlePlayPage({ searchParams }: { searchParams: P
 
   return (
     <DrillPage back={fromTrail ? { href: TRAIL_PATH, label: t.trail.backToTrail } : { href: '/treino', label: t.common.nav.training }} heading={t.puzzle.meta.play} sound>
-      <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} trail={trail} />
+      <PuzzleTrainer key={`${source}:${theme ?? ''}`} initial={first} player={player} source={source} theme={theme} fromTrail={fromTrail} trail={trail} />
     </DrillPage>
   )
 }

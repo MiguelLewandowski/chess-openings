@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro E2E</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --tx:#1d2330; --mut:#5d6677; --ok:#1f8a4c; --ko:#c0392b; --skip:#8a6d1f; --bd:#dde1e8; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--tx); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .meta { color: var(--mut); font-size: .9rem; margin-bottom: 16px; }
+  .meta a { color: var(--ac); }
+  .box { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .resumo { font-size: .95rem; }
+  .barra { height: 8px; background: var(--bd); border-radius: 4px; overflow: hidden; margin-top: 8px; display:flex; }
+  .barra span { display:block; height:100%; }
+  .fluxo h2 { font-size: 1.05rem; margin: 0 0 2px; }
+  .tag { display:inline-block; font-size:.75rem; padding:1px 8px; border-radius: 10px; background:#eef2f8; color:var(--mut); margin-right:6px; }
+  .tag.regressao { background:#fff4e0; color:#8a5a00; }
+  .tag.negativo { background:#fdecea; color:#a33; }
+  .pre { color: var(--mut); font-size: .9rem; margin: 6px 0; }
+  ol { margin: 6px 0 6px 20px; padding: 0; }
+  .esperado { border-left: 3px solid var(--ac); padding: 4px 10px; background: #f3f7fc; margin: 8px 0; }
+  .acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top: 8px; }
+  .acoes button { border:1px solid var(--bd); background:#fff; border-radius:6px; padding:6px 12px; cursor:pointer; font: inherit; }
+  .acoes button.on[data-v="passou"] { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .acoes button.on[data-v="falhou"] { background:var(--ko); color:#fff; border-color:var(--ko); }
+  .acoes button.on[data-v="pulei"]  { background:var(--skip); color:#fff; border-color:var(--skip); }
+  textarea { width:100%; min-height: 44px; margin-top: 8px; border:1px solid var(--bd); border-radius:6px; padding:6px 8px; font: inherit; }
+  .fluxo.passou { border-left: 4px solid var(--ok); }
+  .fluxo.falhou { border-left: 4px solid var(--ko); }
+  .fluxo.pulei  { border-left: 4px solid var(--skip); }
+  .rodape { display:flex; gap:8px; flex-wrap: wrap; }
+  .rodape button { border:0; background:var(--ac); color:#fff; border-radius:6px; padding:8px 14px; cursor:pointer; font: inherit; }
+  .rodape button.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); }
+  .agente { font-size:.85rem; color:var(--ok); }
+  @media print { .acoes button:not(.on), .rodape { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="dados" type="application/json">
+{
+ "id": "fim-de-partida-que-ensina",
+ "titulo": "O fim da partida mostra a posição final e ensina uma coisa",
+ "pr": "https://github.com/MiguelLewandowski/chess-openings/pull/326",
+ "ambiente": "Local: web em http://localhost:3000 e API em http://localhost:3001/api",
+ "geradoEm": "25/12/2026",
+ "oQueMudou": "A janela saiu de cima do tabuleiro. O resultado fica na folha ao lado (no celular, embaixo), com o rei e a peça que deu xeque marcados. Uma frase diz o que aconteceu, outra aponta o lance que vale refazer, e só um botão é verde. A contagem da trilha, os pontos e a gravação da partida não mudaram.",
+ "foraDoEscopo": [
+  "A revisão da partida inteira, que continua como era e fica a um toque em \"Ver a partida inteira\".",
+  "Em celular de 360x740 os links de baixo pedem um pouco de rolagem; o botão verde aparece inteiro."
+ ],
+ "fluxos": [
+  {
+   "nome": "Perder para o adversário",
+   "tipo": "principal",
+   "quem": "Visitante, em Partidas",
+   "preCondicao": "Partida nova contra o Heitor. Para perder depressa, entregue peças.",
+   "passos": [
+    "Jogue até levar xeque-mate",
+    "Olhe o tabuleiro e a folha, sem fechar nada",
+    "Aperte Enter"
+   ],
+   "esperado": "O rei fica marcado e uma seta vermelha sai da peça que deu o mate. A folha diz \"Xeque-mate. O Heitor venceu.\" e, logo depois, qual lance refazer. O Enter leva para a posição antes desse lance, na sua vez.",
+   "verificadoPeloAgente": "Partidas jogadas no navegador em 1280x720 e 390x844, claro e escuro. A frase do lance chegou em cerca de um segundo e o botão não saiu do lugar."
+  },
+  {
+   "nome": "Vencer fora da trilha",
+   "tipo": "principal",
+   "quem": "Visitante, em Partidas",
+   "preCondicao": "Partida nova contra o Bento.",
+   "passos": [
+    "Dê xeque-mate"
+   ],
+   "esperado": "\"Xeque-mate! Você venceu.\", com seta verde até o rei. O botão verde é \"Jogar de novo\". Se houver um lance para rever, \"Refazer deste lance\" aparece como link na frase.",
+   "verificadoPeloAgente": "Partidas inteiras jogadas no navegador nos dois tamanhos e nos dois temas."
+  },
+  {
+   "nome": "Empate por afogamento",
+   "tipo": "principal",
+   "quem": "Visitante",
+   "preCondicao": "Abra /play?color=white&level=l400&n=1&fen=k7/8/8/2Q5/8/8/8/K7%20w%20-%20-%200%201",
+   "passos": [
+    "Leve a dama para c7"
+   ],
+   "esperado": "\"Empate por afogamento. O rei ficou sem lance e não estava em xeque.\" O rei preto fica com um círculo e o botão verde é \"Refazer deste lance\".",
+   "verificadoPeloAgente": "Jogado no navegador nos dois tamanhos e nos dois temas."
+  },
+  {
+   "nome": "Partida da trilha que fecha a fase",
+   "tipo": "principal",
+   "quem": "Visitante com as lições de Regras feitas",
+   "preCondicao": "Falta só o passo da primeira partida. Entre pela trilha, em \"Do zero aos 1000\".",
+   "passos": [
+    "Vença o Bento",
+    "Toque no botão verde"
+   ],
+   "esperado": "Aparece \"Você fechou a fase Regras.\", sem número. O botão verde é \"Próximo: Peças penduradas\" e leva direto para lá.",
+   "verificadoPeloAgente": "Jogado no navegador, com as lições marcadas como feitas no banco de teste."
+  },
+  {
+   "nome": "Partida que não conta na trilha",
+   "tipo": "negativo",
+   "quem": "Visitante, vindo da trilha",
+   "preCondicao": "Partida nova aberta pela trilha.",
+   "passos": [
+    "Faça dois lances",
+    "Toque em \"Desistir\" e confirme"
+   ],
+   "esperado": "\"Você desistiu. O Bento venceu.\" e \"Não contou na trilha. Jogue uma inteira.\" O botão verde é \"Jogar de novo\".",
+   "verificadoPeloAgente": "Tela conferida no navegador com a partida já terminada."
+  },
+  {
+   "nome": "Ver a partida inteira e teclado",
+   "tipo": "regressao",
+   "quem": "Quem acabou uma partida",
+   "preCondicao": "Uma partida terminada na tela.",
+   "passos": [
+    "Aperte Esc",
+    "Toque em \"Ver a partida inteira\"",
+    "Toque num lance marcado em vermelho"
+   ],
+   "esperado": "O Esc não apaga o resultado. A revisão abre com a lista de lances, os lances marcados e as setas, como antes.",
+   "verificadoPeloAgente": "Esc e abertura da revisão conferidos no navegador."
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById("dados").textContent);
+  const chave = "roteiro-e2e:" + (d.id || d.titulo);
+  const estado = JSON.parse(localStorage.getItem(chave) || "{}");
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const salvar = () => { localStorage.setItem(chave, JSON.stringify(estado)); resumo(); };
+
+  app.innerHTML = `
+    <h1>${esc(d.titulo)}</h1>
+    <div class="meta">
+      ${d.pr ? `PR: <a href="${esc(d.pr)}" target="_blank">${esc(d.pr)}</a> · ` : ""}
+      ${d.ambiente ? `Onde testar: <a href="${esc(d.ambiente)}" target="_blank">${esc(d.ambiente)}</a> · ` : ""}
+      gerado em ${esc(d.geradoEm)}
+    </div>
+    <div class="box">${esc(d.oQueMudou)}${(d.foraDoEscopo||[]).length ? `<div class="pre"><b>Fora deste roteiro:</b> ${d.foraDoEscopo.map(esc).join("; ")}</div>` : ""}</div>
+    <div class="box resumo" id="resumo"></div>
+    ${d.fluxos.map((f, i) => `
+      <section class="box fluxo" id="f${i}">
+        <h2>${i + 1}. ${esc(f.nome)}</h2>
+        ${f.tipo ? `<span class="tag ${esc(f.tipo)}">${esc({principal:"principal",regressao:"regressão",negativo:"caso negativo"}[f.tipo] || f.tipo)}</span>` : ""}
+        ${f.quem ? `<span class="tag">${esc(f.quem)}</span>` : ""}
+        ${f.preCondicao ? `<div class="pre"><b>Antes:</b> ${esc(f.preCondicao)}</div>` : ""}
+        <ol>${f.passos.map(p => `<li>${esc(p)}</li>`).join("")}</ol>
+        <div class="esperado"><b>Esperado:</b> ${esc(f.esperado)}</div>
+        ${f.verificadoPeloAgente ? `<div class="agente">✓ Agente: ${esc(f.verificadoPeloAgente)}</div>` : ""}
+        <div class="acoes">
+          <button data-i="${i}" data-v="passou">Passou</button>
+          <button data-i="${i}" data-v="falhou">Falhou</button>
+          <button data-i="${i}" data-v="pulei">Pulei</button>
+        </div>
+        <textarea data-i="${i}" placeholder="Observação (o que viu, print, erro)"></textarea>
+      </section>`).join("")}
+    <div class="rodape">
+      <button id="copiar">Copiar resultado (para o PR)</button>
+      <button id="limpar" class="sec">Limpar marcações</button>
+    </div>`;
+
+  function pintar(i) {
+    const v = (estado[i] || {}).v;
+    const sec = document.getElementById("f" + i);
+    sec.classList.remove("passou", "falhou", "pulei");
+    if (v) sec.classList.add(v);
+    sec.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  }
+  function resumo() {
+    const n = d.fluxos.length, c = { passou: 0, falhou: 0, pulei: 0 };
+    d.fluxos.forEach((_, i) => { const v = (estado[i] || {}).v; if (v) c[v]++; });
+    const falta = n - c.passou - c.falhou - c.pulei;
+    const pct = k => (100 * c[k] / n) + "%";
+    document.getElementById("resumo").innerHTML =
+      `<b>${c.passou}</b> passou · <b>${c.falhou}</b> falhou · <b>${c.pulei}</b> pulei · <b>${falta}</b> faltam (de ${n})
+       <div class="barra"><span style="width:${pct("passou")};background:var(--ok)"></span><span style="width:${pct("falhou")};background:var(--ko)"></span><span style="width:${pct("pulei")};background:var(--skip)"></span></div>`;
+  }
+  app.querySelectorAll(".acoes button").forEach(b => b.addEventListener("click", () => {
+    const i = b.dataset.i; estado[i] = estado[i] || {};
+    estado[i].v = estado[i].v === b.dataset.v ? undefined : b.dataset.v; pintar(i); salvar();
+  }));
+  app.querySelectorAll("textarea").forEach(t => {
+    const i = t.dataset.i; t.value = (estado[i] || {}).obs || "";
+    t.addEventListener("input", () => { estado[i] = estado[i] || {}; estado[i].obs = t.value; salvar(); });
+  });
+  document.getElementById("copiar").addEventListener("click", () => {
+    const icone = { passou: "✅", falhou: "❌", pulei: "⏭️" };
+    const linhas = [`**Teste E2E — ${d.titulo}**${d.ambiente ? ` (${d.ambiente})` : ""}`, ""];
+    d.fluxos.forEach((f, i) => {
+      const e = estado[i] || {};
+      linhas.push(`- ${icone[e.v] || "⬜"} ${i + 1}. ${f.nome}${e.obs ? ` — ${e.obs}` : ""}`);
+    });
+    navigator.clipboard.writeText(linhas.join("\n")).then(() => {
+      const b = document.getElementById("copiar"); const t = b.textContent; b.textContent = "Copiado!"; setTimeout(() => b.textContent = t, 1500);
+    });
+  });
+  document.getElementById("limpar").addEventListener("click", () => {
+    Object.keys(estado).forEach(k => delete estado[k]); localStorage.removeItem(chave);
+    app.querySelectorAll("textarea").forEach(t => t.value = ""); d.fluxos.forEach((_, i) => pintar(i)); resumo();
+  });
+  d.fluxos.forEach((_, i) => pintar(i)); resumo();
+})();
+</script>
+</body>
+</html>

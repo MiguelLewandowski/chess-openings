@@ -425,7 +425,7 @@
 [SetUp "1"]
 [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
 
-1. e4 {Agora você está pronto para uma abertura. Cada livro da estante ensina uma, lição por lição. Primeiro você assiste a linha com os comentários.} e5 {Depois joga a mesma linha de memória, e o tabuleiro avisa quando errar.} 2. Bc4 {Esta é a Abertura do Bispo, um bom primeiro livro: o bispo mira f7, como você viu no mate do pastor. Dias depois, a lição volta como revisão, bem quando ia cair da memória. [%cal Gc4f7]} *
+1. e4 {Agora você está pronto para uma abertura. Cada livro da estante ensina uma, lição por lição. Primeiro você joga a linha seguindo a seta, um lance por vez.} e5 {Depois joga a mesma linha de memória, e o tabuleiro avisa quando errar.} 2. Bc4 {Esta é a Abertura do Bispo, um bom primeiro livro: o bispo mira f7, como você viu no mate do pastor. Dias depois, a lição volta como revisão, bem quando ia cair da memória. [%cal Gc4f7]} *
 
 [Event "Fundamentos: do primeiro lance à primeira abertura: Como estudar uma abertura aqui | Prática: os primeiros lances do bispo"]
 [Site "?"]

@@ -11,6 +11,7 @@ import { sparringCounts } from '../../infrastructure/sparring.queries'
 import { findNotebooks, playedBy } from '../../infrastructure/notebooks.query'
 import { findStudentRecord } from '../../infrastructure/student-record.query'
 import { findStudyDay } from '../../infrastructure/study-day.query'
+import { playedSinceChange } from '../../infrastructure/line-change.query'
 import { streakColumns } from '../../infrastructure/streak.columns'
 import {
   ACHIEVEMENTS,
@@ -297,6 +298,7 @@ export class ProgressService {
         moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
         lesson: {
           select: {
+            lineChangedAt: true,
             opening: {
               select: {
                 id: true,
@@ -321,6 +323,7 @@ export class ProgressService {
       throw courseLocked(exercise.lesson.opening)
     }
     const isTutorial = exercise.lesson.opening.isTutorial
+    const hasPawn = exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial
     const completeExercise = new CompleteExercise(new PrismaUserProgressRepository(tx), new PrismaUserRepository(tx))
     const result = await completeExercise.execute({
       userId,
@@ -328,7 +331,8 @@ export class ProgressService {
       attempt,
       // In a series, each challenge is one thing asked.
       studentMoves: !isTutorial ? (parseChallenges(exercise.challenges)?.length ?? studentMoveCount(exercise.moves)) : undefined,
-      hasPawn: exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
+      hasPawn,
+      lineChanged: hasPawn && !(await playedSinceChange(tx, { userId, exerciseId, lineChangedAt: exercise.lesson.lineChangedAt })),
     }, now)
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })
     const pomodoros = await tx.pomodoroSession.count({ where: { userId } })

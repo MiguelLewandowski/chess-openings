@@ -7,7 +7,7 @@
 
 import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import { FIRST_STEPS as pp, FUNDAMENTALS as fu, trailLessonFinder, type TrailLessonFact, type TrailLessonRef } from './TrailLessons'
-import type { PuzzleTheme } from './PuzzleTheme'
+import { puzzleTrains, type PuzzleTheme } from './PuzzleTheme'
 import { PAWN_HOME, PAWN_QUEEN } from './LessonPawn'
 import { isFullGame, isStartingPosition, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
 import type { KnowsMoves, TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
@@ -154,6 +154,44 @@ export interface TrailFacts {
 
 export function emptyTrailFacts(): TrailFacts {
   return { lessons: [], answersByTheme: {}, solvedBefore: {}, safetySolved: 0, coordinateRounds: 0, botGames: [], openingLessonsDone: 0, mistakesSolved: 0, gamesReviewed: 0 }
+}
+
+// An answer to a puzzle as stored, with the tags of the puzzle and the theme the student was
+// training (null for the puzzle of the day and the adaptive training).
+export interface RecordedPuzzleAnswer {
+  puzzleId: string
+  right: boolean
+  at: Date
+  theme: string | null
+  tags: readonly string[]
+}
+
+// What the trail counts of the puzzles, from the answers oldest first. A puzzle carries many
+// tags, and until TRAIL_BLOCK_SINCE one answer counted in every step it had a tag of. Since then
+// it counts in one only: the theme the student chose, or else the first of the trail.
+export function trailPuzzleFacts(answers: readonly RecordedPuzzleAnswer[]): Pick<TrailFacts, 'answersByTheme' | 'solvedBefore'> {
+  const answersByTheme: Record<string, boolean[]> = {}
+  const solvedBefore: Record<string, number> = {}
+  const answered = new Set<string>()
+  const solved = new Set<string>()
+  for (const { puzzleId, right, at, theme, tags } of answers) {
+    const early = at < TRAIL_BLOCK_SINCE
+    if (!answered.has(puzzleId)) {
+      for (const counted of early ? tags : stepThemeOf(theme, tags)) (answersByTheme[counted] ??= []).push(right)
+      answered.add(puzzleId)
+    }
+    if (early && right && !solved.has(puzzleId)) {
+      for (const tag of tags) solvedBefore[tag] = (solvedBefore[tag] ?? 0) + 1
+      solved.add(puzzleId)
+    }
+  }
+  return { answersByTheme, solvedBefore }
+}
+
+// The one theme an answer counts for, or none.
+function stepThemeOf(chosen: string | null, tags: readonly string[]): readonly PuzzleTheme[] {
+  const trained = TRAIL_PUZZLE_THEMES.filter((theme) => puzzleTrains(theme, tags))
+  return chosen === null ? trained.slice(0, 1) : trained.filter((theme) => theme === chosen)
 }
 
 // A game against a bot as stored, with its moves counted rather than listed.

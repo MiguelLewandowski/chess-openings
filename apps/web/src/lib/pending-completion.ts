@@ -27,7 +27,7 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 const isMoveList = (value: unknown, field: 'played' | 'help'): boolean =>
   Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null && isCount(item.move) && typeof item[field] === 'string')
 
-const isPath = (value: unknown): value is string[] => Array.isArray(value) && value.every((san) => typeof san === 'string')
+export const isPath = (value: unknown): value is string[] => Array.isArray(value) && value.every((san) => typeof san === 'string')
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isAttemptId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value)
