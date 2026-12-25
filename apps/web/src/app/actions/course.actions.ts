@@ -6,6 +6,7 @@ import { COURSE_STATUSES, missingOfferField, type CourseOfferInput, type CourseS
 import { apiClient } from '@/lib/api-client'
 import { createSession, getSession } from '@/lib/session'
 import { sessionOf } from '@/lib/session-of'
+import { reportError } from '@/lib/report-error'
 import { getI18n } from '@/i18n/server'
 
 type Result = { ok: boolean; text: string }
@@ -20,7 +21,7 @@ async function asAdmin(done: 'saved' | 'renewed', change: (token: string) => Pro
     revalidatePath('/', 'layout')
     return { ok: true, text: text[done] }
   } catch (error) {
-    console.error('Failed to change a course:', error)
+    reportError('admin: changeCourse', error)
     return { ok: false, text: text.failed }
   }
 }
@@ -57,7 +58,7 @@ export async function exportCourse(slug: string): Promise<string | null> {
   try {
     return (await apiClient.admin.coursePgn(slug, session.apiToken)).pgn
   } catch (error) {
-    console.error('Failed to export a course:', error)
+    reportError('admin: exportCourse', error)
     return null
   }
 }
@@ -78,7 +79,7 @@ export async function openPreviewAction(key: string, _previous: string | null, f
     course = (await apiClient.previews.open(key, token)).course
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 429')) return t.auth.errors.tooManyGuests
-    console.error('Failed to open a course preview:', error)
+    reportError('openPreview', error)
     return t.courses.preview.failed
   }
   const lesson = form.get('lesson')
@@ -93,7 +94,7 @@ export async function sendPreviewNote({ lessonId, move, fen, text }: { lessonId:
     await apiClient.previews.note({ lessonId, move: move ?? undefined, fen: fen ?? undefined, text }, session.apiToken)
     return true
   } catch (error) {
-    console.error('Failed to send a note about a draft:', error)
+    reportError('sendPreviewNote', error)
     return false
   }
 }

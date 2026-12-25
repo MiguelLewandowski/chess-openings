@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { getWebOrigin } from './env'
+import { ErrorInbox } from '../modules/app-error/error-inbox'
 import { HttpExceptionFilter } from './filters/http-exception.filter'
 import { securityHeaders } from './security-headers.middleware'
 
@@ -27,7 +28,7 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.setGlobalPrefix('api')
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }))
-  app.useGlobalFilters(new HttpExceptionFilter())
+  app.useGlobalFilters(new HttpExceptionFilter(app.get(ErrorInbox, { strict: false })))
   // The web calls the API from the server (Server Components and Actions), where CORS does not
   // apply. Restricting the origin costs nothing and closes the browser path.
   app.enableCors({ origin: getWebOrigin(), credentials: true })

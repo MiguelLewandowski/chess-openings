@@ -12,3 +12,5 @@ export const REMINDER_RECORD_KEPT_DAYS = 90
 export const ASSISTANT_QUESTION_KEPT_DAYS = 90
 // The buyer's e-mail of a product nobody linked to a course: it waits for the link to deliver the code.
 export const SALE_EMAIL_WAIT_DAYS = 7
+// What broke on the site, counted from the last time it did.
+export const APP_ERROR_KEPT_DAYS = 90
