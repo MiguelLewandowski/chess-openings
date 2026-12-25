@@ -51,6 +51,8 @@ import type {
   KeptMove,
   RatingBand,
   RepertoireMoveSource,
+  RepertoireAttemptOutcome,
+  RepertoireNext,
   RepertoirePage,
   PracticeAttempt,
   PracticeDetail,
@@ -414,6 +416,13 @@ export const apiClient = {
     chooseBand: (band: RatingBand, token: string) => apiFetch<{ band: RatingBand }>('/repertoire/band', { method: 'PATCH', body: JSON.stringify({ band }), token }),
     keep: (choice: { color: PieceColor; line: string[]; move: string; source: RepertoireMoveSource }, token: string) =>
       apiFetch<KeptMove>('/repertoire/moves', { method: 'POST', body: JSON.stringify(choice), token }),
+    next: (token: string) => apiFetch<RepertoireNext>('/repertoire/next', { token }),
+    attempt: (moveId: string, run: PuzzleRun, attemptId: string, token: string) =>
+      apiFetch<RepertoireAttemptOutcome>(`/repertoire/moves/${encodeURIComponent(moveId)}/attempts`, {
+        method: 'POST',
+        body: JSON.stringify({ ...run, attemptId }),
+        token,
+      }),
   },
   safety: {
     overview: (token: string) => apiFetch<SafetyOverview>('/safety/overview', { token }),

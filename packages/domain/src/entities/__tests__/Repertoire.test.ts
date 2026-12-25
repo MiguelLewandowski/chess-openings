@@ -44,10 +44,18 @@ describe('isStillOwn', () => {
     const same = own({ key: 'after e4', next: 'after e4 e6', san: 'e6', chosenAt: day(20) })
     const book = buildRepertoire([lesson({})], [same])
     expect(book.get('after e4')).toMatchObject({ from: 'course' })
-    expect(isStillOwn(same, book)).toBe(false)
+    expect(isStillOwn(same, [], book)).toBe(false)
   })
 
   it('should keep the one that is the answer', () => {
-    expect(isStillOwn(own({}), buildRepertoire([lesson({})], [own({})]))).toBe(true)
+    expect(isStillOwn(own({}), [], buildRepertoire([lesson({})], [own({})]))).toBe(true)
+  })
+
+  it('should put away the one behind a move the student gave up, and only that one', () => {
+    const book = buildRepertoire([lesson({})], [own({})])
+    expect(isStillOwn(own({}), [{ key: 'after e4', san: 'c5' }], book)).toBe(false)
+    expect(isStillOwn(own({}), [{ key: 'after e4', san: 'e6' }], book)).toBe(true)
+    // Nothing answers that position any more: nothing says the student gave the move up.
+    expect(isStillOwn(own({}), [{ key: 'somewhere else', san: 'c5' }], book)).toBe(true)
   })
 })

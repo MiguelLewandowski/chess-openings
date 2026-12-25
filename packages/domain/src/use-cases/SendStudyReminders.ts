@@ -45,7 +45,7 @@ export class SendStudyReminders {
       if (!(await this.reminders.claim(candidate.userId, today))) continue
 
       const token = this.tokens.sign(candidate.userId)
-      const mail = studyReminderEmail(candidate.courseLanguage, {
+      const mail = studyReminderEmail(candidate.language, {
         name: candidate.name,
         dueCount: candidate.dueCount,
         courseName: candidate.courseName,

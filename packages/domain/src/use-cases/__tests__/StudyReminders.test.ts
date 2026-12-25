@@ -20,7 +20,7 @@ function candidate(overrides: Partial<ReminderCandidate> = {}): ReminderCandidat
     dueCount: 3,
     oldestDue: daysAgo(0, 12),
     courseName: 'Abertura Italiana',
-    courseLanguage: 'pt',
+    language: 'pt',
     ...overrides,
   }
 }
@@ -83,6 +83,12 @@ describe('brasiliaDay / absenceDay', () => {
 })
 
 describe('SendStudyReminders', () => {
+  it("speaks of the student's own repertoire when no course has anything due", async () => {
+    const { send, outbox } = fakes([candidate({ courseName: null, language: 'en', dueCount: 2 })])
+    await run(send)
+    expect(outbox[0].text).toContain('You have 2 moves of your repertoire for today.')
+  })
+
   it('mails a student with due reviews who did not study today, with count, course, link and unsubscribe', async () => {
     const { send, outbox } = fakes([candidate()])
     const result = await run(send)
@@ -156,7 +162,7 @@ describe('SendStudyReminders', () => {
   })
 
   it('writes the e-mail in the language of the course', async () => {
-    const { send, outbox } = fakes([candidate({ courseLanguage: 'en', courseName: 'Italian Game' })])
+    const { send, outbox } = fakes([candidate({ language: 'en', courseName: 'Italian Game' })])
     await run(send)
     expect(outbox[0].subject).toMatch(/card/i)
   })

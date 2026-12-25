@@ -26,6 +26,7 @@ async function render(props: Partial<ComponentProps<typeof SidebarContent>>): Pr
     pathname: '/painel',
     onNavigate: () => {},
     cards: Promise.resolve(CARDS_TODAY),
+    repertoireOpen: true,
     ...props,
   })
   const { prelude } = await prerenderToNodeStream(
@@ -140,15 +141,19 @@ describe('the day in the menu', () => {
     ['expanded', { collapsed: false, onToggle: () => {} }],
     ['collapsed', { collapsed: true, onToggle: () => {} }],
     ['phone drawer', {}],
-  ])('is counted beside "Hoje" in the %s menu, which keeps four chapters', async (_name, props) => {
+  ])('is counted beside "Hoje" in the %s menu, which has five chapters', async (_name, props) => {
     const html = await render(props)
     const chapters = [...html.matchAll(/<a[^>]*\btoc-link\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
-    expect(chapters.map((a) => /href="([^"]*)"/.exec(a)?.[1])).toEqual(['/painel', '/openings', '/treino', '/play'])
+    expect(chapters.map((a) => /href="([^"]*)"/.exec(a)?.[1])).toEqual(['/painel', '/openings', '/repertorio', '/treino', '/play'])
     const [today, ...others] = chapters
     expect(today).toContain(t.common.nav.today)
     expect(today).toContain(`>${CARDS_TODAY}<`)
     expect(today).toContain(`${CARDS_TODAY} cartões para hoje`)
     for (const other of others) expect(other).not.toContain('bg-ribbon')
+  })
+
+  it('leaves the repertoire out while it has no page', async () => {
+    for (const props of [{ collapsed: true, onToggle: () => {} }, {}]) expect(await render({ ...props, repertoireOpen: false })).not.toContain('href="/repertorio"')
   })
 
   it('shows no badge when nothing is due', async () => {

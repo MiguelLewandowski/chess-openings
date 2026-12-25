@@ -45,5 +45,6 @@ class PawnWalkedTodayDto implements PawnWalkedToday {
 
 export class StudyDayReportDto implements StudyDayReport {
   @ApiProperty({ type: [PawnWalkedTodayDto], description: 'The pawns that moved today, in the order they were played.' }) walks: PawnWalkedTodayDto[]
-  @ApiProperty({ description: 'Lines and cards that come back tomorrow, besides what is still due.' }) backTomorrow: number
+  @ApiProperty({ description: 'Lines, cards and moves of the repertoire that come back tomorrow, besides what is still due.' }) backTomorrow: number
+  @ApiProperty({ type: Object, description: 'The moves chosen outside any course: how many are due now and when the next one after them is.' }) ownMoves: StudyDayReport['ownMoves']
 }

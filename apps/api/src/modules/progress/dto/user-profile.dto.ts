@@ -69,6 +69,8 @@ export class ShellSummaryDto implements ShellSummary {
   @ApiProperty() streakFreezes: number
   @ApiProperty({ description: 'Focus blocks counted today.' }) pomodorosToday: number
   @ApiProperty({ description: 'Cards due for review now, as in the profile and in GET /progress/reviews/due.' }) due: number
+  @ApiProperty({ description: 'Moves of the repertoire due now, besides those cards.' }) ownMovesDue: number
+  @ApiProperty({ description: 'False until the games the repertoire is measured against are imported.' }) repertoireOpen: boolean
   @ApiProperty() xp: number
   @ApiProperty({ type: LevelProgressDto }) level: LevelProgressDto
 }

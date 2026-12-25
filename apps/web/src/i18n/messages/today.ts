@@ -20,6 +20,11 @@ export const today = defineMessages(
       more: { one: 'Mais um cartão.', other: 'Mais {count} cartões.' },
       moreAndLesson: { one: 'Mais um cartão e, se der tempo, a lição {order}.', other: 'Mais {count} cartões e, se der tempo, a lição {order}.' },
     },
+    // Moves the student chose in the repertoire, outside any course.
+    ownMoves: {
+      title: { one: 'Um lance do seu repertório volta hoje.', other: '{count} lances do seu repertório voltam hoje.' },
+      first: { one: 'Primeiro, um lance do seu repertório.', other: 'Primeiro, {count} lances do seu repertório.' },
+    },
     ifTime: 'Se der tempo, a lição {order}.',
     later: 'O resto fica para os próximos dias.',
     minutes: { one: 'um minuto', other: 'uns {count} min' },
@@ -89,6 +94,10 @@ export const today = defineMessages(
         more: { one: 'Plus one card.', other: 'Plus {count} cards.' },
         moreAndLesson: { one: 'Plus one card and, if there is time, lesson {order}.', other: 'Plus {count} cards and, if there is time, lesson {order}.' },
       },
+      ownMoves: {
+        title: { one: 'One move of your repertoire comes back today.', other: '{count} moves of your repertoire come back today.' },
+        first: { one: 'First, one move of your repertoire.', other: 'First, {count} moves of your repertoire.' },
+      },
       ifTime: 'If there is time, lesson {order}.',
       later: 'The rest waits for the next days.',
       minutes: { one: 'about a minute', other: 'about {count} min' },
@@ -156,6 +165,10 @@ export const today = defineMessages(
         title: { one: 'Una tarjeta vuelve hoy.', other: '{count} tarjetas vuelven hoy.' },
         more: { one: 'Y una tarjeta más.', other: 'Y {count} tarjetas más.' },
         moreAndLesson: { one: 'Y una tarjeta más. Si hay tiempo, la lección {order}.', other: 'Y {count} tarjetas más. Si hay tiempo, la lección {order}.' },
+      },
+      ownMoves: {
+        title: { one: 'Una jugada de tu repertorio vuelve hoy.', other: '{count} jugadas de tu repertorio vuelven hoy.' },
+        first: { one: 'Primero, una jugada de tu repertorio.', other: 'Primero, {count} jugadas de tu repertorio.' },
       },
       ifTime: 'Si hay tiempo, la lección {order}.',
       later: 'El resto queda para los próximos días.',

@@ -6,9 +6,11 @@ import {
   isCostlyMove,
   chesscomRange,
   type MoveFact,
+  type MoveSummary,
   type OfferedAnswer,
   type PieceColor,
   type RatingBand,
+  type RepertoireCard,
   type RepertoireGapDetail,
   type RepertoirePage,
 } from '@chess-openings/domain'
@@ -30,6 +32,18 @@ export function numbered(ply: number, san: string, locale: Locale): string {
 // "1.d4 d5 2.c4".
 export function lineText(line: readonly string[], locale: Locale): string {
   return line.map((san, ply) => (ply % 2 === 0 ? numbered(ply, san, locale) : sanToLanguage(san, locale))).join(' ')
+}
+
+// The way to a move of the student's and the move itself, as the board of an exercise plays them.
+export function practiceTree({ color, line, san }: RepertoireCard): MoveSummary[] {
+  const game = new Chess()
+  return [...line, san].map((move, ply) => ({
+    id: `m${ply}`,
+    parentId: ply === 0 ? null : `m${ply - 1}`,
+    san: game.move(move).san,
+    fen: game.fen(),
+    isOpponentResponse: (ply % 2 === 0) !== (color === 'white'),
+  }))
 }
 
 export interface BoardAfter {

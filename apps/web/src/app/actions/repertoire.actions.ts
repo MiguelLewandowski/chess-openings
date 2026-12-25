@@ -1,7 +1,8 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { unstable_rethrow } from 'next/navigation'
-import type { PieceColor, RatingBand, RepertoireMoveSource, RepertoirePage } from '@chess-openings/domain'
+import type { PieceColor, PuzzleRun, RatingBand, RepertoireAttemptOutcome, RepertoireMoveSource, RepertoireNext, RepertoirePage } from '@chess-openings/domain'
 import { getLocale } from '@/i18n/server'
 import { apiClient } from '@/lib/api-client'
 import { reportError } from '@/lib/report-error'
@@ -56,4 +57,19 @@ export async function chooseBandAction(band: RatingBand): Promise<RepertoirePage
     reportError('chooseBand', error)
     return null
   }
+}
+
+// The next move due, asked from the board without reloading the page.
+export async function nextOwnMoveAction(): Promise<RepertoireNext | null> {
+  const session = await getSession()
+  return session && apiClient.repertoire.next(session.apiToken)
+}
+
+// attemptId names the answer: sending it again returns the first result instead of paying twice.
+export async function answerOwnMoveAction(moveId: string, run: PuzzleRun, attemptId: string): Promise<RepertoireAttemptOutcome | null> {
+  const session = await getSession()
+  if (!session) return null
+  const outcome = await apiClient.repertoire.attempt(moveId, run, attemptId, session.apiToken)
+  revalidatePath('/painel')
+  return outcome
 }

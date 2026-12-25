@@ -96,6 +96,34 @@ describe('Study reminders (e2e)', () => {
     expect(await reminders.sendDue()).toEqual({ sent: 1, failed: 0 })
   })
 
+  describe('with moves chosen outside any course', () => {
+    const chooseMove = async (userId: string) => {
+      const { token } = (await request(http()).post('/api/auth/login').send({ email: 'ana@example.com', password: 'securepass123' })).body
+      await request(http()).post('/api/repertoire/moves').set({ Authorization: `Bearer ${token}` }).send({ color: 'black', line: ['d4'], move: 'd5', source: 'OWN' }).expect(200)
+      await ctx.prisma.repertoireMove.updateMany({ where: { userId }, data: { nextReview: new Date(Date.now() - 60_000) } })
+    }
+
+    it('counts them with the cards, and alone they are reason enough', async () => {
+      const { userId } = await studentWithDueReview()
+      await chooseMove(userId)
+      await reminders.sendDue()
+      expect(mailer.outbox.map((mail) => mail.subject)).toEqual(['2 cartões esperando por você'])
+
+      await ctx.prisma.studyReminderSent.deleteMany()
+      await ctx.prisma.userProgress.updateMany({ data: { nextReview: new Date(Date.now() + DAY_MS) } })
+      await reminders.sendDue()
+      expect(mailer.outbox[1].subject).toBe('1 cartão esperando por você')
+      expect(mailer.outbox[1].text).toContain('1 lance do seu repertório')
+    })
+
+    it('stays silent when no course ever told the language to write in', async () => {
+      const { userId } = await studentWithDueReview()
+      await chooseMove(userId)
+      await ctx.prisma.userProgress.deleteMany()
+      expect(await reminders.sendDue()).toEqual({ sent: 0, failed: 0 })
+    })
+  })
+
   it('sends nothing to a new account until the student asks for it', async () => {
     const { userId, token } = await studentWithDueReview()
     await ctx.prisma.user.update({ where: { id: userId }, data: { studyReminders: false } })

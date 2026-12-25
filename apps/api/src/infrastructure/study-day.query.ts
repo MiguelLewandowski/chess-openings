@@ -2,13 +2,16 @@ import { PAWN_HOME, familyNameOf, studyDayStart, toPawnRank, type PawnWalkedToda
 import { dueReviewsWhere, type ReviewScope } from './due-reviews.query'
 import { LINE, SIDE, sideOf } from './notebooks.query'
 import type { PrismaService } from './prisma.service'
+import { findOwnMoves } from './student-repertoire.query'
 
 // What the student's day moved, from the practices of today. Each one keeps the square the pawn
 // was left on, so the day goes from the last practice before it to the last one in it. A lesson
 // the student can no longer open (a withdrawn draft, a paid course lost) is not told.
 export async function findStudyDay(prisma: PrismaService, userId: string, scope: ReviewScope, now: Date = new Date()): Promise<StudyDayReport> {
   const start = studyDayStart(now)
-  const [runs, dueNow, dueTomorrow] = await Promise.all([
+  // Any hour of tomorrow: a line practised in the evening is due in the small hours, not at midnight.
+  const endOfTomorrow = new Date(studyDayStart(now, 2).getTime() - 1)
+  const [runs, dueNow, dueTomorrow, ownMoves] = await Promise.all([
     prisma.practiceSubmission.findMany({
       where: { userId, createdAt: { gte: start, lte: now }, rank: { not: null }, exercise: { ...LINE, lessonId: { notIn: [...scope.lockedLessonIds] } } },
       select: {
@@ -19,8 +22,8 @@ export async function findStudyDay(prisma: PrismaService, userId: string, scope:
       orderBy: { createdAt: 'desc' },
     }),
     prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, now) }),
-    // Any hour of tomorrow: a line practised in the evening is due in the small hours, not at midnight.
-    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, new Date(studyDayStart(now, 2).getTime() - 1)) }),
+    prisma.userProgress.count({ where: dueReviewsWhere(userId, scope, endOfTomorrow) }),
+    findOwnMoves(prisma, userId),
   ])
   const today = [...new Map([...runs].reverse().map((run) => [run.exerciseId, run])).values()]
   const before = await prisma.practiceSubmission.findMany({
@@ -39,5 +42,12 @@ export async function findStudyDay(prisma: PrismaService, userId: string, scope:
     if (to <= from) return []
     return [{ lessonId: lesson.id, title: lesson.title, order: lesson.order, slug: lesson.opening.slug, name: familyNameOf(lesson.opening.name), language: lesson.opening.language, side: sideOf(line), from, to }]
   })
-  return { walks, backTomorrow: dueTomorrow - dueNow }
+  const ownBy = (date: Date) => ownMoves.filter((move) => move.nextReview <= date).length
+  const ownDue = ownBy(now)
+  return {
+    walks,
+    backTomorrow: dueTomorrow - dueNow + ownBy(endOfTomorrow) - ownDue,
+    // They come in the order they are due.
+    ownMoves: { due: ownDue, next: ownMoves[ownDue]?.nextReview.toISOString() ?? null },
+  }
 }

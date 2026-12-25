@@ -7,7 +7,7 @@ import { lessonTitleParts } from './lesson-title'
 import { formatNextReview } from './profile'
 import { quickReviewStart } from './quick-review'
 import { DAILY_REVIEW_LIMIT } from './review-session'
-import { reviewHref, reviewMinutes, type CourseCount, type TodayPage } from './today-plan'
+import { reviewMinutes, type CourseCount, type TodayPage } from './today-plan'
 
 type T = Messages['today']
 
@@ -50,18 +50,20 @@ export function todayWords(t: T, locale: Locale, page: TodayPage, next: { dueNow
       return { title, detail: t.comeback.lesson, note: null, action: lesson && { label: t.lesson.action, href: lessonHref(lesson.lessonId) } }
     }
     case 'reviews': {
-      const { pawns, walkers, cards, later, first, lesson } = page
+      const { ownMoves, pawns, walkers, cards, later, start, lesson } = page
       const values = { order: lesson?.lessonOrder ?? '' }
       const invites = lesson !== null && later === 0
-      const parts = pawns > 0 ? [whereTheyAre(t, word, walkers)] : []
+      const lessons = pawns + cards
+      const parts = ownMoves > 0 && lessons > 0 ? [counted(ownMoves, t.ownMoves.first)] : []
+      if (pawns > 0) parts.push(whereTheyAre(t, word, walkers))
       if (pawns > 0 && cards > 0) parts.push(counted(cards, invites ? t.cards.moreAndLesson : t.cards.more, values))
       else if (invites) parts.push(format(t.ifTime, values))
       if (later > 0) parts.push(t.later)
       return {
-        title: pawns > 0 ? counted(pawns, t.pawns.title) : counted(cards, t.cards.title),
+        title: pawns > 0 ? counted(pawns, t.pawns.title) : cards > 0 ? counted(cards, t.cards.title) : counted(ownMoves, t.ownMoves.title),
         detail: parts.join(' ') || null,
-        note: plural(locale, reviewMinutes(pawns + cards), t.minutes),
-        action: { label: t.start, href: reviewHref(first) },
+        note: plural(locale, reviewMinutes(lessons, ownMoves), t.minutes),
+        action: { label: t.start, href: start },
       }
     }
     case 'lesson': {

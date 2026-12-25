@@ -67,6 +67,7 @@ interface Texts {
   subject: (count: number) => string
   hello: string
   waiting: (count: number, course: string) => string
+  repertoire: (count: number) => string
   action: string
   final: string
   why: string
@@ -81,6 +82,10 @@ const TEXTS: Record<Language, Texts> = {
       n === 1
         ? `Você tem 1 cartão de ${course} para hoje. Leva poucos minutos e ajuda a não esquecer a linha.`
         : `Você tem ${n} cartões de ${course} para hoje. Levam poucos minutos e ajudam a não esquecer as linhas.`,
+    repertoire: (n) =>
+      n === 1
+        ? 'Você tem 1 lance do seu repertório para hoje. Leva um minuto e ajuda a não esquecer.'
+        : `Você tem ${n} lances do seu repertório para hoje. Levam poucos minutos e ajudam a não esquecer.`,
     action: 'Abrir os cartões',
     final: 'Parece que os lembretes não estão ajudando agora, então vamos pausar por aqui. Quando você voltar a estudar, eles voltam sozinhos.',
     why: 'Você recebe este e-mail porque os lembretes da sua conta na Casa Philidor estão ligados.',
@@ -93,6 +98,10 @@ const TEXTS: Record<Language, Texts> = {
       n === 1
         ? `You have 1 card from ${course} for today. It takes a few minutes and keeps the line fresh.`
         : `You have ${n} cards from ${course} for today. They take a few minutes and keep the lines fresh.`,
+    repertoire: (n) =>
+      n === 1
+        ? 'You have 1 move of your repertoire for today. It takes a minute and keeps it fresh.'
+        : `You have ${n} moves of your repertoire for today. They take a few minutes and stay fresh.`,
     action: 'Open my cards',
     final: "It looks like the reminders aren't helping right now, so we'll pause them here. They come back on their own when you study again.",
     why: 'You get this e-mail because the reminders of your Casa Philidor account are on.',
@@ -105,6 +114,10 @@ const TEXTS: Record<Language, Texts> = {
       n === 1
         ? `Tienes 1 tarjeta de ${course} para hoy. Lleva pocos minutos y ayuda a no olvidar la línea.`
         : `Tienes ${n} tarjetas de ${course} para hoy. Llevan pocos minutos y ayudan a no olvidar las líneas.`,
+    repertoire: (n) =>
+      n === 1
+        ? 'Tienes 1 jugada de tu repertorio para hoy. Lleva un minuto y ayuda a no olvidarla.'
+        : `Tienes ${n} jugadas de tu repertorio para hoy. Llevan pocos minutos y ayudan a no olvidarlas.`,
     action: 'Abrir las tarjetas',
     final: 'Parece que los recordatorios no están ayudando ahora, así que los pausamos aquí. Vuelven solos cuando vuelvas a estudiar.',
     why: 'Recibes este correo porque los recordatorios de tu cuenta en Casa Philidor están activados.',
@@ -115,7 +128,8 @@ const TEXTS: Record<Language, Texts> = {
 export interface StudyReminderContent {
   name: string | null
   dueCount: number
-  courseName: string
+  // Null: only moves of the student's own repertoire are due.
+  courseName: string | null
   reviewsLink: string
   unsubscribeLink: string
   // The last reminder of the cadence: tells the student we are pausing.
@@ -128,7 +142,7 @@ export function studyReminderEmail(language: Language, content: StudyReminderCon
     language,
     subject: t.subject(content.dueCount),
     hello: greeting(t.hello, content.name),
-    body: [t.waiting(content.dueCount, content.courseName)],
+    body: [content.courseName === null ? t.repertoire(content.dueCount) : t.waiting(content.dueCount, content.courseName)],
     action: { label: t.action, link: content.reviewsLink },
     after: content.final ? [t.final] : [],
     why: t.why,

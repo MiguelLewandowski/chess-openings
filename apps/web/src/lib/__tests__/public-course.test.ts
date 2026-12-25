@@ -66,16 +66,21 @@ describe('publicCourse', () => {
 
 describe('siteAddresses', () => {
   it('has each book once, in its own language', () => {
-    const paths = siteAddresses([london, caro]).map((address) => address.path)
+    const paths = siteAddresses([london, caro], true).map((address) => address.path)
     expect(paths).toContain('/openings/sistema-londres')
     expect(paths).toContain('/en/openings/caro-kann')
     expect(paths).not.toContain('/en/openings/sistema-londres')
   })
 
   it('leaves out a language without a book, and lets it in with the first one', () => {
-    const es = (catalog: OpeningSummary[]) => siteAddresses(catalog).filter((address) => address.path.startsWith('/es'))
+    const es = (catalog: OpeningSummary[]) => siteAddresses(catalog, true).filter((address) => address.path.startsWith('/es'))
     expect(es([london, caro])).toEqual([])
-    expect(Object.keys(siteAddresses([london, caro])[0].languages ?? {})).toHaveLength(2)
+    expect(Object.keys(siteAddresses([london, caro], true)[0].languages ?? {})).toHaveLength(2)
     expect(es([london, { ...caro, language: 'es' }])).not.toEqual([])
+  })
+  it('has the repertoire only once it is open', () => {
+    const paths = (open: boolean) => siteAddresses([london], open).map((address) => address.path)
+    expect(paths(true)).toContain('/repertorio')
+    expect(paths(false)).not.toContain('/repertorio')
   })
 })
