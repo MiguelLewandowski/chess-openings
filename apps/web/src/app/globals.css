@@ -1458,7 +1458,8 @@ p { text-wrap-style: pretty; }
    whatever the theme on screen. */
 @media print {
   html:has(.print-sheet) { color-scheme: light; }
-  html:has(.print-sheet), html:has(.print-sheet) * { background: none !important; box-shadow: none !important; }
+  html:has(.print-sheet), html:has(.print-sheet) :not(.mini-pieces, .mini-pieces *) { background: none !important; box-shadow: none !important; }
+  .print-sheet .mini-pieces { print-color-adjust: exact; }
   body:has(.print-sheet) :is(aside, header, .wood-tabs) { display: none; }
   .print-sheet { border: 0; padding: 0; }
   .print-sheet, .print-sheet * { color: #000 !important; border-color: #999 !important; }
