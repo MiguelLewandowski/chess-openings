@@ -8,6 +8,7 @@ import type { ButtonSize, ButtonVariant } from '@/components/ui';
 import { LegalNote } from '@/components/legal/LegalNote';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n/client';
+import { answerOr } from '@/lib/server-action';
 
 // The bare "enter as a guest" button with its error line, for places that bring their own layout
 // (the landing page hero).
@@ -42,7 +43,7 @@ export function GuestEntryButton({
   const enterAsGuest = () => {
     setError('');
     startTransition(async () => {
-      const result = await guestAction(next, { trail, archetype });
+      const result = await answerOr(guestAction(next, { trail, archetype }), { error: t.errors.noAnswer });
       if (result?.error) setError(result.error);
     });
   };

@@ -156,3 +156,11 @@ export interface OpeningCover {
   branch: string | null
   moves: CoverMoveSummary[]
 }
+
+// What the secret link of a draft opens.
+export interface CoursePreview {
+  course: string
+  status: CourseStatus
+  // The draft, as its own page shows it; null once the course is published and has a page of its own.
+  book: OpeningDetail | null
+}

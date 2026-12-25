@@ -35,6 +35,8 @@ import { REVIEWED_TODAY_COOKIE, parseReviewedToday, reviewQueueAfter } from "@/l
 import { plural } from "@/i18n/format"
 import { GuestSaveInvite } from "@/components/GuestSaveInvite"
 import { ReminderQuestion } from "@/components/chess/ReminderQuestion"
+import { PreviewNote } from "@/components/course/PreviewNote"
+import { PreviewStrip } from "@/components/course/PreviewStrip"
 import { ReportMistake } from "@/components/chess/ReportMistake"
 import { tutorialEnd } from "@/lib/tutorial-end"
 import { TRAIL_PATH, followsTrail, isTrailVisit, trailAnswers, trailOptions } from "@/lib/trail"
@@ -229,16 +231,27 @@ export default async function LessonPage({
         ? t.chess.cardKind[selectedExercise.cardKind]
         : titleParts.kind === 'trap' ? t.chess.cardKind.TRAP : null
 
+    // The author of a draft writes what they would change on the strip above the board.
+    const isDraft = lesson.opening.access?.status === 'DRAFT'
+    const lessonName = isCard ? selectedExercise.title : lesson.title
+
     // A card is a stop inside its lesson: its way out is the lesson, not the course.
     const back = isCard
         ? { href: `/lessons/${lesson.id}`, label: t.lesson.backToLesson }
         : { href: backHref, label: backLabel }
 
     return (
-        <CourseScreenFrame screen={screen}>
+        <CourseScreenFrame
+            screen={screen}
+            strip={isDraft && (
+                <PreviewStrip>
+                    <PreviewNote course={courseName(lesson.opening.name)} lessonId={lesson.id} lesson={lessonName} />
+                </PreviewStrip>
+            )}
+        >
             <main className="flex-1">
                 <LessonStartBeacon lessonId={lesson.id} />
-                <LessonFrame notice={Boolean(screen.notice)} recallOnly={!watchExercise || Boolean(requested)}>
+                <LessonFrame notice={isDraft || Boolean(screen.notice)} recallOnly={!watchExercise || Boolean(requested)}>
                     {/* Keyed by exercise so moving to a card or back starts a fresh session. */}
                     <LessonSession
                         key={selectedExercise.id}
@@ -251,7 +264,7 @@ export default async function LessonPage({
                                     </a>
                                 )}
                                 <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
-                                <ReportMistake course={courseName(lesson.opening.name)} lesson={isCard ? selectedExercise.title : lesson.title} className="mt-3 inline-flex min-h-11 items-center" />
+                                {!isDraft && <ReportMistake course={courseName(lesson.opening.name)} lesson={lessonName} className="mt-3 inline-flex min-h-11 items-center" />}
                             </>
                         }
                         opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) }}

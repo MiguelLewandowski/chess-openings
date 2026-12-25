@@ -60,6 +60,7 @@ export function CourseNotebook({
   const track = messages.openings.track
   const paywalled = paywalledLessonIds(opening)
   const back = new Map(opening.notebook?.pawns.map((pawn) => [pawn.lessonId, pawn.nextReview]))
+  const draft = opening.access.status === 'DRAFT'
   const groups = courseIndex({
     branches: opening.track.branches,
     nextLessonId: opening.track.nextLessonId,
@@ -67,6 +68,7 @@ export function CourseNotebook({
     openingName: opening.name,
     tutorial: opening.isTutorial,
     replies: opening.replies,
+    allOpen: draft,
     back: (lessonId) => {
       const day = back.get(lessonId)
       return day ? format(t.back, { when: whenBack(messages.pawn, locale, day) }) : null
@@ -86,7 +88,8 @@ export function CourseNotebook({
   // Nothing left to play without buying. The draft opens whole for its author, who still has to see
   // how it will be sold.
   const shut = action.kind === 'unlock'
-  const sold = Boolean(opening.offer?.buyUrl) && (paywalled.size > 0 || opening.access.status === 'DRAFT')
+  const over = action.kind === 'finished'
+  const sold = Boolean(opening.offer?.buyUrl) && (paywalled.size > 0 || draft)
   const openable = new Set(rows.filter((r) => r.state !== 'locked' && r.state !== 'paywalled').map((r) => r.id))
   const notes = notebookNotes(opening.notes ?? [], groups)
   const next = 'next' in action ? action.next : 'row' in action ? action.row : null
@@ -113,7 +116,7 @@ export function CourseNotebook({
         <div className="mt-2 space-y-7 sm:mt-3 sm:space-y-8">
           <BookOpening
             book={book}
-            promise={opening.description ?? messages.book.promise}
+            promise={opening.description ?? (over ? t.finished : messages.book.promise)}
             moves={aboutLines ? (cover?.moves ?? null) : null}
             facts={started ? [] : courseFacts({ audience: opening.audience, minutesPerLesson: opening.minutesPerLesson, author: author?.name ?? null }, messages.book.facts)}
             author={author}
@@ -132,18 +135,12 @@ export function CourseNotebook({
                 )}
                 {shut && sold ? (
                   <p className="max-w-[36rem] text-body text-ink-700">{unlockSample(messages.access.unlock, free, total)}</p>
-                ) : (
+                ) : over && !opening.description ? null : (
                   <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
                 )}
               </>
             )}
           </BookOpening>
-
-          {opening.access.status === 'DRAFT' && (
-            <p lang={interfaceLocale} className="border-l-2 border-accent px-4 py-1 text-body text-ink-700">
-              {nav.courses.notice}
-            </p>
-          )}
 
           {opening.paths.length > 1 && <PathBar opening={opening} t={messages.openings} />}
 
@@ -192,7 +189,7 @@ export function CourseNotebook({
             </div>
           )}
 
-          <CourseColophon course={courseName(opening.name)} byHouse={!author} opening={aboutLines} t={messages.legal} />
+          <CourseColophon course={courseName(opening.name)} author={author?.name ?? null} draft={draft} opening={aboutLines} t={messages.legal} />
         </div>
       </div>
     </div>

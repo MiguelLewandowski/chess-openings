@@ -339,14 +339,14 @@ function CollapseToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   )
 }
 
-// The student's name, the way to the profile, and the focus timer over it, quiet. The day itself is
+// The student's name, the way to the profile, and the focus timer over it while it counts. The day itself is
 // told on the dashboard; the menu keeps one number, the cards.
 function NameCard({ user, onNavigate }: { user: ShellUser; onNavigate: () => void }) {
   const { t } = useI18n()
   const displayName = user.isGuest ? t.common.guest.name : user.name || user.email
   return (
     <div className="grid gap-2">
-      <PomodoroChip tone="wood" className="short:hidden" />
+      <PomodoroChip tone="wood" />
       <Link
         href="/profile"
         onClick={onNavigate}
@@ -403,8 +403,7 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
           </div>
         </nav>
 
-        {/* The timer gives way on a short screen. */}
-        <PomodoroChip compact tone="wood" className="mt-3 short:hidden" />
+        <PomodoroChip compact tone="wood" className="mt-3" />
 
         <div className="flex-1" />
 

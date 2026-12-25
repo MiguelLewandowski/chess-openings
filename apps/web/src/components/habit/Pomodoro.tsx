@@ -1,24 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, lazy, useState } from 'react'
 import { Coffee, Timer, X } from 'lucide-react'
-import type { PomodoroOutcome, PomodoroSettings } from '@chess-openings/domain'
-import { finishPomodoroAction } from '@/app/actions/progress.actions'
+import type { PomodoroSettings } from '@chess-openings/domain'
 import { useI18n } from '@/i18n/client'
 import { format, formatNumber } from '@/i18n/format'
 import { cn } from '@/lib/cn'
-import { advancePomodoro, formatClock, remainingMs, startFocus, IDLE, type FinishedFocus } from '@/lib/pomodoro'
+import { formatClock, remainingMs, startFocus, IDLE } from '@/lib/pomodoro'
 import {
-  readPomodoroState,
   savePomodoroState,
   useNow,
   usePomodoroSettings,
   usePomodoroState,
 } from '@/lib/pomodoro-store'
-import { sounds } from '@/lib/sound'
-
-type Notice = { kind: 'focus-done'; outcome: PomodoroOutcome | null; breakMinutes: number } | { kind: 'break-over' }
 
 export function startPomodoro(settings: PomodoroSettings) {
   savePomodoroState(startFocus(settings, Date.now()))
@@ -27,91 +21,26 @@ export function startPomodoro(settings: PomodoroSettings) {
   if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission()
 }
 
-function notify(text: string) {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return
-  try {
-    new Notification('Casa Philidor', { body: text, tag: 'pomodoro' })
-  } catch {
-    // Some browsers only notify from a service worker: the sound and the banner remain.
-  }
-}
+// If its file does not come, the clock still counts and the next page picks up the finished focus.
+const Engine = lazy(() =>
+  import('./PomodoroEngine').then(
+    (file) => ({ default: file.PomodoroEngine }),
+    () => ({ default: () => null }),
+  ),
+)
 
-// Runs the timer for the whole app (mounted once in the shell): moves it on with the clock, hands
-// a finished focus to the API and tells the student, with a sound, a banner and, when the tab is
-// in the background, a system notification.
+// The engine of the timer, mounted once in the shell. It comes with the first focus (most pages
+// never run one) and stays, for the notice of the end shows when nothing runs any more.
 export function PomodoroEngine() {
-  const state = usePomodoroState()
-  const running = state.phase !== 'idle'
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const claimed = useRef<number | null>(null)
-  const router = useRouter()
-  const { t, locale } = useI18n()
-  const p = t.habit.pomodoro
-  // The texts and the router change identity on re-render; the timer reads the latest ones.
-  const latest = useRef({ p, router })
-  useEffect(() => {
-    latest.current = { p, router }
-  })
-
-  useEffect(() => {
-    if (!running) return
-    const tick = () => {
-      const { p: texts, router: nav } = latest.current
-      // Read again from storage: another tab may already have moved it on.
-      const current = readPomodoroState()
-      const step = advancePomodoro(current, Date.now())
-      if (step.state === current) return
-      savePomodoroState(step.state)
-
-      const finished: FinishedFocus | null = step.finishedFocus
-      if (finished && claimed.current !== finished.startedAt) {
-        claimed.current = finished.startedAt
-        sounds.fanfare()
-        const breakMinutes = current.breakMinutes
-        void finishPomodoroAction(finished.startedAt, finished.endedAt)
-          .catch(() => null)
-          .then((outcome) => {
-            setNotice({ kind: 'focus-done', outcome, breakMinutes })
-            notify(format(texts.done, { minutes: breakMinutes }))
-            nav.refresh()
-          })
-      } else if (step.breakOver) {
-        sounds.complete()
-        setNotice({ kind: 'break-over' })
-        notify(texts.breakOver)
-      }
-    }
-    // Timestamps, not counting: a throttled background tab catches up on the next tick, and
-    // coming back to the tab checks at once.
-    const id = window.setInterval(tick, 1000)
-    const onVisible = () => document.visibilityState === 'visible' && tick()
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [running])
-
-  if (!notice) return null
-
-  const text =
-    notice.kind === 'break-over'
-      ? p.breakOver
-      : format(p.done, { minutes: formatNumber(locale, notice.breakMinutes) })
-
+  const running = usePomodoroState().phase !== 'idle'
+  const [wanted, setWanted] = useState(false)
+  if (running && !wanted) setWanted(true)
   return (
-    <div role="status" aria-live="polite" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rise-in">
-      <div className={cn('flex items-start gap-3 rounded-[12px] border px-4 py-3 shadow-lg', notice.kind === 'focus-done' && notice.outcome?.counted ? 'border-reward/50 bg-reward-subtle' : 'border-border-default bg-surface-card')}>
-        {notice.kind === 'break-over' ? <Timer className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden /> : <Coffee className="mt-0.5 h-5 w-5 shrink-0 text-reward-strong" aria-hidden />}
-        <div className="min-w-0 flex-1">
-          <p className="text-caption font-semibold text-ink-900">{text}</p>
-          {notice.kind === 'break-over' && <PomodoroStartButton className="mt-2" onStarted={() => setNotice(null)} label={p.again} />}
-        </div>
-        <button type="button" onClick={() => setNotice(null)} aria-label={p.dismiss} className="-mr-1 h-7 w-7 shrink-0 rounded-full text-ink-500 hover:bg-surface-sunken hover:text-ink-900 flex items-center justify-center">
-          <X className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-    </div>
+    wanted && (
+      <Suspense fallback={null}>
+        <Engine />
+      </Suspense>
+    )
   )
 }
 
@@ -133,39 +62,18 @@ export function PomodoroStartButton({ className, label, onStarted }: { className
   )
 }
 
-// The timer at the top of every page: a "Focus" button when idle, the time left while it runs
-// (with the stop button). Discreet: one line, no movement besides the digits.
+// The timer in the menu: only while it counts, the time left and the stop button (it starts in
+// the settings). Discreet: one line, no movement besides the digits.
 // `wood`: on the walnut of the menu and the phone's header, in discreet brass.
 export function PomodoroChip({ compact = false, className, tone = 'paper' }: { compact?: boolean; className?: string; tone?: 'paper' | 'wood' }) {
   const wood = tone === 'wood'
   const state = usePomodoroState()
-  const settings = usePomodoroSettings()
   const running = state.phase !== 'idle'
   const now = useNow(running)
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const p = t.habit.pomodoro
 
-  if (!running) {
-    return (
-      <button
-        type="button"
-        onClick={() => startPomodoro(settings)}
-        title={format(p.startTitle, { minutes: formatNumber(locale, settings.focusMinutes) })}
-        aria-label={format(p.startTitle, { minutes: formatNumber(locale, settings.focusMinutes) })}
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-[6px] font-semibold transition-colors',
-          wood
-            ? 'text-caption text-brass-light ring-1 ring-inset ring-brass/45 hover:bg-white/10'
-            : 'text-caption text-ink-600 hover:bg-surface-sunken hover:text-ink-900',
-          compact ? (wood ? 'h-10 w-10 justify-center' : 'h-9 w-9 justify-center') : wood ? 'min-h-10 w-full justify-center px-3 py-2' : 'px-2 py-1.5',
-          className,
-        )}
-      >
-        <Timer className="h-4 w-4" aria-hidden />
-        {!compact && `${p.startShort} ${formatNumber(locale, settings.focusMinutes)} min`}
-      </button>
-    )
-  }
+  if (!running) return null
 
   const focus = state.phase === 'focus'
   const clock = formatClock(remainingMs(state, now))

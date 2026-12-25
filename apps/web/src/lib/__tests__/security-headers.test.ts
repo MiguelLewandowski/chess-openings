@@ -13,7 +13,7 @@ describe('protections in next.config', () => {
     expect(others).toEqual([])
     expect(rule.source).toBe('/:path*')
     expect(Object.fromEntries(rule.headers.map(({ key, value }) => [key, value]))).toEqual({
-      'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+      'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -38,6 +38,7 @@ describe('content policy in report mode', () => {
     for (const policy of policies) {
       expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]{20,}'/)
       expect(policy).not.toContain('unsafe-eval')
+      expect(policy).toContain('; frame-src https://www.youtube-nocookie.com https://player.vimeo.com;')
     }
     expect(new Set(policies).size).toBe(policies.length)
   })
