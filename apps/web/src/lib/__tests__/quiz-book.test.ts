@@ -36,6 +36,12 @@ describe('quizBook', () => {
     expect(quizBook(CATALOG, 'Solid', 'en')).toMatchObject({ course: { slug: 'caro-kann-exchange-variation' }, reason: 'language' })
   })
 
+  it('with the Bishop in English, hands it for its style and as the entry of the others', () => {
+    const catalog = [...CATALOG, course('bishops-opening', 'en', { paths: [{ slug: 'bishops-opening-balanced', lessons: [] }] })]
+    expect(quizBook(catalog, 'Aggressive', 'en')).toMatchObject({ course: { slug: 'bishops-opening' }, reason: 'style' })
+    expect(quizBook(catalog, 'Solid', 'en')).toMatchObject({ course: { slug: 'bishops-opening' }, reason: 'language' })
+  })
+
   it('without a book in the language (Spanish), keeps the one of the style', () => {
     expect(quizBook(CATALOG, 'Universal', 'es')).toMatchObject({ course: { slug: 'finais-que-todo-mundo-deveria-conhecer', language: 'pt' }, reason: 'style' })
   })

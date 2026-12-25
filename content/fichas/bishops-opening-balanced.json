@@ -1,0 +1,16 @@
+{
+  "promise": "After 1.e4 e5 2.Bc4, know when to take the e5 pawn and when to go for f7.",
+  "audience": "1.e4 players facing opponents rated 1000 to 1600 on Lichess",
+  "outcomes": [
+    "See when the e5 pawn has lost its defender, and take it without fear",
+    "Know when the attack on f7 works and when it doesn't",
+    "Have an answer to the defenses you'll meet in almost 9 out of 10 games"
+  ],
+  "replies": {
+    "2...Cf6": 35,
+    "2...Cc6": 29,
+    "2...Bc5": 12,
+    "2...d6": 9,
+    "2...Df6": 3
+  }
+}
