@@ -2,7 +2,7 @@ import type { OpeningSummary } from '@chess-openings/domain'
 import { DEFAULT_LOCALE, LOCALES, LOCALE_TAG } from '@/i18n/locales'
 import { localizedPath } from '@/i18n/negotiate'
 
-const PAGES = ['/', '/diagnostico', '/quiz'] as const
+const PAGES = ['/', '/diagnostico', '/quiz', '/repertorio'] as const
 
 export interface SiteAddress {
   path: string

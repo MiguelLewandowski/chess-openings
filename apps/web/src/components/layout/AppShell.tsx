@@ -72,6 +72,7 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   { href: '/painel', label: 'today', counter: 'reviews' },
   { href: '/openings', label: 'openings' },
+  { href: '/repertorio', label: 'repertoire' },
   { href: '/treino', label: 'training' },
   { href: '/play', label: 'games' },
 ]
@@ -509,11 +510,11 @@ export function SidebarContent({ user, pathname, onNavigate, cards, collapsed = 
 function TabBar({ pathname, cards }: { pathname: string; cards: CardsPromise }) {
   const { t } = useI18n()
   // On a short screen (a phone on its side, a laptop at 200%) two fixed bars would take a third of
-  // the height, and the menu at the top already has these four chapters.
+  // the height, and the menu at the top already has these chapters.
   return (
     <nav
       aria-label={t.common.nav.main}
-      className="wood-tabs lg:hidden [@media(max-height:480px)]:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
+      className="wood-tabs lg:hidden [@media(max-height:480px)]:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.25fr)_repeat(2,minmax(0,1fr))] gap-1 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]"
     >
       {CHAPTERS.map((chapter, index) => {
         const active = isActive(pathname, chapter.href)

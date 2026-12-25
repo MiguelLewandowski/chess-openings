@@ -140,10 +140,10 @@ describe('the day in the menu', () => {
     ['expanded', { collapsed: false, onToggle: () => {} }],
     ['collapsed', { collapsed: true, onToggle: () => {} }],
     ['phone drawer', {}],
-  ])('is counted beside "Hoje" in the %s menu, which keeps four chapters', async (_name, props) => {
+  ])('is counted beside "Hoje" in the %s menu, which has five chapters', async (_name, props) => {
     const html = await render(props)
     const chapters = [...html.matchAll(/<a[^>]*\btoc-link\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0])
-    expect(chapters.map((a) => /href="([^"]*)"/.exec(a)?.[1])).toEqual(['/painel', '/openings', '/treino', '/play'])
+    expect(chapters.map((a) => /href="([^"]*)"/.exec(a)?.[1])).toEqual(['/painel', '/openings', '/repertorio', '/treino', '/play'])
     const [today, ...others] = chapters
     expect(today).toContain(t.common.nav.today)
     expect(today).toContain(`>${CARDS_TODAY}<`)

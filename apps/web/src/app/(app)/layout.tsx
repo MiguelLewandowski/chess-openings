@@ -35,7 +35,7 @@ const cormorantSc = localFont({
 async function loadCards(today: ShellSummary | null, userId: string): Promise<number> {
   if (!today) return 0
   const reviewed = parseReviewedToday((await cookies()).get(REVIEWED_TODAY_COOKIE)?.value, userId)
-  return reviewsToday(today.due, reviewed.length, today.lastStudyDate)
+  return reviewsToday({ lessons: today.due, ownMoves: today.ownMovesDue ?? 0 }, reviewed.length, today.lastStudyDate)
 }
 
 // A course or lesson that does not exist is a 404 for everyone, not a sign-in page. The language
