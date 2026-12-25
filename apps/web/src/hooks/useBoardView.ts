@@ -35,8 +35,8 @@ export function useBoardView(): BoardView {
 
   return useMemo(() => {
     if (refuted) {
-      const [shown, lastMove] = replied === refuted ? [refuted.replyFen, refuted.replySquares] : [refuted.fen, refuted.squares]
-      return { fen: shown, lastMove, shapes: [], open: false, told: false }
+      const shown = (replied === refuted && refuted.reply) || refuted
+      return { fen: shown.fen, lastMove: shown.squares, shapes: [], open: false, told: false }
     }
     const kept = lookingAt === null ? undefined : findNode(exerciseMoves, lookingAt)
     if (kept) {

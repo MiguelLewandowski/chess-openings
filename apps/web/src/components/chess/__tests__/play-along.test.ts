@@ -165,6 +165,19 @@ describe('a question in the line', () => {
     expect(page()).toMatch(/<h2 class="ls-question">(<[^>]+>)*Onde ele fica melhor\?/)
   })
 
+  it('says why when the move leaves nothing to answer, and keeps it on a small phone', () => {
+    const moves = [first, second, { ...third, alternatives: { also: [], miss: [{ san: 'Nh3', share: 0, loss: 10, line: [], why: 'Afoga o rei preto: é empate.' }] } }]
+    store().setupExercise(ASKED.initialFen, moves, { step: 'play', coached: true, questions: { [third.fen]: null } })
+    store().playNextMove()
+    store().playNextMove()
+    store().handlePlayerMove('g1', 'h3')
+    const html = page()
+    expect(text(html)).toContain('2.Ch3 Afoga o rei preto: é empate.')
+    expect(text(html)).not.toContain('respondem')
+    expect(html).not.toContain('ls-why')
+    expect(text(html)).toContain(t.play.ask.again)
+  })
+
   it('says what the other side answers to a move that does not work, and why', () => {
     reach({ [third.fen]: null })
     store().handlePlayerMove('g1', 'h3')

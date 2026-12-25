@@ -58,17 +58,18 @@ export function useAnswering() {
       return { text: hintLevel === 0 ? `${off} ${a.offNext}` : off }
     }
     const move = label(refutation)
-    const reply = format(playerColor === 'white' ? a.reply.black : a.reply.white, { move: label({ san: refutation.reply, fen: refutation.replyFen }) })
+    const reply = refutation.reply && format(playerColor === 'white' ? a.reply.black : a.reply.white, { move: label(refutation.reply) })
     const mild = refutation.mild && !why.text && a.mild
     return {
       text: [`${move}.`, reply, why.text || mild].filter(Boolean).join(' '),
-      late: refuted,
+      late: refuted && reply !== null,
       past: !refuted,
       shown: (
         <>
           <s>{move}</s> {reply}
           {why.text && (
-            <span className="ls-why">
+            // On a small phone the reply alone stays, when there is one.
+            <span className={reply ? 'ls-why' : undefined}>
               {' '}
               <GlossaryText text={why.text} language={why.language} />
             </span>
