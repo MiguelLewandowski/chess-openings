@@ -34,7 +34,7 @@ const PHONE_ROWS_INSTRUCTED = 2
 // ("take the rook"): they stay above the page. What the author says after it stays hidden.
 // `review`: days since the line was last played, and how many of its paths were already seen.
 export function MemorySheet({ place, instructed = false, review }: { place: LessonPlace; instructed?: boolean; review?: Pick<ReviewRun, 'daysAway' | 'paths'> }) {
-  const { fen, status, comment, hintLevel, mistakes, missed, helped, intro, exerciseMoves, startNodeId, currentNodeId, requestHint, playNextMove } = useGameStore()
+  const { fen, status, comment, resumedAt, hintLevel, mistakes, missed, helped, intro, exerciseMoves, startNodeId, currentNodeId, requestHint, playNextMove } = useGameStore()
   const { t, locale } = useI18n()
   const a = t.play.ask
   const r = t.play.recall
@@ -76,7 +76,8 @@ export function MemorySheet({ place, instructed = false, review }: { place: Less
   }
   const asked = line.slice(0, at + 1).findLast((move) => move.isOpponentResponse)
   const task = useNarration(coachLine.text((instructed && (asked ? coachComment(asked) : intro)) || ''))
-  const opening = answers.length === 0 && first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
+  const resumed = resumedAt !== null && resumedAt === currentNodeId
+  const opening = answers.length > 0 ? null : resumed ? t.play.resumed : first && !task.text ? (review ? plural(locale, review.daysAway, r.review) : r.intro) : null
   const said = opening ? [opening] : answers
 
   const open = rows.filter((row) => !row.ahead).length
@@ -210,7 +211,8 @@ export function MemoryPage({
   return (
     <ol className={cn('ls-page', className)} style={{ '--l': rows.length } as CSSProperties} aria-label={label} data-words={words || undefined}>
       {rows.map((row, index) => (
-        <li key={row.number} data-near={row.ahead ? 'ahead' : near?.(index)} aria-hidden={row.ahead || undefined}>
+        // `data-gap`: at the lesson's end the page is cut, and the margin says that moves were left out.
+        <li key={row.number} data-near={row.ahead ? 'ahead' : near?.(index)} data-gap={(index > 0 && row.number > rows[index - 1].number + 1) || undefined} aria-hidden={row.ahead || undefined}>
           <span className="ls-number">
             {[row.white, row.black].some((cell) => cell?.state === 'failed') && (
               <svg className="ls-ring" viewBox="0 0 30 26" aria-hidden>

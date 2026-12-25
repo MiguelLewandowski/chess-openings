@@ -345,24 +345,27 @@ describe('which moves slipped', () => {
   })
 })
 
-describe('restoreFinishedRun', () => {
-  it('puts a practice run back at the end of the line with what it cost', () => {
+describe('resumeRun', () => {
+  it('puts a report that never reached the server back at the end of its line, with what it cost', () => {
     store().setupExercise(START, LINE, { exerciseId: 'ex' })
-    store().restoreFinishedRun({ mistakes: 2, pieceHints: 1, revealedMoves: 1 })
-    expect(store().status).toBe('completed')
-    expect(store().currentNodeId).toBe('m3')
-    expect(store().fen).toBe(LINE[2].fen)
-    expect(store().mistakes).toBe(2)
-    expect(store().pieceHints).toBe(1)
-    expect(store().revealedMoves).toBe(1)
+    store().resumeRun({ exerciseId: 'ex', mistakes: 2, pieceHints: 1, revealedMoves: 1 })
+    expect(store()).toMatchObject({ status: 'completed', currentNodeId: 'm3', fen: LINE[2].fen, mistakes: 2, pieceHints: 1, revealedMoves: 1, completionStatus: 'idle' })
     expect(store().comment).toEqual(coachLine.copy('lessonCompleted'))
   })
 
-  it('does nothing in the demonstration, which records nothing', () => {
-    store().setupExercise(START, LINE, { exerciseId: 'ex', step: 'play' })
-    store().restoreFinishedRun({ mistakes: 0, pieceHints: 0, revealedMoves: 0 })
-    expect(store().status).toBe('idle')
-    expect(store().currentNodeId).toBeNull()
+  const run = { exerciseId: 'ex', step: 'recall', path: ['e4', 'e5'], mistakes: 1, pieceHints: 1, revealedMoves: 0, missed: [{ move: 2, played: 'd4' }], helped: [], combo: 0, bestCombo: 1, hintLevel: 1, startedAt: 5, completion: null } as const
+
+  it('goes back to the move the student was at, hint on the board included', () => {
+    store().setupExercise(START, LINE, { exerciseId: 'ex' })
+    store().resumeRun({ ...run, path: [...run.path], missed: [...run.missed], helped: [] })
+    expect(store()).toMatchObject({ status: 'idle', currentNodeId: 'm2', fen: LINE[1].fen, mistakes: 1, hintLevel: 1, startedAt: 5, resumedAt: 'm2' })
+  })
+
+  it('shows a recorded end as recorded', () => {
+    const completion = { quality: 4, xpEarned: 10, intervalDays: 1, nextReview: '2026-12-26T00:00:00Z', pawn: null }
+    store().setupExercise(START, LINE, { exerciseId: 'ex' })
+    store().resumeRun({ ...run, path: ['e4', 'e5', LINE[2].san], missed: [...run.missed], helped: [], completion })
+    expect(store()).toMatchObject({ status: 'completed', completion, completionStatus: 'saved' })
   })
 })
 
