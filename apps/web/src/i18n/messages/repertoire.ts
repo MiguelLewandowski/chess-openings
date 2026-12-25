@@ -518,7 +518,7 @@ export const repertoire = defineMessages(
           back: 'Ver qué falta',
         },
         climb: {
-          title: 'Subiste a {band}.',
+          title: 'Subiste a la franja de {band}.',
           to: { UP_TO_1000: 'hasta 1000', FROM_1000: '1000 a 1400', FROM_1400: '1400 a 1800', FROM_1800: 'más de 1800' },
           became: { one: '1 respuesta se volvió común.', other: '{count} respuestas se volvieron comunes.' },
           noAnswer: 'No tienes respuesta a',
