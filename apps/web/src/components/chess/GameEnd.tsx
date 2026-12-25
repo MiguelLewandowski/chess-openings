@@ -142,6 +142,8 @@ export function GameEnd({
   const won = outcome.result === 'win'
   // The first win of all is enough to go up: the title says it.
   const twoInARow = change !== null && change.place.rung > change.from && change.from > 0
+  // A move to look at already says what to do; without one, an encouragement.
+  const tryAgain = !lesson && outcome.result === 'loss' && (change !== null || ladder !== null) && m.ladder.tryAgain
   const gained = change && change.place.rung > change.from && isBotRung(change.place.rung) ? change : null
   const trailNote =
     trailGame === 'counted' ? <PhaseClosedNote read={trailRead} className="leading-6! lg:leading-9!" /> : trailGame === 'not-counted' && (won || !ladder) ? <p className={NOTE}>{t.trail.gameNotCounted}</p> : null
@@ -165,7 +167,7 @@ export function GameEnd({
         {won && trailNote}
         {change && <p className="motion-safe:animate-[fade-in_420ms_ease-out]">
             {/* A phone has one line for it above the pieces, and the title already says who won. */}
-            {twoInARow && <span className={cn('inline-block', gained && 'max-sm:sr-only')}>{t.gameEnd.ladder.twoInARow}</span>} <Sentences>{changeWords(t, change.from, change.place)}</Sentences>
+            {twoInARow && <span className={cn('inline-block', gained && 'max-sm:sr-only')}>{t.gameEnd.ladder.twoInARow}</span>} <Sentences>{[changeWords(t, change.from, change.place), tryAgain].filter(Boolean).join(' ')}</Sentences>
           </p>}
         {/* The prize: the pieces he gets, one by one. It takes the place of the lesson of the game. */}
         {gained && (
@@ -174,8 +176,7 @@ export function GameEnd({
             <BentoArmy rung={gained.place.rung} from={gained.from} className="mx-0.5 mt-1 grid-cols-[repeat(8,22px)] lg:my-0 lg:grid-cols-[repeat(8,36px)]" />
           </>
         )}
-        {/* Lost where there is no easier game to go back to, and with no move to look at. */}
-        {ladder && !change && !lesson && outcome.result === 'loss' && <p>{m.ladder.tryAgain}</p>}
+        {!change && tryAgain && <p>{tryAgain}</p>}
         {lesson && !gained && (
           <p key={lesson.index} className="motion-safe:animate-[fade-in_420ms_ease-out]">
             <span className="text-balance lg:block">
