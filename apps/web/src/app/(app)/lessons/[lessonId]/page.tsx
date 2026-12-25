@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { cache } from "react"
+import { ChallengeLesson } from "@/components/challenge/ChallengeLessonLoader"
 import { LessonFrame } from "@/components/chess/LessonFrame"
 import LessonSession from "@/components/chess/LessonSession"
 import { FirstPosition } from "@/components/chess/FirstPosition"
@@ -258,14 +259,37 @@ export default async function LessonPage({
     const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
     const teaser = opening && !sells ? courseLine(opening, screen.locale, t) : null
 
+    const strip = isDraft && (
+        <PreviewStrip>
+            <PreviewNote course={courseName(lesson.opening.name)} lessonId={lesson.id} lesson={lessonName} />
+        </PreviewStrip>
+    )
+    if (selectedExercise.challenges?.length) {
+        return (
+            <CourseScreenFrame screen={screen} strip={strip}>
+                <main className="flex-1">
+                    <LessonStartBeacon lessonId={lesson.id} />
+                    <ChallengeLesson
+                        key={selectedExercise.id}
+                        exerciseId={selectedExercise.id}
+                        challenges={selectedExercise.challenges}
+                        place={place}
+                        nextUrl={next.url}
+                        nextLabel={next.label}
+                        trail={trail}
+                        trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
+                        invite={isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />}
+                        notice={isDraft || Boolean(screen.notice)}
+                    />
+                </main>
+            </CourseScreenFrame>
+        )
+    }
+
     return (
         <CourseScreenFrame
             screen={screen}
-            strip={isDraft && (
-                <PreviewStrip>
-                    <PreviewNote course={courseName(lesson.opening.name)} lessonId={lesson.id} lesson={lessonName} />
-                </PreviewStrip>
-            )}
+            strip={strip}
         >
             <main className="flex-1">
                 <LessonStartBeacon lessonId={lesson.id} />

@@ -280,7 +280,7 @@ abertura: valor das peças, xeque, mates básicos, táticas, princípios de aber
 finais de peão). Cada lição tem uma demonstração e um capítulo `<lição> | Prática: ...` com
 tarefas; no último passo, todas as respostas em `accept` valem (viram variações). `orientation:
 'black'` faz o aluno jogar de pretas. O gerador joga cada lance no chess.js antes de escrever o
-PGN — o importador corta a linha em silêncio no primeiro lance inválido. A ordem em que o aluno
+PGN — o importador para no primeiro lance inválido. A ordem em que o aluno
 faz os tutoriais está em `TUTORIAL_SEQUENCE` (`packages/domain`), pelo slug do curso.
 
 Nenhuma lição pode ensinar errado, e isso é conferido em duas camadas
@@ -333,6 +333,37 @@ O pedido é o comentário antes do primeiro lance (até 25 palavras), com as mar
 - O importador para, com o número do capítulo, quando a posição é impossível, a regra não aceita
   nenhum lance ou aceita todos, ou a pergunta não tem resposta. `lessons:import <arquivo> --check`
   mostra cada resposta calculada, sem banco.
+
+### Conferindo os desafios antes de importar (`lessons:challenges`)
+
+```bash
+pnpm lessons:challenges desafios.json                  # motor, base de finais e tabuleiro
+pnpm lessons:challenges desafios.json --so-tabuleiro   # sem motor e sem internet
+pnpm lessons:challenges desafios.json --frases         # lista também as frases que ele não sabe conferir
+```
+
+O arquivo é uma lista de desafios, ou `{ "desafios": [...] }`:
+
+```json
+{ "id": "m3", "licao": "O mate do corredor", "ordem": 3, "fen": "...", "vez": "brancas",
+  "tipo": "move", "pede": "Dê o mate.", "aceita": ["Rd8#"], "fala": "", "acerto": "...",
+  "erros": { "Rd7": "A torre não ataca o rei." }, "fonte": "..." }
+```
+
+`aceita` é uma regra da tabela acima, os lances em notação inglesa ou as casas. `verdict` usa `lance`,
+`resposta` e `opcoes`; `play` usa `meta`, `limite` e `rival`. Os nomes do app (`kind`, `ask`, `rule`,
+`accept`, `after`, `misses`...) também servem.
+
+- **ERRO** (o comando sai com código 1): posição impossível ou vez trocada; lance aceito que não faz o
+  que o pedido diz, perde material ou muda o resultado; lance que faz o que o pedido diz e ficou de
+  fora; frase que o tabuleiro desmente ou com mais de 25 palavras.
+- **confira**: o programa não tem certeza, e uma pessoa olha.
+- O pedido é lido por padrões ("dê o mate", "capture o cavalo com o bispo", "fuja", "entre na frente").
+  Se nenhum serve, ele só avisa quando há outro lance tão bom quanto os aceitos.
+- Das frases ele confere só fatos: peça e casa, fileira e coluna, fuga do rei, quem captura, quem entra
+  na frente, defesa, xeque, mate e afogamento. As outras são contadas, não aprovadas.
+
+As regras são lidas do tabuleiro de novo, sem usar o código do importador.
 
 ## Livros de finais (`lessons:livro`)
 

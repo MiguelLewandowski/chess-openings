@@ -170,7 +170,7 @@ export function PuzzleRush() {
   )
 
   return (
-    <PuzzleStage>
+    <PuzzleStage atRest>
       {/* Before the clock runs and after it stops, the sentence says it all. */}
       {phase === 'playing' && counters}
       {(phase === 'ready' || phase === 'loading') && (
