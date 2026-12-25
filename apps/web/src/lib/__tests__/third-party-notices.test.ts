@@ -24,6 +24,7 @@ describe('the copyright notices served at /licencas/avisos.txt', () => {
     ['ONNX Runtime', 'onnxruntime-web 1.23.0 (MIT)'],
     ['what is compiled into ONNX Runtime', 'Eigen'],
     ['scheduler inside Next', 'scheduler (inside Next.js)'],
+    ['the chess pieces', 'Copyright (c) Colin M. L. Burnett'],
     ['EB Garamond', 'The EB Garamond Project Authors'],
   ])('carries the notice of %s', (_, notice) => {
     expect(text).toContain(notice)

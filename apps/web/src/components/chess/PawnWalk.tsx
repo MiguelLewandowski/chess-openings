@@ -1,50 +1,71 @@
 'use client'
 
-import { useEffect } from 'react'
-import { isQueen, type ExerciseCompletion } from '@chess-openings/domain'
-import { EngravedPiece, PawnFile, type EngravedSide } from '@/components/ui'
-import { landingTimes } from '@/components/ui/PrintedBoard'
+import { useEffect, useState } from 'react'
+import { isQueen, studyDaysBetween, type ExerciseCompletion } from '@chess-openings/domain'
+import type { EngravedSide } from '@/components/ui'
+import { FILE_ROWS } from '@/components/ui/PawnFile'
+import { PrintedBoard, landingTimes } from '@/components/ui/PrintedBoard'
 import { useI18n } from '@/i18n/client'
+import { pawnDates, pawnLabel } from '@/lib/pawn'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { formatStudyDate } from '@/lib/study-date'
-import { pawnClosing, pawnLabel } from '@/lib/pawn'
 import { sounds } from '@/lib/sound'
 
-// The end of a lesson told by its pawn: it walks to the square this run earned, and the squares
-// ahead say what it takes to reach them. A pawn that becomes a queen gets the page's one scene:
-// the queen stamped large, with the date. Before the server answers, the room is kept.
-// The words belong to the course's page, so `side` is the colour the student plays in it.
-export function PawnWalk({ completion, side, className }: { completion: ExerciseCompletion | null; side: EngravedSide; className?: string }) {
+const SQUARE = 33
+
+// The end of a lesson told by its pawn: it walks up its file to the square this run earned, and
+// beside each square ahead is the day it can get there. What it did is said in words by the page.
+// `side` is the colour the student plays in the lesson. Without a result (the server has not
+// answered yet, or could not be reached) the pawn's room is kept and nothing is claimed.
+export function PawnWalk({ completion, side }: { completion: ExerciseCompletion | null; side: EngravedSide }) {
   const { t, locale } = useI18n()
-  const pawn = completion?.pawn ?? null
-  const from = pawn?.from
-  const to = pawn?.to
+  const pawn = completion?.pawn
+  if (!pawn) return <div className="ls-file" aria-busy={completion === null} />
 
-  // One sound a walk, as the pawn sets down: wood, or a stamp when it becomes a queen.
-  useEffect(() => {
-    if (from === undefined || to === undefined || to <= from) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const id = window.setTimeout(isQueen(to) ? sounds.queen : sounds.pawnStep, still ? 0 : landingTimes(from, to).at(-1))
-    return () => window.clearTimeout(id)
-  }, [from, to])
-
-  if (!completion) return <div className={className ?? 'h-[241px]'} aria-busy />
-  const closing = pawnClosing(t.pawn, locale, completion)
-  if (!pawn || !closing) return null
-  const last = landingTimes(pawn.from, pawn.to).at(-1) ?? 0
-  // A queen remembered on its day has no way left to walk: the light on its square goes off.
-  const remembered = isQueen(pawn.from) && pawn.daysAway !== null && completion.quality >= 3
+  const now = new Date()
+  const ahead = pawnDates(completion)
+  const written = [{ rank: pawn.to, text: t.pawn.when.today, here: true }, ...ahead.map(({ rank, date }) => ({
+    rank,
+    text: studyDaysBetween(now, date) === 1 ? t.pawn.when.tomorrow : formatStudyDate(locale, date, { day: 'numeric', month: 'short' }).replace(/ de |\./g, (part) => (part === '.' ? '' : ' ')),
+    here: false,
+  }))]
 
   return (
-    <div data-pawn-walk className="flex min-h-0 flex-1 flex-col">
-      <PawnFile side={side} rank={pawn.to} from={pawn.from} label={pawnLabel(t.pawn, locale, pawn.to)} notes={closing.notes} lit={remembered ? pawn.to : null} goesOff className={className}>
-        {closing.promoted ? (
-          <div className="flex min-w-0 flex-1 flex-col items-center justify-center text-center">
-            <EngravedPiece kind="queen" side={side} size={180} className="stamp-down h-auto min-h-0 max-w-full shrink" delay={last} />
-            <p className="mt-1 text-caption text-ink-600">{formatStudyDate(locale, new Date(), { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
-        ) : undefined}
-      </PawnFile>
-      {closing.back && <p className="mt-2 text-caption text-ink-700">{closing.back}</p>}
+    <div data-pawn-walk className="ls-file">
+      <div role="img" aria-label={pawnLabel(t.pawn, locale, pawn.to)}>
+        <PrintedBoard files={[{ key: 'file', rank: pawn.to, lit: ahead[0]?.rank ?? null, from: pawn.from }]} side={side} square={SQUARE} path goal />
+      </div>
+      {/* The day the line comes back is said below; the days after it are a forecast. */}
+      <ol aria-hidden style={{ gridTemplateRows: FILE_ROWS }}>
+        {written.map(({ rank, text, here }) => (
+          <li key={rank} style={{ gridRow: 10 - rank }} data-here={here || undefined}>
+            {text}
+          </li>
+        ))}
+      </ol>
     </div>
   )
+}
+
+// A tap of wood for each square the pawn walks, then the chord that closes the lesson, or the queen's.
+// Answers whether it has arrived: a queen is only named once she stands there.
+export function usePawnLanding(completion: ExerciseCompletion | null, chord: boolean): boolean {
+  const from = completion?.pawn?.from
+  const to = completion?.pawn?.to
+  const [landed, setLanded] = useState(false)
+
+  useEffect(() => {
+    if (from === undefined || to === undefined) return
+    const steps = prefersReducedMotion() ? [] : landingTimes(from, to)
+    const arrive = () => {
+      setLanded(true)
+      if (isQueen(to) && from < to) sounds.queen()
+      else if (chord) sounds.complete()
+    }
+    const timers = steps.map((at) => window.setTimeout(sounds.pawnStep, at))
+    timers.push(window.setTimeout(arrive, (steps.at(-1) ?? 0) + 200))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [from, to, chord])
+
+  return landed
 }

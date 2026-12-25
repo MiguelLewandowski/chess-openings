@@ -5,9 +5,9 @@ import { studentMoveCount } from '@chess-openings/domain'
 import LessonSession, { type SessionExercise } from '@/components/chess/LessonSession'
 import { recordVisitorEvent } from '@/app/actions/metrics.actions'
 import { demoLine, withoutComments } from '@/components/chess/demo-line'
+import { FirstPosition } from '@/components/chess/FirstPosition'
 import { LessonFrame } from '@/components/chess/LessonFrame'
 import { LessonSheet, type LessonPlace } from '@/components/chess/LessonSheet'
-import { MiniBoard } from '@/components/chess/MiniBoard'
 import { ChessWrapper } from '@/lib/chess'
 import { demoCompletion } from '@/lib/demo-completion'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
@@ -23,13 +23,13 @@ import { format } from '@/i18n/format'
 export function HeroLesson({
   nextUrl,
   nextLabel,
-  closingNote,
+  invite,
   className,
 }: {
   nextUrl: string
   nextLabel: string
-  // Under the closing's result: that nothing was kept, and the way to keep it.
-  closingNote?: ReactNode
+  // The closing's one invitation: nothing was kept, and the way to keep it.
+  invite?: ReactNode
   className?: string
 }) {
   const { t } = useI18n()
@@ -41,17 +41,13 @@ export function HeroLesson({
   )
 
   const lessonRef = useRef<HTMLDivElement>(null)
-  const live = useGameStore((s) => s.exerciseId === watch.id || s.exerciseId === practice.id)
-
   const place = { title: t.home.heroLesson.course }
 
   return (
     <div ref={lessonRef} id="hero-licao" className={className}>
-      {/* The starting position as plain HTML: on a slow phone it is there seconds before the
-          script that makes the board playable, which then takes its place. */}
       <LessonFrame
         embedded
-        first={!live && <MiniBoard fen={ChessWrapper.STARTING_FEN} label={t.lesson.reader.start} className="absolute inset-0 rounded-none border-0 shadow-none" />}
+        first={<FirstPosition watch={watch} practice={practice} at="start" label={t.lesson.reader.start} />}
       >
         <LessonSession
           place={place}
@@ -61,7 +57,7 @@ export function HeroLesson({
           nextLabel={nextLabel}
           tracker={<DemoCompletion lesson={lessonRef} />}
           hasPawn
-          closingNote={closingNote}
+          invites={{ account: invite }}
           // A visitor has no day's page to go back to (it would send them to the login).
           backToToday={false}
           demo

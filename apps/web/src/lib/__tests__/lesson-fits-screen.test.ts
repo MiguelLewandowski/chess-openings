@@ -55,20 +55,19 @@ describe('the lesson fits the screen', () => {
   })
 
   it('keeps the way on after the lesson in the foot, which never scrolls', () => {
-    const reader = read('components/chess/LessonReader.tsx')
-    const foot = reader.indexOf('data-closing-actions')
+    const end = read('components/chess/LessonEnd.tsx')
+    const foot = end.indexOf('data-closing-actions')
     expect(foot).toBeGreaterThan(-1)
-    expect(reader.indexOf('href={nextLessonUrl}', foot)).toBeGreaterThan(foot)
-    expect(reader).toContain('line-clamp-4')
+    expect(end.indexOf(': nextUrl}', foot)).toBeGreaterThan(foot)
+    expect(end.indexOf('</LessonSheet>', foot)).toBeGreaterThan(end.indexOf(': nextUrl}', foot))
   })
 
   // The drawing is an <svg> as tall as its box, and its width comes from that height: in a box
   // without one the pawn's file was drawn zero pixels wide.
-  it('gives the pawn at the end a height of its own, side by side and on a phone', () => {
+  it('gives the pawn at the end a height of its own', () => {
     const css = read('components/chess/lesson.css').replaceAll('\r', '')
-    expect(declares(css, '.ls-pawn', 'height: 170px')).toBe(true)
-    expect(declares(css, '  .ls-pawn', 'height: clamp(')).toBe(true)
-    const pawn = read('components/chess/LessonReader.tsx').match(/<PawnWalk [^>]*className="([^"]*)"/)?.[1]
-    expect(pawn).toBe('ls-pawn')
+    expect(declares(css, '.ls-file svg', 'height: calc(var(--sq)')).toBe(true)
+    expect(declares(css, '.ls-stays', '--sq: 27px')).toBe(true)
+    expect(read('components/chess/PawnWalk.tsx')).toContain('className="ls-file"')
   })
 })

@@ -12,11 +12,11 @@ export function GuestSaveInvite({
   next: string
 }) {
   return (
-    <p className="mt-2 border-t border-paper-edge pt-2 text-caption leading-snug text-ink-600">
-      {t.saveBody}{' '}
-      <Link href={`/register?next=${encodeURIComponent(next)}`} className="link-pen font-semibold">
+    <>
+      <p className="ls-ask">{t.saveBody}</p>
+      <Link href={`/register?next=${encodeURIComponent(next)}`} className="ls-link">
         {t.save}
       </Link>
-    </p>
+    </>
   )
 }
