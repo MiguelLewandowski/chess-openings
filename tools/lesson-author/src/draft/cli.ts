@@ -121,7 +121,7 @@ async function main(): Promise<void> {
     if (builder.book.size === 0) {
       throw new Error(
         'O explorer da Lichess não devolveu partidas depois dos lances iniciais. Confira se ' +
-          'explorer.lichess.ovh responde e o LICHESS_TOKEN, e rode de novo (falhas não ficam no cache).',
+          'explorer.lichess.org responde e o LICHESS_TOKEN, e rode de novo (falhas não ficam no cache).',
       )
     }
     log('  completando as linhas principais e ordenando as lições...')
