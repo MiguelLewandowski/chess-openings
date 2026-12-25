@@ -171,9 +171,10 @@ export function classifyMistake(fen: string, played: string, best: string, playe
   return { kind: 'inaccuracy', piece: null }
 }
 
-// `analyses[i]` is the analysis of plies[i].fen; `final` the one of the position after the last
-// move. Only the student's moves are judged, and only where the engine knew a different move.
-export function keyMoments(plies: ReviewPly[], analyses: PositionAnalysis[], final: PositionAnalysis, player: SparringColor): KeyMoment[] {
+// Every costly move of the student, in the order played. `analyses[i]` is the analysis of
+// plies[i].fen; `final` the one of the position after the last move. Only the student's moves are
+// judged, and only where the engine knew a different move.
+export function costlyMoves(plies: ReviewPly[], analyses: PositionAnalysis[], final: PositionAnalysis, player: SparringColor): KeyMoment[] {
   const moments: KeyMoment[] = []
   plies.forEach((ply, i) => {
     const turn = new Chess(ply.fen).turn()
@@ -195,6 +196,11 @@ export function keyMoments(plies: ReviewPly[], analyses: PositionAnalysis[], fin
     })
   })
   return moments
+}
+
+// The ones that cost the most: the marks of the review.
+export function keyMoments(moments: readonly KeyMoment[]): KeyMoment[] {
+  return [...moments]
     .sort((a, b) => b.drop - a.drop || a.index - b.index)
     .slice(0, KEY_MOMENTS)
     .sort((a, b) => a.index - b.index)
