@@ -312,6 +312,28 @@ O teste `src/__tests__/tutorial-check.test.ts` roda as duas camadas (a de engine
 `STOCKFISH_PATH`; o CI não tem Stockfish e pula) e prova que cada checagem reprova um caso
 quebrado de propósito.
 
+## Lições de desafios
+
+Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
+demonstração e da prática: capítulos `Lição | Desafio 1`, `Lição | Desafio 2`… O primeiro leva
+`[LessonKey]`, `[Module]` e `[Promise]`. Exemplo completo: `apps/api/test/fixtures/desafios.pgn`.
+
+O pedido é o comentário antes do primeiro lance (até 25 palavras), com as marcas `[%csl]`/`[%cal]`.
+**A resposta certa sai das regras do xadrez na importação**, não do autor.
+
+| `[Challenge]` | O que a pessoa faz | Tags |
+|---|---|---|
+| `move` | um lance | `[Accept]`: `mate`, `check`, `capture`, `safe-capture`, `flee`, `block` ou `to:e4,e5`. Sem `[Accept]`, os lances certos são os escritos (com variantes) |
+| `verdict` | diz se é mate | `[Choices "mate,check,stalemate"]` (padrão `mate,check`); pode ter um lance, jogado antes da pergunta |
+| `squares` | toca em 1 a 8 casas | `[Accept]`: `king-flights`, `hanging`, `checker`, `attacked-by:e4` ou as casas (`e4,d5`) |
+| `play` | joga até a meta | `[Goal]`: `mate`, `promote`, `capture-all`; `[Limit "15"]`; `[Rival]`: `still`, `random`, `defends` |
+
+- `[After "..."]` é a frase depois do acerto.
+- Erro conhecido: o lance marcado com `$2` (ou `?`) e um comentário, que vale mais que o motivo calculado.
+- O importador para, com o número do capítulo, quando a posição é impossível, a regra não aceita
+  nenhum lance ou aceita todos, ou a pergunta não tem resposta. `lessons:import <arquivo> --check`
+  mostra cada resposta calculada, sem banco.
+
 ## Livros de finais (`lessons:livro`)
 
 Um livro é um JSON em [`livros/`](livros/) com a mesma forma dos tutoriais (lição =

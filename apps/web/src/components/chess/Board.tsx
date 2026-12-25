@@ -1,134 +1,88 @@
 'use client'
 
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { isRefuted, useGameStore } from '@/store/GameStore'
-import { useEffect, useRef } from 'react'
-
-import { Chessground } from 'chessground'
-import { Api } from 'chessground/api'
-import { ChessWrapper } from '@/lib/chess'
-import { commentHighlights } from '@/lib/comment-squares'
-import { prefersReducedMotion } from '@/lib/reduced-motion'
-import { ALSO_SERVES_MS, REFUSED_MS } from '@/lib/timing'
-import { setBoard } from '@/lib/turn-board'
 import { allMentions, useCommentSquares } from '@/store/CommentSquaresStore'
-import type { Key } from 'chessground/types'
 import { useBoardView } from '@/hooks/useBoardView'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
+import type { Square } from '@/lib/board/squares'
+import { ChessWrapper } from '@/lib/chess'
+import { commentHighlights } from '@/lib/comment-squares'
+import { ALSO_SERVES_MS, REFUSED_MS } from '@/lib/timing'
+import { ChessBoard } from './board/ChessBoard'
 
+// A move a lesson refused, still on its square for a moment so that it is seen.
+interface Refused {
+  // The position it was tried in: with any other, it is over.
+  in: string
+  fen: string
+  move: [Square, Square]
+}
+
+// The board of the lesson and of the drills, fed by the store.
 export default function Board() {
   const playerColor = useGameStore((s) => s.playerColor)
+  const loaded = useGameStore((s) => s.exerciseMoves.length > 0)
   const { fen, lastMove, shapes, open, told } = useBoardView()
   const drawing = useCommentSquares((s) => s.drawing)
-  const boardRef = useRef<HTMLDivElement>(null)
-  // What the board should show now, and the pause while a refused move is still on its square.
-  const settle = useRef<() => void>(() => {})
-  const refused = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const cgRef = useRef<Api | null>(null)
+  const [tried, setTried] = useState<Refused | null>(null)
+  const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(pause.current), [])
   useMoveSounds(fen, playerColor)
 
-  useEffect(() => {
-    if (!boardRef.current || cgRef.current) return
-
-    const { fen: currentFen, playerColor: color } = useGameStore.getState()
-
-    cgRef.current = Chessground(boardRef.current, {
-      fen: currentFen,
-      turnColor: color,
-      orientation: color,
-      animation: { enabled: !prefersReducedMotion() },
-      premovable: { enabled: false },
-      movable: { color, free: false, dests: ChessWrapper.getLegalMovesMap(currentFen) },
-      events: {
-        move: (orig, dest) => {
-          const putBack = () => {
-            refused.current = null
-            settle.current()
-          }
-          // Held from before the answer, so the screen it brings does not take the piece back at once.
-          refused.current = setTimeout(putBack, REFUSED_MS)
-          const accepted = useGameStore.getState().handlePlayerMove(orig, dest)
-          const { coached, comment } = useGameStore.getState()
-          // The board itself shows why: the piece stays and the other side answers.
-          if (isRefuted(useGameStore.getState())) {
-            clearTimeout(refused.current)
-            refused.current = null
-            return
-          }
-          if (!accepted && coached) {
-            if (comment.kind !== 'move' || comment.key !== 'alsoServes') return
-            clearTimeout(refused.current)
-            refused.current = setTimeout(putBack, ALSO_SERVES_MS)
-            return
-          }
-          clearTimeout(refused.current)
-          putBack()
-        },
-      },
-    })
-
-    return () => {
-      if (refused.current) clearTimeout(refused.current)
-      cgRef.current?.destroy()
-      cgRef.current = null
-    }
-  }, [])
-
-
-  useEffect(() => {
-    if (!cgRef.current) return
-
-    const isWhiteTurn = fen.split(' ')[1] === 'w'
-    const color = isWhiteTurn ? 'white' : 'black'
-
-    const show = () => {
-      if (cgRef.current) setBoard(cgRef.current, {
-        fen,
-        // Set on every change, not only at mount: moving between exercises (e.g. from a
-        // White lesson to a card, or across repertoires) reuses this board.
-        orientation: playerColor,
-        turnColor: color,
-        lastMove,
-        premovable: { enabled: false },
-        movable: {
-          color: playerColor,
-          free: false,
-          dests: open ? ChessWrapper.getLegalMovesMap(fen) : new Map(),
-        },
-        drawable: {
-          enabled: true,
-          visible: true,
-          autoShapes: shapes,
-        },
-      })
-    }
-    settle.current = show
-    if (!refused.current) show()
-  }, [fen, lastMove, shapes, open, playerColor])
+  const refused = tried?.in === fen ? tried : null
+  const canMove = open && !refused
+  const moves = useMemo(() => (canMove ? ChessWrapper.getLegalMovesMap(fen) : undefined), [canMove, fen])
 
   // The squares the comment on screen cites, framed; the one pointed at in the text, stronger.
   // A circle drawn for the sentence already marks its square.
   const sources = useCommentSquares((s) => s.sources)
   const focused = useCommentSquares((s) => s.focused?.squares ?? null)
   const quiet = told && drawing === null
-  useEffect(() => {
-    const circled = (drawing ?? []).filter((shape) => !shape.dest).map((shape) => shape.orig)
-    const custom = quiet ? new Map<Key, string>() : (commentHighlights({ mentions: allMentions(sources), circled, focused }) as Map<Key, string>)
-    cgRef.current?.set({ highlight: { custom } })
-  }, [sources, focused, drawing, quiet])
+  const marks = useMemo(() => {
+    if (quiet) return undefined
+    const circled = (drawing ?? []).filter((drawn) => !drawn.to).map((drawn) => drawn.from)
+    return commentHighlights({ mentions: allMentions(sources), circled, focused })
+  }, [quiet, drawing, sources, focused])
+
+  function play(from: Square, to: Square) {
+    if (useGameStore.getState().handlePlayerMove(from, to)) return
+    const after = useGameStore.getState()
+    // The board itself shows why: the piece stays and the other side answers.
+    if (isRefuted(after)) return
+    const { coached, comment } = after
+    const attempt = coached ? ChessWrapper.playMove(fen, { from, to, promotion: 'q' }) : null
+    if (!attempt) return
+    const alsoServes = comment.kind === 'move' && comment.key === 'alsoServes'
+    clearTimeout(pause.current)
+    setTried({ in: fen, fen: attempt.newFen, move: [from, to] })
+    pause.current = setTimeout(() => setTried(null), alsoServes ? ALSO_SERVES_MS : REFUSED_MS)
+  }
 
   // Whoever already goes for another move does not wait for the refused one: it returns before the
   // board reads the touch, which would otherwise be lost.
-  const takeBack = () => {
-    if (!refused.current) return
-    clearTimeout(refused.current)
-    refused.current = null
-    settle.current()
+  function takeBack() {
+    if (!refused) return
+    clearTimeout(pause.current)
+    flushSync(() => setTried(null))
   }
 
   return (
-    <div className="flex flex-col items-center w-full h-full" onPointerDownCapture={takeBack}>
-      <div ref={boardRef} className="w-full h-full mx-auto" />
+    <div className="h-full w-full" onPointerDownCapture={takeBack}>
+      {/* Until the script opens an exercise there is no position to show. */}
+      {loaded && (
+        <ChessBoard
+          fen={refused?.fen ?? fen}
+          side={playerColor}
+          moves={moves}
+          onMove={play}
+          lastMove={refused?.move ?? lastMove}
+          drawings={shapes}
+          marks={marks}
+          drawable
+        />
+      )}
     </div>
   )
 }

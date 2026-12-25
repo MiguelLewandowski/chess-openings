@@ -1,22 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Link from 'next/link'
-import { Chessground } from 'chessground'
-import type { Api } from 'chessground/api'
-import type { DrawShape } from 'chessground/draw'
-import type { Key } from 'chessground/types'
 import { Chess } from 'chess.js'
 import { ArrowLeft, Flag, Lightbulb, RefreshCcw, Scale, Undo2, Users, X } from 'lucide-react'
 import { isUnaidedGame, type SparringReward, type TrailProgress } from '@chess-openings/domain'
 import { PhaseClosedNote, SeeTrailLink, TrailNextButton, useTrailAdvance } from '@/components/trail/TrailNext'
 import { TRAIL_PATH } from '@/lib/trail'
 import { Button, buttonClasses } from '@/components/ui'
+import type { Drawing } from '@/lib/board/drawing'
+import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
 import { cn } from '@/lib/cn'
 import { material, stepView } from '@/lib/game-panel'
 import { NO_HELP, gameReport, plyAfter, redoFrom, sideToMove, sparringOutcome, type GameHelpCount, type Ply, type SparringColor, type SparringOutcome, type SparringReport, type PlayBackLink } from '@/lib/sparring'
 import { browserSessionStorage } from '@/lib/pending-completion'
+import { answerOr } from '@/lib/server-action'
 import { readSavedGame, saveGame, type SavedGame } from '@/lib/saved-game'
 import { botLevel, chooseBotMove, networkTemperature, slipRateAt, type BotLevelKey } from '@/lib/sparring-bot'
 import { uciToSan } from '@/lib/sparring-review'
@@ -25,13 +24,13 @@ import { MaiaPlayer } from '@/lib/maia-player'
 import { StockfishEngine } from '@/lib/stockfish'
 import { useEngineEvaluation } from '@/hooks/useEngineEvaluation'
 import { useMoveSounds } from '@/hooks/useMoveSounds'
-import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { sounds } from '@/lib/sound'
 import { sparringEndSound } from '@/lib/sound-cues'
 import { SoundToggle } from '@/components/habit/SoundToggle'
 import { recordSparringGameAction, type SparringActionResult } from '@/app/actions/sparring.actions'
 import { NotationToggle } from './NotationToggle'
-import { ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
+import { ChessBoard } from './board/ChessBoard'
+import { NO_ANSWER, ReviewComment, ReviewFinish, SparringRewardNote, useMomentArrows, useSparringReview } from './SparringReview'
 import { BoardColumn, GameBoardFrame, GameEvalBar, PlayScreen, PlayerBar } from './GameScreen'
 import { GameMoveList, GameNav } from './GameMoves'
 import { GameBookNoteText } from './GameBookNoteText'
@@ -58,6 +57,13 @@ function resultScore(outcome: SparringOutcome, player: SparringColor): string {
   const whiteWon = (outcome.result === 'win') === (player === 'white')
   return whiteWon ? '1-0' : '0-1'
 }
+
+// 'e2e4' as an arrow, 'e2' as a circle.
+const uciDrawing = (uci: string, ink: Drawing['ink']): Drawing => ({
+  from: uci.slice(0, 2) as Square,
+  to: (uci.slice(2, 4) || undefined) as Square | undefined,
+  ink,
+})
 
 // Typing in a field must not move through the game.
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -115,8 +121,6 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const [viewed, setViewed] = useState<number | null>(null)
   const [overlayClosed, setOverlayClosed] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const boardRef = useRef<HTMLDivElement>(null)
-  const cgRef = useRef<Api | null>(null)
   const engineRef = useRef<StockfishEngine | null>(null)
   const networkRef = useRef<MaiaPlayer | null>(null)
   const recordedRef = useRef<string | null>(saved?.reward ? saved.gameId : null)
@@ -132,8 +136,6 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
   const last = plies.length - 1
   const viewedPly = viewed ?? last
   const fen = plies[last].fen
-  // What the board opens with, so a kept game does not fly its pieces in from the start.
-  const [firstShown] = useState(fen)
   const boardOutcome = sparringOutcome(plies.map((p) => p.fen), player)
   const outcome: SparringOutcome | null = boardOutcome ?? (resigned ? { result: 'loss', reason: 'resigned' } : null)
   const phase: Phase = outcome ? 'over' : sideToMove(fen) === player ? 'player' : 'engine'
@@ -176,46 +178,18 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     }
   }, [])
 
-  useEffect(() => {
-    if (!boardRef.current || cgRef.current) return
-    cgRef.current = Chessground(boardRef.current, {
-      fen: firstShown,
-      orientation: player,
-      animation: { enabled: !prefersReducedMotion() },
-      premovable: { enabled: false },
-      movable: { color: player, free: false, dests: new Map() },
-      // Chessground only offers legal destinations; promotion is always to a queen, like in
-      // the lessons.
-      events: { move: (orig, dest) => play(`${orig}${dest}`) },
-    })
-    return () => {
-      cgRef.current?.destroy()
-      cgRef.current = null
-    }
-  }, [firstShown, player, play])
-
   // The board shows the live game or the move looked at; on a costly move of the review, the
   // position before it with the move played (red) and the better one (green).
   const live = viewed === null && !focus
-  useEffect(() => {
-    const shown = plies[shownIndex]
-    const shapes: DrawShape[] = []
-    if (focus) {
-      shapes.push({ orig: focus.played.slice(0, 2) as Key, dest: focus.played.slice(2, 4) as Key, brush: 'red' })
-      shapes.push({ orig: focus.best.slice(0, 2) as Key, dest: focus.best.slice(2, 4) as Key, brush: 'green' })
-    } else if (live && hint && hint.stage !== 'thinking') {
-      const from = hint.move.slice(0, 2) as Key
-      shapes.push(hint.stage === 'piece' ? { orig: from, brush: 'green' } : { orig: from, dest: hint.move.slice(2, 4) as Key, brush: 'green' })
-    }
-    cgRef.current?.set({
-      fen: shown.fen,
-      turnColor: sideToMove(shown.fen),
-      lastMove: (shown.lastMove as [Key, Key] | null) ?? undefined,
-      check: new Chess(shown.fen).inCheck(),
-      movable: { color: player, free: false, dests: live && phase === 'player' ? ChessWrapper.getLegalMovesMap(shown.fen) : new Map() },
-    })
-    cgRef.current?.setAutoShapes(shapes)
-  }, [plies, shownIndex, phase, player, focus, hint, live])
+  const mayMove = live && phase === 'player'
+  // Only legal destinations; promotion is always to a queen, like in the lessons.
+  const moves = useMemo(() => (mayMove ? ChessWrapper.getLegalMovesMap(shownFen) : undefined), [mayMove, shownFen])
+  const inCheck = useMemo(() => new Chess(shownFen).inCheck(), [shownFen])
+  const drawings = focus
+    ? [uciDrawing(focus.played, 'red'), uciDrawing(focus.best, 'green')]
+    : live && hint && hint.stage !== 'thinking'
+      ? [uciDrawing(hint.stage === 'piece' ? hint.move.slice(0, 2) : hint.move, 'green')]
+      : undefined
 
   // The bot's move: the network that plays like people where the level uses it; otherwise, or when
   // it is late, the engine lists its candidates and the level picks one.
@@ -265,7 +239,11 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     recordedRef.current = gameId
     const report = gameReport({ gameId, plies, player, resigned: endReason === 'resigned', level: levelKey, help, lessonId })
     reportRef.current = report
-    recordSparringGameAction(report).then((result) => setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed'))
+    void answerOr(recordSparringGameAction(report), NO_ANSWER).then((result) => {
+      // A late answer belongs to its own game, not to the next one already on the board.
+      if (reportRef.current !== report) return
+      setReward(result.status === 'ok' ? result.reward : result.status === 'signed-out' ? null : 'failed')
+    })
   }, [endReason, gameId, plies, player, levelKey, help, lessonId])
 
   useEffect(() => {
@@ -306,9 +284,9 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
 
   const resendGame = useCallback(async (): Promise<SparringActionResult> => {
     const report = reportRef.current
-    if (!report) return { status: 'error' }
-    const result = await recordSparringGameAction(report)
-    if (result.status === 'ok') setReward(result.reward)
+    if (!report) return NO_ANSWER
+    const result = await answerOr(recordSparringGameAction(report), NO_ANSWER)
+    if (result.status === 'ok' && reportRef.current === report) setReward(result.reward)
     return result
   }, [])
 
@@ -351,6 +329,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
     setConfirmResign(false)
     setHint(null)
     setReward(null)
+    reportRef.current = null
     setReviewOn(false)
     setViewed(null)
     setOverlayClosed(false)
@@ -444,7 +423,16 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
           evalBar={showEval && <GameEvalBar evaluation={evaluation} orientation={player} />}
         >
           <GameBoardFrame>
-            <div ref={boardRef} className="h-full w-full" />
+            <ChessBoard
+              fen={shownFen}
+              side={player}
+              moves={moves}
+              onMove={(from, to) => play(`${from}${to}`)}
+              lastMove={plies[shownIndex].lastMove as [Square, Square] | null}
+              check={inCheck}
+              drawings={drawings}
+              drawable
+            />
           </GameBoardFrame>
           {showOverlay && outcome && (
             <div className="absolute inset-0 z-10 grid place-items-center bg-black/35 p-4">
@@ -473,7 +461,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                   {resultScore(outcome, player)} · {m.outcome[outcome.reason]}
                 </p>
                 <div className="mt-2">
-                  <SparringRewardNote reward={reward} kind="game" />
+                  <SparringRewardNote reward={reward} kind="game" onRetry={resendGame} />
                 </div>
                 {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-2" />}
                 {trailGame === 'counted' && <PhaseClosedNote read={trailRead} />}
@@ -599,7 +587,7 @@ function SparringGame({ address, startFen, player, level: levelKey, lessonId, ba
                 <div role="status" className="flex flex-col gap-0.5">
                   <p className={cn('font-display text-[20px] font-semibold', outcome.result === 'win' ? 'text-success' : 'text-ink-900')}>{outcomeTitle}</p>
                   <p className="text-[16px] text-ink-600">{m.outcome[outcome.reason]}</p>
-                  <SparringRewardNote reward={reward} kind="game" />
+                  <SparringRewardNote reward={reward} kind="game" onRetry={resendGame} />
                   {bookNote && <GameBookNoteText note={bookNote} onRedo={redo} className="mt-1" />}
                 </div>
               ) : (

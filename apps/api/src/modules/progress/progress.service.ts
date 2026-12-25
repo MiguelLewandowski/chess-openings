@@ -44,6 +44,7 @@ import {
   lessonTrack,
   levelFromXp,
   mainLine,
+  parseChallenges,
   shelfPath,
   studentSide,
   type ContinueLesson,
@@ -292,6 +293,7 @@ export class ProgressService {
         cardKind: true,
         lessonId: true,
         initialFen: true,
+        challenges: true,
         moves: { select: { id: true, parentId: true, san: true, fen: true, isOpponentResponse: true } },
         lesson: {
           select: {
@@ -324,7 +326,8 @@ export class ProgressService {
       userId,
       exerciseId,
       attempt,
-      studentMoves: !isTutorial ? studentMoveCount(exercise.moves) : undefined,
+      // In a series, each challenge is one thing asked.
+      studentMoves: !isTutorial ? (parseChallenges(exercise.challenges)?.length ?? studentMoveCount(exercise.moves)) : undefined,
       hasPawn: exercise.type === 'PRACTICE' && exercise.cardKind === null && !isTutorial,
     }, now)
     const unlockedBefore = await tx.userAchievement.findMany({ where: { userId }, select: { key: true } })

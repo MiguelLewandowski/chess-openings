@@ -1,3 +1,4 @@
+import type { Square } from './board/squares'
 // The squares a lesson comment talks about ("o peão de d5", "Cf3", "3...Bd6", "a coluna h"), so the
 // board can show them while the comment is read, as Chessable and Lichess studies do with the moves
 // of their text. Pure text reading: the board and the text decide how to show them.
@@ -92,24 +93,23 @@ interface HighlightInput {
   focused?: string[] | null
 }
 
-// The board's square classes (chessground `highlight.custom`): a cited square is framed, a cited
+// The names chess-board.css draws the squares by: a cited square is framed, a cited
 // file lightly tinted, and the one pointed at in the text reinforced.
-export function commentHighlights({ mentions, circled = [], focused = null }: HighlightInput): Map<string, string> {
-  const base = new Map<string, string>()
-  const skip = new Set(circled)
+export function commentHighlights({ mentions, circled = [], focused = null }: HighlightInput): Map<Square, string> {
+  const base = new Map<Square, string>()
+  const skip = new Set(circled as Square[])
   for (const mention of mentions) {
-    for (const square of mention.squares) {
-      if (mention.kind === 'file' && !base.has(square)) base.set(square, 'comment-line')
-      if (mention.kind === 'square' && !skip.has(square)) base.set(square, 'comment-mark')
+    for (const square of mention.squares as Square[]) {
+      if (mention.kind === 'file' && !base.has(square)) base.set(square, 'line')
+      if (mention.kind === 'square' && !skip.has(square)) base.set(square, 'cited')
     }
   }
-  for (const square of skip) if (base.get(square) === 'comment-mark') base.delete(square)
+  for (const square of skip) if (base.get(square) === 'cited') base.delete(square)
 
-  const classes = new Map<string, string>()
-  for (const [square, klass] of base) classes.set(square, klass)
-  for (const square of focused ?? []) {
+  const classes = new Map(base)
+  for (const square of (focused ?? []) as Square[]) {
     const klass = classes.get(square)
-    classes.set(square, klass ? `${klass} comment-focus` : 'comment-focus')
+    classes.set(square, klass ? `${klass} pointed` : 'pointed')
   }
   return classes
 }

@@ -1,5 +1,6 @@
 import type { CoachInsight } from '../services/ICoachService'
 import type { VisualMarkers } from '../services/IPgnParser'
+import type { Challenge } from './Challenge'
 import type { Language } from './Language'
 import type { MoveAlternatives } from './MoveAlternatives'
 import type { MoveSource } from './MoveSource'
@@ -30,6 +31,8 @@ export interface IngestExerciseData {
   description: string | null
   initialFen: string
   moves: IngestMoveNode[]
+  // The practice of a lesson made of challenges, in order; it has no moves of its own.
+  challenges?: Challenge[] | null
 }
 
 export interface IngestLessonData {

@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { BoardResizeHandle } from './BoardResizeHandle'
 import { formatEvaluation, whiteShare, type Evaluation } from '@/lib/eval-bar'
 import type { CapturedRole, MaterialSide } from '@/lib/game-panel'
+import { initialOf } from '@/lib/initial'
 import type { SparringColor } from '@/lib/sparring'
 
 // The game screen of /play, laid out like Lichess and Chess.com: the board is the protagonist
@@ -124,7 +125,7 @@ export function PlayerBar({
           bot ? 'bg-(--board-frame) text-brass-light' : 'bg-surface-sunken text-ink-900 shadow-[inset_0_0_0_1px_var(--color-border-strong)]',
         )}
       >
-        {name.slice(0, 1).toUpperCase()}
+        {initialOf(name)}
       </span>
       <p className="flex items-baseline gap-1.5 min-w-0 shrink">
         <span className="truncate text-[17px] font-semibold text-ink-900">{name}</span>

@@ -88,9 +88,9 @@ export async function insertContent(
   const lessons: Prisma.LessonCreateManyInput[] = []
   const exercises: Prisma.ExerciseCreateManyInput[] = []
   const moves: Prisma.MoveCreateManyInput[] = []
-  const addExercise = (lessonId: string, { title, type, cardKind, description, initialFen, moves: tree }: IngestExerciseData) => {
+  const addExercise = (lessonId: string, { title, type, cardKind, description, initialFen, challenges, moves: tree }: IngestExerciseData) => {
     const id = nextId()
-    exercises.push({ id, title, type, cardKind, description, initialFen, lessonId })
+    exercises.push({ id, title, type, cardKind, description, initialFen, lessonId, challenges: challenges ? JSON.parse(JSON.stringify(challenges)) : undefined })
     collectMoves(tree, id, null, moves, nextId)
   }
   for (const { sourceKey, title, order, branch, quickStart, promise, exercises: own } of content.lessons) {
