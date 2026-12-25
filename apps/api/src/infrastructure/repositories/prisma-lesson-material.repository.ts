@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { boardKey, popularMistakes, sideToMove, type EngineNote, type FoundExcerpt, type ILessonMaterialRepository, type MoveAlternatives, type PopularMove, type PositionNotes } from '@chess-openings/domain'
+import { boardKey, EXCERPTS_BY_BOARD, EXCERPTS_BY_WORDS, popularMistakes, sideToMove, type EngineNote, type ExcerptQuestion, type FoundExcerpt, type ILessonMaterialRepository, type MoveAlternatives, type PopularMove, type PositionNotes } from '@chess-openings/domain'
+import { lectureSearch, type LectureHit } from '../assistant/search/lecture-search'
 import { ChessWrapper } from '../chess'
 import { PrismaService } from '../prisma.service'
 
@@ -31,8 +32,19 @@ export class PrismaLessonMaterialRepository implements ILessonMaterialRepository
     return { notes, popular: popularAt(moves.filter((move) => move.board === boardKey(fen))) }
   }
 
-  async findExcerpts(): Promise<{ byBoard: FoundExcerpt[]; byWords: FoundExcerpt[] }> {
-    return { byBoard: [], byWords: [] }
+  async findExcerpts({ course, question, fen }: ExcerptQuestion): Promise<{ byBoard: FoundExcerpt[]; byWords: FoundExcerpt[] }> {
+    // The words with their times are most of the weight: they come only for the excerpts found.
+    const excerpts = await this.prisma.lectureExcerpt.findMany({ where: { course }, orderBy: { key: 'asc' }, select: { id: true, title: true, url: true, startsAt: true, text: true, boards: true } })
+    if (excerpts.length === 0) return { byBoard: [], byWords: [] }
+    const { search } = lectureSearch(excerpts)
+    const byBoard = search({ question, fen, limit: EXCERPTS_BY_BOARD })
+    const byWords = search({ question, limit: EXCERPTS_BY_WORDS })
+
+    const ids = [...new Set([...byBoard, ...byWords].map(({ excerpt }) => excerpt.id))]
+    const rows = await this.prisma.lectureExcerpt.findMany({ where: { id: { in: ids } }, select: { id: true, words: true } })
+    const spoken = new Map(rows.map(({ id, words }) => [id, (words as [number, string, number][]).map(([at, word, sure]) => ({ at, word, sure: sure === 1 }))]))
+    const withWords = ({ excerpt, ...hit }: LectureHit<(typeof excerpts)[number]>): FoundExcerpt => ({ ...hit, excerpt: { ...excerpt, words: spoken.get(excerpt.id) ?? [] } })
+    return { byBoard: byBoard.map(withWords), byWords: byWords.map(withWords) }
   }
 
   private async movesOf(lessonId: string): Promise<CourseMove[]> {
