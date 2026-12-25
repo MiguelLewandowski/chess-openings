@@ -106,7 +106,7 @@ describe('auditCourse', () => {
     const trap = CARD.replaceAll('| Crítica: após', '| Armadilha: após')
     expect((await audit(`${course}\n${CARD}`, { engine, explorer })).blocks).toEqual([])
     expect((await audit(`${course}\n${trap}`, { engine, explorer })).blocks).toEqual([
-      'lição 1, cartão "Armadilha: após 2...Cc6": não merece cartão, aparece em 0,4% das partidas (mínimo 0,5%)',
+      'lição 1, cartão "Armadilha: após 2...Cc6": não merece cartão, aparece em 0,40% das partidas (mínimo 0,50%)',
     ])
     const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
     expect((await audit(`${course}\n${trap}`, { engine, explorer, waived })).blocks).toEqual([])
