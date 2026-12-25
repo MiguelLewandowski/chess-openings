@@ -59,10 +59,14 @@ describe('isOwnMate', () => {
     expect(isOwnMate(mate)).toBe(true)
   })
 
-  it('is not a mate received, a draw, a short game or one played with help', () => {
+  it('is a mate in any number of moves', () => {
+    expect(isOwnMate({ ...mate, moveCount: 7, studentMoves: 4 })).toBe(true)
+  })
+
+  it('is not a mate received, a draw or one played with help', () => {
     expect(isOwnMate({ ...mate, moveCount: 42 })).toBe(false)
     expect(isOwnMate({ ...mate, ending: 'draw' })).toBe(false)
-    expect(isOwnMate({ ...mate, studentMoves: 4 })).toBe(false)
+    expect(isOwnMate({ ...mate, moveCount: 8, studentMoves: 4 })).toBe(false)
     expect(isOwnMate({ ...mate, hints: 1 })).toBe(false)
     expect(isOwnMate({ ...mate, evalShown: true })).toBe(false)
   })

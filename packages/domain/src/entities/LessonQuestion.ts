@@ -1,7 +1,7 @@
 import { STARTING_FEN } from './LessonBranch'
 import { hasOneAnswer, otherGoodMoves, ONE_ANSWER_MAX_ALSO, type MoveAlternatives } from './MoveAlternatives'
 import { mainLine } from './MoveLine'
-import { positionKey } from './SparringGame'
+import { positionKey } from './GameStart'
 
 export const LESSON_QUESTIONS_MAX = 3
 

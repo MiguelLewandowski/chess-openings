@@ -9,7 +9,9 @@ import { FIRST_STEPS_SLUG, FUNDAMENTALS_SLUG } from './TutorialSequence'
 import { FIRST_STEPS as pp, FUNDAMENTALS as fu, trailLessonFinder, type TrailLessonFact, type TrailLessonRef } from './TrailLessons'
 import { puzzleTrains, type PuzzleTheme } from './PuzzleTheme'
 import { PAWN_HOME, PAWN_QUEEN } from './LessonPawn'
-import { isFullGame, isStartingPosition, isUnaidedGame, sparringOutcome, type GameHelp, type SparringEnding } from './SparringGame'
+import { opponentOf } from './GameLadder'
+import { isOddsStart, isStartingPosition } from './GameStart'
+import { isFullGame, isUnaidedGame, sparringOutcome, type GameHelp, type SparringRecord } from './SparringGame'
 import type { KnowsMoves, TrailPawnRank, TrailPhaseState, TrailPhaseView, TrailProgress, TrailStepView } from '../read-models/trail.read-model'
 
 export type TrailPhaseKey = 'rules' | 'no-blunders' | 'first-strike' | 'opening-traps' | 'close-door'
@@ -23,7 +25,8 @@ export type TrailCheck =
   | { kind: 'coordinates'; target: number }
   // Safety-drill answers marked right.
   | { kind: 'safety'; target: number }
-  // Finished games against this bot or a stronger one, any result.
+  // Finished games against this bot or a stronger one, any result; or a win where the bot gave
+  // pieces away.
   | { kind: 'bot-game'; level: string; target: number }
   // Games won, without help, against this bot or a stronger one.
   | { kind: 'bot-win'; level: string; target: number }
@@ -144,8 +147,8 @@ export interface TrailFacts {
   safetySolved: number
   // Coordinate rounds finished, of any kind.
   coordinateRounds: number
-  // One entry per finished game against a bot.
-  botGames: readonly { level: string | null; won: boolean }[]
+  // One entry per finished game against a bot; `odds`: he gave pieces away.
+  botGames: readonly { level: string | null; won: boolean; odds?: boolean }[]
   openingLessonsDone: number
   mistakesSolved: number
   // Full games against a bot, reviewed with the coach.
@@ -194,27 +197,22 @@ function stepThemeOf(chosen: string | null, tags: readonly string[]): readonly P
   return chosen === null ? trained.slice(0, 1) : trained.filter((theme) => theme === chosen)
 }
 
-// A game against a bot as stored, with its moves counted rather than listed.
-export interface RecordedBotGame extends GameHelp {
-  startFen: string
-  moveCount: number
-  player: string
+export interface RecordedBotGame extends SparringRecord, GameHelp {
   level: string | null
-  ending: SparringEnding
-  studentMoves: number
 }
 
-// What the trail counts of a game: from the starting position, a full game (played to the end,
-// enough moves of the student) or a mate the student gave, however short: the server replays the
-// moves, and a mate in four is the first win many beginners get. A game from a set-up position ("Play from here" on a
-// lesson, "Redo from this move", /play?fen=...) can start a move from mate, and a resign on
-// move 0 is no game: neither beats a bot. Null when the game does not count. A win with help (a
-// hint, the evaluation bar, more than one undo) is a game played, not a bot beaten.
+// What the trail counts of a game: a full one from the starting position, whatever the result, or a
+// win where the bot gave pieces away (a loss there is one more try at the same step). A game from a
+// set-up position ("Play from here" on a lesson, "Redo from this move", /play?fen=...) can start a
+// move from mate, and a resign on move 0 is no game: neither beats a bot. Null when the game does
+// not count. A win with help (a hint, the evaluation bar, more than one undo) is a game played, not
+// a bot beaten.
 export function trailBotGame(game: RecordedBotGame): TrailFacts['botGames'][number] | null {
   const outcome = sparringOutcome(game)
-  const gaveMate = game.ending === 'checkmate' && outcome === 'win'
-  if (!isStartingPosition(game.startFen) || (!isFullGame(game) && !gaveMate)) return null
-  return outcome ? { level: game.level, won: outcome === 'win' && isUnaidedGame(game) } : null
+  if (outcome === null || !isFullGame(game)) return null
+  const counted = { level: opponentOf(game.level), won: outcome === 'win' && isUnaidedGame(game) }
+  if (isStartingPosition(game.startFen)) return counted
+  return isOddsStart(game.startFen) && outcome === 'win' ? { ...counted, odds: true } : null
 }
 
 // "l600" -> 600; anything else (an older game without level, an engine key) -> null.
@@ -257,7 +255,7 @@ function measure(check: TrailCheck, facts: TrailFacts, findLesson: ReturnType<ty
     case 'bot-game':
     case 'bot-win': {
       const floor = botLevelRating(check.level) ?? Infinity
-      const games = facts.botGames.filter((g) => (botLevelRating(g.level) ?? -1) >= floor && (check.kind === 'bot-game' || g.won))
+      const games = facts.botGames.filter((g) => (botLevelRating(g.level) ?? -1) >= floor && (check.kind === 'bot-game' || (g.won && !g.odds)))
       return { current: games.length, target: check.target, to: { kind: 'bot', level: check.level } }
     }
     case 'opening-lessons':
