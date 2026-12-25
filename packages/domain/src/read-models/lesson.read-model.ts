@@ -58,6 +58,9 @@ export interface LessonDetail {
   // How many ways of the lesson the student has seen, the one for the next practice and the next
   // deviation to show. Null for a tutorial and for a lesson whose practice is not its line.
   paths: PracticePaths | null
+  // The student practised this lesson, its line changed since and they have not played the new one yet:
+  // it is shown again before being asked from memory.
+  changed: boolean
   opening: {
     id: string
     name: string

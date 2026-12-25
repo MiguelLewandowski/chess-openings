@@ -36,8 +36,8 @@ export interface PracticePaths {
   freshReply: number | null
 }
 
-// What the student has done in the lesson: practised it at all, and each way they went through it,
-// played from memory or shown.
+// What the student has done in the lesson: practised its line as it is today, and each way they went
+// through it, played from memory or shown.
 export interface PathHistory {
   practiced: boolean
   runs: readonly (readonly string[])[]
@@ -90,14 +90,15 @@ export function walkPath<T extends Pick<LineNode, 'id' | 'parentId' | 'san'>>(mo
 }
 
 // The paths the student has seen. A run counts for the path whose deviations it went through,
-// so it still counts after the lesson gained moves at the end. `practiced` alone is the main line:
-// it is what every practice was before paths were recorded.
+// so it still counts after the lesson gained moves at the end. The main line has none to tell it by:
+// `practiced` alone says it was seen, and a run of the line the lesson had before does not.
 export function seenPaths(paths: readonly PracticePath[], { practiced, runs }: PathHistory): PracticePath[] {
-  const seen = new Set<PracticePath>(practiced ? paths.slice(0, 1) : [])
+  const main = paths[0]
+  const seen = new Set<PracticePath>(practiced && main ? [main] : [])
   for (const run of runs) {
     const through = paths.filter((path) => goesThrough(run, path.sans.slice(0, path.deviations[path.deviations.length - 1] ?? 0)))
     const taken = through.sort((a, b) => b.deviations.length - a.deviations.length)[0]
-    if (taken) seen.add(taken)
+    if (taken && taken !== main) seen.add(taken)
   }
   return paths.filter((path) => seen.has(path))
 }
