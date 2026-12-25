@@ -127,19 +127,19 @@ export function shareText(t: Text['answers'], locale: Locale, { answers, volume 
 }
 
 export interface OwnMove {
-  // To confirm before keeping: it gives away a pawn or more.
-  costly: boolean
+  // `costly` is to confirm before keeping: it gives away a pawn or more. `unknown`: nobody evaluated it.
+  verdict: 'sound' | 'costly' | 'unknown'
   text: string
 }
 
 export function judgeOwnMove(t: Text['own'], locale: Locale, san: string, { checked, line }: Pick<RepertoireGapDetail, 'checked' | 'line'>): OwnMove {
   const known = checked.find((move) => move.san === san)
-  if (!known) return { costly: false, text: t.unknown }
-  if (!isCostlyMove(known.loss)) return { costly: false, text: t.sound }
+  if (!known) return { verdict: 'unknown', text: t.unknown }
+  if (!isCostlyMove(known.loss)) return { verdict: 'sound', text: t.sound }
   const loss = Math.round(known.loss * 10) / 10
   // Portuguese puts 1.1 with the singular; people do not.
   const pawns = format(loss === 1 ? t.pawns.one : t.pawns.other, { count: formatNumber(locale, loss) })
-  return { costly: true, text: known.reply ? format(t.costly, { pawns, reply: numbered(line.length + 1, known.reply, locale) }) : format(t.costlyAlone, { pawns }) }
+  return { verdict: 'costly', text: known.reply ? format(t.costly, { pawns, reply: numbered(line.length + 1, known.reply, locale) }) : format(t.costlyAlone, { pawns }) }
 }
 
 export interface NextGap {

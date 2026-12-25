@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/client'
 import { format, plural } from '@/i18n/format'
 import { PLATFORM_LABEL } from '@/lib/diagnosis'
 import { saveMistakeAccount, useMistakeAccount } from '@/lib/mistake-account'
+import { cn } from '@/lib/cn'
 import type { PlatformCall } from '@/lib/platform-call'
 import { boardAfter, chesscomText, judgeOwnMove, numbered, ratingText, repeatedText, withoutMove } from '@/lib/repertoire'
 import { answerOr } from '@/lib/server-action'
@@ -268,13 +269,15 @@ function BandForm({ suggested, unsure, busy, onChoose, back }: { suggested: Rati
   )
 }
 
-function MoveToConfirm({ step: { moves, at }, busy, error, onKeep, onSkip }: { step: { moves: RepertoireGames['moves']; at: number }; busy: boolean; error: string | null; onKeep: () => void; onSkip: () => void }) {
+export function MoveToConfirm({ step: { moves, at }, busy, error, onKeep, onSkip }: { step: { moves: RepertoireGames['moves']; at: number }; busy: boolean; error: string | null; onKeep: () => void; onSkip: () => void }) {
   const { t, locale } = useI18n()
   const { games: g, keep, own } = t.repertoire
   const move = moves[at]
   const { color, line, san } = move
   const board = useMemo(() => boardAfter([...line, san]), [line, san])
-  const judged = judgeOwnMove(own, locale, san, move)
+  const { verdict, text } = judgeOwnMove(own, locale, san, move)
+  // The green button is for a move somebody checked: the others are kept, not recommended.
+  const sound = verdict === 'sound'
   const title = repeatedText(t.repertoire, locale, move)
   return (
     <div className="flex flex-1 flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(0,min(49%,calc(100dvh-112px-var(--above,0px))))_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-[30px]">
@@ -284,11 +287,11 @@ function MoveToConfirm({ step: { moves, at }, busy, error, onKeep, onSkip }: { s
       <BoardFigure board={board} side={color} label={title} className="max-lg:[--list:120px] lg:col-start-1 lg:row-span-2 lg:row-start-1" />
       <div className="flex flex-col gap-2.5 lg:col-start-2">
         <p className="text-[18px] leading-snug text-ink-600">{format(g.moves.times, { times: move.times, met: move.met })}</p>
-        {judged.costly && <p className="text-[18px] leading-snug">{judged.text}</p>}
+        <p className={cn('text-[18px] leading-snug', verdict === 'costly' && 'text-ribbon-ink')}>{text}</p>
         {error && <Problem>{error}</Problem>}
         <div className="flex flex-col gap-x-4.5 pt-1 lg:flex-row lg:flex-wrap lg:items-center">
-          <button type="button" disabled={busy} onClick={onKeep} className={buttonClasses({ size: 'lg' })}>
-            {format(judged.costly ? keep.anyway : g.moves.keep, { move: numbered(line.length, san, locale) })}
+          <button type="button" disabled={busy} onClick={onKeep} className={buttonClasses({ variant: sound ? 'primary' : 'secondary', size: 'lg' })}>
+            {format(sound ? g.moves.keep : keep.anyway, { move: numbered(line.length, san, locale) })}
           </button>
           <button type="button" disabled={busy} onClick={onSkip} className="link-pen min-h-11 cursor-pointer self-center text-[16px]">
             {g.moves.skip}

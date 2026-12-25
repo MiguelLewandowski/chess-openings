@@ -190,7 +190,7 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
                 {(move || !unchecked) && (
                   <>
                     <button type="button" disabled={!move || pending} onClick={() => move && keep(asking, move)} className={buttonClasses({ size: 'lg', className: 'max-lg:sticky max-lg:bottom-[calc(var(--below,0px)+8px)] max-lg:z-[4] max-lg:w-full' })}>
-                      {move ? (pending ? r.keep.saving : format(judged?.costly ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
+                      {move ? (pending ? r.keep.saving : format(judged?.verdict === 'costly' ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
                     </button>
                     <button type="button" disabled={pending} onClick={() => startOwnMove(!own)} className="link-pen min-h-11 cursor-pointer self-center text-[16px]">
                       {unchecked ? r.own.another : own ? r.own.back : r.own.play}

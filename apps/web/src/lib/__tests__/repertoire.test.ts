@@ -67,13 +67,13 @@ describe('a move of the student', () => {
   ]
 
   it('is to confirm when it gives a pawn away', () => {
-    expect(judgeOwnMove(en.own, 'en', 'g5', gap({ checked }))).toEqual({ costly: true, text: 'It is about 2.3 pawns worse than the best move. The reply is 2.Bxg5.' })
-    expect(judgeOwnMove(pt.own, 'pt', 'h5', gap({ checked }))).toEqual({ costly: true, text: 'Fica uns 1 peão atrás do melhor lance.' })
+    expect(judgeOwnMove(en.own, 'en', 'g5', gap({ checked }))).toEqual({ verdict: 'costly', text: 'It is about 2.3 pawns worse than the best move. The reply is 2.Bxg5.' })
+    expect(judgeOwnMove(pt.own, 'pt', 'h5', gap({ checked }))).toEqual({ verdict: 'costly', text: 'Fica uns 1 peão atrás do melhor lance.' })
   })
 
   it('is fine otherwise, and says so when nobody checked it', () => {
-    expect(judgeOwnMove(en.own, 'en', 'a6', gap({ checked }))).toEqual({ costly: false, text: en.own.sound })
-    expect(judgeOwnMove(en.own, 'en', 'b6', gap({ checked }))).toEqual({ costly: false, text: en.own.unknown })
+    expect(judgeOwnMove(en.own, 'en', 'a6', gap({ checked }))).toEqual({ verdict: 'sound', text: en.own.sound })
+    expect(judgeOwnMove(en.own, 'en', 'b6', gap({ checked }))).toEqual({ verdict: 'unknown', text: en.own.unknown })
   })
 })
 
