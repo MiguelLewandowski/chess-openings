@@ -15,8 +15,8 @@ describe('the positions each course starts a game from', () => {
     expect(line).toHaveLength(ply + 2)
   })
 
-  it('covers the five opening courses', () => {
-    expect(OPENING_STARTS.size).toBe(5)
+  it('covers the six opening courses', () => {
+    expect(OPENING_STARTS.size).toBe(6)
   })
 })
 
