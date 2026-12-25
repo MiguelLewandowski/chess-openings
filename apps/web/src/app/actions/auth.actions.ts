@@ -12,6 +12,7 @@ import type { Messages } from '@/i18n/messages';
 import { guestTokenOf } from '@/lib/account';
 import { sessionOf } from '@/lib/session-of';
 import { trailLessonPath } from '@/lib/trail';
+import { reportError } from '@/lib/report-error';
 import { MIN_PASSWORD_LENGTH } from '@chess-openings/domain';
 
 // The API that did not answer in time reads the same as no connection at all.
@@ -49,7 +50,7 @@ export async function registerAction(formData: FormData) {
     if (error instanceof Error && error.message.startsWith('API error 409')) {
       return { error: t.auth.errors.emailTaken };
     }
-    console.error('Register error:', error);
+    reportError('register', error);
     return { error: failureText(error, t, t.auth.errors.registerFailed) };
   }
 
@@ -74,7 +75,7 @@ export async function loginAction(formData: FormData) {
     if (error instanceof Error && error.message.startsWith('API error 401')) {
       return { error: t.auth.errors.invalidCredentials };
     }
-    console.error('Login error:', error);
+    reportError('login', error);
     return { error: failureText(error, t, t.auth.errors.loginFailed) };
   }
 
@@ -98,7 +99,7 @@ export async function guestAction(next?: string, { trail = false, archetype }: G
     if (error instanceof Error && error.message.startsWith('API error 429')) {
       return { error: t.auth.errors.tooManyGuests };
     }
-    console.error('Guest error:', error);
+    reportError('guest', error);
     return { error: failureText(error, t, t.auth.errors.guestFailed) };
   }
 
@@ -121,7 +122,7 @@ export async function forgotPasswordAction(formData: FormData): Promise<{ sent: 
     if (error instanceof Error && error.message.startsWith('API error 400')) {
       return { error: t.auth.validation.email };
     }
-    console.error('Forgot password error:', error);
+    reportError('forgotPassword', error);
     return { error: failureText(error, t, t.auth.forgot.failed) };
   }
   return { sent: true };
@@ -145,7 +146,7 @@ export async function resetPasswordAction(formData: FormData): Promise<{ error: 
     if (error instanceof Error && error.message.startsWith('API error 429')) {
       return { error: t.auth.forgot.tooMany };
     }
-    console.error('Reset password error:', error);
+    reportError('resetPassword', error);
     return { error: failureText(error, t, t.auth.reset.failed) };
   }
 
@@ -174,7 +175,7 @@ export async function saveUserArchetype(archetype: string) {
     await createSession({ ...session, styleArchetype: archetype });
     return { success: true };
   } catch (error) {
-    console.error('Failed to save archetype:', error);
+    reportError('saveArchetype', error);
     return { success: false, error: 'Failed to save archetype' };
   }
 }

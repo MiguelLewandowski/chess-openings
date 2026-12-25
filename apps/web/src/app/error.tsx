@@ -4,9 +4,9 @@
 // down or slow throws during render — without this the user gets Next's raw error screen
 // with no way back.
 
-import { useEffect } from 'react'
 import { MessageSheet } from '@/components/notebook/MessageSheet'
 import { Button } from '@/components/ui'
+import { usePageError } from '@/hooks/usePageError'
 import { useI18n } from '@/i18n/client'
 
 export default function Error({
@@ -17,9 +17,7 @@ export default function Error({
   reset: () => void
 }) {
   const { t } = useI18n()
-  useEffect(() => {
-    console.error('Route error:', error)
-  }, [error])
+  usePageError(error)
 
   return (
     <MessageSheet title={t.errors.route.title} detail={t.errors.route.description}>

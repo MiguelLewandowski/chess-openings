@@ -7,6 +7,7 @@ import { apiClient, type AccessCodeRow } from '@/lib/api-client'
 import { accountHref, type RedeemErrorCode } from '@/lib/course-access'
 import { ownedCourse, type OwnedCourseView } from '@/lib/owned-course'
 import { getSession, logout } from '@/lib/session'
+import { reportError } from '@/lib/report-error'
 import { getI18n } from '@/i18n/server'
 
 const accessText = async () => (await getI18n()).t.access
@@ -66,7 +67,7 @@ export async function generateAccessCodes(input: {
     revalidatePath('/admin/codigos')
     return { ok: true, codes: codes.map((c) => c.code) }
   } catch (error) {
-    console.error('Failed to generate access codes:', error)
+    reportError('admin: generateAccessCodes', error)
     return { ok: false, error: admin.failed }
   }
 }
@@ -86,7 +87,7 @@ export async function setCourseAccessMode(course: string, mode: AccessMode, free
     revalidatePath('/', 'layout')
     return { ok: true, message: admin.saved }
   } catch (error) {
-    console.error('Failed to set course access mode:', error)
+    reportError('admin: setCourseAccessMode', error)
     return { ok: false, error: admin.failed }
   }
 }
@@ -101,7 +102,7 @@ export async function changeCourseAccess(action: 'grant' | 'revoke', email: stri
     return { ok: true, message: action === 'grant' ? admin.granted : admin.revoked }
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('API error 404')) return { ok: false, error: admin.userNotFound }
-    console.error('Failed to change course access:', error)
+    reportError('admin: changeCourseAccess', error)
     return { ok: false, error: admin.failed }
   }
 }
