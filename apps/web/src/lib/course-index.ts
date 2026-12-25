@@ -1,4 +1,4 @@
-import type { BranchReplies, LessonNote, TrackBranch, TrackLesson } from '@chess-openings/domain'
+import { LESSON_PARTS, type BranchReplies, type LessonNote, type LessonPart, type TrackBranch, type TrackLesson } from '@chess-openings/domain'
 import type { DueReview } from '@/lib/api-client'
 import { lessonTitleParts } from './lesson-title'
 import { reviewHref } from './today-plan'
@@ -93,6 +93,7 @@ export interface IndexRow {
 }
 
 export interface IndexGroup {
+  part: LessonPart
   // The opponent's reply that opens the branch ("2...Cf6"); null for a course without branches.
   branch: string | null
   // How often it is played, in percent of the games; undefined when nobody measured it.
@@ -174,6 +175,7 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
     })
 
     return {
+      part: branch.part,
       branch: branch.branch,
       percent: branch.branch ? replies[branch.branch] : undefined,
       name: heading,
@@ -182,6 +184,13 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
       rows,
     }
   })
+}
+
+// The groups by the part of the course they belong to, in the order of the parts. A course with only one
+// has none to name.
+export function indexParts(groups: IndexGroup[]): { part: LessonPart; groups: IndexGroup[] }[] | null {
+  const parts = LESSON_PARTS.map((part) => ({ part, groups: groups.filter((group) => group.part === part) })).filter((p) => p.groups.length > 0)
+  return parts.length > 1 ? parts : null
 }
 
 // ─── Main action ─────────────────────────────────────────────────────────────
@@ -209,7 +218,10 @@ export function courseReviews(lessonIds: Iterable<string>, due: DueReview[]): { 
 }
 
 export function courseAction(groups: IndexGroup[], due: DueReview[]): CourseAction {
-  const rows = groups.flatMap((g) => g.rows)
+  // What an opening is, once the student is past it, is in the contents for whoever wants it: nothing
+  // sends them back there.
+  const furthest = Math.max(...groups.flatMap((g) => g.rows).filter((r) => r.state === 'done').map((r) => r.number))
+  const rows = groups.flatMap((g) => (g.part === 'START' ? g.rows.filter((r) => r.state !== 'open' || r.number > furthest) : g.rows))
   const reviews = courseReviews(rows.map((r) => r.id), due)
   const next = nextRow(rows)
   if (reviews) return { kind: 'review', ...reviews, next: next?.state === 'paywalled' ? null : next }

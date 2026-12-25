@@ -157,6 +157,8 @@ export interface SetupOptions {
   // author's text when there is a card about it.
   questions?: Record<string, string | null>
   card?: boolean
+  // Played once: the line ends the lesson, and nothing is asked from memory.
+  once?: boolean
   // The reply to offer after the line, and the ways already shown in this run.
   deviation?: Deviation | null
   shown?: string[][]
@@ -187,6 +189,8 @@ export interface GameState {
   coached: boolean
   // An author's card, opened by itself: a position asked from memory that ends on its own page.
   card: boolean
+  // See SetupOptions.
+  once: boolean
   questions: Record<string, string | null>
   // The questions already behind the student, by the position their answer leads to.
   answered: string[]
@@ -296,6 +300,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   autoPlayFirst: false,
   coached: false,
   card: false,
+  once: false,
   questions: {},
   answered: [],
   training: [],
@@ -327,7 +332,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   attemptId: null,
 
   setupExercise: (initialFen, movesTree, options = {}) => {
-    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, questions = {}, deviation = null, shown = [], after = null } = options
+    const { exerciseId, playerColor: forcedPlayerColor, autoPlayFirst = false, intro = null, step = 'recall', knownMoves = 0, coached = false, card = false, once = false, questions = {}, deviation = null, shown = [], after = null } = options
     const firstMove = firstChild(movesTree, null)
     const playerColor = forcedPlayerColor ?? studentSide(initialFen, movesTree)
     const initialComment = autoPlayFirst
@@ -357,6 +362,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       autoPlayFirst,
       coached,
       card,
+      once,
       questions,
       answered: [],
       training: [],
@@ -398,6 +404,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       intro: s.intro,
       coached: s.coached,
       card: s.card,
+      once: s.once,
       questions: s.questions,
       ...(s.step === 'recall' ? { step: 'recall' } : { step: 'play', deviation: s.deviation, shown: s.shown }),
       knownMoves: mainLine(s.exerciseMoves).findIndex((move) => move.id === s.startNodeId) + 1,
@@ -406,7 +413,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
-    if (s.step === 'open' || s.step === 'known' || s.step === 'offer' || isRefuted(s)) return false
+    if (s.step === 'open' || s.step === 'known' || s.step === 'offer' || s.step === 'close' || isRefuted(s)) return false
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
       set({ status: 'error', comment: coachLine.copy('illegalMove'), moveComments: [] })
@@ -541,6 +548,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return set({ ...standing(s, 'train', findNode(s.exerciseMoves, offered.ask)?.parentId ?? null), training: [offered.ask], todo: s.todo && s.todo.slice(1) })
     }
     if (s.step === 'play' && s.status === 'completed' && offered) return set(standing(s, 'offer', s.currentNodeId))
+    if (s.step === 'play' && s.status === 'completed' && s.once) return set(standing(s, 'close', s.currentNodeId))
     if (s.status === 'completed') return
     if (s.rewind) return set(standing(s, 'branch', s.startNodeId))
     if (s.step === 'train' && s.status === 'waiting') {

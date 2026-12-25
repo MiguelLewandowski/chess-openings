@@ -16,6 +16,7 @@ import {
   type LessonPart,
   type OpeningDetail,
   type OpeningDiagnosis,
+  type UserProfile,
   type PlayedGame,
 } from '@chess-openings/domain'
 import { createTestApp, resetDatabase, type TestContext } from './setup-app'
@@ -225,5 +226,9 @@ describe('a course in parts (e2e)', () => {
     // They are past what an opening is: what comes next is after the lines, not lesson 1.
     const suggested = now.lessons.find((l) => l.id === now.track.nextLessonId)
     expect(suggested?.part satisfies LessonPart | undefined).toBe('MIDDLEGAME')
+    // Nor does it count against them: three lines done, and three lessons ahead.
+    const { openings, continueLesson } = await get<UserProfile>('progress/profile')
+    expect(openings[0]).toMatchObject({ completedLessons: 3, totalLessons: 6 })
+    expect(continueLesson).toMatchObject({ lessonTitle: 'O mate do corredor', lessonOrder: 5 })
   })
 })

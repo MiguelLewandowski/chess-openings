@@ -6,7 +6,7 @@ import { MoveText } from '@/components/chess/MoveText'
 import { NotebookSheet } from '@/components/notebook'
 import { cn } from '@/lib/cn'
 import { frequencyWords } from '@/lib/course-facts'
-import type { IndexGroup, IndexRow } from '@/lib/course-index'
+import { indexParts, type IndexGroup, type IndexRow } from '@/lib/course-index'
 import { branchToLanguage } from '@/lib/notation-words'
 import { format, plural } from '@/i18n/format'
 import type { Locale } from '@/i18n/locales'
@@ -16,7 +16,9 @@ type Opens = 'none' | 'link' | 'submit'
 
 /**
  * The book's table of contents, with and without an account: a chapter for each reply of the
- * opponent, how often it is played, and the lessons by name. Only the chapter one is in is open.
+ * opponent, how often it is played, and the lessons by name. A course with more than its lines has a
+ * chapter for each of its parts, and the replies are inside the lines. Only the chapter one is in is
+ * open.
  */
 export function BookContents({
   groups,
@@ -42,16 +44,31 @@ export function BookContents({
   // Beside the index (the student's notes).
   aside?: ReactNode
 }) {
+  const parts = indexParts(groups)
   const branched = !(groups.length === 1 && groups[0].branch === null)
   // Only next to a closed lesson is it worth saying that one is free.
   const sample = groups.some((group) => group.rows.some((row) => row.state === 'paywalled'))
-  const at = Math.max(groups.findIndex((group) => group.rows.some((row) => row.state === 'current')), 0)
+  const at = groups.find((group) => group.rows.some((row) => row.state === 'current')) ?? groups.find((group) => group.done > 0) ?? groups[0]
   const rows = (group: IndexGroup) => (
     <ol>
       {group.rows.map((row) => (
         <Row key={row.id} row={row} language={language} locale={locale} student={student} opens={opens} sample={sample} t={t} />
       ))}
     </ol>
+  )
+  const chapter = (group: IndexGroup, heading: ReactNode) => (
+    <details key={`${group.part}-${group.branch}`} open={group === at} className="group/chapter">
+      <summary className="grid cursor-pointer list-none items-baseline grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 rounded-[4px] leading-9 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="ml-auto h-4 w-4 self-start mt-2.5 text-ink-500 transition-transform duration-150 group-open/chapter:rotate-90 motion-reduce:transition-none" />
+        {heading}
+        <span className="text-body leading-none text-ink-600">
+          {student && group.done > 0
+            ? format(t.openings.track.branchDoneOf, { done: group.done, total: group.total })
+            : plural(locale, group.total, t.openings.track.lessons)}
+        </span>
+      </summary>
+      <div className="pb-9">{rows(group)}</div>
+    </details>
   )
   return (
     // The text is written on the rules: this top padding leaves each baseline a pixel above its rule, and
@@ -60,24 +77,20 @@ export function BookContents({
       <div className={cn('grid grid-cols-1 gap-x-12 gap-y-9', Boolean(aside) && 'lg:grid-cols-[minmax(0,1fr)_300px]')}>
         <div className="min-w-0">
           <h2 id="indice" className="scroll-mt-6 font-display text-title pb-11 font-medium leading-7 text-ink-900">{t.openings.course.index}</h2>
-          {groups.map((group, i) =>
-            branched ? (
-              <details key={group.branch ?? 'main'} open={i === at} className="group/chapter">
-                <summary className="grid cursor-pointer list-none items-baseline grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 rounded-[4px] leading-9 focus-visible:shadow-focus focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-                  <ChevronRight aria-hidden className="ml-auto h-4 w-4 self-start mt-2.5 text-ink-500 transition-transform duration-150 group-open/chapter:rotate-90 motion-reduce:transition-none" />
-                  <Chapter group={group} language={language} t={t} />
-                  <span className="text-body leading-none text-ink-600">
-                    {student && group.done > 0
-                      ? format(t.openings.track.branchDoneOf, { done: group.done, total: group.total })
-                      : plural(locale, group.total, t.openings.track.lessons)}
-                  </span>
-                </summary>
-                <div className="pb-9">{rows(group)}</div>
-              </details>
-            ) : (
-              <div key="main">{rows(group)}</div>
-            ),
-          )}
+          {parts
+            ? parts.map(({ part, groups: inside }) =>
+                inside.length === 1 && inside[0].branch === null ? (
+                  chapter(inside[0], <h3 className={cn(HEADING, 'text-ink-900')}>{t.openings.track.parts[part]}</h3>)
+                ) : (
+                  <section key={part} aria-labelledby={`parte-${part}`}>
+                    <h3 id={`parte-${part}`} className={cn(HEADING, 'pl-10 text-ink-900')}>
+                      {t.openings.track.parts[part]}
+                    </h3>
+                    <div className="sm:pl-10">{inside.map((group) => chapter(group, <Chapter as="h4" group={group} language={language} t={t} />))}</div>
+                  </section>
+                ),
+              )
+            : groups.map((group) => (branched ? chapter(group, <Chapter group={group} language={language} t={t} />) : <div key="main">{rows(group)}</div>))}
           {foot && <p className="mt-9 text-body leading-9 text-ink-700">{foot}</p>}
         </div>
         {aside}
@@ -86,10 +99,12 @@ export function BookContents({
   )
 }
 
-function Chapter({ group, language, t }: { group: IndexGroup; language: Language; t: Messages }) {
+const HEADING = 'min-w-0 font-display text-sub font-semibold leading-9'
+
+function Chapter({ as: Heading = 'h3', group, language, t }: { as?: 'h3' | 'h4'; group: IndexGroup; language: Language; t: Messages }) {
   const often = frequencyWords(group.percent, t.book.frequency)
   return (
-    <h3 className="min-w-0 font-display text-sub font-semibold leading-9">
+    <Heading className={HEADING}>
       <span className="text-ink-900">
         {group.branch ? (
           <>
@@ -109,7 +124,7 @@ function Chapter({ group, language, t }: { group: IndexGroup; language: Language
         </span>
       )}
       {often && <span className="ml-3 font-body text-body font-normal leading-none text-ink-600 max-sm:ml-0 max-sm:block max-sm:leading-9">{often}</span>}
-    </h3>
+    </Heading>
   )
 }
 
