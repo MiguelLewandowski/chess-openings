@@ -5,10 +5,14 @@
 // worse candidate; now and then (`slipRate`) a move with no thought at all, which is how a
 // beginner hangs a piece. Pure and seeded from outside, so it is testable.
 
+import { LIGHT_BENTO } from '@chess-openings/domain'
+
+// The opponents the student picks from; a game may also be against the light Bento of the ladder.
 export type BotLevelKey = 'l400' | 'l600' | 'l800' | 'l1000' | 'l1200' | 'l1400' | 'l1600'
+export type GameLevelKey = BotLevelKey | typeof LIGHT_BENTO
 
 export interface BotLevel {
-  key: BotLevelKey
+  key: GameLevelKey
   // A first name, the same in every language; in alphabetical order from the weakest, so the
   // ladder reads B, C, D… The description of each one is in the messages.
   name: string
@@ -25,6 +29,9 @@ export interface BotLevel {
   // Set for the levels the Maia network plays to the end of the game: how freely it draws among
   // the moves people play (see moveChances). The others only have it in the opening.
   networkTemperature?: number
+  // No network in the opening of a free game: its book moves are what beat a beginner there. A
+  // game from the end of a lesson keeps it, or the line just studied would never come up.
+  opensAlone?: boolean
 }
 
 // Measured with scripts/calibrate-sparring.ts (16/12/2026, 510 games, the same lite engine):
@@ -34,8 +41,8 @@ export interface BotLevel {
 // With the network in the opening (24/12/2026, 60 games each, about ±90) the steps between
 // neighbours are 114, 134, 215, 338, 114 and 47. Against themselves without it, Bento gained some
 // 180 points and Clara 70 (their random moves used to begin on move one), Heitor lost 160.
-export const BOT_LEVELS: readonly BotLevel[] = [
-  { key: 'l400', name: 'Bento', rating: 400, depth: 1, multiPv: 10, temperatureCp: 300, slipRate: 0.3 },
+export const BOT_LEVELS: readonly (BotLevel & { key: BotLevelKey })[] = [
+  { key: 'l400', name: 'Bento', rating: 400, depth: 1, multiPv: 10, temperatureCp: 300, slipRate: 0.3, opensAlone: true },
   { key: 'l600', name: 'Clara', rating: 600, depth: 1, multiPv: 8, temperatureCp: 250, slipRate: 0.27 },
   { key: 'l800', name: 'Davi', rating: 800, depth: 2, multiPv: 8, temperatureCp: 230, slipRate: 0.26 },
   { key: 'l1000', name: 'Elisa', rating: 1000, depth: 2, multiPv: 6, temperatureCp: 170, slipRate: 0.2 },
@@ -44,14 +51,28 @@ export const BOT_LEVELS: readonly BotLevel[] = [
   { key: 'l1600', name: 'Heitor', rating: 1500, depth: 4, multiPv: 5, temperatureCp: 70, slipRate: 0.04, networkTemperature: 0.5 },
 ]
 
+// Bento on the first rungs of the ladder (see GameLadder in the domain): half of his moves are no
+// thought at all.
+const LIGHT: BotLevel = { ...BOT_LEVELS[0], key: LIGHT_BENTO, slipRate: 0.5 }
+
 export const DEFAULT_BOT_LEVEL: BotLevelKey = 'l600'
 
 export function botLevel(key: string | undefined): BotLevel {
+  if (key === LIGHT_BENTO) return LIGHT
   return BOT_LEVELS.find((l) => l.key === key) ?? BOT_LEVELS.find((l) => l.key === DEFAULT_BOT_LEVEL)!
+}
+
+// Bento is Bento to the student, light or not.
+export function opponentKey(level: GameLevelKey): BotLevelKey {
+  return level === LIGHT_BENTO ? 'l400' : level
 }
 
 export function isBotLevelKey(value: string | null | undefined): value is BotLevelKey {
   return BOT_LEVELS.some((l) => l.key === value)
+}
+
+export function isGameLevelKey(value: string | null | undefined): value is GameLevelKey {
+  return value === LIGHT_BENTO || isBotLevelKey(value)
 }
 
 // The first ten moves of a game with the pieces still on the board; an endgame position from a
@@ -66,8 +87,14 @@ export function isOpeningPhase(fen: string): boolean {
 
 // In the opening every level answers as people do, so that a student gets to use the lines they
 // studied; what sets the levels apart is the play after it. Null when the network has no say.
-export function networkTemperature(fen: string, level: Pick<BotLevel, 'networkTemperature'>): number | null {
+export function networkTemperature(fen: string, level: Pick<BotLevel, 'networkTemperature' | 'opensAlone'>, fromLesson: boolean): number | null {
+  if (!needsNetwork(level, fromLesson)) return null
   return isOpeningPhase(fen) ? 1 : (level.networkTemperature ?? null)
+}
+
+// Whether the network plays any move of the game: some 6 MB not to download when it does not.
+export function needsNetwork(level: Pick<BotLevel, 'opensAlone'>, fromLesson: boolean): boolean {
+  return fromLesson || !level.opensAlone
 }
 
 export function slipRateAt(fen: string, level: Pick<BotLevel, 'slipRate'>): number {

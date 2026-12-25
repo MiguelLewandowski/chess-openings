@@ -10,7 +10,7 @@ import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { lessonOfPath, playBackLink } from "@/lib/sparring"
-import { DEFAULT_BOT_LEVEL, botLevel, isBotLevelKey, type BotLevelKey } from "@/lib/sparring-bot"
+import { DEFAULT_BOT_LEVEL, isBotLevelKey, isGameLevelKey, type BotLevelKey } from "@/lib/sparring-bot"
 import { cookies } from "next/headers"
 import { trailOptions } from "@/lib/trail"
 
@@ -40,7 +40,7 @@ async function loadStarts(session: Session): Promise<SparringCourse[]> {
 // The opponent for the student's strength (see the API's rule), the same the lessons play against.
 async function suggestedOpponent(session: Session): Promise<BotLevelKey> {
     if (!session) return DEFAULT_BOT_LEVEL
-    return apiClient.sparring.opponent(session.apiToken).then((o) => botLevel(o.level).key, () => DEFAULT_BOT_LEVEL)
+    return apiClient.sparring.opponent(session.apiToken).then((o) => (isBotLevelKey(o.level) ? o.level : DEFAULT_BOT_LEVEL), () => DEFAULT_BOT_LEVEL)
 }
 
 // The game has no page header: like on Lichess and Chess.com, the board takes the whole height, and the
@@ -76,7 +76,7 @@ export default async function PlayPage({
         )
     }
 
-    const initialLevel = isBotLevelKey(level) ? level : DEFAULT_BOT_LEVEL
+    const initialLevel = isGameLevelKey(level) ? level : DEFAULT_BOT_LEVEL
     const startFen = fen && ChessWrapper.isValidFen(fen) ? fen : ChessWrapper.STARTING_FEN
     const lessonTitle = lesson && fen ? lessonTitleParts(lesson.slice(0, 120), "").name : null
     // A game opened from the trail: the trail as the game starts, so its end can name the next step.
