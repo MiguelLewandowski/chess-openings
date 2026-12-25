@@ -17,7 +17,7 @@ const SHAFT = 0.16
 const HEAD_LENGTH = 0.46
 const HEAD_WIDTH = 0.62
 
-export const CIRCLE = { radius: 0.445 }
+export const CIRCLE = { radius: 0.435 }
 
 // The outline of an arrow, one shape for the shaft and the head: two translucent shapes would show
 // a darker patch where they meet.

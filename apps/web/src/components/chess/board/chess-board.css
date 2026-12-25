@@ -71,6 +71,8 @@
 .board-drawings polyline, .board-drawings .board-core { fill: none; stroke: var(--piece-white); stroke-width: .03; }
 .board-drawings [data-ink='green'] { --ink: #1F5A43; }
 .board-drawings [data-ink='red'] { --ink: #9B2A24; }
+.board-drawings [data-ink='red'] circle:not(.board-core) { stroke-width: .095; }
+.board-drawings [data-ink='red'] .board-edge { stroke-width: .135; }
 .board-drawings [data-ink='blue'] { --ink: rgb(var(--square-cite)); }
 .board-drawings [data-ink='yellow'] { --ink: #E3B65A; --edge: var(--board-frame); }
 /* The quiz: a move among others to choose from, and the one the student chose. */
