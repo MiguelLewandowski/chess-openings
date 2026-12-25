@@ -77,7 +77,7 @@ describe('keyMoments', () => {
   const final: PositionAnalysis = { evaluation: cp(-100), bestMove: 'f6e4' }
 
   it('should keep only the student\'s moves that lost enough, in game order, with the better move', () => {
-    const moments = keyMoments(costlyMoves(plies, analyses, final, 'white'))
+    const moments = costlyMoves(plies, analyses, final, 'white')
 
     expect(moments.map((m) => m.played)).toEqual(['Qh5', 'd3'])
     expect(moments[1]).toMatchObject({ index: 6, moveNumber: 4, best: 'Qxf7#', mistake: { kind: 'missed-mate' } })
@@ -104,7 +104,11 @@ describe('keyMoments', () => {
       // White always "had" e2e4; each white move then loses to the next eval of -X.
       manyAnalyses.push(i % 2 === 0 ? { evaluation: cp(evals[i]), bestMove: 'e2e4' } : { evaluation: cp(-evals[i - 1]), bestMove: 'h7h6' })
     })
-    const moments = keyMoments(costlyMoves(many, manyAnalyses, { evaluation: cp(-1000), bestMove: null }, 'white'))
+    const costly = costlyMoves(many, manyAnalyses, { evaluation: cp(-1000), bestMove: null }, 'white')
+    // None of these has a name a beginner could use: not one is marked.
+    expect(costly.length).toBeGreaterThan(3)
+    expect(keyMoments(costly)).toEqual([])
+    const moments = keyMoments(costly.map((moment) => ({ ...moment, mistake: { kind: 'hung-piece', piece: 'n' } as const })))
     expect(moments).toHaveLength(3)
     expect(moments.map((m) => m.played)).toEqual(['c3', 'd3', 'e3'])
   })

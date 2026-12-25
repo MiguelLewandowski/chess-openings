@@ -201,9 +201,15 @@ export function costlyMoves(plies: ReviewPly[], analyses: PositionAnalysis[], fi
   return moments
 }
 
-// The ones that cost the most: the marks of the review.
-export function keyMoments(moments: readonly KeyMoment[]): KeyMoment[] {
-  return [...moments]
+export type ExplainedMoment = KeyMoment & { mistake: { kind: Exclude<MistakeKind, 'inaccuracy'> } }
+
+const isExplained = (moment: KeyMoment): moment is ExplainedMoment => moment.mistake.kind !== 'inaccuracy'
+
+// The marks of the review: of the moves a plain rule explains, the ones that cost the most. A move
+// that is only "not the best" teaches a beginner nothing.
+export function keyMoments(moments: readonly KeyMoment[]): ExplainedMoment[] {
+  return moments
+    .filter(isExplained)
     .sort((a, b) => b.drop - a.drop || a.index - b.index)
     .slice(0, KEY_MOMENTS)
     .sort((a, b) => a.index - b.index)

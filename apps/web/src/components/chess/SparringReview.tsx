@@ -5,7 +5,7 @@ import { RotateCcw } from 'lucide-react'
 import type { SparringReward } from '@chess-openings/domain'
 import { Button } from '@/components/ui'
 import type { SparringColor } from '@/lib/sparring'
-import { costlyMoves, keyMoments, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
+import { costlyMoves, keyMoments, type ExplainedMoment, type KeyMoment, type PositionAnalysis, type ReviewPly } from '@/lib/sparring-review'
 import { answerOr } from '@/lib/server-action'
 import type { StockfishEngine } from '@/lib/stockfish'
 import { sanToLanguage } from '@/lib/notation-words'
@@ -25,8 +25,8 @@ export type ReviewState =
   | { stage: 'analyzing'; done: number; total: number }
   // `byPly`: the key moments by the ply of the costly move (the position after it), which is
   // how the move list numbers its moves. `bests`: the engine's move in each position.
-  // `costly`: every costly move, of which `moments` are the worst.
-  | { stage: 'ready'; moments: KeyMoment[]; costly: KeyMoment[]; byPly: ReadonlyMap<number, KeyMoment>; plies: ReviewPly[]; bests: (string | null)[] }
+  // `costly`: every costly move, of which `moments` are the worst with a name.
+  | { stage: 'ready'; moments: ExplainedMoment[]; costly: KeyMoment[]; byPly: ReadonlyMap<number, ExplainedMoment>; plies: ReviewPly[]; bests: (string | null)[] }
 
 // The end-of-game review: the engine reads every position of the game in the browser, and the
 // three moves that lost the most become marks on the move list. `enabled` starts it.
@@ -38,15 +38,16 @@ export function useSparringReview({
 }: {
   plies: Ply[]
   player: SparringColor
-  getEngine: () => StockfishEngine | null
+  // Asked for only once there is a game to read: the engine is downloaded then.
+  getEngine: () => StockfishEngine
   enabled: boolean
 }): ReviewState | null {
   // Kept with the game it belongs to, so a new game never shows the last one's review.
   const [state, setState] = useState<{ of: Ply[]; review: ReviewState } | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     const engine = getEngine()
-    if (!enabled || !engine) return
     let current = true
     const run = async () => {
       const analyses: PositionAnalysis[] = []
