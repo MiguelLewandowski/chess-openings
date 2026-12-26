@@ -20,7 +20,7 @@ import { tellImpossible, tellShut } from '@/lib/challenge-words'
 import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
 import { ChallengeFrame, boardSide } from './ChallengeFrame'
-import type { ChallengePageProps } from './ChallengePage'
+import { spokenOf, type ChallengePageProps } from './ChallengePage'
 import { ChallengeText, type Spoken } from './ChallengeText'
 import { shutMarks } from './shut-marks'
 
@@ -42,7 +42,7 @@ const REPLY_MS = 450
 
 // A position played out to a goal, against a rival that needs no engine. A mistake is explained
 // and taken back; who still cannot find the way gets the arrow, move by move.
-export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRun, onNext }: ChallengePageProps<PlayChallenge>) {
+export function PlayPage({ challenge, run, again, takeFocus, place, notice, away, onRun, onNext }: ChallengePageProps<PlayChallenge>) {
   const { t, locale } = useI18n()
   const c = t.challenge
   const student = challenge.fen.split(' ')[1] as 'w' | 'b'
@@ -99,7 +99,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
   }
 
   useEffect(() => {
-    if (state !== 'on' || myTurn) return
+    if (state !== 'on' || myTurn || away) return
     const answer = rivalReply(game.fen, rival, Math.random)
     const timer = window.setTimeout(
       () => {
@@ -113,7 +113,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
     return () => window.clearTimeout(timer)
     // One answer per position: `end` only reads what does not change while the rival thinks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.fen, state])
+  }, [game.fen, state, away])
 
   function takeBack() {
     const last = past.at(-1)
@@ -172,7 +172,7 @@ export function PlayPage({ challenge, run, again, takeFocus, place, notice, onRu
               data-onward
               onClick={() => {
                 onRun(solveChallenge)
-                onNext(game)
+                onNext({ fen: game.fen, lastMove: game.lastMove, ...spokenOf(reply) })
               }}
             >
               {c.next}
