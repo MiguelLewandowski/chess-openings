@@ -47,7 +47,11 @@ export const today = defineMessages(
       openedDetail: '{lesson}, no livro {course}.',
       resume: 'Voltar à lição',
       quiz: 'Descobrir seu estilo de jogo',
-      diagnosis: 'Ver em que aberturas você perde pontos',
+    },
+    // The student's own games, read from the site where they play.
+    games: {
+      ask: 'Joga no Lichess ou no Chess.com?',
+      link: 'Analise suas últimas 200 partidas',
     },
     free: {
       title: 'Nada volta hoje.',
@@ -120,7 +124,10 @@ export const today = defineMessages(
         openedDetail: '{lesson}, in the book {course}.',
         resume: 'Back to the lesson',
         quiz: 'Find out your playing style',
-        diagnosis: 'See which openings cost you points',
+      },
+      games: {
+        ask: 'Play on Lichess or Chess.com?',
+        link: 'Analyze your last 200 games',
       },
       free: {
         title: 'Nothing comes back today.',
@@ -192,7 +199,10 @@ export const today = defineMessages(
         openedDetail: '{lesson}, en el libro {course}.',
         resume: 'Volver a la lección',
         quiz: 'Descubrir tu estilo de juego',
-        diagnosis: 'Ver en qué aperturas pierdes puntos',
+      },
+      games: {
+        ask: '¿Juegas en Lichess o Chess.com?',
+        link: 'Analiza tus últimas 200 partidas',
       },
       free: {
         title: 'Nada vuelve hoy.',

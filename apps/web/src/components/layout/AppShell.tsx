@@ -26,6 +26,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Route,
+  ScanSearch,
   TriangleAlert,
   Wrench,
   X,
@@ -299,15 +300,19 @@ function AdminMenu({ pathname, onNavigate, collapsed, iconOnly = false }: { path
   )
 }
 
-// The beginner trail, always one click away from the menu, whatever the student did or answered
-// on the dashboard. Not a numbered chapter: a way in, like a bookmark.
-function TrailLink({ pathname, onNavigate, collapsed }: { pathname: string; onNavigate: () => void; collapsed: boolean }) {
+// The reading of the student's own games and the beginner trail, always one click away from the menu,
+// whatever they did or answered on the dashboard. Not numbered chapters: ways in, like bookmarks.
+const ANALYSIS = { href: '/diagnostico', label: 'analysis', icon: ScanSearch } as const
+const TRAIL = { href: TRAIL_PATH, label: 'trail', icon: Route } as const
+
+function BookmarkLink({ bookmark, pathname, onNavigate, collapsed }: { bookmark: typeof ANALYSIS | typeof TRAIL; pathname: string; onNavigate: () => void; collapsed: boolean }) {
   const { t } = useI18n()
-  const active = isActive(pathname, TRAIL_PATH)
-  const label = t.common.nav.trail
+  const active = isActive(pathname, bookmark.href)
+  const label = t.common.nav[bookmark.label]
+  const Icon = bookmark.icon
   return (
     <Link
-      href={TRAIL_PATH}
+      href={bookmark.href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
@@ -317,7 +322,7 @@ function TrailLink({ pathname, onNavigate, collapsed }: { pathname: string; onNa
         active ? 'text-brass-light font-semibold bg-white/[.09]' : 'text-on-wood-muted hover:bg-white/[.07] hover:text-on-wood',
       )}
     >
-      <Route aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+      <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
       {collapsed ? <RailTip>{label}</RailTip> : <span className="truncate">{label}</span>}
     </Link>
   )
@@ -408,7 +413,8 @@ export function SidebarContent({ user, pathname, onNavigate, cards, repertoireOp
           </ol>
           <div role="separator" className="mx-auto my-2 h-px w-8 bg-brass/40" />
           <div className="flex flex-col items-center gap-0.5">
-            <TrailLink pathname={pathname} onNavigate={onNavigate} collapsed />
+            <BookmarkLink bookmark={ANALYSIS} pathname={pathname} onNavigate={onNavigate} collapsed />
+            <BookmarkLink bookmark={TRAIL} pathname={pathname} onNavigate={onNavigate} collapsed />
             {user.isAdmin && <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed />}
           </div>
         </nav>
@@ -483,9 +489,12 @@ export function SidebarContent({ user, pathname, onNavigate, cards, repertoireOp
         </ol>
 
         {/* The trail and, for an admin, the tools share one row: the menu keeps its height. */}
-        <div className="mt-3 flex items-center gap-1 border-t border-brass/25 pt-2 pl-1">
-          <TrailLink pathname={pathname} onNavigate={onNavigate} collapsed={false} />
-          {user.isAdmin && <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed={false} iconOnly />}
+        <div className="mt-3 border-t border-brass/25 pt-2 pl-1">
+          <BookmarkLink bookmark={ANALYSIS} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
+          <div className="flex items-center gap-1">
+            <BookmarkLink bookmark={TRAIL} pathname={pathname} onNavigate={onNavigate} collapsed={false} />
+            {user.isAdmin && <AdminMenu pathname={pathname} onNavigate={onNavigate} collapsed={false} iconOnly />}
+          </div>
         </div>
       </nav>
 
