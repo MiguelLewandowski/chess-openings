@@ -674,7 +674,7 @@ export const quiz = defineMessages(
             Universal: 'La parte de la partida que sirve en cualquier apertura.',
           },
           inLanguage: 'Nuestro libro en español hasta ahora.',
-          play: 'Jugar la lección 1',
+          play: 'Jugar una lección',
           open: 'Abrir el libro',
           free: 'Gratis y sin registro.',
         },
