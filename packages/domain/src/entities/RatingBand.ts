@@ -85,6 +85,16 @@ export function lichessRating({ platform, speed, rating }: { platform: GamePlatf
   return same == null ? null : Math.round(same)
 }
 
+// Where a rating falls in what was measured. 'below': the band is a guess. 'above': the band is
+// certain and only the number is not, as lichessRating stops at the last row.
+export type RatingComparison = 'below' | 'within' | 'above'
+
+export function compareRating({ platform, speed, rating }: { platform: GamePlatform; speed: GameSpeed; rating: number }): RatingComparison {
+  if (lichessRating({ platform, speed, rating }) === null) return 'below'
+  const columns = COLUMNS[speed]
+  return platform === 'chesscom' && columns && rating > COMPARISON[COMPARISON.length - 1][columns[0]] ? 'above' : 'within'
+}
+
 // The band in Chess.com ratings, for who only knows theirs there: halfway between blitz and rapid,
 // to the nearest 50. Null when the whole band is under what was measured; a band that only starts
 // there begins at the first row.

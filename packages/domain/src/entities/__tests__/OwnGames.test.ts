@@ -16,14 +16,17 @@ describe('readRating', () => {
   it('takes the median of the last twenty in the speed played the most', () => {
     // One lost streak in the middle does not move it, and the old games are of a weaker player.
     const games = [...played(12, 1430), ...played(8, 1100), ...played(30, 900), ...played(15, 1900, 'rapid')]
-    expect(readRating(games, 'lichess', null)).toEqual({ speed: 'blitz', rating: 1430, games: 20, lichess: 1430, band: 'FROM_1400' })
+    expect(readRating(games, 'lichess', null)).toEqual({ speed: 'blitz', rating: 1430, games: 20, lichess: 1430, comparison: 'within', band: 'FROM_1400' })
   })
 
   it('brings Chess.com to the scale of Lichess, and leaves its daily games out', () => {
     expect(readRating(played(20, 900), 'chesscom', null)).toMatchObject({ rating: 900, lichess: 1360, band: 'FROM_1000' })
     expect(readRating(played(20, 900, 'classical'), 'chesscom', null)).toBeNull()
     // Weaker than anybody measured: the first band, with nothing said about Lichess.
-    expect(readRating(played(20, 400), 'chesscom', null)).toMatchObject({ lichess: null, band: 'UP_TO_1000' })
+    expect(readRating(played(20, 400), 'chesscom', null)).toMatchObject({ lichess: null, comparison: 'below', band: 'UP_TO_1000' })
+    // Stronger than anybody measured: the last band, and no number either.
+    expect(readRating(played(20, 3000), 'chesscom', null)).toMatchObject({ lichess: 2745, comparison: 'within', band: 'FROM_1800' })
+    expect(readRating(played(20, 3431), 'chesscom', null)).toMatchObject({ lichess: null, comparison: 'above', band: 'FROM_1800' })
   })
 
   it('only leaves the band of the student when the rating is well past it', () => {

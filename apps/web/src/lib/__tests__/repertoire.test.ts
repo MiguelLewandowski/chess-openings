@@ -123,15 +123,16 @@ describe('the line played in practice', () => {
 })
 
 describe('what the games say', () => {
-  const read = { speed: 'blitz', rating: 900, games: 20, lichess: 1360, band: 'FROM_1000' } as const
+  const read = { speed: 'blitz', rating: 900, games: 20, lichess: 1360, comparison: 'within', band: 'FROM_1000' } as const
 
   it('gives the rating as an estimate, in the scale the numbers use', () => {
     expect(ratingText(en.games.band, 'en', read, 'chesscom')).toBe('900 blitz on Chess.com is about 1360 on Lichess.')
     expect(ratingText(en.games.band, 'en', { ...read, rating: 1430 }, 'lichess')).toBe('Your last 20 blitz games are around 1430 on Lichess.')
   })
 
-  it('converts nothing under what was measured', () => {
-    expect(ratingText(en.games.band, 'en', { ...read, rating: 420, lichess: null }, 'chesscom')).toBe('Your last 20 blitz games are around 420 on Chess.com.')
+  it('converts nothing outside what was measured', () => {
+    expect(ratingText(en.games.band, 'en', { ...read, rating: 420, lichess: null, comparison: 'below' }, 'chesscom')).toBe('Your last 20 blitz games are around 420 on Chess.com.')
+    expect(ratingText(en.games.band, 'en', { ...read, rating: 3431, lichess: null, comparison: 'above', band: 'FROM_1800' }, 'chesscom')).toBe('Your last 20 blitz games are around 3431 on Chess.com.')
   })
 
   it('says a move as the student would', () => {

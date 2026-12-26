@@ -139,7 +139,7 @@ export const repertoire = defineMessages(
       band: {
         lichess: 'As suas últimas {games} partidas de {speed} ficam perto de {rating} na Lichess.',
         chesscom: '{rating} de {speed} no Chess.com é cerca de {lichess} na Lichess.',
-        chesscomLow: 'As suas últimas {games} partidas de {speed} ficam perto de {rating} no Chess.com.',
+        chesscomOnly: 'As suas últimas {games} partidas de {speed} ficam perto de {rating} no Chess.com.',
         speeds: { blitz: 'blitz', rapid: 'rápidas', classical: 'clássicas' },
         few: { one: 'Achamos só 1 partida: é pouco para estimar o seu rating.', other: 'Achamos só {count} partidas: é pouco para estimar o seu rating.' },
         ask: 'Os números do repertório vão ser os destes adversários. Troque se não for o seu caso.',
@@ -316,7 +316,7 @@ export const repertoire = defineMessages(
         band: {
           lichess: 'Your last {games} {speed} games are around {rating} on Lichess.',
           chesscom: '{rating} {speed} on Chess.com is about {lichess} on Lichess.',
-          chesscomLow: 'Your last {games} {speed} games are around {rating} on Chess.com.',
+          chesscomOnly: 'Your last {games} {speed} games are around {rating} on Chess.com.',
           speeds: { blitz: 'blitz', rapid: 'rapid', classical: 'classical' },
           few: { one: 'We found only 1 game, too few to estimate your rating.', other: 'We found only {count} games, too few to estimate your rating.' },
           ask: 'Your repertoire will show what these opponents play. Change it if it is not you.',
@@ -492,7 +492,7 @@ export const repertoire = defineMessages(
         band: {
           lichess: 'Tus últimas {games} partidas de {speed} rondan los {rating} en Lichess.',
           chesscom: '{rating} de {speed} en Chess.com son cerca de {lichess} en Lichess.',
-          chesscomLow: 'Tus últimas {games} partidas de {speed} rondan los {rating} en Chess.com.',
+          chesscomOnly: 'Tus últimas {games} partidas de {speed} rondan los {rating} en Chess.com.',
           speeds: { blitz: 'blitz', rapid: 'rápidas', classical: 'clásicas' },
           few: { one: 'Encontramos solo 1 partida: es poco para estimar tu rating.', other: 'Encontramos solo {count} partidas: es poco para estimar tu rating.' },
           ask: 'Tu repertorio mostrará lo que juegan estos rivales. Cámbialo si no es tu caso.',
