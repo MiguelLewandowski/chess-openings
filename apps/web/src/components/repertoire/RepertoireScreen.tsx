@@ -189,8 +189,9 @@ export function RepertoireScreen({ initial, signedIn: arrivedSignedIn }: Reperto
               <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-x-4.5">
                 {(move || !unchecked) && (
                   <>
-                    {/* The paper behind it: a button still off is half transparent, and the answers pass under it. */}
-                    <div className="max-lg:sticky max-lg:bottom-(--below) max-lg:z-[4] max-lg:-mb-2 max-lg:bg-paper max-lg:pb-2">
+                    {/* The paper behind it: a button still off is half transparent, and the answers pass under it.
+                        On the lowest phones it only holds its place once there is a move to keep, or it would hide the answers. */}
+                    <div className={cn('max-lg:bottom-(--below) max-lg:z-[4] max-lg:-mb-2 max-lg:bg-paper max-lg:pb-2', move ? 'max-lg:sticky' : '[@media(max-width:1023.98px)_and_(min-height:700px)]:sticky')}>
                       <button type="button" disabled={!move || pending} onClick={() => move && keep(asking, move)} className={buttonClasses({ size: 'lg', className: 'max-lg:w-full' })}>
                         {move ? (pending ? r.keep.saving : format(judged?.verdict === 'costly' ? r.keep.anyway : r.keep.play, { move: numbered(asking.line.length, move, locale) })) : r.keep.choose}
                       </button>
