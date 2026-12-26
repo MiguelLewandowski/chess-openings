@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { courseLength, lessonTrack, nextLessonAfter } from '../LessonTrack'
+import { courseLength, lessonTrack, nextLessonAfter, welcomeLessonId } from '../LessonTrack'
 
 const lesson = (id: string, order: number, branch: string | null) => ({ id, title: `Lição ${id}`, order, branch })
 
@@ -182,9 +182,9 @@ describe('a course in parts', () => {
     expect(lessonTrack(single, []).branches.flatMap((b) => b.lessons).find((l) => l.id === 'bc5')?.state).toBe('OPEN')
   })
 
-  it('should suggest what an opening is before the quick start, until the student goes past it', () => {
+  it('should only offer what an opening is, and suggest what this one wants first', () => {
     const quick = PARTS.map((l) => ({ ...l, quickStart: l.id === 'bc5' }))
-    expect(next([], quick)).toBe('a')
+    expect(next([], quick)).toBe('b')
     expect(next(['a'], quick)).toBe('b')
     expect(next(['b'], quick)).toBe('bc5')
     expect(next(['a', 'b'], quick)).toBe('bc5')
@@ -193,13 +193,25 @@ describe('a course in parts', () => {
   })
 
   it('should not count what an opening is against who is already past it', () => {
-    expect(courseLength(PARTS, [])).toBe(8)
+    // The welcome counts only for who played it.
+    expect(courseLength(PARTS, [])).toBe(7)
     expect(courseLength(PARTS, ['a'])).toBe(8)
     // Skipped, or added to the course later.
     expect(courseLength(PARTS, ['bc5'])).toBe(6)
     expect(courseLength(PARTS, ['b', 'bc5'])).toBe(7)
     expect(courseLength(PARTS, PARTS.slice(2).map((l) => l.id))).toBe(6)
     expect(courseLength(PARTS, PARTS.map((l) => l.id))).toBe(8)
+  })
+
+  it('should mark the welcome alone as optional, and keep it open', () => {
+    const lessons = lessonTrack(PARTS, []).branches.flatMap((b) => b.lessons)
+    expect(lessons.filter((l) => l.optional).map((l) => `${l.id}:${l.state}`)).toEqual(['a:OPEN'])
+  })
+
+  it('should have no welcome in a course that starts at its lines, or whose only start is its own idea', () => {
+    expect(welcomeLessonId(BISHOP)).toBeNull()
+    expect(welcomeLessonId(PARTS.slice(1))).toBeNull()
+    expect(next([], PARTS.slice(1))).toBe('b')
   })
 
   it('should go from one part to the next in the course order', () => {

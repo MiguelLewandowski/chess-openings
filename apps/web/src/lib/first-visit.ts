@@ -1,6 +1,6 @@
 // A first visit: the landing's main button opens the first lesson of a book as a guest.
 
-import { byTutorialSequence, canOpenLesson, type CourseAccessView, type Language } from '@chess-openings/domain'
+import { byTutorialSequence, canOpenLesson, welcomeLessonId, type CourseAccessView, type Language, type LessonPart } from '@chess-openings/domain'
 
 // The book the landing's main button opens, by language: a path slug (or a course slug). A
 // language without one (Spanish has no course yet) falls back to the first open course.
@@ -12,6 +12,7 @@ export const ENTRY_COURSE: Partial<Record<Language, string>> = {
 interface OrderedLesson {
   id: string
   order: number
+  part?: LessonPart
 }
 
 export interface EntryCatalogCourse {
@@ -23,21 +24,25 @@ export interface EntryCatalogCourse {
   access: CourseAccessView
 }
 
-const firstOf = (lessons: readonly OrderedLesson[]) => [...lessons].sort((a, b) => a.order - b.order)[0]
-
-// The first lesson of these lessons, if a visitor may open it (a free course, or the free sample).
+// Where these lessons start, if a visitor may open it (a free course, or the free sample): past what an
+// opening is, unless that is all the sample has.
 export function openFirstLesson(course: EntryCatalogCourse, lessons: readonly OrderedLesson[]): string | undefined {
-  const first = firstOf(lessons)
-  if (!first) return undefined
-  const open = canOpenLesson({
-    status: course.access.status,
-    accessMode: course.access.mode,
-    freeLessonCount: course.access.freeLessonCount,
-    lessons,
-    lessonId: first.id,
-    hasAccess: course.access.granted,
-  })
-  return open ? `/lessons/${first.id}` : undefined
+  const welcome = welcomeLessonId(lessons)
+  const ordered = [...lessons].sort((a, b) => a.order - b.order)
+  const [first, second] = ordered
+  const open = (first?.id === welcome ? [second, first] : [first]).find(
+    (lesson) =>
+      lesson &&
+      canOpenLesson({
+        status: course.access.status,
+        accessMode: course.access.mode,
+        freeLessonCount: course.access.freeLessonCount,
+        lessons,
+        lessonId: lesson.id,
+        hasAccess: course.access.granted,
+      }),
+  )
+  return open && `/lessons/${open.id}`
 }
 
 // The lesson the main button opens: the language's entry course; when it is missing or closed to

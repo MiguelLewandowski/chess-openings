@@ -65,6 +65,7 @@ describe('the page of a lesson that is played once', () => {
     id: 'l1',
     changed: true,
     part: 'START',
+    opening: { ...lesson.opening, lessons: lesson.opening.lessons.map((l) => ({ ...l, part: 'START' })) },
     paths: null,
     exercises: [exercise('theory', 'THEORY'), { ...exercise('practice', 'PRACTICE'), description: 'Peças prontas ganham.' }, card],
   } as unknown as LessonDetail
@@ -86,13 +87,13 @@ describe('the page of a lesson that is played once', () => {
     const skip = { href: '/lessons/l2', label: 'Já sei o que é uma abertura' }
     expect(findSession(await visit(welcome))?.opening).toMatchObject({ skip })
     expect(findSession(await visit({ ...welcome, id: 'l2' }))?.opening?.skip).toBeNull()
-    expect(findSession(await visit({ ...welcome, part: 'GAMES' }))?.opening?.skip).toBeNull()
+    expect(findSession(await visit({ ...welcome, part: 'GAMES', opening: lesson.opening }))?.opening?.skip).toBeNull()
     const series = { ...exercise('practice', 'PRACTICE'), moves: [], challenges: [{ kind: 'move' }] }
     expect(find(ChallengeLesson, await visit({ ...welcome, exercises: [series] } as unknown as LessonDetail))).toMatchObject({ skip })
   })
 
   it('leaves the lines as they are', async () => {
-    const session = findSession(await visit({ ...welcome, part: 'LINES', changed: false }))
+    const session = findSession(await visit({ ...welcome, part: 'LINES', opening: lesson.opening, changed: false }))
     expect(session).toMatchObject({ watch: { id: 'theory' }, practice: { id: 'practice' }, hasPawn: true, reviewable: true })
     expect(session?.once).toBeUndefined()
     expect(session?.opening?.skip).toBeNull()

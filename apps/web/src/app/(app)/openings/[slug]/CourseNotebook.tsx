@@ -94,6 +94,7 @@ export function CourseNotebook({
   const sale = paywalled.size > 0 || draft ? courseSale(opening, 'curso', locale) : null
   const openable = new Set(rows.filter((r) => r.state !== 'locked' && r.state !== 'paywalled').map((r) => r.id))
   const notes = notebookNotes(opening.notes ?? [], groups)
+  const welcome = action.kind === 'start' ? rows.find((r) => r.optional && r.state === 'open') : undefined
   const next = 'next' in action ? action.next : 'row' in action ? action.row : null
 
   const playLink = aboutLines && opponent && (
@@ -140,7 +141,14 @@ export function CourseNotebook({
                 {shut && sale ? (
                   <p className="max-w-[36rem] text-body text-ink-700">{unlockSample(messages.access.unlock, free, total)}</p>
                 ) : over && !opening.description ? null : (
-                  <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
+                  <>
+                    <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
+                    {welcome && (
+                      <Link href={`/lessons/${welcome.id}`} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                        {format(messages.book.welcome, { number: formatNumber(locale, welcome.number) })}
+                      </Link>
+                    )}
+                  </>
                 )}
               </>
             )}

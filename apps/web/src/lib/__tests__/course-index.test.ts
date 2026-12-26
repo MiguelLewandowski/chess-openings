@@ -188,6 +188,14 @@ describe('courseAction', () => {
     expect(courseAction(index([start, ...fresh], 's0'), [])).toMatchObject({ kind: 'start', row: { id: 's0' } })
   })
 
+  it('only offers what an opening is: the course starts at its idea', () => {
+    const start: TrackBranch = { part: 'START', branch: null, lessons: [{ ...lesson('s0', 'O que é uma abertura', null, 'OPEN', 0), optional: true }, lesson('s1', 'A ideia', null, 'OPEN', 0.5)] }
+    const fresh = BISHOP.map((b) => ({ ...b, lessons: b.lessons.map((l) => ({ ...l, state: 'OPEN' as const })) }))
+    const groups = index([start, ...fresh], null)
+    expect(groups[0].rows.map((r) => r.optional)).toEqual([true, false])
+    expect(courseAction(groups, [])).toMatchObject({ kind: 'start', row: { id: 's1' } })
+  })
+
   it('has nothing to push once every lesson is done and nothing is due', () => {
     const done = BISHOP.map((b) => ({ ...b, lessons: b.lessons.map((l) => ({ ...l, state: 'DONE' as const })) }))
     expect(courseAction(index(done, null), [])).toEqual({ kind: 'finished' })

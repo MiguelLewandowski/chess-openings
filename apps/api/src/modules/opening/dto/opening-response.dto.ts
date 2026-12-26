@@ -25,6 +25,9 @@ export class TrackLessonDto extends LessonSummaryDto {
     description: 'DONE: completed · OPEN: first of its branch, the lesson before it in the branch is done, or not a line · LOCKED: otherwise.',
   })
   state: LessonState
+
+  @ApiProperty({ required: false, description: 'An offer for who is starting out: never suggested, never counted as missing.' })
+  optional?: boolean
 }
 
 export class TrackBranchDto {
