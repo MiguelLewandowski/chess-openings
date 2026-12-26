@@ -144,9 +144,11 @@ export function CourseNotebook({
                   <>
                     <MainAction action={action} sample={paywalled.size > 0} language={opening.language} locale={locale} messages={messages} />
                     {welcome && (
-                      <Link href={`/lessons/${welcome.id}`} className="mt-3 inline-block py-1 text-body text-accent underline underline-offset-4 hover:text-accent-hover">
-                        {format(messages.book.welcome, { number: formatNumber(locale, welcome.number) })}
-                      </Link>
+                      <p className="mt-2">
+                        <Link href={`/lessons/${welcome.id}`} className="inline-flex min-h-11 items-center text-body text-accent underline underline-offset-4 hover:text-accent-hover">
+                          {format(messages.book.welcome, { number: formatNumber(locale, welcome.number) })}
+                        </Link>
+                      </p>
                     )}
                   </>
                 )}

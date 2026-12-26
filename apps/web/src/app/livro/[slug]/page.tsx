@@ -111,7 +111,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
                   size="sm"
                   next={`/lessons/${course.welcome.id}`}
                   className="mt-2 items-start"
-                  buttonClassName="min-h-11 px-0! text-left text-body! font-normal text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                  buttonClassName="min-h-11 px-0! text-left text-body! font-normal! text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
                 />
               )}
             </>
