@@ -34,6 +34,7 @@ export const common = defineMessages(
       collapseMenu: 'Recolher menu',
       expandMenu: 'Expandir menu',
       trail: 'Do zero aos 1000',
+      analysis: 'Analisar minhas partidas',
     },
     // The menu's one number: the cards of today, beside "Hoje".
     desk: {
@@ -98,6 +99,7 @@ export const common = defineMessages(
         collapseMenu: 'Collapse menu',
         expandMenu: 'Expand menu',
         trail: 'From zero to 1000',
+        analysis: 'Analyze my games',
       },
       desk: {
         pending: { one: '{count} card due today', other: '{count} cards due today' },
@@ -157,6 +159,7 @@ export const common = defineMessages(
         collapseMenu: 'Contraer menú',
         expandMenu: 'Expandir menú',
         trail: 'De cero a 1000',
+        analysis: 'Analizar mis partidas',
       },
       desk: {
         pending: { one: '{count} tarjeta para hoy', other: '{count} tarjetas para hoy' },

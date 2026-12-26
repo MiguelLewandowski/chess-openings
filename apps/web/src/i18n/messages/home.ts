@@ -11,7 +11,7 @@ export const home = defineMessages(
       tagline: 'livraria de aberturas',
       nav: 'Seções da página',
       shelf: 'A estante',
-      diagnosis: 'Diagnóstico',
+      diagnosis: 'Analisar partidas',
       quiz: 'Quiz de estilo',
     },
     hero: {
@@ -21,11 +21,14 @@ export const home = defineMessages(
       lead: 'Cada curso é um livro de lições comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
       // The first lesson of the first book, played right away as a guest: the closing's button and,
       // as a link beside the free note, `enter`.
-      open: 'Jogar a primeira lição',
+      open: 'Jogar uma lição',
       enter: 'Abrir o curso',
       free: 'Grátis e sem cadastro.',
       // For someone who does not know how the pieces move yet: the tutorial instead.
       beginner: 'Nunca jogou xadrez?',
+      // The way down to the reading of the visitor's own games, for who already plays online.
+      player: 'Já joga online?',
+      playerLink: 'Analise suas últimas 200 partidas',
     },
     // The first screen: the real lesson, played by the visitor (components/landing/LandingHero).
     heroLesson: {
@@ -69,7 +72,7 @@ export const home = defineMessages(
     },
     diagnosis: {
       title: 'Em que lance você sai do livro?',
-      lead: 'Digite seu usuário. A gente lê as suas partidas e mostra, abertura por abertura, quantos pontos você faz, quantos o rating previa e onde você sai do livro.',
+      lead: 'Digite seu usuário. A gente lê as suas últimas 200 partidas e mostra, abertura por abertura, quantos pontos você faz, quantos o rating previa e onde você sai do livro.',
       example: 'Exemplo',
       exampleNote: 'Jogador inventado, com partidas montadas para mostrar um resultado. O seu sai das suas partidas.',
     },
@@ -101,17 +104,19 @@ export const home = defineMessages(
         tagline: 'an opening bookshop',
         nav: 'Page sections',
         shelf: 'The shelf',
-        diagnosis: 'Diagnosis',
+        diagnosis: 'Analyze games',
         quiz: 'Style quiz',
       },
       hero: {
         title: 'Opening books you {play}, instead of just reading them.',
         play: 'play',
         lead: 'Each course is a book of lessons, explained move by move. The difference: the page opens again on the day you were about to forget it.',
-        open: 'Play the first lesson',
+        open: 'Play a lesson',
         enter: 'Open the course',
         free: 'Free, no sign-up.',
         beginner: 'Never played chess?',
+        player: 'Already play online?',
+        playerLink: 'Analyze your last 200 games',
       },
       heroLesson: {
         course: 'Bishop’s Opening',
@@ -149,7 +154,7 @@ export const home = defineMessages(
       },
       diagnosis: {
         title: 'On which move do you leave the book?',
-        lead: 'Type your username. We read your games and show, opening by opening, how many points you score, how many your rating predicted and where you leave the book.',
+        lead: 'Type your username. We read your last 200 games and show, opening by opening, how many points you score, how many your rating predicted and where you leave the book.',
         example: 'Example',
         exampleNote: 'An invented player, with games made up to show a result. Yours comes from your own games.',
       },
@@ -180,17 +185,19 @@ export const home = defineMessages(
         tagline: 'librería de aperturas',
         nav: 'Secciones de la página',
         shelf: 'La estantería',
-        diagnosis: 'Diagnóstico',
+        diagnosis: 'Analizar partidas',
         quiz: 'Test de estilo',
       },
       hero: {
         title: 'Libros de aperturas que {play}, en vez de solo leerlos.',
         play: 'juegas',
         lead: 'Cada curso es un libro de lecciones comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
-        open: 'Jugar la primera lección',
+        open: 'Jugar una lección',
         enter: 'Abrir el curso',
         free: 'Gratis y sin registro.',
         beginner: '¿Nunca jugaste al ajedrez?',
+        player: '¿Ya juegas en línea?',
+        playerLink: 'Analiza tus últimas 200 partidas',
       },
       heroLesson: {
         course: 'Apertura de Alfil',
@@ -228,7 +235,7 @@ export const home = defineMessages(
       },
       diagnosis: {
         title: '¿En qué jugada sales del libro?',
-        lead: 'Escribe tu usuario. Leemos tus partidas y mostramos, apertura por apertura, cuántos puntos sumas, cuántos preveía tu rating y dónde sales del libro.',
+        lead: 'Escribe tu usuario. Leemos tus últimas 200 partidas y mostramos, apertura por apertura, cuántos puntos sumas, cuántos preveía tu rating y dónde sales del libro.',
         example: 'Ejemplo',
         exampleNote: 'Un jugador inventado, con partidas armadas para mostrar un resultado. El tuyo sale de tus partidas.',
       },

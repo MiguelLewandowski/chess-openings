@@ -5,6 +5,8 @@ export const book = defineMessages(
   {
     playFirst: 'Jogar a lição {number}',
     playFree: 'Jogar a lição {number} grátis',
+    // Beside the button of a course that opens with what an opening is.
+    welcome: 'Nunca estudou uma abertura? Comece pela lição {number}.',
     goOn: 'Continuar na lição {number}',
     by: 'com {author}',
     promise: 'Você joga cada linha no tabuleiro, com os lances comentados. Depois ela volta no dia em que você ia esquecer.',
@@ -31,6 +33,7 @@ export const book = defineMessages(
     en: {
       playFirst: 'Play lesson {number}',
       playFree: 'Play lesson {number} for free',
+      welcome: 'New to openings? Start with lesson {number}.',
       goOn: 'Continue with lesson {number}',
       by: 'with {author}',
       promise: 'You play each line on the board, with the moves explained. Then it comes back on the day you were about to forget it.',
@@ -55,6 +58,7 @@ export const book = defineMessages(
     es: {
       playFirst: 'Jugar la lección {number}',
       playFree: 'Jugar gratis la lección {number}',
+      welcome: '¿Nunca estudiaste una apertura? Empieza por la lección {number}.',
       goOn: 'Seguir en la lección {number}',
       by: 'con {author}',
       promise: 'Juegas cada línea en el tablero, con las jugadas comentadas. Después vuelve el día en que la ibas a olvidar.',

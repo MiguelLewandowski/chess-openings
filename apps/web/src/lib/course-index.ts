@@ -90,6 +90,8 @@ export interface IndexRow {
   firstShut: boolean
   // When a finished lesson comes back ("volta em 16 dias"); null when it does not.
   back: string | null
+  // What an opening is: offered to who is starting out, never the suggested one.
+  optional: boolean
 }
 
 export interface IndexGroup {
@@ -171,6 +173,7 @@ export function courseIndex({ branches, nextLessonId, paywalled, openingName, tu
         opensAfter: state === 'locked' ? (branch.lessons[i - 1]?.order ?? null) : null,
         firstShut: i === firstLocked || i === firstPaywalled,
         back: state === 'done' ? (back?.(lesson.id) ?? null) : null,
+        optional: lesson.optional ?? false,
       }
     })
 
@@ -222,10 +225,10 @@ export function courseReviews(lessonIds: Iterable<string>, due: DueReview[]): { 
 }
 
 export function courseAction(groups: IndexGroup[], due: DueReview[]): CourseAction {
-  // What an opening is, once the student is past it, is in the contents for whoever wants it: nothing
-  // sends them back there.
+  // What an opening is, and the rest of the start once the student is past it, are in the contents for
+  // whoever wants them: nothing sends anyone there.
   const furthest = Math.max(...groups.flatMap((g) => g.rows).filter((r) => r.state === 'done').map((r) => r.number))
-  const rows = groups.flatMap((g) => (g.part === 'START' ? g.rows.filter((r) => r.state !== 'open' || r.number > furthest) : g.rows))
+  const rows = groups.flatMap((g) => (g.part === 'START' ? g.rows.filter((r) => r.state !== 'open' || (!r.optional && r.number > furthest)) : g.rows))
   const reviews = courseReviews(rows.map((r) => r.id), due)
   const next = nextRow(rows)
   if (reviews) return { kind: 'review', ...reviews, next: next?.state === 'paywalled' ? null : next }
