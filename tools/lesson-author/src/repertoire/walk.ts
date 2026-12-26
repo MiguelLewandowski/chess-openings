@@ -16,12 +16,22 @@ export interface CountedPosition {
 // would read as "nobody gets here".
 export type CountPosition = (fen: string) => Promise<{ total: number; moves: { san: string; games: number }[] }>
 
+// One repertoire that gets to a position: what it answers on the way, and in how many of its games.
+interface Way {
+  chosen: ReadonlyMap<string, string>
+  reach: number
+}
+
 interface Stop {
   fen: string
-  reach: number
+  // Best first.
+  ways: readonly Way[]
   // Every move of the student's so far comes from the course.
   onBook: boolean
 }
+
+// More repertoires than these to one position change nothing about which positions are counted.
+const WAYS_KEPT = 16
 
 export async function countPositions(params: {
   color: 'w' | 'b'
@@ -34,7 +44,7 @@ export async function countPositions(params: {
 }): Promise<Map<string, CountedPosition & { studentToMove: boolean }>> {
   const { color, depth, book, count, offered = () => [] } = params
   const found = new Map<string, CountedPosition & { studentToMove: boolean }>()
-  let stops = new Map<string, Stop>([[positionKey(STARTING_FEN), { fen: STARTING_FEN, reach: 1, onBook: true }]])
+  let stops = new Map<string, Stop>([[positionKey(STARTING_FEN), { fen: STARTING_FEN, ways: [{ chosen: new Map(), reach: 1 }], onBook: true }]])
 
   const read = async (key: string, fen: string, studentToMove: boolean) => {
     const known = found.get(key)
@@ -50,10 +60,10 @@ export async function countPositions(params: {
     for (const [key, stop] of stops) {
       const { games, moves } = await read(key, stop.fen, false)
       if (games < COUNTED_MIN_GAMES) continue
-      for (const { san, games: played } of moves) meet(after, stop, san, played / games, stop.onBook)
+      for (const { san, games: played } of moves) meet(after, stop, san, stop.ways.map((way) => ({ ...way, reach: (way.reach * played) / games })), stop.onBook)
     }
     // By any order of moves, so only after all of them are in.
-    stops = new Map([...after].filter(([, { reach, onBook }]) => reach >= (onBook ? LISTED_MIN_REACH : ESSENTIAL_MIN_REACH)))
+    stops = new Map([...after].filter(([, { ways, onBook }]) => ways[0].reach >= (onBook ? LISTED_MIN_REACH : ESSENTIAL_MIN_REACH)))
   }
 
   for (let moveNumber = 1; moveNumber <= depth; moveNumber++) {
@@ -63,10 +73,11 @@ export async function countPositions(params: {
       const position = await read(key, stop.fen, true)
       const { games, moves } = position
       const answer = book.get(key)
-      if (answer) meet(after, stop, answer, 1, stop.onBook)
-      if ((answer && stop.onBook) || games < COUNTED_MIN_GAMES || stop.reach < ESSENTIAL_MIN_REACH) continue
+      const play = (san: string, onBook: boolean) => meet(after, stop, san, stop.ways.map((way) => ({ ...way, chosen: new Map(way.chosen).set(key, san) })), onBook)
+      if (answer) play(answer, stop.onBook)
+      if ((answer && stop.onBook) || games < COUNTED_MIN_GAMES || stop.ways[0].reach < ESSENTIAL_MIN_REACH) continue
       const choices = offered(key, position)
-      for (const { san, games: played } of moves) if (san !== answer && (played / games >= LIKELY_CHOICE || choices.includes(san))) meet(after, stop, san, 1, false)
+      for (const { san, games: played } of moves) if (san !== answer && (played / games >= LIKELY_CHOICE || choices.includes(san))) play(san, false)
     }
     stops = after
     if (color === 'w' && moveNumber < depth) await theirMoves()
@@ -74,14 +85,21 @@ export async function countPositions(params: {
   return found
 }
 
-function meet(stops: Map<string, Stop>, from: Stop, san: string, share: number, onBook: boolean): void {
+function meet(stops: Map<string, Stop>, from: Stop, san: string, ways: readonly Way[], onBook: boolean): void {
   const fen = fenAfter(from.fen, san)
   const key = positionKey(fen)
-  const reach = from.reach * share
   const known = stops.get(key)
-  if (!known) stops.set(key, { fen, reach, onBook })
-  // Orders of moves of one repertoire add up; different choices of the student exclude each other.
-  else stops.set(key, { fen: known.fen, onBook: known.onBook || onBook, reach: known.onBook && onBook ? known.reach + reach : Math.max(known.reach, reach) })
+  if (!known) stops.set(key, { fen, ways, onBook })
+  else stops.set(key, { fen: known.fen, ways: together(known.ways, ways), onBook: known.onBook || onBook })
+}
+
+// Orders of moves of one repertoire add up, as in the app; two choices in the same position are two
+// repertoires.
+function together(some: readonly Way[], others: readonly Way[]): Way[] {
+  const both = some.flatMap((a) =>
+    others.filter((b) => [...b.chosen].every(([key, san]) => (a.chosen.get(key) ?? san) === san)).map((b) => ({ chosen: new Map([...a.chosen, ...b.chosen]), reach: a.reach + b.reach })),
+  )
+  return [...both, ...some, ...others].sort((a, b) => b.reach - a.reach).slice(0, WAYS_KEPT)
 }
 
 export function fenAfter(fen: string, san: string): string {

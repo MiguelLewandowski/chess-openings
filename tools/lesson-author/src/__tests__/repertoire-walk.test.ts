@@ -51,6 +51,39 @@ describe('countPositions', () => {
   })
 })
 
+describe('countPositions, by the orders of moves of one repertoire', () => {
+  const walk = async (played: Record<string, Record<string, number>>) => countPositions({ color: 'w', depth: 4, book: new Map(), count: counter(played).count })
+
+  it('should add them up without a course too', async () => {
+    // Bf4 against both ...d5 and ...e6: 2% + 2% is 1 in 25, and neither order alone is 1 in 30.
+    const found = await walk({
+      '': { d4: 1000 },
+      d4: { d5: 100, e6: 100 },
+      'd4 d5': { Bf4: 900 },
+      'd4 e6': { Bf4: 900 },
+      'd4 d5 Bf4': { e6: 200 },
+      'd4 e6 Bf4': { d5: 200 },
+    })
+    expect(found.has(key('d4 d5 Bf4 e6'))).toBe(true)
+  })
+
+  it('should not add up what different choices get to', async () => {
+    // Against 1.d4 d5 it is 2.Bf4 or 2.Nf3, never both: the same 2% of the games.
+    const found = await walk({
+      '': { d4: 1000 },
+      d4: { d5: 1000 },
+      'd4 d5': { Bf4: 500, Nf3: 500 },
+      'd4 d5 Bf4': { e6: 100 },
+      'd4 d5 Nf3': { e6: 100 },
+      'd4 d5 Bf4 e6': { Nf3: 1000 },
+      'd4 d5 Nf3 e6': { Bf4: 1000 },
+      'd4 d5 Bf4 e6 Nf3': { a6: 200 },
+    })
+    expect(found.has(key('d4 d5 Bf4 e6 Nf3'))).toBe(true)
+    expect(found.has(key('d4 d5 Bf4 e6 Nf3 a6'))).toBe(false)
+  })
+})
+
 describe('countPositions, by what the page offers', () => {
   it('should go on from a move few choose when the page offers it', async () => {
     const { count } = counter({ '': { e4: 600, c4: 40 }, e4: { e5: 900 }, c4: { e5: 900 } })
