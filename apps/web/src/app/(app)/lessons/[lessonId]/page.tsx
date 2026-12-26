@@ -291,7 +291,7 @@ export default async function LessonPage({
                         nextLabel={next.label}
                         trail={trail}
                         trailStep={trail ? trailStepOfLesson(trail, lesson.id) : null}
-                        invite={isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />}
+                        invite={isGuest && <GuestSaveInvite t={t.common.guest} next={`/openings/${lesson.opening.slug}`} />}
                         notice={isDraft || Boolean(screen.notice)}
                     />
                 </main>
@@ -340,7 +340,7 @@ export default async function LessonPage({
                         ideas={hasPawn ? ideas : undefined}
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}
                         invites={{
-                            account: isGuest && <GuestSaveInvite t={interfaceT.common.guest} next={`/openings/${lesson.opening.slug}`} />,
+                            account: isGuest && <GuestSaveInvite t={t.common.guest} next={`/openings/${lesson.opening.slug}`} />,
                             // The first place of all: the rest of the course goes there, before any other.
                             email: teaser ? (
                                 <Link href={teaser.href} className="ls-link">
