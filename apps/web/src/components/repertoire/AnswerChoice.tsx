@@ -29,7 +29,7 @@ function AnswerRow({ gap, answer, name, checked, onChoose, signedIn }: { gap: Re
   const share = shareText(t.repertoire.answers, locale, gap, answer)
   return (
     <div className={cn('border-b border-paper-edge hover:bg-surface-raised', checked && 'bg-surface-raised')}>
-      <label className="grid min-h-11 cursor-pointer grid-cols-[22px_auto_1fr] items-center gap-x-2.5 py-1.5 short-phone:py-0.5 has-focus-visible:outline-2 has-focus-visible:outline-(--focus) lg:gap-x-3 lg:px-1">
+      <label className="grid min-h-11 cursor-pointer grid-cols-[22px_auto_1fr] items-center gap-x-2.5 py-1.5 short-phone:py-0.5 short-desk:py-1 has-focus-visible:outline-2 has-focus-visible:outline-(--focus) lg:gap-x-3 lg:px-1">
         <input type="radio" name={name} value={answer.san} checked={checked} onChange={onChoose} className="sr-only" />
         <span aria-hidden className={cn('h-[18px] w-[18px] rounded-full', checked ? 'border-[6px] border-act' : 'border-2 border-ink-500')} />
         <span className="min-w-[58px] font-display text-[22px] font-semibold leading-[1.1] lg:min-w-[86px] lg:text-[24px]">{numbered(ply, answer.san, locale)}</span>
