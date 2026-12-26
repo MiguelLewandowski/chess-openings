@@ -8,7 +8,8 @@ export function useLineEnded(): boolean {
   const completed = useGameStore((s) => s.step === 'recall' && s.status === 'completed' && !s.card)
   const turned = useGameStore((s) => s.todo !== null)
   const endLine = useGameStore((s) => s.endLine)
-  const waiting = completed && !turned
+  const away = useGameStore((s) => s.back !== null)
+  const waiting = completed && !turned && !away
   useEffect(() => {
     if (!waiting) return
     const timer = setTimeout(endLine, LINE_END_MS)

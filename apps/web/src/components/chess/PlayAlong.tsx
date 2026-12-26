@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight, Undo2 } from 'lucide-react'
 import { toOffer, useGameStore, type ExerciseMove } from '@/store/GameStore'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useI18n } from '@/i18n/client'
@@ -105,8 +105,8 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
       foot={
         answering.pen ?? (asking ? answering.foot : (
           <>
-            <button type="button" className="ls-button" data-square data-back disabled={!back} onClick={playPreviousMove} aria-label={m.back}>
-              <ChevronLeft aria-hidden />
+            <button type="button" className="ls-button" data-square disabled={!back} onClick={playPreviousMove} aria-label={m.replay} title={m.replay}>
+              <Undo2 aria-hidden />
             </button>
             {/* One button whose words change, so whoever uses the keyboard never loses it. */}
             <button key="main" type="button" className="ls-button" data-onward data-go={turn ? undefined : true} onClick={onward}>

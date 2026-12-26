@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { LessonNext } from '@chess-openings/domain'
 import { useMoveLabel } from '@/hooks/useMoveLabel'
 import { useI18n } from '@/i18n/client'
@@ -22,7 +22,7 @@ const closed = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`)
 // What to do once the line is over: what the student has, and the next moves, numbered on the page and
 // on the board, which stays where the line ended. Never shown
 // after a mate, which leaves nothing to play.
-export function PlanSheet({ place, next, onwardLabel, onBack, onOnward }: { place: LessonPlace; next: LessonNext; onwardLabel: string; onBack: () => void; onOnward: () => void }) {
+export function PlanSheet({ place, next, onwardLabel, onOnward }: { place: LessonPlace; next: LessonNext; onwardLabel: string; onOnward: () => void }) {
   const { t } = useI18n()
   const m = t.play.next
   const fen = useGameStore((s) => s.fen)
@@ -43,9 +43,6 @@ export function PlanSheet({ place, next, onwardLabel, onBack, onOnward }: { plac
       page="plan"
       foot={
         <>
-          <button type="button" className="ls-button" data-square data-back onClick={onBack} aria-label={t.play.along.back}>
-            <ChevronLeft aria-hidden />
-          </button>
           <button type="button" className="ls-button" data-onward data-go onClick={onOnward}>
             {onwardLabel}
             <ChevronRight aria-hidden />

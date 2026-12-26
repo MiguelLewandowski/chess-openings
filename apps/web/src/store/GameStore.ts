@@ -4,6 +4,7 @@ import { coachComment, coachLine, type CoachLine } from '@/lib/coach-message'
 import { mainLine } from '@/lib/lesson-reader'
 import { alongPath, arriveAt, deviationOf, findNode, firstChild, isAsking, isGuided, pathTo, previousStop, startOf, studentSide, type LessonStep } from '@/lib/lesson-steps'
 import type { LessonRun } from '@/lib/lesson-run'
+import { movesBehind, type LookBack } from '@/lib/look-back'
 import { failedMoves } from '@/lib/memory-page'
 import { newAttemptId, type CompletionFailure, type PendingReport } from '@/lib/pending-completion'
 import {
@@ -55,7 +56,7 @@ export type HintLevel = 0 | 1 | 2
 export type CompletionStatus = 'idle' | 'saving' | 'saved' | 'failed'
 
 // A position the student has not tried anything in yet.
-const fresh = { hintLevel: 0, alsoInRow: 0, tried: [], refutation: null, found: false, lookingAt: null } satisfies Partial<GameState>
+const fresh = { hintLevel: 0, alsoInRow: 0, tried: [], refutation: null, found: false, lookingAt: null, back: null } satisfies Partial<GameState>
 
 // How the course's data says the other side punishes a move, played out from the board, or why there is
 // nothing left to play.
@@ -206,6 +207,8 @@ export interface GameState {
   closed: boolean
   // A move of the line the board shows in place of where the run stands.
   lookingAt: string | null
+  // The move already played the student went back to look at. The run waits, whatever its status.
+  back: LookBack | null
   // Moves as good as the book's tried in a row in this position.
   alsoInRow: number
   // A card's question. Shown instead of the first move's comment, which on a card explains
@@ -274,6 +277,8 @@ export interface GameState {
   // After the end: the moves that got away, one by one. Nothing in it is recorded.
   train: () => void
   lookAt: (nodeId: string | null) => void
+  // Opens, moves and (with null) closes the look at a move already played. Changes nothing else.
+  lookBack: (back: LookBack | null) => void
   setCompletion: (completion: ExerciseCompletion) => void
   startSavingCompletion: () => void
   failCompletion: (reason: CompletionFailure['reason']) => void
@@ -413,7 +418,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   handlePlayerMove: (orig, dest, promotion = 'q') => {
     const s = get()
-    if (s.step === 'open' || s.step === 'known' || s.step === 'offer' || s.step === 'close' || isRefuted(s)) return false
+    if (s.step === 'open' || s.step === 'known' || s.step === 'offer' || s.step === 'close' || s.back || isRefuted(s)) return false
     const result = ChessWrapper.playMove(s.fen, { from: orig, to: dest, promotion })
     if (!result) {
       set({ status: 'error', comment: coachLine.copy('illegalMove'), moveComments: [] })
@@ -673,6 +678,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   lookAt: (nodeId) => set({ lookingAt: nodeId }),
+
+  lookBack: (back) => {
+    if (back && !movesBehind(get(), 'closing').some((move) => move.id === back.nodeId)) return
+    set({ back })
+  },
 
   // A run sent again only adds what was shown: what it was worth is the first answer.
   setCompletion: (completion) => set((s) => ({ completion: s.completion ?? completion, completionStatus: 'saved', completionFailure: null })),

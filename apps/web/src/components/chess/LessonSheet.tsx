@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { useContext, useEffect, useRef, type ReactNode } from 'react'
+import { ChevronLeft, History } from 'lucide-react'
 import { SoundToggle } from '@/components/habit/SoundToggle'
+import { useI18n } from '@/i18n/client'
 import { isTypingTarget } from '@/lib/lesson-reader'
+import { LookBackContext } from './LookBackContext'
 
 // What heads the page: the lesson's name and the way out. The landing's lesson leads nowhere.
 export interface LessonPlace {
@@ -43,6 +45,8 @@ export function LessonSheet({
 }) {
   const body = useRef<HTMLDivElement>(null)
   const Name = place.back ? 'h1' : 'h2'
+  const { t } = useI18n()
+  const lookBack = useContext(LookBackContext)?.({ place, page })
 
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0
@@ -53,10 +57,12 @@ export function LessonSheet({
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       const target = event.target as HTMLElement
       if (isTypingTarget(target)) return
-      const sheet = body.current?.closest<HTMLElement>('.ls-sheet')
-      if (!sheet) return
+      const own = body.current?.parentElement
+      const sheet = own?.closest<HTMLElement>('.ls-sheet')
+      // Under the look at an earlier move the page waits, keys included.
+      if (!sheet || own?.closest('[inert]')) return
       const press = (selector: string) => {
-        const button = sheet.querySelector<HTMLElement>(`${selector}:not(:disabled)`)
+        const button = own?.querySelector<HTMLElement>(`${selector}:not(:disabled)`)
         if (!button) return selector !== '[data-back]' && selector !== '[data-hint]' && onNothing?.()
         event.preventDefault()
         button.click()
@@ -96,6 +102,12 @@ export function LessonSheet({
         )}
         {!from && <Name className="ls-name">{place.title}</Name>}
         {from && place.stamp && <span className="nb-stamp ml-2 shrink-0">{place.stamp}</span>}
+        {lookBack && (
+          <button type="button" className="ls-rever" data-back onClick={lookBack}>
+            <History aria-hidden />
+            {t.play.lookBack.open}
+          </button>
+        )}
         <SoundToggle />
       </header>
       <div ref={body} className="ls-body" data-lesson-text data-hush={hushed || undefined}>

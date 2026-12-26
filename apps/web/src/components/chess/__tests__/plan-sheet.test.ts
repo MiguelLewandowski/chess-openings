@@ -44,7 +44,7 @@ const toTheEnd = () => {
   store().setupExercise(ChessWrapper.STARTING_FEN, LINE, { exerciseId: 'watch', step: 'play' })
   LINE.forEach(() => store().playNextMove())
 }
-const sheet = (locale?: Locale, next = NEXT) => render(createElement(PlanSheet, { place, next, onwardLabel: 'De memória', onBack: () => {}, onOnward: () => {} }), locale)
+const sheet = (locale?: Locale, next = NEXT) => render(createElement(PlanSheet, { place, next, onwardLabel: 'De memória', onOnward: () => {} }), locale)
 
 describe('what to play once the line is over', () => {
   afterEach(() => useGameStore.setState(initial, true))
