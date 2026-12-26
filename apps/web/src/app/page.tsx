@@ -52,14 +52,14 @@ export default async function Home() {
   return (
     <ClientMessages areas={["auth", "board", "chess", "habit", "home", "legal", "lesson", "pawn", "play", "trail"]}>
     <div className="landing bookshop min-h-screen bg-(--wall) text-ink-900 font-body">
-      {/* The first paint waits until the parser reaches the diagnosis, past the hero and the
+      {/* The first paint waits until the parser reaches the closing, past the hero and the
           shelf: painting a half-arrived lesson or book and then completing it would shift the
           layout. React hoists this into <head>; browsers without rel=expect just paint as they parse. */}
-      <link rel="expect" href="#diagnostico" blocking="render" />
+      <link rel="expect" href="#fecho" blocking="render" />
       <Header t={home} />
 
       <main id="conteudo">
-        {/* The first screen is the real lesson, played right there; the shelf follows just under it. */}
+        {/* The first screen is the real lesson, played right there; the reading of one's own games and the shelf follow under it. */}
         <LandingHero
           home={home}
           guest={t.common.guest}
@@ -67,6 +67,8 @@ export default async function Home() {
           firstSteps={firstSteps}
           demoNext={demoCourseNextLesson(shelf.books, locale)}
         />
+
+        <DiagnosisSection t={home} />
 
         {shelf.books.length > 0 && (
           <div id="estante" className="after-first-paint scroll-mt-4 pt-10 sm:pt-14">
@@ -79,8 +81,6 @@ export default async function Home() {
             </p>
           </div>
         )}
-
-        <DiagnosisSection t={home} />
 
         <Closing home={home} firstLesson={firstLesson} book={featured ? courseName(featured.name) : null} locale={locale} />
       </main>
@@ -106,8 +106,8 @@ function Header({ t }: { t: HomeText }) {
   return (
     <PublicHeader homeLabel={t.header.home}>
       <nav aria-label={t.header.nav} className="hidden md:flex items-center gap-1 lg:gap-3">
-        <a href="#estante" className={publicHeaderLink}>{t.header.shelf}</a>
         <a href="#diagnostico" className={publicHeaderLink}>{t.header.diagnosis}</a>
+        <a href="#estante" className={publicHeaderLink}>{t.header.shelf}</a>
         <Link href="/quiz" className={publicHeaderLink}>{t.header.quiz}</Link>
       </nav>
       <Link href="/login" className={`${publicHeaderLink} font-semibold`}>{t.header.login}</Link>

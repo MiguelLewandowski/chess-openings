@@ -15,6 +15,8 @@ export interface PublicCourse {
   firstLesson: string | undefined
   // Which one it is, its number and its name, for the button.
   first: { id: string; number: number; label: string } | undefined
+  // What an opening is, offered beside the button to who is starting out.
+  welcome: { id: string; number: number } | undefined
 }
 
 // Straight from the catalog, the one query of what is on the shelf: a course that is not there (a
@@ -32,7 +34,9 @@ export function publicCourse(catalog: readonly OpeningSummary[], slug: string): 
     tutorial: course.isTutorial,
     replies: course.replies,
   })
-  const first = index.flatMap((group) => group.rows).sort((a, b) => a.number - b.number)[0]
+  const rows = index.flatMap((group) => group.rows).sort((a, b) => a.number - b.number)
+  const first = rows.find((row) => !row.optional && row.state !== 'paywalled') ?? rows[0]
+  const welcome = rows.find((row) => row.optional && row !== first && row.state !== 'paywalled')
   return {
     slug: course.slug,
     language: course.language,
@@ -41,5 +45,6 @@ export function publicCourse(catalog: readonly OpeningSummary[], slug: string): 
     closed: paywalled.size,
     firstLesson: openFirstLesson(course, lessons),
     first: first && { id: first.id, number: first.number, label: first.label },
+    welcome: welcome && { id: welcome.id, number: welcome.number },
   }
 }

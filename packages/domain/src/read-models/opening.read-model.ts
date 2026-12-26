@@ -28,6 +28,8 @@ export type LessonState = 'DONE' | 'OPEN' | 'LOCKED'
 
 export interface TrackLesson extends LessonSummary {
   state: LessonState
+  // An offer for who is starting out (welcomeLessonId): open, never suggested, never missing.
+  optional?: boolean
 }
 
 export interface TrackBranch {

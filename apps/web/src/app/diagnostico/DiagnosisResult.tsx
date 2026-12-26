@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { GamePlatform, OpeningDiagnosis, OpeningStat } from '@chess-openings/domain'
 import { apiClient, type DiagnosisOutcome } from '@/lib/api-client'
 import { PLATFORM_LABEL, evaluationSentence, openingTitle, partialSentence, percent, scoreSentence } from '@/lib/diagnosis'
@@ -139,6 +140,13 @@ function Diagnosis({
       <Findings title={r.strongTitle} stats={strengths} t={t} locale={locale} />
 
       <PointsChart openings={diagnosis.openings} t={t} locale={locale} />
+
+      {signedIn && (
+        <p className="mt-10 max-w-3xl text-body leading-relaxed text-ink-700">
+          {r.mistakes}{' '}
+          <Link href="/treino/erros" className="inline-block py-1 font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{r.mistakesLink}</Link>
+        </p>
+      )}
 
       <details className="mt-12 sheet">
         <summary className="cursor-pointer select-none px-5 py-4 font-semibold text-ink-800">{r.allNumbers}</summary>

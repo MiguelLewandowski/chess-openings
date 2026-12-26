@@ -84,25 +84,37 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
           sale={sale && <BookSale course={course.slug} sale={sale} author={offer?.author?.name ?? null} lessons={course.lessons} lead={!course.firstLesson} locale={locale} title={t.book.whole} t={t} />}
         >
           {course.firstLesson && course.first ? (
-            <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
-              <GuestEntryButton
-                label={
-                  <PlayLesson name={course.first.label} language={course.language}>
-                    {format(course.closed > 0 ? t.book.playFree : t.book.playFirst, { number: course.first.number })}
-                  </PlayLesson>
-                }
-                variant="primary"
-                size="name"
-                next={course.firstLesson}
-                className="md:shrink-0"
-                buttonClassName="w-full sm:w-auto"
-              />
-              {!sale && (
-                <p className="text-center text-body text-ink-600 sm:text-left">
-                  {course.closed > 0 ? unlockSample(t.access.unlock, free, course.lessons) : t.home.hero.free}
-                </p>
+            <>
+              <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
+                <GuestEntryButton
+                  label={
+                    <PlayLesson name={course.first.label} language={course.language}>
+                      {format(course.closed > 0 ? t.book.playFree : t.book.playFirst, { number: course.first.number })}
+                    </PlayLesson>
+                  }
+                  variant="primary"
+                  size="name"
+                  next={course.firstLesson}
+                  className="md:shrink-0"
+                  buttonClassName="w-full sm:w-auto"
+                />
+                {!sale && (
+                  <p className="text-center text-body text-ink-600 sm:text-left">
+                    {course.closed > 0 ? unlockSample(t.access.unlock, free, course.lessons) : t.home.hero.free}
+                  </p>
+                )}
+              </div>
+              {course.welcome && (
+                <GuestEntryButton
+                  label={format(t.book.welcome, { number: course.welcome.number })}
+                  variant="ghost"
+                  size="sm"
+                  next={`/lessons/${course.welcome.id}`}
+                  className="mt-2 items-start"
+                  buttonClassName="min-h-11 px-0! text-left text-body! font-normal! text-accent! underline underline-offset-4 hover:bg-transparent! hover:text-accent-hover!"
+                />
               )}
-            </div>
+            </>
           ) : (
             !sale && (
               <Link href={signIn.href} className={buttonClasses({ size: 'lg' })}>

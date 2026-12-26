@@ -144,7 +144,7 @@ function Row({ row, language, locale, student, opens, sample, t }: { row: IndexR
         {row.trap && <span className={cn('ml-2', !shut && 'text-warning-strong')}>{t.openings.track.trap}</span>}
         {row.titleIsMoves && row.moves && <span className="ml-2 text-ink-600">{row.moves}</span>}
       </span>
-      {(student || sample) && <State row={row} sample={sample} locale={locale} t={t} />}
+      {(student || sample || row.optional) && <State row={row} sample={sample} locale={locale} t={t} />}
     </>
   )
   const button = cn(line, 'group rounded-[4px] focus-visible:shadow-focus focus-visible:outline-none')
@@ -190,6 +190,7 @@ function State({ row, sample, locale, t }: { row: IndexRow; sample: boolean; loc
     )
   }
   if (sample && (row.state === 'current' || row.state === 'open')) return <span className="font-display font-semibold text-accent">{course.free}</span>
+  if (row.optional && row.state === 'open') return <span className="font-display italic text-ink-600">{course.optional}</span>
   if (row.state === 'current') return <span className="font-display italic text-margin-ink">{course.here}</span>
   if (row.state === 'paywalled') return row.firstShut ? <span className={WHY}>{course.paywalled}</span> : <span className="sr-only">{track.paywalled}</span>
   if (row.state !== 'locked' || row.opensAfter === null) return null
