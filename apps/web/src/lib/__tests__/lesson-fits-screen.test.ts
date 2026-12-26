@@ -66,8 +66,8 @@ describe('the lesson fits the screen', () => {
   // height the page leaves, never the other way round.
   it('gives the page on what to play next the height it needs', () => {
     const css = read('components/chess/lesson.css').replaceAll('\r', '')
-    expect(css).toContain('.ls-book:has(.ls-plan) { grid-template-rows: minmax(0, 1fr) 5px auto; }')
-    expect(css).toContain('.ls-book:has(.ls-plan) .ls-board { width: auto; height: min(100% - 12px, 100cqw)')
+    expect(css).toContain('.ls-book:has(.ls-plan:not([inert] *)) { grid-template-rows: minmax(0, 1fr) 5px auto; }')
+    expect(css).toContain('.ls-book:has(.ls-plan:not([inert] *)) .ls-board { width: auto; height: min(100% - 12px, 100cqw)')
   })
 
   // The drawing is an <svg> as tall as its box, and its width comes from that height: in a box
