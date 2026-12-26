@@ -408,10 +408,10 @@
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
   /* A glossary word is touched a little below its line: on the last one, that reach would let the page drag. */
   .ls-plan { padding-bottom: 7px; }
-  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 145px); }
+  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 138px); }
   .ls-plan .ls-voice { font-size: 18px; line-height: 1.26; }
   .ls-plan .ls-aside { margin-top: 4px; line-height: 1.24; }
-  .ls-plan li { padding: 2px 0; font-size: 17px; line-height: 1.24; }
+  .ls-plan li { padding: 1px 0; font-size: 17px; line-height: 1.24; }
 }
 @container ls (min-aspect-ratio: 11/10) {
   .ls-book:has(.ls-plan) .ls-body { padding-top: clamp(8px, 2.6cqh, 28px); }
