@@ -169,7 +169,7 @@ export function sourceText(t: Text, locale: Locale, { games, band, date }: { gam
 
 // "900 blitz on Chess.com is about 1360 on Lichess": what the last games say, always as an estimate.
 export function ratingText(t: Text['games']['band'], locale: Locale, { speed, rating, games, lichess }: RatingRead, platform: GamePlatform): string {
-  const template = platform === 'lichess' ? t.lichess : lichess === null ? t.chesscomLow : t.chesscom
+  const template = platform === 'lichess' ? t.lichess : lichess === null ? t.chesscomOnly : t.chesscom
   return format(template, { games, speed: t.speeds[speed], rating: String(rating), lichess: String(lichess) })
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition, type FormEvent, type ReactNode } from 'react'
-import { RATING_BANDS, isBandAbove, type GamePlatform, type PieceColor, type RatingBand, type RepertoireClimb, type RepertoireGames, type RepertoirePage } from '@chess-openings/domain'
+import { RATING_BANDS, isBandAbove, type GamePlatform, type PieceColor, type RatingBand, type RatingRead, type RepertoireClimb, type RepertoireGames, type RepertoirePage } from '@chess-openings/domain'
 import { chooseBandAction, climbAction, keepAnswerAction, openGapAction, readGamesAction } from '@/app/actions/repertoire.actions'
 import { TickedChoice } from '@/components/notebook'
 import { buttonClasses } from '@/components/ui'
@@ -119,7 +119,7 @@ export default function GamesReading({ page, onPage, onClose }: GamesReadingProp
     const { rating, games, partial } = step.read
     return (
       <Reading title={rating ? ratingText(g.band, locale, rating, step.platform) : plural(locale, games, g.band.few)}>
-        <BandForm key={rating?.band} suggested={rating?.band ?? null} unsure={rating !== null && rating.lichess === null} busy={pending} onChoose={(band) => chooseBand(band, step.read)} back={back} />
+        <BandForm key={rating?.band} rating={rating} busy={pending} onChoose={(band) => chooseBand(band, step.read)} back={back} />
         {partial && <p className="text-[16px] leading-snug text-ink-600">{g.partial}</p>}
         {error && <Problem>{error}</Problem>}
       </Reading>
@@ -233,13 +233,13 @@ function AccountForm({ busy, failure, onRead, back }: { busy: boolean; failure: 
   )
 }
 
-function BandForm({ suggested, unsure, busy, onChoose, back }: { suggested: RatingBand | null; unsure: boolean; busy: boolean; onChoose: (band: RatingBand) => void; back: ReactNode }) {
+export function BandForm({ rating, busy, onChoose, back }: { rating: RatingRead | null; busy: boolean; onChoose: (band: RatingBand) => void; back: ReactNode }) {
   const { t } = useI18n()
   const { band: b, games: g } = t.repertoire
-  const [band, setBand] = useState(suggested)
+  const [band, setBand] = useState(rating?.band ?? null)
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[18px] leading-snug">{suggested === null ? g.band.pick : unsure ? g.band.unsure : g.band.ask}</p>
+      <p className="text-[18px] leading-snug">{rating === null ? g.band.pick : rating.comparison === 'below' ? g.band.unsure : g.band.ask}</p>
       <TickedChoice
         label={b.label}
         value={band}
