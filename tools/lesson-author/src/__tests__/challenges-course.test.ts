@@ -50,6 +50,21 @@ describe('a folder of lessons', () => {
   })
 })
 
+describe('the side the board is seen from', () => {
+  const sides = (written: string) => [...written.matchAll(/\[Orientation "(\w+)"\]/g)].map((m) => m[1])
+  const tap = { tipo: 'squares', fen: 'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2', pede: 'Toque no peão que só o rei defende.', aceita: ['f7'] }
+  const move = { tipo: 'move', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', pede: 'Mire f7 com o bispo.', aceita: ['Bc4'] }
+
+  it('stays the same through a lesson of an opening course when a question asks for no move, whoever is to play', () => {
+    expect(sides(courseToPgn([lesson({ parte: 'start', desafios: [tap, move, tap] })]))).toEqual(['white', 'white', 'white'])
+  })
+
+  it('is the side to move in every other lesson, and when nothing in the lesson is played', () => {
+    expect(sides(courseToPgn([lesson({ desafios: [tap, move] })]))).toEqual(['black', 'white'])
+    expect(sides(courseToPgn([lesson({ parte: 'start', desafios: [tap] })]))).toEqual(['black'])
+  })
+})
+
 describe('the part of an opening course', () => {
   it('goes on the first challenge of the lesson', () => {
     const written = courseToPgn([lesson({ parte: 'start' })])
