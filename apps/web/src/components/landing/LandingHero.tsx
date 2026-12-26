@@ -34,6 +34,26 @@ function BeginnerLine({ home, firstSteps, className }: { home: HomeText; firstSt
   )
 }
 
+// Straight into the course, for who does not want to play the lesson on this page.
+function CourseLine({ home, firstLesson, className }: { home: HomeText; firstLesson: string | undefined; className: string }) {
+  return (
+    <div className={cn('flex-wrap items-center gap-x-1.5 text-body text-ink-700', className)}>
+      <span>{home.hero.free}</span>
+      <GuestEntryButton label={home.hero.enter} variant="ghost" size="sm" next={firstLesson} buttonClassName={TEXT_LINK} />
+    </div>
+  )
+}
+
+// For someone who already plays online: down to the reading of their own games, on this same page.
+function PlayerLine({ home, className }: { home: HomeText; className?: string }) {
+  return (
+    <p className={cn('flex-wrap items-center gap-x-1.5 text-body text-ink-700', className)}>
+      <span>{home.hero.player}</span>
+      <a href="#diagnostico" className="inline-flex min-h-11 items-center px-1 font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">{home.hero.playerLink}</a>
+    </p>
+  )
+}
+
 export function LandingHero({
   home,
   guest,
@@ -65,10 +85,8 @@ export function LandingHero({
         </h1>
         <div className="flex shrink-0 flex-col items-start lg:items-end">
           {/* A link, not a button: the one green button of the first screen is the lesson's own. */}
-          <div className="-my-2 flex flex-wrap items-center gap-x-1.5 text-body text-ink-700 lg:my-0">
-            <span>{home.hero.free}</span>
-            <GuestEntryButton label={home.hero.enter} variant="ghost" size="sm" next={firstLesson} buttonClassName={TEXT_LINK} />
-          </div>
+          <CourseLine home={home} firstLesson={firstLesson} className="-my-2 flex lg:hidden" />
+          <PlayerLine home={home} className="hidden lg:flex" />
           {firstSteps && <BeginnerLine home={home} firstSteps={firstSteps} className="hidden lg:flex" />}
         </div>
       </div>
@@ -82,8 +100,12 @@ export function LandingHero({
           }
         />
       </GuestDoor>
-      {/* Below the lesson until the title has room beside it, so the board and its button come first. */}
-      {firstSteps && <BeginnerLine home={home} firstSteps={firstSteps} className="mt-3 flex justify-center lg:hidden" />}
+      {/* Below the lesson, so the board and its button come first; beside the title once there is room. */}
+      <div className="mt-3 flex flex-col items-center">
+        <PlayerLine home={home} className="flex justify-center lg:hidden" />
+        {firstSteps && <BeginnerLine home={home} firstSteps={firstSteps} className="flex justify-center lg:hidden" />}
+        <CourseLine home={home} firstLesson={firstLesson} className="hidden justify-center lg:flex" />
+      </div>
     </section>
   )
 }

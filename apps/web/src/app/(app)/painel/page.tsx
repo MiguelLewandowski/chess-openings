@@ -108,11 +108,13 @@ export default async function TodayPage() {
             </div>
           </>
         )}
-        {/* Two other ways in, for who has not started: a line at the foot, never a task. */}
-        {page.kind === 'first' && !onlyTrail && (
-          <p className="nb-clear mt-5 flex w-fit flex-wrap gap-x-6 gap-y-1 text-caption">
-            <Link href="/quiz" className="link-pen">{t.today.first.quiz}</Link>
-            <Link href="/diagnostico" className="link-pen">{t.today.first.diagnosis}</Link>
+        {/* Never a task: while something waits for today, only the menu leads to the student's own games. */}
+        {!onlyTrail && trailEntry !== 'question' && (page.kind === 'first' || page.kind === 'done' || page.kind === 'free') && (
+          <p className="nb-clear mt-5 flex w-fit flex-wrap items-baseline gap-x-6 gap-y-1 text-body leading-9">
+            <span>
+              {t.today.games.ask} <Link href="/diagnostico" className="link-pen font-semibold">{t.today.games.link}</Link>
+            </span>
+            {page.kind === 'first' && <Link href="/quiz" className="link-pen">{t.today.first.quiz}</Link>}
           </p>
         )}
       </NotebookSheet>
