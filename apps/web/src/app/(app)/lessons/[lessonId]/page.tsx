@@ -21,7 +21,7 @@ import { CourseScreenFrame } from "@/components/chess/CourseScreenFrame"
 import { courseScreen } from "@/lib/course-language"
 import { lessonShortTitle } from "@/lib/profile"
 import { lessonTitleParts } from "@/lib/lesson-title"
-import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson } from "@chess-openings/domain"
+import { isGuestEmail, isStartingPosition, lessonQuestions, nextLessonAfter, studentMoveCount, trailStepOfLesson, welcomeLessonId } from "@chess-openings/domain"
 import { lessonIdeas } from "@/lib/lesson-closing"
 import { alongPath } from "@/lib/lesson-steps"
 import { wayOnToNextLesson, type WayOn } from "@/lib/lesson-way-on"
@@ -264,7 +264,7 @@ export default async function LessonPage({
     const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: { seen: (lesson.paths?.seen ?? 1) + Number(changed && lesson.paths !== null), total: lesson.paths?.total ?? 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
     // Whoever knows what an opening is goes to the next lesson, and nothing is recorded for this one.
-    const isWelcome = lesson.part === 'START' && lesson.opening.lessons[0]?.id === lesson.id
+    const isWelcome = welcomeLessonId(lesson.opening.lessons) === lesson.id
     const skip = isWelcome && nextLesson && rest !== 'whole' && !fromTrail ? { href: `/lessons/${nextLesson.id}`, label: t.play.open.skip } : null
     const opening = await onSale
     const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null

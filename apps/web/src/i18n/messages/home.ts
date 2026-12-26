@@ -21,7 +21,7 @@ export const home = defineMessages(
       lead: 'Cada curso é um livro de lições comentadas lance a lance. A diferença: a página volta a abrir no dia em que você ia esquecer.',
       // The first lesson of the first book, played right away as a guest: the closing's button and,
       // as a link beside the free note, `enter`.
-      open: 'Jogar a primeira lição',
+      open: 'Jogar uma lição',
       enter: 'Abrir o curso',
       free: 'Grátis e sem cadastro.',
       // For someone who does not know how the pieces move yet: the tutorial instead.
@@ -108,7 +108,7 @@ export const home = defineMessages(
         title: 'Opening books you {play}, instead of just reading them.',
         play: 'play',
         lead: 'Each course is a book of lessons, explained move by move. The difference: the page opens again on the day you were about to forget it.',
-        open: 'Play the first lesson',
+        open: 'Play a lesson',
         enter: 'Open the course',
         free: 'Free, no sign-up.',
         beginner: 'Never played chess?',
@@ -187,7 +187,7 @@ export const home = defineMessages(
         title: 'Libros de aperturas que {play}, en vez de solo leerlos.',
         play: 'juegas',
         lead: 'Cada curso es un libro de lecciones comentadas jugada a jugada. La diferencia: la página vuelve a abrirse el día en que la ibas a olvidar.',
-        open: 'Jugar la primera lección',
+        open: 'Jugar una lección',
         enter: 'Abrir el curso',
         free: 'Gratis y sin registro.',
         beginner: '¿Nunca jugaste al ajedrez?',

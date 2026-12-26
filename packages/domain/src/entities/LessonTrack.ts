@@ -9,12 +9,23 @@ const partOf = (lesson: LessonSummary) => lesson.part ?? DEFAULT_LESSON_PART
 // branch is read to its end before the next one.
 const isStory = (lessons: LessonSummary[]) => lessons.some((lesson) => lesson.quickStart)
 
+type PlacedLesson = Pick<LessonSummary, 'id' | 'order' | 'part'>
+
+// "What is an opening?", the lesson a course opens with when it has more to say before its lines. Most
+// students know it already: it is an offer for who is starting out. Nothing suggests it, counts it as
+// missing or waits for it.
+export function welcomeLessonId(lessons: readonly PlacedLesson[]): string | null {
+  const [first, second] = [...lessons].sort((a, b) => a.order - b.order)
+  return first?.part === 'START' && second?.part === 'START' ? first.id : null
+}
+
 // The unlock rule of the trail: the quick start is open to everyone, and so is the first lesson
 // of every branch; inside a branch each lesson opens the next. A lesson stays open once the one before
 // it is done, even if an earlier one is not (a student who skipped ahead keeps what they reached). Only
 // a line locks a line: the other parts of the course are always open.
 export function lessonTrack(lessons: LessonSummary[], completedLessonIds: Iterable<string>): LessonTrack {
   const completed = new Set(completedLessonIds)
+  const welcome = welcomeLessonId(lessons)
   const branches: TrackBranch[] = []
   const byBranch = new Map<string, TrackBranch>()
 
@@ -30,10 +41,10 @@ export function lessonTrack(lessons: LessonSummary[], completedLessonIds: Iterab
     const previous = branch.lessons[branch.lessons.length - 1]
     const open = part !== 'LINES' || lesson.quickStart || !previous || completed.has(previous.id)
     const state = completed.has(lesson.id) ? 'DONE' : open ? 'OPEN' : 'LOCKED'
-    branch.lessons.push({ ...lesson, state })
+    branch.lessons.push({ ...lesson, state, ...(lesson.id === welcome && { optional: true }) })
   }
 
-  // What an opening is comes first, unless the student went past it; then the quick start, in the course
+  // What this opening wants comes first, unless the student went past it; then the quick start, in the course
   // order; then the story goes on, or branch by branch.
   const behind = new Set(leftBehind(lessons, completed))
   const isStart = (l: LessonSummary) => partOf(l) === 'START'
@@ -43,13 +54,13 @@ export function lessonTrack(lessons: LessonSummary[], completedLessonIds: Iterab
   return { branches, nextLessonId: next?.id ?? null }
 }
 
-type PlacedLesson = Pick<LessonSummary, 'id' | 'order' | 'part'>
-
-// What an opening is, for a student who is already past it: they skipped it, or it came to the course
-// after they had started. It stays open in the contents, but it is no debt: nothing sends them there.
+// The start of the course, for a student who is already past it: they skipped it, or it came to the
+// course after they had started. The welcome is always so, until it is played. It stays open in the
+// contents, but it is no debt: nothing sends them there.
 function leftBehind(lessons: PlacedLesson[], completed: ReadonlySet<string>): string[] {
   const furthest = Math.max(...lessons.filter((l) => completed.has(l.id)).map((l) => l.order))
-  return lessons.filter((l) => l.part === 'START' && l.order < furthest && !completed.has(l.id)).map((l) => l.id)
+  const welcome = welcomeLessonId(lessons)
+  return lessons.filter((l) => (l.id === welcome || (l.part === 'START' && l.order < furthest)) && !completed.has(l.id)).map((l) => l.id)
 }
 
 // How many lessons the course has for this student: the total their progress is measured against.

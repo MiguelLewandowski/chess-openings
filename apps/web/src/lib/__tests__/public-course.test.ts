@@ -53,6 +53,23 @@ describe('publicCourse', () => {
     expect(course?.index[0].rows[0].state).toBe('paywalled')
   })
 
+  describe('a course that opens with what an opening is', () => {
+    const start = (id: string, order: number) => ({ ...lesson(id, order), part: 'START' as const })
+    const whole = { ...london, lessons: [start('welcome', 1), start('idea', 2), lesson('l1', 3, '1...d5')] }
+
+    it('starts at the idea of the opening, and offers the welcome to who is starting out', () => {
+      expect(publicCourse([whole], 'sistema-londres')).toMatchObject({ firstLesson: '/lessons/idea', first: { number: 2 }, welcome: { id: 'welcome', number: 1 } })
+      expect(publicCourse([london], 'sistema-londres')?.welcome).toBeUndefined()
+    })
+
+    it('opens the welcome when it is all the free sample has', () => {
+      const paid = { ...whole, access: { ...free, mode: 'PAID' as const, freeLessonCount: 1 } }
+      const course = publicCourse([paid], 'sistema-londres')
+      expect(course).toMatchObject({ firstLesson: '/lessons/welcome', first: { number: 1 } })
+      expect(course?.welcome).toBeUndefined()
+    })
+  })
+
   it('counts what is free and what is sold', () => {
     const paid = { ...london, access: { ...free, mode: 'PAID' as const, freeLessonCount: 1 } }
     expect(publicCourse([paid], 'sistema-londres')).toMatchObject({ lessons: 3, closed: 2, firstLesson: '/lessons/l1' })

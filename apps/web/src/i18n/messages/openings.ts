@@ -105,6 +105,7 @@ export const openings = defineMessages(
       doneLabel: 'feita',
       paywalled: 'no curso completo',
       free: 'grátis',
+      optional: 'opcional',
       notes: {
         title: 'O que já anotei',
         lesson: 'Lição {number}',
@@ -243,6 +244,7 @@ export const openings = defineMessages(
         doneLabel: 'done',
         paywalled: 'in the full course',
         free: 'free',
+        optional: 'optional',
         notes: {
           title: 'My notes so far',
           lesson: 'Lesson {number}',
@@ -379,6 +381,7 @@ export const openings = defineMessages(
         doneLabel: 'hecha',
         paywalled: 'en el curso completo',
         free: 'gratis',
+        optional: 'opcional',
         notes: {
           title: 'Lo que ya anoté',
           lesson: 'Lección {number}',
