@@ -1,6 +1,6 @@
 import type { GamePlatform, GameSpeed, PieceColor, PlayedGame } from '../services/IGameHistorySource'
 import type { ReadyMove } from './Repertoire'
-import { bandAfter, bandOf, lichessRating, type RatingBand } from './RatingBand'
+import { bandAfter, bandOf, isPastComparison, lichessRating, type RatingBand } from './RatingBand'
 
 // What the student's own games say about their repertoire: how strong they are and what they already
 // play. Both are only proposed; the student confirms each.
@@ -17,7 +17,7 @@ export interface RatingRead {
   speed: GameSpeed
   rating: number
   games: number
-  // The same in Lichess's scale; null when it is under what was measured (see lichessRating).
+  // The same in Lichess's scale; null outside what was measured (see lichessRating).
   lichess: number | null
   band: RatingBand
 }
@@ -35,8 +35,9 @@ export function readRating(games: readonly Pick<PlayedGame, 'speed' | 'playerRat
   const [speed, ratings] = most
   const last = ratings.slice(0, RATING_GAMES)
   const rating = median(last)
-  const lichess = lichessRating({ platform, speed, rating })
-  return { speed, rating, games: last.length, lichess, band: lichess === null ? 'UP_TO_1000' : current ? bandAfter(current, lichess) : bandOf(lichess) }
+  const same = lichessRating({ platform, speed, rating })
+  const band = same === null ? 'UP_TO_1000' : current ? bandAfter(current, same) : bandOf(same)
+  return { speed, rating, games: last.length, lichess: isPastComparison({ platform, speed, rating }) ? null : same, band }
 }
 
 function median(values: readonly number[]): number {

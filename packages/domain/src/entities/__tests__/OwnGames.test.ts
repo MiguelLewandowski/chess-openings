@@ -24,6 +24,9 @@ describe('readRating', () => {
     expect(readRating(played(20, 900, 'classical'), 'chesscom', null)).toBeNull()
     // Weaker than anybody measured: the first band, with nothing said about Lichess.
     expect(readRating(played(20, 400), 'chesscom', null)).toMatchObject({ lichess: null, band: 'UP_TO_1000' })
+    // Stronger than anybody measured: the last band, and no number either.
+    expect(readRating(played(20, 3000), 'chesscom', null)).toMatchObject({ lichess: 2745, band: 'FROM_1800' })
+    expect(readRating(played(20, 3431), 'chesscom', null)).toMatchObject({ lichess: null, band: 'FROM_1800' })
   })
 
   it('only leaves the band of the student when the rating is well past it', () => {

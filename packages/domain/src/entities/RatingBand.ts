@@ -85,6 +85,13 @@ export function lichessRating({ platform, speed, rating }: { platform: GamePlatf
   return same == null ? null : Math.round(same)
 }
 
+// Past the last row the band is known and the number is not: "3400 there is about 2745 here" would
+// be the table's end, not a comparison.
+export function isPastComparison({ platform, speed, rating }: { platform: GamePlatform; speed: GameSpeed; rating: number }): boolean {
+  const columns = COLUMNS[speed]
+  return platform === 'chesscom' && !!columns && rating > COMPARISON[COMPARISON.length - 1][columns[0]]
+}
+
 // The band in Chess.com ratings, for who only knows theirs there: halfway between blitz and rapid,
 // to the nearest 50. Null when the whole band is under what was measured; a band that only starts
 // there begins at the first row.
