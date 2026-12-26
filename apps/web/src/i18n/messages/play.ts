@@ -10,6 +10,8 @@ export const play = defineMessages(
       known: 'Já conheço a linha',
       again: 'Jogar de memória',
       rewatch: 'Rever a linha',
+      // On the first screen of the lesson that says what an opening is: to the next one.
+      skip: 'Já sei o que é uma abertura',
       changed: 'Esta lição mudou. Veja a linha nova antes de jogar de memória.',
     },
     // The start of the line already practised in another lesson, which plays by itself.
@@ -35,6 +37,15 @@ export const play = defineMessages(
       toLine: 'Voltar à linha',
     },
     // Another reply the other side has. "{move}" is that reply.
+    // Between the last move of the line and the memory.
+    next: {
+      title: 'E agora?',
+      first: 'Dá para tomar algo de graça? Tome. Ele tomou algo? Retome. Atacou algo seu? Cuide disso. Senão, siga os passos.',
+      otherwise: 'Se o golpe não vier',
+      castle: 'Roque',
+      castleLong: 'Roque grande',
+      play: 'Jogar daqui contra o Bento',
+    },
     offer: {
       white: 'E se as brancas jogarem {move}?',
       black: 'E se as pretas jogarem {move}?',
@@ -108,6 +119,9 @@ export const play = defineMessages(
       train: 'Treinar {move} de novo',
       trainMany: 'Treinar os {n} lances de novo',
       mate: 'Xeque-mate!',
+      // The end of a lesson that is played once.
+      done: 'Lição feita.',
+      playAgain: 'Jogar de novo',
       // The verdict on a position never seen before: there was nothing to remember.
       applied: { fromMemory: 'Sem nenhum erro!', remembered: 'Conseguiu.' },
     },
@@ -131,6 +145,7 @@ export const play = defineMessages(
         known: 'I already know this line',
         again: 'Play from memory',
         rewatch: 'Watch the line',
+        skip: 'I already know what an opening is',
         changed: 'This lesson has changed. See the new line before playing it from memory.',
       },
       start: { said: 'You already know this start.', skip: 'Go to move {n}' },
@@ -151,6 +166,14 @@ export const play = defineMessages(
         others: 'Other replies',
         ofGames: '{n}% of games',
         toLine: 'Back to the line',
+      },
+      next: {
+        title: 'What now?',
+        first: 'Can you take something for free? Take it. Did they take something? Take back. Did they attack something? Deal with it. If not, follow the steps.',
+        otherwise: 'If the shot never comes',
+        castle: 'Castle',
+        castleLong: 'Castle long',
+        play: 'Play on from here against Bento',
       },
       offer: {
         white: 'What if White plays {move}?',
@@ -215,6 +238,8 @@ export const play = defineMessages(
         train: 'Practise {move} again',
         trainMany: 'Practise the {n} moves again',
         mate: 'Checkmate!',
+        done: 'Lesson done.',
+        playAgain: 'Play it again',
         applied: { fromMemory: 'Not a single mistake!', remembered: 'You did it.' },
       },
       source: { hear: 'Hear it in the video, {minute}', title: 'The teacher’s video, from {minute}', openOn: 'Open on {site}', close: 'Close the video', newTab: '(opens in another tab)' },
@@ -234,6 +259,7 @@ export const play = defineMessages(
         known: 'Ya conozco la línea',
         again: 'Jugar de memoria',
         rewatch: 'Repasar la línea',
+        skip: 'Ya sé qué es una apertura',
         changed: 'Esta lección cambió. Mira la línea nueva antes de jugarla de memoria.',
       },
       start: { said: 'Este comienzo ya lo sabes.', skip: 'Ir a la jugada {n}' },
@@ -254,6 +280,14 @@ export const play = defineMessages(
         others: 'Otras respuestas',
         ofGames: '{n}% de las partidas',
         toLine: 'Volver a la línea',
+      },
+      next: {
+        title: '¿Y ahora?',
+        first: '¿Puedes comerte algo gratis? Cómetelo. ¿Te comió algo? Recaptura. ¿Atacó algo tuyo? Ocúpate de eso. Si no, sigue los pasos.',
+        otherwise: 'Si el golpe no llega',
+        castle: 'Enroque',
+        castleLong: 'Enroque largo',
+        play: 'Jugar desde aquí contra Bento',
       },
       offer: {
         white: '¿Y si las blancas juegan {move}?',
@@ -318,6 +352,8 @@ export const play = defineMessages(
         train: 'Practicar {move} otra vez',
         trainMany: 'Practicar las {n} jugadas otra vez',
         mate: '¡Jaque mate!',
+        done: 'Lección hecha.',
+        playAgain: 'Jugar otra vez',
         applied: { fromMemory: '¡Sin ningún error!', remembered: 'Lo lograste.' },
       },
       source: { hear: 'Escúchalo en la clase, {minute}', title: 'Video de la clase, desde {minute}', openOn: 'Abrir en {site}', close: 'Cerrar el video', newTab: '(se abre en otra pestaña)' },

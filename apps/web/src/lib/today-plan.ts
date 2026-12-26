@@ -10,9 +10,11 @@ import { reviewSession } from './review-session'
 // ("about 6 min") is never shorter than the real thing.
 export const SECONDS_PER_REVIEW = 45
 
-export function reviewMinutes(count: number): number {
-  if (count <= 0) return 0
-  return Math.max(1, Math.ceil((count * SECONDS_PER_REVIEW) / 60))
+// A move of the student's own is a few moves from the start of a game.
+const SECONDS_PER_OWN_MOVE = 20
+
+export function reviewMinutes(count: number, ownMoves = 0): number {
+  return Math.ceil((count * SECONDS_PER_REVIEW + ownMoves * SECONDS_PER_OWN_MOVE) / 60)
 }
 
 export interface CourseCount {
@@ -36,6 +38,9 @@ export function reviewsByCourse(due: DueReview[]): CourseCount[] {
 
 export const reviewHref = (review: DueReview) => `/lessons/${review.exercise.lesson.id}?exercise=${review.exercise.id}`
 
+// Where the moves chosen outside any course are practised.
+export const OWN_MOVES_PATH = '/repertorio/treinar'
+
 // Away this long, the day opens on where the notebook was left, with a short session and no
 // count of what piled up: a number of overdue lines is a reason to close the page again.
 export const AWAY_DAYS = 7
@@ -44,19 +49,33 @@ export const COMEBACK_REVIEWS = 6
 // Absent, not only null: an API one deploy behind does not send the date.
 const awayLong = (lastStudyDate: string | null | undefined, now: Date): boolean => lastStudyDate ? studyDaysBetween(new Date(lastStudyDate), now) >= AWAY_DAYS : false
 
+// What is due: the lines and cards of the lessons, and the moves chosen outside any course.
+export interface DueCount {
+  lessons: number
+  ownMoves: number
+}
+
 // The cards of today: what the menu counts and what the dashboard's button starts.
-export function reviewsToday(dueCount: number, reviewedToday: number, lastStudyDate: string | null, now: Date = new Date()): number {
-  if (awayLong(lastStudyDate, now)) return Math.min(COMEBACK_REVIEWS, dueCount)
-  return reviewSession(dueCount, reviewedToday).size
+export function reviewsToday(due: DueCount, reviewedToday: number, lastStudyDate: string | null, now: Date = new Date()): number {
+  if (due.lessons > 0 && awayLong(lastStudyDate, now)) return Math.min(COMEBACK_REVIEWS, due.lessons)
+  return reviewSession(due.lessons + due.ownMoves, reviewedToday).size
+}
+
+// The student's own moves come first: they are quick, and a pile of lessons would keep them waiting
+// for days when the page promised them for tomorrow.
+export function splitSession(due: DueCount, reviewedToday: number): DueCount & { later: number } {
+  const { size, later } = reviewSession(due.lessons + due.ownMoves, reviewedToday)
+  const ownMoves = Math.min(due.ownMoves, size)
+  return { ownMoves, lessons: size - ownMoves, later }
 }
 
 export type TodayPage =
   // Nothing was ever studied.
   | { kind: 'first'; lesson: ContinueLesson | null }
   | { kind: 'comeback'; lesson: ContinueLesson | null; reviews: number; first: DueReview | null }
-  // Reviews to do. `walkers` are the lines whose pawn can walk, by course; `cards` the rest of the
-  // session; `later` what stays for the next days.
-  | { kind: 'reviews'; pawns: number; walkers: CourseCount[]; cards: number; later: number; first: DueReview; lesson: ContinueLesson | null }
+  // Reviews to do. `ownMoves` are played first; `walkers` are the lines whose pawn can walk, by
+  // course; `cards` the rest of the session; `later` what stays for the next days.
+  | { kind: 'reviews'; ownMoves: number; pawns: number; walkers: CourseCount[]; cards: number; later: number; start: string; lesson: ContinueLesson | null }
   | { kind: 'lesson'; lesson: ContinueLesson }
   | { kind: 'done'; lesson: ContinueLesson | null }
   // Nothing due and no lesson left to read.
@@ -72,17 +91,20 @@ export interface TodayInput {
   notebooks: Pick<Notebook, 'pawns'>[]
   // Oldest first, as the API sends them.
   due: DueReview[]
+  // Moves of the repertoire due now.
+  ownMovesDue?: number
   // Reviews already finished today (see review-session); the session counts down from them.
   reviewedToday?: number
   now?: Date
 }
 
-export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews, continueLesson: lesson, notebooks, due, reviewedToday = 0, now = new Date() }: TodayInput): TodayPage {
-  if (lastStudyDate === null && scheduledReviews === 0) return { kind: 'first', lesson }
+export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews, continueLesson: lesson, notebooks, due, ownMovesDue = 0, reviewedToday = 0, now = new Date() }: TodayInput): TodayPage {
+  if (lastStudyDate === null && scheduledReviews === 0 && ownMovesDue === 0) return { kind: 'first', lesson }
 
-  const session = reviewSession(due.length, reviewedToday)
-  if (awayLong(lastStudyDate, now) && (lesson || due.length > 0)) {
-    return { kind: 'comeback', lesson, reviews: reviewsToday(due.length, reviewedToday, lastStudyDate, now), first: due[0] ?? null }
+  const count = { lessons: due.length, ownMoves: ownMovesDue }
+  const session = splitSession(count, reviewedToday)
+  if (awayLong(lastStudyDate, now) && (due.length > 0 || (lesson && ownMovesDue === 0))) {
+    return { kind: 'comeback', lesson, reviews: reviewsToday(count, reviewedToday, lastStudyDate, now), first: due[0] ?? null }
   }
 
   const studiedToday = streakStatus(streak, lastStudyDate, now) === 'active'
@@ -90,12 +112,21 @@ export function todayPage({ streak, bestStreak, lastStudyDate, scheduledReviews,
   const cameBack = studiedToday && streak === 1 && bestStreak > 1 && reviewedToday >= COMEBACK_REVIEWS
   if (cameBack) return { kind: 'done', lesson }
 
-  if (session.size > 0) {
+  if (session.ownMoves + session.lessons > 0) {
     // The session takes the most overdue lines: the API sends them oldest first.
-    const today = due.slice(0, session.size)
+    const today = due.slice(0, session.lessons)
     const canWalk = new Set(notebooks.flatMap((n) => n.pawns.filter((p) => p.canWalk).map((p) => p.lessonId)))
     const walkers = today.filter(({ exercise }) => exercise.cardKind === null && canWalk.has(exercise.lesson.id))
-    return { kind: 'reviews', pawns: walkers.length, walkers: reviewsByCourse(walkers), cards: today.length - walkers.length, later: session.later, first: today[0], lesson }
+    return {
+      kind: 'reviews',
+      ownMoves: session.ownMoves,
+      pawns: walkers.length,
+      walkers: reviewsByCourse(walkers),
+      cards: today.length - walkers.length,
+      later: session.later,
+      start: session.ownMoves > 0 ? OWN_MOVES_PATH : reviewHref(today[0]),
+      lesson,
+    }
   }
 
   // The day is done once its reviews are, or once it had a lesson. Not on the very first day of

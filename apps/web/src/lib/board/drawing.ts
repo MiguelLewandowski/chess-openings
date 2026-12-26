@@ -8,6 +8,10 @@ export interface Drawing<I extends string = Ink> {
   from: Square
   to?: Square
   ink: I
+  // Written on the arrow: its place in a plan.
+  mark?: string
+  // Two arrows along the same squares each keep to their own left.
+  aside?: boolean
 }
 
 // In squares. The arrow leaves from the edge of its own piece, which it must not cover, and its
@@ -32,6 +36,20 @@ export function arrowOutline(from: Point, to: Point): Point[] {
     y: from.y + along.y * ahead + along.x * aside,
   })
   return [at(START, -SHAFT / 2), at(neck, -SHAFT / 2), at(neck, -HEAD_WIDTH / 2), at(length, 0), at(neck, HEAD_WIDTH / 2), at(neck, SHAFT / 2), at(START, SHAFT / 2)]
+}
+
+// Both ends moved to the left of the way it goes, for an arrow that shares its line with another.
+const ASIDE = 0.2
+export function setAside(from: Point, to: Point): [Point, Point] {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
+  const shift = { x: ((to.y - from.y) / length) * ASIDE, y: (-(to.x - from.x) / length) * ASIDE }
+  return [from, to].map(({ x, y }) => ({ x: x + shift.x, y: y + shift.y })) as [Point, Point]
+}
+
+// The middle of the shaft, where the mark goes.
+export function arrowMiddle(from: Point, to: Point): Point {
+  const [start, neck] = arrowCore(from, to)
+  return { x: (start.x + neck.x) / 2, y: (start.y + neck.y) / 2 }
 }
 
 // The line along the middle of the shaft.

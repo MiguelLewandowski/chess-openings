@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OpeningSummary } from '@chess-openings/domain'
 import { publicCourse } from '../public-course'
-import { publicCoursePath } from '../public-course-path'
+import { publicPagePath } from '../public-page-path'
 import { siteAddresses } from '../site-map'
 
 const lesson = (id: string, order: number, branch: string | null = null) => ({ id, title: `Lição ${id}`, order, branch })
@@ -17,15 +17,21 @@ const caro: OpeningSummary = {
   ],
 }
 
-describe('publicCoursePath', () => {
+describe('publicPagePath', () => {
   it('opens a course to whoever has no session, at the same address', () => {
-    expect(publicCoursePath('/openings/sistema-londres', false)).toBe('/livro/sistema-londres')
-    expect(publicCoursePath('/openings/sistema-londres/', false)).toBe('/livro/sistema-londres')
+    expect(publicPagePath('/openings/sistema-londres', false)).toBe('/livro/sistema-londres')
+    expect(publicPagePath('/openings/sistema-londres/', false)).toBe('/livro/sistema-londres')
+  })
+
+  it('opens the repertoire to them too', () => {
+    expect(publicPagePath('/repertorio', false)).toBe('/repertorio/visita')
+    expect(publicPagePath('/repertorio', true)).toBeNull()
+    expect(publicPagePath('/repertorio/visita', false)).toBeNull()
   })
 
   it('leaves the student in the notebook, and every other address alone', () => {
-    expect(publicCoursePath('/openings/sistema-londres', true)).toBeNull()
-    for (const path of ['/openings', '/openings/', '/openings/x/capa', '/lessons/abc', '/']) expect(publicCoursePath(path, false)).toBeNull()
+    expect(publicPagePath('/openings/sistema-londres', true)).toBeNull()
+    for (const path of ['/openings', '/openings/', '/openings/x/capa', '/lessons/abc', '/']) expect(publicPagePath(path, false)).toBeNull()
   })
 })
 
@@ -60,16 +66,21 @@ describe('publicCourse', () => {
 
 describe('siteAddresses', () => {
   it('has each book once, in its own language', () => {
-    const paths = siteAddresses([london, caro]).map((address) => address.path)
+    const paths = siteAddresses([london, caro], true).map((address) => address.path)
     expect(paths).toContain('/openings/sistema-londres')
     expect(paths).toContain('/en/openings/caro-kann')
     expect(paths).not.toContain('/en/openings/sistema-londres')
   })
 
   it('leaves out a language without a book, and lets it in with the first one', () => {
-    const es = (catalog: OpeningSummary[]) => siteAddresses(catalog).filter((address) => address.path.startsWith('/es'))
+    const es = (catalog: OpeningSummary[]) => siteAddresses(catalog, true).filter((address) => address.path.startsWith('/es'))
     expect(es([london, caro])).toEqual([])
-    expect(Object.keys(siteAddresses([london, caro])[0].languages ?? {})).toHaveLength(2)
+    expect(Object.keys(siteAddresses([london, caro], true)[0].languages ?? {})).toHaveLength(2)
     expect(es([london, { ...caro, language: 'es' }])).not.toEqual([])
+  })
+  it('has the repertoire only once it is open', () => {
+    const paths = (open: boolean) => siteAddresses([london], open).map((address) => address.path)
+    expect(paths(true)).toContain('/repertorio')
+    expect(paths(false)).not.toContain('/repertorio')
   })
 })

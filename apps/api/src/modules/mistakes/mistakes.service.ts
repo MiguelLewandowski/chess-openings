@@ -1,11 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import {
   GameMistakeAnswerRefusedError,
   GameMistakeNotFoundError,
-  GameSourceUnavailableError,
   LoadMistakeGames,
-  PlayerNotFoundError,
   PracticeGameMistake,
   SaveGameMistakes,
   isGameMistakeKind,
@@ -23,11 +21,13 @@ import {
   type PuzzleRun,
   type SavedGameMistakes,
 } from '@chess-openings/domain'
+import { answeringForThePlatform } from '../../common/platform-errors'
 import { PrismaService } from '../../infrastructure/prisma.service'
 import { LichessGamesSource } from '../../infrastructure/services/lichess-games.source'
 import { ChessComGamesSource } from '../../infrastructure/services/chesscom-games.source'
 import { ChessGamePositions } from '../../infrastructure/services/chess-game-positions.service'
 import { PrismaGameMistakeRepository } from '../../infrastructure/repositories/prisma-game-mistake.repository'
+import { PrismaRepertoireReviewRepository } from '../../infrastructure/repositories/prisma-repertoire-review.repository'
 import { PrismaPuzzleRepository } from '../../infrastructure/repositories/prisma-puzzle.repository'
 import { PrismaUserRepository } from '../../infrastructure/repositories/prisma-user.repository'
 import { cardColumns, cardOutcome, studentColumns } from '../../infrastructure/card-practice.columns'
@@ -60,18 +60,19 @@ export class MistakesService {
     chesscom: ChessComGamesSource,
     positions: ChessGamePositions,
     mistakes: PrismaGameMistakeRepository,
+    repertoire: PrismaRepertoireReviewRepository,
   ) {
     const sources = { lichess, chesscom }
     this.loadGames = new LoadMistakeGames(sources)
-    this.saveMistakes = new SaveGameMistakes(sources, positions, mistakes)
+    this.saveMistakes = new SaveGameMistakes(sources, positions, mistakes, repertoire)
   }
 
   async games(platform: GamePlatform, username: string, gaveUp?: () => boolean): Promise<MistakeGames> {
-    return this.fromPlatform(() => this.loadGames.execute(platform, username, gaveUp))
+    return answeringForThePlatform(() => this.loadGames.execute(platform, username, gaveUp))
   }
 
   async save(userId: string, platform: GamePlatform, username: string, found: FoundGameMistake[]): Promise<SavedGameMistakes> {
-    return this.fromPlatform(() => this.saveMistakes.execute({ userId, platform, username, found }))
+    return answeringForThePlatform(() => this.saveMistakes.execute({ userId, platform, username, found }))
   }
 
   async overview(userId: string, now: Date = new Date()): Promise<GameMistakeOverview> {
@@ -161,19 +162,6 @@ export class MistakesService {
       dailyGoal: today.dailyGoal,
       streak: today.streak,
       levelAfter: levelFromXp(user?.xp ?? 0),
-    }
-  }
-
-  // Stable codes, as in the diagnosis: the web writes the message in the student's language.
-  private async fromPlatform<T>(run: () => Promise<T>): Promise<T> {
-    try {
-      return await run()
-    } catch (error) {
-      if (error instanceof PlayerNotFoundError) throw new NotFoundException({ code: 'PLAYER_NOT_FOUND', message: 'Player not found.' })
-      if (error instanceof GameSourceUnavailableError) {
-        throw new ServiceUnavailableException({ code: 'SOURCE_UNAVAILABLE', message: 'The game source did not answer.', retryAfterSeconds: error.retryAfterSeconds })
-      }
-      throw error
     }
   }
 }

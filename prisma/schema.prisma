@@ -400,6 +400,8 @@ model Lesson {
   part      LessonPart @default(LINES)
   // O que o aluno leva da lição, em uma frase de até 90 letras. Null = ninguém escreveu ainda.
   promise   String?
+  // O que jogar quando a linha acaba: uma frase e até três lances (LessonNext, no domínio). Null = nada escrito.
+  next      Json?
   // Identidade da lição entre versões do curso: não muda com o título nem com a ordem.
   sourceKey String     @default(cuid())
   // Quando a linha da prática passou a pedir lances que ela não tinha (ver lineChanged, no domínio): quem

@@ -201,6 +201,7 @@ export function buildOutputs(
     notes,
     quickStart: chapter.quickStart,
     promise: chapter.promise,
+    next: chapter.next,
     trailingComment: annotation?.plan ? flag('plan', `Plano: ${annotation.plan}`) : undefined,
   }
 

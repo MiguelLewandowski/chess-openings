@@ -323,6 +323,38 @@ completo: `apps/api/test/fixtures/curso-completo.pgn`.
 `lessons:audit` mede a cobertura só nas linhas. Numa partida modelo, o lance do aluno reprova quando
 perde mais de um peão e avisa acima de meio, e a pergunta pode ter outro lance bom fora da lista.
 
+### O que jogar quando a linha acaba
+
+A folha "E agora?" vem entre o último lance da linha e a memória. São três marcas no cabeçalho do capítulo
+da **demonstração** da linha (nunca na prática, num cartão ou fora das linhas):
+
+| Marca | O que é | Regra |
+|---|---|---|
+| `[Next "frase \| lance: motivo \| ..."]` | O que o aluno conseguiu e o plano dele | frase até 16 palavras; de 1 a 3 lances, cada motivo até 12 |
+| `[NextReply "lance"]` | A resposta mais jogada; "Jogar daqui" começa depois dela, na vez do aluno | opcional; sem ela, o adversário escolhe |
+| `[NextElse "texto"]` | "Se o golpe não vier", no fim da lição | obrigatória com `[Next]`, até 25 palavras |
+
+```
+[Next "Um peão a mais, e o rei preto ficou no meio | O-O: o rei sai do centro | Re1: mira a coluna aberta"]
+[NextReply "d6"]
+[NextElse "Se ...d6 vier antes, jogue d3 e roque."]
+```
+
+Linha que acaba em mate não mostra a folha: vai direto para a memória, e o "Se o golpe não vier" aparece no
+fim da lição. Nela o `[Next]` leva só a frase, sem lance e sem `[NextReply]`, e o `[NextElse]` é opcional.
+
+```
+[Next "O cavalo deu mate: o rei preto não tinha para onde ir"]
+[NextElse "Se o rei escapar antes, jogue d3 e roque."]
+```
+
+Os lances vão em inglês, sem número (`Rxd6`, `O-O`), separados do motivo por dois-pontos. Dentro dos textos,
+o lance das pretas vai com reticências (`...d6`) e a frase dispensa ponto final. O importador recusa lance
+impossível, jogando os passos um depois do outro com o adversário passando a vez, e `[Next]` sem
+`[NextElse]` numa linha que não acaba em mate. Linha sem as marcas fica como era, e `lessons:audit` avisa;
+o primeiro lance, depois da resposta mais jogada, reprova quando perde mais de 0,40. Um PGN sem as marcas
+não apaga o que está no banco; `[Next ""]` apaga.
+
 ## Lições de desafios
 
 Uma lição para quem está começando pode ser uma série de desafios, um por tela, no lugar da
@@ -375,6 +407,7 @@ Um curso é uma pasta com um arquivo por lição. Exemplo com os quatro tipos:
   antes de cada lance; o `pede` diz que é para seguir a seta).
 - Os lances vão em português ou em inglês, um só dos dois em cada arquivo; no PGN saem em inglês.
 - `casas` e `setas` são as marcas da pergunta, com a cor na frente (`G`, `R`, `Y` ou `B`).
+- `parte` diz em que parte de um curso de abertura a lição fica (`start`, `middlegame`, `endgames`…; ver "As partes de um curso de abertura").
 - `ensinaCasas: true` marca a lição que ensina o nome das casas. Antes dela, frase que diz "e4" é aviso.
 
 O PGN só sai sem nenhum **ERRO**. Do curso, é erro ter dois nomes de curso na pasta, ordem repetida ou
@@ -458,14 +491,15 @@ cada faixa de rating: em quantas o aluno ainda tem resposta nos lances 3, 5, 8, 
 cada lição acrescenta e quais são os maiores buracos. "Treinado" é o que o app cobra (linha
 principal e cartões); "escrito" inclui as variantes. Sai com erro se faltar resposta para algo que
 aparece em 1% ou mais das partidas. Buraco deixado de propósito vai em `<curso>.dispensas.txt`,
-com o motivo: `1.d4 g6: o mesmo esquema serve`.
+com o motivo: `1.d4 g6: o mesmo esquema serve`. No `lessons:audit`, a mesma lista também mantém o
+cartão daquela posição (raro ou fácil) e o lance do aluno que perde até 1,00, que vira aviso.
 
 **`lessons:audit`** usa Stockfish, explorer e tabela de finais, e grava
 `<curso>.conferencia.json` ao lado do PGN, com o hash do texto conferido.
 
 | Bloqueia | Só avisa |
 |---|---|
-| Lance do aluno que perde mais de 0,50 (medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
+| Lance do aluno que perde mais de 0,50 (1,00 com dispensa; medido de novo em profundidade 22) | Perda de 0,25 a 0,50 |
 | A mesma posição com dois lances cobrados | A segunda resposta só aparece numa variante |
 | Cartão repetido ou que quase todos acertam; cartão que volta na revisão (Armadilha) em posição rara, menos de 0,5% das partidas e fora das dispensas | |
 | Outro lance bom e popular que o cartão contaria como erro (falta em `[%also]`) | O mesmo, com um lance que quase ninguém joga ou que é bom por pouco |

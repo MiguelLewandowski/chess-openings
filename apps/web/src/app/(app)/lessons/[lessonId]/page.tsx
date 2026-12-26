@@ -132,6 +132,9 @@ export default async function LessonPage({
     const selectedExercise = requested ?? practiceExercise ?? theoryExercise
     const watchExercise = practiceExercise && selectedExercise === practiceExercise ? theoryExercise : undefined
     const isCard = Boolean(selectedExercise?.cardKind)
+    // Outside the lines of the opening the lesson is played along its arrow, once. A tutorial keeps the
+    // practice its author wrote for it. An API without the parts (older deploy) has only lines.
+    const once = (lesson.part ?? 'LINES') !== 'LINES' && watchExercise !== undefined
 
     const titleParts = lessonTitleParts(lesson.title, lesson.opening.name)
     const { next: nextLesson, offer: rest } = afterFreeLesson(lesson.opening, lesson, nextLessonAfter(lesson.opening.lessons, lesson.id))
@@ -145,7 +148,7 @@ export default async function LessonPage({
     // A requested exercise that is due is a review of the day's session: its end leads to the
     // next overdue line (the most overdue first) until the session's quota is used up.
     const isGuest = isGuestEmail(session.email)
-    const hasPawn = !lesson.opening.isTutorial && selectedExercise?.type === 'PRACTICE' && !isCard
+    const hasPawn = !lesson.opening.isTutorial && selectedExercise?.type === 'PRACTICE' && !isCard && !once
     // The end of a lesson whose line will come back is the moment to ask about the e-mail. Asked for
     // together with the reads below; without an answer (API hiccup) the lesson ends as usual.
     const askReminder = hasPawn && !requested && !isGuest ? apiClient.reminders.preference(session.apiToken).then(({ ask }) => ask, () => false) : false
@@ -222,7 +225,7 @@ export default async function LessonPage({
         playing: selectedExercise.id,
         back: next.url,
     })
-    const ideas = theoryExercise ? lessonIdeas(theoryExercise.moves) : undefined
+    const ideas = theoryExercise ? { ...lessonIdeas(theoryExercise.moves), otherwise: lesson.next?.otherwise } : undefined
     // Without a promise of its own, a lesson opens with the start of its plan.
     const promise = lesson.promise ?? (ideas?.idea ? coachVoice(ideas.idea).said : null)
     const backHref = fromTrail ? TRAIL_PATH : `/openings/${lesson.opening.slug}`
@@ -241,7 +244,8 @@ export default async function LessonPage({
     // A lesson with other replies is asked for on its whole tree, so the line from memory can take one
     // of them: on its day, the way drawn among those already seen; else, the lesson's own line.
     const paths = watchExercise ? lesson.paths : null
-    const watch = watchExercise ? toSession(watchExercise) : null
+    // Played once, it is the practice that is done at its end: the run is kept and recorded under it.
+    const watch = watchExercise ? { ...toSession(watchExercise), ...(once && { id: selectedExercise.id }) } : null
     const practice = toSession(selectedExercise)
     const line = {
         watch,
@@ -250,15 +254,18 @@ export default async function LessonPage({
     }
     // The moves worth thinking about are asked in the middle of the line, with the author's card if any.
     const questions = watchExercise && Object.fromEntries(
-        lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards })
+        lessonQuestions({ moves: watchExercise.moves, initialFen: watchExercise.initialFen, knownMoves: lesson.knownMoves, cards, playedOnce: once })
             .map(({ move, card }) => [move.fen, card?.description ?? null]),
     )
     // A line that changed since the student practised it is new to them, on its day too: shown first.
-    const changed = lesson.changed && watchExercise !== undefined
-    const fromMemory = Boolean(requested) && !changed
+    const changed = lesson.changed && watchExercise !== undefined && !once
+    const fromMemory = Boolean(requested) && !changed && !once
     const opensByEnd = line.watch !== null && !fromMemory
     const run = review && dueNow ? { userId: session.userId, exerciseId: selectedExercise.id, left: review.left, daysAway: dueNow.daysAway, paths: { seen: (lesson.paths?.seen ?? 1) + Number(changed && lesson.paths !== null), total: lesson.paths?.total ?? 1 } } : undefined
     const place = { title: titleParts.name, back, stamp }
+    // Whoever knows what an opening is goes to the next lesson, and nothing is recorded for this one.
+    const isWelcome = lesson.part === 'START' && lesson.opening.lessons[0]?.id === lesson.id
+    const skip = isWelcome && nextLesson && rest !== 'whole' && !fromTrail ? { href: `/lessons/${nextLesson.id}`, label: t.play.open.skip } : null
     const opening = await onSale
     const invite = opening && sells ? courseInvite(opening, 'fim', screen.locale, t) : null
     const teaser = opening && !sells ? courseLine(opening, screen.locale, t) : null
@@ -279,6 +286,7 @@ export default async function LessonPage({
                         challenges={selectedExercise.challenges}
                         takeaway={selectedExercise.description}
                         place={place}
+                        skip={skip}
                         nextUrl={next.url}
                         nextLabel={next.label}
                         trail={trail}
@@ -314,18 +322,20 @@ export default async function LessonPage({
                                         {t.access.author.video}
                                     </a>
                                 )}
-                                <LessonCards lessonId={lesson.id} cards={cards} activeId={selectedExercise.id} t={t} />
+                                <LessonCards lessonId={lesson.id} cards={once ? [] : cards} activeId={selectedExercise.id} t={t} />
                                 {!isDraft && <ReportMistake course={courseName(lesson.opening.name)} lesson={lessonName} className="mt-3 inline-flex min-h-11 items-center" />}
                             </>
                         }
-                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) && !changed, changed }}
+                        opening={{ from: fromTrail ? backLabel : courseName(lesson.opening.name), promise, again: Boolean(practiceExercise?.played) && !changed, changed, once, skip }}
                         {...line}
                         questions={questions}
                         deviation={paths?.fresh && paths.freshReply ? { path: paths.fresh, reply: paths.freshReply } : null}
                         fromMemory={fromMemory}
+                        once={once ? { takeaway: practiceExercise?.description ?? ideas?.idea ?? null } : undefined}
+                        next={isCard ? null : lesson.next}
                         nextUrl={next.url}
                         nextLabel={next.label}
-                        reviewable={!lesson.opening.isTutorial}
+                        reviewable={!lesson.opening.isTutorial && !once}
                         hasPawn={hasPawn}
                         ideas={hasPawn ? ideas : undefined}
                         playHref={isOpeningLine ? openingGameHref(lesson.opening.slug, lesson.id) : null}

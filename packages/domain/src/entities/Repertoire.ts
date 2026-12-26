@@ -48,7 +48,10 @@ export function buildRepertoire(lessons: readonly RepertoireLesson[], own: reado
 }
 
 // Whether a move chosen by the student still is their answer, and so is still asked in practice.
-export function isStillOwn(move: Pick<OwnMove, 'id' | 'key'>, repertoire: ReadonlyMap<string, ReadyMove>): boolean {
+// `way`: what the student plays to get there. When one of those moves is no longer their answer, the
+// position no longer comes up, and practice would ask for a move they gave up.
+export function isStillOwn(move: Pick<OwnMove, 'id' | 'key'>, way: readonly { key: string; san: string }[], repertoire: ReadonlyMap<string, ReadyMove>): boolean {
   const answer = repertoire.get(move.key)
-  return answer?.from === 'own' && answer.moveId === move.id
+  if (answer?.from !== 'own' || answer.moveId !== move.id) return false
+  return way.every(({ key, san }) => (repertoire.get(key)?.san ?? san) === san)
 }

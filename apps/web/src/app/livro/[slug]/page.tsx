@@ -22,6 +22,7 @@ import { isOpeningBook } from '@/lib/bookshelf'
 import { courseSale } from '@/lib/course-sale'
 import { unlockSample } from '@/lib/course-access'
 import { courseFacts } from '@/lib/course-facts'
+import { teachesWholeOpening } from '@/lib/course-index'
 import { courseName } from '@/lib/course-name'
 import { loadBook } from '@/lib/load-arrival'
 import { publicCourse } from '@/lib/public-course'
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return bookPreview({ book, canonical: localizedPath(`/openings/${course.slug}`, course.language), locale, t })
 }
 
-// A course for someone without a session, served at /openings/<slug> (see lib/public-course-path):
+// A course for someone without a session, served at /openings/<slug> (see lib/public-page-path):
 // the cover, what the book does, the first lesson one click away and the index. No loading.tsx:
 // with one, a course that does not exist would answer 200 instead of 404.
 export default async function PublicCoursePage({ params }: { params: Params }) {
@@ -75,7 +76,7 @@ export default async function PublicCoursePage({ params }: { params: Params }) {
       <main className="mx-auto max-w-5xl space-y-7 px-4 pb-16 pt-6 sm:space-y-8 sm:px-6 sm:pt-8 lg:px-8">
         <BookOpening
           book={bookOffer(book, locale, t)}
-          promise={book.description ?? t.book.promise}
+          promise={book.description ?? t.book[teachesWholeOpening(course.index) ? 'wholePromise' : 'promise']}
           moves={aboutLines ? (book.cover?.moves ?? null) : null}
           facts={courseFacts({ audience: detail?.audience ?? null, minutesPerLesson: detail?.minutesPerLesson ?? null, author: offer?.author?.name ?? null }, t.book.facts)}
           author={offer?.author ?? null}

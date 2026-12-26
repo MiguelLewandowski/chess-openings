@@ -588,7 +588,7 @@ describe('The checkout of the house (e2e)', () => {
       const guest = await paid(null, { card: { email: 'c@example.com' }, language: 'es' })
       stripe.refundByHand(await paid(null, { card: { email: 'returned@example.com' } }))
       const disputed = await paid(null, { card: { email: 'disputed@example.com' } })
-      const returned = [...stripe.payments.keys()].at(-2)!
+      const [returned] = [...stripe.payments.keys()].slice(-2)
       stripe.payments.get(disputed)!.dispute = 'needs_response'
       await notice('charge.refunded', returned).expect(200)
       await notice('charge.dispute.created', disputed).expect(200)

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { isRunOver, isSecondRound, nextChallenge, startRun, type Challenge, type ChallengeRun, type TrailProgress } from '@chess-openings/domain'
+import type { LessonSkip } from '@/components/chess/LessonOpening'
 import type { LessonPlace } from '@/components/chess/LessonSheet'
 import { clearKeptRun, newRun, readKeptRun, saveKeptRun, type KeptRun } from '@/lib/challenge-run'
 import { readOnce } from '@/lib/lesson-run'
@@ -18,6 +19,8 @@ export interface ChallengeLessonProps {
   // What the lesson leaves the student with, on the last page.
   takeaway?: string | null
   place: LessonPlace
+  // On the first page, for whoever does not need this lesson.
+  skip?: LessonSkip | null
   nextUrl: string
   nextLabel: string
   trail?: TrailProgress | null
@@ -38,7 +41,7 @@ export function ChallengeLesson(props: ChallengeLessonProps) {
   return <Series key={kept ? 'kept' : 'new'} {...props} kept={kept} />
 }
 
-function Series({ kept, exerciseId, challenges, nextUrl, nextLabel, ...props }: ChallengeLessonProps & { kept: KeptRun | null }) {
+function Series({ kept, exerciseId, challenges, nextUrl, nextLabel, skip, ...props }: ChallengeLessonProps & { kept: KeptRun | null }) {
   const [{ attemptId, run }, setKept] = useState(() => kept ?? newRun(startRun(challenges.length)))
   // Saving the lesson refreshes the page, which then knows another way on: the one it opened with stays.
   const [way] = useState({ nextUrl, nextLabel })
@@ -82,5 +85,5 @@ function Series({ kept, exerciseId, challenges, nextUrl, nextLabel, ...props }: 
       setKept((now) => ({ ...now, run: nextChallenge(now.run) }))
     },
   }
-  return challenge.kind === 'play' ? <PlayPage key={run.at} {...page} challenge={challenge} /> : <ChallengePage key={run.at} {...page} challenge={challenge} />
+  return challenge.kind === 'play' ? <PlayPage key={run.at} {...page} challenge={challenge} /> : <ChallengePage key={run.at} {...page} skip={run.at === 0 && !turned ? skip : null} challenge={challenge} />
 }

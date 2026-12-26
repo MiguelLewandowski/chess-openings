@@ -3,7 +3,7 @@ import type { ContinueLesson, LessonPawn, Notebook } from '@chess-openings/domai
 import type { DueReview } from '@/lib/api-client'
 import { messagesFor } from '@/i18n/messages'
 import type { Locale } from '@/i18n/locales'
-import { daysOffBefore, deskBook, reviewMinutes, reviewsByCourse, reviewsToday, tallyGroups, todayPage, type TodayInput } from '../today-plan'
+import { daysOffBefore, deskBook, reviewMinutes, reviewsByCourse, reviewsToday, splitSession, tallyGroups, todayPage, type TodayInput } from '../today-plan'
 import { todayWords } from '../today-words'
 
 const now = new Date('2026-12-14T13:00:00Z')
@@ -62,7 +62,7 @@ const words = (overrides: Partial<TodayInput> = {}, { locale = 'pt' as Locale, b
 
 describe('reviewMinutes', () => {
   it('should never promise less than one minute, and round up at 45 seconds per review', () => {
-    expect([0, 1, 4, 7].map(reviewMinutes)).toEqual([0, 1, 3, 6])
+    expect([0, 1, 4, 7].map((count) => reviewMinutes(count))).toEqual([0, 1, 3, 6])
   })
 })
 
@@ -105,6 +105,32 @@ describe('the day with reviews', () => {
     const due = Array.from({ length: 30 }, (_, i) => bispo(`r${i}`, true))
     expect(words({ due })).toMatchObject({ title: '20 cartões voltam hoje.', detail: 'O resto fica para os próximos dias.' })
     expect(words({ due, reviewedToday: 15 }).title).toBe('Cinco cartões voltam hoje.')
+  })
+})
+
+describe('the day with moves of the repertoire', () => {
+  it('plays them first, and says so before the lessons', () => {
+    expect(words({ due: [bispo('a', true), bispo('b', true)], ownMovesDue: 2, continueLesson: null })).toMatchObject({
+      title: 'Dois cartões voltam hoje.',
+      detail: 'Primeiro, dois lances do seu repertório.',
+      note: 'uns 3 min',
+      action: { label: 'Começar', href: '/repertorio/treinar' },
+    })
+  })
+
+  it('is a day of its own when nothing else is due', () => {
+    expect(words({ ownMovesDue: 1, continueLesson: null }, { locale: 'en' })).toMatchObject({ title: 'One move of your repertoire comes back today.', detail: null })
+  })
+
+  it('shares the limit of the day with the lessons', () => {
+    expect(splitSession({ lessons: 30, ownMoves: 3 }, 0)).toMatchObject({ ownMoves: 3, lessons: 17 })
+    expect(splitSession({ lessons: 30, ownMoves: 3 }, 18)).toMatchObject({ ownMoves: 2, lessons: 0 })
+  })
+
+  it('reaches who never opened a lesson, and who comes back with only them due', () => {
+    expect(todayPage(input({ streak: 0, bestStreak: 0, lastStudyDate: null, scheduledReviews: 0, ownMovesDue: 1 })).kind).toBe('reviews')
+    expect(todayPage(input({ streak: 0, lastStudyDate: daysAgo(10), ownMovesDue: 1 })).kind).toBe('reviews')
+    expect(todayPage(input({ streak: 0, lastStudyDate: daysAgo(10), ownMovesDue: 1, due: [bispo('a')] })).kind).toBe('comeback')
   })
 })
 
@@ -164,7 +190,7 @@ describe('back after a week or more', () => {
     expect(page).toMatchObject({ title: 'O caderno ficou aberto na lição 8.', detail: '5 minutos de cartões bastam para hoje.' })
     expect(page.action?.href).toContain('/lessons/lesson-r0?exercise=r0')
     expect(JSON.stringify(page)).not.toContain('14')
-    expect(reviewsToday(14, 0, away.lastStudyDate, now)).toBe(6)
+    expect(reviewsToday({ lessons: 14, ownMoves: 0 }, 0, away.lastStudyDate, now)).toBe(6)
   })
 
   it('is enough for the day, as promised', () => {

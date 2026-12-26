@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { arrowCore, arrowOutline, toggleDrawing, toPoints, type Drawing } from '../drawing'
+import { arrowCore, arrowOutline, setAside, toggleDrawing, toPoints, type Drawing } from '../drawing'
 import { centreOf } from '../squares'
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
 
 describe('the arrow', () => {
+  it('leaves room for one that comes the other way along the same squares', () => {
+    const [castle] = setAside(centreOf('e1', 'white'), centreOf('g1', 'white'))
+    const [rook] = setAside(centreOf('f1', 'white'), centreOf('e1', 'white'))
+    expect(Math.abs(castle.y - rook.y)).toBeCloseTo(0.4)
+  })
+
   it('ends in the centre of its square and leaves its own piece in view', () => {
     const from = centreOf('e2', 'white')
     const to = centreOf('e4', 'white')

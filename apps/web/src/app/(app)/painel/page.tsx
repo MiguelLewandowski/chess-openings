@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.today.meta.title }
 }
 
-const NO_DAY: StudyDayReport = { walks: [], backTomorrow: 0 }
+const NO_DAY: StudyDayReport = { walks: [], backTomorrow: 0, ownMoves: { due: 0, next: null } }
 
 // The entry screen after login: the student's notebook open on today's page. One sentence says
 // what the day has, one button starts it; under them, the board of the notebook on the desk and
@@ -50,6 +50,8 @@ export default async function TodayPage() {
   ])
   // A Server Component renders once per request: reading the clock here is deterministic.
   const now = new Date()
+  // An API one deploy behind does not send them.
+  const ownMoves = day.ownMoves ?? NO_DAY.ownMoves
   const page = todayPage({
     streak: profile.streak,
     bestStreak: profile.bestStreak,
@@ -58,12 +60,14 @@ export default async function TodayPage() {
     continueLesson: profile.continueLesson,
     notebooks,
     due,
+    ownMovesDue: ownMoves.due,
     reviewedToday: parseReviewedToday(cookieStore.get(REVIEWED_TODAY_COOKIE)?.value, session.userId).length,
     now,
   })
-  const words = todayWords(t.today, locale, page, { dueNow: due.length, backTomorrow: day.backTomorrow, nextReview: profile.reviews.nextReview }, now)
-  // A book already opened is an answer too: this student is not asked whether they know the moves.
-  const choseBook = page.kind === 'first' && page.lesson?.hasProgress === true
+  const words = todayWords(t.today, locale, page, { dueNow: due.length + ownMoves.due, backTomorrow: day.backTomorrow, nextReview: earliest(profile.reviews.nextReview, ownMoves.next) }, now)
+  // A book already opened, or a move already chosen, is an answer too: this student is not asked
+  // whether they know the moves.
+  const choseBook = page.kind === 'first' && (page.lesson?.hasProgress === true || ownMoves.next !== null)
   const trailEntry = dashboardTrailEntry({
     ...trailAnswers(cookieStore, session.userId),
     firstVisit: page.kind === 'first' && !choseBook,
@@ -71,7 +75,7 @@ export default async function TodayPage() {
   })
   const notebook = deskBook(notebooks, page, profile.continueLesson?.openingSlug) ?? (page.kind === 'first' ? await suggestedNotebook(profile.continueLesson, session.apiToken) : null)
   // On the trail and with no opening studied: the phase takes the place of the board.
-  const onlyTrail = trailEntry === 'card' && trail && notebooks.length === 0 && due.length === 0
+  const onlyTrail = trailEntry === 'card' && trail && notebooks.length === 0 && due.length === 0 && ownMoves.due === 0
 
   return (
     // Clipped sideways: on a phone the date stamp lands larger than its place and would widen the page.
@@ -115,6 +119,8 @@ export default async function TodayPage() {
     </main>
   )
 }
+
+const earliest = (a: string | null, b: string | null) => (a && b ? (Date.parse(a) < Date.parse(b) ? a : b) : (a ?? b))
 
 // On a first visit no book is open yet: the board is the suggested one's, every pawn at home.
 async function suggestedNotebook(lesson: ContinueLesson | null, token: string): Promise<Notebook | null> {

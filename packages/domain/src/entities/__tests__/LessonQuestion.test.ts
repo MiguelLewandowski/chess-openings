@@ -57,6 +57,15 @@ describe('lessonQuestions', () => {
     expect(ask(moves, { cards: [{ ...critical(4), cardKind: 'TRAP' }] })).toEqual([])
   })
 
+  it('should ask, in a game played once, what the author wrote and nothing else', () => {
+    const moves = line([0.1, null, 0.9, 0.2, null, null, null, null, null], MANY_ANSWERS)
+    const played = (plies: number[]) => lessonQuestions({ moves, initialFen: START, knownMoves: 0, cards: plies.map((ply) => (ply === 0 ? { cardKind: 'CRITICAL', initialFen: null } : critical(ply))), playedOnce: true }).map(({ move }) => move.id)
+    expect(played([])).toEqual([])
+    // The first move too, and where other moves are as good.
+    expect(played([0, 4])).toEqual(['m00', 'm04'])
+    expect(played([2, 4, 6, 8, 10, 12, 14, 16])).toEqual(['m02', 'm04', 'm06', 'm08', 'm10', 'm12'])
+  })
+
   it('should not let a card ask where other moves are as good', () => {
     expect(ask(line([0.2, 0.3], MANY_ANSWERS), { cards: [critical(2)] })).toEqual([])
     expect(ask(line([0.2, 0.3], MANY_ANSWERS).map((move) => ({ ...move, share: null })), { cards: [critical(2)] })).toEqual([])

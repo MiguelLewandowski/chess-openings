@@ -76,7 +76,7 @@ export class IngestStudy {
 
     const groups = applyFilters(groupLessons(parsed), options)
     if (groups.length === 0) throw new Error('No chapters found after filtering.')
-    const mixed = groups.flatMap(seriesProblem)
+    const mixed = groups.flatMap(lessonProblem)
     if (mixed.length > 0) throw new StudyFileError(mixed)
 
     const identity = studyIdentity(groups, options)
@@ -140,10 +140,16 @@ export function groupLessons<T extends { title: string }>(chapters: T[]): Lesson
   return groups
 }
 
-// A series is played on a screen of its own, which shows nothing else.
-function seriesProblem({ lesson, challenges, cards, practice }: LessonChapters): string[] {
-  const lost = (challenges?.slice(1) ?? [lesson]).find((chapter) => chapter.takeaway)
-  if (lost) return [`capítulo "${lost.title}": [Takeaway] só vale no primeiro desafio de uma lição de desafios`]
+// A series is played on a screen of its own, which shows nothing else; a lesson played once has no
+// practice, and only it ends with a sentence of its own.
+function lessonProblem(group: LessonChapters): string[] {
+  const { lesson, challenges, cards, practice } = group
+  const lines = partOf(group) === 'LINES'
+  const lost = (challenges?.slice(1) ?? (lines ? [lesson] : [])).find((chapter) => chapter.takeaway)
+  if (lost) return [`capítulo "${lost.title}": [Takeaway] só vale no começo de uma lição que se joga uma vez, nunca numa linha`]
+  const planned = [...(challenges ?? (lines ? [] : [lesson])), ...(practice ? [practice] : []), ...cards.map((c) => c.chapter)].find((chapter) => chapter.next)
+  if (planned) return [`capítulo "${planned.title}": [Next] só vale na demonstração de uma linha`]
+  if (practice && !lines) return [`lição "${lesson.title}": só uma linha tem prática. Fora das linhas a lição se joga uma vez`]
   if (!challenges || (lesson.challenge && cards.length === 0 && !practice)) return []
   return [`lição "${lesson.title}": tem desafios e também demonstração, prática ou cartão. Uma lição de desafios só tem desafios`]
 }
@@ -317,12 +323,14 @@ function buildLesson(
     quickStart: lesson.quickStart ?? false,
     part: partOf(group),
     promise: lesson.promise,
+    next: lesson.next,
     initialFen: lesson.initialFen,
     exercises: group.challenges ? [buildSeries(lesson, group.challenges)] : [
       buildExercise(lesson, `${lesson.title} - Theory`, 'THEORY', null, evaluations, insights),
       group.practice
         ? buildTaskPractice(group.practice, `${lesson.title} - Practice`, evaluations, insights)
-        : buildExercise(lesson, `${lesson.title} - Practice`, 'PRACTICE', null, evaluations, insights),
+        : // Said at the end of a lesson that is played once, as in a series.
+          { ...buildExercise(lesson, `${lesson.title} - Practice`, 'PRACTICE', null, evaluations, insights), description: lesson.takeaway ?? null },
       ...group.cards.map((card) => buildExercise(card.chapter, card.title, 'PRACTICE', card.kind, evaluations, insights)),
     ],
   }
@@ -415,6 +423,8 @@ function slugify(text: string): string {
   return text.toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    // "Bishop's Opening" is bishops-opening, not bishop-s-opening.
+    .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)+/g, '')
 }

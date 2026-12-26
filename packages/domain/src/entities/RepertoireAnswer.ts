@@ -86,6 +86,11 @@ export function offerAnswers<T extends AnswerCandidate>(candidates: readonly T[]
   return offered
 }
 
+// What the page offers there with no lesson and no repertoire to look at: the paths a table has to follow.
+export function offeredMoves({ games, moves }: { games: number; moves: readonly { san: string; games: number }[] }, losses: ReadonlyMap<string, number>): string[] {
+  return offerAnswers(moves.map((m) => ({ san: m.san, share: m.games / games, loss: losses.get(m.san) ?? null, taught: null, setup: false, joins: false }))).map(({ san }) => san)
+}
+
 // Whether to ask before keeping the student's own move, with the reason at hand.
 export const isCostlyMove = (loss: number): boolean => loss >= MISS_MIN_LOSS
 

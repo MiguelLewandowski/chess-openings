@@ -1,4 +1,4 @@
-import { DEFAULT_LESSON_PART, STARTING_FEN, parseChallenges, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeChallengeTags, writeLessonPart, writeShareTag, writeSourceTag, type Challenge, type Language, type LessonPart, type VisualMarkers } from '@chess-openings/domain'
+import { DEFAULT_LESSON_PART, STARTING_FEN, parseChallenges, parseLessonNext, parseMoveAlternatives, parseMoveSource, writeAlternativeTags, writeChallengeTags, writeLessonNext, writeLessonPart, writeShareTag, writeSourceTag, type Challenge, type Language, type LessonNext, type LessonPart, type VisualMarkers } from '@chess-openings/domain'
 import { canonical, withoutRetired, type StoredExercise, type StoredLesson, type StoredMove, type StoredOpening } from './repositories/content-in-place'
 
 // The PGN of a course as the database has it: importing it again gives the same lessons, cards,
@@ -12,11 +12,13 @@ export function writeCoursePgn(opening: StoredOpening): string {
     if (!theory) throw new Error(`A lição "${lesson.title}" não tem demonstração.`)
     const orientation = studentSide(theory.moves)
     const header = { study: opening.name, language: opening.language, orientation }
+    // Outside the lines the practice is always the line itself, and what it says is the takeaway.
+    const takeaway = lesson.part === DEFAULT_LESSON_PART ? null : lesson.exercises.find((e) => e.type === 'PRACTICE' && !e.cardKind)?.description
     return lesson.exercises.flatMap((exercise) => {
-      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise }, exercise)]
+      if (exercise === theory) return [writeGame({ ...header, chapter: lesson.title, key: lesson.sourceKey, quickStart: lesson.quickStart, part: lesson.part, promise: lesson.promise, next: parseLessonNext(lesson.next), takeaway }, exercise)]
       if (exercise.cardKind) return [writeGame({ ...header, chapter: `${lesson.title} | ${exercise.title}` }, exercise)]
       // A practice that only replays the line is made by the import, not written.
-      if (isDefaultPractice(theory, exercise)) return []
+      if (lesson.part !== DEFAULT_LESSON_PART || isDefaultPractice(theory, exercise)) return []
       return [writeGame({ ...header, chapter: `${lesson.title} | Prática` }, exercise)]
     })
   })
@@ -38,6 +40,7 @@ interface GameTags {
   quickStart?: boolean
   part?: LessonPart
   promise?: string | null
+  next?: LessonNext | null
   takeaway?: string | null
 }
 
@@ -83,6 +86,7 @@ function writeTags(tags: GameTags, fen: string, more: [string, string][] = []): 
     ...(tags.quickStart ? ['[Module "quick-start"]'] : []),
     ...(tags.part && tags.part !== DEFAULT_LESSON_PART ? [`[Part "${writeLessonPart(tags.part)}"]`] : []),
     ...(tags.promise ? [`[Promise "${tag(tags.promise)}"]`] : []),
+    ...(tags.next ? nextTags(tags.next) : []),
     ...(tags.takeaway ? [`[Takeaway "${tag(tags.takeaway)}"]`] : []),
     ...(fen === STARTING_FEN ? [] : ['[SetUp "1"]', `[FEN "${fen}"]`]),
     ...more.map(([name, value]) => `[${name} "${tag(value)}"]`),
@@ -166,6 +170,12 @@ function isDefaultPractice(theory: StoredExercise, practice: StoredExercise): bo
   }
   const main = line(theory)
   return practice.moves.length === main.length && practice.moves.every((m) => m.coachInsights === null) && line(practice).join('|') === main.join('|')
+}
+
+// What to play once the line is over, in its three tags.
+function nextTags(plan: LessonNext): string[] {
+  const { next, reply, otherwise } = writeLessonNext(plan)
+  return Object.entries({ Next: next, NextReply: reply, NextElse: otherwise }).flatMap(([name, value]) => (value ? [`[${name} "${tag(value)}"]`] : []))
 }
 
 const tag = (value: string): string => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')

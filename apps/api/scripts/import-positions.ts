@@ -8,13 +8,15 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { RATING_BANDS, parsePositionTable } from '@chess-openings/domain'
+import { RATING_BANDS, parsePositionTable, refuseUnanswered } from '@chess-openings/domain'
 import { storePositionTable } from '../src/infrastructure/position-table'
 import { PrismaService } from '../src/infrastructure/prisma.service'
 
 const USAGE = `Uso: pnpm repertoire:import <tabela.json> [--check]
 
-  --check   só confere o arquivo, sem banco`
+  --check   só confere o arquivo, sem banco
+
+Recusa a tabela em que o aluno chega a uma posição sem nenhum lance avaliado, e lista quais são.`
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { check: { type: 'boolean', default: false } } })
@@ -23,6 +25,7 @@ async function main(): Promise<void> {
     process.exit(1)
   }
   const table = parsePositionTable(JSON.parse(readFileSync(resolve(positionals[0]), 'utf8')))
+  refuseUnanswered(table)
   const perBand = RATING_BANDS.map((band) => `${band}: ${table.positions.filter((p) => p.band === band).length}`).join(' | ')
   console.log(`Lida em ${table.readAt.slice(0, 10)}. Posições: ${table.positions.length} (${perBand}). Lances avaliados: ${table.answers.length}.`)
   if (values.check) {

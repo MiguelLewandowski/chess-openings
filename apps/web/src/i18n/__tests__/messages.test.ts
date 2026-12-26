@@ -22,6 +22,7 @@ const SAME_EVERYWHERE = new Set([
   'Stockfish',
   'YouTube',
   'WhatsApp',
+  'blitz',
   'Instagram',
   'Stockfish 19',
   'Menu',

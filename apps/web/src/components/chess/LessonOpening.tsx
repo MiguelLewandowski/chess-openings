@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useNarration } from '@/hooks/useNarration'
@@ -23,6 +24,15 @@ export interface LessonOpeningCopy {
   again: boolean
   // Practised, but the line is not the one it was: it is shown again, and there is no line to know.
   changed?: boolean
+  // Played once: there is no memory to go to.
+  once?: boolean
+  // For whoever does not need this lesson: straight to the next one.
+  skip?: LessonSkip | null
+}
+
+export interface LessonSkip {
+  href: string
+  label: string
 }
 
 // The lesson opens by its end: the position the line reaches, one sentence about it and one button.
@@ -31,7 +41,8 @@ export function LessonOpening({ place, opening, line, applied, onRecall }: { pla
   const m = t.play.open
   const begin = useGameStore((s) => s.playNextMove)
   const draw = useCommentSquares((s) => s.draw)
-  const { promise, again, changed } = opening
+  const { promise, changed, once = false, skip } = opening
+  const again = opening.again && !once
   const shapes = useMemo(() => (promise ? promiseShapes(line, promise) : []), [line, promise])
   useEffect(() => {
     draw(shapes)
@@ -49,7 +60,14 @@ export function LessonOpening({ place, opening, line, applied, onRecall }: { pla
             {!again ? m.start : applied ? t.play.along.apply : m.again}
             <ChevronRight aria-hidden />
           </button>
-          {!changed && (
+          {skip && (
+            <div className="ls-second">
+              <Link href={skip.href} className="ls-link" data-soft>
+                {skip.label}
+              </Link>
+            </div>
+          )}
+          {!changed && !once && (
             <div className="ls-second">
               <button type="button" className="ls-link" data-soft onClick={again ? begin : onRecall}>
                 {again ? m.rewatch : m.known}

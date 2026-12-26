@@ -39,8 +39,9 @@ const PLAYED_FOR_ME = 2
 // do. The board draws only what that sentence is about; everything else waits under "Ver mais".
 // At the moves worth thinking about there is no arrow: the page asks, and the sentence comes after.
 // Another reply of the other side is played the same way, under its own name.
-export function PlayAlong({ place, margin, demo = false, applied = false, onRecall, onKnown }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void; onKnown: () => void }) {
-  const { status, step, aside: left, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, backToLine } = useGameStore()
+// `onPlan`: at the end of the line there is a page on what to play next (see PlanSheet).
+export function PlayAlong({ place, margin, demo = false, applied = false, onRecall, onPlan, onKnown }: { place: LessonPlace; margin?: ReactNode; demo?: boolean; applied?: boolean; onRecall: () => void; onPlan?: () => void; onKnown?: () => void }) {
+  const { status, step, once, aside: left, comment, streak, found, resumedAt, exerciseMoves, currentNodeId, startNodeId, initialFen, playerColor, playNextMove, playPreviousMove, backToLine } = useGameStore()
   const offered = useGameStore(toOffer)
   const { t } = useI18n()
   const m = t.play.along
@@ -88,7 +89,8 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
   const [onward, onwardLabel] =
     status !== 'completed' ? [playNextMove, null]
     : branch && left ? [backToLine, left.step === 'recall' ? m.go : m.toLine]
-    : !branch && offered ? [playNextMove, m.go]
+    : !branch && onPlan ? [onPlan, m.go]
+    : !branch && (offered || once) ? [playNextMove, m.go]
     : [onRecall, applied ? m.apply : m.memory]
   const reply = branch ? line[line.findIndex((move) => move.id === startNodeId) + 1] : undefined
   const theirs = playerColor === 'white' ? m.theirs.black : m.theirs.white

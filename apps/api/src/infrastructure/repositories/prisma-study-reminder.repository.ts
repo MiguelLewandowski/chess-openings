@@ -4,19 +4,23 @@ import { GUEST_EMAIL_DOMAIN, type IStudyReminderRepository, type Language, type 
 import { PrismaService } from '../prisma.service'
 import { dueReviewsWhere, findReviewScope } from '../due-reviews.query'
 import { LINE_LESSON } from '../line-lesson.query'
+import { findOwnMoves } from '../student-repertoire.query'
 
 @Injectable()
 export class PrismaStudyReminderRepository implements IStudyReminderRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findCandidates(now: Date): Promise<ReminderCandidate[]> {
-    // A cheap first cut (opted in, real e-mail, some practice row due); the exact count per
+    // A cheap first cut (opted in, real e-mail, something due); the exact count per
     // student then follows the review queue's own rule (active paths, courses they can open).
     const users = await this.prisma.user.findMany({
       where: {
         studyReminders: true,
         NOT: { email: { endsWith: `@${GUEST_EMAIL_DOMAIN}`, mode: 'insensitive' } },
-        progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', retiredAt: null, lesson: LINE_LESSON } } },
+        OR: [
+          { progress: { some: { nextReview: { lte: now }, exercise: { type: 'PRACTICE', retiredAt: null, lesson: LINE_LESSON } } } },
+          { repertoireMoves: { some: { nextReview: { lte: now } } } },
+        ],
       },
       select: { id: true, email: true, name: true, lastStudyDate: true },
     })
@@ -29,7 +33,9 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
         select: { nextReview: true, exercise: { select: { lesson: { select: { opening: { select: { name: true, language: true } } } } } } },
         orderBy: { nextReview: 'asc' },
       })
-      if (due.length === 0) continue
+      const ownMoves = await findOwnMoves(this.prisma, user.id, now)
+      const waitingSince = [due[0], ownMoves[0]].flatMap((first) => (first ? [first.nextReview.getTime()] : []))
+      if (waitingSince.length === 0) continue
 
       const perCourse = new Map<string, { count: number; language: Language }>()
       for (const { exercise } of due) {
@@ -38,20 +44,33 @@ export class PrismaStudyReminderRepository implements IStudyReminderRepository {
         entry.count++
         perCourse.set(name, entry)
       }
-      const [courseName, course] = [...perCourse].sort((a, b) => b[1].count - a[1].count)[0]
+      const [biggest] = [...perCourse].sort((a, b) => b[1].count - a[1].count)
+      // The account keeps no language of its own. Without any course to tell it, no e-mail: it would
+      // go out in a language nobody chose.
+      const language = biggest?.[1].language ?? (await this.lastCourseLanguage(user.id))
+      if (!language) continue
 
       candidates.push({
         userId: user.id,
         email: user.email,
         name: user.name,
         lastStudyDate: user.lastStudyDate,
-        dueCount: due.length,
-        oldestDue: due[0].nextReview,
-        courseName,
-        courseLanguage: course.language,
+        dueCount: due.length + ownMoves.length,
+        oldestDue: new Date(Math.min(...waitingSince)),
+        courseName: biggest?.[0] ?? null,
+        language,
       })
     }
     return candidates
+  }
+
+  private async lastCourseLanguage(userId: string): Promise<Language | null> {
+    const last = await this.prisma.userProgress.findFirst({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+      select: { exercise: { select: { lesson: { select: { opening: { select: { language: true } } } } } } },
+    })
+    return last?.exercise.lesson.opening.language ?? null
   }
 
   async claim(userId: string, day: string): Promise<boolean> {

@@ -14,6 +14,7 @@ import { apiClient } from '@/lib/api-client'
 import { openingBook } from '@/lib/book-offer'
 import { bookCover, isOpeningBook, shelfCover } from '@/lib/bookshelf'
 import { courseFacts } from '@/lib/course-facts'
+import { teachesWholeOpening } from '@/lib/course-index'
 import { courseName } from '@/lib/course-name'
 import { publicCourse } from '@/lib/public-course'
 import { getSession } from '@/lib/session'
@@ -64,7 +65,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ segred
           <BookOpening
             grand
             book={openingBook(book, locale, t)}
-            promise={book.description ?? t.book.promise}
+            promise={book.description ?? t.book[teachesWholeOpening(course.index) ? 'wholePromise' : 'promise']}
             moves={aboutLines ? (cover?.moves ?? null) : null}
             facts={courseFacts({ audience: book.audience, minutesPerLesson: book.minutesPerLesson, author: author?.name ?? null }, t.book.facts)}
             author={author}

@@ -179,6 +179,12 @@ describe('IngestStudy', () => {
     })
   })
 
+  it('should drop an apostrophe from the address', async () => {
+    const { useCase, saved } = setup([{ ...chapter('Main line', 'WHITE', [node('n1', 'e4', 'WHITE')]), language: 'en' }])
+    await useCase.execute('pgn', { useAuthorComments: true, family: "Bishop's Opening", style: 'BALANCED' })
+    expect(saved()).toMatchObject({ openingSlug: 'bishops-opening-balanced', family: 'bishops-opening' })
+  })
+
   it('should name the family path even when an opening name is also given', async () => {
     const { useCase, saved } = setup([chapter('Linha', 'WHITE', [node('n1', 'e4', 'WHITE')])])
     await useCase.execute('pgn', { openingName: 'Outro nome', family: 'Abertura do Bispo', style: 'BALANCED' })

@@ -5,8 +5,11 @@ import type { GamePlatform, GameSpeed } from '../services/IGameHistorySource'
 export const RATING_BANDS = ['UP_TO_1000', 'FROM_1000', 'FROM_1400', 'FROM_1800'] as const
 export type RatingBand = (typeof RATING_BANDS)[number]
 
+export const isBandAbove = (band: RatingBand, other: RatingBand): boolean => RATING_BANDS.indexOf(band) > RATING_BANDS.indexOf(other)
+
 // CHOSEN: the student said it. GAMES: read from their games.
-export type RatingBandSource = 'CHOSEN' | 'GAMES'
+export const RATING_BAND_SOURCES = ['CHOSEN', 'GAMES'] as const
+export type RatingBandSource = (typeof RATING_BAND_SOURCES)[number]
 
 // Who has not said anything yet: the band can be changed on the same page.
 export const DEFAULT_RATING_BAND: RatingBand = 'FROM_1000'
@@ -78,12 +81,32 @@ const COLUMNS: Readonly<Partial<Record<GameSpeed, readonly [chesscom: number, li
 export function lichessRating({ platform, speed, rating }: { platform: GamePlatform; speed: GameSpeed; rating: number }): number | null {
   if (platform === 'lichess') return rating
   const columns = COLUMNS[speed]
-  if (!columns || rating < COMPARISON[0][columns[0]]) return null
-  const [from, to] = columns
+  const same = columns && converted(rating, ...columns)
+  return same == null ? null : Math.round(same)
+}
+
+// The band in Chess.com ratings, for who only knows theirs there: halfway between blitz and rapid,
+// to the nearest 50. Null when the whole band is under what was measured; a band that only starts
+// there begins at the first row.
+export function chesscomRange(band: RatingBand): { from: number; to: number | null } | null {
+  const above = nextBand(band)
+  const to = above && chesscomRating(BAND_FLOOR[above])
+  if (above && to === null) return null
+  return { from: chesscomRating(BAND_FLOOR[band]) ?? COMPARISON[0][0], to }
+}
+
+function chesscomRating(lichess: number): number | null {
+  const [blitz, rapid] = [converted(lichess, 2, 0), converted(lichess, 3, 1)]
+  return blitz === null || rapid === null ? null : Math.round((blitz + rapid) / 2 / 50) * 50
+}
+
+// A straight line between the two rows around it. Null under the first one.
+function converted(rating: number, from: number, to: number): number | null {
+  if (rating < COMPARISON[0][from]) return null
   const above = COMPARISON.findIndex((row) => row[from] >= rating)
   if (above < 0) return COMPARISON[COMPARISON.length - 1][to]
   const high = COMPARISON[above]
   if (high[from] === rating) return high[to]
   const low = COMPARISON[above - 1]
-  return Math.round(low[to] + ((rating - low[from]) / (high[from] - low[from])) * (high[to] - low[to]))
+  return low[to] + ((rating - low[from]) / (high[from] - low[from])) * (high[to] - low[to])
 }

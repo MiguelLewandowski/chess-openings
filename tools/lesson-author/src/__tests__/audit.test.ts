@@ -1,4 +1,4 @@
-import { positionKey } from '@chess-openings/domain'
+import { positionKey, withTurn } from '@chess-openings/domain'
 import { describe, expect, it } from 'vitest'
 import { auditCourse, type AuditDeps } from '../audit'
 import { readCourse } from '../course'
@@ -112,6 +112,25 @@ describe('auditCourse', () => {
     expect((await audit(`${course}\n${trap}`, { engine, explorer, waived })).blocks).toEqual([])
   })
 
+  it('should keep an easy card when the course says why', async () => {
+    const engine = engineOf({ [AFTER_NC6]: [['Nf3', 40], ['h4', -100]] })
+    const explorer = gamesOf({ ...ALWAYS, [AFTER_NC6]: { Nf3: 0.95, h4: 0.05 } })
+    const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
+    expect((await audit(`${LESSON}\n${CARD}`, { engine, explorer, waived })).blocks).toEqual([])
+  })
+
+  it('should let a waived move lose a little, and still say so, but never a blunder', async () => {
+    const waived = new Set([positionKey(fenAfter(AFTER_NC6))])
+    const losing = (cp: number) => ({ engine: engineOf({ [AFTER_NC6]: [['d4', cp], ['Nf3', 0]] }) })
+    expect((await audit(LESSON, losing(63))).blocks).toHaveLength(1)
+
+    const small = await audit(LESSON, { ...losing(63), waived })
+    expect(small.blocks).toEqual([])
+    expect(small.warnings).toContainEqual(expect.stringContaining('perde 0,63'))
+
+    expect((await audit(LESSON, { ...losing(140), waived })).blocks).toHaveLength(1)
+  })
+
   it('should block a common reply without an answer, unless waived', async () => {
     const explorer = gamesOf({ '1.e4 e5 2.Bc4': { Nc6: 0.9, d6: 0.1 } })
     const two = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 Nf6 3. d3')}`
@@ -126,7 +145,8 @@ describe('auditCourse', () => {
     expect((await audit(says('Temos vantagem decisiva.'), { engine: engine(250) })).blocks).toHaveLength(1)
     expect((await audit(says('Temos vantagem decisiva.'), { engine: engine(320) })).blocks).toEqual([])
     expect((await audit(says('A posição está equilibrada.'), { engine: engine(150) })).blocks).toHaveLength(1)
-    expect((await audit(says('A posição está equilibrada.'), { engine: engine(80) })).warnings).toHaveLength(1)
+    const { warnings } = await audit(says('A posição está equilibrada.'), { engine: engine(80) })
+    expect(warnings.filter((warning) => !warning.includes('[Next]'))).toHaveLength(1)
     expect((await audit(says('Ficamos melhor.'), { engine: engine(-10) })).blocks).toHaveLength(1)
   })
 
@@ -145,7 +165,8 @@ describe('auditCourse', () => {
 // A course is more than its lines: what an opening is, positions to solve, a whole game.
 describe('auditCourse of a course in parts', () => {
   const inPart = (part: string, game: string) => game.replace('[Orientation', `[Part "${part}"]\n[Orientation`)
-  const TWO = `${LESSON}\n${chapter('Dois', '1. e4 e5 2. Bc4 d6 3. d3')}`
+  const withNext = (game: string, san: string) => game.replace('[Orientation', `[Next "Tudo em casa | ${san}: joga a peça"]\n[Orientation`)
+  const TWO = `${withNext(LESSON, 'O-O')}\n${withNext(chapter('Dois', '1. e4 e5 2. Bc4 d6 3. d3'), 'Nf3')}`
   const GAME = inPart('games', chapter('Partida', '1. e4 c5 2. Nf3 d6 3. h4'))
   const AFTER_D6 = '1.e4 c5 2.Cf3 d6'
 
@@ -157,6 +178,34 @@ describe('auditCourse of a course in parts', () => {
     const { blocks, warnings } = await audit([start, TWO, position, challenge, GAME].join('\n'), { explorer })
     expect(blocks).toEqual(['sem resposta para 1.e4 e5 2.Bc4 Cf6: 10,0% das partidas'])
     expect(warnings).toEqual(['lição 5: 1 desafio(s), que esta conferência não lê (use lessons:challenges)'])
+  })
+
+  it('should say which lines end without the next move, and stop one whose next move is bad', async () => {
+    expect((await audit(`${LESSON}\n${GAME}`)).warnings).toEqual(['lição 1 sem [Next]: a linha acaba sem dizer o que jogar depois'])
+    const engine = (cp: number) => engineOf({ [withTurn(fenAfter(`${AFTER_NC6} 3.Cf3`), 'WHITE')]: [['d3', cp], ['O-O', 0]] })
+    expect((await audit(TWO, { engine: engine(40) })).blocks).toEqual([])
+    expect((await audit(TWO, { engine: engine(60) })).blocks).toEqual(['lição 1, "E agora?": O-O perde 0,60 para d3'])
+    const replied = engineOf({ [fenAfter(`${AFTER_NC6} 3.Cf3 d6`)]: [['d3', 60], ['O-O', 0]] })
+    const withReply = TWO.replace('[Orientation', '[NextReply "d6"]\n[Orientation')
+    expect((await audit(withReply, { engine: replied })).blocks).toEqual(['lição 1, "E agora?": O-O perde 0,60 para d3'])
+  })
+
+  it('should stop a plan the usual reply makes impossible, and let a capture be taken back first', async () => {
+    const line = (step: string) =>
+      chapter('Um', '1. e4 e5 2. Bc4 Nc6 3. Nf3 d6 4. Nc3 Nf6 5. d4').replace('[Orientation', `[Next "Frase. | ${step}: motivo"]\n[NextReply "exd4"]\n[NextElse "Outra."]\n[Orientation`)
+    const about = async (step: string, over = {}) => (await audit(line(step), over)).blocks.filter((block) => block.includes('E agora'))
+    expect(await about('dxe5')).toEqual(['lição 1, "E agora?": dxe5 não é possível depois de exd4, a resposta mais comum'])
+    const taken = '1.e4 e5 2.Bc4 Cc6 3.Cf3 d6 4.Cc3 Cf6 5.d4 exd4'
+    const engine = engineOf({ [fenAfter(taken)]: [['Nxd4', 300], ['O-O', 0]], [withTurn(fenAfter(`${taken} 6.Cxd4`), 'WHITE')]: [['O-O', 0]] })
+    expect(await about('O-O', { engine })).toEqual([])
+
+    const simpler = (loss: number, left = 0) => engineOf({ [withTurn(fenAfter(`${taken} 6.Cxd4`), 'WHITE')]: [['Bg5', left + loss], ['O-O', left]] })
+    const waived = new Set([positionKey(fenAfter(taken))])
+    expect(await about('O-O', { engine: simpler(80) })).toHaveLength(1)
+    expect(await about('O-O', { engine: simpler(80), waived })).toEqual([])
+    expect(await about('O-O', { engine: simpler(130), waived })).toHaveLength(1)
+    expect(await about('O-O', { engine: simpler(130, 600), waived })).toEqual([])
+    expect(await about('O-O', { engine: simpler(130, 600) })).toHaveLength(1)
   })
 
   it('should stop a model game only for a real mistake', async () => {

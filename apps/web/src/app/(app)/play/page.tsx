@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client"
 import { getSession } from "@/lib/session"
 import { getI18n } from "@/i18n/server"
 import { isLobby } from "@/lib/game-panel"
+import { readPlan } from "@/lib/game-plan"
 import { lessonTitleParts } from "@/lib/lesson-title"
 import { lessonOfPath, playBackLink } from "@/lib/sparring"
 import { DEFAULT_BOT_LEVEL, isBotLevelKey, isGameLevelKey, type BotLevelKey } from "@/lib/sparring-bot"
@@ -58,8 +59,8 @@ export default async function PlayPage({
     // `fen` and `color` come from the lesson's "play from this position" button or from the
     // opponent picker; `from` is the lesson to go back to; `level` the opponent; `lesson` the
     // title of the lesson whose end the game starts from and `licao` its id; `n` marks a game asked by the picker;
-    // `trocar` asks for the list of opponents, whatever the student's rung.
-    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; licao?: string; n?: string; trocar?: string }>
+    // `plan`, the next moves of that line; `trocar` asks for the list of opponents, whatever the student's rung.
+    searchParams: Promise<{ fen?: string; color?: string; from?: string; level?: string; lesson?: string; licao?: string; n?: string; plan?: string; trocar?: string }>
 }) {
     const params = await searchParams
     const { fen, color, from, level, lesson, licao, n } = params
@@ -120,6 +121,7 @@ export default async function PlayPage({
             level={initialLevel}
             back={back}
             lessonTitle={lessonTitle}
+            plan={readPlan(params.plan)}
             guest={guest}
             userName={userName}
             trail={trail}

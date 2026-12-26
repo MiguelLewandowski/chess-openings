@@ -48,6 +48,15 @@ import type {
   OpeningCover,
   OpeningSummary,
   PieceColor,
+  KeptMove,
+  RatingBand,
+  RatingBandSource,
+  RepertoireMoveSource,
+  RepertoireAttemptOutcome,
+  RepertoireNext,
+  RepertoireClimb,
+  RepertoireGames,
+  RepertoirePage,
   PracticeAttempt,
   PracticeDetail,
   ProductMetrics,
@@ -398,6 +407,26 @@ export const apiClient = {
     next: (token: string) => apiFetch<GameMistakeNext>('/mistakes/next', { token }),
     attempt: (mistakeId: string, run: PuzzleRun, attemptId: string, token: string) =>
       apiFetch<GameMistakeAttemptOutcome>(`/mistakes/${encodeURIComponent(mistakeId)}/attempts`, {
+        method: 'POST',
+        body: JSON.stringify({ ...run, attemptId }),
+        token,
+      }),
+  },
+  repertoire: {
+    // Without a token, the repertoire of who has nothing yet.
+    page: ({ band, language, at }: { band?: RatingBand; language: Language; at?: readonly string[] }, token?: string) =>
+      apiFetch<RepertoirePage>(`/repertoire?${new URLSearchParams({ language, ...(band && { band }), ...(at && { at: at.join(' ') }) }).toString()}`, { token }),
+    chooseBand: (band: RatingBand, token: string, source: RatingBandSource = 'CHOSEN') =>
+      apiFetch<{ band: RatingBand }>('/repertoire/band', { method: 'PATCH', body: JSON.stringify({ band, source }), token }),
+    // Without a token, the moves of somebody who has no answer yet.
+    games: (platform: GamePlatform, username: string, token?: string) =>
+      apiFetch<RepertoireGames>(`/repertoire/games?${new URLSearchParams({ platform, username }).toString()}`, { token, timeoutMs: OUTSIDE_TIMEOUT_MS }),
+    climb: (from: RatingBand, token: string) => apiFetch<RepertoireClimb>(`/repertoire/climb?from=${from}`, { token }),
+    keep: (choice: { color: PieceColor; line: string[]; move: string; source: RepertoireMoveSource }, token: string) =>
+      apiFetch<KeptMove>('/repertoire/moves', { method: 'POST', body: JSON.stringify(choice), token }),
+    next: (token: string) => apiFetch<RepertoireNext>('/repertoire/next', { token }),
+    attempt: (moveId: string, run: PuzzleRun, attemptId: string, token: string) =>
+      apiFetch<RepertoireAttemptOutcome>(`/repertoire/moves/${encodeURIComponent(moveId)}/attempts`, {
         method: 'POST',
         body: JSON.stringify({ ...run, attemptId }),
         token,

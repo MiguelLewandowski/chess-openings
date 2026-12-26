@@ -17,11 +17,12 @@ describe('the sound switch', () => {
   })
 
   it.each([
-    ['the puzzles', 'jogar'],
-    ['the quick puzzles', 'rapido'],
-    ['the mistakes', 'erros/jogar'],
+    ['the puzzles', 'treino/jogar'],
+    ['the quick puzzles', 'treino/rapido'],
+    ['the mistakes', 'treino/erros/jogar'],
+    ['the moves of the repertoire', 'repertorio/treinar'],
   ])('is on %s, through the drills\u2019 page', (_name, folder) => {
-    expect(read(`app/(app)/treino/${folder}/page.tsx`)).toMatch(/<DrillPage\b.* sound>/)
+    expect(read(`app/(app)/${folder}/page.tsx`)).toMatch(/<DrillPage\b.* sound>/)
     expect(read('components/drill/DrillPage.tsx').match(/<SoundToggle\b/g)).toHaveLength(1)
   })
 

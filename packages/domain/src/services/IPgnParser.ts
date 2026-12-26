@@ -1,5 +1,6 @@
 import type { Challenge } from '../entities/Challenge'
 import type { Language } from '../entities/Language'
+import type { LessonNext } from '../entities/LessonNext'
 import type { LessonPart } from '../entities/LessonPart'
 import type { MoveAlternatives } from '../entities/MoveAlternatives'
 import type { MoveSource } from '../entities/MoveSource'
@@ -43,7 +44,9 @@ export interface ParsedChapter {
   part?: LessonPart
   // [Promise]: see LessonPromise. Null when the tag is there and empty.
   promise?: string | null
-  // [Takeaway]: the sentence at the end of a lesson of challenges, on its first one.
+  // [Next]: see LessonNext. Null when the tag is there and empty.
+  next?: LessonNext | null
+  // [Takeaway]: the sentence at the end of a lesson that is played once, on its first chapter.
   takeaway?: string
   // The side the student plays: the chapter's board orientation on Lichess.
   studentColor: 'WHITE' | 'BLACK'
