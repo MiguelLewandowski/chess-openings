@@ -70,6 +70,17 @@ describe('the lesson fits the screen', () => {
     expect(css).toContain('.ls-book:has(.ls-plan:not([inert] *)) .ls-board { width: auto; height: min(100% - 12px, 100cqw)')
   })
 
+  // On a phone the board was 290 of 390 px, with the text beside it always open (27/12/2026).
+  it('gives the board the whole width of a phone, with the page as a drawer over it', () => {
+    const css = read('components/chess/lesson.css').replaceAll('\r', '')
+    const drawer = css.slice(css.indexOf('/* ── The drawer'), css.indexOf('@media (prefers-reduced-motion', css.indexOf('/* ── The drawer')))
+    expect(drawer).toContain('--rest: calc(100cqh - 5px - min(100cqw, 100cqh - var(--page-room)))')
+    expect(drawer).toContain('.ls-frame { padding: 0;')
+    expect(drawer).toContain('.ls-pull { display: block;')
+    expect(read('components/chess/LessonFrame.tsx')).toContain('data-drawer')
+    expect(read('app/(app)/lessons/[lessonId]/loading.tsx')).toContain('data-drawer')
+  })
+
   // The drawing is an <svg> as tall as its box, and its width comes from that height: in a box
   // without one the pawn's file was drawn zero pixels wide.
   it('gives the pawn at the end a height of its own', () => {
