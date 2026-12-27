@@ -34,13 +34,21 @@ export function checkForPgn(entry: ChallengeEntry): Finding[] {
 
 const boardAsked = (entry: ChallengeEntry): string => (entry.lance ? readMove(entry, entry.lance, legalMoves(entry.fen))[0]?.after : undefined) ?? entry.fen
 
+// In an opening course (its lessons have a part) the student plays one side from start to end. A question
+// that asks for no move keeps that side, whoever's turn it is, or the board would turn around in the middle.
+function studentSide(lesson: CourseLesson, entry: ChallengeEntry): 'w' | 'b' {
+  const plays = (one: ChallengeEntry) => one.tipo === 'move' || one.tipo === 'play'
+  const shown = lesson.parte && !plays(entry) ? lesson.challenges.find(plays) : undefined
+  return sideToMove((shown ?? entry).fen)
+}
+
 function writeChapter(lesson: CourseLesson, entry: ChallengeEntry, index: number): string {
   const chapter = `${lesson.titulo} | Desafio ${index + 1}`
   const tags: [string, string][] = [
     ['Event', chapter],
     ['StudyName', lesson.curso],
     ['ChapterName', chapter],
-    ['Orientation', sideToMove(entry.fen) === 'w' ? 'white' : 'black'],
+    ['Orientation', studentSide(lesson, entry) === 'w' ? 'white' : 'black'],
     ['Language', 'pt'],
   ]
   if (index === 0) {
