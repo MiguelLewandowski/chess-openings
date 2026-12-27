@@ -67,7 +67,8 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
     // The sentence whole does not wait for the rest of the fold, nor does the line if it never comes.
     loadMore().then((file) => setMore(() => file), () => {})
   }, [])
-  const more = !!here && openAt === here.id
+  const foldable = !!here && !asking
+  const more = foldable && openAt === here.id
 
   const full = here ? coachComment(here) : null
   const said = full ? (more ? full : coachVoice(full).said) : null
@@ -102,6 +103,8 @@ export function PlayAlong({ place, margin, demo = false, applied = false, onReca
       hushed={hushed}
       onType={answering.onType}
       onNothing={asking ? answering.onNothing : undefined}
+      lifted={foldable ? more : undefined}
+      onLift={foldable ? (up) => setOpenAt(up ? here.id : null) : undefined}
       foot={
         answering.pen ?? (asking ? answering.foot : (
           <>

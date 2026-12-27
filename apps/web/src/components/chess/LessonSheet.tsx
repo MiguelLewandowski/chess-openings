@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useContext, useEffect, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import { ChevronLeft, History } from 'lucide-react'
 import { SoundToggle } from '@/components/habit/SoundToggle'
 import { useI18n } from '@/i18n/client'
@@ -16,6 +16,11 @@ export interface LessonPlace {
   stamp?: string | null
 }
 
+// How far the finger goes before the drawer follows it.
+const PULL_PX = 24
+// A line's descenders past the edge are not text left out.
+const SPILL_PX = 6
+
 // One page of the lesson: the name, what is said (the only part that may scroll) and one row of
 // actions. The buttons carry the keys: `data-onward` answers →, `data-back` ←, `data-hint` "?"
 // and `data-go`, the green one, Enter and the space bar.
@@ -28,6 +33,8 @@ export function LessonSheet({
   page,
   onType,
   onNothing,
+  lifted,
+  onLift,
 }: {
   place: LessonPlace
   // Before the lesson begins its name is the page's subject, and the header says where one came from.
@@ -42,6 +49,10 @@ export function LessonSheet({
   onType?: (first: string) => void
   // → or Enter while the page has nothing to press: the answer is the student's.
   onNothing?: () => void
+  // On a phone the page is a drawer under the board: at rest it says what to play, pulled up it shows
+  // the rest. Given by who has more to show; the others only pull when their text does not fit.
+  lifted?: boolean
+  onLift?: (lifted: boolean) => void
 }) {
   const body = useRef<HTMLDivElement>(null)
   const Name = place.back ? 'h1' : 'h2'
@@ -50,14 +61,44 @@ export function LessonSheet({
 
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0
-  }, [page])
+  }, [page, lifted])
+
+  const [openPage, setOpenPage] = useState<string | null | undefined>(undefined)
+  const [spills, setSpills] = useState(false)
+  const up = lifted ?? openPage === page
+  const lift = onLift ?? ((open: boolean) => setOpenPage(open ? page : undefined))
+  const pulls = !!onLift || up || spills
+  useEffect(() => {
+    const text = body.current
+    if (!text) return
+    const observer = new ResizeObserver(() => setSpills(text.scrollHeight > text.clientHeight + SPILL_PX))
+    for (const each of [text, ...text.children]) observer.observe(each)
+    return () => observer.disconnect()
+  }, [children])
+
+  const grip = useRef<HTMLDivElement>(null)
+  const pull = useRef<number | null>(null)
+  const onTouchStart = (event: TouchEvent) => {
+    // Beside the board there is no drawer, and its handle is not drawn.
+    if (!grip.current?.offsetParent) return
+    // A text read halfway scrolls back first; only from its top does the pull close the drawer.
+    const reading = body.current?.contains(event.target as Node) && body.current.scrollTop > 0
+    pull.current = reading || event.touches.length > 1 ? null : event.touches[0].clientY
+  }
+  const onTouchMove = (event: TouchEvent) => {
+    if (pull.current === null) return
+    const moved = event.touches[0].clientY - pull.current
+    if (up ? moved < PULL_PX : moved > -PULL_PX) return
+    pull.current = null
+    lift(!up)
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
       const target = event.target as HTMLElement
       if (isTypingTarget(target)) return
-      const own = body.current?.parentElement
+      const own = body.current?.closest('.ls-paper')?.parentElement
       const sheet = own?.closest<HTMLElement>('.ls-sheet')
       // Under the look at an earlier move the page waits, keys included.
       if (!sheet || own?.closest('[inert]')) return
@@ -110,11 +151,15 @@ export function LessonSheet({
         )}
         <SoundToggle />
       </header>
-      <div ref={body} className="ls-body" data-lesson-text data-hush={hushed || undefined}>
-        {children}
-      </div>
-      <div className="ls-foot" data-lesson-actions>
-        {foot}
+      {up && <div className="ls-veil" aria-hidden onClick={() => lift(false)} />}
+      <div className="ls-paper" data-lifted={up || undefined} data-pulls={pulls || undefined} data-spills={(spills && !up) || undefined} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
+        {pulls && <div ref={grip} className="ls-pull" aria-hidden onClick={() => lift(!up)} />}
+        <div ref={body} className="ls-body" data-lesson-text data-hush={hushed || undefined}>
+          {children}
+        </div>
+        <div className="ls-foot" data-lesson-actions>
+          {foot}
+        </div>
       </div>
     </>
   )

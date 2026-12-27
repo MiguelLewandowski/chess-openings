@@ -15,7 +15,7 @@ export function SettingUp() {
   }, [])
 
   return (
-    <>
+    <div className="ls-paper">
       <div className="ls-body">
         <p className="ls-voice" role="status">
           {slow ? t.lesson.loadingSlow : t.lesson.loading}
@@ -28,6 +28,6 @@ export function SettingUp() {
           </button>
         )}
       </div>
-    </>
+    </div>
   )
 }
