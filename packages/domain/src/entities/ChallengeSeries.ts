@@ -34,6 +34,11 @@ export const isRunOver = (run: ChallengeRun): boolean => run.at >= run.order.len
 
 export const isSecondRound = (run: ChallengeRun): boolean => run.at >= run.results.length
 
+// It did not come out by itself, and its second time is still to come: its answer stays hidden.
+export function isStillAsked(run: ChallengeRun, place: number): boolean {
+  return run.results[place] !== 'clean' && (!isSecondRound(run) || run.order.includes(place, run.at))
+}
+
 export function challengeHelp({ misses }: ChallengeRun): ChallengeHelp {
   return misses >= ANSWER_AFTER_MISSES ? 'answer' : misses >= PIECE_AFTER_MISSES ? 'piece' : 'none'
 }

@@ -20,7 +20,7 @@ export function PlayAlongMore({ played, branch, demo, onKnown }: { played: Exerc
   const here = played[played.length - 1]
   return (
     <>
-      <h2>{m.soFar}</h2>
+      <h2>{m.replayFrom}</h2>
       <LineSoFar line={played} />
       <DiagramCaption className="mt-2 text-[length:inherit]!" />
       <PositionText fen={here.fen} />

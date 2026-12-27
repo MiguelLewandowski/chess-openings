@@ -40,7 +40,9 @@ export default function Board({ atRest = false }: { atRest?: boolean }) {
   // A circle drawn for the sentence already marks its square.
   const sources = useCommentSquares((s) => s.sources)
   const focused = useCommentSquares((s) => s.focused?.squares ?? null)
-  const quiet = told && drawing === null
+  // What the page waiting underneath cites is not about the move being looked at.
+  const away = useGameStore((s) => s.back !== null)
+  const quiet = away || (told && drawing === null)
   const marks = useMemo(() => {
     if (quiet) return undefined
     const circled = (drawing ?? []).filter((drawn) => !drawn.to).map((drawn) => drawn.from)

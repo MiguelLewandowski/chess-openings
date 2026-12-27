@@ -12,10 +12,12 @@ export function useOpponentReveal() {
   const status = useGameStore((s) => s.status)
   // In a known start, and going back to another reply, the board stays "thinking" from one move to the next.
   const currentNodeId = useGameStore((s) => s.currentNodeId)
+  // Whoever is looking at an earlier move sees the reply when they come back.
+  const away = useGameStore((s) => s.back !== null)
   const commitOpponentMove = useGameStore((s) => s.commitOpponentMove)
 
   useEffect(() => {
-    if (status !== 'thinking') return
+    if (status !== 'thinking' || away) return
     const { step, startNodeId, exerciseMoves, coached, rewind } = useGameStore.getState()
     const pause =
       rewind ? (prefersReducedMotion() ? 0 : Math.min(REWIND_MS, REWIND_MAX_MS / rewind.count))
@@ -26,5 +28,5 @@ export function useOpponentReveal() {
       : SILENT_REPLY_MS
     const timer = setTimeout(commitOpponentMove, pause)
     return () => clearTimeout(timer)
-  }, [status, currentNodeId, commitOpponentMove])
+  }, [status, currentNodeId, away, commitOpponentMove])
 }

@@ -4,6 +4,7 @@ import type { Square } from '@/lib/board/squares'
 import { hintShapes, moveArrow } from '@/lib/board-shapes'
 import { lastMoveSquares } from '@/lib/last-move'
 import { findNode, firstChild, isAsking } from '@/lib/lesson-steps'
+import { saidAgain } from '@/lib/look-back'
 import { REFUTE_MS } from '@/lib/timing'
 import { useCommentSquares } from '@/store/CommentSquaresStore'
 import { useGameStore, type Refutation } from '@/store/GameStore'
@@ -19,9 +20,9 @@ export interface BoardView {
 }
 
 // What the lesson's board shows: the run's position, or for a while another one, the answer to a move
-// that does not work or the move that got away, at the lesson's end.
+// that does not work, a move the student went back to look at or, at the lesson's end, the one that got away.
 export function useBoardView(): BoardView {
-  const { fen, status, step, card, currentNodeId, exerciseMoves, initialFen, hintLevel, lookingAt, playerColor } = useGameStore()
+  const { fen, status, step, card, currentNodeId, exerciseMoves, initialFen, hintLevel, lookingAt, back, playerColor } = useGameStore()
   const asking = useGameStore(isAsking)
   const drawing = useCommentSquares((s) => s.drawing)
   const refuted = useGameStore((s) => (s.status === 'error' ? s.refutation : null))
@@ -34,6 +35,11 @@ export function useBoardView(): BoardView {
   }, [refuted])
 
   return useMemo(() => {
+    const past = back ? findNode(exerciseMoves, back.nodeId) : undefined
+    if (back && past) {
+      const { drawings } = saidAgain(useGameStore.getState(), past, back.whole)
+      return { fen: past.fen, lastMove: lastMoveSquares(exerciseMoves, past.id, initialFen), shapes: drawings, open: false, told: false }
+    }
     if (refuted) {
       const shown = (replied === refuted && refuted.reply) || refuted
       return { fen: shown.fen, lastMove: shown.squares, shapes: [], open: false, told: false }
@@ -52,5 +58,5 @@ export function useBoardView(): BoardView {
       open: waiting && (fen.split(' ')[1] === 'w') === (playerColor === 'white'),
       told,
     }
-  }, [refuted, replied, lookingAt, exerciseMoves, initialFen, status, step, card, asking, fen, currentNodeId, drawing, hintLevel, playerColor])
+  }, [refuted, replied, lookingAt, back, exerciseMoves, initialFen, status, step, card, asking, fen, currentNodeId, drawing, hintLevel, playerColor])
 }

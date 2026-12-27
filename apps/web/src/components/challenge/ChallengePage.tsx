@@ -28,7 +28,7 @@ import type { Moves } from '@/lib/board/hand'
 import type { Square } from '@/lib/board/squares'
 import { ChessWrapper } from '@/lib/chess'
 import { answerMove, impossibleReason, moveByHand, positionStatus, shutSquares, squareReason, verdictReason, wayOut, type ShutSquare } from '@/lib/challenge-proof'
-import { markDrawings } from '@/lib/challenge-run'
+import { markDrawings, type Seen } from '@/lib/challenge-run'
 import { sayRightMove, tellImpossible, tellShut, tellSquare, tellStatus, tellWrong, tellWrongMove } from '@/lib/challenge-words'
 import { moveSoundKind } from '@/lib/move-sound'
 import { sounds } from '@/lib/sound'
@@ -58,8 +58,13 @@ export interface ChallengePageProps<C extends Challenge = AnswerChallenge> {
   // Under the answer, on the first page only (see LessonOpening).
   skip?: LessonSkip | null
   onRun: (change: (run: ChallengeRun) => ChallengeRun) => void
-  onNext: (board: { fen: string; lastMove: [string, string] | null }) => void
+  // The student is looking at an earlier challenge: nothing moves on this one.
+  away: boolean
+  onNext: (left: Seen) => void
 }
+
+// What is kept of an answer for who looks back at it.
+export const spokenOf = (reply: (Spoken & { shut?: ShutSquare[] }) | null) => ({ said: reply?.said ?? '', title: reply?.title, proof: reply?.proof, where: reply?.where, shut: reply?.shut })
 
 const NO_MOVES: Moves = new Map()
 // Long enough to see the position before the move that is asked about.
@@ -67,13 +72,13 @@ const POSE_MS = 500
 
 // One challenge with an answer: one request, the board, and an answer to everything the student tries.
 export function ChallengePage(props: ChallengePageProps) {
-  const { challenge, run, again, takeFocus, place, notice, skip, onRun, onNext } = props
+  const { challenge, run, again, takeFocus, place, notice, skip, away, onRun, onNext } = props
   const { t, locale } = useI18n()
   const c = t.challenge
   const [reply, setReply] = useState<Reply | null>(null)
   const [chosen, setChosen] = useState<readonly Square[]>([])
   const [ruledOut, setRuledOut] = useState<readonly Verdict[]>([])
-  const [posed, asked] = usePosed(challenge)
+  const [posed, asked] = usePosed(challenge, away)
   const help = challengeHelp(run)
   const fen = reply?.fen ?? posed.fen
   const lastMove = reply?.lastMove ?? (reply?.fen ? null : posed.lastMove)
@@ -177,7 +182,7 @@ export function ChallengePage(props: ChallengePageProps) {
         foot={
           <>
             {stop ? (
-              <button type="button" className="ls-button" data-go data-onward onClick={() => (stop === 'right' ? onNext({ fen, lastMove: lastMove ? [lastMove[0], lastMove[1]] : null }) : setReply(null))}>
+              <button type="button" className="ls-button" data-go data-onward onClick={() => (stop === 'right' ? onNext({ fen, lastMove: lastMove ? [lastMove[0], lastMove[1]] : null, ...spokenOf(reply) }) : setReply(null))}>
                 {stop === 'right' ? c.next : c.tryAgain}
               </button>
             ) : challenge.kind === 'verdict' ? (
@@ -222,18 +227,18 @@ export function ChallengePage(props: ChallengePageProps) {
 
 // "Is it mate?" is asked about a move: the board shows it being played. The second value is the
 // position the question is about, whatever the board shows by now.
-function usePosed(challenge: AnswerChallenge): [{ fen: string; lastMove: [Square, Square] | null }, string] {
+function usePosed(challenge: AnswerChallenge, away: boolean): [{ fen: string; lastMove: [Square, Square] | null }, string] {
   const san = challenge.kind === 'verdict' ? challenge.move : null
   const move = useMemo(() => (san ? (ChessWrapper.playMove(challenge.fen, san)?.moveDetails ?? null) : null), [challenge.fen, san])
   const [shown, setShown] = useState(false)
   useEffect(() => {
-    if (!move) return
+    if (!move || shown || away) return
     const timer = window.setTimeout(() => {
       setShown(true)
       sounds.move(moveSoundKind(move))
     }, POSE_MS)
     return () => window.clearTimeout(timer)
-  }, [move])
+  }, [move, shown, away])
   const posed = move && shown ? { fen: move.after, lastMove: [move.from, move.to] as [Square, Square] } : { fen: challenge.fen, lastMove: null }
   return [posed, move?.after ?? challenge.fen]
 }

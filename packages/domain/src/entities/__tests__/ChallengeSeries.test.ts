@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askHelp, challengeHelp, isRightMove, isRunOver, isSecondRound, missChallenge, nextChallenge, parseRun, runAttempt, solveChallenge, startRun, type ChallengeRun } from '../ChallengeSeries'
+import { askHelp, challengeHelp, isRightMove, isRunOver, isSecondRound, isStillAsked, missChallenge, nextChallenge, parseRun, runAttempt, solveChallenge, startRun, type ChallengeRun } from '../ChallengeSeries'
 
 const miss = (run: ChallengeRun, times: number, impossible = false): ChallengeRun => (times === 0 ? run : miss(missChallenge(run, { impossible }), times - 1, impossible))
 const answer = (run: ChallengeRun, misses = 0) => nextChallenge(solveChallenge(miss(run, misses)))
@@ -60,5 +60,15 @@ describe('the run through a series of challenges', () => {
     expect(isRightMove({ accept: ['Rxb7'] }, 'Rxb7')).toBe(true)
     expect(isRightMove({ accept: ['Rxb7'] }, 'Rb8#')).toBe(true)
     expect(isRightMove({ accept: ['Rxb7'] }, 'Rb8+')).toBe(false)
+  })
+})
+
+describe('an answer that stays hidden', () => {
+  it('is the one of a challenge still to be asked a second time', () => {
+    let run = nextChallenge(solveChallenge(missChallenge(startRun(2))))
+    expect([isStillAsked(run, 0), isStillAsked(run, 1)]).toEqual([true, true])
+    run = nextChallenge(solveChallenge(run))
+    expect([isStillAsked(run, 0), isStillAsked(run, 1)]).toEqual([true, false])
+    expect(isStillAsked(nextChallenge(solveChallenge(run)), 0)).toBe(false)
   })
 })

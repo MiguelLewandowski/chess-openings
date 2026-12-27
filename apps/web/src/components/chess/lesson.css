@@ -30,6 +30,13 @@
 .ls-head a.ls-from { flex: 0 1 auto; display: inline-flex; gap: 4px; width: auto; min-width: 0; padding: 0 10px 0 11px; }
 .ls-head .ls-from svg { flex: none; width: 16px; height: 16px; }
 .ls-head svg { width: 20px; height: 20px; }
+.ls-head button.ls-rever { display: inline-flex; gap: 5px; width: auto; margin-left: auto; padding: 0 8px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ls-head .ls-rever svg { width: 17px; height: 17px; }
+.ls-head .ls-rever + :last-child { margin-left: 0; }
+/* Looking at an earlier move: the page says so, and the board is framed like a picture. */
+.ls-looking { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; padding-bottom: 3px; border-bottom: 1.5px dashed var(--color-ink-500); font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--color-ink-700); outline: none; }
+.ls-looking svg { flex: none; width: 16px; height: 16px; }
+.ls-book[data-looking] .ls-frame { outline: 2px dashed #F0E3C6; outline-offset: -3px; }
 .ls-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 6px 20px 8px; scrollbar-width: thin; scrollbar-color: var(--color-border-default) transparent; outline: none; }
 .ls-foot { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 8px; min-height: 56px; }
 
@@ -398,9 +405,9 @@
 
 /* What to play next is read at once, with no scrolling: the board gives its height to the page. */
 @container ls (max-aspect-ratio: 11/10) {
-  .ls-book:has(.ls-plan) { grid-template-rows: minmax(0, 1fr) 5px auto; }
-  .ls-book:has(.ls-plan) .ls-board { width: auto; height: min(100% - 12px, 100cqw); margin-block: 6px; }
-  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 155px); }
+  .ls-book:has(.ls-plan:not([inert] *)) { grid-template-rows: minmax(0, 1fr) 5px auto; }
+  .ls-book:has(.ls-plan:not([inert] *)) .ls-board { width: auto; height: min(100% - 12px, 100cqw); margin-block: 6px; }
+  .ls-book:has(.ls-plan:not([inert] *)) .ls-sheet { max-height: calc(100cqh - 155px); }
   .ls-plan .ls-voice { font-size: 19px; line-height: 1.3; }
   .ls-plan .ls-aside { margin-top: 6px; font-size: 16px; line-height: 1.28; }
   .ls-plan ol { margin-top: 4px; }
@@ -409,13 +416,13 @@
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
   /* A glossary word is touched a little below its line: on the last one, that reach would let the page drag. */
   .ls-plan { padding-bottom: 7px; }
-  .ls-book:has(.ls-plan) .ls-sheet { max-height: calc(100cqh - 138px); }
+  .ls-book:has(.ls-plan:not([inert] *)) .ls-sheet { max-height: calc(100cqh - 138px); }
   .ls-plan .ls-voice { font-size: 18px; line-height: 1.26; }
   .ls-plan .ls-aside { margin-top: 4px; line-height: 1.24; }
   .ls-plan li { padding: 1px 0; font-size: 17px; line-height: 1.24; }
 }
 @container ls (min-aspect-ratio: 11/10) {
-  .ls-book:has(.ls-plan) .ls-body { padding-top: clamp(8px, 2.6cqh, 28px); }
+  .ls-book:has(.ls-plan:not([inert] *)) .ls-body { padding-top: clamp(8px, 2.6cqh, 28px); }
   .ls-plan .ls-voice { font-size: 22px; line-height: 1.32; }
   .ls-plan .ls-aside { margin-top: 10px; font-size: 18px; line-height: 1.32; }
   .ls-plan ol { margin-top: 8px; }

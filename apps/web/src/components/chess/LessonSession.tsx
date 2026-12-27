@@ -262,7 +262,6 @@ export default function LessonSession({
         place={place}
         next={plan}
         onwardLabel={offered ? along.go : applied ? along.apply : along.memory}
-        onBack={() => setPlanning(false)}
         onOnward={offered ? playNextMove : onRecall}
       />
     )
