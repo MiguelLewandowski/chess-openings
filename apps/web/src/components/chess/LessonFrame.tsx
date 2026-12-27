@@ -82,7 +82,7 @@ export function LessonFrame({ children, first, notice = false, recallOnly = fals
   }
 
   return (
-    <section className={cn('ls', className)} data-notice={notice || undefined} data-embedded={embedded || undefined}>
+    <section className={cn('ls', className)} data-drawer data-notice={notice || undefined} data-embedded={embedded || undefined}>
       <div className="ls-book" data-step={looking ? 'play' : step} data-looking={looking || undefined}>
         <figure className="ls-board m-0" data-lesson-board data-tap={waits || undefined} onPointerDownCapture={hold} onMouseDownCapture={hold} onTouchStartCapture={hold} onClick={tap}>
           <BoardFrame inked className="ls-frame">

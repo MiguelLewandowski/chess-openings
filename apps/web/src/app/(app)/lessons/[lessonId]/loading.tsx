@@ -5,7 +5,7 @@ import { SettingUp } from '@/components/chess/SettingUp'
 // final places, so nothing jumps when the lesson arrives.
 export default function LessonLoading() {
   return (
-    <div className="ls">
+    <div className="ls" data-drawer>
       <div className="ls-book">
         <div className="ls-board">
           <div className="ls-frame rounded-[10px] bg-(--board-frame) p-1 sm:p-1.5 shadow-(--shadow-board)">

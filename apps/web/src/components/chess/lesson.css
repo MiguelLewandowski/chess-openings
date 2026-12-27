@@ -15,8 +15,8 @@
 @media (min-width: 1024px) { .ls[data-embedded] { --tall: max(21rem, min(100dvh - 11.5rem, 42rem)); } }
 
 /* On a phone the board on top, a thread of ribbon and the page under it. */
-.ls-book { height: 100%; display: grid; grid-template-columns: 100%; grid-template-rows: auto 5px minmax(0, 1fr); }
-.ls-board { position: relative; width: min(100cqw, 100cqh - 324px); aspect-ratio: 1; min-width: 0; min-height: 0; margin: 0 auto; }
+.ls-book { --page-room: 324px; height: 100%; display: grid; grid-template-columns: 100%; grid-template-rows: auto 5px minmax(0, 1fr); }
+.ls-board { position: relative; width: min(100cqw, 100cqh - var(--page-room)); aspect-ratio: 1; min-width: 0; min-height: 0; margin: 0 auto; }
 .ls-board .ls-frame { width: 100%; height: 100%; }
 .ls-grip { display: none; }
 .ls-ribbon { position: relative; overflow: hidden; background: var(--color-surface-sunken); }
@@ -38,6 +38,8 @@
 .ls-looking svg { flex: none; width: 16px; height: 16px; }
 .ls-book[data-looking] .ls-frame { outline: 2px dashed #F0E3C6; outline-offset: -3px; }
 .ls-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 6px 20px 8px; scrollbar-width: thin; scrollbar-color: var(--color-border-default) transparent; outline: none; }
+.ls-paper { display: contents; }
+.ls-pull, .ls-veil { display: none; }
 .ls-foot { flex: none; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 8px; min-height: 56px; }
 
 /* ── Type: the book in print ── */
@@ -242,7 +244,7 @@
   .ls-card[data-talking] .ls-context, .ls-aside .ls-why { display: none; }
 }
 @container ls (max-aspect-ratio: 11/10) and (max-height: 720px) {
-  .ls-board { width: min(100cqw, 100cqh - 318px); }
+  .ls-book { --page-room: 318px; }
   .ls-body { padding: 2px 20px; }
   .ls-voice { font-size: 18px; line-height: 1.3; }
   .ls-aside { margin-top: 6px; font-size: 16px; line-height: 1.3; }
@@ -467,7 +469,69 @@
   .ls:not([data-embedded]) .ls-book[data-step=close] .ls-sheet { max-height: none; }
 }
 
+/* ── The drawer: on a phone the name goes to a strip on top, where the site's bar would be, the board
+   takes the whole width and the page of a move slides over it when pulled. The strip lives in the
+   padding: the lesson measures itself by its content box, so every size above still holds. ── */
+@media (max-width: 540px) and (max-aspect-ratio: 9/10) {
+  /* The lesson has its own way out: the height of the site's bar goes to the board. */
+  body:has(.ls[data-drawer]:not([data-embedded])) .wood-bar { display: none; }
+  .ls[data-drawer]:not([data-embedded]) { --tall: 100dvh; }
+  .ls[data-drawer] {
+    position: relative; padding-top: 44px; background: var(--wood-surface);
+    .ls-book { --page-room: 280px; }
+    .ls-sheet { position: static; justify-content: flex-end; padding: 0; background: none; container: none; }
+    .ls-paper { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 2px 20px max(10px, env(safe-area-inset-bottom)); background: var(--texture-paper), var(--color-paper); container: sheet / inline-size; }
+    .ls-head { --focus: var(--color-brass-light); position: absolute; inset: 0 0 auto; margin: 0; padding: 0 4px; }
+    .ls-head, .ls-head * { color: var(--color-on-wood); }
+    /* The landing's lesson is a shorter box with shorter sentences. */
+    &[data-embedded] .ls-book:not([data-step=close]) { --page-room: 196px; }
+    /* On its own strip the name takes no line from the video. */
+    .ls-sheet:has(.ls-video) .ls-head { display: flex; }
+    .as-panel { top: 45%; }
+
+    .ls-book:not([data-step=close]) {
+      /* What the page keeps at rest: a question, or a move and its sentence, whole on a short phone. */
+      --page-room: 230px; --rest: calc(100cqh - 5px - min(100cqw, 100cqh - var(--page-room)));
+      &:has(.ls-plan:not([inert] *)) { --page-room: 252px; grid-template-rows: auto 5px minmax(0, 1fr); }
+      &:has(.ls-video) { --page-room: 318px; }
+      .ls-board { width: min(100cqw, 100cqh - var(--page-room)); height: auto; margin-block: 0; }
+      /* The board touches both edges: its frame would only take from the squares. */
+      .ls-frame { padding: 0; border-radius: 0; box-shadow: none; }
+      .ls-frame > * { border-radius: 0; }
+      .ls-frame > .board-flash { inset: 0; }
+      .ls-paper { flex: none; height: var(--rest); padding-top: 18px; border-radius: 16px 16px 0 0; transition: height 280ms var(--ease-in-page); }
+      .ls-paper[data-pulls] { touch-action: none; }
+      .ls-paper[data-lifted] { z-index: 2; height: calc(100cqh - 25cqw); box-shadow: 0 -6px 24px rgba(20, 10, 4, .4); touch-action: auto; }
+      .ls-pull { display: block; position: absolute; inset: 0 0 auto; height: 24px; touch-action: none; cursor: pointer; }
+      .ls-pull::after { content: ""; position: absolute; left: 50%; top: 7px; width: 48px; height: 5px; margin-left: -24px; border-radius: 3px; background: var(--color-border-default); }
+      .ls-veil { display: block; position: absolute; inset: 0; z-index: 1; background: rgba(20, 10, 4, .3); }
+      .ls-sheet { max-height: none; }
+      .ls-body { padding-top: 0; }
+      .ls-paper[data-spills] .ls-body { mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+      .ls-paper:has(.ls-video) .ls-body { mask-image: none; }
+      .ls-paper:has(.ls-video) .ls-pull { display: none; }
+      /* The steps are what to play: they come first, and the rest waits in the drawer. */
+      .ls-plan { display: flex; flex-direction: column; }
+      .ls-plan .ls-title { font-size: 22px; }
+      .ls-plan ol { margin-top: 2px; }
+      .ls-plan li { padding: 2px 0; font-size: 17px; line-height: 1.24; }
+      .ls-plan .ls-voice { order: 1; margin-top: 8px; font-size: 18px; line-height: 1.3; }
+      .ls-plan .ls-aside { order: 2; }
+      .ls-foot:has(> .ls-button + .ls-second:last-child) { flex-wrap: nowrap; }
+      .ls-foot > .ls-button:has(+ .ls-second:last-child) { flex: 1 0 136px; }
+      .ls-foot > .ls-button + .ls-second:last-child { flex: 0 1 auto; margin: 0; }
+      .ls-second:last-child > .ls-link:only-child { margin: 0; line-height: 1.15; text-align: left; white-space: normal; }
+      /* What opens the drawer sits beside the move, not under a text that may not fit. */
+      .ls-move { min-height: 40px; margin-bottom: 2px; padding-right: 92px; }
+      .ls-more { position: absolute; top: -2px; right: 12px; margin: 0; }
+      .ls-more svg { transform: rotate(-90deg); }
+      .ls-more[aria-expanded=true] svg { transform: rotate(90deg); }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ls[data-drawer] .ls-book .ls-paper { transition: none; }
   .ls-body > *, .ls-ribbon i { transition: none; }
   .ls-enter, .ls-move[data-fresh] .ls-san, .ls-move[data-fresh] .ls-san > span, .ls-written[data-fresh], .ls-written[data-fresh] b, .ls-board .board-drawings > * { animation: none; }
 }
